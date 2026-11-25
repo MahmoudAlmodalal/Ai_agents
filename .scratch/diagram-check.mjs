@@ -1,0 +1,16 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch();
+const pg = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+const errs = [];
+pg.on('pageerror', e => errs.push(String(e).slice(0,120)));
+await pg.goto('http://127.0.0.1:3100/learn/project-idea-mvp', { waitUntil: 'networkidle' });
+await pg.waitForTimeout(4000);
+const svgCount = await pg.locator('svg[id^="mermaid-"], div:has(> svg)').count();
+const svgVisible = await pg.evaluate(() => Array.from(document.querySelectorAll('svg')).filter(s => s.getBoundingClientRect().height > 50).length);
+await pg.screenshot({ path: '/home/sandbox/shots/topic-diagram-after-lazy.png' });
+await pg.goto('http://127.0.0.1:3100/learn/diagram-lab', { waitUntil: 'networkidle' });
+await pg.waitForTimeout(4000);
+const labSvg = await pg.evaluate(() => Array.from(document.querySelectorAll('svg')).filter(s => s.getBoundingClientRect().height > 50).length);
+await pg.screenshot({ path: '/home/sandbox/shots/diagram-lab-after-lazy.png' });
+console.log('topic svgCount=' + svgCount, 'visibleLargeSvg=' + svgVisible, 'labVisibleLargeSvg=' + labSvg, 'errors=' + (errs.join('|') || 'none'));
+await b.close();

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import mermaid from 'mermaid';
+import { getMermaid } from '@/src/lib/mermaidLoader';
 import {
   DiagramLabItem,
   DiagramAlternativeSource,
@@ -65,34 +65,6 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
     return () => observer.disconnect();
   }, []);
 
-  // Initialize mermaid
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'loose',
-        theme: isDark ? 'dark' : 'neutral',
-        fontFamily: 'inherit, system-ui, -apple-system, sans-serif',
-        fontSize: 13,
-        flowchart: {
-          useMaxWidth: false,
-          htmlLabels: true,
-          curve: 'basis',
-        },
-        sequence: {
-          useMaxWidth: false,
-          showSequenceNumbers: true,
-        },
-        er: {
-          useMaxWidth: false,
-        },
-      });
-    } catch (e) {
-      console.error('Mermaid initialization failed:', e);
-    }
-  }, [isDark]);
-
   // Render diagram when code, variant, or dark mode changes
   useEffect(() => {
     if (!isCurrentMermaid) {
@@ -108,6 +80,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
     const render = async () => {
       try {
+        const mermaid = await getMermaid(isDark ? 'dark' : 'neutral');
+        if (isCancelled) return;
         const uniqueId = `mermaid-lab-${item.id}-${selectedVariant}-${Date.now()}`;
         const { svg } = await mermaid.render(uniqueId, activeCode);
         if (!isCancelled) {

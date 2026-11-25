@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import mermaid from 'mermaid';
+import { getMermaid } from '@/src/lib/mermaidLoader';
 import { TopicItem } from '@/src/types/topic.ts';
 import {
   DiagramPerspective,
@@ -48,26 +48,6 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Initialize Mermaid configuration
-  useEffect(() => {
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'loose',
-      theme: isDark ? 'dark' : 'neutral',
-      fontFamily: 'inherit, system-ui, -apple-system, sans-serif',
-      fontSize: 13,
-      flowchart: {
-        useMaxWidth: false,
-        htmlLabels: true,
-        curve: 'basis',
-      },
-      sequence: {
-        useMaxWidth: false,
-        showSequenceNumbers: true,
-      },
-    });
-  }, [isDark]);
-
   // Current Mermaid diagram markup
   const currentDiagramCode = getTopicMermaidDiagram(topic, perspective);
 
@@ -92,6 +72,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
       }
 
       try {
+        const mermaid = await getMermaid(isDark ? 'dark' : 'neutral');
+        if (isCancelled) return;
         const renderId = `mermaid-${topic.id}-${perspective}-${Date.now()}`;
         const { svg } = await mermaid.render(renderId, currentDiagramCode);
         if (!isCancelled) {
