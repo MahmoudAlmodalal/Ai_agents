@@ -7,6 +7,7 @@ const PAGES: { path: string; name: string }[] = [
   { path: '/learn', name: 'learn-index' },
   { path: '/learn/project-idea-mvp', name: 'topic' },
   { path: '/learn/backend-to-production', name: 'session' },
+  { path: '/learn/idea-to-documented-plan', name: 'session-idea' },
   { path: '/prompts', name: 'prompts' },
   { path: '/prompts/prompt-01-grill-me-product-discovery', name: 'prompt-detail' },
   { path: '/dashboard', name: 'dashboard' },
