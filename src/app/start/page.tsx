@@ -4,7 +4,7 @@ import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflow
 import { BidiText } from '@/src/components/BidiText';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
-import { getLearningSession } from '@/src/lib/learningSessions';
+import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 
 export const metadata = {
   title: 'ابدأ هنا | Ai_agents',
@@ -40,7 +40,7 @@ const concepts = [
 
 export default function StartPage() {
   const groups = getAllProposedGroups();
-  const session = getLearningSession('stitch-to-frontend');
+  const sessions = LEARNING_SESSIONS;
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
@@ -140,14 +140,15 @@ export default function StartPage() {
             </div>
           </div>
 
-          {session && (
+          {sessions.map((session) => (
             <Link
+              key={session.slug}
               href={session.route}
               className="mb-6 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 transition-colors hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
                 <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  جلسة تطبيقية · {session.durationLabel} · تجمع المواضيع 18–37
+                  جلسة تطبيقية · {session.durationLabel} · {session.coverageBadgeLabel}
                 </p>
                 <p className="mt-1 text-sm font-black text-[var(--text-main)]">{session.title}</p>
                 <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{session.subtitle}</p>
@@ -156,7 +157,7 @@ export default function StartPage() {
                 افتح الجلسة ←
               </span>
             </Link>
-          )}
+          ))}
 
           <div className="space-y-6">
             {groups.map((group) => {

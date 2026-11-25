@@ -41,6 +41,7 @@ import { renderWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { LearnerProgressBar } from '@/src/components/LearnerProgressBar.tsx';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
+import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 
 const firstTopic = TOPICS[0];
 const proposedGroupCount = getAllProposedGroups().length;
@@ -583,10 +584,11 @@ export default function HomePage() {
 
         {!showFavoritesOnly && <EntryQuestion />}
 
-        {/* Guided practice session: one page across design → frontend */}
-        {!showFavoritesOnly && (
+        {/* Guided practice sessions: one page each across the two halves of the path */}
+        {!showFavoritesOnly && LEARNING_SESSIONS.map((session) => (
           <Link
-            href="/learn/stitch-to-frontend"
+            key={session.slug}
+            href={session.route}
             className="mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-2xs transition-colors hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-3">
@@ -595,13 +597,13 @@ export default function HomePage() {
               </span>
               <div>
                 <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  جلسة تطبيقية · 3 ساعات · تجمع المواضيع 18–37
+                  جلسة تطبيقية · {session.durationLabel} · {session.coverageBadgeLabel}
                 </p>
                 <p className="mt-0.5 text-sm font-black text-[var(--text-main)]">
-                  من تصميم Stitch إلى Frontend احترافي
+                  {session.title}
                 </p>
                 <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-                  فحص المشروع، خطة Next.js، دورة Spec Kit، ومراجعة UI/UX Pro Max — ثم تنفيذ مهمة واحدة قابلة للمراجعة.
+                  {session.subtitle}
                 </p>
               </div>
             </div>
@@ -610,7 +612,7 @@ export default function HomePage() {
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
           </Link>
-        )}
+        ))}
 
         {/* Persistence status notice */}
         <LearnerPersistenceNotice status={storageStatus} className="mb-4" />
