@@ -28,6 +28,10 @@ export interface LearningSession {
   goal: string;
   durationLabel: string;
   levelLabel: string;
+  /** Short badge describing the session scope, e.g. "Frontend فقط". */
+  scopeBadgeLabel: string;
+  /** Short badge naming the composed topic range, e.g. "تجمع المواضيع 18–37". */
+  coverageBadgeLabel: string;
   sourceNote: string;
   outcomes: string[];
   prerequisites: string[];

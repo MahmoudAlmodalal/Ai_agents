@@ -1240,6 +1240,8 @@ export const STITCH_TO_FRONTEND_SESSION: LearningSession = {
     'الخروج من الجلسة بتقرير فحص مدعوم، وخطة Frontend ومهام صغيرة، ودورة Spec Kit كاملة لمرحلة واحدة، وتغيير برمجي محدود يمكن مراجعته، مع نتائج فحوصات حقيقية.',
   durationLabel: '3 ساعات',
   levelLabel: 'متوسط إلى متقدم',
+  scopeBadgeLabel: 'Frontend فقط',
+  coverageBadgeLabel: 'تجمع المواضيع 18–37',
   sourceNote:
     'مبنية على المحاضرة السادسة، وتُكمل مخرجات المحاضرة الخامسة. لا تُغيّر هوية المشروع ولا تضيف موضوعًا إلى مسار الـ58 موضوعًا.',
   outcomes: [
