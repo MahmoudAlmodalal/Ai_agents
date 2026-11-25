@@ -18,11 +18,13 @@ export async function getMermaid(theme: 'dark' | 'neutral'): Promise<MermaidApi>
       startOnLoad: false,
       securityLevel: 'loose',
       theme,
+      // SVG text labels (not HTML foreignObject labels): SVG labels honor
+      // classDef text colors, so dark prebuilt nodes keep light captions.
+      htmlLabels: false,
       fontFamily: 'inherit, system-ui, -apple-system, sans-serif',
       fontSize: 13,
       flowchart: {
         useMaxWidth: false,
-        htmlLabels: true,
         curve: 'basis',
       },
       sequence: {
