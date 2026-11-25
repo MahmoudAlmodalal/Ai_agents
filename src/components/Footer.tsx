@@ -74,9 +74,9 @@ export const Footer: React.FC = () => {
 
           {/* Column 2: المسار التعليمي */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
               المسار التعليمي
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link
@@ -115,9 +115,9 @@ export const Footer: React.FC = () => {
 
           {/* Column 3: المختبرات والمكتبات */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
               المختبرات والمكتبات
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link
@@ -180,9 +180,9 @@ export const Footer: React.FC = () => {
 
           {/* Column 4: المراجع والمعلومات */}
           <div className="space-y-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
               المراجع والمعلومات
-            </h4>
+            </h2>
             <ul className="space-y-2 text-xs">
               <li>
                 <Link

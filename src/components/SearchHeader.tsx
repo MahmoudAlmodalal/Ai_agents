@@ -80,6 +80,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <Search className="absolute right-3 text-slate-400 pointer-events-none w-3.5 h-3.5" aria-hidden="true" />
               <input
                 type="text"
+                aria-label="ابحث في الدروس والمفاهيم والتطبيقات"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="ابحث (Sequence, PRD, N+1, B-Tree, UML)..."
@@ -223,6 +224,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 <input
                   ref={searchInputRef}
                   type="text"
+                  aria-label="ابحث في الدروس والمفاهيم والتطبيقات"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="ابحث (Sequence, PRD, N+1, UML, استعارة)..."
