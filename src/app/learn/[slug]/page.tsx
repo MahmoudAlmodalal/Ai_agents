@@ -3,6 +3,7 @@ import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { TopicReaderTools } from '@/src/components/TopicReaderTools';
+import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
 import { MermaidViewer } from '@/src/components/MermaidViewer';
 import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight, FileText, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
@@ -43,6 +44,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+      <ReadingProgressBar />
       {/* Breadcrumb Navigation */}
       <nav className="mb-6 text-sm text-[var(--text-muted)] flex items-center flex-wrap gap-2" aria-label="مسار الصفحة">
         <Link href="/" className="hover:text-[var(--accent)] font-medium">الرئيسية</Link>
