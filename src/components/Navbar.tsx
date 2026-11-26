@@ -220,7 +220,7 @@ export const Navbar: React.FC = () => {
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
                     }`}
                   >
-                    <item.icon className={`w-3.5 h-3.5 ${active ? 'text-[var(--primary)]' : 'opacity-70'}`} />
+                    <item.icon className={`hidden xl:block w-3.5 h-3.5 ${active ? 'text-[var(--primary)]' : 'opacity-70'}`} />
                     <span>{item.title}</span>
                     {active && (
                       <span className="absolute bottom-0 inset-x-2 h-0.5 bg-[var(--primary)] rounded-full" />
@@ -243,7 +243,7 @@ export const Navbar: React.FC = () => {
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
                   }`}
                 >
-                  <Layers className="w-3.5 h-3.5 opacity-70" />
+                  <Layers className="hidden xl:block w-3.5 h-3.5 opacity-70" />
                   <span>المزيد</span>
                   <ChevronDown
                     className={`w-3 h-3 transition-transform duration-200 ${

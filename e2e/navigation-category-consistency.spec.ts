@@ -182,4 +182,36 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     const updatedAllChipFav = page.getByRole('button', { name: /^كافة الأقسام\s*1$/ });
     await expect(updatedAllChipFav).toBeVisible();
   });
+
+  test('Desktop navbar items never overlap the CTA at lg and xl widths', async ({ page }) => {
+    for (const width of [1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/faq');
+      await page.waitForLoadState('networkidle');
+
+      const overlaps = await page.evaluate(() => {
+        const header = document.querySelector('header');
+        if (!header) return [['header', 'missing', 0]];
+        const leaves = [...header.querySelectorAll('*')].filter(
+          (el) => el.children.length === 0 && el.textContent?.trim()
+        );
+        const rects = leaves
+          .map((el) => ({ label: el.textContent!.trim().slice(0, 12), rect: el.getBoundingClientRect() }))
+          .filter((entry) => entry.rect.width > 0 && entry.rect.top < 70);
+        const pairs: [string, string, number][] = [];
+        for (let i = 0; i < rects.length; i++) {
+          for (let j = i + 1; j < rects.length; j++) {
+            const a = rects[i].rect;
+            const b = rects[j].rect;
+            const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (ox > 2 && oy > 2) pairs.push([rects[i].label, rects[j].label, Math.round(ox)]);
+          }
+        }
+        return pairs;
+      });
+
+      expect(overlaps, `header collision at ${width}px: ${JSON.stringify(overlaps)}`).toEqual([]);
+    }
+  });
 });
