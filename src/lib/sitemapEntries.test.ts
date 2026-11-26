@@ -41,6 +41,12 @@ test('sitemap contains no duplicates and no redirect-only legacy routes', () => 
   assert.ok(!urls.some((url) => url.includes('/lectures/')), 'legacy lecture route redirects');
 });
 
+test('personal local-state screens stay out of the sitemap', () => {
+  const urls = new Set(buildSitemapEntries(BASE).map((entry) => entry.url));
+  assert.ok(!urls.has(`${BASE}/saved`), '/saved renders visitor-specific browser data');
+  assert.ok(!urls.has(`${BASE}/dashboard`), '/dashboard renders visitor-specific browser data');
+});
+
 test('entries are absolute URLs on the configured origin, tolerating a trailing slash', () => {
   const entries = buildSitemapEntries('https://learning.example/');
   assert.ok(entries.length > 0);

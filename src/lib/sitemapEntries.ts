@@ -1,8 +1,10 @@
 /* =========================================================================
- * Sitemap entries. Lists only canonical, indexable destinations: canonical
- * topic slugs (never legacy ids or aliases, which redirect), prompt library
- * slugs, session routes and the static pages. Redirect routes
- * (/roadmap/[number], /lectures/04-pending) are deliberately excluded.
+ * Sitemap entries. Lists only canonical, indexable teaching content:
+ * canonical topic slugs (never legacy ids or aliases, which redirect),
+ * prompt library slugs, session routes and the public static pages.
+ * Redirect routes (/roadmap/[number], /lectures/04-pending) are excluded,
+ * and so are the personal local-state screens /saved and /dashboard:
+ * they render visitor-specific browser data, not public content.
  * ========================================================================= */
 
 import { getAllTopics } from './topicRegistry.ts';
@@ -13,7 +15,6 @@ export const SITEMAP_STATIC_ROUTES: readonly string[] = [
   '/about',
   '/borrowhub',
   '/cheatsheet',
-  '/dashboard',
   '/diagrams',
   '/faq',
   '/glossary',
@@ -25,7 +26,6 @@ export const SITEMAP_STATIC_ROUTES: readonly string[] = [
   '/models',
   '/prompts',
   '/roadmap',
-  '/saved',
   '/start',
   '/templates',
   '/tools',
