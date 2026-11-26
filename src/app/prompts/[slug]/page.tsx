@@ -12,7 +12,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const prompt = getPromptLibraryRecord(slug);
-  return prompt ? { title: `${prompt.title} — ${prompt.number}` } : {};
+  return prompt ? { title: `${prompt.title} — ${prompt.number}`, description: prompt.purpose } : {};
 }
 
 function DetailList({ title, items }: { title: string; items: string[] }) {
