@@ -361,6 +361,10 @@ const terms: GlossaryTerm[] = [
     group: "backend"
   }
 ];
+export function glossaryTermAnchorId(term: string) {
+  return `term-${term.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+}
+
 function normalize(value: string) {
   return normalizeArabic(value.normalize('NFKD').replace(/\u0640/g, ''));
 }
@@ -388,7 +392,7 @@ export default function GlossarySearch() {
           <p className="mt-1 mb-4 text-xs text-[var(--text-faint)]">{group.note}</p>
           <div className="grid gap-3 md:grid-cols-2">
             {groupTerms.map((item) => (
-              <article key={item.term} className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+              <article key={item.term} id={glossaryTermAnchorId(item.term)} className="flex scroll-mt-36 flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
                 <div>
                   <h3 className="font-mono font-bold text-[var(--primary)]" dir="ltr">{item.term}</h3>
                   <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>

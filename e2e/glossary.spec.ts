@@ -32,3 +32,22 @@ test('glossary search spans both groups and term links resolve to real topics', 
   await page.getByLabel('ابحث في المصطلحات').fill('كلمة غير موجودة إطلاقا');
   await expect(page.getByRole('status')).toContainText('لا توجد نتائج');
 });
+
+test.describe('glossary term anchors', () => {
+  test('every term card carries a unique deep-link anchor', async ({ page }) => {
+    await page.goto('/glossary', { waitUntil: 'networkidle' });
+    const ids = await page.locator('article[id^="term-"]').evaluateAll((els) => els.map((el) => el.id));
+    expect(ids.length).toBe(58);
+    expect(new Set(ids).size).toBe(58);
+  });
+
+  test('a term fragment lands on the term card below the sticky header', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/glossary#term-docker', { waitUntil: 'networkidle' });
+    const card = page.locator('#term-docker');
+    await expect(card).toBeVisible();
+    const top = await card.evaluate((el) => el.getBoundingClientRect().top);
+    expect(top).toBeGreaterThanOrEqual(60);
+    expect(top).toBeLessThan(300);
+  });
+});
