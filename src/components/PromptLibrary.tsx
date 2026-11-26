@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
 import type { PromptLibraryRecord, PromptSourceGroup } from '@/src/lib/promptLibrary';
 import { PromptCustomizerWidget } from '@/src/components/PromptCustomizerWidget';
+import { PrintPageButton } from '@/src/components/PrintPageButton';
 
 type TopicFilter = 'all' | 'available' | 'pending';
 type ViewMode = 'list' | 'grid';
@@ -102,6 +103,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <span className="text-sm font-bold" data-testid="prompt-library-count">
             {prompts.length} نصًا قابلًا للنسخ · {buildSteps.length} خطوة لبناء المشروع · {supporting.length} قوالب وأمثلة مساندة
           </span>
+          {mainTab === 'catalog' && (
+            <span className="no-print ms-auto">
+              <PrintPageButton />
+            </span>
+          )}
         </div>
         <h1 className="text-3xl font-black sm:text-5xl">مكتبة البرومبتات</h1>
         <p className="mt-4 max-w-3xl leading-8 opacity-90">
@@ -114,7 +120,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
       </header>
 
       {/* Main Mode Tabs */}
-      <div className="mb-6 flex border-b border-[var(--border-color)]">
+      <div className="no-print mb-6 flex border-b border-[var(--border-color)]">
         <button
           type="button"
           onClick={() => setMainTab('catalog')}
@@ -145,7 +151,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         <PromptCustomizerWidget />
       ) : (
         <div className="space-y-6">
-          <section className="mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
+          <section className="no-print mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label className="relative sm:col-span-2 lg:col-span-2">
             <span className="sr-only">ابحث في البرومبتات</span>
