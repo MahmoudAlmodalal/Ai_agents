@@ -75,7 +75,14 @@ export const metadata: Metadata = {
   authors: [{ name: 'Ai_agents' }],
   creator: 'Ai_agents',
   publisher: 'Ai_agents',
-  icons: { icon: [{ url: '/ai-agents-mark.svg', type: 'image/svg+xml' }] },
+  icons: {
+    icon: [
+      { url: '/ai-agents-mark.svg', type: 'image/svg+xml' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    // iOS does not use SVG icons; it needs a flat 180x180 PNG tile.
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     title: 'Ai_agents — هندسة البرمجيات بالذكاء الاصطناعي',
     description:

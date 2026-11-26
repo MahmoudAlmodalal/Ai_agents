@@ -9,6 +9,20 @@ test.describe('SEO support files', () => {
     expect(body).toMatch(/Sitemap: https?:\/\/.+\/sitemap\.xml/);
   });
 
+  test('PNG icons and apple touch icon are served for platforms without SVG support', async ({ request }) => {
+    for (const path of ['/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']) {
+      const response = await request.get(path);
+      expect(response.ok(), `${path} must be served`).toBe(true);
+      expect(response.headers()['content-type']).toContain('image/png');
+    }
+    const manifest = await (await request.get('/manifest.webmanifest')).json();
+    const iconSrcs = manifest.icons.map((icon: { src: string }) => icon.src);
+    expect(iconSrcs).toContain('/icon-192.png');
+    expect(iconSrcs).toContain('/icon-512.png');
+    const home = await (await request.get('/')).text();
+    expect(home).toContain('rel="apple-touch-icon"');
+  });
+
   test('sitemap.xml lists canonical topics and no redirect routes', async ({ request }) => {
     const response = await request.get('/sitemap.xml');
     expect(response.ok()).toBe(true);
