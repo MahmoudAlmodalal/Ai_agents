@@ -374,9 +374,11 @@ export default function GlossarySearch() {
   const [query, setQuery] = useState('');
   const visible = terms.filter(item => normalize(`${item.term} ${item.meaning}`).includes(normalize(query)));
   return <section className="mt-6" aria-label="مصطلحات المسار">
-    <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
-    <input id="glossary-search" type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD أو Docker" />
-    <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{visible.length ? `${visible.length} من ${terms.length} مصطلحًا` : 'لا توجد نتائج؛ جرّب كلمة أخرى.'}</p>
+    <div className="no-print">
+      <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
+      <input id="glossary-search" type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD أو Docker" />
+      <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{visible.length ? `${visible.length} من ${terms.length} مصطلحًا` : 'لا توجد نتائج؛ جرّب كلمة أخرى.'}</p>
+    </div>
     {groups.map((group) => {
       const groupTerms = visible.filter((item) => item.group === group.id);
       if (groupTerms.length === 0) return null;
@@ -391,7 +393,7 @@ export default function GlossarySearch() {
                   <h3 className="font-mono font-bold text-[var(--primary)]" dir="ltr">{item.term}</h3>
                   <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[var(--border-color)]">
+                <div className="no-print mt-4 pt-3 border-t border-[var(--border-color)]">
                   <Link
                     href={`/learn/${item.slug}`}
                     className="inline-block font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"

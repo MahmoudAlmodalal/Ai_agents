@@ -31,4 +31,18 @@ test.describe('print rendering of lesson pages', () => {
     await expect(page.locator('nav[aria-label="التنقل بعد الجلسة"]')).toBeHidden();
     await expect(page.locator('nav[aria-label="مسار الجلسات التطبيقية"]')).toBeHidden();
   });
+
+  test('glossary page prints terms without search or link chrome', async ({ page }) => {
+    await page.goto('/glossary', { waitUntil: 'networkidle' });
+    await page.emulateMedia({ media: 'print' });
+    // Terms and group headings stay visible.
+    await expect(page.locator('h3', { hasText: 'PRD' }).first()).toBeVisible();
+    await expect(page.locator('h2', { hasText: 'مصطلحات التأسيس والتصميم' })).toBeVisible();
+    // Search UI, back/FAQ links, and per-card topic links are chrome on paper.
+    await expect(page.locator('input#glossary-search')).toBeHidden();
+    await expect(page.locator('label[for="glossary-search"]')).toBeHidden();
+    await expect(page.locator('a', { hasText: 'الرئيسية' }).first()).toBeHidden();
+    await expect(page.locator('a', { hasText: 'افتح الأسئلة الشائعة' })).toBeHidden();
+    await expect(page.locator('section[aria-label="مصطلحات المسار"] a', { hasText: 'اقرأ الموضوع' }).first()).toBeHidden();
+  });
 });
