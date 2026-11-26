@@ -67,6 +67,10 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
 
     const topicCards = page.locator('article.topic-card');
     await expect(topicCards.first()).toBeVisible();
+
+    // The catalog opens collapsed to the first nine topics by design; expand it so chip
+    // counts are checked against the full registry rather than the initial subset.
+    await page.getByRole('button', { name: /^عرض باقي المواضيع/ }).click();
     const initialCardCount = await topicCards.count();
 
     // Verify chips do not show the old hardcoded 12/3 counts and match rendered cards
