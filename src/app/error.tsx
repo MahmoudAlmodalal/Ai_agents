@@ -15,7 +15,7 @@ export default function RouteError({ reset }: RouteErrorProps) {
         <div className="font-mono text-7xl font-black text-[var(--primary)]" dir="ltr">!</div>
         <h1 className="mt-4 text-2xl font-black text-[var(--text-main)]">حدث خطأ غير متوقع</h1>
         <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
-          تعذّر عرض هذه الصفحة بسبب خطأ مؤقت. بياناتك المحفوظة على جهازك لم تتأثر. حاول مرة أخرى أو عُد إلى مسار التعلم.
+          حدث خطأ أثناء عرض هذه الصفحة. جرّب إعادة المحاولة أو عُد إلى مسار التعلم. إعادة المحاولة لا تمسح بياناتك المحفوظة على جهازك.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button

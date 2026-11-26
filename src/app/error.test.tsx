@@ -10,6 +10,10 @@ test('RouteError renders an Arabic alert with retry and navigation links', () =>
   assert.match(html, /role="alert"/);
   assert.match(html, /حدث خطأ غير متوقع/);
   assert.match(html, /إعادة المحاولة/);
+  // Neutral wording only: no promise that the error is temporary or that data survived.
+  assert.match(html, /إعادة المحاولة لا تمسح بياناتك المحفوظة/);
+  assert.doesNotMatch(html, /خطأ مؤقت/);
+  assert.doesNotMatch(html, /لم تتأثر/);
   assert.match(html, /href="\/"/);
   assert.match(html, /href="\/start"/);
   assert.match(html, /dir="rtl"/);
