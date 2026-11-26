@@ -5,6 +5,7 @@ import { Navbar } from '@/src/components/Navbar';
 import { Footer } from '@/src/components/Footer';
 import { ToastProvider } from '@/src/components/Toast';
 import { ServiceWorkerRegister } from '@/src/components/ServiceWorkerRegister';
+import { AnchorRescroll } from '@/src/components/AnchorRescroll';
 
 // Responsive Viewport Configuration (Next.js 15 Standard)
 export const viewport: Viewport = {
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--bg-body)] text-[var(--text-main)] font-sans antialiased selection:bg-[var(--accent-strong)] selection:text-[#17231f] transition-colors">
         <ServiceWorkerRegister />
+        <AnchorRescroll />
         <ToastProvider>
           {/* Accessible Skip-to-Content Link for Screen Readers & Keyboard Navigation (WCAG AA) */}
           <a
