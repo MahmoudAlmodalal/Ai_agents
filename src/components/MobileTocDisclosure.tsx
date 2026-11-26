@@ -11,7 +11,7 @@ interface TocItem {
  *  whole lesson. Hidden from lg up, where the aside nav takes over. */
 export function MobileTocDisclosure({ items, label }: { items: readonly TocItem[]; label: string }) {
   return (
-    <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 lg:hidden">
+    <details className="no-print mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 lg:hidden">
       <summary className="cursor-pointer select-none text-sm font-black text-[var(--text-main)]">
         {label} ({items.length})
       </summary>

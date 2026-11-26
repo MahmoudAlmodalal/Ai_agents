@@ -35,7 +35,7 @@ export function SessionTocNav({ items, title = 'محتويات الجلسة', ar
   return (
     <nav
       aria-label={ariaLabel}
-      className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"
+      className="no-print rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"
     >
       <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
         <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
