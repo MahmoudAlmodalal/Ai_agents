@@ -120,7 +120,7 @@ export default function StartPage() {
 
         {/* Project Path Section */}
         <section
-          className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6"
+          className="mt-6 scroll-mt-36 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6"
           id="project-path"
           aria-label="مسار مشروعك"
         >

@@ -67,6 +67,14 @@ test('Start and About describe the same Full-Stack program and postpone executio
   await expect(page.getByRole('main')).toContainText('BorrowHub مثال اختياري');
 });
 
+test('project-path anchor link lands clear of the sticky header', async ({ page }) => {
+  await page.goto('/start#project-path', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1200); // anchor scroll settles
+  const top = await page.evaluate(() => document.getElementById('project-path')?.getBoundingClientRect().top ?? -1);
+  expect(top).toBeGreaterThan(60);
+  expect(top).toBeLessThan(250);
+});
+
 test('old lecture and reference URLs reach available topics and references', async ({ page }) => {
   await page.goto('/lectures/04-pending');
   await expect(page).toHaveURL(/\/learn\/git-project-docs\/?$/);
