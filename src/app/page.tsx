@@ -276,18 +276,24 @@ export default function HomePage() {
 
   const activeTopicSlug = activeTopic?.slug ?? null;
   const [activeFullTopic, setActiveFullTopic] = React.useState<TopicItem | null>(null);
+  const [activeBodyFailed, setActiveBodyFailed] = React.useState(false);
+  const [bodyReloadTick, setBodyReloadTick] = React.useState(0);
   const fullTopicRequestSeq = React.useRef(0);
   React.useEffect(() => {
     setActiveFullTopic(null);
+    setActiveBodyFailed(false);
     if (!activeTopicSlug) return;
     const seq = ++fullTopicRequestSeq.current;
     let cancelled = false;
     import('@/src/lib/topicRegistry.ts').then(({ getTopicBySlug }) => {
       if (cancelled || seq !== fullTopicRequestSeq.current) return;
       setActiveFullTopic(getTopicBySlug(activeTopicSlug) ?? null);
-    }).catch(() => { /* Lesson body unavailable this attempt; reopening the preview retries. */ });
+    }).catch(() => {
+      if (cancelled || seq !== fullTopicRequestSeq.current) return;
+      setActiveBodyFailed(true);
+    });
     return () => { cancelled = true; };
-  }, [activeTopicSlug]);
+  }, [activeTopicSlug, bodyReloadTick]);
 
   const activeIndex = React.useMemo(() => {
     if (!activeTopic) return -1;
@@ -353,7 +359,11 @@ export default function HomePage() {
   };
 
   // TTS Helper Functions
+  // Bumped by stopTTS / every new play request so a lesson-body chunk that resolves
+  // late (after the user already stopped or switched topics) cannot start narrating.
+  const ttsRequestSeq = React.useRef(0);
   const stopTTS = () => {
+    ttsRequestSeq.current += 1;
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -366,12 +376,14 @@ export default function HomePage() {
       return;
     }
     stopTTS();
+    const seq = ttsRequestSeq.current;
     setTtsCurrentTopic(topic);
     setIsTTSActive(true);
 
     const fullTopic = await import('@/src/lib/topicRegistry.ts')
       .then(({ getTopicBySlug }) => getTopicBySlug(topic.slug))
       .catch(() => undefined);
+    if (seq !== ttsRequestSeq.current) return; // stopped or switched while the body was loading
     const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(fullTopic?.htmlContent ?? '').slice(0, 1500)}`;
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = 'ar-SA';
@@ -906,6 +918,8 @@ export default function HomePage() {
         <TopicDetailModal
           topic={activeTopic}
           htmlContent={activeFullTopic && activeFullTopic.slug === activeTopic.slug ? activeFullTopic.htmlContent : null}
+          bodyLoadFailed={activeBodyFailed && activeFullTopic === null}
+          onRetryBody={() => setBodyReloadTick((t) => t + 1)}
           onClose={() => setActiveTopicId(null)}
           onNavigateTopic={handleNavigateTopic}
           hasNext={activeIndex < TOPIC_METADATA.length - 1}

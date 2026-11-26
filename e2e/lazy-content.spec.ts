@@ -47,23 +47,63 @@ test.describe('lazy topic content loading', () => {
     expect(bodyText.length).toBeGreaterThan(500);
   });
 
-  test('failed content chunk in preview shows the loading note, then reopening retries and succeeds', async ({ page }) => {
+  test('failed content chunk in preview shows an explicit failure state, and inline retry recovers', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     await page.route('**/chunks/*.js', (route) => route.abort());
     await page.getByRole('button', { name: 'معاينة سريعة' }).first().click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByText('جارٍ تحميل نص الدرس…').waitFor({ timeout: 8000 });
+    const alert = dialog.getByRole('alert');
+    await expect(alert).toContainText('تعذّر تحميل نص الدرس الآن.', { timeout: 10000 });
+    // The indefinite loading note is gone once the failure is known.
+    await expect(dialog.getByText('جارٍ تحميل نص الدرس…')).toHaveCount(0);
     // Metadata still paints around the unavailable body; no crash.
     await expect(page.getByText('حدث خطأ غير متوقع')).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
 
+    // Retrying while the network is still failing returns to the failure state.
+    await alert.getByRole('button', { name: 'إعادة المحاولة' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('تعذّر تحميل نص الدرس الآن.', { timeout: 10000 });
+
+    // Retry after the route recovers loads the body.
     await page.unroute('**/chunks/*.js');
-    await page.getByRole('button', { name: 'معاينة سريعة' }).first().click();
-    const dialog2 = page.getByRole('dialog');
-    await expect(dialog2.getByText('جارٍ تحميل نص الدرس…')).toHaveCount(0, { timeout: 20000 });
-    const bodyText = (await dialog2.textContent()) ?? '';
+    await dialog.getByRole('button', { name: 'إعادة المحاولة' }).click();
+    await expect(dialog.getByRole('alert')).toHaveCount(0, { timeout: 20000 });
+    await expect(dialog.getByText('تعذّر تحميل نص الدرس الآن.')).toHaveCount(0);
+    const bodyText = (await dialog.textContent()) ?? '';
     expect(bodyText.length).toBeGreaterThan(500);
+  });
+
+  test('stopping TTS while the lesson body loads never restarts narration when the chunk lands', async ({ page }) => {
+    // Count speak() calls: in headless Chromium utterance end/error events are
+    // unreliable, so assert on the actual speech attempt instead of icon state.
+    await page.addInitScript(() => {
+      (window as unknown as { __speakCount: number }).__speakCount = 0;
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      const orig = synth.speak.bind(synth);
+      synth.speak = (u: SpeechSynthesisUtterance) => {
+        (window as unknown as { __speakCount: number }).__speakCount += 1;
+        return orig(u);
+      };
+    });
+    const speakCount = () => page.evaluate(() => (window as unknown as { __speakCount: number }).__speakCount);
+
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await p_delayChunks(page, 2000);
+    await page.getByRole('button', { name: /الاستماع الصوتي للموضوع/ }).first().click();
+    const bar = page.locator('.audio-player-bar');
+    await expect(bar).toBeVisible();
+    // Stop before the delayed content chunk resolves.
+    await bar.getByTitle('إيقاف كامل').click();
+    // After the chunk lands, narration must NOT start.
+    await page.waitForTimeout(4500);
+    expect(await speakCount()).toBe(0);
+    // Controls stay stopped (play, not pause) and are not stuck.
+    await expect(bar.getByTitle('إيقاف مؤقت')).toHaveCount(0);
+    await expect(bar.getByTitle('تشغيل القراءة')).toBeVisible();
+    // Retry path: pressing play again restarts narration from the current topic.
+    await page.unroute('**/chunks/*.js');
+    await bar.getByTitle('تشغيل القراءة').click();
+    await expect.poll(speakCount, { timeout: 10000 }).toBeGreaterThanOrEqual(1);
   });
 });
 

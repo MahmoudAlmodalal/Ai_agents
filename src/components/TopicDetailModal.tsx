@@ -14,8 +14,11 @@ import { getTopicLearningContent } from '@/src/lib/learningContent';
 
 interface TopicDetailModalProps {
   topic: TopicSummary;
-  /** Lesson body, lazy-loaded by the caller. null = still loading. */
+  /** Lesson body, lazy-loaded by the caller. null = still loading (or failed, see bodyLoadFailed). */
   htmlContent: string | null;
+  /** True when the lazy body download failed; shows an explicit error + retry instead of the loading note. */
+  bodyLoadFailed?: boolean;
+  onRetryBody?: () => void;
   onClose: () => void;
   onNavigateTopic: (direction: 'next' | 'prev') => void;
   hasNext: boolean;
@@ -32,6 +35,8 @@ interface TopicDetailModalProps {
 export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   topic,
   htmlContent,
+  bodyLoadFailed = false,
+  onRetryBody,
   onClose,
   onNavigateTopic,
   hasNext,
@@ -509,6 +514,19 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
           {/* Rendered HTML Content */}
           {htmlContent !== null ? (
             <TopicHtmlContent key={topic.slug} html={htmlContent} topic={topic} />
+          ) : bodyLoadFailed ? (
+            <div className="py-8 text-center space-y-3" role="alert">
+              <p className="text-sm text-[var(--text-main)]">تعذّر تحميل نص الدرس الآن.</p>
+              {onRetryBody && (
+                <button
+                  type="button"
+                  onClick={onRetryBody}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:border-[var(--brand-primary)] text-sm text-[var(--text-main)] transition-colors cursor-pointer"
+                >
+                  إعادة المحاولة
+                </button>
+              )}
+            </div>
           ) : (
             <p className="py-8 text-center text-sm text-[var(--text-muted)]" role="status">جارٍ تحميل نص الدرس…</p>
           )}
