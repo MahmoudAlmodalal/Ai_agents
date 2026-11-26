@@ -1,5 +1,18 @@
 import { test, expect } from '@playwright/test';
 
+test('home search surfaces matching guided sessions above topics', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('ابحث في الدروس والمفاهيم والتطبيقات').first().fill('Backend');
+
+  const section = page.getByRole('region', { name: 'جلسات مطابقة للبحث' });
+  await expect(section).toBeVisible();
+  const matches = section.getByRole('link');
+  await expect(matches).toHaveCount(1);
+  await expect(matches.first()).toContainText('من الواجهة الجاهزة إلى Backend منشور');
+  await matches.first().click();
+  await expect(page).toHaveURL(/\/learn\/backend-to-production$/);
+});
+
 test('learn index lists the three guided sessions in path order', async ({ page }) => {
   await page.goto('/learn');
 

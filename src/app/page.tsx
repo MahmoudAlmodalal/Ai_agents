@@ -191,6 +191,16 @@ export default function HomePage() {
     });
   }, [searchQuery, selectedContentType, showFavoritesOnly, bookmarks, strippedContentMap]);
 
+  // Guided sessions matching the keyword search (sessions are not topics)
+  const matchedSessions = React.useMemo(() => {
+    const normQuery = normalizeArabic(searchQuery.trim());
+    if (!normQuery) return [];
+    return LEARNING_SESSIONS.filter((session) => {
+      const haystack = normalizeArabic(`${session.title} ${session.subtitle} ${session.summary} ${session.coverageBadgeLabel}`);
+      return haystack.includes(normQuery);
+    });
+  }, [searchQuery]);
+
   // Derived category counts before selected-category restriction
   const categoryCounts = React.useMemo(() => {
     return deriveCategoryCounts(candidateTopics);
@@ -681,6 +691,29 @@ export default function HomePage() {
           selectedCategory={selectedCategory}
           className="mb-6"
         />
+
+        {/* Matching guided sessions for the current search */}
+        {matchedSessions.length > 0 && (
+          <section aria-label="جلسات مطابقة للبحث" className="mb-6">
+            <h2 className="mb-3 text-sm font-black text-[var(--text-main)]">جلسات تطبيقية مطابقة</h2>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {matchedSessions.map((session) => (
+                <Link
+                  key={session.slug}
+                  href={session.route}
+                  className="group rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 transition-colors hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20"
+                >
+                  <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                    جلسة تطبيقية · {session.durationLabel} · {session.coverageBadgeLabel}
+                  </p>
+                  <p className="mt-1 text-sm font-black text-[var(--text-main)] transition-colors group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+                    {session.title}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Dynamic Topic Grid */}
         {visibleTopics.length > 0 ? (
