@@ -97,3 +97,14 @@ npm run dev
 http://localhost:3000
 ```
 أو فتح ملف `index.html` في أي متصفح ويب مباشرة كملف قائم بذاته.
+
+### النشر (Deployment)
+
+قبل أي نشر إنتاجي، عيّن عنوان الموقع العام وتحقق منه — روابط صور المعاينة الاجتماعية (Open Graph / Twitter) مطلقة ويجب أن تشير إلى العنوان الحقيقي:
+
+```bash
+# شرط مسبق للنشر: يفشل برسالة واضحة ما لم يُضبط عنوان عام صالح
+NEXT_PUBLIC_SITE_URL=https://your-domain.example npm run check:site-url
+```
+
+إن لم يُضبط `NEXT_PUBLIC_SITE_URL` (ولا يوجد `VERCEL_URL` على Vercel)، تُبنى الروابط على `http://localhost:3000` للاستخدام المحلي فقط. التفاصيل في `.env.example`.
