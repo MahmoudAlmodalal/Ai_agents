@@ -888,6 +888,12 @@ details.example-accordion > .example-body {
   details.faq-item {
     break-inside: avoid;
   }
+
+  /* Cards marked print-keep (prompt library steps, templates, examples) never split across pages. */
+  .print-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
   @page {
     size: A4 portrait;
     margin: 14mm 16mm 16mm 16mm;

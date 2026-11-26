@@ -35,7 +35,7 @@ function topicStatus(availability: PromptLibraryRecord['topicRefs'][number]['ava
 
 function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
   return (
-    <Link href={`/prompts/${prompt.slug}`} className="group flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+    <Link href={`/prompts/${prompt.slug}`} className="print-keep group flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
       <div className="flex items-center justify-between gap-2">
         <span className="rounded-md border border-[var(--border-color)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--text-muted)]" dir="ltr">{prompt.number}</span>
         <span className="text-xs text-[var(--text-muted)]">{SOURCE_LABELS[prompt.sourceGroup]}</span>
@@ -97,8 +97,8 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
-      <header className="mb-8 rounded-3xl bg-[var(--action-bg)] p-7 text-[var(--action-text)] sm:p-10">
-        <div className="mb-3 flex flex-wrap items-center gap-2 opacity-80">
+      <header className="mb-8 rounded-3xl bg-[var(--action-bg)] p-7 text-[var(--action-text)] sm:p-10 print:border print:border-slate-300 print:bg-transparent print:text-slate-900">
+        <div className="mb-3 flex flex-wrap items-center gap-2 opacity-80 print:opacity-100">
           <Sparkles className="h-5 w-5" aria-hidden="true" />
           <span className="text-sm font-bold" data-testid="prompt-library-count">
             {prompts.length} نصًا قابلًا للنسخ · {buildSteps.length} خطوة لبناء المشروع · {supporting.length} قوالب وأمثلة مساندة
@@ -110,11 +110,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           )}
         </div>
         <h1 className="text-3xl font-black sm:text-5xl">مكتبة البرومبتات</h1>
-        <p className="mt-4 max-w-3xl leading-8 opacity-90">
+        <p className="mt-4 max-w-3xl leading-8 opacity-90 print:opacity-100">
           ابدأ من الخطوة 1 وامشِ بالترتيب لبناء مشروع جديد: {buildSteps.length} خطوة مرقّمة، كل خطوة بفائدتها في سطر واحد.
           القوالب العامة والأمثلة المكمّلة ({supporting.length} قالب ومثال مساند) خارج الترقيم لأنها تتكرر مع أي خطوة. النصوص تبقى كما وردت في مصادرها؛ راجع قواعد مشروعك قبل اعتماد أي نتيجة.
         </p>
-        <p className="mt-2 max-w-3xl text-sm leading-7 opacity-80">
+        <p className="mt-2 max-w-3xl text-sm leading-7 opacity-80 print:opacity-100">
           إجمالي النصوص المتوفرة: {prompts.length} نصًا محسوبًا آليًا ({buildSteps.length} خطوة بناء أساسية + {supporting.length} قوالب وأمثلة مساندة).
         </p>
       </header>
@@ -225,14 +225,14 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           {visibleSteps.length > 0 && (
             <section aria-labelledby="prompt-build-path">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="prompt-build-path" className="text-xl font-black text-[var(--text-main)]">مسار البرومبتات — ابدأ من الخطوة 1</h2>
+                <h2 id="prompt-build-path" className="text-xl font-black text-[var(--text-main)] print:break-after-avoid">مسار البرومبتات — ابدأ من الخطوة 1</h2>
                 <span className="text-xs text-[var(--text-muted)]">الخطوات المرقّمة: {visibleSteps.length} من {stepCount}</span>
               </div>
               {view === 'list' ? (
                 <ol className="space-y-2" aria-label="مسار البرومبتات لبناء المشروع خطوة بخطوة">
                   {visibleSteps.map((prompt) => (
                     <li key={prompt.slug}>
-                      <Link href={`/prompts/${prompt.slug}`} className="group flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
+                      <Link href={`/prompts/${prompt.slug}`} className="print-keep group flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 font-mono text-sm font-bold text-white" aria-hidden="true">{prompt.buildOrder}</span>
                         <span className="sr-only">الخطوة {prompt.buildOrder}</span>
                         <span className="min-w-0 flex-1">
@@ -253,7 +253,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {visibleSteps.map((prompt) => (
-                    <Link key={prompt.slug} href={`/prompts/${prompt.slug}`} className="group flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
+                    <Link key={prompt.slug} href={`/prompts/${prompt.slug}`} className="print-keep group flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
                       <div className="flex items-center justify-between gap-3">
                         <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2 py-1 font-mono text-xs font-bold text-white" dir="ltr">
                           <span aria-hidden="true">{prompt.buildOrder}</span>
@@ -289,8 +289,8 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
           {visibleTemplates.length > 0 && (
             <section className="mt-8" aria-labelledby="prompt-templates">
-              <h2 id="prompt-templates" className="text-lg font-black text-[var(--text-main)]">قوالب مساعدة تتكرر مع كل خطوة</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">لا تدخل الترقيم لأنها ليست خطوة تُنفّذ مرة واحدة؛ استخدمها داخل أي خطوة.</p>
+              <h2 id="prompt-templates" className="text-lg font-black text-[var(--text-main)] print:break-after-avoid">قوالب مساعدة تتكرر مع كل خطوة</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--text-muted)] print:break-after-avoid">لا تدخل الترقيم لأنها ليست خطوة تُنفّذ مرة واحدة؛ استخدمها داخل أي خطوة.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleTemplates.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} />)}
               </div>
@@ -299,8 +299,8 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
           {visibleExamples.length > 0 && (
             <section className="mt-8" aria-labelledby="prompt-examples">
-              <h2 id="prompt-examples" className="text-lg font-black text-[var(--text-main)]">أمثلة مكمّلة — غير مرقّمة</h2>
-              <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">تعيد تنفيذ مراحل موجودة في المسار كاملة؛ افتحها لرؤية الشكل النهائي، ولا تعدّها خطوة إضافية.</p>
+              <h2 id="prompt-examples" className="text-lg font-black text-[var(--text-main)] print:break-after-avoid">أمثلة مكمّلة — غير مرقّمة</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--text-muted)] print:break-after-avoid">تعيد تنفيذ مراحل موجودة في المسار كاملة؛ افتحها لرؤية الشكل النهائي، ولا تعدّها خطوة إضافية.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleExamples.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} />)}
               </div>
