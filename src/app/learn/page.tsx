@@ -9,6 +9,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { LEARNING_STAGES } from '@/src/data/learningStages';
+import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 
 export const metadata = {
   title: 'مسار التعلم الشامل | Ai_agents',
@@ -86,6 +87,44 @@ export default function LearnOverviewPage() {
             </div>
           </div>
         </header>
+
+        {/* Guided practice sessions */}
+        <section aria-label="الجلسات التطبيقية الموجهة" className="mb-8 sm:mb-12">
+          <div className="mb-6">
+            <h2 className="text-xl sm:text-2xl font-black text-[var(--text-main)]">
+              الجلسات التطبيقية الموجهة
+            </h2>
+            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+              ثلاث جلسات متسلسلة تلخص المسار كله في قراءات عملية؛ كل جلسة تجمع نطاقًا من المواضيع دون إلغاء صفحاتها التفصيلية.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            {LEARNING_SESSIONS.map((session, index) => (
+              <Link
+                key={session.slug}
+                href={session.route}
+                className="group flex flex-col rounded-3xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-xs transition-all hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-emerald-300 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
+                    الجلسة {index + 1} · {session.durationLabel}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--text-faint)]">{session.coverageBadgeLabel}</span>
+                </div>
+                <h3 className="mt-3 text-base font-black text-[var(--text-main)] transition-colors group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+                  {session.title}
+                </h3>
+                <p className="mt-2 flex-1 text-xs leading-6 text-[var(--text-muted)]">
+                  {session.subtitle}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-black text-[var(--primary)]">
+                  افتح الجلسة
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* The 6 Stages Grid */}
         <section aria-label="المراحل الست للمسار">
