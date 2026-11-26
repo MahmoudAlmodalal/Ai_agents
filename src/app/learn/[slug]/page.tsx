@@ -7,7 +7,7 @@ import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
 import { ReadingPositionMemory } from '@/src/components/ReadingPositionMemory';
 import { MermaidViewer } from '@/src/components/MermaidViewer';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft, ArrowRight, FileText, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, FileText, Wrench, CheckSquare, ListOrdered, BarChart3, Clock } from 'lucide-react';
 import {
   getTopicBySlug,
   getAllTopics,
@@ -18,6 +18,7 @@ import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
 import { extractTopicToc } from '@/src/lib/topicToc';
+import { formatReadingTime } from '@/src/utils/searchUtils';
 import { SessionTocNav } from '@/src/components/SessionTocNav';
 
 export function generateStaticParams() {
@@ -76,6 +77,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </span>
           <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300">
             {status.groupProposalLabel}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            {formatReadingTime(topic.readingTimeMinutes)} قراءة
           </span>
         </div>
 
