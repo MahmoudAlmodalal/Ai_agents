@@ -20,6 +20,7 @@ import { getSessionForTopic } from '@/src/lib/learningSessions';
 import { extractTopicToc } from '@/src/lib/topicToc';
 import { formatReadingTime } from '@/src/utils/searchUtils';
 import { SessionTocNav } from '@/src/components/SessionTocNav';
+import { MobileTocDisclosure } from '@/src/components/MobileTocDisclosure';
 
 export function generateStaticParams() {
   return getAllTopicSlugs().map((slug) => ({ slug }));
@@ -128,6 +129,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         </section>
       )}
 
+      {topicTocItems.length >= 2 && <MobileTocDisclosure items={topicTocItems} label="محتويات الموضوع" />}
+
       {/* Main Layout Grid */}
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="content-area rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
@@ -192,7 +195,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         {/* Aside Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
           {topicTocItems.length >= 2 && (
-            <SessionTocNav items={topicTocItems} title="محتويات الموضوع" ariaLabel="محتويات الموضوع" />
+            <div className="hidden lg:block">
+              <SessionTocNav items={topicTocItems} title="محتويات الموضوع" ariaLabel="محتويات الموضوع" />
+            </div>
           )}
           {topic.checklist.length > 0 && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2">

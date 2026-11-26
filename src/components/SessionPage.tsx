@@ -17,6 +17,7 @@ import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
 import { SessionTocNav } from '@/src/components/SessionTocNav';
 import { ReadingPositionMemory } from '@/src/components/ReadingPositionMemory';
+import { MobileTocDisclosure } from '@/src/components/MobileTocDisclosure';
 import { getLearningSession, LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 
@@ -132,6 +133,8 @@ export function SessionPage({ slug }: { slug: string }) {
         </div>
       </header>
 
+      <MobileTocDisclosure items={session.tableOfContents} label="محتويات الجلسة" />
+
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="content-area space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8">
           <TopicHtmlContent
@@ -142,7 +145,9 @@ export function SessionPage({ slug }: { slug: string }) {
         </article>
 
         <aside className="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
-          <SessionTocNav items={session.tableOfContents} />
+          <div className="hidden lg:block">
+            <SessionTocNav items={session.tableOfContents} />
+          </div>
 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
