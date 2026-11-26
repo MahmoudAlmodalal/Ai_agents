@@ -67,3 +67,10 @@ test('session keeps documentation-first and honesty boundaries explicit', () => 
   assert.doesNotMatch(session.htmlContent, /إتقان/);
   assert.doesNotMatch(session.htmlContent, /مضمون/);
 });
+
+test('every pre block carries the code-content class for readable contrast', () => {
+  // The dark code-container background only pairs with the code-content
+  // text color; a bare pre inherits body text and becomes unreadable.
+  const barePre = session.htmlContent.match(/<pre(?![^>]*code-content)[^>]*>/g) ?? [];
+  assert.deepEqual(barePre, []);
+});

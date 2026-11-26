@@ -159,7 +159,7 @@ export const sessionContractHtml = `
       <span class="code-lang">Prompt</span>
       <button class="copy-btn" type="button">نسخ</button>
     </div>
-    <pre dir="ltr"><code>أنت مهندس Backend. اقرأ الملفات التالية فقط: docs/PRD.md وdocs/FRONTEND_DATA_CONTRACTS.md وdocs/UX_BLUEPRINT.md إن وُجد.
+    <pre class="code-content"><code>أنت مهندس Backend. اقرأ الملفات التالية فقط: docs/PRD.md وdocs/FRONTEND_DATA_CONTRACTS.md وdocs/UX_BLUEPRINT.md إن وُجد.
 
 المطلوب:
 1. استخرج قائمة بكل احتياج بيانات حيّة ذُكر في هذه الملفات، مع مرجع السطر أو القسم لكل احتياج.
@@ -290,7 +290,7 @@ export const sessionEndpointHtml = `
       <span class="code-lang">Prompt</span>
       <button class="copy-btn" type="button">نسخ</button>
     </div>
-    <pre dir="ltr"><code>أنت مهندس Backend يعمل بحذر. اقرأ أولاً: docs/API_CONTRACT.md وهيكل المشروع الحالي.
+    <pre class="code-content"><code>أنت مهندس Backend يعمل بحذر. اقرأ أولاً: docs/API_CONTRACT.md وهيكل المشروع الحالي.
 
 المطلوب تنفيذ مسار واحد فقط من العقد المعتمد: [اذكر المسار هنا].
 1. أنشئ طبقات المسار: العرض، الخدمة، والاستعلام، دون منطق عمل داخل العرض.
@@ -407,7 +407,7 @@ export const sessionDeploymentHtml = `
       <span class="code-lang">Prompt</span>
       <button class="copy-btn" type="button">نسخ</button>
     </div>
-    <pre dir="ltr"><code>أنت مراجع نشر مستقل. افحص مستودع المشروع قبل أول نشر للخدمة.
+    <pre class="code-content"><code>أنت مراجع نشر مستقل. افحص مستودع المشروع قبل أول نشر للخدمة.
 
 افحص وافصل كل بند: جاهز / غير جاهز مع الدليل:
 1. لا أسرار في الملفات المتتبعة (ابحث عن أنماط المفاتيح وكلمات المرور، واذكر الملف والسطر عند أي شك).

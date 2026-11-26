@@ -118,7 +118,7 @@ const sessionIdeaHtml = `
       <span class="code-lang">Prompt</span>
       <button class="copy-btn" type="button">نسخ</button>
     </div>
-    <pre dir="ltr"><code>أنت مستشار منتج صارم. اقرأ إجابات الاستجواب في docs/GRILL_ME.md فقط.
+    <pre class="code-content"><code>أنت مستشار منتج صارم. اقرأ إجابات الاستجواب في docs/GRILL_ME.md فقط.
 
 المطلوب:
 1. اقترح قائمة «داخل نطاق MVP» بثلاث ميزات كحد أقصى، كل ميزة مرتبطة بإجابة موثقة برقم سؤالها.
@@ -335,7 +335,7 @@ const sessionReviewHtml = `
       <span class="code-lang">Prompt</span>
       <button class="copy-btn" type="button">نسخ</button>
     </div>
-    <pre dir="ltr"><code>أنت مراجع توثيق صارم. اقرأ docs/PRD.md وكل الملفات في docs/diagrams/ فقط.
+    <pre class="code-content"><code>أنت مراجع توثيق صارم. اقرأ docs/PRD.md وكل الملفات في docs/diagrams/ فقط.
 
 المطلوب:
 1. أخرج جدولًا من عمودين: كل ميزة داخل نطاق MVP، والمخططات التي تغطيها (أو «لا يغطيها شيء»).
@@ -353,7 +353,7 @@ const sessionReviewHtml = `
       <span class="code-lang">Prompt</span>
       <button class="copy-btn" type="button">نسخ</button>
     </div>
-    <pre dir="ltr"><code>أنت مدير مشروع يراجع جاهزية مرحلة التوثيق قبل بدء التصميم. راجع docs/ كاملة بقراءة فقط.
+    <pre class="code-content"><code>أنت مدير مشروع يراجع جاهزية مرحلة التوثيق قبل بدء التصميم. راجع docs/ كاملة بقراءة فقط.
 
 المطلوب:
 1. تحقق من وجود: PRD بنطاق MVP صريح، User Flow، Use Case، ERD، وجدول اتساق محدث.

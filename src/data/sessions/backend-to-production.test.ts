@@ -68,3 +68,10 @@ test('session keeps single-endpoint and honest-deployment boundaries explicit', 
   assert.doesNotMatch(session.htmlContent, /جاهز للإنتاج بنسبة/);
   assert.doesNotMatch(session.htmlContent, /إتقان/);
 });
+
+test('every pre block carries the code-content class for readable contrast', () => {
+  // The dark code-container background only pairs with the code-content
+  // text color; a bare pre inherits body text and becomes unreadable.
+  const barePre = session.htmlContent.match(/<pre(?![^>]*code-content)[^>]*>/g) ?? [];
+  assert.deepEqual(barePre, []);
+});

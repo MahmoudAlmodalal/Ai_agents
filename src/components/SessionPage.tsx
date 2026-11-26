@@ -14,6 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
+import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 
@@ -37,6 +38,7 @@ export function SessionPage({ slug }: { slug: string }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+      <ReadingProgressBar />
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]" aria-label="مسار الصفحة">
         <Link href="/" className="font-medium hover:text-[var(--accent)]">الرئيسية</Link>
         <span className="opacity-40">/</span>
