@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { normalizeArabic } from '@/src/utils/searchUtils';
 
@@ -376,6 +376,22 @@ const groups: Array<{ id: GlossaryTerm['group']; title: string; note: string }> 
 
 export default function GlossarySearch() {
   const [query, setQuery] = useState('');
+
+  // Adopt a shared search from the URL once after mount (keeps the terms server-rendered).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('q');
+    if (q) setQuery(q);
+  }, []);
+
+  // Keep the search in the address bar so a filtered glossary is shareable.
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search);
+    if ((current.get('q') ?? '') === query) return;
+    if (query) current.set('q', query);
+    else current.delete('q');
+    const next = current.toString();
+    window.history.replaceState(null, '', next ? `${window.location.pathname}?${next}` : window.location.pathname);
+  }, [query]);
   const visible = terms.filter(item => normalize(`${item.term} ${item.meaning}`).includes(normalize(query)));
   return <section className="mt-6" aria-label="مصطلحات المسار">
     <div className="no-print">

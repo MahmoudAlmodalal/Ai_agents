@@ -51,3 +51,22 @@ test.describe('glossary term anchors', () => {
     expect(top).toBeLessThan(300);
   });
 });
+
+test.describe('glossary search URL sync', () => {
+  test('typing a search updates the URL and a reload restores it', async ({ page }) => {
+    await page.goto('/glossary', { waitUntil: 'networkidle' });
+    await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill('ERD');
+    await expect(page).toHaveURL(/[?&]q=ERD/);
+
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByRole('searchbox', { name: 'ابحث في المصطلحات' })).toHaveValue('ERD');
+    await expect(page.getByRole('status')).toContainText(/^\d+ من 58/);
+  });
+
+  test('a direct q param loads the filtered glossary', async ({ page }) => {
+    await page.goto('/glossary?q=Docker', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('searchbox', { name: 'ابحث في المصطلحات' })).toHaveValue('Docker');
+    await expect(page.locator('#term-docker')).toBeVisible();
+    await expect(page.locator('#term-prd')).toHaveCount(0);
+  });
+});

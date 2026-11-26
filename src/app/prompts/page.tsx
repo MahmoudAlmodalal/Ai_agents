@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import { PromptLibrary } from '@/src/components/PromptLibrary';
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
@@ -8,9 +7,5 @@ export const metadata = {
 };
 
 export default function PromptsPage() {
-  return (
-    <Suspense fallback={null}>
-      <PromptLibrary prompts={PROMPT_LIBRARY} />
-    </Suspense>
-  );
+  return <PromptLibrary prompts={PROMPT_LIBRARY} />;
 }

@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
 import type { PromptLibraryRecord, PromptSourceGroup } from '@/src/lib/promptLibrary';
 import { PromptCustomizerWidget } from '@/src/components/PromptCustomizerWidget';
@@ -52,37 +51,36 @@ const VALID_VIEWS: ViewMode[] = ['list', 'grid'];
 const VALID_TABS = ['catalog', 'scaffolding'] as const;
 
 export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [operation, setOperation] = useState('all');
+  const [sourceGroup, setSourceGroup] = useState<PromptSourceGroup | 'all'>('all');
+  const [topicFilter, setTopicFilter] = useState<TopicFilter>('all');
+  const [view, setView] = useState<ViewMode>('list');
+  const [mainTab, setMainTab] = useState<'catalog' | 'scaffolding'>('catalog');
 
-  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
-  const [category, setCategory] = useState(() => {
-    const value = searchParams.get('category');
-    return value && (value === 'all' || prompts.some((prompt) => prompt.category === value)) ? value : 'all';
-  });
-  const [operation, setOperation] = useState(() => {
-    const value = searchParams.get('operation');
-    return value && (value === 'all' || prompts.some((prompt) => prompt.operation === value)) ? value : 'all';
-  });
-  const [sourceGroup, setSourceGroup] = useState<PromptSourceGroup | 'all'>(() => {
-    const value = searchParams.get('source');
-    return value && (value === 'all' || value in SOURCE_LABELS) ? (value as PromptSourceGroup | 'all') : 'all';
-  });
-  const [topicFilter, setTopicFilter] = useState<TopicFilter>(() => {
-    const value = searchParams.get('topic') as TopicFilter | null;
-    return value && VALID_TOPIC_FILTERS.includes(value) ? value : 'all';
-  });
-  const [view, setView] = useState<ViewMode>(() => {
-    const value = searchParams.get('view') as ViewMode | null;
-    return value && VALID_VIEWS.includes(value) ? value : 'list';
-  });
-  const [mainTab, setMainTab] = useState<'catalog' | 'scaffolding'>(() => {
-    const value = searchParams.get('tab');
-    return value && (VALID_TABS as readonly string[]).includes(value) ? (value as 'catalog' | 'scaffolding') : 'catalog';
-  });
+  // Adopt shareable filter state from the URL once after mount. Adopting after
+  // hydration (instead of useSearchParams) keeps the library server-rendered.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q) setQuery(q);
+    const cat = params.get('category');
+    if (cat && (cat === 'all' || prompts.some((prompt) => prompt.category === cat))) setCategory(cat);
+    const op = params.get('operation');
+    if (op && (op === 'all' || prompts.some((prompt) => prompt.operation === op))) setOperation(op);
+    const src = params.get('source');
+    if (src && (src === 'all' || src in SOURCE_LABELS)) setSourceGroup(src as PromptSourceGroup | 'all');
+    const topic = params.get('topic') as TopicFilter | null;
+    if (topic && VALID_TOPIC_FILTERS.includes(topic)) setTopicFilter(topic);
+    const v = params.get('view') as ViewMode | null;
+    if (v && VALID_VIEWS.includes(v)) setView(v);
+    const tab = params.get('tab');
+    if (tab && (VALID_TABS as readonly string[]).includes(tab)) setMainTab(tab as 'catalog' | 'scaffolding');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // Keep the address bar in sync so a filtered view is shareable; replace (not push) avoids history spam.
+  // Keep the address bar in sync so a filtered view is shareable; replaceState avoids history spam.
   useEffect(() => {
     const params = new URLSearchParams();
     if (query) params.set('q', query);
@@ -95,9 +93,9 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     const next = params.toString();
     const current = window.location.search.replace(/^\?/, '');
     if (next !== current) {
-      router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+      window.history.replaceState(null, '', next ? `${window.location.pathname}?${next}` : window.location.pathname);
     }
-  }, [query, category, operation, sourceGroup, topicFilter, view, mainTab, pathname, router]);
+  }, [query, category, operation, sourceGroup, topicFilter, view, mainTab]);
 
   const categories = useMemo(() => Array.from(new Set(prompts.map((prompt) => prompt.category))).sort(), [prompts]);
   const operations = useMemo(() => Array.from(new Set(prompts.map((prompt) => prompt.operation))).sort(), [prompts]);
