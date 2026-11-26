@@ -3,7 +3,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { FaqPrintExpander } from './FaqPrintExpander';
 import { FaqAnchorOpener } from './FaqAnchorOpener';
 import { PrintPageButton } from '@/src/components/PrintPageButton';
-export const metadata = { title: 'الأسئلة الشائعة | Ai_agents', description: 'إجابات أثناء مسار مشروع Full-Stack: الوثائق والمخططات والأدوات والتنفيذ.' };
+export const metadata = { title: 'الأسئلة الشائعة', description: 'إجابات أثناء مسار مشروع Full-Stack: الوثائق والمخططات والأدوات والتنفيذ.' };
 const faqs = [
   { question: 'ما الجلسات التطبيقية الموجهة؟', answer: 'ثلاث قراءات عملية متسلسلة تلخص المسار: من الفكرة إلى توثيق معتمد (المواضيع 1–17)، ثم من تصميم Stitch إلى Frontend (18–37)، ثم من الواجهة إلى Backend منشور (38–58). كل جلسة بخطة وقت وقائمة فحص ذاتية وتكليف، وتبقى صفحات المواضيع التفصيلية مرجعًا أعمق.', href: '/learn/idea-to-documented-plan', label: 'ابدأ بالجلسة الأولى' },
   { question: 'هل BorrowHub مشروع إلزامي؟', answer: 'لا. BorrowHub مثال مرافق له قواعده الخاصة. طبّق المنهج على مشروعك وسجّل قراراته في PRD؛ لا تنقل شروط استعارة المعدات تلقائيًا.', href: '/borrowhub', label: 'دراسة BorrowHub' },

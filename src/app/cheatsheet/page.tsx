@@ -5,7 +5,7 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 
 export const metadata = {
-  title: 'Practical Prompts Cheatsheet | Ai_agents',
+  title: 'Practical Prompts Cheatsheet',
   description: 'مرجع سريع للبرومبتات العملية وخارطة مخرجات مشروع الطالب.',
 };
 

@@ -13,7 +13,7 @@ import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import { SessionChecklistProgress } from '@/src/components/SessionChecklistProgress';
 
 export const metadata = {
-  title: 'مسار التعلم الشامل | Ai_agents',
+  title: 'مسار التعلم الشامل',
   description: 'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
 };
 

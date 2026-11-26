@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getAllDiagramLabItems, resolveDiagramTopicLink } from '@/src/data/diagram-lab';
 
 export const metadata = {
-  title: 'مختبر المخططات الهندسية الثمانية | Ai_agents',
+  title: 'مختبر المخططات الهندسية الثمانية',
   description: 'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
 };
 

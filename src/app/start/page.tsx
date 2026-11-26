@@ -7,7 +7,7 @@ import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementSt
 import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 
 export const metadata = {
-  title: 'ابدأ هنا | Ai_agents',
+  title: 'ابدأ هنا',
   description: 'ابدأ سياق مشروعك ثم اتبع رحلة Full-Stack من المتطلبات إلى الواجهات والخادم والاختبار والنشر.',
 };
 
