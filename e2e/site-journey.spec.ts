@@ -108,6 +108,16 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
   });
 }
 
+test('saved dark theme is applied before first paint, with no light flash', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('theme', 'dark'));
+  // domcontentloaded fires before hydration; the theme must already be on <html>.
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  expect(await page.locator('html').getAttribute('data-theme')).toBe('dark');
+  expect(await page.locator('html').evaluate((el) => el.classList.contains('dark'))).toBe(true);
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).not.toBe('rgb(245, 245, 240)'); // not the light --bg-body
+});
+
 test('theme toggle switches cleanly between warm porcelain light theme and deep ink dark theme', async ({ page }) => {
   await page.goto('/');
   const themeBtn = page.getByRole('button', { name: 'تبديل النمط' }).first();
