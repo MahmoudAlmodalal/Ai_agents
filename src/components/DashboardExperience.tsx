@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { getAllTopicSummaries, getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
 import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicStorage.ts';
-import { getAllTopicLearningContent } from '@/src/lib/learningContent';
+import type { TopicLearningContent } from '@/src/types/learning';
 import { listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
 import { readDashboardChecklistSnapshot, type DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
@@ -104,6 +104,21 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
+/** Shown while quiz/rubric definitions load on demand. Rows stay hidden
+ *  until definitions arrive so a saved result is never displayed with a
+ *  wrong "previous version" label; failure offers an explicit retry. */
+function LearningContentNotice({ failed, onRetry, detailsLabel }: { failed: boolean; onRetry: () => void; detailsLabel: string }) {
+  if (failed) {
+    return (
+      <div data-testid="learning-content-error" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+        تعذّر تحميل {detailsLabel}، فأُخفيت النتائج مؤقتًا حتى لا تُوسم بإصدار خاطئ.
+        <button type="button" data-testid="learning-content-retry" onClick={onRetry} className="ms-2 font-bold underline underline-offset-4">إعادة المحاولة</button>
+      </div>
+    );
+  }
+  return <p data-testid="learning-content-loading" className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">جارٍ تحميل {detailsLabel} للتحقق من إصدارات السجلات المحفوظة…</p>;
+}
+
 function TopicLink({ topic, prefix = '' }: { topic?: TopicSummary; prefix?: string }) {
   if (!topic) return <span className="font-mono text-xs text-[var(--text-muted)]" dir="ltr">{prefix || 'موضوع غير محسوم'}</span>;
   return <Link href={`/learn/${topic.slug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
@@ -122,11 +137,24 @@ function ActivitySection({ title, icon: Icon, children, description, testId }: {
 export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const topics = useMemo(() => getAllTopicSummaries(), []);
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
-  const learningContents = useMemo(() => getAllTopicLearningContent(), []);
-  const learningContentBySlug = useMemo(() => new Map(learningContents.map((content) => [content.topicSlug, content])), [learningContents]);
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'success' | 'error'>('idle');
   const [exportMessage, setExportMessage] = useState('');
+  // Learning content (quiz/rubric versions) loads on demand: only visitors
+  // with recorded attempts or assessments need it, and the export handler
+  // loads its own copy. Keeps the heavy content chunk out of first load.
+  const [learningContents, setLearningContents] = useState<TopicLearningContent[] | null>(null);
+  const [learningContentFailed, setLearningContentFailed] = useState(false);
+  const needsLearningContent = snapshot.quizAttempts.length > 0 || snapshot.practicalAssessments.length > 0;
+  useEffect(() => {
+    if (!needsLearningContent || learningContents !== null || learningContentFailed) return;
+    let cancelled = false;
+    import('@/src/lib/learningContent')
+      .then((module) => { if (!cancelled) setLearningContents(module.getAllTopicLearningContent()); })
+      .catch(() => { if (!cancelled) setLearningContentFailed(true); });
+    return () => { cancelled = true; };
+  }, [needsLearningContent, learningContents, learningContentFailed]);
+  const learningContentBySlug = useMemo(() => new Map((learningContents ?? []).map((content) => [content.topicSlug, content])), [learningContents]);
 
   const collect = useCallback((customizationSnapshot?: PromptCustomizationSnapshot) => {
     const learning = listLearningRecords();
@@ -275,15 +303,16 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
       // load does not carry the zip archive, diagram engine and templates.
       // (The prompt library itself reads files at module scope, so it stays
       // behind the server boundary and arrives as the prompts prop.)
-      const [{ getAllTopics }, { REFERENCE_TEMPLATES }, { createLearningExportArchive }] = await Promise.all([
+      const [{ getAllTopics }, { REFERENCE_TEMPLATES }, { createLearningExportArchive }, { getAllTopicLearningContent }] = await Promise.all([
         import('@/src/lib/topicRegistry.ts'),
         import('@/src/data/reference-templates'),
         import('@/src/lib/learningExport'),
+        import('@/src/lib/learningContent'),
       ]).catch(() => { throw new Error('export-dependencies-unavailable'); });
       const archive = createLearningExportArchive(
         currentExportSnapshot,
         getAllTopics(),
-        learningContents,
+        getAllTopicLearningContent(),
         prompts,
         REFERENCE_TEMPLATES,
       );
@@ -366,7 +395,7 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
       </ActivitySection>
 
       <ActivitySection testId="section-quizzes" title="نتائج الاختبارات" icon={HelpCircle} description="محاولات منفصلة بإصدارات الأسئلة والنتائج المسجلة. الدرجة وصف لسياسة التصحيح المعتمدة، وليست إثباتًا للإتقان أو التحقق المستقل.">
-        {sortedAttempts.length ? <ol className="space-y-3">{sortedAttempts.map((attempt) => {
+        {sortedAttempts.length ? (learningContents === null ? <LearningContentNotice failed={learningContentFailed} onRetry={() => setLearningContentFailed(false)} detailsLabel="تفاصيل الاختبارات الحالية" /> : <ol className="space-y-3">{sortedAttempts.map((attempt) => {
           const topic = topicBySlug.get(attempt.topicSlug);
           const currentQuiz = learningContentBySlug.get(attempt.topicSlug)?.quiz;
           const currentQuestionVersions = currentQuiz
@@ -385,7 +414,7 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">صحيح: {attempt.correctCount} · غير صحيح: {attempt.incorrectCount} · بلا إجابة: {attempt.unansweredCount} · {formatDate(attempt.submittedAt)}</p>
             <p className="mt-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs leading-6">{attempt.previewOnly ? 'نتيجة معاينة لفحصك الذاتي وفق سياسة التصحيح المعتمدة، وبانتظار المراجعة التعليمية للموضوع.' : 'نتيجة فحص ذاتي معتمدة ومحفوظة.'} لا تعني هذه النتيجة إكمال العمل العملي أو إتقانه، والتقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
           </li>;
-        })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.quizStatus === 'available' ? 'لا توجد محاولات اختبار مسجلة.' : 'تعذرت قراءة نتائج الاختبارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
+        })}</ol>) : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.quizStatus === 'available' ? 'لا توجد محاولات اختبار مسجلة.' : 'تعذرت قراءة نتائج الاختبارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {storageStatusLabel(snapshot.quizStatus)}.</p>
       </ActivitySection>
 
@@ -412,7 +441,7 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
       </ActivitySection>
 
       <ActivitySection testId="section-assessments" title="التقييم العملي الذاتي" icon={ShieldCheck} description="يعرض أحكامك الحالية على المعايير وفق سلم التقييم المعتمد مع تواريخها وإصداراتها. التقييم الذاتي هو تقدير المتعلم الخاص وليس تقييمًا مستقلاً؛ لا يقيّم التطبيق مشروعك بصورة مستقلة، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.">
-        {sortedAssessments.length ? <ol className="space-y-3">{sortedAssessments.map((record) => {
+        {sortedAssessments.length ? (learningContents === null ? <LearningContentNotice failed={learningContentFailed} onRetry={() => setLearningContentFailed(false)} detailsLabel="معايير التقييم الحالية" /> : <ol className="space-y-3">{sortedAssessments.map((record) => {
           const topic = topicBySlug.get(record.topicSlug);
           const content = learningContentBySlug.get(record.topicSlug);
           const currentAssessment = content?.practicalAssessment;
@@ -437,7 +466,7 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
             })}</ul></details>}
             <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">{record.previewOnly ? 'تقييم ذاتي محفوظ كمعاينة وفق سلم التقييم المعتمد؛ التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا، ولا يثبت إتقانًا أو إكمالاً.' : 'تقييم ذاتي كما سُجل، وهو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يثبت صحة العمل أو إتقانه.'}</p>
           </li>;
-        })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.practicalStatus === 'available' ? 'لا توجد تقييمات ذاتية مسجلة.' : 'تعذرت قراءة التقييمات العملية كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
+        })}</ol>) : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.practicalStatus === 'available' ? 'لا توجد تقييمات ذاتية مسجلة.' : 'تعذرت قراءة التقييمات العملية كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {storageStatusLabel(snapshot.practicalStatus)}.</p>
       </ActivitySection>
 
