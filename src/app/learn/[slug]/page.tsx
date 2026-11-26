@@ -98,6 +98,26 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         <TopicReaderTools key={topic.slug} topic={topic} />
       </header>
 
+      {relatedSession && (
+        <section
+          aria-label="الجلسة التطبيقية المرتبطة"
+          className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50/70 p-4 dark:border-violet-900 dark:bg-violet-950/30 sm:p-5"
+        >
+          <span className="rounded-full border border-violet-300 bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:border-violet-800 dark:bg-violet-900/50 dark:text-violet-200">
+            جلسة تطبيقية
+          </span>
+          <p className="min-w-0 flex-1 text-sm leading-7 text-[var(--text-main)]">
+            هذا الموضوع جزء من جلسة <strong className="font-black">{relatedSession.title}</strong> ({relatedSession.durationLabel}) التي تطبّقه ضمن مسار موجّه خطوة بخطوة.
+          </p>
+          <Link
+            href={`/learn/${relatedSession.slug}`}
+            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-violet-700 dark:bg-violet-500 dark:text-violet-950 dark:hover:bg-violet-400"
+          >
+            انتقل إلى الجلسة
+          </Link>
+        </section>
+      )}
+
       {/* Main Layout Grid */}
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="content-area rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
