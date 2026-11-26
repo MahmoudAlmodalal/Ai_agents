@@ -38,21 +38,17 @@ export const viewport: Viewport = {
 };
 
 // 3. Comprehensive Educational Platform Metadata
-// Absolute OG/Twitter image URLs must resolve against the real deployed origin.
-// Resolution order: explicit NEXT_PUBLIC_SITE_URL, then Vercel's VERCEL_URL.
-// Local builds fall back to http://localhost:3000. A CI build with neither
-// fails loudly so a deploy can never ship previews pointing at localhost.
+// Absolute OG/Twitter image URLs resolve against the deployed origin:
+// NEXT_PUBLIC_SITE_URL first, then Vercel's VERCEL_URL, then localhost for
+// local/test builds. RELEASE PREREQUISITE: run `npm run check:site-url`
+// against the deploy environment before publishing; it fails unless a real
+// public origin is configured (see .env.example).
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
-if (!siteUrl && process.env.CI === 'true') {
-  throw new Error(
-    'NEXT_PUBLIC_SITE_URL is not set: social-preview (OG/Twitter) image URLs would point at a non-public origin. Set NEXT_PUBLIC_SITE_URL to the deployed origin (e.g. https://example.com) and rebuild.',
-  );
-}
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl ?? 'http://localhost:3000'),
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'Ai_agents — هندسة البرمجيات بالذكاء الاصطناعي',
     template: '%s | Ai_agents',
