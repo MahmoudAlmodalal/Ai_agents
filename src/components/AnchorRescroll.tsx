@@ -9,10 +9,11 @@ import { useEffect } from 'react';
  * Once fonts are ready, correct the position of the hashed element only when
  * it drifted measurably from where its scroll margin should place it.
  *
- * Bounded to initial landing intent: any real user scroll input (wheel, touch,
- * or keyboard scrolling) before the correction cancels it, so a reader who
- * already moved is never pulled back. The effect runs once on mount, so later
- * user-triggered hash navigation is untouched.
+ * Bounded to initial landing intent: any real user scroll input before the
+ * correction cancels it (wheel, touch move, keyboard scrolling, or pointer
+ * down, which covers grabbing the scrollbar), so a reader who already moved
+ * is never pulled back. The effect runs once on mount, so later user-triggered
+ * hash navigation is untouched.
  */
 export function AnchorRescroll() {
   useEffect(() => {
@@ -28,6 +29,7 @@ export function AnchorRescroll() {
     window.addEventListener('wheel', markUserScroll, { passive: true });
     window.addEventListener('touchmove', markUserScroll, { passive: true });
     window.addEventListener('keydown', markUserScroll);
+    window.addEventListener('pointerdown', markUserScroll, { passive: true });
 
     let cancelled = false;
     document.fonts.ready.then(() => {
@@ -44,6 +46,7 @@ export function AnchorRescroll() {
       window.removeEventListener('wheel', markUserScroll);
       window.removeEventListener('touchmove', markUserScroll);
       window.removeEventListener('keydown', markUserScroll);
+      window.removeEventListener('pointerdown', markUserScroll);
     };
   }, []);
   return null;
