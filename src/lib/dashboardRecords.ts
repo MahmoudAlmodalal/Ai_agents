@@ -5,12 +5,13 @@ import {
   type ChecklistStorageStatus,
 } from '@/src/lib/applicationChecklist';
 import { listLegacyHtmlChecklistSnapshots } from '@/src/lib/legacyHtmlChecklist';
+import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import type { TopicItem } from '@/src/types/topic';
 
 export type DashboardChecklistEntry = {
   topicSlug: string;
   topicTitle: string;
-  kind: 'application-checklist' | 'saved-html-checklist';
+  kind: 'application-checklist' | 'saved-html-checklist' | 'session-checklist';
   selectedItems: string[];
   historicalStates?: Array<{ item: string; selected: boolean }>;
   sessionOnly: boolean;
@@ -58,6 +59,7 @@ export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardCh
   }
 
   const topicsBySlug = new Map(topics.map((topic) => [topic.slug, topic]));
+  const sessionTitles = new Map(LEARNING_SESSIONS.map((session) => [session.slug, session.title]));
   const historicalByTopic = new Map<string, Array<{ item: string; selected: boolean }>>();
   const unresolvedHistoricalKeys: string[] = [];
   let historicalStatus: ChecklistStorageStatus = 'available';
@@ -70,12 +72,12 @@ export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardCh
         let identity: unknown;
         try { identity = JSON.parse(key.slice(HTML_CHECKLIST_PREFIX.length)); } catch { identity = null; }
         const [topicSlug, item] = Array.isArray(identity) ? identity : [];
-        const topic = typeof topicSlug === 'string' ? topicsBySlug.get(topicSlug) : undefined;
+        const resolved = typeof topicSlug === 'string' && (topicsBySlug.has(topicSlug) || sessionTitles.has(topicSlug));
         const value = storage.getItem(key);
-        if (topic && typeof item === 'string' && (value === 'true' || value === 'false')) {
-          const saved = historicalByTopic.get(topic.slug) ?? [];
+        if (resolved && typeof item === 'string' && (value === 'true' || value === 'false')) {
+          const saved = historicalByTopic.get(topicSlug as string) ?? [];
           saved.push({ item, selected: value === 'true' });
-          historicalByTopic.set(topic.slug, saved);
+          historicalByTopic.set(topicSlug as string, saved);
         } else if (key.startsWith(HTML_CHECKLIST_PREFIX)) {
           unresolvedHistoricalKeys.push(key);
           if (value !== 'true' && value !== 'false') historicalStatus = 'invalid';
@@ -91,11 +93,12 @@ export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardCh
 
   for (const [topicSlug, historicalStates] of historicalByTopic) {
     const topic = topicsBySlug.get(topicSlug);
-    if (!topic) continue;
+    const sessionTitle = sessionTitles.get(topicSlug);
+    if (!topic && !sessionTitle) continue;
     entries.push({
       topicSlug,
-      topicTitle: topic.title,
-      kind: 'saved-html-checklist',
+      topicTitle: topic?.title ?? sessionTitle ?? topicSlug,
+      kind: topic ? 'saved-html-checklist' : 'session-checklist',
       selectedItems: historicalStates.filter((entry) => entry.selected).map((entry) => entry.item),
       historicalStates,
       sessionOnly: false,
@@ -110,7 +113,8 @@ export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardCh
   for (const record of htmlSnapshots) {
     if (record.storageStatus !== 'available') historicalStatus = record.storageStatus;
     const topic = topicsBySlug.get(record.topicSlug);
-    if (!topic) continue;
+    const sessionTitle = sessionTitles.get(record.topicSlug);
+    if (!topic && !sessionTitle) continue;
     const states = historicalByTopic.get(record.topicSlug) ?? [];
     const existing = states.find((state) => state.item === record.item);
     if (existing) existing.selected = record.checked;
@@ -125,9 +129,12 @@ export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardCh
 
   for (const [topicSlug, historicalStates] of historicalByTopic) {
     const topic = topicsBySlug.get(topicSlug);
-    if (!topic) continue;
+    const sessionTitle = sessionTitles.get(topicSlug);
+    if (!topic && !sessionTitle) continue;
+    const kind = topic ? 'saved-html-checklist' : 'session-checklist';
+    const title = topic?.title ?? sessionTitle ?? topicSlug;
     const sessionOnlyChanges = sessionEntriesByTopic.get(topicSlug) ?? [];
-    const existingEntry = entries.find((entry) => entry.kind === 'saved-html-checklist' && entry.topicSlug === topicSlug);
+    const existingEntry = entries.find((entry) => entry.kind === kind && entry.topicSlug === topicSlug);
     if (existingEntry) {
       existingEntry.selectedItems = historicalStates.filter((entry) => entry.selected).map((entry) => entry.item);
       existingEntry.historicalStates = historicalStates;
@@ -137,8 +144,8 @@ export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardCh
     } else {
       entries.push({
         topicSlug,
-        topicTitle: topic.title,
-        kind: 'saved-html-checklist',
+        topicTitle: title,
+        kind,
         selectedItems: historicalStates.filter((entry) => entry.selected).map((entry) => entry.item),
         historicalStates,
         sessionOnly: sessionOnlyChanges.length > 0,

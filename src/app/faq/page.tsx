@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { BidiText } from '@/src/components/BidiText';
 export const metadata = { title: 'الأسئلة الشائعة | Ai_agents', description: 'إجابات أثناء مسار مشروع Full-Stack: الوثائق والمخططات والأدوات والتنفيذ.' };
 const faqs = [
+  { question: 'ما الجلسات التطبيقية الموجهة؟', answer: 'ثلاث قراءات عملية متسلسلة تلخص المسار: من الفكرة إلى توثيق معتمد (المواضيع 1–17)، ثم من تصميم Stitch إلى Frontend (18–37)، ثم من الواجهة إلى Backend منشور (38–58). كل جلسة بخطة وقت وقائمة فحص ذاتية وتكليف، وتبقى صفحات المواضيع التفصيلية مرجعًا أعمق.', href: '/learn/idea-to-documented-plan', label: 'ابدأ بالجلسة الأولى' },
   { question: 'هل BorrowHub مشروع إلزامي؟', answer: 'لا. BorrowHub مثال مرافق له قواعده الخاصة. طبّق المنهج على مشروعك وسجّل قراراته في PRD؛ لا تنقل شروط استعارة المعدات تلقائيًا.', href: '/borrowhub', label: 'دراسة BorrowHub' },
   { question: 'هل أبدأ بالبرمجة مباشرة؟', answer: 'ابدأ بتحديد المشكلة والمستخدم وMVP، ثم اكتشف المتطلبات واعتمد الوثائق والمخططات والتصميم والخطة المناسبة للمرحلة قبل تنفيذ مهمة صغيرة قابلة للتحقق.', href: '/learn/project-idea-mvp', label: 'اختيار الفكرة وMVP' },
   { question: 'هل Grill Me يكتب PRD تلقائيًا؟', answer: 'Grill Me مقابلة تدريجية تكشف القرارات الناقصة. بعد الإجابات الفعلية ووضوح الافتراضات والأسئلة نطلب PRD ونراجعه. SRS يفصل سلوك النظام وكيفية اختباره.', href: '/learn/discovery-grill-me', label: 'اكتشاف المتطلبات' },
