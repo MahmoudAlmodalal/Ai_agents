@@ -18,6 +18,7 @@ import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
 import { SessionTocNav } from '@/src/components/SessionTocNav';
 import { ReadingPositionMemory } from '@/src/components/ReadingPositionMemory';
 import { MobileTocDisclosure } from '@/src/components/MobileTocDisclosure';
+import { PrintPageButton } from '@/src/components/PrintPageButton';
 import { getLearningSession, LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 
@@ -130,6 +131,9 @@ export function SessionPage({ slug }: { slug: string }) {
               ))}
             </div>
           </section>
+        </div>
+        <div className="mt-6 flex flex-wrap items-center gap-2 no-print" aria-label="أدوات قراءة الجلسة">
+          <PrintPageButton />
         </div>
       </header>
 
