@@ -36,6 +36,35 @@ test.describe('home catalog filter URL sync', () => {
     await expect(page.locator('article.topic-card')).toHaveCount(1);
   });
 
+  test('filter chips expose pressed state to assistive technology', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    const toolbar = page.locator('.filter-toolbar');
+
+    const allCategoriesChip = toolbar.getByRole('button', { name: /^كافة الأقسام/ });
+    await expect(allCategoriesChip).toHaveAttribute('aria-pressed', 'true');
+
+    const dbChip = toolbar.getByRole('button', { name: /قواعد البيانات والأداء/ });
+    await expect(dbChip).toHaveAttribute('aria-pressed', 'false');
+    await dbChip.click();
+    await expect(dbChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(allCategoriesChip).toHaveAttribute('aria-pressed', 'false');
+
+    const favChip = toolbar.getByRole('button', { name: /^المفضلة \d+$/ });
+    await expect(favChip).toHaveAttribute('aria-pressed', 'false');
+    await favChip.click();
+    await expect(favChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(dbChip).toHaveAttribute('aria-pressed', 'false');
+    await favChip.click();
+
+    const allTypesChip = toolbar.getByRole('button', { name: 'الكل', exact: true });
+    const promptChip = toolbar.getByRole('button', { name: 'برومبتات' });
+    await expect(allTypesChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(promptChip).toHaveAttribute('aria-pressed', 'false');
+    await promptChip.click();
+    await expect(promptChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(allTypesChip).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('resetting filters cleans the URL back to the bare path', async ({ page }) => {
     await page.goto('/?q=ERD&category=database', { waitUntil: 'networkidle' });
     await expect(page).toHaveURL(/[?&]q=ERD/);

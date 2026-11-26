@@ -64,6 +64,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           {/* Favorites Dedicated Chip */}
           <button
             onClick={onToggleFavoritesOnly}
+            aria-pressed={showFavoritesOnly}
             className={`h-8 sm:h-9 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showFavoritesOnly
                 ? 'bg-rose-500 text-white shadow-2xs'
@@ -89,6 +90,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             return (
               <button
                 key={cat.id}
+                aria-pressed={active}
                 onClick={() => {
                   if (showFavoritesOnly) onToggleFavoritesOnly();
                   onSelectCategory(cat.id);
@@ -120,6 +122,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               return (
                 <button
                   key={type.id}
+                  aria-pressed={active}
                   onClick={() => onSelectContentType(type.id)}
                   className={`h-7 px-2.5 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                     active
