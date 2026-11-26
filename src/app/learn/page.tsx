@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { LEARNING_STAGES } from '@/src/data/learningStages';
 import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
+import { SessionChecklistProgress } from '@/src/components/SessionChecklistProgress';
 
 export const metadata = {
   title: 'مسار التعلم الشامل | Ai_agents',
@@ -117,6 +118,7 @@ export default function LearnOverviewPage() {
                 <p className="mt-2 flex-1 text-xs leading-6 text-[var(--text-muted)]">
                   {session.subtitle}
                 </p>
+                <SessionChecklistProgress slug={session.slug} items={session.checklist} />
                 <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-black text-[var(--primary)]">
                   افتح الجلسة
                   <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
