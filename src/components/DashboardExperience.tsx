@@ -110,13 +110,13 @@ function formatDate(value: string) {
 function LearningContentNotice({ failed, onRetry, detailsLabel }: { failed: boolean; onRetry: () => void; detailsLabel: string }) {
   if (failed) {
     return (
-      <div data-testid="learning-content-error" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+      <div role="alert" data-testid="learning-content-error" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
         تعذّر تحميل {detailsLabel}، فأُخفيت النتائج مؤقتًا حتى لا تُوسم بإصدار خاطئ.
         <button type="button" data-testid="learning-content-retry" onClick={onRetry} className="ms-2 font-bold underline underline-offset-4">إعادة المحاولة</button>
       </div>
     );
   }
-  return <p data-testid="learning-content-loading" className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">جارٍ تحميل {detailsLabel} للتحقق من إصدارات السجلات المحفوظة…</p>;
+  return <p role="status" data-testid="learning-content-loading" className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">جارٍ تحميل {detailsLabel} للتحقق من إصدارات السجلات المحفوظة…</p>;
 }
 
 function TopicLink({ topic, prefix = '' }: { topic?: TopicSummary; prefix?: string }) {

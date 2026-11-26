@@ -94,6 +94,8 @@ test.describe('dashboard lazy learning content', () => {
     // Explicit loading notes in both sections while the chunk is delayed.
     await expect(quizSection.getByTestId('learning-content-loading')).toBeVisible({ timeout: 15000 });
     await expect(assessmentSection.getByTestId('learning-content-loading')).toBeVisible();
+    // Loading notes are announced politely to assistive technology.
+    await expect(quizSection.getByTestId('learning-content-loading')).toHaveRole('status');
     // Rows stay hidden: a saved result must never render with a wrong
     // "previous version" label while current definitions are unavailable.
     await expect(page.getByTestId('quiz-attempt-row')).toHaveCount(0);
@@ -123,6 +125,8 @@ test.describe('dashboard lazy learning content', () => {
 
     const quizSection = page.getByTestId('section-quizzes');
     await expect(quizSection.getByTestId('learning-content-error')).toBeVisible({ timeout: 15000 });
+    // Failures are asserted as alerts, matching the preview failure pattern.
+    await expect(quizSection.getByTestId('learning-content-error')).toHaveRole('alert');
     await expect(page.getByTestId('learning-content-loading')).toHaveCount(0);
     // No rows and no fabricated previous-version labels while definitions
     // are known to be unavailable; the page itself did not crash.
