@@ -29,5 +29,6 @@ test.describe('print rendering of lesson pages', () => {
     await expect(page.locator('nav[aria-label="محتويات الجلسة"]')).toBeHidden();
     await expect(page.locator('summary', { hasText: 'محتويات الجلسة' })).toBeHidden();
     await expect(page.locator('nav[aria-label="التنقل بعد الجلسة"]')).toBeHidden();
+    await expect(page.locator('nav[aria-label="مسار الجلسات التطبيقية"]')).toBeHidden();
   });
 });

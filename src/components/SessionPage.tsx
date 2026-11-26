@@ -277,7 +277,7 @@ export function SessionPage({ slug }: { slug: string }) {
         )}
       </nav>
       {(previousSession || nextSession) && (
-        <nav className="mt-4 grid gap-4 sm:grid-cols-2" aria-label="مسار الجلسات التطبيقية">
+        <nav className="no-print mt-4 grid gap-4 sm:grid-cols-2" aria-label="مسار الجلسات التطبيقية">
           {previousSession && (
             <Link
               href={previousSession.route}
