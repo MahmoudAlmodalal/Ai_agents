@@ -68,3 +68,35 @@ test('readDashboardChecklistSnapshot returns no entries for untouched topics and
     (globalThis as unknown as { window: unknown }).window = originalWindow;
   }
 });
+
+test('readDashboardChecklistSnapshot resolves session checklist keys to session entries', () => {
+  const store = new Map<string, string>();
+  store.set('application-html-checklist-v1:["backend-to-production","عقد API موثق في docs/API_CONTRACT.md ومرتبط باحتياجات الواجهة."]', 'true');
+  store.set('application-html-checklist-v1:["backend-to-production","قرار الإطار مكتوب بجملة واحدة قابلة للمراجعة."]', 'false');
+  store.set('application-html-checklist-v1:["stitch-to-frontend","بند غير موجود في الجلسة"]', 'true');
+
+  const mockStorage = {
+    get length() { return store.size; },
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => { store.set(k, v); },
+    removeItem: (k: string) => { store.delete(k); },
+    clear: () => { store.clear(); },
+  };
+
+  const originalWindow = globalThis.window;
+  (globalThis as unknown as { window: unknown }).window = { localStorage: mockStorage };
+
+  try {
+    const snapshot = readDashboardChecklistSnapshot([]);
+    const backend = snapshot.entries.find((entry) => entry.topicSlug === 'backend-to-production');
+    assert.ok(backend, 'session entry should be present');
+    assert.equal(backend.kind, 'session-checklist');
+    assert.equal(backend.topicTitle, 'من الواجهة الجاهزة إلى Backend منشور');
+    const stitch = snapshot.entries.find((entry) => entry.topicSlug === 'stitch-to-frontend');
+    assert.ok(stitch, 'second session entry should be present');
+    assert.equal(stitch.kind, 'session-checklist');
+  } finally {
+    (globalThis as unknown as { window: unknown }).window = originalWindow;
+  }
+});

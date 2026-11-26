@@ -186,3 +186,25 @@ test('availability manifest explicitly disclaims external videos, complete templ
   assert.match(readme, /ليست أداة استيراد أو استعادة أو مزامنة/);
   assert.match(readme, /لا تحتوي على ملفات Learner Project/);
 });
+
+test('export preserves session checklist entries in records and counts them in the summary', () => {
+  const sessionEntry = {
+    topicSlug: 'backend-to-production',
+    topicTitle: 'من الواجهة الجاهزة إلى Backend منشور',
+    kind: 'session-checklist' as const,
+    selectedItems: ['عقد API موثق في docs/API_CONTRACT.md ومرتبط باحتياجات الواجهة.'],
+    storageStatus: 'available' as const,
+    sessionOnly: false,
+  };
+  const snap: LearningExportSnapshot = {
+    ...snapshot(),
+    checklistActivity: { entries: [sessionEntry], storageStatus: 'available', unresolvedHistoricalKeys: [] },
+  };
+  const files = buildLearningExportFiles(snap, [topic], [], PROMPT_LIBRARY, []);
+  const records = JSON.parse(readTextFile(files, 'learner-data/records.json'));
+  assert.equal(records.checklistActivity.entries.length, 1);
+  assert.equal(records.checklistActivity.entries[0].kind, 'session-checklist');
+  assert.equal(records.checklistActivity.entries[0].topicSlug, 'backend-to-production');
+  const summary = readTextFile(files, 'learner-data/activity-summary.md');
+  assert.ok(summary.includes('مجموعات قوائم التحقق التي تحتوي على اختيارات: 1.'));
+});
