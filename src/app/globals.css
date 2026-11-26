@@ -904,6 +904,14 @@ details.example-accordion > .example-body {
     line-height: 1.6 !important;
   }
 
+  /* Keep table rows whole: a row that fits one page must not split across a page boundary */
+  tr,
+  td,
+  th {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
   /* Hide interactive UI elements, search bars, audio narration, toasts */
   .no-print,
   button,

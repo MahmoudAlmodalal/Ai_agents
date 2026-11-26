@@ -17,6 +17,9 @@ test.describe('print rendering of lesson pages', () => {
     // Footer and prev/next navigation are link chrome on paper.
     await expect(page.locator('footer')).toBeHidden();
     await expect(page.locator('nav[aria-label="التنقل بين المواضيع"]')).toBeHidden();
+    // Table rows are kept whole across page breaks.
+    const rowBreak = await page.locator('article.content-area tr').first().evaluate((el) => getComputedStyle(el).breakInside);
+    expect(rowBreak).toBe('avoid');
   });
 
   test('session page prints content without the contents nav', async ({ page }) => {
