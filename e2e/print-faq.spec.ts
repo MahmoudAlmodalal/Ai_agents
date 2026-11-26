@@ -25,4 +25,15 @@ test.describe('print rendering of the FAQ page', () => {
     // The one the user opened stays open; the rest return to closed.
     await expect(page.locator('details.faq-item[open]')).toHaveCount(1);
   });
+
+  test('glossary and faq show a print button on screen but not on paper', async ({ page }) => {
+    for (const route of ['/glossary', '/faq']) {
+      await page.goto(route, { waitUntil: 'networkidle' });
+      const button = page.getByRole('button', { name: 'طباعة كملف PDF' });
+      await expect(button).toBeVisible();
+      await page.emulateMedia({ media: 'print' });
+      await expect(button).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+    }
+  });
 });
