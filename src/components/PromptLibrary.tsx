@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
 import type { PromptLibraryRecord, PromptSourceGroup } from '@/src/lib/promptLibrary';
 import { PromptCustomizerWidget } from '@/src/components/PromptCustomizerWidget';
@@ -46,14 +47,57 @@ function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
   );
 }
 
+const VALID_TOPIC_FILTERS: TopicFilter[] = ['all', 'available', 'pending'];
+const VALID_VIEWS: ViewMode[] = ['list', 'grid'];
+const VALID_TABS = ['catalog', 'scaffolding'] as const;
+
 export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState('all');
-  const [operation, setOperation] = useState('all');
-  const [sourceGroup, setSourceGroup] = useState<PromptSourceGroup | 'all'>('all');
-  const [topicFilter, setTopicFilter] = useState<TopicFilter>('all');
-  const [view, setView] = useState<ViewMode>('list');
-  const [mainTab, setMainTab] = useState<'catalog' | 'scaffolding'>('catalog');
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '');
+  const [category, setCategory] = useState(() => {
+    const value = searchParams.get('category');
+    return value && (value === 'all' || prompts.some((prompt) => prompt.category === value)) ? value : 'all';
+  });
+  const [operation, setOperation] = useState(() => {
+    const value = searchParams.get('operation');
+    return value && (value === 'all' || prompts.some((prompt) => prompt.operation === value)) ? value : 'all';
+  });
+  const [sourceGroup, setSourceGroup] = useState<PromptSourceGroup | 'all'>(() => {
+    const value = searchParams.get('source');
+    return value && (value === 'all' || value in SOURCE_LABELS) ? (value as PromptSourceGroup | 'all') : 'all';
+  });
+  const [topicFilter, setTopicFilter] = useState<TopicFilter>(() => {
+    const value = searchParams.get('topic') as TopicFilter | null;
+    return value && VALID_TOPIC_FILTERS.includes(value) ? value : 'all';
+  });
+  const [view, setView] = useState<ViewMode>(() => {
+    const value = searchParams.get('view') as ViewMode | null;
+    return value && VALID_VIEWS.includes(value) ? value : 'list';
+  });
+  const [mainTab, setMainTab] = useState<'catalog' | 'scaffolding'>(() => {
+    const value = searchParams.get('tab');
+    return value && (VALID_TABS as readonly string[]).includes(value) ? (value as 'catalog' | 'scaffolding') : 'catalog';
+  });
+
+  // Keep the address bar in sync so a filtered view is shareable; replace (not push) avoids history spam.
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (category !== 'all') params.set('category', category);
+    if (operation !== 'all') params.set('operation', operation);
+    if (sourceGroup !== 'all') params.set('source', sourceGroup);
+    if (topicFilter !== 'all') params.set('topic', topicFilter);
+    if (view !== 'list') params.set('view', view);
+    if (mainTab !== 'catalog') params.set('tab', mainTab);
+    const next = params.toString();
+    const current = window.location.search.replace(/^\?/, '');
+    if (next !== current) {
+      router.replace(next ? `${pathname}?${next}` : pathname, { scroll: false });
+    }
+  }, [query, category, operation, sourceGroup, topicFilter, view, mainTab, pathname, router]);
 
   const categories = useMemo(() => Array.from(new Set(prompts.map((prompt) => prompt.category))).sort(), [prompts]);
   const operations = useMemo(() => Array.from(new Set(prompts.map((prompt) => prompt.operation))).sort(), [prompts]);
