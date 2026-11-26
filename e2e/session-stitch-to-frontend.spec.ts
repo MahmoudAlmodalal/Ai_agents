@@ -64,8 +64,8 @@ test('session links to the prompt library and related topic pages link back', as
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/UX Blueprint/);
 
   await page.goto('/learn/nextjs-app-router');
-  await expect(page.getByText('هذا الموضوع جزء من جلسة تطبيقية')).toBeVisible();
-  await page.getByRole('link', { name: /افتح الجلسة الكاملة/ }).click();
+  await expect(page.getByRole('region', { name: 'الجلسة التطبيقية المرتبطة' })).toBeVisible();
+  await page.getByRole('region', { name: 'الجلسة التطبيقية المرتبطة' }).getByRole('link', { name: 'انتقل إلى الجلسة' }).click();
   await expect(page).toHaveURL(/\/learn\/stitch-to-frontend$/);
   await expect(page.getByRole('heading', { level: 1, name: sessionHeading })).toBeVisible();
 });
