@@ -39,6 +39,9 @@ export const viewport: Viewport = {
 
 // 3. Comprehensive Educational Platform Metadata
 export const metadata: Metadata = {
+  // Absolute OG/Twitter image URLs resolve against the deployed origin.
+  // Set NEXT_PUBLIC_SITE_URL (e.g. https://example.com) in the deploy environment.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: {
     default: 'Ai_agents — هندسة البرمجيات بالذكاء الاصطناعي',
     template: '%s | Ai_agents',
@@ -77,12 +80,14 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'ar_SA',
     siteName: 'Ai_agents',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Ai_agents' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Ai_agents — هندسة البرمجيات بالذكاء الاصطناعي',
     description:
       'تعلّم هندسة البرمجيات بالتطبيق مع وكلاء الذكاء الاصطناعي.',
+    images: ['/og-image.png'],
   },
 };
 
