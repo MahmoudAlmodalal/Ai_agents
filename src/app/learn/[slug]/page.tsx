@@ -180,7 +180,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         </article>
 
         {/* Aside Sidebar */}
-        <aside className="space-y-4">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           {topic.checklist.length > 0 && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2">
               <CheckSquare className="w-4 h-4 text-emerald-600" />
