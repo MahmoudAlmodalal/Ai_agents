@@ -884,6 +884,10 @@ details.example-accordion > .example-body {
 
 /* Professional Print / Export PDF Stylesheet */
 @media print {
+  /* Keep each FAQ question with its answer when the disclosure fits on one page. */
+  details.faq-item {
+    break-inside: avoid;
+  }
   @page {
     size: A4 portrait;
     margin: 14mm 16mm 16mm 16mm;
