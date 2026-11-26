@@ -117,7 +117,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <span className="rounded-full border border-violet-300 bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 dark:border-violet-800 dark:bg-violet-900/50 dark:text-violet-200">
             جلسة تطبيقية
           </span>
-          <p className="min-w-0 flex-1 text-sm leading-7 text-[var(--text-main)]">
+          <p className="min-w-0 flex-1 basis-full text-sm leading-7 text-[var(--text-main)] sm:basis-0">
             هذا الموضوع جزء من جلسة <strong className="font-black">{relatedSession.title}</strong> ({relatedSession.durationLabel}) التي تطبّقه ضمن مسار موجّه خطوة بخطوة.
           </p>
           <Link
