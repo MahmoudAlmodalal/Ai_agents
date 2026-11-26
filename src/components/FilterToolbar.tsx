@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutGrid, BarChart3, MessageSquare, Code2, CheckSquare, BookOpen, Heart } from 'lucide-react';
 import { TopicCategory, ContentType } from '@/src/types/topic.ts';
-import { CATEGORY_METADATA } from '@/src/data/topicsData.ts';
+import { CATEGORY_METADATA } from '@/src/data/categoryMetadata.ts';
 
 interface FilterToolbarProps {
   selectedCategory: TopicCategory;

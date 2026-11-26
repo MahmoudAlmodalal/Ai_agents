@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { getAllTopics, getTopicBySlug, readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicRegistry';
+import { getAllTopicSummaries, getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
+import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicStorage.ts';
 import { getAllTopicLearningContent } from '@/src/lib/learningContent';
 import { listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
@@ -26,7 +27,7 @@ import { getBrowserBadgeAwardStore, type BadgeAwardSnapshot } from '@/src/lib/ba
 import { createLearningExportArchive, type LearningExportSnapshot } from '@/src/lib/learningExport';
 import type { PromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import type { TopicItem } from '@/src/types/topic';
+import type { TopicSummary } from '@/src/types/topic.ts';
 import type { LearningRecordStorageStatus, PracticalAssessmentRecord, QuizAttemptRecord } from '@/src/types/learning';
 import type { TopicStorageStatus } from '@/src/lib/topicStorage';
 
@@ -104,7 +105,7 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-function TopicLink({ topic, prefix = '' }: { topic?: TopicItem; prefix?: string }) {
+function TopicLink({ topic, prefix = '' }: { topic?: TopicSummary; prefix?: string }) {
   if (!topic) return <span className="font-mono text-xs text-[var(--text-muted)]" dir="ltr">{prefix || 'موضوع غير محسوم'}</span>;
   return <Link href={`/learn/${topic.slug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
 }
@@ -120,7 +121,7 @@ function ActivitySection({ title, icon: Icon, children, description, testId }: {
 }
 
 export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[] }) {
-  const topics = useMemo(() => getAllTopics(), []);
+  const topics = useMemo(() => getAllTopicSummaries(), []);
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
   const learningContents = useMemo(() => getAllTopicLearningContent(), []);
   const learningContentBySlug = useMemo(() => new Map(learningContents.map((content) => [content.topicSlug, content])), [learningContents]);
@@ -184,9 +185,9 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     };
   }, [collect]);
 
-  const validRecent = snapshot.recentlyViewed.map((slug) => topicBySlug.get(slug)).filter((topic): topic is TopicItem => Boolean(topic));
+  const validRecent = snapshot.recentlyViewed.map((slug) => topicBySlug.get(slug)).filter((topic): topic is TopicSummary => Boolean(topic));
   const unresolvedRecent = snapshot.recentlyViewed.filter((slug) => !topicBySlug.has(slug));
-  const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is TopicItem => Boolean(topic));
+  const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is TopicSummary => Boolean(topic));
   const unresolvedBookmarks = snapshot.bookmarks.filter((slug) => !topicBySlug.has(slug));
   const sortedAttempts = [...snapshot.quizAttempts].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const sortedAssessments = [...snapshot.practicalAssessments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -224,7 +225,7 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     promptCustomizations: snapshot.customizations.records,
   }), [snapshot, unresolvedBookmarks, unresolvedRecent]);
 
-  const downloadExport = () => {
+  const downloadExport = async () => {
     setExportState('working');
     setExportMessage('');
     try {
@@ -271,9 +272,10 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
         promptCustomizations: latestCustomizations.records,
       };
 
+      const { getAllTopics } = await import('@/src/lib/topicRegistry.ts');
       const archive = createLearningExportArchive(
         currentExportSnapshot,
-        topics,
+        getAllTopics(),
         learningContents,
         prompts,
         REFERENCE_TEMPLATES,

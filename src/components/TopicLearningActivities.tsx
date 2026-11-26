@@ -11,7 +11,7 @@ import {
 } from '@/src/lib/learningRecords';
 import { isLearningPolicyEnabled } from '@/src/lib/learningPolicy';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
-import type { TopicItem } from '@/src/types/topic';
+import type { TopicSummary } from '@/src/types/topic';
 
 const statusMessages = {
   'read-error': 'تعذرت قراءة السجل المحفوظ. ما زالت اختياراتك الحالية متاحة خلال هذه الجلسة، وقد تفقدها عند إعادة تحميل الصفحة.',
@@ -51,7 +51,7 @@ function oldRubricRatings(record: PracticalAssessmentRecord | null, content: Top
   ];
 }
 
-export function TopicLearningActivities({ topic, content: authoredContent }: { topic: TopicItem; content: TopicLearningContent }) {
+export function TopicLearningActivities({ topic, content: authoredContent }: { topic: TopicSummary; content: TopicLearningContent }) {
   // E2E-only injection point that affects only what this browser renders
   // (it never changes the server-rendered content, a saved record, or an award).
   const content = React.useMemo(() => {

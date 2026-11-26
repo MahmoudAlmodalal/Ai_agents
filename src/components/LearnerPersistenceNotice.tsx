@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { TopicStorageStatus } from '@/src/lib/topicRegistry';
+import type { TopicStorageStatus } from '@/src/lib/topicStorage.ts';
 
 export const storageFailureMessages: Record<'read-error' | 'write-error' | 'invalid', string> = {
   'read-error': 'تعذر قراءة البيانات المحفوظة على هذا المتصفح. اختياراتك الحالية متاحة خلال هذه الجلسة فقط وقد تفقدها عند إعادة تحميل الصفحة.',

@@ -2,16 +2,16 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Clock, BarChart3, MessageSquare, Code2, CheckSquare, Headphones, Volume2, Printer } from 'lucide-react';
-import { TopicItem } from '@/src/types/topic.ts';
+import { TopicSummary } from '@/src/types/topic.ts';
 import { normalizeArabic, formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { renderBidiWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { BidiText } from '@/src/components/BidiText.tsx';
 
 interface TopicCardProps {
-  topic: TopicItem;
+  topic: TopicSummary;
   searchQuery: string;
   onOpenTopic: (topicId: string, section?: 'diagram') => void;
-  onListenTopic: (topic: TopicItem) => void;
+  onListenTopic: (topic: TopicSummary) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (topicId: string) => void;

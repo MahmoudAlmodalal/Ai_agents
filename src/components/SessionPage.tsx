@@ -20,20 +20,21 @@ import { ReadingPositionMemory } from '@/src/components/ReadingPositionMemory';
 import { MobileTocDisclosure } from '@/src/components/MobileTocDisclosure';
 import { PrintPageButton } from '@/src/components/PrintPageButton';
 import { getLearningSession, LEARNING_SESSIONS } from '@/src/lib/learningSessions';
-import { getTopicBySlug } from '@/src/lib/topicRegistry';
+import { getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
+import type { TopicSummary } from '@/src/types/topic.ts';
 
 export function SessionPage({ slug }: { slug: string }) {
   const session = getLearningSession(slug);
   if (!session) notFound();
 
-  const previous = getTopicBySlug(session.previousTopicSlug);
-  const next = getTopicBySlug(session.nextTopicSlug);
+  const previous = getTopicSummaryBySlug(session.previousTopicSlug);
+  const next = getTopicSummaryBySlug(session.nextTopicSlug);
   const relatedGroups = session.relatedGroups
     .map((group) => ({
       title: group.title,
       topics: group.topicSlugs
-        .map((slug) => getTopicBySlug(slug))
-        .filter((topic): topic is NonNullable<ReturnType<typeof getTopicBySlug>> => Boolean(topic)),
+        .map((slug) => getTopicSummaryBySlug(slug))
+        .filter((topic): topic is TopicSummary => Boolean(topic)),
     }))
     .filter((group) => group.topics.length > 0);
 

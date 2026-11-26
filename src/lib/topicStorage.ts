@@ -1,4 +1,5 @@
-import { resolveCanonicalSlug, getTopicBySlug } from './topicRegistry';
+import { resolveCanonicalSlug } from './topicAliases.ts';
+import { getTopicSummaryBySlug } from './topicSummaries.ts';
 
 export const BOOKMARKS_KEY = 'engineering_guide_bookmarks';
 export const RECENTLY_VIEWED_KEY = 'engineering_guide_recently_viewed';
@@ -166,8 +167,8 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         // Session viewed items have top recency, followed by other items
         const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...currentPersistedList]));
         toPersist = [
-          ...combined.filter((slug) => getTopicBySlug(slug)).slice(0, 5),
-          ...combined.filter((slug) => !getTopicBySlug(slug)),
+          ...combined.filter((slug) => getTopicSummaryBySlug(slug)).slice(0, 5),
+          ...combined.filter((slug) => !getTopicSummaryBySlug(slug)),
         ];
       }
     } else {
@@ -288,8 +289,8 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       ensureRecentlyViewedRead();
       const saved = Array.from(new Set(slugs.map(resolveCanonicalSlug).filter(Boolean)));
       const canonicalSlugs = [
-        ...saved.filter((slug) => getTopicBySlug(slug)).slice(0, 5),
-        ...saved.filter((slug) => !getTopicBySlug(slug)),
+        ...saved.filter((slug) => getTopicSummaryBySlug(slug)).slice(0, 5),
+        ...saved.filter((slug) => !getTopicSummaryBySlug(slug)),
       ];
       return writeRecentlyViewedInternal(canonicalSlugs);
     },
@@ -326,4 +327,50 @@ export function getBrowserTopicStorage() {
     }
   }
   return browserTopicStorage;
+}
+
+/* =========================================================================
+ * Saved Data convenience functions (localStorage: bookmarks & recently-viewed).
+ * Writes newly in canonical slugs; reads translate legacy IDs through the
+ * audited source identities, preserving ambiguous composites.
+ * ========================================================================= */
+
+export function readSavedBookmarks(): string[] {
+  if (typeof window === 'undefined') return [];
+  return getBrowserTopicStorage().readBookmarks();
+}
+
+export function writeSavedBookmarks(slugs: string[]): string[] {
+  if (typeof window === 'undefined') {
+    return Array.from(new Set(slugs.map((s) => resolveCanonicalSlug(s)).filter(Boolean)));
+  }
+  return getBrowserTopicStorage().writeBookmarks(slugs);
+}
+
+export function readSavedRecentlyViewed(): string[] {
+  if (typeof window === 'undefined') return [];
+  return getBrowserTopicStorage().readRecentlyViewed();
+}
+
+export function writeSavedRecentlyViewed(slugs: string[]): string[] {
+  if (typeof window === 'undefined') {
+    const saved = Array.from(new Set(slugs.map(resolveCanonicalSlug).filter(Boolean)));
+    return [...saved.filter((slug) => getTopicSummaryBySlug(slug)).slice(0, 5), ...saved.filter((slug) => !getTopicSummaryBySlug(slug))];
+  }
+  return getBrowserTopicStorage().writeRecentlyViewed(slugs);
+}
+
+export function getSavedBookmarksStatus(): TopicStorageStatus {
+  if (typeof window === 'undefined') return 'available';
+  return getBrowserTopicStorage().getBookmarksStatus();
+}
+
+export function getSavedRecentlyViewedStatus(): TopicStorageStatus {
+  if (typeof window === 'undefined') return 'available';
+  return getBrowserTopicStorage().getRecentlyViewedStatus();
+}
+
+export function subscribeTopicStorage(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  return getBrowserTopicStorage().subscribe(listener);
 }

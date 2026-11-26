@@ -6,7 +6,7 @@ import {
 } from '@/src/lib/applicationChecklist';
 import { listLegacyHtmlChecklistSnapshots } from '@/src/lib/legacyHtmlChecklist';
 import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
-import type { TopicItem } from '@/src/types/topic';
+import type { TopicSummary } from '@/src/types/topic';
 
 export type DashboardChecklistEntry = {
   topicSlug: string;
@@ -32,7 +32,7 @@ function combinedStatus(statuses: ChecklistStorageStatus[]): ChecklistStorageSta
 }
 
 /** Reads the existing application checklist adapter, including its session-only snapshots. */
-export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardChecklistSnapshot {
+export function readDashboardChecklistSnapshot(topics: TopicSummary[]): DashboardChecklistSnapshot {
   const snapshots = listApplicationChecklistSnapshots(topics.map((topic) => topic.slug));
   const entries: DashboardChecklistEntry[] = [];
   const statuses = Object.values(snapshots).map((snapshot) => snapshot.storageStatus);

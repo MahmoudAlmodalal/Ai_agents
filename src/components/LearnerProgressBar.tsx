@@ -8,7 +8,7 @@ import {
   ArrowUpRight,
   BarChart3,
 } from 'lucide-react';
-import type { TopicCategory, TopicItem } from '@/src/types/topic.ts';
+import type { TopicCategory, TopicSummary } from '@/src/types/topic.ts';
 import {
   calculateChecklistProgress,
   subscribeAllApplicationChecklists,
@@ -26,7 +26,7 @@ const CATEGORY_NAMES: Record<TopicCategory, string> = {
 };
 
 export interface LearnerProgressBarProps {
-  topics: TopicItem[];
+  topics: TopicSummary[];
   selectedCategory?: TopicCategory;
   className?: string;
 }

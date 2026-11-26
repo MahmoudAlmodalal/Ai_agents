@@ -3,8 +3,9 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
-import { TOPICS, CATEGORY_METADATA, deriveCategoryCounts } from '@/src/data/topicsData.ts';
-import { TopicCategory, ContentType, TopicItem } from '@/src/types/topic.ts';
+import { CATEGORY_METADATA, deriveCategoryCounts } from '@/src/data/categoryMetadata.ts';
+import { TOPIC_METADATA } from '@/src/data/topicMetadata.generated.ts';
+import { TopicCategory, ContentType, TopicItem, TopicSummary } from '@/src/types/topic.ts';
 
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   all: 'الكل',
@@ -30,12 +31,12 @@ import {
   writeSavedBookmarks,
   readSavedRecentlyViewed,
   writeSavedRecentlyViewed,
-  resolveCanonicalSlug,
-  getTopicBySlug,
   getSavedBookmarksStatus,
   subscribeTopicStorage,
   type TopicStorageStatus,
-} from '@/src/lib/topicRegistry.ts';
+} from '@/src/lib/topicStorage.ts';
+import { resolveCanonicalSlug } from '@/src/lib/topicAliases.ts';
+import { getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
 import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';
 import { renderWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
@@ -43,7 +44,7 @@ import { LearnerProgressBar } from '@/src/components/LearnerProgressBar.tsx';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 
-const firstTopic = TOPICS[0];
+const firstTopic = TOPIC_METADATA[0];
 const proposedGroupCount = getAllProposedGroups().length;
 
 export default function HomePage() {
@@ -130,7 +131,7 @@ export default function HomePage() {
   // Clear recently viewed history
   const handleClearRecentlyViewed = React.useCallback(() => {
     setRecentlyViewed((previous) => {
-      const updated = writeSavedRecentlyViewed(previous.filter((id) => !getTopicBySlug(id)));
+      const updated = writeSavedRecentlyViewed(previous.filter((id) => !getTopicSummaryBySlug(id)));
       setStorageStatus(getSavedBookmarksStatus());
       return updated;
     });
@@ -140,7 +141,7 @@ export default function HomePage() {
   const [isDark, setIsDark] = React.useState<boolean>(false);
 
   // State: Audio TTS
-  const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<TopicItem | null>(null);
+  const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<TopicSummary | null>(null);
   const [isTTSPlaying, setIsTTSPlaying] = React.useState<boolean>(false);
   const [isTTSPaused, setIsTTSPaused] = React.useState<boolean>(false);
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
@@ -177,20 +178,28 @@ export default function HomePage() {
     });
   };
 
-  // Compute searchable stripped texts once
-  const strippedContentMap = React.useMemo(() => {
-    const map = new Map<string, string>();
-    TOPICS.forEach((t) => {
-      map.set(t.id, normalizeArabic(stripHtml(t.htmlContent)));
+  // Lesson bodies load on demand: the first search keystroke (or TTS request)
+  // pulls the content chunk, then content matches merge into the results.
+  const [strippedContentMap, setStrippedContentMap] = React.useState<Map<string, string> | null>(null);
+  React.useEffect(() => {
+    if (!searchQuery.trim() || strippedContentMap) return;
+    let cancelled = false;
+    import('@/src/lib/topicRegistry.ts').then(({ getAllTopics }) => {
+      if (cancelled) return;
+      const map = new Map<string, string>();
+      getAllTopics().forEach((t) => {
+        map.set(t.id, normalizeArabic(stripHtml(t.htmlContent)));
+      });
+      setStrippedContentMap(map);
     });
-    return map;
-  }, []);
+    return () => { cancelled = true; };
+  }, [searchQuery, strippedContentMap]);
 
   // Candidate topics matching bookmarks, content-type, and keyword search across metadata and stripped HTML
   const candidateTopics = React.useMemo(() => {
     const normQuery = normalizeArabic(searchQuery.trim());
 
-    return TOPICS.filter((topic) => {
+    return TOPIC_METADATA.filter((topic) => {
       // 1. Favorites Only Filter
       if (showFavoritesOnly && !bookmarks.includes(topic.slug) && !bookmarks.includes(topic.id)) {
         return false;
@@ -209,7 +218,7 @@ export default function HomePage() {
       const normStage = normalizeArabic(topic.stageTag);
       const normSummary = normalizeArabic(topic.summary);
       const normTags = topic.tags.map((t) => normalizeArabic(t)).join(' ');
-      const normContent = strippedContentMap.get(topic.id) || '';
+      const normContent = strippedContentMap?.get(topic.id) || '';
 
       const matchTitle = normTitle.includes(normQuery);
       const matchSubtitle = normSubtitle.includes(normQuery);
@@ -259,29 +268,44 @@ export default function HomePage() {
   }, [filteredTopics, isFiltered, isExpanded]);
 
 
-  // Active topic object for modal
+  // Active topic object for modal (metadata instantly; lesson body lazy-loads)
   const activeTopic = React.useMemo(() => {
     if (!activeTopicId) return null;
-    return getTopicBySlug(activeTopicId) || TOPICS.find((t) => t.id === activeTopicId) || null;
+    return getTopicSummaryBySlug(activeTopicId) || TOPIC_METADATA.find((t) => t.id === activeTopicId) || null;
   }, [activeTopicId]);
+
+  const activeTopicSlug = activeTopic?.slug ?? null;
+  const [activeFullTopic, setActiveFullTopic] = React.useState<TopicItem | null>(null);
+  const fullTopicRequestSeq = React.useRef(0);
+  React.useEffect(() => {
+    setActiveFullTopic(null);
+    if (!activeTopicSlug) return;
+    const seq = ++fullTopicRequestSeq.current;
+    let cancelled = false;
+    import('@/src/lib/topicRegistry.ts').then(({ getTopicBySlug }) => {
+      if (cancelled || seq !== fullTopicRequestSeq.current) return;
+      setActiveFullTopic(getTopicBySlug(activeTopicSlug) ?? null);
+    });
+    return () => { cancelled = true; };
+  }, [activeTopicSlug]);
 
   const activeIndex = React.useMemo(() => {
     if (!activeTopic) return -1;
-    return TOPICS.findIndex((t) => t.slug === activeTopic.slug || t.id === activeTopic.id);
+    return TOPIC_METADATA.findIndex((t) => t.slug === activeTopic.slug || t.id === activeTopic.id);
   }, [activeTopic]);
 
   // Resolve Recently Viewed Topic Objects (max 5)
   const recentlyViewedTopics = React.useMemo(() => {
     return recentlyViewed
-      .map((id) => getTopicBySlug(id) || TOPICS.find((t) => t.id === id))
-      .filter((t): t is TopicItem => Boolean(t));
+      .map((id) => getTopicSummaryBySlug(id) || TOPIC_METADATA.find((t) => t.id === id))
+      .filter((t): t is TopicSummary => Boolean(t));
   }, [recentlyViewed]);
 
   const handleNavigateTopic = (direction: 'next' | 'prev') => {
     if (activeIndex === -1) return;
     const targetIdx = direction === 'next' ? activeIndex + 1 : activeIndex - 1;
-    if (targetIdx >= 0 && targetIdx < TOPICS.length) {
-      handleOpenTopic(TOPICS[targetIdx].slug);
+    if (targetIdx >= 0 && targetIdx < TOPIC_METADATA.length) {
+      handleOpenTopic(TOPIC_METADATA[targetIdx].slug);
     }
   };
 
@@ -337,7 +361,7 @@ export default function HomePage() {
     setIsTTSPaused(false);
   };
 
-  const playTTSForTopic = (topic: TopicItem) => {
+  const playTTSForTopic = async (topic: TopicSummary) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) {
       return;
     }
@@ -345,7 +369,9 @@ export default function HomePage() {
     setTtsCurrentTopic(topic);
     setIsTTSActive(true);
 
-    const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(topic.htmlContent).slice(0, 1500)}`;
+    const { getTopicBySlug } = await import('@/src/lib/topicRegistry.ts');
+    const fullTopic = getTopicBySlug(topic.slug);
+    const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(fullTopic?.htmlContent ?? '').slice(0, 1500)}`;
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = 'ar-SA';
     utterance.rate = ttsRate;
@@ -379,8 +405,8 @@ export default function HomePage() {
       setIsTTSPaused(false);
     } else if (ttsCurrentTopic) {
       playTTSForTopic(ttsCurrentTopic);
-    } else if (TOPICS.length > 0) {
-      playTTSForTopic(TOPICS[0]);
+    } else if (TOPIC_METADATA.length > 0) {
+      playTTSForTopic(TOPIC_METADATA[0]);
     }
   };
 
@@ -417,7 +443,7 @@ export default function HomePage() {
               </div>
               <div className="home-hero-facts" aria-label="معلومات المسار">
                 <span className="home-hero-fact">المدة الرسمية للبرنامج: 40 ساعة.</span>
-                <span className="home-hero-fact"><strong dir="ltr">{TOPICS.length}</strong> موضوعًا متاحًا</span>
+                <span className="home-hero-fact"><strong dir="ltr">{TOPIC_METADATA.length}</strong> موضوعًا متاحًا</span>
                 <span className="home-hero-fact"><strong dir="ltr">{proposedGroupCount}</strong> مراحل لبناء المشروع</span>
                 <span className="home-hero-fact"><Route className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" /> يمكنك فتح أي موضوع مباشرة</span>
               </div>
@@ -577,7 +603,7 @@ export default function HomePage() {
             setIsTTSActive(false);
           } else {
             setIsTTSActive(true);
-            playTTSForTopic(activeTopic || TOPICS[0]);
+            playTTSForTopic(activeTopic || TOPIC_METADATA[0]);
           }
         }}
         isTTSActive={isTTSActive}
@@ -593,7 +619,7 @@ export default function HomePage() {
         onSelectCategory={handleSelectCategory}
         selectedContentType={selectedContentType}
         onSelectContentType={handleSelectContentType}
-        totalTopicsCount={TOPICS.length}
+        totalTopicsCount={TOPIC_METADATA.length}
         filteredCount={filteredTopics.length}
         searchQuery={searchQuery}
         onResetFilters={handleResetFilters}
@@ -702,7 +728,7 @@ export default function HomePage() {
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                ({filteredTopics.length} من أصل {TOPICS.length} موضوعاً)
+                ({filteredTopics.length} من أصل {TOPIC_METADATA.length} موضوعاً)
               </span>
             </div>
 
@@ -718,7 +744,7 @@ export default function HomePage() {
 
         {/* Learner Progress Bar at top of topics index */}
         <LearnerProgressBar
-          topics={TOPICS}
+          topics={TOPIC_METADATA}
           selectedCategory={selectedCategory}
           className="mb-6"
         />
@@ -878,13 +904,14 @@ export default function HomePage() {
       {activeTopic && (
         <TopicDetailModal
           topic={activeTopic}
+          htmlContent={activeFullTopic && activeFullTopic.slug === activeTopic.slug ? activeFullTopic.htmlContent : null}
           onClose={() => setActiveTopicId(null)}
           onNavigateTopic={handleNavigateTopic}
-          hasNext={activeIndex < TOPICS.length - 1}
+          hasNext={activeIndex < TOPIC_METADATA.length - 1}
           hasPrev={activeIndex > 0}
-          totalTopics={TOPICS.length}
+          totalTopics={TOPIC_METADATA.length}
           openDiagramInitially={previewDiagramRequested}
-          nextTopicPending={TOPICS[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
+          nextTopicPending={TOPIC_METADATA[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
           onListen={(t) => playTTSForTopic(t)}
           isCurrentlySpeaking={isTTSPlaying && ttsCurrentTopic?.id === activeTopic.id}
           isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
@@ -905,13 +932,13 @@ export default function HomePage() {
           onStop={stopTTS}
           onNext={() => {
             if (!ttsCurrentTopic) return;
-            const idx = TOPICS.findIndex((t) => t.id === ttsCurrentTopic.id);
-            if (idx + 1 < TOPICS.length) playTTSForTopic(TOPICS[idx + 1]);
+            const idx = TOPIC_METADATA.findIndex((t) => t.id === ttsCurrentTopic.id);
+            if (idx + 1 < TOPIC_METADATA.length) playTTSForTopic(TOPIC_METADATA[idx + 1]);
           }}
           onPrev={() => {
             if (!ttsCurrentTopic) return;
-            const idx = TOPICS.findIndex((t) => t.id === ttsCurrentTopic.id);
-            if (idx - 1 >= 0) playTTSForTopic(TOPICS[idx - 1]);
+            const idx = TOPIC_METADATA.findIndex((t) => t.id === ttsCurrentTopic.id);
+            if (idx - 1 >= 0) playTTSForTopic(TOPIC_METADATA[idx - 1]);
           }}
           onClose={() => {
             stopTTS();

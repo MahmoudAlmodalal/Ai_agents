@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { TopicItem } from '@/src/types/topic';
+import { TopicSummary } from '@/src/types/topic.ts';
 import {
   applicationChecklistItemKey,
   EMPTY_APPLICATION_CHECKLIST,
@@ -16,7 +16,7 @@ const storageMessages = {
   invalid: 'بيانات القائمة المحفوظة غير صالحة؛ تُركت دون تغيير. اختياراتك الحالية متاحة خلال هذه الجلسة؛ قد تفقدها عند إعادة تحميل الصفحة.',
 };
 
-export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items: string[] }) {
+export function ApplicationChecklist({ topic, items }: { topic: TopicSummary; items: string[] }) {
   const helpId = React.useId();
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => setReady(true), []);

@@ -1,4 +1,4 @@
-import type { TopicCategory, TopicItem } from '@/src/types/topic.ts';
+import type {  TopicCategory, TopicItem, TopicSummary  } from '@/src/types/topic.ts';
 
 export const APPLICATION_CHECKLIST_STORAGE_KEY = 'application-checklists-v1';
 
@@ -221,7 +221,7 @@ export interface ChecklistProgressSummary {
 }
 
 export function calculateChecklistProgress(
-  topics: TopicItem[],
+  topics: TopicSummary[],
   category?: TopicCategory
 ): ChecklistProgressSummary {
   const filteredTopics = category && category !== 'all'

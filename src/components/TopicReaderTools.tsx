@@ -32,7 +32,7 @@ import {
   getSavedBookmarksStatus,
   subscribeTopicStorage,
   type TopicStorageStatus,
-} from '@/src/lib/topicRegistry';
+} from '@/src/lib/topicStorage.ts';
 import { stripHtml } from '@/src/utils/searchUtils';
 import { useToast } from '@/src/components/Toast';
 import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';

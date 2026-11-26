@@ -1,7 +1,7 @@
 import type { TopicItem } from '@/src/types/topic';
 import type { TopicLearningContent } from '@/src/types/learning';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
-import { resolveCanonicalSlug } from '@/src/lib/topicRegistry';
+import { resolveCanonicalSlug } from '@/src/lib/topicAliases.ts';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
 

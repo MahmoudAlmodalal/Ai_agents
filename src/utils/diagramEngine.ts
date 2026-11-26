@@ -1,4 +1,4 @@
-import { TopicItem } from '@/src/types/topic.ts';
+import { TopicItem, TopicSummary } from '@/src/types/topic.ts';
 
 export type DiagramPerspective = 'architecture' | 'flow' | 'sequence';
 
@@ -849,7 +849,7 @@ const PREBUILT_TOPIC_DIAGRAMS: Record<string, Record<DiagramPerspective, string>
  * Completely client-side with ZERO external API calls.
  */
 export function getTopicMermaidDiagram(
-  topic: TopicItem,
+  topic: TopicSummary,
   perspective: DiagramPerspective = 'architecture'
 ): string {
   // 1. Check pre-built verified models first for maximum architectural fidelity
@@ -865,7 +865,7 @@ export function getTopicMermaidDiagram(
 /**
  * Deterministic client-side diagram synthesis engine for any topic
  */
-function generateDynamicMermaid(topic: TopicItem, perspective: DiagramPerspective): string {
+function generateDynamicMermaid(topic: TopicSummary, perspective: DiagramPerspective): string {
   const cleanTitle = topic.title.replace(/["\n\r\\]/g, ' ').trim();
   const cleanStage = topic.stageTag.replace(/["\n\r\\]/g, ' ').trim();
   const tags = topic.tags.slice(0, 4).map((t) => t.replace(/["\n\r\\]/g, ' ').trim());

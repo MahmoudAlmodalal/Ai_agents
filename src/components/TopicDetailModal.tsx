@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Headphones, Volume2, X, BarChart3, ExternalLink, ArrowLeft } from 'lucide-react';
-import { TopicItem } from '@/src/types/topic.ts';
+import { TopicSummary } from '@/src/types/topic.ts';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { MermaidViewer } from '@/src/components/MermaidViewer.tsx';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
@@ -13,7 +13,9 @@ import { getTopicLearningContent } from '@/src/lib/learningContent';
 
 
 interface TopicDetailModalProps {
-  topic: TopicItem;
+  topic: TopicSummary;
+  /** Lesson body, lazy-loaded by the caller. null = still loading. */
+  htmlContent: string | null;
   onClose: () => void;
   onNavigateTopic: (direction: 'next' | 'prev') => void;
   hasNext: boolean;
@@ -21,7 +23,7 @@ interface TopicDetailModalProps {
   totalTopics: number;
   openDiagramInitially?: boolean;
   nextTopicPending?: boolean;
-  onListen: (topic: TopicItem) => void;
+  onListen: (topic: TopicSummary) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (topicId: string) => void;
@@ -29,6 +31,7 @@ interface TopicDetailModalProps {
 
 export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   topic,
+  htmlContent,
   onClose,
   onNavigateTopic,
   hasNext,
@@ -504,7 +507,11 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
           </section>}
 
           {/* Rendered HTML Content */}
-          <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
+          {htmlContent !== null ? (
+            <TopicHtmlContent key={topic.slug} html={htmlContent} topic={topic} />
+          ) : (
+            <p className="py-8 text-center text-sm text-[var(--text-muted)]" role="status">جارٍ تحميل نص الدرس…</p>
+          )}
           {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
         </div>
 

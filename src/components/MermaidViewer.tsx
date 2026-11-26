@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { getMermaid } from '@/src/lib/mermaidLoader';
-import { TopicItem } from '@/src/types/topic.ts';
+import { TopicSummary } from '@/src/types/topic.ts';
 import {
   DiagramPerspective,
   DIAGRAM_PERSPECTIVES,
@@ -11,7 +11,7 @@ import {
 import { getSavedTopicOfflinePayload } from '@/src/lib/offlineStorage';
 
 interface MermaidViewerProps {
-  topic: TopicItem;
+  topic: TopicSummary;
   initialPerspective?: DiagramPerspective;
   className?: string;
 }

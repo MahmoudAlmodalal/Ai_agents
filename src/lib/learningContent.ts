@@ -1,4 +1,4 @@
-import { resolveCanonicalSlug } from '@/src/lib/topicRegistry';
+import { resolveCanonicalSlug } from '@/src/lib/topicAliases.ts';
 import { LEARNING_CONTENT_GROUP_A } from '@/src/data/learning/group-a';
 import { LEARNING_CONTENT_GROUP_B } from '@/src/data/learning/group-b';
 import type { TopicLearningContent } from '@/src/types/learning';

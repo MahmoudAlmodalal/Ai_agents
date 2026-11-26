@@ -2,11 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { History, Clock } from 'lucide-react';
-import { TopicItem } from '@/src/types/topic.ts';
+import { TopicSummary } from '@/src/types/topic.ts';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 
 interface RecentlyViewedSectionProps {
-  topics: TopicItem[];
+  topics: TopicSummary[];
   onClear: () => void;
   bookmarks: string[];
   onToggleBookmark: (topicId: string) => void;

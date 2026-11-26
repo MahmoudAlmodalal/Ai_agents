@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
-import { TopicItem } from '@/src/types/topic.ts';
+import { TopicSummary } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
-  currentTopic: TopicItem | null;
+  currentTopic: TopicSummary | null;
   isPlaying: boolean;
   isPaused: boolean;
   onPlay: () => void;

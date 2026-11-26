@@ -6,7 +6,7 @@ import {
   GroupStatusPresentation,
   TopicImprovementStatus,
 } from '@/src/types/roadmap.ts';
-import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry.ts';
+import { getAllTopicSummaries, getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
 import { isPolicyApproved } from '@/src/lib/learningPolicy.ts';
 
 /**
@@ -350,7 +350,7 @@ export function getGroupStatusPresentation(
  * Prevents treating unknown slugs as available content.
  */
 export function getTopicImprovementStatus(slug: string): TopicImprovementStatus {
-  const topic = getTopicBySlug(slug);
+  const topic = getTopicSummaryBySlug(slug);
   const group = getGroupForTopic(slug);
 
   if (!topic || !group) {
@@ -399,7 +399,7 @@ export function validateGroupMembershipIntegrity(): {
   missingSlugs: string[];
   duplicateSlugs: string[];
 } {
-  const allCanonical = getAllTopics();
+  const allCanonical = getAllTopicSummaries();
   const canonicalSlugs = new Set(allCanonical.map((t) => t.slug));
   const seenSlugs = new Map<string, string>(); // slug -> groupId
   const duplicateSlugs: string[] = [];
