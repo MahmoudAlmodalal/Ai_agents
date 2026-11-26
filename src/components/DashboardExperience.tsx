@@ -19,6 +19,8 @@ import { getAllTopicLearningContent } from '@/src/lib/learningContent';
 import { listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
 import { readDashboardChecklistSnapshot, type DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
+import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
+import { SessionChecklistProgress } from '@/src/components/SessionChecklistProgress';
 import { BADGE_AWARD_POLICY, BADGE_RULES, previewBadgeRules } from '@/src/lib/dashboardModel';
 import { getBrowserBadgeAwardStore, type BadgeAwardSnapshot } from '@/src/lib/badgeAwards';
 import { createLearningExportArchive, type LearningExportSnapshot } from '@/src/lib/learningExport';
@@ -378,6 +380,17 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {storageStatusLabel(snapshot.quizStatus)}.</p>
       </ActivitySection>
 
+      <ActivitySection testId="section-sessions" title="الجلسات التطبيقية الموجهة" icon={Sparkles} description="تقدمك المحدد ذاتيًا في قوائم فحص الجلسات الثلاث. الاختيار الذاتي لا يعني اكتمال الجلسة أو تحقق مخرجاتها.">
+        <ul className="mt-4 space-y-3">
+          {LEARNING_SESSIONS.map((session) => (
+            <li key={session.slug} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <Link href={`/learn/${session.slug}`} className="text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline">{session.title}</Link>
+              <span className="ms-2 text-xs text-[var(--text-faint)]">{session.coverageBadgeLabel}</span>
+              <SessionChecklistProgress slug={session.slug} items={session.checklist} wording="self-reported" emptyLabel="لم تُحدد أي بند في هذه الجلسة بعد." />
+            </li>
+          ))}
+        </ul>
+      </ActivitySection>
       <ActivitySection testId="section-checklists" title="قوائم التحقق العملية" icon={CheckSquare} description="هذه اختيارات ذاتية محفوظة. عرض الاختيار لا يعني أن المخرج تحقق أو أنه مكتمل.">
         {snapshot.checklist.entries.length ? <ul className="space-y-3">{snapshot.checklist.entries.map((entry, index) => <li key={`${entry.kind}-${entry.topicSlug}-${index}`} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">{(() => { const linkedTopic = topicBySlug.get(entry.topicSlug); return linkedTopic ? <TopicLink topic={linkedTopic} /> : entry.kind === 'session-checklist' ? <Link href={`/learn/${entry.topicSlug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline" dir="auto">{entry.topicTitle}</Link> : <TopicLink prefix={entry.topicSlug} />; })()}<span className="rounded-full border border-[var(--border-color)] px-2 py-1 text-[10px] text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? 'قائمة الموضوع الحالية' : entry.kind === 'session-checklist' ? 'قائمة جلسة تطبيقية' : 'قائمة محفوظة قديمة'}</span></div>
