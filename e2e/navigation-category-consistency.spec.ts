@@ -184,7 +184,7 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
   });
 
   test('Desktop navbar items never overlap the CTA at lg and xl widths', async ({ page }) => {
-    for (const width of [1024, 1280, 1440]) {
+    for (const width of [1024, 1280, 1440, 1536]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/faq');
       await page.waitForLoadState('networkidle');
@@ -192,9 +192,11 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
       const overlaps = await page.evaluate(() => {
         const header = document.querySelector('header');
         if (!header) return [['header', 'missing', 0]];
-        const leaves = [...header.querySelectorAll('*')].filter(
-          (el) => el.children.length === 0 && el.textContent?.trim()
-        );
+        const nav = header.querySelector('nav');
+        if (nav && nav.scrollWidth > nav.clientWidth) {
+          return [['nav', 'content-overflow', nav.scrollWidth - nav.clientWidth]];
+        }
+        const leaves = [...header.querySelectorAll('a, button')].filter((el) => el.textContent?.trim());
         const rects = leaves
           .map((el) => ({ label: el.textContent!.trim().slice(0, 12), rect: el.getBoundingClientRect() }))
           .filter((entry) => entry.rect.width > 0 && entry.rect.top < 70);
