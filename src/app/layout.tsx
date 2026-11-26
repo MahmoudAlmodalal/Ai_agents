@@ -7,6 +7,7 @@ import { Footer } from '@/src/components/Footer';
 import { ToastProvider } from '@/src/components/Toast';
 import { ServiceWorkerRegister } from '@/src/components/ServiceWorkerRegister';
 import { AnchorRescroll } from '@/src/components/AnchorRescroll';
+import { getSiteUrl } from '@/src/lib/siteUrl';
 
 // Self-hosted via next/font at build time: no runtime request to Google Fonts,
 // display: swap, and preloaded woff2. Exposed as CSS variables consumed by globals.css.
@@ -38,14 +39,9 @@ export const viewport: Viewport = {
 };
 
 // 3. Comprehensive Educational Platform Metadata
-// Absolute OG/Twitter image URLs resolve against the deployed origin:
-// NEXT_PUBLIC_SITE_URL first, then Vercel's VERCEL_URL, then localhost for
-// local/test builds. RELEASE PREREQUISITE: run `npm run check:site-url`
-// against the deploy environment before publishing; it fails unless a real
-// public origin is configured (see .env.example).
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
+// Absolute OG/Twitter image URLs resolve against the deployed origin (see
+// src/lib/siteUrl.ts; `npm run check:site-url` is the release prerequisite).
+const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
