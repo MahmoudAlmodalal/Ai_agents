@@ -108,6 +108,44 @@ test.describe('lazy topic content loading', () => {
     await expect(dialog.getByTestId('modal-activities-error')).toHaveCount(0);
   });
 
+  test('navigating preview while activities are in flight never shows the previous topic\'s activities', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await p_delayChunks(page, 3000);
+    await page.getByRole('button', { name: 'معاينة سريعة' }).first().click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByTestId('modal-activities-loading')).toBeVisible({ timeout: 8000 });
+    const firstTitle = (await dialog.getByRole('heading').first().textContent()) ?? '';
+    // Move to the next topic while the activities chunk is still delayed.
+    await dialog.getByRole('button', { name: /التالي/ }).first().click();
+    const headingAfterNav = (await dialog.getByRole('heading').first().textContent()) ?? '';
+    expect(headingAfterNav).not.toBe(firstTitle);
+    // Activities reset to the loading note; nothing from the previous topic renders.
+    await expect(dialog.getByTestId('modal-activities-loading')).toBeVisible({ timeout: 8000 });
+    await expect(dialog.getByText('محتوى تعلّمي وتقييم ذاتي')).toHaveCount(0);
+    // When the chunk lands, activities render for the topic now shown.
+    await expect(dialog.getByText('محتوى تعلّمي وتقييم ذاتي')).toBeVisible({ timeout: 20000 });
+    await expect(dialog.getByTestId('modal-activities-loading')).toHaveCount(0);
+  });
+
+  test('topic page stays functional when the learning-content chunk fails, without unverifiable notes', async ({ page }) => {
+    // Only the learning-content chunk fails; every other chunk passes through.
+    await page.route('**/chunks/*.js', async (route) => {
+      const response = await route.fetch();
+      const body = await response.text();
+      if (body.includes('idea-mvp-q-evidence')) {
+        await route.fulfill({ status: 200, contentType: 'application/javascript', body: 'throw new Error("e2e forced learning-content chunk failure");' });
+        return;
+      }
+      await route.fulfill({ response, body });
+    });
+    await page.goto('/learn/project-idea-mvp', { waitUntil: 'networkidle' });
+    // Reader tools work and no offline-availability note claims what the
+    // failed chunk was needed to verify.
+    await expect(page.getByRole('button', { name: 'حفظ في المفضلة' })).toBeVisible();
+    await expect(page.getByText('غير محفوظ للعمل دون اتصال')).toHaveCount(0);
+    await expect(page.getByText('حدث خطأ غير متوقع')).toHaveCount(0);
+  });
+
   test('stopping TTS while the lesson body loads never restarts narration when the chunk lands', async ({ page }) => {
     // Count speak() calls: in headless Chromium utterance end/error events are
     // unreliable, so assert on the actual speech attempt instead of icon state.
