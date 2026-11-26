@@ -1,4 +1,6 @@
-import { getTopicBySlug } from '@/src/lib/topicRegistry.ts';
+// Metadata-only lookup: this module ships to the client bundle of diagram
+// pages, so it must not pull the full lesson-content registry.
+import { getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
 
 export type DiagramFamily = 'Mermaid' | 'PlantUML' | 'DBML';
 
@@ -458,7 +460,7 @@ export function getDiagramLabItemById(id: string): DiagramLabItem | undefined {
  * Validates publication status and provides honest fallback if absent.
  */
 export function resolveDiagramTopicLink(item: DiagramLabItem) {
-  const topic = getTopicBySlug(item.topicSlug);
+  const topic = getTopicSummaryBySlug(item.topicSlug);
   if (!topic) {
     return {
       isAvailable: false,
