@@ -8,6 +8,11 @@ import { useEffect } from 'react';
  * settle, so the target offset is computed against a layout that then shifts.
  * Once fonts are ready, correct the position of the hashed element only when
  * it drifted measurably from where its scroll margin should place it.
+ *
+ * Bounded to initial landing intent: any real user scroll input (wheel, touch,
+ * or keyboard scrolling) before the correction cancels it, so a reader who
+ * already moved is never pulled back. The effect runs once on mount, so later
+ * user-triggered hash navigation is untouched.
  */
 export function AnchorRescroll() {
   useEffect(() => {
@@ -15,17 +20,30 @@ export function AnchorRescroll() {
     if (!id) return;
     const el = document.getElementById(id);
     if (!el || typeof document.fonts === 'undefined') return;
+
+    let userScrolled = false;
+    const markUserScroll = () => {
+      userScrolled = true;
+    };
+    window.addEventListener('wheel', markUserScroll, { passive: true });
+    window.addEventListener('touchmove', markUserScroll, { passive: true });
+    window.addEventListener('keydown', markUserScroll);
+
     let cancelled = false;
     document.fonts.ready.then(() => {
-      if (cancelled) return;
+      if (cancelled || userScrolled) return;
       const top = el.getBoundingClientRect().top;
       const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
       if (Math.abs(top - margin) > 8) {
         el.scrollIntoView();
       }
     });
+
     return () => {
       cancelled = true;
+      window.removeEventListener('wheel', markUserScroll);
+      window.removeEventListener('touchmove', markUserScroll);
+      window.removeEventListener('keydown', markUserScroll);
     };
   }, []);
   return null;

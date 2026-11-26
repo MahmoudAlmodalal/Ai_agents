@@ -75,6 +75,28 @@ test('project-path anchor link lands clear of the sticky header', async ({ page 
   expect(top).toBeLessThan(250);
 });
 
+test('initial anchor correction never pulls the reader back after a manual scroll', async ({ page }) => {
+  await page.goto('/start#project-path', { waitUntil: 'networkidle' });
+  // Scroll away immediately, before the fonts-ready correction could fire.
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 700);
+  const yAfterWheel = await page.evaluate(() => window.scrollY);
+  await page.waitForTimeout(2500); // fonts.ready + correction window
+  const yLater = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(yLater - yAfterWheel)).toBeLessThan(50);
+});
+
+test('user-triggered hash navigation to project-path still scrolls after load', async ({ page }) => {
+  await page.goto('/start', { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1000); // initial-load correction window well past (no hash on entry)
+  await page.getByRole('link', { name: 'خارطة تنفيذ المشروع' }).first().click();
+  await expect(page).toHaveURL(/\/start#project-path$/);
+  await page.waitForTimeout(1800); // smooth scroll settles
+  const top = await page.evaluate(() => document.getElementById('project-path')?.getBoundingClientRect().top ?? -1);
+  expect(top).toBeGreaterThan(60);
+  expect(top).toBeLessThan(250);
+});
+
 test('old lecture and reference URLs reach available topics and references', async ({ page }) => {
   await page.goto('/lectures/04-pending');
   await expect(page).toHaveURL(/\/learn\/git-project-docs\/?$/);
