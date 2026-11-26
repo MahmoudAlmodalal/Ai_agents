@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
+import { SessionTocNav } from '@/src/components/SessionTocNav';
 import { getLearningSession, LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 
@@ -138,29 +139,8 @@ export function SessionPage({ slug }: { slug: string }) {
           />
         </article>
 
-        <aside className="space-y-4">
-          <nav
-            aria-label="محتويات الجلسة"
-            className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"
-          >
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
-              <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              محتويات الجلسة
-            </h2>
-            <ol className="space-y-1.5 text-xs leading-6">
-              {session.tableOfContents.map((item, index) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="flex items-start gap-2 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
-                  >
-                    <span className="font-mono font-bold text-[var(--text-faint)]">{String(index + 1).padStart(2, '0')}</span>
-                    <span>{item.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <SessionTocNav items={session.tableOfContents} />
 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
