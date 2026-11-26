@@ -33,6 +33,22 @@ test.describe('mobile contents disclosure', () => {
     await expect(page.locator('details a[href="#foundation"]')).toBeVisible();
   });
 
+  test('topic with authored heading ids deep-links from the mobile disclosure', async ({ page }) => {
+    await page.setViewportSize(MOBILE);
+    await page.goto('/learn/project-idea-mvp', { waitUntil: 'networkidle' });
+    const summary = page.locator('summary', { hasText: 'محتويات الموضوع' });
+    await expect(summary).toBeVisible();
+    await summary.click();
+    const link = page.locator('details a[href="#idea-mistakes-title"]');
+    await expect(link).toBeVisible();
+    await link.click();
+    await page.waitForTimeout(1200);
+    expect(page.url()).toContain('#idea-mistakes-title');
+    const top = await page.evaluate(() => document.getElementById('idea-mistakes-title')?.getBoundingClientRect().top ?? -1);
+    expect(top).toBeGreaterThan(0);
+    expect(top).toBeLessThan(250);
+  });
+
   test('desktop keeps the aside nav and hides the disclosure', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/learn/discovery-grill-me', { waitUntil: 'networkidle' });
