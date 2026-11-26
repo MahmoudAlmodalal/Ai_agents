@@ -9,6 +9,10 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          // Clickjacking: this site is never legitimately embedded in a frame.
+          { key: 'X-Frame-Options', value: 'DENY' },
+          // Ignored by browsers over plain HTTP (local dev); enforced once deployed on HTTPS.
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
         ],
       },
     ];

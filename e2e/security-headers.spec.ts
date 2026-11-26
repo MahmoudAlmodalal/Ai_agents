@@ -10,6 +10,8 @@ test.describe('security headers', () => {
     expect(headers['permissions-policy']).toContain('camera=()');
     expect(headers['permissions-policy']).toContain('microphone=()');
     expect(headers['permissions-policy']).toContain('geolocation=()');
+    expect(headers['x-frame-options']).toBe('DENY');
+    expect(headers['strict-transport-security']).toContain('max-age=');
   });
 
   test('static assets ship the same headers', async ({ page }) => {
