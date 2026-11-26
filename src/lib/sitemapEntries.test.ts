@@ -37,7 +37,7 @@ test('sitemap lists every prompt library record and every static route', () => {
 test('sitemap contains no duplicates and no redirect-only legacy routes', () => {
   const urls = buildSitemapEntries(BASE).map((entry) => entry.url);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(!urls.some((url) => /\/roadmap\/\d+$/.test(url)), 'roadmap number pages redirect');
+  assert.ok(!urls.some((url) => /\/roadmap(\/\d+)?$/.test(url)), '/roadmap and its number pages redirect');
   assert.ok(!urls.some((url) => url.includes('/lectures/')), 'legacy lecture route redirects');
 });
 

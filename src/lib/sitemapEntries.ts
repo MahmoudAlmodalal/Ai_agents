@@ -2,9 +2,9 @@
  * Sitemap entries. Lists only canonical, indexable teaching content:
  * canonical topic slugs (never legacy ids or aliases, which redirect),
  * prompt library slugs, session routes and the public static pages.
- * Redirect routes (/roadmap/[number], /lectures/04-pending) are excluded,
- * and so are the personal local-state screens /saved and /dashboard:
- * they render visitor-specific browser data, not public content.
+ * Redirect routes (/roadmap itself, /roadmap/[number], /lectures/04-pending)
+ * are excluded, and so are the personal local-state screens /saved and
+ * /dashboard: they render visitor-specific browser data, not public content.
  * ========================================================================= */
 
 import { getAllTopics } from './topicRegistry.ts';
@@ -25,7 +25,6 @@ export const SITEMAP_STATIC_ROUTES: readonly string[] = [
   '/learn/stitch-to-frontend',
   '/models',
   '/prompts',
-  '/roadmap',
   '/start',
   '/templates',
   '/tools',
