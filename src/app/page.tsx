@@ -66,6 +66,37 @@ export default function HomePage() {
   // State: Recently Viewed Topics (tracks last 5 topics, stored in localStorage via adapter)
   const [recentlyViewed, setRecentlyViewed] = React.useState<string[]>([]);
 
+  // Adopt shareable filter state (search, category, content type, favorites) from the
+  // URL once after mount, so a filtered catalog view can be linked directly.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q) setSearchQuery(q);
+    const category = params.get('category') as TopicCategory | null;
+    if (category && CATEGORY_METADATA.some((item) => item.id === category)) setSelectedCategory(category);
+    const type = params.get('type') as ContentType | null;
+    if (type && ['all', 'diagram', 'prompt', 'code', 'checklist', 'glossary'].includes(type)) setSelectedContentType(type);
+    if (params.get('favorites') === '1') setShowFavoritesOnly(true);
+  }, []);
+
+  // Write filter state back to the address bar (replace, not push) so it stays shareable.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sync = (key: string, value: string, isDefault: boolean) => {
+      if (isDefault) params.delete(key);
+      else params.set(key, value);
+    };
+    sync('q', searchQuery, !searchQuery);
+    sync('category', selectedCategory, selectedCategory === 'all');
+    sync('type', selectedContentType, selectedContentType === 'all');
+    sync('favorites', '1', !showFavoritesOnly);
+    const next = params.toString();
+    const current = window.location.search.replace(/^\?/, '');
+    if (next !== current) {
+      window.history.replaceState(null, '', next ? `${window.location.pathname}?${next}` : window.location.pathname);
+    }
+  }, [searchQuery, selectedCategory, selectedContentType, showFavoritesOnly]);
+
   React.useEffect(() => {
     const readSavedData = () => {
       setBookmarks(readSavedBookmarks());
