@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 
-const pages = ['/', '/start', '/learn', '/learn/project-idea-mvp', '/learn/backend-to-production', '/learn/idea-to-documented-plan', '/prompts', '/prompts/prompt-01-grill-me-product-discovery', '/dashboard', '/tools', '/glossary', '/faq', '/cheatsheet', '/saved', '/about', '/roadmap', '/templates', '/diagrams', '/models'];
+const pages = ['/', '/start', '/learn', '/learn/project-idea-mvp', '/learn/backend-to-production', '/learn/idea-to-documented-plan', '/prompts', '/prompts/prompt-01-grill-me-product-discovery', '/dashboard', '/tools', '/glossary', '/faq', '/cheatsheet', '/saved', '/about', '/roadmap', '/templates', '/diagrams', '/models', '/borrowhub'];
 
 for (const w of [390, 1440]) {
   test.describe(`audit-${w}`, () => {
