@@ -191,7 +191,7 @@ export default function HomePage() {
         map.set(t.id, normalizeArabic(stripHtml(t.htmlContent)));
       });
       setStrippedContentMap(map);
-    });
+    }).catch(() => { /* Content search unavailable this attempt; the next keystroke retries. */ });
     return () => { cancelled = true; };
   }, [searchQuery, strippedContentMap]);
 
@@ -285,7 +285,7 @@ export default function HomePage() {
     import('@/src/lib/topicRegistry.ts').then(({ getTopicBySlug }) => {
       if (cancelled || seq !== fullTopicRequestSeq.current) return;
       setActiveFullTopic(getTopicBySlug(activeTopicSlug) ?? null);
-    });
+    }).catch(() => { /* Lesson body unavailable this attempt; reopening the preview retries. */ });
     return () => { cancelled = true; };
   }, [activeTopicSlug]);
 
@@ -369,8 +369,9 @@ export default function HomePage() {
     setTtsCurrentTopic(topic);
     setIsTTSActive(true);
 
-    const { getTopicBySlug } = await import('@/src/lib/topicRegistry.ts');
-    const fullTopic = getTopicBySlug(topic.slug);
+    const fullTopic = await import('@/src/lib/topicRegistry.ts')
+      .then(({ getTopicBySlug }) => getTopicBySlug(topic.slug))
+      .catch(() => undefined);
     const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(fullTopic?.htmlContent ?? '').slice(0, 1500)}`;
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = 'ar-SA';

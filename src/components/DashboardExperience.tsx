@@ -272,7 +272,8 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
         promptCustomizations: latestCustomizations.records,
       };
 
-      const { getAllTopics } = await import('@/src/lib/topicRegistry.ts');
+      const { getAllTopics } = await import('@/src/lib/topicRegistry.ts')
+        .catch(() => { throw new Error('export-topics-unavailable'); });
       const archive = createLearningExportArchive(
         currentExportSnapshot,
         getAllTopics(),
