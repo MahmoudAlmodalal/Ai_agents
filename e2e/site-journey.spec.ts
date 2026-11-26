@@ -118,6 +118,30 @@ test('saved dark theme is applied before first paint, with no light flash', asyn
   expect(bg).not.toBe('rgb(245, 245, 240)'); // not the light --bg-body
 });
 
+test('saved light theme wins over a dark OS preference, applied before first paint', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('theme', 'light'));
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  expect(await page.locator('html').getAttribute('data-theme')).toBe('light');
+  expect(await page.locator('html').evaluate((el) => el.classList.contains('dark'))).toBe(false);
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bg).toBe('rgb(245, 245, 240)'); // light --bg-body
+});
+
+test('theme init degrades gracefully when localStorage is unavailable', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() { throw new Error('denied'); },
+      configurable: true,
+    });
+  });
+  const pageErrors: string[] = [];
+  page.on('pageerror', (e) => pageErrors.push(String(e)));
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
 test('theme toggle switches cleanly between warm porcelain light theme and deep ink dark theme', async ({ page }) => {
   await page.goto('/');
   const themeBtn = page.getByRole('button', { name: 'تبديل النمط' }).first();
