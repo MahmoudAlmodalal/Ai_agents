@@ -20,3 +20,13 @@ export function getSessionForTopic(topicSlug: string): LearningSession | undefin
     session.relatedGroups.some((group) => group.topicSlugs.includes(topicSlug))
   );
 }
+
+/** Sessions whose prompt table references a library prompt, for the
+ *  prompt page's "used in these sessions" section. */
+export function getSessionsForLibraryPrompt(librarySlug: string) {
+  return LEARNING_SESSIONS.flatMap((session) =>
+    session.prompts
+      .filter((prompt) => prompt.librarySlug === librarySlug)
+      .map((prompt) => ({ session, prompt }))
+  );
+}

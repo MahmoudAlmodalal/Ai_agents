@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
 import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
+import { getSessionsForLibraryPrompt } from '@/src/lib/learningSessions';
 
 export function generateStaticParams() {
   return PROMPT_LIBRARY.map((prompt) => ({ slug: prompt.slug }));
@@ -32,6 +33,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const prompt = getPromptLibraryRecord(slug);
   if (!prompt) notFound();
   const index = PROMPT_LIBRARY.findIndex((item) => item.slug === prompt.slug);
+  const usedInSessions = getSessionsForLibraryPrompt(prompt.slug);
   const next = prompt.buildOrder
     ? PROMPT_LIBRARY.find((item) => item.buildOrder === prompt.buildOrder! + 1)
     : PROMPT_LIBRARY[index + 1];
@@ -85,6 +87,21 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
               ))}
             </ul>
           ) : <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لم يُسند هذا النص إلى موضوع محدد بعد.</p>}
+        </section>
+        <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+          <h2 className="font-black text-[var(--text-main)]">الجلسات التطبيقية التي تستخدمه</h2>
+          {usedInSessions.length ? (
+            <ul className="mt-3 space-y-3">
+              {usedInSessions.map(({ session, prompt: sessionPrompt }) => (
+                <li key={`${session.slug}-${sessionPrompt.id}`} className="text-sm leading-6">
+                  <Link href={`/learn/${session.slug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">{session.title}</Link>
+                  <span className="ms-2 rounded-full bg-[var(--bg-card-subtle)] px-2 py-1 text-xs text-[var(--text-muted)]">
+                    {sessionPrompt.number === '—' ? sessionPrompt.title : `خطوة ${sessionPrompt.number}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لا تستخدمه أي جلسة تطبيقية بعد.</p>}
         </section>
       </section>
 

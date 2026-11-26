@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getAllTopics } from './topicRegistry';
-import { LEARNING_SESSIONS, getLearningSession, getSessionForTopic } from './learningSessions';
+import { LEARNING_SESSIONS, getLearningSession, getSessionForTopic, getSessionsForLibraryPrompt } from './learningSessions';
 
 test('every canonical topic belongs to exactly one guided session', () => {
   const topics = getAllTopics();
@@ -25,4 +25,13 @@ test('every session slug resolves through getLearningSession', () => {
   for (const session of LEARNING_SESSIONS) {
     assert.equal(getLearningSession(session.slug)?.slug, session.slug);
   }
+});
+
+test('getSessionsForLibraryPrompt finds sessions referencing a library prompt', () => {
+  const matches = getSessionsForLibraryPrompt('prompt-12-erd-dbml-mermaid');
+  assert.deepEqual(
+    matches.map((match) => match.session.slug).sort(),
+    ['backend-to-production', 'idea-to-documented-plan']
+  );
+  assert.equal(getSessionsForLibraryPrompt('not-a-prompt').length, 0);
 });
