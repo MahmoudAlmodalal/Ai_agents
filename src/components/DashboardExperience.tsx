@@ -24,9 +24,8 @@ import { LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import { SessionChecklistProgress } from '@/src/components/SessionChecklistProgress';
 import { BADGE_AWARD_POLICY, BADGE_RULES, previewBadgeRules } from '@/src/lib/dashboardModel';
 import { getBrowserBadgeAwardStore, type BadgeAwardSnapshot } from '@/src/lib/badgeAwards';
-import { createLearningExportArchive, type LearningExportSnapshot } from '@/src/lib/learningExport';
+import type { LearningExportSnapshot } from '@/src/lib/learningExport';
 import type { PromptLibraryRecord } from '@/src/lib/promptLibrary';
-import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 import type { TopicSummary } from '@/src/types/topic.ts';
 import type { LearningRecordStorageStatus, PracticalAssessmentRecord, QuizAttemptRecord } from '@/src/types/learning';
 import type { TopicStorageStatus } from '@/src/lib/topicStorage';
@@ -272,8 +271,15 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
         promptCustomizations: latestCustomizations.records,
       };
 
-      const { getAllTopics } = await import('@/src/lib/topicRegistry.ts')
-        .catch(() => { throw new Error('export-topics-unavailable'); });
+      // Export-only dependencies load on demand so the dashboard's first
+      // load does not carry the zip archive, diagram engine and templates.
+      // (The prompt library itself reads files at module scope, so it stays
+      // behind the server boundary and arrives as the prompts prop.)
+      const [{ getAllTopics }, { REFERENCE_TEMPLATES }, { createLearningExportArchive }] = await Promise.all([
+        import('@/src/lib/topicRegistry.ts'),
+        import('@/src/data/reference-templates'),
+        import('@/src/lib/learningExport'),
+      ]).catch(() => { throw new Error('export-dependencies-unavailable'); });
       const archive = createLearningExportArchive(
         currentExportSnapshot,
         getAllTopics(),
