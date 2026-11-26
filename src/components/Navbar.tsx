@@ -214,7 +214,7 @@ export const Navbar: React.FC = () => {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative min-h-11 px-2.5 2xl:px-2 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                    className={`relative min-h-11 px-2.5 2xl:px-1.5 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                       active
                         ? 'bg-[var(--primary-light)] text-[var(--primary)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
@@ -237,7 +237,7 @@ export const Navbar: React.FC = () => {
                   aria-expanded={isMoreDropdownOpen}
                   aria-haspopup="true"
                   aria-label="عرض المزيد من أقسام Ai_agents"
-                  className={`min-h-11 px-2.5 2xl:px-2 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                  className={`min-h-11 px-2.5 2xl:px-1.5 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                     isMoreActive || isMoreDropdownOpen
                       ? 'bg-[var(--primary-light)] text-[var(--primary)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
