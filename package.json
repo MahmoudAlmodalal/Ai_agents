@@ -9,7 +9,8 @@
     "lint": "tsc --noEmit",
     "test:e2e": "playwright test",
     "build:guide": "tsx scripts/build_topics_guide.ts",
-    "clean": "rm -rf .next dist"
+    "clean": "rm -rf .next dist",
+    "prebuild": "tsx scripts/generate-topic-metadata.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

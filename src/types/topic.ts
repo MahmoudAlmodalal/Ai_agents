@@ -49,6 +49,9 @@ export interface TopicItem {
   sequencePosition?: number;
 }
 
+/** TopicItem without the heavy lesson body; safe for client catalog bundles. */
+export type TopicSummary = Omit<TopicItem, 'htmlContent'>;
+
 export interface SearchMatch {
   topic: TopicItem;
   score: number;
