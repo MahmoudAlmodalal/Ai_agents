@@ -75,16 +75,78 @@ test('project-path anchor link lands clear of the sticky header', async ({ page 
   expect(top).toBeLessThan(250);
 });
 
-test('initial anchor correction never pulls the reader back after a manual scroll', async ({ page }) => {
+// The correction markers (data-anchor-rescroll-applied / -skipped / -baseline
+// / -watching, set by AnchorRescroll) prove what the correction did.
+// scroll-behavior is forced to auto from document-start so the browser's
+// animated fragment scroll cannot interleave with the assertions - the
+// component's drift detection and input cancel are what is under test, not
+// the animation.
+async function prepAnchorPage(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => {
+    const style = document.createElement('style');
+    style.textContent = 'html { scroll-behavior: auto !important; }';
+    document.documentElement.appendChild(style);
+  });
   await page.goto('/start#project-path', { waitUntil: 'networkidle' });
-  // Scroll away immediately, before the fonts-ready correction could fire.
+}
+
+async function readCorrectionMarkers(page: import('@playwright/test').Page) {
+  return page.evaluate(() => ({
+    applied: document.documentElement.dataset.anchorRescrollApplied ?? null,
+    skipped: document.documentElement.dataset.anchorRescrollSkipped ?? null,
+  }));
+}
+
+async function waitForWatcher(page: import('@playwright/test').Page) {
+  await page.waitForFunction(() => document.documentElement.dataset.anchorRescrollWatching === 'true', undefined, { timeout: 8000 });
+}
+
+test('anchor correction fires when the landing drifted and the reader has not scrolled (positive control)', async ({ page }) => {
+  await prepAnchorPage(page);
+  await waitForWatcher(page);
+  // Drift the landing before the watcher records its baseline. A programmatic
+  // scroll is not user input, so the correction must fire once armed.
+  await page.evaluate(() => window.scrollTo(0, window.scrollY + 400));
+  await expect.poll(() => readCorrectionMarkers(page), { timeout: 5000 }).toEqual({ applied: 'true', skipped: null });
+  // The webfont swap can re-drift the element after a correction; the watcher
+  // corrects again until the watch window ends. Assert the resting position.
+  await expect
+    .poll(async () => {
+      const top = await page.evaluate(() => document.getElementById('project-path')?.getBoundingClientRect().top ?? -1);
+      return top > 60 && top < 250;
+    }, { timeout: 8000 })
+    .toBe(true);
+});
+
+test('initial anchor correction never pulls the reader back after a wheel scroll', async ({ page }) => {
+  await prepAnchorPage(page);
+  await waitForWatcher(page);
   await page.mouse.move(640, 400);
   await page.mouse.wheel(0, 700);
-  const yAfterWheel = await page.evaluate(() => window.scrollY);
-  await page.waitForTimeout(2500); // fonts.ready + correction window
-  const yLater = await page.evaluate(() => window.scrollY);
-  expect(Math.abs(yLater - yAfterWheel)).toBeLessThan(50);
+  await expect.poll(() => readCorrectionMarkers(page), { timeout: 4000 }).toEqual({ applied: null, skipped: 'user-input' });
 });
+
+test('a content-moving scroll before the correction cancels it (native scrollbar drags fire no events)', async ({ page }) => {
+  // Headless Chromium cannot grab the native scrollbar (verified: a mouse drag
+  // on the computed thumb position moves scrollY by 0), and real scrollbar
+  // drags dispatch no document input events - so AnchorRescroll detects them by
+  // their effect: scrollY AND the section's viewport position both change.
+  // This test drives exactly that effect once the watcher is armed.
+  // Webfonts are blocked so the landing is not drifted; without drift the
+  // correction stays pending instead of firing before the scroll.
+  await page.route('**fonts.gstatic.com/**', (route) => route.abort());
+  await prepAnchorPage(page);
+  await waitForWatcher(page);
+  await page.waitForTimeout(1200); // past the 900ms arming delay
+  await page.evaluate(() => window.scrollBy(0, 700));
+  await expect.poll(() => readCorrectionMarkers(page), { timeout: 4000 }).toEqual({ applied: null, skipped: 'user-scroll' });
+});
+
+// Note: immunity to font-swap scroll anchoring is by design (anchoring moves
+// scrollY while the section's viewport top stays fixed, so it is never
+// classified as the reader leaving) and is covered implicitly: the landing
+// test above asserts the corrected 60-250px position across the real webfont
+// swap on every run.
 
 test('user-triggered hash navigation to project-path still scrolls after load', async ({ page }) => {
   await page.goto('/start', { waitUntil: 'networkidle' });
