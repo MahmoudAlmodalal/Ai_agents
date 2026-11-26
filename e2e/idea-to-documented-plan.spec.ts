@@ -81,6 +81,20 @@ test('session is discoverable from the home and start pages', async ({ page }) =
   await expect(startBanner).toHaveAttribute('href', '/learn/idea-to-documented-plan');
 });
 
+test('sessions link to each other as a guided path', async ({ page }) => {
+  await page.goto('/learn/idea-to-documented-plan');
+  const sessionNav = page.getByRole('navigation', { name: 'مسار الجلسات التطبيقية' });
+  await expect(sessionNav).toBeVisible();
+  await expect(sessionNav.getByRole('link', { name: /الجلسة السابقة/ })).toHaveCount(0);
+  await sessionNav.getByRole('link', { name: /الجلسة التالية/ }).click();
+  await expect(page).toHaveURL(/\/learn\/stitch-to-frontend$/);
+
+  const middleNav = page.getByRole('navigation', { name: 'مسار الجلسات التطبيقية' });
+  await middleNav.getByRole('link', { name: /الجلسة التالية/ }).click();
+  await expect(page).toHaveURL(/\/learn\/backend-to-production$/);
+  await expect(page.getByRole('navigation', { name: 'مسار الجلسات التطبيقية' }).getByRole('link', { name: /الجلسة التالية/ })).toHaveCount(0);
+});
+
 test('session page has no horizontal page overflow on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/learn/idea-to-documented-plan');

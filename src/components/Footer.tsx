@@ -189,7 +189,7 @@ export const Footer: React.FC = () => {
                   href="/glossary"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
-                  <span className="text-slate-600">›</span> القاموس التقني (35 مصطلح)
+                  <span className="text-slate-600">›</span> القاموس التقني (58 مصطلحًا)
                 </Link>
               </li>
               <li>

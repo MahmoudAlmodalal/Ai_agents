@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { ReadingProgressBar } from '@/src/components/ReadingProgressBar';
-import { getLearningSession } from '@/src/lib/learningSessions';
+import { getLearningSession, LEARNING_SESSIONS } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 
 export function SessionPage({ slug }: { slug: string }) {
@@ -35,6 +35,10 @@ export function SessionPage({ slug }: { slug: string }) {
 
   const libraryPrompts = session.prompts.filter((prompt) => prompt.librarySlug);
   const inlinePrompts = session.prompts.filter((prompt) => prompt.inline);
+
+  const sessionIndex = LEARNING_SESSIONS.findIndex((item) => item.slug === session.slug);
+  const previousSession = sessionIndex > 0 ? LEARNING_SESSIONS[sessionIndex - 1] : undefined;
+  const nextSession = sessionIndex >= 0 && sessionIndex < LEARNING_SESSIONS.length - 1 ? LEARNING_SESSIONS[sessionIndex + 1] : undefined;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
@@ -281,6 +285,38 @@ export function SessionPage({ slug }: { slug: string }) {
           </Link>
         )}
       </nav>
+      {(previousSession || nextSession) && (
+        <nav className="mt-4 grid gap-4 sm:grid-cols-2" aria-label="مسار الجلسات التطبيقية">
+          {previousSession && (
+            <Link
+              href={previousSession.route}
+              className="group rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-xs transition-all hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20"
+            >
+              <span className="flex items-center gap-1 text-xs text-emerald-800 dark:text-emerald-300">
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>الجلسة السابقة · {previousSession.coverageBadgeLabel}</span>
+              </span>
+              <strong className="mt-1 block text-[var(--text-main)] transition-colors group-hover:text-emerald-600">
+                {previousSession.title}
+              </strong>
+            </Link>
+          )}
+          {nextSession && (
+            <Link
+              href={nextSession.route}
+              className="group rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-left shadow-xs transition-all hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20"
+            >
+              <span className="flex items-center justify-end gap-1 text-xs text-emerald-800 dark:text-emerald-300">
+                <span>الجلسة التالية · {nextSession.coverageBadgeLabel}</span>
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+              <strong className="mt-1 block text-[var(--text-main)] transition-colors group-hover:text-emerald-600">
+                {nextSession.title}
+              </strong>
+            </Link>
+          )}
+        </nav>
+      )}
     </div>
   );
 }
