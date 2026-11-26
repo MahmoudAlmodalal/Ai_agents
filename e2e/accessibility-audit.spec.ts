@@ -19,6 +19,9 @@ const PAGES: { path: string; name: string }[] = [
   { path: '/about', name: 'about' },
   { path: '/templates', name: 'templates' },
   { path: '/diagrams', name: 'diagrams' },
+  { path: '/borrowhub', name: 'borrowhub' },
+  { path: '/models', name: 'models' },
+  { path: '/roadmap', name: 'roadmap' },
 ];
 
 for (const { path, name } of PAGES) {
