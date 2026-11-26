@@ -4,15 +4,16 @@ import React from 'react';
 import { useToast } from '@/src/components/Toast';
 import type { TopicItem } from '@/src/types/topic';
 import { attachLegacyHtmlChecklist } from '@/src/lib/legacyHtmlChecklist';
+import { injectTopicSectionIds } from '@/src/lib/topicToc';
 
 /** Shared interaction layer for the authored HTML in either reader. */
-export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<TopicItem, 'id' | 'slug'> }) {
+export function TopicHtmlContent({ html, topic, enableSectionIds = false }: { html: string; topic: Pick<TopicItem, 'id' | 'slug'>; enableSectionIds?: boolean }) {
   const { showToast } = useToast();
   const root = React.useRef<HTMLDivElement>(null);
   const resetTimers = React.useRef(new Map<HTMLElement, ReturnType<typeof setTimeout>>());
   // Keep React from replacing authored DOM when toast context updates. That DOM
   // contains copy feedback, checklist state and native listeners installed below.
-  const markup = React.useMemo(() => ({ __html: html }), [html]);
+  const markup = React.useMemo(() => ({ __html: enableSectionIds ? injectTopicSectionIds(html) : html }), [html, enableSectionIds]);
 
   React.useEffect(() => {
     // Older lessons contain inline copy code. The shared handler owns copying

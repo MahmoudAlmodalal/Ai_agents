@@ -6,11 +6,12 @@ import { ListChecks } from 'lucide-react';
 interface TocItem {
   id: string;
   title: string;
+  level?: 2 | 3;
 }
 
 /** Session table of contents with scroll-spy: the entry whose section is
  *  at or above the reading line is marked aria-current="location". */
-export function SessionTocNav({ items }: { items: readonly TocItem[] }) {
+export function SessionTocNav({ items, title = 'محتويات الجلسة', ariaLabel = 'محتويات الجلسة' }: { items: readonly TocItem[]; title?: string; ariaLabel?: string }) {
   const [activeId, setActiveId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -33,12 +34,12 @@ export function SessionTocNav({ items }: { items: readonly TocItem[] }) {
 
   return (
     <nav
-      aria-label="محتويات الجلسة"
+      aria-label={ariaLabel}
       className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"
     >
       <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
         <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-        محتويات الجلسة
+        {title}
       </h2>
       <ol className="space-y-1.5 text-xs leading-6">
         {items.map((item, index) => {
@@ -47,6 +48,7 @@ export function SessionTocNav({ items }: { items: readonly TocItem[] }) {
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
+                style={item.level === 3 ? { paddingInlineStart: '1.5rem' } : undefined}
                 aria-current={active ? 'location' : undefined}
                 className={`flex items-start gap-2 rounded-lg px-2 py-1 hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)] ${
                   active

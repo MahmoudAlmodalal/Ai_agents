@@ -17,6 +17,8 @@ import {
 import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
+import { extractTopicToc } from '@/src/lib/topicToc';
+import { SessionTocNav } from '@/src/components/SessionTocNav';
 
 export function generateStaticParams() {
   return getAllTopicSlugs().map((slug) => ({ slug }));
@@ -42,6 +44,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const status = getTopicImprovementStatus(topic.slug);
   const learningContent = getTopicLearningContent(topic.slug);
   const relatedSession = getSessionForTopic(topic.slug);
+  const topicTocItems = extractTopicToc(topic.htmlContent);
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
@@ -177,12 +180,15 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           )}
 
           {/* Preserved HTML Content */}
-          <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
+          <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} enableSectionIds={topicTocItems.length >= 2} />
           {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
         </article>
 
         {/* Aside Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto">
+          {topicTocItems.length >= 2 && (
+            <SessionTocNav items={topicTocItems} title="محتويات الموضوع" ariaLabel="محتويات الموضوع" />
+          )}
           {topic.checklist.length > 0 && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2">
               <CheckSquare className="w-4 h-4 text-emerald-600" />
