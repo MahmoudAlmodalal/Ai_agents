@@ -11,7 +11,7 @@ const scoreColor: Record<string, string> = {
 };
 
 export default function ModelsPage() {
-  return (<main className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
+  return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">→ الرئيسية</Link>
     <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
       <h1 className="text-3xl font-black sm:text-5xl">مؤشر الموديلات — ما أفضل موديل الآن؟</h1>
@@ -48,5 +48,5 @@ export default function ModelsPage() {
       {MODELS.map((m) => (<article key={m.slug} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><h3 className="font-black text-[var(--text-main)]">{m.modelAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span></h3><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><strong className="text-emerald-700 dark:text-emerald-300">الأنسب لـ:</strong> {m.bestForAr}</p><a href={m.officialUrl} target="_blank" rel="noreferrer" className="mt-2 block text-xs font-bold text-emerald-600" dir="ltr">{m.officialUrl} ← الرسمي</a></article>))}
     </section>
     <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-950 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-100"><strong>منهجية وحدود:</strong> التقييمات تقديرية من الاستخدام العام والتوثيق الرسمي بتاريخ {LAST_VERIFIED_MODELS}، وليست نتائج بنشمارك مستقلة. الأسعار والحصص المجانية تتغير — تحقق من الرابط الرسمي لكل موديل قبل أي قرار شراء. لا ترفع أسرارا أو مفاتيح API لأي خدمة.</section>
-  </div></main>);
+  </div></div>);
 }

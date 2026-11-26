@@ -27,6 +27,10 @@ for (const { path, name } of PAGES) {
       await page.goto(path, { waitUntil: 'networkidle' });
     });
 
+    test('has exactly one main landmark', async ({ page }) => {
+      await expect(page.getByRole('main')).toHaveCount(1);
+    });
+
     test('has exactly one h1', async ({ page }) => {
       await expect(page.locator('h1')).toHaveCount(1);
     });

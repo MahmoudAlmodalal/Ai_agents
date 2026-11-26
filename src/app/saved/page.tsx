@@ -160,7 +160,7 @@ export default function SavedTopicsPage() {
       </header>
 
       {/* Main List */}
-      <main className="mt-8">
+      <div className="mt-8">
         {loading ? (
           <div className="py-16 text-center text-sm font-bold text-[var(--text-muted)] flex items-center justify-center gap-2">
             <RefreshCw className="w-5 h-5 animate-spin text-[var(--brand-primary)]" />
@@ -280,7 +280,7 @@ export default function SavedTopicsPage() {
             ))}
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }
