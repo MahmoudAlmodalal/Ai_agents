@@ -23,7 +23,7 @@ import {
   TopicOfflineStatus,
   OFFLINE_STORAGE_CHANGE_EVENT,
 } from '@/src/lib/offlineStorage';
-import { getTopicLearningContent } from '@/src/lib/learningContent';
+import type { TopicLearningContent } from '@/src/types/learning';
 import { readStoredTtsRate } from '@/src/lib/ttsRate.ts';
 import {
   readSavedBookmarks,
@@ -84,7 +84,19 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
     };
   }, [topic.slug]);
 
-  const currentLearningContent = getTopicLearningContent(topic.slug);
+  // Learning content loads on demand so the heavy quiz/rubric chunk stays
+  // out of this page's first-load JS. Until it arrives (or if it fails) the
+  // offline-notes below simply stay hidden rather than claiming availability
+  // we cannot verify; no information is fabricated while it is unknown.
+  const [currentLearningContent, setCurrentLearningContent] = React.useState<TopicLearningContent | null>(null);
+  React.useEffect(() => {
+    let cancelled = false;
+    setCurrentLearningContent(null);
+    import('@/src/lib/learningContent')
+      .then((module) => { if (!cancelled) setCurrentLearningContent(module.getTopicLearningContent(topic.slug) ?? null); })
+      .catch(() => { /* Notes stay hidden; the page never shows unverifiable availability. */ });
+    return () => { cancelled = true; };
+  }, [topic.slug]);
 
   React.useEffect(() => {
     const update = () => {

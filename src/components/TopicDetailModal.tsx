@@ -9,7 +9,7 @@ import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap.ts';
-import { getTopicLearningContent } from '@/src/lib/learningContent';
+import type { TopicLearningContent } from '@/src/types/learning';
 
 
 interface TopicDetailModalProps {
@@ -56,7 +56,26 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   const [readingProgress, setReadingProgress] = React.useState<number>(0);
   const [showDiagram, setShowDiagram] = React.useState<boolean>(topic.diagramCount > 0);
   const status = getTopicImprovementStatus(topic.slug);
-  const learningContent = getTopicLearningContent(topic.slug);
+  // Learning activities (quiz/rubric) load on demand: the modal mounts only
+  // when a preview opens, so deferring keeps the heavy content chunk out of
+  // the homepage's first load. Content is keyed to the shown slug so a
+  // previous topic's activities never render under a new topic's heading.
+  const [learningContent, setLearningContent] = React.useState<TopicLearningContent | null>(null);
+  const [activitiesState, setActivitiesState] = React.useState<'loading' | 'ready' | 'error'>('loading');
+  const [activitiesRetryTick, setActivitiesRetryTick] = React.useState(0);
+  React.useEffect(() => {
+    let cancelled = false;
+    setLearningContent(null);
+    setActivitiesState('loading');
+    import('@/src/lib/learningContent')
+      .then((module) => {
+        if (cancelled) return;
+        setLearningContent(module.getTopicLearningContent(topic.slug) ?? null);
+        setActivitiesState('ready');
+      })
+      .catch(() => { if (!cancelled) setActivitiesState('error'); });
+    return () => { cancelled = true; };
+  }, [topic.slug, activitiesRetryTick]);
 
   React.useEffect(() => setShowDiagram(topic.diagramCount > 0), [topic.slug, topic.diagramCount]);
 
@@ -530,7 +549,22 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
           ) : (
             <p className="py-8 text-center text-sm text-[var(--text-muted)]" role="status">جارٍ تحميل نص الدرس…</p>
           )}
-          {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
+          {activitiesState === 'ready' && learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
+          {activitiesState === 'loading' && (
+            <p role="status" data-testid="modal-activities-loading" className="py-6 text-center text-sm text-[var(--text-muted)]">جارٍ تحميل أنشطة التعلّم…</p>
+          )}
+          {activitiesState === 'error' && (
+            <div role="alert" data-testid="modal-activities-error" className="my-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-center text-sm leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+              تعذّر تحميل أنشطة التعلّم لهذا الموضوع.
+              <button
+                type="button"
+                onClick={() => setActivitiesRetryTick((t) => t + 1)}
+                className="ms-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:border-[var(--brand-primary)] text-sm text-[var(--text-main)] transition-colors cursor-pointer"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Sticky Modal Footer with Next / Prev and Keyboard Hints */}

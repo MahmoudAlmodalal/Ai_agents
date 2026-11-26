@@ -52,8 +52,10 @@ test.describe('lazy topic content loading', () => {
     await page.route('**/chunks/*.js', (route) => route.abort());
     await page.getByRole('button', { name: 'معاينة سريعة' }).first().click();
     const dialog = page.getByRole('dialog');
-    const alert = dialog.getByRole('alert');
-    await expect(alert).toContainText('تعذّر تحميل نص الدرس الآن.', { timeout: 10000 });
+    // Two independent alerts exist now: lesson body and learning activities.
+    const alert = dialog.getByRole('alert').filter({ hasText: 'تعذّر تحميل نص الدرس الآن.' });
+    await expect(alert).toBeVisible({ timeout: 10000 });
+    await expect(dialog.getByTestId('modal-activities-error')).toBeVisible();
     // The indefinite loading note is gone once the failure is known.
     await expect(dialog.getByText('جارٍ تحميل نص الدرس…')).toHaveCount(0);
     // Metadata still paints around the unavailable body; no crash.
@@ -61,15 +63,49 @@ test.describe('lazy topic content loading', () => {
 
     // Retrying while the network is still failing returns to the failure state.
     await alert.getByRole('button', { name: 'إعادة المحاولة' }).click();
-    await expect(dialog.getByRole('alert')).toContainText('تعذّر تحميل نص الدرس الآن.', { timeout: 10000 });
+    await expect(alert).toBeVisible({ timeout: 10000 });
 
     // Retry after the route recovers loads the body.
     await page.unroute('**/chunks/*.js');
-    await dialog.getByRole('button', { name: 'إعادة المحاولة' }).click();
-    await expect(dialog.getByRole('alert')).toHaveCount(0, { timeout: 20000 });
+    await alert.getByRole('button', { name: 'إعادة المحاولة' }).click();
+    await expect(dialog.getByRole('alert').filter({ hasText: 'تعذّر تحميل نص الدرس الآن.' })).toHaveCount(0, { timeout: 20000 });
     await expect(dialog.getByText('تعذّر تحميل نص الدرس الآن.')).toHaveCount(0);
     const bodyText = (await dialog.textContent()) ?? '';
     expect(bodyText.length).toBeGreaterThan(500);
+  });
+
+  test('learning activities load on demand in preview, keyed to the shown topic', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    // No activities request or placeholder exists before a preview opens.
+    await expect(page.getByTestId('modal-activities-loading')).toHaveCount(0);
+    await p_delayChunks(page, 2000);
+    await page.getByRole('button', { name: 'معاينة سريعة' }).first().click();
+    const dialog = page.getByRole('dialog');
+    // Explicit loading note (polite) while the activities chunk is delayed.
+    await expect(dialog.getByTestId('modal-activities-loading')).toBeVisible({ timeout: 8000 });
+    await expect(dialog.getByTestId('modal-activities-loading')).toHaveRole('status');
+    // Once the chunk lands, the activities section renders for this topic.
+    await expect(dialog.getByText('محتوى تعلّمي وتقييم ذاتي')).toBeVisible({ timeout: 20000 });
+    await expect(dialog.getByTestId('modal-activities-loading')).toHaveCount(0);
+    await expect(dialog.getByTestId('modal-activities-error')).toHaveCount(0);
+  });
+
+  test('failed activities chunk in preview shows its own alert and retry recovers', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await page.route('**/chunks/*.js', (route) => route.abort());
+    await page.getByRole('button', { name: 'معاينة سريعة' }).first().click();
+    const dialog = page.getByRole('dialog');
+    const activitiesAlert = dialog.getByTestId('modal-activities-error');
+    await expect(activitiesAlert).toBeVisible({ timeout: 10000 });
+    await expect(activitiesAlert).toHaveRole('alert');
+    await expect(activitiesAlert).toContainText('تعذّر تحميل أنشطة التعلّم لهذا الموضوع.');
+    await expect(dialog.getByTestId('modal-activities-loading')).toHaveCount(0);
+    // The rest of the modal (metadata, body failure handling) still works.
+    await expect(page.getByText('حدث خطأ غير متوقع')).toHaveCount(0);
+    await page.unroute('**/chunks/*.js');
+    await activitiesAlert.getByRole('button', { name: 'إعادة المحاولة' }).click();
+    await expect(dialog.getByText('محتوى تعلّمي وتقييم ذاتي')).toBeVisible({ timeout: 20000 });
+    await expect(dialog.getByTestId('modal-activities-error')).toHaveCount(0);
   });
 
   test('stopping TTS while the lesson body loads never restarts narration when the chunk lands', async ({ page }) => {
