@@ -11,6 +11,30 @@ export default function ToolsPage() {
   const [filter, setFilter] = React.useState<'all' | AgentCategory>('all');
   const cats: ('all' | AgentCategory)[] = ['all', 'cli-agent', 'ide-agent', 'vscode-extension', 'autonomous-agent', 'free-tier'];
 
+  // Adopt shareable filter state from the URL once after mount, then keep the
+  // address bar in sync so a filtered tools view can be linked directly.
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q');
+    if (q) setSearchQuery(q);
+    const category = params.get('category');
+    if (category && cats.includes(category as 'all' | AgentCategory)) setFilter(category as 'all' | AgentCategory);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (searchQuery) params.set('q', searchQuery);
+    else params.delete('q');
+    if (filter !== 'all') params.set('category', filter);
+    else params.delete('category');
+    const next = params.toString();
+    const current = window.location.search.replace(/^\?/, '');
+    if (next !== current) {
+      window.history.replaceState(null, '', next ? `${window.location.pathname}?${next}` : window.location.pathname);
+    }
+  }, [searchQuery, filter]);
+
   const normQuery = normalizeArabic(searchQuery.trim());
   const queryWords = normQuery ? normQuery.split(' ').filter(Boolean) : [];
 
