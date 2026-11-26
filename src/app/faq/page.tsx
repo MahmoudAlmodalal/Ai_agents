@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { BidiText } from '@/src/components/BidiText';
 import { FaqPrintExpander } from './FaqPrintExpander';
+import { FaqAnchorOpener } from './FaqAnchorOpener';
 import { PrintPageButton } from '@/src/components/PrintPageButton';
 export const metadata = { title: 'الأسئلة الشائعة | Ai_agents', description: 'إجابات أثناء مسار مشروع Full-Stack: الوثائق والمخططات والأدوات والتنفيذ.' };
 const faqs = [
@@ -26,6 +27,7 @@ export default function FaqPage() {
       <PrintPageButton />
     </div></header>
     <FaqPrintExpander />
-    <div className="mt-6 space-y-3">{faqs.map(f => <details key={f.question} className="faq-item rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4"><summary className="min-h-8 cursor-pointer font-bold text-[var(--text-main)]"><BidiText text={f.question} /></summary><p className="mt-3 border-t border-[var(--border-color)] pt-3 text-sm leading-7 text-[var(--text-muted)]"><BidiText text={f.answer} /></p><Link href={f.href} className="no-print mt-3 inline-block font-bold text-[var(--primary)]"><BidiText text={f.label} /> ←</Link></details>)}</div>
+    <FaqAnchorOpener />
+    <div className="mt-6 space-y-3">{faqs.map((f, i) => <details key={f.question} id={`faq-${i + 1}`} className="faq-item scroll-mt-36 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4"><summary className="min-h-8 cursor-pointer font-bold text-[var(--text-main)]"><BidiText text={f.question} /></summary><p className="mt-3 border-t border-[var(--border-color)] pt-3 text-sm leading-7 text-[var(--text-muted)]"><BidiText text={f.answer} /></p><Link href={f.href} className="no-print mt-3 inline-block font-bold text-[var(--primary)]"><BidiText text={f.label} /> ←</Link></details>)}</div>
   </div></div>;
 }
