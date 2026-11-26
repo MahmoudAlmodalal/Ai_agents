@@ -1,11 +1,33 @@
 import React from 'react';
 import type { Metadata, Viewport } from 'next';
+import { IBM_Plex_Sans_Arabic, JetBrains_Mono, Manrope } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/src/components/Navbar';
 import { Footer } from '@/src/components/Footer';
 import { ToastProvider } from '@/src/components/Toast';
 import { ServiceWorkerRegister } from '@/src/components/ServiceWorkerRegister';
 import { AnchorRescroll } from '@/src/components/AnchorRescroll';
+
+// Self-hosted via next/font at build time: no runtime request to Google Fonts,
+// display: swap, and preloaded woff2. Exposed as CSS variables consumed by globals.css.
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-plex-arabic',
+  display: 'swap',
+});
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-manrope',
+  display: 'swap',
+});
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
 
 // Responsive Viewport Configuration (Next.js 15 Standard)
 export const viewport: Viewport = {
@@ -70,9 +92,13 @@ export interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="ar" dir="rtl" className="scroll-smooth" data-scroll-behavior="smooth">
+    <html
+      lang="ar"
+      dir="rtl"
+      className={`scroll-smooth ${plexArabic.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
+      data-scroll-behavior="smooth"
+    >
       <head>
-        <meta charSet="utf-8" />
         <link rel="manifest" href="/manifest.webmanifest" />
       </head>
       <body className="min-h-screen flex flex-col bg-[var(--bg-body)] text-[var(--text-main)] font-sans antialiased selection:bg-[var(--accent-strong)] selection:text-[#17231f] transition-colors">
