@@ -142,6 +142,25 @@ test('theme init degrades gracefully when localStorage is unavailable', async ({
   expect(pageErrors).toEqual([]);
 });
 
+test('TTS playback speed persists across reloads', async ({ page, context }) => {
+  // Avoid real speech; the lazy-content suite covers the speak-call behavior.
+  await context.addInitScript(() => {
+    const synth = window.speechSynthesis;
+    if (synth) { synth.speak = () => {}; synth.cancel = () => {}; }
+  });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'الاستماع الصوتي للموضوع 01' }).first().click();
+  const rateSelect = page.locator('select').filter({ has: page.locator('option[value="1.5"]') });
+  await expect(rateSelect).toBeVisible();
+  await rateSelect.selectOption('1.5');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('tts-rate'))).toBe('1.5');
+
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'الاستماع الصوتي للموضوع 01' }).first().click();
+  await expect(rateSelect).toBeVisible();
+  await expect(rateSelect).toHaveValue('1.5');
+});
+
 test('theme toggle switches cleanly between warm porcelain light theme and deep ink dark theme', async ({ page }) => {
   await page.goto('/');
   const themeBtn = page.getByRole('button', { name: 'تبديل النمط' }).first();
