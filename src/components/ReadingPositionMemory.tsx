@@ -1,11 +1,14 @@
 'use client';
 
 import React from 'react';
+import { shouldRestorePosition } from '@/src/lib/readingPosition';
 
-/** Remembers how far the visitor scrolled on this page (localStorage only)
- *  and returns them there on the next visit. Restores only when the page
- *  just opened at the top and the saved position is meaningfully deep, so
- *  deliberate top-of-page visits are never hijacked. */
+/** Automatic reading-position restoration: remembers how far the visitor
+ *  scrolled on this page (localStorage only) and returns them there on a
+ *  later plain visit. Restoration yields to explicit hash/deep links, to
+ *  the browser's own back/forward scroll restoration, and to any scrolling
+ *  the visitor already did before the restore fires (see
+ *  shouldRestorePosition). Storage failures degrade to a no-op. */
 export function ReadingPositionMemory({ slug }: { slug: string }) {
   React.useEffect(() => {
     const key = `reading-position-v1:${slug}`;
@@ -16,11 +19,17 @@ export function ReadingPositionMemory({ slug }: { slug: string }) {
     } catch {
       // Storage unavailable: the page simply behaves as a first visit.
     }
-    if (saved > 400 && window.scrollY === 0) {
-      const restore = window.setTimeout(() => {
-        if (window.scrollY === 0) window.scrollTo({ top: saved, behavior: 'instant' as ScrollBehavior });
+    const navType =
+      (performance.getEntriesByType?.('navigation')?.[0] as PerformanceNavigationTiming | undefined)?.type ?? null;
+
+    let restoreTimer = 0;
+    if (shouldRestorePosition({ savedPosition: saved, hash: window.location.hash, navigationType: navType, currentScrollY: window.scrollY })) {
+      restoreTimer = window.setTimeout(() => {
+        // Re-check at fire time: a scroll or hash change since mount wins.
+        if (!window.location.hash && window.scrollY === 0) {
+          window.scrollTo({ top: saved, behavior: 'instant' as ScrollBehavior });
+        }
       }, 50);
-      window.setTimeout(() => window.clearTimeout(restore), 2000);
     }
 
     let frame = 0;
@@ -45,6 +54,7 @@ export function ReadingPositionMemory({ slug }: { slug: string }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('beforeunload', save);
     return () => {
+      window.clearTimeout(restoreTimer);
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('beforeunload', save);
