@@ -34,4 +34,20 @@ test.describe('topic table of contents', () => {
     await expect(nav).toBeVisible();
     await expect(nav.locator('a[href="#foundation"]')).toBeVisible();
   });
+
+  test('topic with authored heading ids lists them in the contents nav', async ({ page }) => {
+    await page.goto('/learn/project-idea-mvp', { waitUntil: 'networkidle' });
+    const nav = page.locator('nav[aria-label="محتويات الموضوع"]');
+    await expect(nav).toBeVisible();
+    // Authored anchors are used as-is rather than skipped.
+    await expect(nav.locator('a[href="#project-idea-title"]')).toBeVisible();
+    await expect(nav.locator('a[href="#idea-concepts-title"]')).toBeVisible();
+    await expect(nav.locator('a[href="#idea-review-title"]')).toBeVisible();
+    await nav.locator('a[href="#idea-mistakes-title"]').click();
+    await page.waitForTimeout(1500); // smooth scroll settles
+    expect(page.url()).toContain('#idea-mistakes-title');
+    const rectTop = await page.evaluate(() => document.getElementById('idea-mistakes-title')?.getBoundingClientRect().top ?? -1);
+    expect(rectTop).toBeGreaterThan(0);
+    expect(rectTop).toBeLessThan(250);
+  });
 });
