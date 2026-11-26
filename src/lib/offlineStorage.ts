@@ -1,6 +1,9 @@
 import type { TopicItem } from '@/src/types/topic';
 import type { TopicLearningContent } from '@/src/types/learning';
-import { getTopicLearningContent } from '@/src/lib/learningContent';
+// learningContent (quizzes/videos data) is only needed when actually saving a
+// topic; importing it statically would drag the learning-content chunk into
+// every bundle that touches offlineStorage (e.g. /saved, ServiceWorkerRegister).
+// saveTopicOffline imports it dynamically instead.
 import { resolveCanonicalSlug } from '@/src/lib/topicAliases.ts';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
@@ -778,6 +781,7 @@ export async function saveTopicOffline(
       }
     }
 
+    const { getTopicLearningContent } = await import('@/src/lib/learningContent');
     const learningContent = getTopicLearningContent(canonical);
     const contentVersion = learningContent ? learningContent.contentVersion : 1;
     bundleId = makeBundleId(contentVersion);
