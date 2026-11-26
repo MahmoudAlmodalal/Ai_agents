@@ -105,6 +105,25 @@ test.describe('lazy topic content loading', () => {
     await bar.getByTitle('تشغيل القراءة').click();
     await expect.poll(speakCount, { timeout: 10000 }).toBeGreaterThanOrEqual(1);
   });
+
+  test('topic-page narration honors the persisted playback speed', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('tts-rate', '1.2');
+      (window as unknown as { __lastRate: number | null }).__lastRate = null;
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.speak = (u: SpeechSynthesisUtterance) => {
+        (window as unknown as { __lastRate: number | null }).__lastRate = u.rate;
+      };
+      synth.cancel = () => {};
+    });
+    await page.goto('/learn/project-idea-mvp', { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'الاستماع للمقدمة', exact: true }).click();
+    await expect
+      // Browsers coerce utterance.rate to float32 (1.2 -> 1.2000000476837158).
+      .poll(() => page.evaluate(() => (window as unknown as { __lastRate: number | null }).__lastRate))
+      .toBeCloseTo(1.2, 5);
+  });
 });
 
 async function p_delayChunks(page: import('@playwright/test').Page, ms: number) {

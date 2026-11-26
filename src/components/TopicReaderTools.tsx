@@ -24,6 +24,7 @@ import {
   OFFLINE_STORAGE_CHANGE_EVENT,
 } from '@/src/lib/offlineStorage';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { readStoredTtsRate } from '@/src/lib/ttsRate.ts';
 import {
   readSavedBookmarks,
   writeSavedBookmarks,
@@ -125,6 +126,8 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(`${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(topic.htmlContent).slice(0, 1500)}`);
     utterance.lang = 'ar-SA';
+    // Honor the playback speed chosen in the home player (defaults to 1.0x).
+    utterance.rate = readStoredTtsRate();
     utterance.onend = () => setAudioState('stopped');
     utterance.onerror = (event) => {
       setAudioState('stopped');

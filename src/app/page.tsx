@@ -37,6 +37,7 @@ import {
 } from '@/src/lib/topicStorage.ts';
 import { resolveCanonicalSlug } from '@/src/lib/topicAliases.ts';
 import { getTopicSummaryBySlug } from '@/src/lib/topicSummaries.ts';
+import { readStoredTtsRate, storeTtsRate } from '@/src/lib/ttsRate.ts';
 import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';
 import { renderWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
@@ -144,17 +145,8 @@ export default function HomePage() {
   const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<TopicSummary | null>(null);
   const [isTTSPlaying, setIsTTSPlaying] = React.useState<boolean>(false);
   const [isTTSPaused, setIsTTSPaused] = React.useState<boolean>(false);
-  // Persisted playback speed; validated against the player select's options.
-  const TTS_RATES = [0.8, 1.0, 1.2, 1.5];
-  const [ttsRate, setTtsRate] = React.useState<number>(() => {
-    if (typeof window === 'undefined') return 1.0;
-    try {
-      const stored = parseFloat(localStorage.getItem('tts-rate') ?? '');
-      return TTS_RATES.includes(stored) ? stored : 1.0;
-    } catch {
-      return 1.0;
-    }
-  });
+  // Persisted playback speed, shared with the topic-page reading tools.
+  const [ttsRate, setTtsRate] = React.useState<number>(readStoredTtsRate);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
 
   // Follow the global Navbar theme without overwriting it when returning home.
@@ -972,7 +964,7 @@ export default function HomePage() {
           rate={ttsRate}
           onRateChange={(newRate) => {
             setTtsRate(newRate);
-            try { localStorage.setItem('tts-rate', String(newRate)); } catch { /* storage unavailable */ }
+            storeTtsRate(newRate);
             if (isTTSPlaying && ttsCurrentTopic) {
               playTTSForTopic(ttsCurrentTopic);
             }
