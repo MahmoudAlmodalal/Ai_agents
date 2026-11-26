@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
 
   return (
     <footer
-      className="mt-auto border-t border-[var(--border-color)] bg-[#15231f] text-slate-300 transition-colors"
+      className="no-print mt-auto border-t border-[var(--border-color)] bg-[#15231f] text-slate-300 transition-colors"
       dir="rtl"
       role="contentinfo"
     >

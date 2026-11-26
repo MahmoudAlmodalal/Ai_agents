@@ -10,6 +10,13 @@ test.describe('print rendering of lesson pages', () => {
     await expect(page.locator('summary', { hasText: 'محتويات الموضوع' })).toBeHidden();
     await expect(page.locator('header.sticky')).toBeHidden();
     await expect(page.locator('article.content-area button').first()).toBeHidden();
+    // The linked-session banner action is a link, not a button: still chrome on paper.
+    await expect(page.locator('section[aria-label="الجلسة التطبيقية المرتبطة"] a', { hasText: 'انتقل إلى الجلسة' })).toBeHidden();
+    // ...while the banner's informative text stays.
+    await expect(page.locator('section[aria-label="الجلسة التطبيقية المرتبطة"] p')).toBeVisible();
+    // Footer and prev/next navigation are link chrome on paper.
+    await expect(page.locator('footer')).toBeHidden();
+    await expect(page.locator('nav[aria-label="التنقل بين المواضيع"]')).toBeHidden();
   });
 
   test('session page prints content without the contents nav', async ({ page }) => {
@@ -18,5 +25,6 @@ test.describe('print rendering of lesson pages', () => {
     await expect(page.locator('article.content-area')).toBeVisible();
     await expect(page.locator('nav[aria-label="محتويات الجلسة"]')).toBeHidden();
     await expect(page.locator('summary', { hasText: 'محتويات الجلسة' })).toBeHidden();
+    await expect(page.locator('nav[aria-label="التنقل بعد الجلسة"]')).toBeHidden();
   });
 });

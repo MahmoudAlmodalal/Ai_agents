@@ -241,7 +241,7 @@ export function SessionPage({ slug }: { slug: string }) {
         </aside>
       </div>
 
-      <nav className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بعد الجلسة">
+      <nav className="no-print mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بعد الجلسة">
         {previous && (
           <Link
             href={`/learn/${previous.slug}`}

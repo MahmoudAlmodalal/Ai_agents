@@ -122,7 +122,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </p>
           <Link
             href={`/learn/${relatedSession.slug}`}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-violet-700 dark:bg-violet-500 dark:text-violet-950 dark:hover:bg-violet-400"
+            className="no-print inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-violet-700 dark:bg-violet-500 dark:text-violet-950 dark:hover:bg-violet-400"
           >
             انتقل إلى الجلسة
           </Link>
@@ -224,7 +224,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
       </div>
 
       {/* Navigation Bounds: Prev and Next from Single Canonical Order */}
-      <nav className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بين المواضيع">
+      <nav className="no-print mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بين المواضيع">
         {previous ? (
           <Link
             href={`/learn/${previous.slug}`}
