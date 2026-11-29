@@ -297,3 +297,13 @@ button {
     inset: -17px -6px;
   }
 }
+
+@media (pointer: coarse) {
+  main button:not(.rounded-full.h-2\.5):not(:has(> svg:only-child)) {
+    min-height: 44px;
+  }
+
+  main a.block.text-xs {
+    padding-block: 12px;
+  }
+}
