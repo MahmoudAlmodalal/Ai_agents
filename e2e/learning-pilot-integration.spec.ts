@@ -14,11 +14,11 @@ test.describe('Learning pilot integration', () => {
       const search = page.locator('input[placeholder*="ابحث"]:visible');
       await search.fill('اختيار فكرة المشروع');
       await expect(page.locator('article.topic-card')).toHaveCount(1);
-      await page.getByRole('button', { name: /^المرحلة التأسيسية/ }).click();
+      await page.locator('button[aria-pressed]').filter({ hasText: /^المرحلة التأسيسية/ }).click();
       await expect(page.locator('article.topic-card')).toHaveCount(1);
-      await page.getByRole('button', { name: /^قواعد البيانات والأداء/ }).click();
+      await page.locator('button[aria-pressed]').filter({ hasText: /^قواعد البيانات والأداء/ }).click();
       await expect(page.locator('article.topic-card')).toHaveCount(0);
-      await page.getByRole('button', { name: 'إعادة ضبط الفلاتر', exact: true }).click();
+      await page.locator('#active-filter-bar').getByRole('button', { name: 'إعادة ضبط الفلاتر', exact: true }).click();
       await expect(page.locator('article.topic-card').first()).toContainText('اختيار فكرة المشروع');
 
       await page.getByRole('button', { name: 'تبديل النمط', exact: true }).click();
