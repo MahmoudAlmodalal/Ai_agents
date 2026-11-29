@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () => {
   test('Home page displays topics 14, 15, 16, 17 in strict sequence order with metadata', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const t14Card = page.locator('article.topic-card').filter({ hasText: 'مخطط العلاقات بين الكيانات (ERD)' }).first();
     const t15Card = page.locator('article.topic-card').filter({ hasText: 'لغة DBML ومحرر dbdiagram.io' }).first();
@@ -127,7 +129,7 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
 
     // Architectural Rule: Logical participants vs speculative backend
     await expect(page.locator('text=قاعدة ذهبية من البرومبت المعتمد PROMPT 09')).toBeVisible();
-    await expect(page.locator('text=المشاركون المنطقيون وتجنب التخمين')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'المشاركون المنطقيون وتجنب التخمين' })).toBeVisible();
 
     // Sequence Diagram code block
     const seqCode = page.locator('pre.code-content').filter({ hasText: 'sequenceDiagram' }).first();
@@ -158,7 +160,7 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
     await expect(prereqSection).toContainText('مخططات تسلسل التفاعلات');
 
     // Architectural order rationale callout
-    await expect(page.locator('text=سر الترتيب الهندسي: لماذا يأتي Class Diagram بعد ERD وSequence؟')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'سر الترتيب الهندسي: لماذا يأتي Class Diagram بعد ERD وSequence؟' })).toBeVisible();
 
     // Class Diagram code block
     const classCode = page.locator('pre.code-content').filter({ hasText: 'classDiagram' }).first();
@@ -220,6 +222,7 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
 
   test('TopicDetailModal opens and renders for Topic 14 with contract and MermaidViewer', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const t14Card = page.locator('article.topic-card').filter({ hasText: 'مخطط العلاقات بين الكيانات (ERD)' }).first();
     await t14Card.scrollIntoViewIfNeeded();
@@ -488,6 +491,7 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
 
     // Modal preview check on mobile
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
     const t14Card = page.locator('article.topic-card').filter({ hasText: 'مخطط العلاقات بين الكيانات (ERD)' }).first();
     await t14Card.scrollIntoViewIfNeeded();
     await t14Card.getByRole('button', { name: 'معاينة سريعة' }).click({ force: true });

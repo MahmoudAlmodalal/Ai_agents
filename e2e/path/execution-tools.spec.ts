@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI Coding Agent, Google AI Studio, Skills, MCP)', () => {
 
@@ -262,6 +263,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
 
   test('Homepage displays topics 24, 25, 26, 27 with detail modal and Escape close', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const cards = page.locator('article.topic-card');
     const topic24Card = cards.filter({ hasText: 'وكيل البرمجة بالذكاء الاصطناعي (AI Coding Agent)' });

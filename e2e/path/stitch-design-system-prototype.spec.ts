@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System, and Interactive Prototype', () => {
 
@@ -168,6 +169,7 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
   test('Homepage displays topics 21, 22, 23 with working detail modal and keyboard escape', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const cards = page.locator('article.topic-card');
     const topic21Card = cards.filter({ hasText: 'تصميم الشاشة المرجعية في Google Stitch' });
@@ -391,6 +393,7 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
     // Modal quick previews on homepage
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
     const cards = page.locator('article.topic-card');
 
     const topicsToTest = [

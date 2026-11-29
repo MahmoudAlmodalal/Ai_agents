@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen Inventory (Topics 18, 19, 20)', () => {
   test.beforeEach(async ({ context }) => {
@@ -106,7 +107,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
     await expect(topicHeader).toContainText('docs/SCREEN_INVENTORY.md');
 
     // Golden rule: No invented screens callout
-    await expect(page.locator('text=حظر اختراع شاشات وهمية')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'حظر اختراع شاشات وهمية' })).toBeVisible();
     await expect(page.locator('text=قاعدة المنع الصارم (No Invented Screens)')).toBeVisible();
 
     // Screen prioritization (Core vs Supporting vs Future)
@@ -393,6 +394,7 @@ test.describe('Sequential Project Path - Ticket 07: UI/UX, UX Blueprint & Screen
 
     // 2. Verify quick preview modals on homepage have no horizontal overflow
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
     const topics = [
       'تصميم تجربة وواجهة المستخدم (UI/UX): الأدوار وهيكلية التنقل',
       'مخطط تجربة المستخدم (UX Blueprint): الرحلات وحالات الواجهة الشاملة',

@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
   test('home cards display genuine Git and GitHub metadata without UML/lecture leftovers', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     // 1. Locate Git topic card
     const gitCard = page.locator('article.topic-card').filter({ hasText: 'Git: حفظ وثائق المشروع وتتبع النسخ محلياً' }).first();
@@ -21,13 +23,14 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
 
     // Verify GitHub card metadata: remote repo, PR, README
     await expect(githubCard).toContainText('Pull Request');
-    await expect(githubCard).toContainText('README.md');
+    await expect(githubCard).toContainText('README');
     await expect(githubCard).toContainText('المستودع البعيد');
     await expect(githubCard).not.toContainText('PlantUML');
   });
 
   test('modal reader displays Git topic details, checklist, outputs, and navigation link', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const gitCard = page.locator('article.topic-card').filter({ hasText: 'Git: حفظ وثائق المشروع وتتبع النسخ محلياً' }).first();
     const openModalBtn = gitCard.getByRole('button', { name: 'معاينة سريعة' });
@@ -321,7 +324,7 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
 
     // Title and metadata
     const header = page.locator('header.rounded-3xl');
-    await expect(header.locator('h1')).toContainText('GitHub Documentation Setup');
+    await expect(header.locator('h1')).toContainText('إعداد توثيق GitHub');
     await expect(header.getByText('04', { exact: true })).toBeVisible();
     await expect(header.getByText(/المصدر:.*PROMPT 04/)).toBeVisible();
 

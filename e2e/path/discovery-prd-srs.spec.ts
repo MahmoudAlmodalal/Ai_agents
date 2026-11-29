@@ -1,9 +1,11 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () => {
   test('Home cards display Topics 02, 03, and 04 in sequence with full detail modal', async ({ page }) => {
     // 1. Visit homepage
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     // 2. Locate Topic 02, 03, 04 cards
     const cards = page.locator('article.topic-card');
@@ -100,6 +102,7 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
 
     // 1. Visit Topic 02 in modal to verify distinctions
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
     const topic02Card = page.locator('article.topic-card').filter({ hasText: 'استجواب الفكرة واستكشاف المتطلبات (Grill Me)' });
     await topic02Card.getByRole('button', { name: 'معاينة سريعة' }).click();
 
@@ -120,7 +123,7 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
 
     // 2. Open Prompt 01 in prompts library and test copying
     await page.goto('/prompts/prompt-01-grill-me-product-discovery');
-    await expect(page.locator('h1')).toContainText('Grill Me: Product Discovery');
+    await expect(page.locator('h1')).toContainText('Grill Me: استكشاف المنتج');
 
     const copyBtn = page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true });
     await expect(copyBtn).toBeVisible();

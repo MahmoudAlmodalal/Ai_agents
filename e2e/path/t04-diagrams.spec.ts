@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => {
   test('Home page displays topics 7, 8, 9 in correct sequence positions with metadata', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     // Verify all 3 topics appear on the home page cards
     const t07Card = page.locator('article.topic-card').filter({ hasText: 'صيغة Mermaid ومحرك التصيير' }).first();
@@ -27,6 +29,7 @@ test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => 
   test('TopicDetailModal renders interactive MermaidViewer with perspectives and copy controls', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     // Open Topic 07 in modal
     const t07Card = page.locator('article.topic-card').filter({ hasText: 'صيغة Mermaid ومحرك التصيير' }).first();
@@ -175,7 +178,7 @@ test.describe('Ticket 04: Mermaid, User Flow & Domain Model E2E Journey', () => 
     await expect(copyBtn).toContainText('تم النسخ');
 
     // Verify Error Handling section explains inline non-blocking alerts
-    const errorSection = page.locator('text=محرك التصيير المحلي ومعالجة أخطاء الصياغة');
+    const errorSection = page.locator('h3').filter({ hasText: 'محرك التصيير المحلي ومعالجة أخطاء الصياغة' });
     await expect(errorSection).toBeVisible();
     await expect(page.locator('text=تعذر تصيير المخطط:')).toBeVisible();
   });

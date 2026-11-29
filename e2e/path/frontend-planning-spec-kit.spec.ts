@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro Max, Spec Kit & Incremental Implementation (Slots 34-37)', () => {
 
@@ -239,6 +240,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
 
   test('Homepage displays topics 34, 35, 36, 37 with detail modal and Escape close', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const cards = page.locator('article.topic-card');
     const topic34Card = cards.filter({ hasText: 'تخطيط واجهة المستخدم وهندسة الفرونت إند (Frontend Planning)' });

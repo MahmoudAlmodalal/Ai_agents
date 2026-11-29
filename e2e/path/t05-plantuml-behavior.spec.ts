@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { expandCatalogIfCollapsed } from '../fixtures/expandCatalog';
 
 test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', () => {
   test('Home page displays topics 10, 11, 12, 13 with correct numbers, titles, and stage tags', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     const t10Card = page.locator('article.topic-card').filter({ hasText: 'أداة ومحرر PlantUML' }).first();
     const t11Card = page.locator('article.topic-card').filter({ hasText: 'مخطط حالات الاستخدام' }).first();
@@ -46,7 +48,7 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
 
     // Distinction from Mermaid
     await expect(page.locator('text=محرر Mermaid Live لا يفسر صياغة PlantUML')).toBeVisible();
-    await expect(page.locator('text=فلسفة أداة PlantUML')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'فلسفة أداة PlantUML' })).toBeVisible();
 
     // Editor links
     const plantTextLink = page.locator('a[href="https://www.planttext.com/"]').first();
@@ -133,7 +135,7 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     await expect(page.locator('code').filter({ hasText: 'docs/diagrams/activity-diagram.mmd' }).first()).toBeVisible();
 
     // Decision gates explanation
-    await expect(page.locator('text=بوابات اتخاذ القرار المنطقية')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'بوابات اتخاذ القرار المنطقية' })).toBeVisible();
     await expect(page.locator('text=بوابة سقف الإعارة النشطة (Active Loans Limit - Rule 3)')).toBeVisible();
     await expect(page.locator('text=بوابة مهلة الاستلام (48-Hour Deadline - Rule 6)')).toBeVisible();
     await expect(page.locator('text=بوابة فحص السلامة عند الإرجاع (Return Inspection - Rule 8)')).toBeVisible();
@@ -196,7 +198,7 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     await expect(page.locator('code').filter({ hasText: 'docs/diagrams/state-diagrams.mmd' }).first()).toBeVisible();
 
     // No invented states rule
-    await expect(page.locator('text=القاعدة المعمارية الصارمة: عدم اختراع حالات وهمية')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'القاعدة المعمارية الصارمة: عدم اختراع حالات وهمية' })).toBeVisible();
 
     // Documented states in table
     await expect(page.locator('td > code').filter({ hasText: 'Draft' }).first()).toBeVisible();
@@ -209,7 +211,7 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     await expect(page.locator('td > code').filter({ hasText: 'Returned' }).first()).toBeVisible();
 
     // Transition table exists
-    await expect(page.locator('text=جدول الانتقالات وشروط الحراسة')).toBeVisible();
+    await expect(page.locator('h3').filter({ hasText: 'جدول الانتقالات وشروط الحراسة' })).toBeVisible();
 
     // Mermaid stateDiagram-v2 code block
     const codeBlock = page.locator('pre.code-content').filter({ hasText: 'stateDiagram-v2' }).first();
@@ -231,6 +233,7 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
 
   test('TopicDetailModal opens for topics 10 to 13 and navigates sequentially with contract agreement', async ({ page }) => {
     await page.goto('/');
+    await expandCatalogIfCollapsed(page);
 
     // Open Topic 10 in modal
     const t10Card = page.locator('article.topic-card').filter({ hasText: 'أداة ومحرر PlantUML' }).first();
