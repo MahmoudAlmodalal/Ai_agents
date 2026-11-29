@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('glossary restores source terms and supports normalized Arabic and English search', async ({ page }) => {
   await page.goto('/glossary');
   const entries = page.locator('main article');
-  await expect(entries).toHaveCount(35);
+  await expect(entries).toHaveCount(58);
   const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
   await search.fill('أَجْنَبِيَّة');
   await expect(entries).toHaveCount(1);
@@ -14,21 +14,21 @@ test('glossary restores source terms and supports normalized Arabic and English 
   await expect(entries).toHaveCount(0);
   await expect(page.getByRole('status')).toContainText('لا توجد نتائج');
   await search.fill('');
-  await expect(entries).toHaveCount(35);
+  await expect(entries).toHaveCount(58);
 });
 
 test('glossary terms display read-topic links pointing to published topics returning 200', async ({ page, request }) => {
   await page.goto('/glossary');
   const entries = page.locator('main article');
-  await expect(entries).toHaveCount(35);
+  await expect(entries).toHaveCount(58);
 
   const topicLinks = entries.getByRole('link', { name: 'اقرأ الموضوع' });
-  await expect(topicLinks).toHaveCount(35);
+  await expect(topicLinks).toHaveCount(58);
 
   const hrefs = await topicLinks.evaluateAll((elements) =>
     elements.map((el) => el.getAttribute('href'))
   );
-  expect(hrefs).toHaveLength(35);
+  expect(hrefs).toHaveLength(58);
 
   for (const href of hrefs) {
     expect(href).toMatch(/^\/learn\/[a-z0-9-]+$/);
@@ -54,7 +54,7 @@ test('BorrowHub explains source rules, staff handover, diagrams and honest case 
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('مسؤول المعمل');
   await expect(page.locator('[download]')).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'ملفات دراسة الحالة' })).toContainText('غير متاح');
-  await page.getByRole('link', { name: 'تصميم الجداول وERD' }).click();
+  await page.getByRole('link', { name: 'تصميم الجداول و ERD' }).click();
   await expect(page).toHaveURL('/learn/relational-erd-design');
   await expect(page.locator('h1')).toContainText('ERD');
 });

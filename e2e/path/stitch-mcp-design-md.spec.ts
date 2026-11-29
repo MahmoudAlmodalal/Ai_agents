@@ -188,11 +188,11 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
 
     // 5. Student opens Prompt 22 directly in prompt library
     await page.goto('/prompts/prompt-22-stitch-mcp-connection-verification');
-    await expect(page.locator('h1')).toContainText('Stitch MCP Connection Verification');
+    await expect(page.locator('h1')).toContainText('التحقق من اتصال Stitch MCP');
 
     // 6. Student opens Prompt 23 directly in prompt library
     await page.goto('/prompts/prompt-23-extract-design-md-from-stitch');
-    await expect(page.locator('h1')).toContainText('Extract DESIGN.md from Stitch');
+    await expect(page.locator('h1')).toContainText('استخراج DESIGN.md من Stitch');
   });
 
   test('Responsive viewport accessibility (390px, 768px, 1024px, 1440px)', async ({ page }) => {
