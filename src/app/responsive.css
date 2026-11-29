@@ -307,3 +307,19 @@ button {
     padding-block: 12px;
   }
 }
+
+/* Icon-only and compact controls sized with Tailwind 36px utilities */
+@media (pointer: coarse) {
+  button.w-9.h-9,
+  button.min-w-9.min-h-9 {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  button.h-9,
+  a.h-9,
+  button.min-h-9,
+  a.min-h-9 {
+    min-height: 44px;
+  }
+}
