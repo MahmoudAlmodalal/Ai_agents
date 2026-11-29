@@ -276,3 +276,24 @@ button {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Touch targets: standalone text links and tiny stepper dots on touch screens */
+@media (pointer: coarse) {
+  main a.inline-flex,
+  main a.inline-block,
+  main nav[aria-label] a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  main button.h-2\.5.rounded-full {
+    position: relative;
+  }
+
+  main button.h-2\.5.rounded-full::after {
+    content: "";
+    position: absolute;
+    inset: -17px -6px;
+  }
+}
