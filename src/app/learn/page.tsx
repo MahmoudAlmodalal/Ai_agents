@@ -9,6 +9,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { LEARNING_STAGES } from '@/src/data/learningStages';
+import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 
 export const metadata = {
   title: 'مسار التعلم الشامل | Ai_agents',
@@ -37,7 +38,7 @@ export default function LearnOverviewPage() {
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold mb-4">
                 <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>البرنامج التدريبي المتكامل (40 ساعة معتمدة كمنهج دراسي)</span>
+                <span>البرنامج التدريبي · 40 ساعة</span>
               </div>
               <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-[var(--text-main)] tracking-tight leading-tight">
                 مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج
@@ -81,11 +82,13 @@ export default function LearnOverviewPage() {
               <span className="text-xs text-[var(--text-muted)] font-semibold">ساعة تدريبية</span>
             </div>
             <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">100%</span>
+              <span className="block text-2xl font-black text-[var(--text-main)]">عملي</span>
               <span className="text-xs text-[var(--text-muted)] font-semibold">تطبيق عملي وتوثيق</span>
             </div>
           </div>
         </header>
+
+        <ProductionTrackCallout />
 
         {/* The 6 Stages Grid */}
         <section aria-label="المراحل الست للمسار">

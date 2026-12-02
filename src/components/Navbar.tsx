@@ -40,6 +40,7 @@ export const NAV_ITEMS: NavItem[] = [
   { title: 'الرئيسية', href: '/', icon: Home, isPrimary: true },
   { title: 'ابدأ هنا', href: '/start', icon: Compass, isPrimary: true },
   { title: 'مسار التعلم', href: '/learn', icon: GraduationCap, badge: '6 مراحل', isPrimary: true },
+  { title: 'مسار الإنتاج', href: '/learn/production', icon: Rocket, badge: '١٤–٢٠', isPrimary: false },
   { title: 'جلسة Stitch → Frontend', href: '/learn/stitch-to-frontend', icon: Sparkles, badge: '3 ساعات', isPrimary: false },
   { title: 'المتطلبات', href: '/learn/discovery-grill-me', icon: Workflow, badge: 'Idea → PRD', isPrimary: false },
   { title: 'Stitch MCP و DESIGN.md', href: '/learn/stitch-mcp-integration', icon: Sparkles, badge: 'Design → Code', isPrimary: false },
