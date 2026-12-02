@@ -1,0 +1,87 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowLeft, Clock3, Layers3, ShieldCheck, Sparkles, Container, GitBranch, Activity, Presentation } from 'lucide-react';
+import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, productionLessonPath } from '@/src/data/productionTrack';
+import styles from './production.module.css';
+
+export const metadata: Metadata = {
+  title: 'سلاح العصر: من الكود إلى الإنتاج',
+  description: 'المحاضرات ١٤–٢٠ من سلاح العصر: راجع واختبر وانشر مشروعك، ثم اعرضه بأدلة من عملك.',
+};
+
+const icons = [Layers3, ShieldCheck, Sparkles, Container, GitBranch, Activity, Presentation];
+const arc = [
+  ['اربط واختبر', '١٤–١٥'],
+  ['أضف قيمة', '١٦'],
+  ['انشر وشغّل', '١٧–١٩'],
+  ['اعرض ما أنجزت', '٢٠'],
+];
+
+export default function ProductionTrackPage() {
+  return (
+    <div className={styles.shell}>
+      <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
+        <Link href="/learn">مسار التعلم</Link><span aria-hidden="true">/</span><span aria-current="page">مسار الإنتاج</span>
+      </nav>
+
+      <header className={styles.hero}>
+        <div className={styles.heroCopy}>
+          <p className={styles.eyebrow}>سلاح العصر · المرحلة المتقدمة</p>
+          <h1>من مشروع يعمل<br /> إلى منتج جاهز للإطلاق</h1>
+          <p className={styles.english} lang="en" dir="ltr">From AI-Assisted Coding to Production-Ready Products</p>
+          <p className={styles.lead}>اشتغل على فكرتك وتقنياتك. إذا تبدأ من الصفر، استخدم برومبتات البداية لبناء أول ميزة. وإذا عندك تطبيق يعمل محليًا، انتقل إلى المحاضرة ١٤ لتهيئته للإطلاق.</p>
+          <div className={styles.actions}>
+            <Link className={styles.primary} href={productionLessonPath(14)}>ابدأ بالمحاضرة ١٤ <ArrowLeft size={17} aria-hidden="true" /></Link>
+            <Link className={styles.secondary} href="/learn/production/start">ابدأ مشروعك من الصفر</Link>
+          </div>
+          <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
+        </div>
+
+        <div className={styles.board}>
+          <div className={styles.boardBar}><span>خريطة الرحلة</span><span>مشروعك أنت</span></div>
+          <ol className={styles.arc}>
+            {arc.map(([title, numbers]) => <li key={numbers}><i aria-hidden="true" /><span>{title}</span><bdi dir="ltr">{numbers}</bdi></li>)}
+          </ol>
+          <ul className={styles.stack} aria-label="مكوّنات المشروع">
+            {PRODUCTION_LAYERS.map(tech => <li key={tech}>{tech}</li>)}
+          </ul>
+        </div>
+      </header>
+
+      <section className={styles.agenda} aria-labelledby="agenda-title">
+        <div><p className={styles.eyebrow}>طريقة العمل</p><h2 id="agenda-title">١٢٠ دقيقة لكل محاضرة</h2></div>
+        <ol>{PRODUCTION_AGENDA.map(({ label, minutes }) => <li key={label}><strong>{minutes}</strong><span>{label}</span></li>)}</ol>
+      </section>
+
+      <section id="lectures" aria-labelledby="lectures-title" className={styles.lectures}>
+        <div className={styles.sectionHead}>
+          <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
+          <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
+          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي.</p>
+        </div>
+        <ol className={styles.lessonList}>
+          {PRODUCTION_LESSONS.map((lesson, index) => {
+            const Icon = icons[index];
+            return (
+              <li key={lesson.number}>
+                <Link href={productionLessonPath(lesson.number)} className={styles.lessonCard}>
+                  <div className={styles.cardTop}>
+                    <Icon size={20} aria-hidden="true" />
+                    <span>محاضرة <bdi dir="ltr">{lesson.number}</bdi></span>
+                  </div>
+                  <h3>{lesson.title}</h3>
+                  <p className={styles.english} lang="en" dir="ltr">{lesson.english}</p>
+                  <p>{lesson.question}</p>
+                  <div className={styles.cardBottom}>
+                    <span><Clock3 size={14} aria-hidden="true" /> ١٢٠ دقيقة</span>
+                    <span className={styles.cardLink}>افتح المحاضرة <ArrowLeft size={15} aria-hidden="true" /></span>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    </div>
+  );
+}

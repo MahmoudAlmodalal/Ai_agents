@@ -24,6 +24,7 @@ import { RecentlyViewedSection } from '@/src/components/RecentlyViewedSection.ts
 import Link from 'next/link';
 import { HistoricalSavedItems } from '@/src/components/HistoricalSavedItems';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
+import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 
 import {
   readSavedBookmarks,
@@ -350,12 +351,12 @@ export default function HomePage() {
           {/* Hero Section */}
           <section className="home-hero mb-6 sm:mb-8" aria-labelledby="home-hero-title">
             <div className="home-hero-copy">
-              <span className="home-hero-kicker"><span dir="ltr" className="font-brand">Ai_agents</span> · التعلّم بالتطبيق</span>
+              <span className="home-hero-kicker"><span dir="ltr" className="font-brand">Ai_agents</span> · سلاح العصر</span>
               <h1 id="home-hero-title" className="home-hero-title">
-                من فكرة أولية إلى منتج برمجي <em>تفهمه وتختبره</em>
+                من فكرة أولية إلى منتج برمجي <em>تقدر تختبره وتطلقه</em>
               </h1>
               <p className="home-hero-description">
-                تعلّم كيف توجّه وكلاء الذكاء الاصطناعي عبر المتطلبات والتصميم والبناء والاختبار، مع بقاء القرارات الهندسية واضحة لك.
+                ابدأ من مشكلة حقيقية، واستخدم وكلاء الذكاء الاصطناعي لتخطيط الحل وبنائه. بعد ما يشتغل التطبيق، تعلّم كيف تراجعه وتختبره وتنشره، وتشرح قراراتك بأدلة من مشروعك.
               </p>
               <div className="home-hero-actions">
                 <Link href={`/learn/${firstTopic.slug}`} className="home-hero-button home-hero-button-primary min-h-[44px]">
@@ -401,6 +402,8 @@ export default function HomePage() {
               <p className="home-lesson-footer">ابدأ بمشروعك أنت، وكل موضوع يبني على مخرج واضح.</p>
             </div>
           </section>
+
+          <ProductionTrackCallout />
 
           {/* Interactive Mini-Example */}
           <InteractiveWorkflowExample className="mb-6 sm:mb-8" />

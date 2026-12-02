@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { BEGINNER_PROMPTS, LECTURE_PROMPTS, formatProjectPrompt } from './projectPrompts';
+
+test('the beginner sequence and both prompts per lecture use unique, portable templates', () => {
+  assert.deepEqual(BEGINNER_PROMPTS.map(item => item.id), ['idea', 'scope', 'design', 'setup', 'build', 'verify', 'handoff']);
+  assert.deepEqual(Object.keys(LECTURE_PROMPTS).map(Number), [14, 15, 16, 17, 18, 19, 20]);
+  assert.ok(Object.values(LECTURE_PROMPTS).every(items => items.length === 2));
+  const all = [...BEGINNER_PROMPTS, ...Object.values(LECTURE_PROMPTS).flat()];
+  assert.equal(new Set(all.map(item => item.id)).size, 21);
+  for (const item of all) {
+    const copy = formatProjectPrompt(item, { idea: '', stack: '', status: '' });
+    assert.match(copy, /أبدأ من الصفر/);
+    assert.ok(copy.includes(item.output));
+    assert.ok(copy.includes(item.check));
+    assert.doesNotMatch(copy, /TaskFlow/i);
+  }
+});
+
+test('prompt preview includes the chosen idea, stack and progress without inventing defaults', () => {
+  const copy = formatProjectPrompt(BEGINNER_PROMPTS[4], { idea: '  أداة تعليمية  ', stack: 'Python', status: 'الهيكل يعمل' });
+  assert.match(copy, /فكرتي: أداة تعليمية\n/);
+  assert.match(copy, /التقنيات المتاحة: Python/);
+  assert.match(copy, /ما أنجزته حتى الآن: الهيكل يعمل/);
+  assert.doesNotMatch(copy, /\[اختياري/);
+});
