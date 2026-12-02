@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileText, Workflow } from 'lucide-react';
 import { PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 import styles from '../production.module.css';
+import { LECTURE_PROMPTS } from '@/src/data/projectPrompts';
+import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
 
 type Props = { params: Promise<{ lecture: string }> };
 
@@ -75,6 +77,8 @@ export default async function ProductionLessonPage({ params }: Props) {
           <p>اكتب ما نفّذته، وكيف تحققت منه، وما بقي غير مؤكد. لو استخدمت <bdi dir="ltr">AI Agent</bdi>، اطلب منه مراجعة الدليل فقط وتحديد ما ينقصه. راجع ملاحظاته بنفسك قبل تغيير مشروعك أو نسب أي نتيجة للاختبار.</p>
         </div>
       </section>
+
+      <ProjectPromptWorkshop prompts={LECTURE_PROMPTS[lesson.number]} />
 
       <nav className={styles.lessonNav} aria-label="التنقل بين المحاضرات">
         <p>{lesson.next}</p>

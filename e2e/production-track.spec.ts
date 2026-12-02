@@ -32,3 +32,28 @@ test('the track fits a 390px screen and exposes working lesson links', async ({ 
   await page.getByRole('link', { name: 'العودة إلى المحاضرات' }).click();
   await expect(page).toHaveURL(/\/learn\/production$/);
 });
+
+test('a beginner can personalize, copy, and advance through the guided prompts on mobile', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/prompts');
+  await page.getByRole('link', { name: 'افتح البرومبتات الموجّهة للمبتدئ' }).click();
+  await expect(page).toHaveURL(/\/learn\/production\/start$/);
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  await expect(workshop.locator('details')).toHaveCount(7);
+  await workshop.getByRole('textbox', { name: 'فكرة المشروع' }).fill('أداة تعليمية للطلاب');
+  await expect(workshop.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أداة تعليمية للطلاب/);
+  await workshop.getByRole('button', { name: /نسخ البرومبت/ }).click();
+  await expect(workshop.getByRole('status').first()).toHaveText('تم النسخ');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('أداة تعليمية للطلاب');
+  await workshop.getByRole('textbox', { name: 'آخر خطوة أنجزتها' }).fill('حددنا المستخدم والمشكلة');
+  const stepTwo = workshop.locator('details').nth(1);
+  await stepTwo.locator('summary').click();
+  await expect(stepTwo.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/حددنا المستخدم والمشكلة/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'تابع إلى المحاضرة ١٤' }).click();
+  await expect(page).toHaveURL(/\/learn\/production\/14$/);
+  const lecture = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  await expect(lecture.locator('details')).toHaveCount(2);
+  await expect(page.locator('main')).not.toContainText(/TaskFlow/i);
+});

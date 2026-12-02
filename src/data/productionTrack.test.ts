@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PRODUCTION_AGENDA, PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, PRODUCTION_STACK, productionLessonPath } from './productionTrack';
+import { PRODUCTION_AGENDA, PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, PRODUCTION_LAYERS, productionLessonPath } from './productionTrack';
 
 test('production track matches all seven instructor lectures in order', () => {
   assert.deepEqual(PRODUCTION_LESSONS.map(lesson => lesson.number), [14, 15, 16, 17, 18, 19, 20]);
   assert.deepEqual(PRODUCTION_LESSONS.map(lesson => lesson.slides), [35, 40, 35, 40, 35, 30, 20]);
   assert.equal(PRODUCTION_AGENDA.reduce((total, slot) => total + slot.minutes, 0), 120);
-  assert.deepEqual(PRODUCTION_STACK, ['Next.js', 'TypeScript', 'Django REST Framework', 'PostgreSQL']);
+  assert.deepEqual(PRODUCTION_LAYERS, ['واجهة المستخدم', 'منطق التطبيق', 'تخزين البيانات', 'بيئة التشغيل']);
 });
 
 test('each lesson has a scenario, example, lab, evidence gate and unique output', () => {

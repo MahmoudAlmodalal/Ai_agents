@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, Clock3, Layers3, ShieldCheck, Sparkles, Container, GitBranch, Activity, Presentation } from 'lucide-react';
-import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_STACK, productionLessonPath } from '@/src/data/productionTrack';
+import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
 
 export const metadata: Metadata = {
   title: 'سلاح العصر: من الكود إلى الإنتاج',
-  description: 'المحاضرات ١٤–٢٠ من سلاح العصر: راجع واختبر وانشر وشغّل TaskFlow، ثم اعرضه بأدلة من مشروعك.',
+  description: 'المحاضرات ١٤–٢٠ من سلاح العصر: راجع واختبر وانشر مشروعك، ثم اعرضه بأدلة من عملك.',
 };
 
 const icons = [Layers3, ShieldCheck, Sparkles, Container, GitBranch, Activity, Presentation];
@@ -29,21 +29,21 @@ export default function ProductionTrackPage() {
           <p className={styles.eyebrow}>سلاح العصر · المرحلة المتقدمة</p>
           <h1>من مشروع يعمل<br /> إلى منتج جاهز للإطلاق</h1>
           <p className={styles.english} lang="en" dir="ltr">From AI-Assisted Coding to Production-Ready Products</p>
-          <p className={styles.lead}>كمّلت أول ١٣ محاضرة وبنيت تطبيقًا؟ الآن نتتبّع رحلة مهمة واحدة في <bdi dir="ltr">TaskFlow</bdi>، من أول طلب إلى المراقبة بعد النشر. كل محاضرة تنتهي بمخرج يمكنك تسليمه ودليل يمكنك شرحه.</p>
+          <p className={styles.lead}>اشتغل على فكرتك وتقنياتك. إذا تبدأ من الصفر، استخدم برومبتات البداية لبناء أول ميزة. وإذا عندك تطبيق يعمل محليًا، انتقل إلى المحاضرة ١٤ لتهيئته للإطلاق.</p>
           <div className={styles.actions}>
             <Link className={styles.primary} href={productionLessonPath(14)}>ابدأ بالمحاضرة ١٤ <ArrowLeft size={17} aria-hidden="true" /></Link>
-            <a className={styles.secondary} href="#lectures">تصفّح المحاضرات</a>
+            <Link className={styles.secondary} href="/learn/production/start">ابدأ مشروعك من الصفر</Link>
           </div>
           <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
         </div>
 
         <div className={styles.board}>
-          <div className={styles.boardBar}><span>خريطة الرحلة</span><bdi dir="ltr">TASKFLOW</bdi></div>
+          <div className={styles.boardBar}><span>خريطة الرحلة</span><span>مشروعك أنت</span></div>
           <ol className={styles.arc}>
             {arc.map(([title, numbers]) => <li key={numbers}><i aria-hidden="true" /><span>{title}</span><bdi dir="ltr">{numbers}</bdi></li>)}
           </ol>
-          <ul className={styles.stack} aria-label="تقنيات المشروع">
-            {PRODUCTION_STACK.map(tech => <li key={tech}><bdi dir="ltr">{tech}</bdi></li>)}
+          <ul className={styles.stack} aria-label="مكوّنات المشروع">
+            {PRODUCTION_LAYERS.map(tech => <li key={tech}>{tech}</li>)}
           </ul>
         </div>
       </header>
