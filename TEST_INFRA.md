@@ -67,6 +67,19 @@ Run focused files during development; run the full suite after integration. Repe
 
 Record **Passed**, **Failed**, or **Not Run** with the command and actual observation. Speech API stubs do not prove audible Arabic playback. Capturing `window.print` does not verify a native print dialog or paper output. Content-owner approval remains separate from automated and agent educational reviews; the already-closed pilot #33 remains unchanged, and no new acceptance is inferred from this verification.
 
+### Recheck missing links on the production build
+
+Build first, then run the focused browser journeys on an unused port:
+
+```sh
+npm run build
+E2E_SERVER=production E2E_PORT=3200 npm run test:e2e -- e2e/topic-recovery.spec.ts e2e/prompt-link-recovery.spec.ts e2e/screen-scope-from-design.spec.ts
+```
+
+- An unknown lesson or prompt should return HTTP 404 **and** render a usable recovery page. A blank page with the right status is a failure. With JavaScript disabled, follow the actual index or catalog link and open a published item.
+- A legacy URL should still open its intended destination. A correct fragment in the address bar is not enough for a jump within a lesson: check that the target heading is in the viewport after keyboard activation.
+- The built-fragment script checks target IDs in emitted HTML; this browser run checks navigation. Neither proves offline availability. Use the offline suite with the browser's network disabled for that claim.
+
 ### Compare the initial reader and dashboard payload
 
 Run a production build in each version using the same Node and dependencies, then run:
