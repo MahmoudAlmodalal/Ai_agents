@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getAllDiagramLabItems, resolveDiagramTopicLink } from '@/src/data/diagram-lab';
 
 export const metadata = coursePageMetadata(
-  'مختبر المخططات الهندسية الثمانية',
+  'دليل اختيار المخططات الثمانية',
   'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
 );
 
@@ -17,14 +17,15 @@ export default function DiagramsPage() {
           → الرئيسية
         </Link>
         <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
-          <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">مختبر المخططات الثمانية</h1>
+          <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">دليل اختيار المخططات الثمانية</h1>
           <p className="mt-4 max-w-4xl text-base leading-8 text-[var(--text-muted)]">
             لا تولد كل المخططات معاً. ابدأ من وثيقة المتطلبات PRD، واختر المخطط المناسب للسؤال الهندسي، وتحقق من مدخلاته، ثم ارسمه في محرره المعتمد قبل الانتقال للمرحلة التالية.
           </p>
+          <p className="mt-2 max-w-4xl text-sm leading-7 text-[var(--text-muted)]">هون تختار المخطط حسب السؤال والمدخلات. بعد ما تحدد اختيارك، افتح المختبر التفاعلي لتجربة المصدر ومقارنة زوايا العرض.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/learn/diagram-lab"
-              className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-black text-white hover:opacity-90 transition-opacity"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-black text-white hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               افتح المختبر التفاعلي الشامل ←
             </Link>

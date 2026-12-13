@@ -324,7 +324,7 @@ test('tools guide displays seven-stage decision table, filters cards by row or c
 
 test('diagrams guide displays eight diagrams with core questions, decision rules, inputs, and editor links', async ({ page }) => {
   await page.goto('/diagrams');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('مختبر المخططات الثمانية');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('دليل اختيار المخططات الثمانية');
   const articles = page.locator('article');
   await expect(articles).toHaveCount(8);
   for (const card of await articles.all()) {

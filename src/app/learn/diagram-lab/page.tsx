@@ -66,11 +66,11 @@ export default function DiagramLabPage() {
           الرئيسية
         </Link>
         <span className="opacity-40">/</span>
-        <Link href="/learn/fundamentals-ai-agents" className="hover:text-[var(--brand-primary)] font-medium">
+        <Link href="/learn" className="hover:text-[var(--brand-primary)] font-medium">
           مسار التعلم
         </Link>
         <span className="opacity-40">/</span>
-        <span className="text-[var(--text-main)] font-semibold">مختبر المخططات الثمانية</span>
+        <span aria-current="page" className="text-[var(--text-main)] font-semibold">مختبر المخططات الثمانية</span>
       </nav>
 
       {/* Main Header Hero */}
@@ -101,6 +101,8 @@ export default function DiagramLabPage() {
           <p className="max-w-4xl text-sm sm:text-base leading-8 text-[var(--text-muted)]">
             يقارن الطالب هنا أنواع المخططات الهندسية الثمانية المعتمدة في مسار بناء مشروعه: يتعرف على السؤال المحوري لكل مخطط، وغرضه المعماري، وأسئلة القرار ومتى يختاره، ويعاين ويستنسخ مصادره الصافية، ويفتح المحرر المتخصص الصحيح، وينتقل للموضوع المنشور بالمسار.
           </p>
+
+          <Link href="/diagrams" className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لدليل اختيار المخطط</Link>
 
           {/* Core Philosophy Notice */}
           <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 dark:border-emerald-900/80 dark:bg-emerald-950/20 p-4 sm:p-5 text-xs sm:text-sm leading-7 text-emerald-950 dark:text-emerald-200 space-y-1">

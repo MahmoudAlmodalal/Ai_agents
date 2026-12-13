@@ -72,7 +72,7 @@ test.describe('server-rendered reference tab titles', () => {
     const entries = [
       ['/borrowhub', 'ورشة BorrowHub'],
       ['/templates', 'القوالب المرجعية ومسودات المشروع'],
-      ['/diagrams', 'مختبر المخططات الهندسية الثمانية'],
+      ['/diagrams', 'دليل اختيار المخططات الثمانية'],
       ['/cheatsheet', 'Practical Prompts Cheatsheet'],
       ['/glossary', 'القاموس التقني'],
       ['/faq', 'الأسئلة الشائعة'],

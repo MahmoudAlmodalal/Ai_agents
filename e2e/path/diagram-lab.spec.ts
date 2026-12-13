@@ -526,3 +526,27 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
   });
 
 });
+
+test.describe('diagram guide and lab navigation without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the choice guide, hands-on lab, and course overview are distinct keyboard destinations', async ({ page }) => {
+    await page.goto('/diagrams');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('دليل اختيار المخططات الثمانية');
+    const lab = page.getByRole('link', { name: /^افتح المختبر التفاعلي الشامل/ });
+    expect((await lab.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await lab.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/diagram-lab$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('مختبر المخططات الثمانية');
+    const back = page.getByRole('link', { name: 'ارجع لدليل اختيار المخطط' });
+    expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL(/\/diagrams$/);
+    await lab.press('Enter');
+    const breadcrumb = page.getByRole('navigation', { name: 'مسار الصفحة' });
+    await expect(breadcrumb.getByText('مختبر المخططات الثمانية', { exact: true })).toHaveAttribute('aria-current', 'page');
+    await breadcrumb.getByRole('link', { name: 'مسار التعلم', exact: true }).press('Enter');
+    await expect(page).toHaveURL(/\/learn$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('مسار التعلم الشامل');
+  });
+});
