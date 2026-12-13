@@ -36,3 +36,22 @@ test('normal lesson copying still has the real button and no manual-only notice'
   await explanation.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي', exact: true }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('<br/>');
 });
+
+test.describe('lesson controls without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('unavailable local actions are replaced by a working reading shortcut', async ({ page }) => {
+    await page.goto('/learn/project-idea-mvp');
+    const tools = page.locator('[aria-label="أدوات قراءة الموضوع"]');
+    await expect(tools).toContainText('أزرار الحفظ والمفضلة والنسخ تحتاج JavaScript');
+    await expect(tools.getByRole('button')).toHaveCount(0);
+    const explanation = tools.getByRole('link', { name: 'انتقل للشرح بدون JavaScript' });
+    expect((await explanation.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await explanation.press('Enter');
+    await expect(page).toHaveURL(/#reader-explanation$/);
+    const content = page.getByRole('region', { name: 'الشرح الكامل' });
+    await expect(content).toBeFocused();
+    await expect(content).toBeInViewport();
+    await expect(content).toContainText('MVP');
+  });
+});

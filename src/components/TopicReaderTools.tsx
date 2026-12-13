@@ -45,12 +45,17 @@ import type { ReaderSection } from '@/src/lib/readerPlace';
 import { useToast } from '@/src/components/Toast';
 import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';
 
+const subscribe = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
 export function TopicReaderTools({ topic, learningContent, diagramSources, publicSections }: {
   topic: TopicItem;
   learningContent: TopicLearningContent | null;
   diagramSources: DiagramSources | null;
   publicSections: readonly ReaderSection[];
 }) {
+  const interactive = React.useSyncExternalStore(subscribe, onClient, onServer);
   const [isBookmarked, setIsBookmarked] = React.useState(false);
   const [offlineStatus, setOfflineStatus] = React.useState<TopicOfflineStatus>('unsaved');
   const [offlineContentVersion, setOfflineContentVersion] = React.useState<number | null>(null);
@@ -197,6 +202,13 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       showToast('تعذرت إزالة الموضوع', 'error');
     }
   };
+
+  if (!interactive) {
+    return <div aria-label="أدوات قراءة الموضوع" className="no-print mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+      <p>أزرار الحفظ والمفضلة والنسخ تحتاج JavaScript. الشرح والفهرس بيضلّوا متاحين، وللطباعة تقدر تستخدم قائمة المتصفح.</p>
+      <a href="#reader-explanation" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للشرح بدون JavaScript</a>
+    </div>;
+  }
 
   const buttonClass = 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer';
 
