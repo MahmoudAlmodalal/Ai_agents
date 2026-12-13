@@ -194,7 +194,7 @@ test.describe('Cheatsheet Page E2E', () => {
     const prompt = (await django.locator('pre').textContent())!;
     expect(prompt).toContain('[ARCHITECTURE_DOC]');
 
-    const copy = django.getByRole('button', { name: 'نسخ البرومبت' });
+    const copy = django.getByRole('button', { name: /نسخ البرومبت: Prompt D/ });
     await copy.focus();
     await page.keyboard.press('Enter');
     await expect(copy).toBeFocused();
@@ -326,3 +326,49 @@ test('Enter focuses the first matching lesson output on a small phone without op
   await expect(srs).toHaveAttribute('open', '');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the shared workflow prompts are independently readable on a phone (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      if (javaScriptEnabled) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const page = await context.newPage();
+      await page.goto('/cheatsheet#cheatsheet-prompts');
+      await expect(page.getByText(/بدّل .* في برومبت التنفيذ/)).toContainText('جدول لحالات قبول طلب استعارة واحد');
+      const titles = [
+        'Prompt A — التحضير والتنفيذ', 'Prompt B — المراجعة',
+        'Prompt C — التسليم والتوثيق', 'Prompt D — مراجعة انحراف معماري قبل التعديل',
+      ];
+      for (const title of titles) {
+        const card = page.getByRole('article', { name: title, exact: true });
+        const source = card.getByLabel(`نص ${title}`, { exact: true });
+        const copy = card.getByRole('button', { name: `نسخ البرومبت: ${title}`, exact: true });
+        await expect(source).toHaveAttribute('tabindex', '0');
+        await expect(source).toHaveAttribute('dir', 'auto');
+        if (javaScriptEnabled) {
+          await expect(copy).toBeEnabled();
+          await copy.press('Enter');
+          await expect(copy).toBeFocused();
+          await expect(card.getByRole('status')).toHaveText('تم نسخ البرومبت.');
+          await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
+          await page.keyboard.press('Tab');
+          await expect(source).toBeFocused();
+        } else {
+          await expect(copy).toBeDisabled();
+          await expect(card.getByText(/تقدر تحدد نص البرومبت/)).toBeVisible();
+          await source.focus();
+        }
+        await expect(source).toBeFocused();
+        expect(await source.evaluate(el => el.scrollWidth)).toBe(await source.evaluate(el => el.clientWidth));
+      }
+      const longSource = page.getByLabel('نص Prompt D — مراجعة انحراف معماري قبل التعديل', { exact: true });
+      await longSource.evaluate(el => { el.scrollTop = 0; });
+      expect(await longSource.evaluate(el => el.scrollHeight)).toBeGreaterThan(await longSource.evaluate(el => el.clientHeight));
+      await longSource.press('PageDown');
+      await expect.poll(() => longSource.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

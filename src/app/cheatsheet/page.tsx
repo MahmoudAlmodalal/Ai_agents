@@ -20,15 +20,16 @@ const jumpLinks = [
   ['cheatsheet-handoff', 'الحفظ والتسليم'],
 ] as const;
 
-function PromptCard({ title, text }: { title: string; text: string }) {
+function PromptCard({ id, title, text }: { id: string; title: string; text: string }) {
   return (
-    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
+    <article aria-labelledby={id} className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-black text-emerald-900 dark:text-emerald-200">{title}</h3>
-        <CopyTextWithFallback text={text} />
+        <h3 id={id} className="font-black text-emerald-900 dark:text-emerald-200">{title}</h3>
+        <CopyTextWithFallback text={text} contextLabel={title} />
       </div>
-      <pre className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap text-left text-xs leading-7 text-emerald-950 dark:text-emerald-100" dir="auto">{text}</pre>
-    </div>
+      <pre tabIndex={0} aria-label={`نص ${title}`} className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md text-start text-xs leading-7 text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:text-emerald-100" dir="auto">{text}</pre>
+      <noscript><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">زر النسخ يحتاج JavaScript. تقدر تحدد نص البرومبت وتنسخه يدويًا.</p></noscript>
+    </article>
   );
 }
 
@@ -76,17 +77,18 @@ export default function CheatsheetPage() {
         <section className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <h2 id="cheatsheet-prompts" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>السلسلة الأساسية لكل موضوع</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختر التنفيذ ثم المراجعة ثم ملاحظة التسليم. هذه الثلاثة لأي مشروع؛ أما مثال Django أدناه فاختياري ومشروط.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">مثال: بدّل <code dir="ltr">[NEXT_DELIVERABLE]</code> في برومبت التنفيذ بـ«جدول لحالات قبول طلب استعارة واحد»، مش بـ«ابنِ نظام الاستعارة كاملًا».</p>
           <div className="mt-5 space-y-4">
-            <PromptCard title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
-            <PromptCard title="Prompt B — المراجعة" text={reviewPrompt} />
-            <PromptCard title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
+            <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
+            <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt} />
+            <PromptCard id="cheatsheet-prompt-c" title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
           </div>
         </section>
 
         <section aria-labelledby="cheatsheet-architecture" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <h2 id="cheatsheet-architecture" className="text-xl font-black">حالة خاصة: مراجعة معمارية Django</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لا تستخدمها إلا إذا وثّق مشروعك فصل الطبقات. إذا لم تجد قاعدة معتمدة، استخدم برومبت المراجعة العام بدل افتراض طريقة واحدة لكتابة Django.</p>
-          <div className="mt-4"><PromptCard title="Prompt D — مراجعة انحراف معماري قبل التعديل" text={architectureReviewPrompt} /></div>
+          <div className="mt-4"><PromptCard id="cheatsheet-prompt-d" title="Prompt D — مراجعة انحراف معماري قبل التعديل" text={architectureReviewPrompt} /></div>
         </section>
 
         <section aria-labelledby="cheatsheet-topics" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">

@@ -57,6 +57,7 @@ test('copy denial allows exact keyboard selection in the chosen reference card o
   await page.goto('/templates#template-modeling');
   const sequence = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sequence Template', exact: true }) });
   const copy = sequence.getByRole('button', { name: 'نسخ الحقول المرجعية' });
+  await expect(copy).toBeEnabled();
   await copy.focus();
   await page.keyboard.press('Enter');
   await expect(sequence.getByRole('status')).toContainText('تعذر النسخ التلقائي');

@@ -6,7 +6,7 @@ const buttonClass = 'min-h-[44px] rounded-lg border border-emerald-300 bg-white 
 
 const itemLabels = { prompt: 'البرومبت', draft: 'المسودة', fields: 'الحقول المرجعية', command: 'الأمر', code: 'الكود' };
 
-export function CopyTextWithFallback({ text, kind = 'prompt' }: { text: string; kind?: keyof typeof itemLabels }) {
+export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel }: { text: string; kind?: keyof typeof itemLabels; contextLabel?: string }) {
   const item = itemLabels[kind];
   const isCommand = kind === 'command';
   const id = useId();
@@ -38,10 +38,10 @@ export function CopyTextWithFallback({ text, kind = 'prompt' }: { text: string; 
 
   return (
     <>
-      <button ref={copyButton} type="button" onClick={copy} disabled={!ready} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60`}>
-        {status === 'copied' ? 'تم النسخ ✓' : `نسخ ${item}`}
+      <button ref={copyButton} type="button" onClick={copy} disabled={!ready} aria-label={contextLabel ? `نسخ ${item}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60`}>
+        {status === 'copied' && !contextLabel ? 'تم النسخ ✓' : `نسخ ${item}`}
       </button>
-      <p role="status" className={status === 'error' || (isCommand && status === 'copied') ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+      <p role="status" className={status === 'error' || ((isCommand || contextLabel) && status === 'copied') ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
         {status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.' : ''}
       </p>
       {status === 'error' && (
