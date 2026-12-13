@@ -550,3 +550,28 @@ test.describe('diagram guide and lab navigation without scripts', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('مسار التعلم الشامل');
   });
 });
+
+test.describe('diagram decision shortcuts without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the decision questions jump to the right source card and return to the index', async ({ page }) => {
+    await page.goto('/diagrams');
+    const shortcuts = page.getByRole('navigation', { name: 'اختصارات دليل اختيار المخططات' });
+    await expect(shortcuts.getByRole('link')).toHaveCount(8);
+    const shortcut = shortcuts.getByRole('link', { name: /مخطط تسلسل التفاعلات/ });
+    await expect(shortcut).toContainText('Sequence Diagram');
+    expect((await shortcut.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(/\/diagrams#diagram-guide-sequence$/);
+    const target = page.locator('#diagram-guide-sequence');
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    const card = target.locator('xpath=ancestor::article[1]');
+    await expect(card.getByRole('heading', { name: 'المدخلات المطلوبة قبل الرسم:' })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'المختبر التفاعلي', exact: true })).toHaveAttribute('href', '/learn/diagram-lab#diagram-sequence');
+    await card.getByRole('link', { name: 'ارجع لاختصارات المخططات' }).press('Enter');
+    await expect(page.locator('#diagram-guide-index')).toBeFocused();
+    await expect(page.locator('#diagram-guide-index')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});

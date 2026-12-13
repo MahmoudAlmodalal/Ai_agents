@@ -1,6 +1,7 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { getAllDiagramLabItems, resolveDiagramTopicLink } from '@/src/data/diagram-lab';
+import { BidiText } from '@/src/components/BidiText';
 
 export const metadata = coursePageMetadata(
   'دليل اختيار المخططات الثمانية',
@@ -32,6 +33,21 @@ export default function DiagramsPage() {
           </div>
         </header>
 
+        <section aria-labelledby="diagram-guide-index" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <h2 id="diagram-guide-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر حسب السؤال اللي بدك تجاوب عنه</h2>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">الاختصارات توصلك لمدخلات المخطط والمثال، بدون ما تمرّ على كل البطاقات.</p>
+          <nav aria-label="اختصارات دليل اختيار المخططات" className="mt-3">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {diagrams.map((item) => <li key={item.id} className="min-w-0">
+                <a href={`#diagram-guide-${item.id}`} className="block h-full min-h-[44px] rounded-xl border border-[var(--border-color)] p-3 text-sm text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <BidiText text={item.title} as="span" className="block font-bold [overflow-wrap:anywhere]" />
+                  <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={item.coreQuestion} /></p>
+                </a>
+              </li>)}
+            </ul>
+          </nav>
+        </section>
+
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);
@@ -50,7 +66,7 @@ export default function DiagramsPage() {
                     </span>
                   </div>
 
-                  <h2 className="mt-3 break-words text-xl font-black text-[var(--text-main)]">
+                  <h2 id={`diagram-guide-${item.id}`} tabIndex={-1} className="mt-3 scroll-mt-28 rounded-md break-words text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     {item.title}
                   </h2>
                   <p className="mt-1 text-xs font-bold text-[var(--primary)]">{item.stageName}</p>
@@ -139,6 +155,7 @@ export default function DiagramsPage() {
                   >
                     المختبر التفاعلي
                   </Link>
+                  <a href="#diagram-guide-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المخططات</a>
                 </div>
               </article>
             );
