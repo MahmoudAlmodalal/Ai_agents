@@ -209,7 +209,7 @@ test('lecture 14 never counts a temporary row as saved and preserves the draft o
   await page.goto('/learn/production/14');
   const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
   const feedback = exercise.getByRole('status');
-  const labels = exercise.locator('dd');
+  const labels = exercise.locator(':scope > dl > div > dd');
   const start = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
   const writes: string[] = [];
   page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
@@ -233,6 +233,31 @@ test('lecture 14 never counts a temporary row as saved and preserves the draft o
   await exercise.getByRole('link', { name: 'مثال الحفظ مع انقطاع الاتصال' }).press('Enter');
   await expect(page).toHaveURL('/learn/frontend-backend-integration#uncertain-write-title');
   await expect(page.getByRole('heading', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' })).toBeInViewport();
+});
+
+test('lecture 14 distinguishes a conflicting saved edit from the preserved draft without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14');
+    const question = page.getByText('فتحنا نفس الواجب بتبويبين. أي تعديل لازم يبقى؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('الخميس يظل مسودة.', { exact: false })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.getByText('الحالة المحفوظة', { exact: true }).locator('..')).toContainText('الأربعاء');
+    await expect(example.getByText('مسودة التبويب الثاني', { exact: true }).locator('..')).toContainText('الخميس يظل مسودة');
+    await expect(example).toContainText('لا تعد إرسال المسودة تلقائيًا');
+    await expect(example).toContainText('افحص السجل بقراءة جديدة');
+    const worksheet = page.getByText('افتح قالب توثيق رحلة الحفظ', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/عند تعديل السجل من مكانين/);
+    await expect(blank).not.toHaveValue(/الأربعاء|الخميس/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
 
 test('lecture 14 copies a blank integration review template with before-and-after observations', async ({ page, context }) => {
@@ -823,7 +848,7 @@ test('a lost save response stays unresolved until a matching follow-up read with
   await page.goto('/learn/production/14');
   const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
   const feedback = exercise.getByRole('status');
-  const labels = exercise.locator('dd');
+  const labels = exercise.locator(':scope > dl > div > dd');
   const writes: string[] = [];
   page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
   await exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' }).press('Enter');
