@@ -41,6 +41,12 @@ export function parseTopicNumberQuery(query: string): string | null {
   return digits ? normalizeTopicNumber(digits) : null;
 }
 
+/** Recognize only explicit lecture wording; bare or core topic numbers stay separate. */
+export function parseProductionLectureNumber(query: string): string | null {
+  const digits = normalizeArabic(query).match(/^(?:محاضره|lecture)(?:\s+رقم)?[\s:#]*([0-9٠-٩۰-۹]+)$/)?.[1];
+  return digits ? normalizeTopicNumber(digits) : null;
+}
+
 export function buildTopicSearchFields(fields: readonly string[]) {
   return fields.map(field => ({ raw: normalizeArabic(field), technical: normalizeTechnicalSearch(field) }));
 }

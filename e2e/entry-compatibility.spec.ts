@@ -228,3 +228,26 @@ test('the introductory answer marks the chosen option and offers a concrete next
   await expect(draft).toBeFocused();
   await expect(draft.locator('..')).toHaveAttribute('open', '');
 });
+
+test('mobile home search opens a production lecture only when asked for a lecture', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'البحث', exact: true });
+  await toggle.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await input.fill('درس ٢٠');
+  const topic = page.locator('article.topic-card h3 a[href="/learn/screen-inventory"]');
+  await expect(topic).toBeVisible();
+  await expect(page.locator('#production-lecture-search-result')).toHaveCount(0);
+  await input.fill('محاضرة ۲۰');
+  const results = page.getByRole('region', { name: 'محاضرة من مسار الإنتاج' });
+  const lecture = results.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
+  await expect(topic).toHaveCount(0);
+  await expect(lecture).toHaveAttribute('href', '/learn/production/20');
+  await input.press('Enter');
+  await expect(lecture).toBeFocused();
+  await expect(lecture).toBeInViewport();
+  await expect(page).toHaveURL('/');
+  await lecture.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/production\/20$/);
+});

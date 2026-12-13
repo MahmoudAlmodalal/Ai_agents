@@ -16,7 +16,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils.ts';
+import { buildTopicSearchFields, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -82,10 +82,11 @@ function clearSharedTopicSearch() {
   window.history.replaceState(window.history.state, '', pathname + search);
 }
 
-export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, historicalTopics }: {
+export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, historicalTopics, productionLectures }: {
   topics: HomeCatalogTopic[];
   proposedGroupCount: number;
   historicalTopics: typeof HISTORICAL_TOPICS;
+  productionLectures: readonly { number: string; title: string; href: string }[];
 }) {
   const firstTopic = TOPICS[0];
   const index = React.useMemo(() => ({
@@ -271,7 +272,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
 
   const hasSearchQuery = searchQuery.trim().length > 0;
   const requestedLesson = parseTopicNumberQuery(searchQuery);
-  const hasTextSearch = hasSearchQuery && requestedLesson === null;
+  const lectureNumber = parseProductionLectureNumber(searchQuery);
+  const productionLecture = showFavoritesOnly ? undefined : productionLectures.find(item => item.number === lectureNumber);
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && !productionLecture;
   // Prepare search fields only when the learner searches, not on the initial home page.
   const searchableTopics = React.useMemo(() => {
     if (!hasTextSearch) return null;
@@ -289,11 +292,12 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       if (showFavoritesOnly && !bookmarks.includes(topic.slug) && !bookmarks.includes(topic.id)) return false;
       if (selectedContentType !== 'all' && !topic.contentTypes.includes(selectedContentType)) return false;
 
+      if (productionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
       return !searchFields || topicMatches(searchQuery, searchFields);
     });
-  }, [searchQuery, selectedContentType, showFavoritesOnly, bookmarks, searchableTopics, requestedLesson, TOPICS]);
+  }, [searchQuery, selectedContentType, showFavoritesOnly, bookmarks, searchableTopics, requestedLesson, productionLecture, TOPICS]);
 
   // Derived category counts before selected-category restriction
   const categoryCounts = React.useMemo(() => {
@@ -392,7 +396,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
 
   const handleSubmitSearch = React.useCallback(() => {
     requestAnimationFrame(() => {
-      const target = document.getElementById('active-filter-bar') ?? document.getElementById('topics');
+      const target = document.getElementById('production-lecture-search-result') ?? document.getElementById('active-filter-bar') ?? document.getElementById('topics');
       target?.focus({ preventScroll: true });
       if (target) revealTopicResults(target);
     });
@@ -796,7 +800,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {productionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -805,7 +809,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                 </span>
               )}
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                ({filteredTopics.length} من أصل {TOPICS.length} موضوعاً)
+                {productionLecture ? 'نتيجة من مسار الإنتاج' : `(${filteredTopics.length} من أصل ${TOPICS.length} موضوعاً)`}
               </span>
             </div>
 
@@ -830,7 +834,15 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         />
 
         {/* Dynamic Topic Grid */}
-        {visibleTopics.length > 0 ? (
+        {productionLecture ? (
+          <section aria-labelledby="production-lecture-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+            <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">محاضرة من مسار الإنتاج</h3>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ترقيم المحاضرات مستقل عن ترقيم المواضيع وفلاترها.</p>
+            <a id="production-lecture-search-result" href={productionLecture.href} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
+              <span>محاضرة <bdi dir="ltr">{productionLecture.number}</bdi> · {productionLecture.title}</span>
+            </a>
+          </section>
+        ) : visibleTopics.length > 0 ? (
           <>
             <noscript>
               <p className="mb-3 text-sm leading-7 text-[var(--text-muted)]">
