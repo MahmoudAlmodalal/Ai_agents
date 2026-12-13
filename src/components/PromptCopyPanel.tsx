@@ -61,6 +61,14 @@ export function PromptCopyPanel({
   const ready = snapshot.status !== 'loading';
   const customization = snapshot.records[promptSlug];
   const staleCustomization = Boolean(customization && customization.sourceRevision !== sourceRevision);
+  const draftChanged = draft !== (customization?.text ?? body);
+  const draftSaveNote = draftChanged
+    ? 'في تعديلات غير محفوظة. نسخها للحافظة ما بيحفظها.'
+    : snapshot.status !== 'available'
+      ? 'الحفظ المحلي غير مؤكّد. احتفظ بنسخة من نصّك إذا احتجته.'
+      : customization
+        ? 'المسودة الحالية تطابق التخصيص المحفوظ على هذا المتصفح.'
+        : 'ما في تخصيص محفوظ لهذا البرومبت حتى الآن.';
   const hasDedicated = hasDedicatedVariableSchema(promptSlug);
 
   const schema = getPromptVariableSchema(promptSlug, titleAr);
@@ -431,17 +439,21 @@ export function PromptCopyPanel({
             onChange={(event) => {
               setDraft(event.target.value);
               setCopyFeedback(null);
+              setMessage('');
             }}
             dir="auto"
             spellCheck={false}
             className="min-h-72 w-full rounded-xl border border-slate-700 bg-slate-900 p-4 font-mono text-sm leading-7 text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-            aria-describedby={`prompt-customization-help-${promptSlug}`}
+            aria-describedby={`prompt-customization-help-${promptSlug} prompt-customization-state-${promptSlug}`}
           />
           <p
             id={`prompt-customization-help-${promptSlug}`}
             className="mt-2 text-xs leading-6 text-slate-400"
           >
             يُحفظ هذا النص لهذا البرومبت فقط في المتصفح على هذا الجهاز عند الضغط على حفظ.
+          </p>
+          <p id={`prompt-customization-state-${promptSlug}`} aria-live="polite" className="mt-1 text-xs font-semibold leading-6 text-slate-200">
+            {draftSaveNote}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button

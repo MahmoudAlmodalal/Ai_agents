@@ -142,6 +142,36 @@ test.describe('Prompt Library Journey', () => {
     await expect(page.locator('pre').last()).toHaveText(originalText!);
   });
 
+  test('an edited or copied unsaved draft is not presented as the last saved customization', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+    await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
+    const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
+    const save = page.getByRole('button', { name: 'حفظ التخصيص', exact: true });
+    const dirty = page.getByText('في تعديلات غير محفوظة. نسخها للحافظة ما بيحفظها.', { exact: true });
+    const clean = page.getByText('المسودة الحالية تطابق التخصيص المحفوظ على هذا المتصفح.', { exact: true });
+    const saved = 'نسخة تدريبية محفوظة';
+    const changed = 'تعديل تجريبي للنسخ فقط';
+    await expect(page.getByText('ما في تخصيص محفوظ لهذا البرومبت حتى الآن.', { exact: true })).toBeVisible();
+    await editor.fill(saved);
+    await expect(dirty).toBeVisible();
+    await save.press('Enter');
+    await expect(clean).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'حُفظ هذا التخصيص محليًا' })).toBeVisible();
+    await editor.fill(changed);
+    await expect(dirty).toBeVisible();
+    await expect(clean).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: 'حُفظ هذا التخصيص محليًا' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true }).press('Enter');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(changed);
+    await expect(dirty).toBeVisible();
+    await page.reload();
+    await expect(editor).toHaveValue(saved);
+    await expect(clean).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('ignores delayed copy feedback after switching prompt versions and never falls back with stale text', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => {
@@ -244,6 +274,7 @@ test.describe('Prompt Library Journey', () => {
 
     await expect(page.getByRole('status').filter({ hasText: 'التخصيص متاح في هذه الجلسة، لكن تعذر حفظه محليًا.' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'هناك تخصيصات في الجلسة لم يتم حفظها على هذا الجهاز.' })).toBeVisible();
+    await expect(page.getByText('الحفظ المحلي غير مؤكّد. احتفظ بنسخة من نصّك إذا احتجته.', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('In-session draft that fails to save to localStorage');
