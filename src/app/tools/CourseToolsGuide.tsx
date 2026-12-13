@@ -10,6 +10,7 @@ import {
   ToolVerificationStatus,
 } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
+import { ToolSearchPhrase } from './ToolSearchPhrase';
 
 function getStatusBadge(status: ToolVerificationStatus) {
   switch (status) {
@@ -283,7 +284,7 @@ export default function CourseToolsGuide({
             )}
             {queryWords.length > 0 && (
               <span className="mr-2 font-normal text-[var(--primary)]">
-                (المطابقة للبحث: «{searchQuery.trim()}»)
+                (المطابقة للبحث: <ToolSearchPhrase text={searchQuery} />)
               </span>
             )}
           </span>
@@ -318,7 +319,7 @@ export default function CourseToolsGuide({
           className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center"
         >
           <p className="text-base font-bold text-[var(--text-main)]">
-            لا توجد أدوات تطابق البحث الحالي{queryWords.length > 0 ? ` («${searchQuery.trim()}»)` : ''}.
+            لا توجد أدوات تطابق البحث الحالي{queryWords.length > 0 && <> (<ToolSearchPhrase text={searchQuery} />)</>}.
           </p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
             اقتراح الخطوة التالية: جرب كلمة بحث بديلة مثل «Git» أو «Stitch» أو «طرفية»، أو امسح البحث لمشاهدة جميع أدوات المسار.

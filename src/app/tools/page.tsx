@@ -6,6 +6,7 @@ import { AGENTS, AGENT_CATEGORY_LABELS, AgentCategory, LAST_VERIFIED_AGENTS } fr
 import type { ToolUsageStage } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import CourseToolsGuide from './CourseToolsGuide';
+import { ToolSearchPhrase } from './ToolSearchPhrase';
 
 type AgentFilter = 'all' | AgentCategory;
 type StageFilter = 'all' | ToolUsageStage;
@@ -148,7 +149,7 @@ export default function ToolsPage() {
               )}
               {queryWords.length > 0 && (
                 <span className="mr-2 font-normal text-[var(--primary)]">
-                  (المطابقة للبحث: «{searchQuery.trim()}»)
+                  (المطابقة للبحث: <ToolSearchPhrase text={searchQuery} />)
                 </span>
               )}
             </span>
@@ -165,7 +166,7 @@ export default function ToolsPage() {
               className="mt-6 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center"
             >
               <p className="text-base font-bold text-[var(--text-main)]">
-                لا يوجد وكلاء يطابقون خيارات البحث والتصفية الحالية{queryWords.length > 0 ? ` («${searchQuery.trim()}»)` : ''}.
+                لا يوجد وكلاء يطابقون خيارات البحث والتصفية الحالية{queryWords.length > 0 && <> (<ToolSearchPhrase text={searchQuery} />)</>}.
               </p>
               <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
                 اقتراح الخطوة التالية: جرب مسح كلمة البحث، أو تغيير فئة الوكيل المحددة إلى «الكل» لمشاهدة جميع الخيارات المتاحة.

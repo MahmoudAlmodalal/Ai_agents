@@ -756,3 +756,26 @@ test('one tools search jumps by keyboard to either result list without putting t
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('long Arabic and Latin phrases stay readable in all four search messages at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const echoes = page.locator('bdi[data-tools-query-echo]');
+  for (const query of ['كتابة'.repeat(24), 'NoCourseToolHere'.repeat(12)]) {
+    await search.fill(query);
+    await expect(echoes).toHaveCount(4);
+    await expect(echoes.first()).toHaveText('«' + query + '»');
+    const visibleLines = await echoes.evaluateAll(nodes => nodes.map(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter(rect => rect.width > 0).map(rect => ({
+        left: rect.left,
+        right: rect.right,
+        viewport: innerWidth,
+      }));
+    }));
+    expect(visibleLines.every(lines => lines.length > 1 && lines.every(({ left, right, viewport }) => left >= -1 && right <= viewport + 1))).toBe(true);
+    await expect(search).toHaveValue(query);
+  }
+});
