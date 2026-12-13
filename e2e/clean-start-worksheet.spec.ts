@@ -42,3 +42,31 @@ test('the clean-start worksheet remains readable and keyboard-selectable without
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`clean checkout and clean database are separate proof (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17');
+      const exercise = page.getByRole('region', { name: 'هل يشتغل المشروع على جهاز زميلك؟' });
+      const question = exercise.getByText('هل نسخة كود جديدة تعني إن قاعدة البيانات جديدة؟', { exact: true });
+      expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      const answer = question.locator('..');
+      await expect(answer).toContainText('إنشاء الجداول من الصفر ما انجرّب');
+      await expect(answer).toContainText('سجّل نتيجة إنشاء الجداول ونتيجة الحفظ كل وحدة لحالها');
+      await expect(answer).toContainText('لا تمسح قاعدة موجودة');
+      const draft = exercise.locator('#clean-start-worksheet');
+      await draft.press('Enter');
+      const field = draft.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/تهيئة القاعدة من الصفر/);
+      await expect(field).toHaveValue(/لم تُنفّذ التجربة/);
+      await expect(field).not.toHaveValue(/زميلك نزّل نفس النسخة/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
