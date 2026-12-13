@@ -737,3 +737,26 @@ test('a learner with a reviewed design can jump to the planning section without 
     await context.close();
   }
 });
+
+test.describe('the curriculum number distinction without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('topic 20 and production lecture 20 lead to different lessons with clear names', async ({ page }) => {
+    await page.goto('/learn');
+    await page.getByRole('link', { name: 'شو الفرق بين رقم الموضوع ورقم المحاضرة؟' }).press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production#production-numbering$/);
+    const explanation = page.getByRole('region', { name: 'رقم الموضوع مش رقم المحاضرة' });
+    await expect(explanation.getByRole('heading')).toBeInViewport();
+    await expect(explanation).toContainText('إلها ترتيب مستقل');
+    const inventory = explanation.getByRole('link', { name: 'موضوع ٢٠: جرد الشاشات' });
+    const demo = explanation.getByRole('link', { name: 'محاضرة ٢٠: يوم العرض' });
+    for (const link of [inventory, demo]) expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await inventory.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/screen-inventory$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('جرد الشاشات');
+    await page.goBack();
+    await demo.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production\/20$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('يوم العرض');
+  });
+});

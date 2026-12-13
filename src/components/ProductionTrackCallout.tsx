@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft, Route } from 'lucide-react';
+import { PRODUCTION_NUMBERING_PATH } from '@/src/lib/productionAnchors';
 
 export function ProductionTrackCallout() {
   return (
@@ -14,6 +15,7 @@ export function ProductionTrackCallout() {
           <p className="mt-1 max-w-xl text-sm leading-7 text-[var(--text-muted)]">
             ابدأ بفكرتك، أو كمّل مشروعًا بدأته. البرومبتات تساعدك تبني أول ميزة، والمحاضرات ترشدك للاختبار والنشر والعرض.
           </p>
+          <Link href={PRODUCTION_NUMBERING_PATH} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين رقم الموضوع ورقم المحاضرة؟</Link>
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">

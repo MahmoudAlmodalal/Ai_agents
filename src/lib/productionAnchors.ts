@@ -6,6 +6,8 @@ export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
 export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
+export const PRODUCTION_NUMBERING_ID = 'production-numbering';
+export const PRODUCTION_NUMBERING_PATH = `/learn/production#${PRODUCTION_NUMBERING_ID}`;
 export const PRODUCTION_WORKSHEET_DIRECTORY_ID = 'production-worksheets';
 export const PRODUCTION_WORKSHEET_DIRECTORY_PATH = `/templates#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`;
 

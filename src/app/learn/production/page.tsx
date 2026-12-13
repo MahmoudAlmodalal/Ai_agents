@@ -4,7 +4,7 @@ import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfol
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata(
   'سلاح العصر: من الكود إلى الإنتاج',
@@ -59,6 +59,17 @@ export default function ProductionTrackPage() {
       <section className={styles.agenda} aria-labelledby="agenda-title">
         <div><p className={styles.eyebrow}>طريقة العمل</p><h2 id="agenda-title">١٢٠ دقيقة لكل محاضرة</h2></div>
         <ol>{PRODUCTION_AGENDA.map(({ label, minutes }) => <li key={label}><strong>{minutes}</strong><span>{label}</span></li>)}</ol>
+      </section>
+
+      <section className={styles.workedTrace} aria-labelledby={PRODUCTION_NUMBERING_ID}>
+        <p className={styles.eyebrow}>اختَر الرابط الصح</p>
+        <h2 id={PRODUCTION_NUMBERING_ID} tabIndex={-1} className={styles.jumpTarget}>رقم الموضوع مش رقم المحاضرة</h2>
+        <p>فهرس التعلّم فيه ٥٨ موضوعًا. مسار الإنتاج مكمّل إله، ومحاضراته ١٤–٢٠ إلها ترتيب مستقل. إذا وصلك رقم بدون عنوان، تأكّد هل المقصود موضوع من الفهرس ولا محاضرة من مسار الإنتاج.</p>
+        <p>مثال: موضوع ٢٠ عن جرد الشاشات قبل التنفيذ. محاضرة ٢٠ عن ملف الإنجاز ويوم العرض بعد الاختبار والتشغيل.</p>
+        <div className={styles.actions}>
+          <Link href="/learn/screen-inventory" className={styles.secondary}>موضوع ٢٠: جرد الشاشات</Link>
+          <Link href={productionLessonPath(20)} className={styles.secondary}>محاضرة ٢٠: يوم العرض</Link>
+        </div>
       </section>
 
       <section id="lectures" aria-labelledby="lectures-title" className={styles.lectures}>
