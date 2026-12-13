@@ -13,11 +13,13 @@ import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 import { BidiText } from '@/src/components/BidiText';
+import { coursePageMetadata } from '@/src/app/metadata';
 
-export const metadata = {
-  title: 'مسار التعلم الشامل',
-  description: 'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
-};
+export const metadata = coursePageMetadata(
+  'مسار التعلم الشامل',
+  'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
+  'مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج',
+);
 
 function StageDeliverable({ text }: { text: string }) {
   // Only a real document path is code. Keep learner-facing prose in RTL and

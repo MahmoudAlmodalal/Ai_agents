@@ -91,3 +91,25 @@ test.describe('server-rendered reference tab titles', () => {
     expect(descriptions.size).toBe(entries.length);
   });
 });
+
+test.describe('metadata on public learning entry routes', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the stage map, tools guide, diagram lab, and design session advertise their own content', async ({ page }) => {
+    const entries = [
+      ['/learn', 'مسار التعلم الشامل', 'مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج', 'المراحل الـ 6'],
+      ['/tools', 'دليل الأدوات حسب مرحلة المشروع', 'دليل الأدوات حسب مرحلة المشروع', 'واختَر ما يخدم مخرجك الحالي'],
+      ['/learn/diagram-lab', 'مختبر المخططات الثمانية', 'مختبر المخططات الثمانية', 'وقارن زوايا العرض'],
+      ['/learn/stitch-to-frontend', 'من تصميم Stitch إلى Frontend احترافي — جلسة تطبيقية', 'من تصميم Stitch إلى Frontend احترافي', 'تبدأ بمخرجات التصميم المعتمدة'],
+    ] as const;
+    for (const [url, tab, heading, snippet] of entries) {
+      const response = await page.goto(url);
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveTitle(tab + ' | Ai_agents');
+      const summary = await page.locator('head meta[name="description"]').getAttribute('content');
+      expect(summary).toContain(snippet);
+      await expectLessonShare(page, heading, summary!);
+      await expect(page.getByRole('main')).toBeVisible();
+    }
+  });
+});
