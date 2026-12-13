@@ -1625,8 +1625,12 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     await waitForController(page);
+    const onlineVersion = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(Number(onlineVersion)).toBeGreaterThan(0);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const cached = await activeBundle(page, slug);
+    expect(cached?.manifest.complete).toBe(true);
+    expect(cached?.payload.contentVersion).toBe(Number(onlineVersion));
     await page.close();
 
     await context.setOffline(true);
@@ -1654,7 +1658,16 @@ test.describe('production offline bundles', () => {
     await expect(readme).toContainText('المرجع الذي راجعناه، أو لم يُفحص');
     await expect(fresh.getByRole('link', { name: 'راجع الفرق بين قاعدة التجاهل والتتبّع' }))
       .toHaveAttribute('href', '/learn/git-project-docs#git-ignore-tracked-title');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    const remote = fresh.getByRole('region', { name: 'مثال: حفظت commit، بس وين الفرع على GitHub؟' });
+    await expect(remote.locator('pre')).toContainText('git ls-remote --exit-code origin refs/heads/docs/srs-specification');
+    await expect(remote).toContainText('هذا لا يعني أنها اندمجت');
+    await expect(remote).toContainText('لم يجد مرجعًا مطابقًا');
+    await expect(remote).toContainText('لا تستنتج وجود الفرع أو غيابه');
+    const remoteAnswer = remote.locator('summary');
+    await remoteAnswer.press('Enter');
+    await expect(remoteAnswer).toBeFocused();
+    await expect(remote.locator('details p')).toBeVisible();
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', onlineVersion!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

@@ -387,6 +387,31 @@ git pull --ff-only origin main</code></pre>
         </div>
         <p>إذا رفض Git التحديث لأن التاريخين تفرّعا، راجع الفرق بين الفرعين قبل أي إجراء. لا تحتاج إلى حذف فرع الوثائق لتكمل الدرس.</p>
 
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-remote-branch-evidence">
+          <h4 id="github-remote-branch-evidence" class="text-lg font-black">مثال: حفظت commit، بس وين الفرع على GitHub؟</h4>
+          <p class="mt-2 leading-7">في BorrowHub التدريبي، حفظت تعديل <code dir="ltr">docs/SRS.md</code> على فرع <code dir="ltr">docs/srs-specification</code>. نجاح الحفظ محليًا ما بيثبت أن نفس الفرع أو نفس النسخة وصلوا إلى المستودع البعيد.</p>
+          <div class="code-container my-4" dir="ltr">
+            <div class="code-header">
+              <span class="code-lang">BASH — قراءة المرجع فقط، بدون رفع</span>
+              <button class="copy-btn" type="button" aria-label="نسخ أوامر التحقق من الفرع البعيد">نسخ</button>
+            </div>
+            <pre class="code-content"><code>git branch --show-current
+git rev-parse HEAD
+git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
+          </div>
+          <p class="leading-7">تأكّد أولًا أن <code dir="ltr">origin</code> هو مستودعك المقصود وأن الفرع المحلي هو فرع الوثائق. أول أمرين محليان؛ الثالث يحتاج اتصالًا بالمستودع وصلاحية قراءة، ولا يرفع شيئًا.</p>
+          <ul class="mt-3 list-disc space-y-2 ps-5 leading-7">
+            <li><strong>ظهر المرجع وبنفس معرّف الـcommit المحلي:</strong> هاي النسخة موجودة على الفرع البعيد وقت الفحص. هذا لا يعني أنها اندمجت في <code dir="ltr">main</code> أو أن الموقع نُشر.</li>
+            <li><strong>ظهر المرجع بمعرّف مختلف:</strong> الفرع موجود، لكن رأسه مش نفس النسخة المحلية. راجع الفرق قبل أي إجراء؛ لا تستخدم رفعًا إجباريًا.</li>
+            <li><strong>لا يوجد سطر والنتيجة <code dir="ltr">2</code>:</strong> الأمر وصل للمستودع لكنه لم يجد مرجعًا مطابقًا على هذه الوجهة.</li>
+            <li><strong>رسالة اتصال أو صلاحيات:</strong> لا تستنتج وجود الفرع أو غيابه. سجّل «لم يُتحقق» وأعد الفحص من الوصول الصحيح.</li>
+          </ul>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو بكتب في التسليم إذا الفرع مش مؤكد؟</summary>
+            <p class="leading-7">«الـcommit محفوظ محليًا. حالة الفرع البعيد: لم يُتحقق منها بسبب صلاحية القراءة». اكتب اسم المستودع والفرع فقط، بدون مشاركة رابط فيه رمز وصول أو لصق بيانات المصادقة.</p>
+          </details>
+        </section>
+
         <section class="callout note" aria-labelledby="github-pr-base-example">
           <h4 id="github-pr-base-example">مثال: ليش ظهر ملف PRD وأنا عدّلت SRS بس؟</h4>
           <p>في مستودع BorrowHub تجريبي، <code dir="ltr">main</code> فيه <code dir="ltr">docs/PRD.md</code> أصلًا، لكن فرع <code dir="ltr">preview</code> تفرّع قبل إضافته. أنشأت فرع <code dir="ltr">docs/srs-specification</code> من <code dir="ltr">main</code> وأضفت إليه <code dir="ltr">docs/SRS.md</code> فقط. الهدف المتفق عليه هو <code dir="ltr">main</code>.</p>
@@ -530,7 +555,7 @@ export const topic06GitHub: TopicItem = {
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 5,
+  codeSnippetCount: 6,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,
