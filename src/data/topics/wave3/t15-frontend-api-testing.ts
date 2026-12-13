@@ -83,8 +83,10 @@ export const topic45FrontendApiHtml = `
         <tbody class="divide-y divide-[var(--border-color)] text-[var(--text-muted)]">
           <tr><td class="p-3 font-mono" dir="ltr">401</td><td class="p-3">جلسة أو اعتماد مفقود أو غير صالح وفق العقد.</td><td class="p-3">اعرض انتهاء الجلسة أو اطلب تسجيل الدخول من جديد؛ لا تعرضها كأنها مشكلة صلاحية الدور.</td></tr>
           <tr><td class="p-3 font-mono" dir="ltr">403</td><td class="p-3">هوية معروفة لكن العملية غير مسموحة لها وفق العقد.</td><td class="p-3">اعرض رفضًا مفهومًا ولا تعاود الطلب آليًا مع الاعتماد نفسه.</td></tr>
-          <tr><td class="p-3 font-mono" dir="ltr">404 / 409 / 422</td><td class="p-3">مورد غير موجود أو تعارض حالة أو تحقق بيانات؛ المعنى الدقيق من عقد المسار.</td><td class="p-3">اربط الرسالة بالحقل أو الرحلة المناسبة، ولا تعرض تفاصيل الخادم الداخلية.</td></tr>
-          <tr><td class="p-3 font-mono" dir="ltr">5xx / network error</td><td class="p-3">فشل خادم أو تعذر الوصول إليه؛ ليس فشل تحقق من مدخل المستخدم.</td><td class="p-3">أظهر إمكانية المحاولة لاحقًا، واحتفظ بمدخلات المستخدم عند ملاءمة ذلك.</td></tr>
+          <tr><td class="p-3 font-mono" dir="ltr">404</td><td class="p-3">المورد غير متاح وفق العقد.</td><td class="p-3">اعرض رسالة لا تكشف وجود مورد مخفي أو تفاصيل داخلية.</td></tr>
+          <tr><td class="p-3 font-mono" dir="ltr">409</td><td class="p-3">تعارض مع الحالة الحالية للمورد.</td><td class="p-3">اشرح ما تغيّر واتبع طريقة حل التعارض الموثقة، لا تُعلّم حقلًا صالحًا بالخطأ.</td></tr>
+          <tr><td class="p-3 font-mono" dir="ltr">422</td><td class="p-3">المحتوى مفهوم نحويًا لكن لا يمكن معالجة تعليماته.</td><td class="p-3">إذا عيّن العقد حقلًا بعينه، اذكره واربط به شرح الخطأ؛ ليست كل حالات 422 خطأ حقل.</td></tr>
+          <tr><td class="p-3 font-mono" dir="ltr">5xx / network error</td><td class="p-3">فشل خادم أو تعذر الوصول إليه؛ ليس فشل تحقق من مدخل المستخدم.</td><td class="p-3">احتفظ بالمدخلات. في طلب كتابة، تحقّق من النتيجة قبل اقتراح إعادة الإرسال.</td></tr>
         </tbody>
       </table>
     </div>
@@ -110,9 +112,44 @@ export const topic45FrontendApiHtml = `
     <p class="leading-7">في عقد دراسة BorrowHub السابق، تظهر عملية طلب الإعارة في <code dir="ltr">POST /api/v1/loans</code> وتظهر إضافة صنف في <code dir="ltr">POST /api/v1/equipment</code>. لا تستخدم هذين المسارين لمشروعك المختلف. الأدوار وقواعد التوفر تخص مثال BorrowHub، ويجب أن تطابق قواعد مشروعك PRD وSRS وعقوده.</p>
   </div>
 
+  <section aria-labelledby="api-field-vs-conflict-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="api-field-vs-conflict-title" class="text-lg font-black">وين تحط رسالة الخطأ: عند الحقل ولا فوق الطلب؟</h3>
+    <p class="mt-2 leading-7">حالتان تعليميتان من نموذج طلب إعارة BorrowHub، مش قواعد لمنتجك. في هذا العقد الافتراضي الخادم أكّد أنه ما سجّل طلبًا في الحالتين. الطالب ما لازم يخسر الملاحظة اللي كتبها.</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <article aria-labelledby="api-field-error-title" class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h4 id="api-field-error-title" class="font-bold"><bdi dir="ltr">422</bdi> · في حقل لازم يتصحّح</h4>
+        <p class="mt-1 text-sm leading-7">تاريخ الإرجاع قبل تاريخ الاستلام. العقد حدّد إن الحقل المقصود هو تاريخ الإرجاع.</p>
+        <p class="mt-2 rounded-lg bg-[var(--bg-card-subtle)] p-2 text-sm leading-7"><strong>رسالة قرب الحقل:</strong> «اختَر تاريخ إرجاع بعد تاريخ الاستلام.»</p>
+      </article>
+      <article aria-labelledby="api-state-conflict-title" class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h4 id="api-state-conflict-title" class="font-bold"><bdi dir="ltr">409</bdi> · الحالة تغيّرت بعد فتح النموذج</h4>
+        <p class="mt-1 text-sm leading-7">التواريخ صالحة، بس القطعة ما عادت متاحة في الموعد. إعادة نفس الطلب ما بتحل التعارض.</p>
+        <p class="mt-2 rounded-lg bg-[var(--bg-card-subtle)] p-2 text-sm leading-7"><strong>رسالة على مستوى الطلب:</strong> «القطعة لم تعد متاحة. حدّث التوفر واختر موعدًا آخر.»</p>
+      </article>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف تفحص الرسالة بالكيبورد وما تخسّر الطالب مدخلاته؟</summary>
+      <p class="mt-2 leading-7"><strong>في خطأ الحقل:</strong> اكتب شرحًا نصيًا بجانبه واربطه باستخدام <code dir="ltr">aria-describedby</code> وعلّم الحقل نفسه بـ<code dir="ltr">aria-invalid</code>. بعد الإرسال، خلي الوصول للحقل واضحًا وجربه بالكيبورد. اللون الأحمر لحاله ما بيحكي شو الغلط.</p>
+      <p class="mt-2 leading-7"><strong>في التعارض:</strong> خلّي الطالب يوصل لرسالة الطلب وخيار تحديث التوفر. لا تمسح حقلاً صالحاً ولا تعيد الإرسال من دون اختياره. افحص بقاء المدخلات بالحالتين.</p>
+      <p class="mt-2 leading-7">إذا ما وصل رد أصلاً، ما عندك تأكيد رفض: <a href="#uncertain-write-title" class="font-bold underline">شوف حالة انقطاع الاتصال بعد الإرسال</a>.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7"><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-409-conflict" target="_blank" rel="noopener noreferrer" class="font-bold underline">معنى تعارض 409</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-422-unprocessable-content" target="_blank" rel="noopener noreferrer" class="font-bold underline">معنى 422</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">تحديد الخطأ في W3C</a>.</p>
+  </section>
+
+  <div class="content-block mt-8" role="region" aria-labelledby="uncertain-write-title">
+    <h3 id="uncertain-write-title" class="text-xl font-black mb-3">انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟</h3>
+    <p class="leading-8">في مثال افتراضي من BorrowHub، أرسل الطالب طلب إعارة عبر <code dir="ltr">POST /api/v1/loans</code> ولم يصل الرد قبل انتهاء المهلة. قد يكون الخادم سجّل الطلب وضاع الرد، أو قد لا يكون الطلب وصل إليه. انتهاء المهلة لا يثبت أن الحفظ فشل.</p>
+    <ol class="list-decimal list-inside space-y-3 leading-8 pr-4 my-4">
+      <li><strong>لا تعِد الإرسال فورًا.</strong> احتفظ بالمدخلات واعرض «لم نتأكد من تسجيل طلبك بعد». لا تظهر رسالة نجاح، ولا توحِ بأن المستخدم يحتاج إلى إنشاء طلب جديد.</li>
+      <li><strong>تحقّق بقراءة فقط.</strong> بعد عودة الاتصال وتوفّر الصلاحية، افحص حالة الطلب من المسار الموثق باستخدام مرجع العملية إن كان متاحًا. إذا ثبت تسجيله، اعرض الطلب الموجود. غيابه من قائمة قديمة أو غير كاملة لا يثبت أن الحفظ فشل.</li>
+      <li><strong>أعد الكتابة فقط وفق العقد.</strong> إذا أكد الخادم أن الطلب الأول لم يُطبّق، يمكنك إعادة الإرسال. أو استخدم مفتاح منع التكرار نفسه والحمولة نفسها إذا كان الخادم يوثّق دعمهما وما زال المفتاح صالحًا. لا تفترض أن إضافة ترويسة من جهة الواجهة وحدها ستمنع التكرار. إذا بقيت النتيجة مجهولة ولا يوجد ضمان، أبقِها غير مؤكدة بدل إرسال طلب ثانٍ.</li>
+    </ol>
+    <p class="leading-8">إعادة قراءة <code dir="ltr">GET</code> عند عطل عابر تختلف عن إعادة كتابة؛ اجعل محاولاتها محدودة واتّبع العقد. في الاختبار، حاكِ حفظ الطلب ثم فقدان الرد، وتحقق أن الواجهة لا ترسل كتابة أخرى وأن القراءة تعرض سجلًا واحدًا. <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2" class="underline">مرجع HTTP حول إعادة المحاولة</a>.</p>
+  </div>
+
   <div class="callout warning my-6">
     <div class="callout-header"><span class="callout-icon">⚠️</span><span>الفشل ليس نجاحًا مخفيًا</span></div>
-    <p class="leading-7">إذا فشل الطلب، لا تمسح النموذج ولا تحدث بيانات القائمة كأن العملية تمت. اعرض رسالة آمنة متسقة مع استجابة العقد، احتفظ بالمدخلات التي يمكن إعادة استخدامها، ولا تعرض stack trace أو تفاصيل قاعدة البيانات. النجاح يعني استجابة صحيحة من API الحقيقي وواجهة تعرض نتيجتها، أما تشغيل الواجهة وحدها فيثبت واجهة فقط.</p>
+    <p class="leading-7">إذا فشل الطلب أو بقيت نتيجته غير مؤكدة، لا تمسح النموذج ولا تحدث بيانات القائمة كأن العملية تمت. اعرض رسالة آمنة متسقة مع استجابة العقد، احتفظ بالمدخلات التي يمكن إعادة استخدامها، ولا تعرض stack trace أو تفاصيل قاعدة البيانات. النجاح يعني استجابة صحيحة من API الحقيقي وواجهة تعرض نتيجتها، أما تشغيل الواجهة وحدها فيثبت واجهة فقط.</p>
   </div>
 </section>
 `;
@@ -191,6 +228,32 @@ export const topic46TestingJourneysHtml = `
     <p class="leading-8 text-[var(--text-muted)]">أضف اختبارات منفصلة لـ <code>401</code> عند انتهاء الجلسة و<code>403</code> عند رفض الصلاحية إذا كانت هذه الحالات في عقد مشروعك. تحقق من أن الفشل لا ينشئ سجلًا أو يغير حالة مورد، وأن الواجهة لا تتعامل معه على أنه نجاح. استخدم قاعدة بيانات اختبار منفصلة، ولا توجه الاختبارات إلى بيانات الإنتاج.</p>
   </div>
 
+  <div class="content-block mt-8" role="region" aria-labelledby="test-proof-practice">
+    <h3 id="test-proof-practice" class="text-xl font-black mb-3">تمرين قصير: ماذا يثبت هذا الفحص؟</h3>
+    <p class="leading-8">هذه حالات افتراضية من <a href="/learn/frontend-backend-integration" class="underline">مثال فقدان الرد بعد طلب الإعارة</a>. قبل كشف الإجابة، حدّد ما الذي شغّله كل اختبار، وما الادعاء الذي تستطيع كتابته بأمان في التقرير.</p>
+    <div class="grid gap-3 my-4">
+      <details class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+        <summary class="cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          الحالة أ: اعترض المتصفح الطلب قبل وصوله للخادم. ماذا أثبت؟
+        </summary>
+        <div class="mt-3 space-y-2 leading-8">
+          <p>الفحص يحاكي انقطاع الاتصال ويتحقق من أن الواجهة تعرض «لم نتأكد من تسجيل طلبك بعد»، وتحافظ على الحقول، ولا ترسل الطلب ثانية تلقائيًا.</p>
+          <p><strong>الدليل: سلوك الواجهة مع محاكاة.</strong> إذا نجحت التأكيدات، سجّل اختبار الواجهة نفسه. لا تستنتج أن الخادم رفض الطلب أو سجّله. إذا لم تُشغّل اختبارًا بخادم وقاعدة اختبار، فنتيجته <bdi dir="ltr">Not Run</bdi>.</p>
+        </div>
+      </details>
+      <details class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+        <summary class="cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          الحالة ب: نفّذ الخادم الكتابة لكن الرد لم يصل. ماذا نتحقق منه؟
+        </summary>
+        <div class="mt-3 space-y-2 leading-8">
+          <p>مرّر الطلب الأول إلى خادم اختبار حقيقي بقاعدة معزولة. بعد وصول رد الخادم لوسيط الاختبار، امنع وصوله إلى المتصفح؛ لا تستبدل معالجة الخادم برد تمثيلي. افحص رسالة الواجهة وعدد طلبات الكتابة، ثم اقرأ السجل الحقيقي عبر مسار موثق.</p>
+          <p><strong>دليل هذه الرحلة فقط:</strong> تتأكد من بقاء سجل تجريبي واحد وعدم إرسال طلب كتابة ثانٍ، ثم تعرض الواجهة نتيجة القراءة. سجّل البيئة وطريقة قطع الرد والتأكيدات الفعلية. لا تسجّل النتيجة كاختبار إنتاج أو تغطية لكل حالات الانقطاع.</p>
+        </div>
+      </details>
+    </div>
+    <p class="text-sm leading-7">جرّب تدوين النتيجة في سطر: مصدر الطلب والبيانات → التأكيد الذي تحققت منه → ما لم تختبره.</p>
+  </div>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. اكتب تقريرًا يبيّن ما شملته النتيجة</h3>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
@@ -216,6 +279,17 @@ export const topic46TestingJourneysHtml = `
       <li>أنشئ <code>docs/TEST_RESULTS.md</code> بنتائج Passed / Failed / Not Run، أصلح الفشل المؤثر، ثم أعد الاختبار ووثّق تشغيله الجديد.</li>
     </ol>
   </div>
+
+  <section aria-labelledby="test-results-example" class="content-block my-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="test-results-example" class="text-lg font-black">مثال: العملية انرفضت، هل الاختبار فشل؟</h3>
+    <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub، مش نتيجة تشغيل: متوقّع أن يرفض الخادم طلب إعارة معدّة غير متاحة، وألّا يُنشئ سجل إعارة. النتيجة اللي بتكتبها تعتمد على شو شغّلت وشو شفت.</p>
+    <ul class="mt-3 space-y-2 text-sm leading-7">
+      <li><strong dir="ltr">Passed (API)</strong>: جرّبت الخادم على قاعدة اختبار، ورجع الرفض المتوقع وما انضاف سجل.</li>
+      <li><strong dir="ltr">Failed (API)</strong>: رجع الرفض المتوقع، بس انضاف سجل. سجّل الفرق ودليله؛ سبب المشكلة لسه غير معروف.</li>
+      <li><strong dir="ltr">Not Run (Full-Stack)</strong>: شفت رسالة الرفض بالواجهة مع Mock، لكن رحلة المتصفح مع الخادم ما انشغّلت. اكتب نتيجة الواجهة في بطاقة ثانية.</li>
+    </ul>
+    <p class="mt-3 text-sm leading-7"><a class="font-bold underline" href="/templates#starter-test-results">افتح مسودة نتائج الاختبارات (docs/TEST_RESULTS.md)</a> عند الاتصال، وانسخ بطاقة واحدة لكل حالة جرّبتها أو لسه بدك تشغّلها.</p>
+  </section>
 
   <div class="callout tip my-6">
     <div class="callout-header"><span class="callout-icon">📌</span><span>BorrowHub دراسة حالة فقط</span></div>

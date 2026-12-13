@@ -1,49 +1,31 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clipboard, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
-import { CheatsheetCopyButton } from '@/src/components/CheatsheetCopyButton';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { architectureReviewPrompt, checkStagedCommands, exampleProjectChecks, handoffPrompt, localCommitCommand, preparePrompt, reviewPrompt, stageOutputCommand, verificationGitCommands } from '@/src/lib/cheatsheetWorkflow';
 
-export const metadata = {
-  title: 'Practical Prompts Cheatsheet | Ai_agents',
-  description: 'مرجع سريع للبرومبتات العملية وخارطة مخرجات مشروع الطالب.',
-};
+export const metadata = coursePageMetadata(
+  'Practical Prompts Cheatsheet',
+  'مرجع سريع للبرومبتات العملية وخارطة مخرجات مشروع الطالب.',
+);
 
-const fields = '[PROJECT_NAME]، المجال: [DOMAIN]، المستخدمون: [TARGET_USERS]';
-const preparePrompt = `أعمل على مشروع ${fields}.
-هذا موضوع: [TOPIC_TITLE].
-اقرأ وثائق المشروع المتاحة وحدد ما هو مؤكد وما هو ناقص قبل التنفيذ.
-نفّذ المخرج التالي فقط: [NEXT_DELIVERABLE].
-اربط كل قرار بمصدره، ولا تخترع سلوكًا أو تقنية أو بيانات غير موثقة.
-قبل التعديل اذكر الملفات التي ستتغير ومعايير القبول.
-بعد التعديل شغّل الفحص المناسب، ثم لخّص النتيجة وتوقف.`;
-const reviewPrompt = `أنت Reviewer مستقل لمشروع [PROJECT_NAME].
-راجع مخرج [TOPIC_NUMBER]: [TOPIC_TITLE] مقابل PRD و SRS وأي تصميم أو عقد متاح.
-اكتب جدولًا من PASS و FAIL و OPEN QUESTION.
-افحص الاتساق، الحالات الحدية، قابلية التحقق، وعدم إضافة نطاق غير معتمد.
-اقترح أعلى عيب تأثيرًا فقط، ثم توقف وانتظر الاعتماد.`;
-const handoffPrompt = `لخّص إنجاز موضوع [TOPIC_NUMBER] لمشروع [PROJECT_NAME].
-اذكر الملفات والمخرجات والقرارات والأسئلة المفتوحة والفحوصات والمخاطر.
-اكتب Handoff Note قصيرة ليكمل طالب آخر دون تخمين.
-اقترح رسالة Commit، ولا تقل إن العمل مكتمل إذا بقيت فجوة أو فشل فحص.`;
-const emergencyResetPrompt = `توقف فوراً! (HALT IMMEDIATELY)
-لقد انحرفت عن المعمارية الطبقية الصارمة المعتمدة لمشروع [PROJECT_NAME].
-المخالفات المرصودة في كودك:
-- تم اكتشاف منطق كتابة أو استعلامات ORM داخل ملفات غير مخصصة لها (Fat Views / Dirty Selectors).
-
-المطلوب منك الآن تصحيحه بدقة وحسم:
-1. احذف أي استعلامات أو عمليات تعديل قاعدة بيانات من داخل views.py أو serializers.py فوراً.
-2. انقل كافة استعلامات القراءة البحتة إلى selectors.py وتأكد من تفعيل select_related / prefetch_related للقضاء على استعلامات N+1.
-3. انقل كافة عمليات التعديل والإنشاء والحذف إلى services.py وغلفها بالكامل داخل transaction.atomic() مع تطبيق أقفال select_for_update للموارد المتزامنة.
-4. اجعل الـ Views مقتصرة حصرياً على استقبال الطلب، التحقق السطحي، استدعاء الـ Service أو الـ Selector، وتمرير الناتج في الغلاف الموحد بصيغة camelCase.
-5. لا تقم بتعديل أي ملفات خارج نطاق [APP_NAME]، وقدم تقرير تصحيح مختصر يؤكد خلو ملف الـ View من أي منطق تجاري.`;
+const headingJump = 'scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
+const jumpLinks = [
+  ['cheatsheet-prompts', 'برومبتات التنفيذ والمراجعة'],
+  ['cheatsheet-topics', 'مخرج كل موضوع'],
+  ['cheatsheet-verify', 'فحص التغييرات'],
+  ['cheatsheet-handoff', 'الحفظ والتسليم'],
+] as const;
 
 function PromptCard({ title, text }: { title: string; text: string }) {
   return (
     <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-black text-emerald-900 dark:text-emerald-200">{title}</h3>
-        <CheatsheetCopyButton text={text} />
+        <CopyTextWithFallback text={text} />
       </div>
       <pre className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap text-left text-xs leading-7 text-emerald-950 dark:text-emerald-100" dir="auto">{text}</pre>
     </div>
@@ -69,6 +51,10 @@ export default function CheatsheetPage() {
           <p className="mt-4 max-w-4xl text-base leading-8 text-[var(--text-muted)]">مرجع سريع يستخدمه الطالب أثناء التطبيق. بدّل الحقول بين الأقواس، أرسل Prompt واحدًا، راجع النتيجة، ثم انتقل إلى Prompt المراجعة والتسليم.</p>
         </header>
 
+        <nav aria-label="داخل دليل البرومبتات" className="mt-5 flex flex-wrap gap-2">
+          {jumpLinks.map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>)}
+        </nav>
+
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <Clipboard className="h-5 w-5 text-[var(--primary)]" />
@@ -83,81 +69,127 @@ export default function CheatsheetPage() {
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <GitBranch className="h-5 w-5 text-violet-600" />
             <h2 className="mt-3 font-black text-[var(--text-main)]">3. سلّم</h2>
-            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">راجع، افحص، ثم اعمل <bdi dir="ltr">Commit</bdi> و <bdi dir="ltr">Push</bdi>.</p>
+            <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">وثّق نتيجة الفحص واحفظ التغيير محليًا. شاركه فقط إذا كان التسليم يتطلب ذلك.</p>
           </div>
         </section>
 
         <section className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
-          <h2 className="text-2xl font-black text-[var(--text-main)]">السلسلة الأساسية لكل موضوع</h2>
-          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذه الثلاثة Prompts تعمل مع أي مشروع: متجر، منصة تعليم، تطبيق حجوزات، نظام داخلي أو منتج مختلف تمامًا.</p>
+          <h2 id="cheatsheet-prompts" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>السلسلة الأساسية لكل موضوع</h2>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختر التنفيذ ثم المراجعة ثم ملاحظة التسليم. هذه الثلاثة لأي مشروع؛ أما مثال Django أدناه فاختياري ومشروط.</p>
           <div className="mt-5 space-y-4">
             <PromptCard title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
             <PromptCard title="Prompt B — المراجعة" text={reviewPrompt} />
             <PromptCard title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
-            <PromptCard title="Prompt D — إعادة الضبط المعماري وتصحيح الانحراف" text={emergencyResetPrompt} />
           </div>
         </section>
 
-        <section className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
+        <section aria-labelledby="cheatsheet-architecture" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
+          <h2 id="cheatsheet-architecture" className="text-xl font-black">حالة خاصة: مراجعة معمارية Django</h2>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لا تستخدمها إلا إذا وثّق مشروعك فصل الطبقات. إذا لم تجد قاعدة معتمدة، استخدم برومبت المراجعة العام بدل افتراض طريقة واحدة لكتابة Django.</p>
+          <div className="mt-4"><PromptCard title="Prompt D — مراجعة انحراف معماري قبل التعديل" text={architectureReviewPrompt} /></div>
+        </section>
+
+        <section aria-labelledby="cheatsheet-topics" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-2xl font-black text-[var(--text-main)]">برومبت الموضوع ومخرجه</h2>
+            <h2 id="cheatsheet-topics" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>برومبت الموضوع ومخرجه</h2>
             <span className="text-xs text-[var(--text-muted)]">اضغط لفتح الموضوع الكامل</span>
           </div>
-          <div className="mt-5 space-y-3">
-            {topics.map((topic) => {
-              const prompt = topic.promptRefs && topic.promptRefs.length > 0 ? getPromptLibraryRecord(topic.promptRefs[0]) : undefined;
-              return (
-                <details key={topic.slug} className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                  <summary className="flex cursor-pointer list-none items-center gap-3 font-bold text-[var(--text-main)]">
-                    <span className="font-mono text-xs text-[var(--accent)]">{topic.number}</span>
-                    <span className="flex-1">{topic.title}</span>
-                    <span className="text-xs text-[var(--primary)]">{topic.outputs?.[0] ?? topic.goal}</span>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">انسخ أول برومبت من البطاقة مباشرة، أو افتح برومبتًا مرتبطًا بالمخرج اللي بتشتغل عليه. مش لازم تستخدمهم كلهم.</p>
+          <CheatsheetTopicFilter entries={topics.map((topic) => {
+            const prompts = (topic.promptRefs ?? []).flatMap((slug) => {
+              const entry = getPromptLibraryRecord(slug);
+              return entry ? [entry] : [];
+            });
+            const [prompt, ...additionalPrompts] = prompts;
+            const outputs = topic.outputs?.length ? topic.outputs : [topic.goal];
+            return {
+              slug: topic.slug,
+              number: topic.number,
+              title: topic.title,
+              outputs,
+              promptTitles: prompts.flatMap(({ titleAr, title }) => [titleAr, title]),
+              content: (
+                <details data-cheatsheet-topic={topic.slug} className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+                  <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-md font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,35%)]">
+                    <span className="self-start pt-1 font-mono text-xs text-[var(--accent)]">{topic.number}</span>
+                    <span className="min-w-0 break-words">{topic.title}</span>
+                    <span className="col-start-2 min-w-0 [overflow-wrap:anywhere] text-xs text-[var(--primary)] sm:col-start-3" dir="auto">{outputs[0]}</span>
                   </summary>
                   <div className="mt-4 border-t border-[var(--border-color)] pt-4">
                     <p className="text-sm leading-7 text-[var(--text-muted)]">
-                      <strong className="text-[var(--text-main)]">المخرج:</strong> {topic.outputs && topic.outputs.length > 0 ? topic.outputs.join('، ') : topic.goal}
+                      <strong className="text-[var(--text-main)]">المخرج:</strong> {outputs.join('، ')}
                     </p>
-                    <div className="mt-3 flex items-center justify-between gap-3">
-                      <Link href={`/learn/${topic.slug}`} className="text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                      <Link href={`/learn/${topic.slug}`} data-cheatsheet-reference="lesson" className="text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
                         فتح الموضوع الكامل ←
                       </Link>
                       {prompt ? (
-                        <CheatsheetCopyButton text={prompt.body} />
+                        <CopyTextWithFallback text={prompt.body} />
                       ) : (
                         <span className="text-xs text-[var(--text-muted)]">لا يوجد برومبت مخصص</span>
                       )}
                     </div>
                     {prompt ? (
-                      <pre className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300" dir="auto">
-                        {prompt.body}
-                      </pre>
+                      <>
+                        {additionalPrompts.length > 0 && <p className="mt-3 text-sm font-bold">للنسخ السريع: {prompt.titleAr}</p>}
+                        <pre tabIndex={0} aria-label={`نص برومبت ${prompt.titleAr}`} className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-slate-950 p-4 text-start text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">
+                          {prompt.body}
+                        </pre>
+                      </>
                     ) : (
                       <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">
                         هذا الموضوع يعتمد على التطبيق العملي المباشر أو المخططات التفاعلية؛ استخدم السلسلة الأساسية أعلاه (Prompt A / B / C) أو اتبع خطوات التطبيق في صفحة الموضوع.
                       </p>
                     )}
+                    {additionalPrompts.length > 0 && <div className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                      <h3 className="text-sm font-black">برومبتات مرتبطة في المكتبة</h3>
+                      <ul className="mt-1 space-y-2" aria-label="برومبتات مرتبطة في المكتبة">
+                        {additionalPrompts.map((item) => <li key={item.slug} className="min-w-0">
+                          <Link href={`/prompts/${item.slug}`} data-cheatsheet-reference={item.slug} prefetch={false} className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                            {item.titleAr}<span aria-hidden="true">←</span>
+                          </Link>
+                          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{item.benefit}</p>
+                        </li>)}
+                      </ul>
+                    </div>}
                   </div>
                 </details>
-              );
-            })}
-          </div>
+              ),
+            };
+          })} />
         </section>
 
-        <section className="mt-6 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
-            <h2 className="flex items-center gap-2 text-lg font-black text-[var(--text-main)]">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" /> أوامر التحقق
+        <section className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <section aria-labelledby="cheatsheet-verify" className="min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
+            <h2 id="cheatsheet-verify" tabIndex={-1} className={`flex items-center gap-2 text-lg font-black text-[var(--text-main)] ${headingJump}`}>
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-hidden="true" /> فحص التغييرات قبل التسليم
             </h2>
-            <pre className="mt-4 whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300" dir="ltr">
-npx tsc --noEmit
-npm run build
-git status
-git diff
-git add .
-git commit -m &quot;feat: complete topic output&quot;
-git push origin feature/topic-output
-            </pre>
-          </div>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذه أوامر مراجعة محلية؛ لا تحفظ شيئًا ولا ترفع أي ملف. اقرأ الفرق العادي والمجهّز قبل اختيار ما تحفظه.</p>
+            <pre tabIndex={0} aria-label="أوامر مراجعة Git" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{verificationGitCommands}</pre>
+            <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              <summary className="min-h-11 cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: ليش ممكن ينحفظ ملف ما جهّزته أنا؟</summary>
+              <p className="text-sm leading-7 text-[var(--text-muted)]">بدك تحفظ <code dir="ltr">docs/SRS.md</code> فقط، لكن فحص القائمة بيعرض معه <code dir="ltr">docs/notes.md</code>، لأنه كان مجهّزًا من مهمة ثانية. أمر الحفظ العادي يأخذ كل المجهّز، مش آخر ملف نفّذت عليه <code dir="ltr">git add</code>. لا تحفظ الدفعة بهالحالة.</p>
+              <Link href="/learn/git-project-docs#git-staged-snapshot-example" className="mt-1 inline-flex min-h-11 items-center rounded-md text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف الفرق لو الملف نفسه فيه تعديلين</Link>
+            </details>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">في مشروع JavaScript يعرّف هذه الأوامر، شغّلها إلى جانب الاختبارات المناسبة. في Django أو أي مشروع آخر استخدم أوامر المشروع الموثقة. نجاح البناء لا يعني نجاح اختبار الميزة.</p>
+            <pre tabIndex={0} aria-label="مثال أوامر الفحص" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{exampleProjectChecks}</pre>
+          </section>
+          <section aria-labelledby="cheatsheet-handoff" className="min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
+            <h2 id="cheatsheet-handoff" tabIndex={-1} className={`text-lg font-black text-[var(--text-main)] ${headingJump}`}>الحفظ المحلي والتسليم</h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">ابدأ بفحص التغييرات المجهّزة أصلًا. <strong className="text-[var(--text-main)]">لو فيها شغل خارج مهمتك، توقّف قبل التجهيز أو الحفظ ولا تمسح شغل غيرك.</strong></p>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">استبدل المسار بملف المخرج الذي راجعته، ثم جهّزه وحده:</p>
+            <pre tabIndex={0} aria-label="أمر تجهيز الملف" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{stageOutputCommand}</pre>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">راجع الآن القائمة والفرق المجهّزين كاملين، مش فرق ملفك بس. توقّف إذا ظهر ملف غير مقصود، سرّ، أو خطأ من فحص الفرق.</p>
+            <pre tabIndex={0} aria-label="أوامر فحص الملفات المجهّزة" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{checkStagedCommands}</pre>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا القائمة والفرق فيهما التغييرات المقصودة فقط ونجح الفحص، احفظ التغييرات محليًا:</p>
+            <pre tabIndex={0} aria-label="أمر الحفظ المحلي" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{localCommitCommand}</pre>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">رفع الفرع خطوة منفصلة:</strong> فقط إذا كان مطلوبًا، راجع المستودع والفرع المقصودين واطلب الإذن قبل الرفع باسم صاحب المشروع. لا يحتاج الفحص أو الحفظ المحلي إلى رفع.</p>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا كان المطلوب تسليم رابط، لا تعتبره جاهزًا لمجرد أن الـcommit محفوظ عندك. إذا تعذّر التحقق من الوصول للمستودع، سجّل «الفرع البعيد لم يُتحقق منه» بدل «تم الرفع» أو «الفرع مش موجود».</p>
+            <Link href="/learn/github-docs-collaboration#github-remote-branch-evidence" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف كيف تتحقّق إن نفس النسخة وصلت للفرع البعيد</Link>
+          </section>
+        </section>
+
+        <section className="mt-6">
           <div className="rounded-3xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-900 dark:bg-amber-950/20">
             <h2 className="flex items-center gap-2 text-lg font-black text-amber-950 dark:text-amber-100">
               <ShieldCheck className="h-5 w-5" /> قواعد الأمان
@@ -166,7 +198,7 @@ git push origin feature/topic-output
               <li>لا ترسل ملفات `.env` أو API keys.</li>
               <li>لا تضع الأسرار في Client Components أو GitHub.</li>
               <li>لا تدّعِ أن Feature مكتملة إذا فشل الفحص.</li>
-              <li>لا تنتقل قبل وجود مخرج ومراجعة و <bdi dir="ltr">Commit</bdi>.</li>
+              <li>احتفظ بالمخرج وملاحظات المراجعة ونتائج الفحص أو الفجوات المفتوحة قبل الانتقال.</li>
             </ul>
           </div>
         </section>

@@ -10,6 +10,7 @@ import {
   subscribeLearningRecords,
 } from '@/src/lib/learningRecords';
 import { isLearningPolicyEnabled } from '@/src/lib/learningPolicy';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
 
@@ -51,7 +52,11 @@ function oldRubricRatings(record: PracticalAssessmentRecord | null, content: Top
   ];
 }
 
-export function TopicLearningActivities({ topic, content: authoredContent }: { topic: TopicItem; content: TopicLearningContent }) {
+export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false }: {
+  topic: TopicItem;
+  content: TopicLearningContent;
+  readerAnchors?: boolean;
+}) {
   // E2E-only injection point that affects only what this browser renders
   // (it never changes the server-rendered content, a saved record, or an award).
   const content = React.useMemo(() => {
@@ -74,9 +79,13 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
   const [practicalStorageStatus, setPracticalStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [submittedAttemptId, setSubmittedAttemptId] = React.useState<string | null>(null);
+  const quizResultRef = React.useRef<HTMLDivElement>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
   const instanceId = React.useId().replace(/:/gu, '');
+  const quizHeadingId = readerAnchors ? READER_ANCHORS.quiz : `${instanceId}-quiz`;
+  const rubricHeadingId = readerAnchors ? READER_ANCHORS.rubric : `${instanceId}-rubric`;
+  const activityHeadingClass = 'text-lg font-black text-[var(--text-main)] scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
   const refreshQuiz = React.useCallback(() => {
     const snapshot = getQuizAttempts(topic.slug);
@@ -100,6 +109,24 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
       refreshPractical();
     });
   }, [refreshQuiz, refreshPractical]);
+
+  React.useEffect(() => {
+    if (!ready || !readerAnchors) return;
+
+    // Saved quiz feedback can expand above the rubric or mobile checklist
+    // after the browser's initial fragment jump. Align once after hydration,
+    // without moving focus away from a learner who already started interacting.
+    const fragment = window.location.hash.slice(1);
+    if (fragment !== READER_ANCHORS.quiz && fragment !== READER_ANCHORS.rubric && fragment !== READER_ANCHORS.checklist) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash !== `#${fragment}`) return;
+      const target = document.getElementById(fragment);
+      if (!target || (document.activeElement !== document.body && document.activeElement !== target)) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'nearest' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [ready, readerAnchors]);
 
   React.useEffect(() => {
     setAnswers({});
@@ -210,6 +237,22 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
   const latestAttempt = currentAttempts[currentAttempts.length - 1];
   const displayedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId)
     ?? (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
+  const reviewIndex = displayedAttempt ? content.quiz.questions.findIndex((question) =>
+    displayedAttempt.answers.some((answer) => answer.questionId === question.id && answer.correctness !== 'correct')
+  ) : -1;
+  const quizQuestionId = (index: number) => `${instanceId}-quiz-question-${index + 1}`;
+  const quizResultId = `${instanceId}-quiz-result`;
+  const responseCount = content.quiz.questions.filter((question) => Boolean(answers[question.id])).length;
+
+  React.useEffect(() => {
+    // Only a submission in this view moves focus. Restoring a saved attempt
+    // must not interrupt a learner who opened another part of the lesson.
+    if (!submittedAttemptId || displayedAttempt?.attemptId !== submittedAttemptId) return;
+    const result = quizResultRef.current;
+    result?.focus({ preventScroll: true });
+    result?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [submittedAttemptId, displayedAttempt?.attemptId]);
+
   const retiredRatings = oldRubricRatings(practicalRecord, content);
 
   return (
@@ -285,10 +328,10 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
         </> : <ExternalVideoResource topicTitle={topic.title} />}
       </section>
 
-      <section aria-labelledby={`${instanceId}-quiz`} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
+      <section aria-labelledby={quizHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id={`${instanceId}-quiz`} className="text-lg font-black text-[var(--text-main)]">{content.quiz.title}</h3>
+            <h3 id={quizHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.quiz.title}</h3>
             <span className="rounded-full border border-[var(--border-color)] px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)]">فحص ذاتي</span>
           </div>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.quiz.instructions}</p>
@@ -297,7 +340,7 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : <form onSubmit={submitQuiz} className="space-y-4">
           {content.quiz.questions.map((question, questionIndex) => {
             const feedback = displayedAttempt?.answers.find((answer) => answer.questionId === question.id && answer.questionVersion === question.version);
-            return <fieldset key={`${question.id}-${question.version}`} className="space-y-3 rounded-xl border border-[var(--border-color)] p-4" disabled={!ready}>
+            return <fieldset id={quizQuestionId(questionIndex)} tabIndex={-1} key={`${question.id}-${question.version}`} className="scroll-mt-28 space-y-3 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" disabled={!ready}>
               <legend className="max-w-full px-1 text-sm font-bold leading-7 text-[var(--text-main)]" dir="auto">{questionIndex + 1}. {question.prompt}</legend>
               <div className="space-y-2">
                 {question.options.map((option) => {
@@ -320,14 +363,37 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
                   </label>;
                 })}
               </div>
+              {answers[question.id] && (
+                <button
+                  type="button"
+                  aria-label={`مسح إجابة السؤال ${questionIndex + 1}`}
+                  className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold text-[var(--primary)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  onClick={(event) => {
+                    // The button disappears when this answer is removed. Keep
+                    // keyboard position on the question, not on the page body.
+                    const field = event.currentTarget.closest('fieldset');
+                    (field?.querySelector<HTMLInputElement>('input:checked') ?? field?.querySelector<HTMLInputElement>('input[type="radio"]'))?.focus();
+                    setAnswers((current) => {
+                      const updated = { ...current };
+                      delete updated[question.id];
+                      return updated;
+                    });
+                    setSubmittedAttemptId(null);
+                    setShowSavedFeedback(false);
+                  }}
+                >مسح إجابة هذا السؤال</button>
+              )}
               {feedback && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7" role="status" aria-live="polite">
                 <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
                 <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
               </div>}
             </fieldset>;
           })}
+          <p aria-live="polite" className="text-sm leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-progress`}>
+            اخترت إجابة لـ {responseCount} من {content.quiz.questions.length}. الأسئلة المتروكة تُسجّل بلا إجابة.
+          </p>
           <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
               إرسال الإجابات
             </button>
             {displayedAttempt && <button type="button" onClick={() => { setAnswers({}); setSubmittedAttemptId(null); setShowSavedFeedback(false); }} className="min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -336,9 +402,20 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
           </div>
         </form>}
 
-        {displayedAttempt && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40" role="status" aria-live="polite">
-          <p className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
-          <p className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
+        {displayedAttempt && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+          <div ref={quizResultRef} role="status" aria-labelledby={`${quizResultId}-title`} aria-describedby={`${quizResultId}-counts`} tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
+            <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
+            <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
+          </div>
+          {reviewIndex >= 0 && (
+            <button type="button" onClick={() => {
+              const question = document.getElementById(quizQuestionId(reviewIndex));
+              question?.focus({ preventScroll: true });
+              question?.scrollIntoView({ block: 'start', behavior: 'instant' });
+            }} className="mt-3 min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              راجع السؤال {reviewIndex + 1}
+            </button>
+          )}
         </div>}
 
         {latestAttempt && <div className="border-t border-[var(--border-color)] pt-3">
@@ -362,10 +439,10 @@ export function TopicLearningActivities({ topic, content: authoredContent }: { t
         {quizStorageStatus in statusMessages && <p className="text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
       </section>
 
-      <section aria-labelledby={`${instanceId}-rubric`} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
+      <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id={`${instanceId}-rubric`} className="text-lg font-black text-[var(--text-main)]">{content.practicalAssessment.title}</h3>
+            <h3 id={rubricHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>{content.practicalAssessment.title}</h3>
             <span className="rounded-full border border-[var(--border-color)] px-2.5 py-1 text-xs font-semibold text-[var(--text-muted)]">تقييم ذاتي لمشروعك</span>
           </div>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.practicalAssessment.scale.summary} التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا توجد عتبة إتقان أو شارة نتيجة هذا التقييم، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>

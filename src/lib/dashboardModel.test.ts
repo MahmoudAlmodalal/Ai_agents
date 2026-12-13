@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getNonPreviewBadgeEvidence, previewBadgeRules, type BadgeDraftEvidence } from './dashboardModel';
+import { countTopicsWithSelfRatings, getNonPreviewBadgeEvidence, previewBadgeRules, type BadgeDraftEvidence } from './dashboardModel';
 import type { PracticalAssessmentRecord, QuizAttemptRecord } from '@/src/types/learning';
 
 function attempt(id: string, previewOnly = true): QuizAttemptRecord {
@@ -96,4 +96,20 @@ test('unavailable evidence is reported as unconfirmed instead of as an empty dra
   assert.equal(previews[1].resultLabel, 'تعذر تأكيد الأدلة المحلية؛ نتيجة الشروط غير مؤكدة');
   assert.equal(previews[2].evidenceConfirmed, true);
   assert.equal(previews[2].resultLabel, 'لم تتحقق شروط المسودة؛ لا توجد شارة ممنوحة');
+});
+
+test('dashboard counts unique topics with a self-rating, not empty or history-only records', () => {
+  const first = practical('project-idea-mvp');
+  const historyOnly = practical('api-design', false);
+  const empty = { ...practical('testing', false), history: [] };
+  assert.equal(countTopicsWithSelfRatings([]), 0);
+  assert.equal(countTopicsWithSelfRatings([historyOnly, empty]), 0);
+  assert.equal(countTopicsWithSelfRatings([
+    first,
+    { ...first, assessmentVersion: 2, previewOnly: false },
+    practical('release-plan'),
+    { ...practical('data-model'), selfAssessment: false } as unknown as PracticalAssessmentRecord,
+    historyOnly,
+    empty,
+  ]), 2);
 });

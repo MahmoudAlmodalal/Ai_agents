@@ -9,10 +9,137 @@ test('reference templates expose fourteen honest availability states and copyabl
   await expect(page.locator('a[download]')).toHaveCount(0);
   const sequence = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sequence Template', exact: true }) });
   await sequence.getByRole('button', { name: 'نسخ الحقول المرجعية' }).click();
-  await expect(page.getByRole('status')).toContainText('تم نسخ');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Participants + Messages + Alternatives');
+  await expect(sequence.getByRole('status')).toHaveText('تم نسخ الحقول المرجعية.');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('Sequence Template\nParticipants + Messages + Alternatives.');
   await sequence.getByRole('link', { name: 'موضوع الاستخدام' }).click();
   await expect(page).toHaveURL(/\/learn\/sequence-diagram-modeling$/, { timeout: 15000 });
+});
+
+test('template stage guide reaches the right references by keyboard on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/templates');
+  const guide = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' });
+  await expect(guide.getByRole('link')).toHaveCount(4);
+  const references = [
+    ['الفكرة والمتطلبات', 'template-discovery', 'Project Brief', 4],
+    ['رحلة المستخدم ونمذجة النظام', 'template-modeling', 'User Flow Template', 5],
+    ['الشاشات والتصميم', 'template-interface', 'Screens Inventory CSV/Markdown', 2],
+    ['التنفيذ والمراجعة', 'template-build', 'Frontend Plan Template', 3],
+  ] as const;
+  for (const [stage, id, startHere, count] of references) {
+    const shortcut = guide.getByRole('link', { name: new RegExp(stage) });
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.focus();
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`#${id}$`));
+    const section = page.getByRole('region', { name: stage });
+    await expect(section).toBeFocused();
+    const heading = section.getByRole('heading', { name: stage });
+    await expect(heading).toBeInViewport();
+    await expect.poll(() => heading.evaluate((element) => element.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+    )).toBe(true);
+    await expect(section.getByText('خطوتك الأولى:', { exact: true })).toBeVisible();
+    await expect(section.getByRole('article')).toHaveCount(count);
+    await expect(section.getByRole('article').first().getByRole('heading')).toHaveText(startHere);
+  }
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'التنفيذ والمراجعة' })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator('a[download]')).toHaveCount(0);
+});
+
+test('copy denial allows exact keyboard selection in the chosen reference card only', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Blocked')) } });
+  });
+  await page.goto('/templates#template-modeling');
+  const sequence = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sequence Template', exact: true }) });
+  const copy = sequence.getByRole('button', { name: 'نسخ الحقول المرجعية' });
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect(sequence.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  await expect(sequence.getByRole('status')).not.toContainText('تم نسخ');
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Tab');
+  const select = sequence.getByRole('button', { name: 'تحديد نص الحقول المرجعية' });
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Enter');
+  const text = sequence.getByRole('textbox', { name: 'نص الحقول المرجعية للنسخ اليدوي' });
+  await expect(text).toBeFocused();
+  await expect(text).toHaveAttribute('readonly', '');
+  await expect.poll(() => text.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd)))
+    .toBe('Sequence Template\nParticipants + Messages + Alternatives.');
+  await expect(page.getByRole('textbox', { name: 'نص الحقول المرجعية للنسخ اليدوي' })).toHaveCount(1);
+  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the template finder opens the exact reference by keyboard without hiding other cards', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox', { name: 'ابحث باسم المرجع أو اختصاره' });
+  await field.fill('جرد الشاشات');
+  const result = finder.getByRole('link', { name: /Screens Inventory CSV\/Markdown/ });
+  await expect(result).toHaveAttribute('href', '#reference-screen-inventory');
+  await result.press('Enter');
+  await expect(page).toHaveURL('/templates#reference-screen-inventory');
+  const card = page.locator('#reference-screen-inventory');
+  await expect(card).toBeFocused();
+  await expect(card.getByRole('heading')).toBeInViewport();
+  await expect(card).toContainText('غير متاح للتنزيل');
+  await expect(page.getByRole('article')).toHaveCount(14);
+  await expect(field).toHaveValue('جرد الشاشات');
+
+  await field.fill('غير موجود zzq');
+  await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
+  await field.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('a missing template query offers a working example and Enter reaches its first result', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox', { name: 'ابحث باسم المرجع أو اختصاره' });
+  await field.fill('غير موجود zzq');
+  await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
+  await field.press('Enter');
+  await expect(field).toBeFocused();
+  await finder.getByRole('button', { name: 'جرد الشاشات' }).press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('جرد الشاشات');
+  const link = finder.getByRole('link', { name: /Screens Inventory CSV\/Markdown/ });
+  await expect(link).toHaveAttribute('href', '#reference-screen-inventory');
+  await field.press('Enter');
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  await link.press('Enter');
+  await expect(page).toHaveURL('/templates#reference-screen-inventory');
+  await expect(page.locator('#reference-screen-inventory')).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('reference card bookmarks and all template stages remain usable without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#reference-sequence');
+    await expect(page.getByRole('search', { name: 'بحث القوالب المرجعية' })).toHaveCount(0);
+    const card = page.locator('#reference-sequence');
+    await expect(card.getByRole('heading', { name: 'Sequence Template' })).toBeInViewport();
+    await expect(page.getByRole('article')).toHaveCount(14);
+    const stage = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' }).getByRole('link', { name: /التنفيذ والمراجعة/ });
+    await stage.press('Enter');
+    await expect(page).toHaveURL('/templates#template-build');
+    await expect(page.getByRole('heading', { name: 'التنفيذ والمراجعة', exact: true })).toBeInViewport();
+  } finally {
+    await context.close();
+  }
 });
 
 test('tools guide delays coding setup and supports verified command copy and directory filtering', async ({ page, context }) => {
@@ -30,6 +157,35 @@ test('tools guide delays coding setup and supports verified command copy and dir
   const directory = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
   await expect(directory.getByRole('heading', { name: /كلاين/ })).toBeVisible();
   await expect(directory.getByRole('heading', { name: /كلود كود/ })).toHaveCount(0);
+});
+
+test('blocked command copy reveals an exact LTR selection in the chosen tool card', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await page.goto('/tools');
+  const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+  const next = guide.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Next.js', exact: true }) });
+  const original = await next.locator('pre').textContent();
+  expect(original).toContain('npx create-next-app@latest');
+  const button = next.getByRole('button', { name: 'نسخ الأمر' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(next.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  await expect(next.getByRole('status')).not.toContainText('تم نسخ');
+  await expect(button).toBeFocused();
+  await page.keyboard.press('Tab');
+  const select = next.getByRole('button', { name: 'تحديد نص الأمر' });
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Enter');
+  const manual = next.getByRole('textbox', { name: 'نص الأمر للنسخ اليدوي' });
+  await expect(manual).toBeFocused();
+  await expect(manual).toHaveAttribute('dir', 'ltr');
+  await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(original);
+  await expect(guide.getByRole('textbox', { name: 'نص الأمر للنسخ اليدوي' })).toHaveCount(1);
+  await expect(next.getByRole('link', { name: 'المصدر الرسمي' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
 test('tools guide presents sixteen tools with usage stages, review dates, pitfalls, examples, and non-color-reliant verification badges', async ({ page }) => {
@@ -168,7 +324,7 @@ test('tools guide displays seven-stage decision table, filters cards by row or c
 
 test('diagrams guide displays eight diagrams with core questions, decision rules, inputs, and editor links', async ({ page }) => {
   await page.goto('/diagrams');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('مختبر المخططات الثمانية');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('دليل اختيار المخططات الثمانية');
   const articles = page.locator('article');
   await expect(articles).toHaveCount(8);
   for (const card of await articles.all()) {
@@ -229,7 +385,7 @@ test('ticket 84: unified search filters both tools and agents, normalizes Arabic
   await searchInput.fill('Stitch');
   await expect(toolsSection.locator('article')).toHaveCount(2); // Google Stitch, Stitch MCP
   await expect(toolsSection.getByText('عدّاد الأدوات المعروضة: 2 من 16 أداة')).toBeVisible();
-  await expect(directorySection.locator('article')).toHaveCount(1); // Antigravity + Gemini CLI
+  await expect(directorySection.locator('article')).toHaveCount(1); // Antigravity CLI / IDE
   await expect(directorySection.getByText(/عدّاد وكلاء البرمجة المعروضين: 1 من 13 وكيل/)).toBeVisible();
   await expect(directorySection.getByRole('heading', { name: /أنتي جرافيتي/ })).toBeVisible();
 
@@ -307,6 +463,190 @@ test('ticket 84: unified search filters both tools and agents, normalizes Arabic
   await expect(directorySection.getByRole('heading', { name: /أوبن كود/ })).toHaveCount(0);
 });
 
+test('old setup terms lead to current migration guidance or an explicit archive', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const directory = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
+
+  await search.fill('Gemini CLI');
+  const google = directory.getByRole('article').filter({ has: page.getByRole('heading', { name: /Antigravity CLI \/ IDE/ }) });
+  await expect(google).toBeVisible();
+  await expect(google).toContainText('18 يونيو 2026');
+  const quickstart = google.getByRole('link', { name: 'دليل بدء Antigravity CLI' });
+  await expect(quickstart).toHaveAttribute('href', 'https://antigravity.google/docs/getting-started/?tab=cli&app=antigravity');
+  expect((await quickstart.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(google.getByRole('link', { name: 'إعلان Google عن الانتقال' })).toHaveAttribute('href', /developers.googleblog.com/);
+  await google.locator('summary').click();
+  await expect(google.locator('code')).toHaveCount(0);
+  await expect(google).toContainText('لا تفترض وجود حصة مجانية');
+
+  await search.fill('Roo Code');
+  const roo = directory.getByRole('article').filter({ has: page.getByRole('heading', { name: /Roo Code/ }) });
+  await expect(roo).toBeVisible();
+  await expect(roo).toContainText('مرجع تاريخي: توقف الدعم');
+  await expect(roo).toContainText('15 مايو 2026');
+  await expect(roo.getByRole('link', { name: 'إعلان إيقاف Roo Code' })).toHaveAttribute('href', /Roo-Code-Docs.*sunset/);
+  await roo.locator('summary').click();
+  await expect(roo.locator('code')).toHaveCount(0);
+  await expect(roo.getByRole('link')).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('agent category filters expose their selected state and recover keyboard focus after clearing a category', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/tools');
+  const directory = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
+  const filters = directory.getByRole('group', { name: 'تصفية حسب نوع الوكيل' });
+  const all = filters.getByRole('button', { name: /^الكل/ });
+  const cli = filters.getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(cli).toHaveAttribute('aria-pressed', 'false');
+  await cli.press('Enter');
+  await expect(cli).toBeFocused();
+  await expect(cli).toHaveAttribute('aria-pressed', 'true');
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await expect(cli).toHaveAttribute('aria-controls', 'agent-directory-results');
+  expect(await cli.evaluate(node => node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('#agent-directory-results article').first()).toBeVisible();
+
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  await search.fill('لا يطابق أي وكيل 123');
+  await directory.getByRole('button', { name: /عرض كل الفئات/ }).press('Enter');
+  await expect(all).toBeFocused();
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(search).toHaveValue('لا يطابق أي وكيل 123');
+  await directory.getByRole('button', { name: 'مسح كلمة البحث', exact: true }).press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await search.fill('Stitch');
+  await page.getByRole('region', { name: 'دليل أدوات المسار' }).getByRole('button', { name: 'مسح كلمة البحث', exact: true }).press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  const setupHelp = directory.getByRole('navigation', { name: 'مراجعة قبل توصيل الأدوات' });
+  await expect(setupHelp.getByRole('link', { name: 'ميّز بين البرومبت والقاعدة والمهارة' })).toHaveAttribute('href', '/learn/agent-skills#skill-prompt-rule-title');
+  await setupHelp.getByRole('link', { name: 'راجع صلاحية القراءة قبل توصيل MCP' }).press('Enter');
+  await expect(page).toHaveURL(/\/learn\/mcp-protocol#mcp-folder-scope-title$/);
+  await expect(page.getByRole('heading', { name: 'المجلد محدّد. هل صار للقراءة فقط؟' })).toBeInViewport();
+});
+
+test('returning from a tool reference restores the search and agent category without persisting query text', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const filters = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' });
+  const stages = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' });
+  const cli = filters.getByRole('button', { name: /^وكيل طرفية CLI/ });
+  const design = stages.getByRole('button', { name: /^التصميم \(/ });
+  await search.fill('Stitch');
+  await cli.press('Enter');
+  await design.press('Enter');
+  await expect(cli).toHaveAttribute('aria-pressed', 'true');
+  await expect(design).toHaveAttribute('aria-pressed', 'true');
+  const reference = page.getByRole('link', { name: 'راجع صلاحية القراءة قبل توصيل MCP' });
+  await reference.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/mcp-protocol#mcp-folder-scope-title$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/tools$/);
+  await expect(search).toHaveValue('Stitch');
+  await expect(cli).toHaveAttribute('aria-pressed', 'true');
+  await expect(design).toHaveAttribute('aria-pressed', 'true');
+  await expect(reference).toBeFocused();
+  const serialized = await page.evaluate(() => JSON.stringify({ history: window.history.state, local: { ...localStorage }, session: { ...sessionStorage } }));
+  expect(serialized).not.toContain('Stitch');
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await expect(filters.getByRole('button', { name: /^الكل/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(stages.getByRole('button', { name: /^كل المراحل/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the model directory labels Gemini 2.5 Pro historical without recommending it for new work', async ({ page }) => {
+  await page.goto('/models');
+  await expect(page.getByRole('heading', { name: 'ابدأ بموديل مدعوم ومتاح لحسابك' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /ابدأ بـ Gemini 2.5 Pro/ })).toHaveCount(0);
+  const legacy = page.getByRole('row').filter({ hasText: 'Gemini 2.5 Pro' });
+  await expect(legacy).toContainText('إصدار قديم');
+  await expect(legacy).toContainText('غير متاح للاختيار في Google AI Studio');
+  await expect(legacy.getByRole('link')).toHaveAttribute('href', 'https://aistudio.google.com/docs/deprecations');
+});
+
+test('the model directory guides by task and keeps retired Claude models out of recommendations', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/models');
+  await expect(page).toHaveTitle('مؤشر الموديلات | Ai_agents');
+  const guide = page.getByRole('region', { name: 'ابدأ حسب المهمة' });
+  await expect(guide.getByRole('article')).toHaveCount(4);
+  await expect(guide.getByRole('heading', { name: 'ابدأ بتعديل صغير واختبار واضح' })).toBeVisible();
+  await expect(guide).not.toContainText(/Claude Sonnet 4\.5|Claude Opus 4\.1|Qwen3 Max/);
+  for (const [model, date] of [['Claude Sonnet 4.5', '30 نوفمبر 2026'], ['Claude Opus 4.1', '5 أغسطس 2026']]) {
+    const legacy = page.getByRole('row').filter({ hasText: model });
+    await expect(legacy).toContainText('إصدار قديم');
+    await expect(legacy).toContainText(date);
+    await expect(legacy.getByRole('link')).toHaveAttribute('href', 'https://platform.claude.com/docs/en/about-claude/model-deprecations');
+  }
+  const qwen = page.getByRole('article').filter({ has: page.getByRole('heading', { name: /Qwen3 Max/ }) });
+  await expect(qwen).toContainText('مثال على موديل Qwen مستضاف');
+  await expect(qwen).not.toContainText('أفضل مفتوح المصدر');
+  await expect(page.getByRole('link', { name: 'يوضّح Ollama الفرق بين التشغيل المحلي والخدمة السحابية' })).toHaveAttribute('href', 'https://ollama.com/privacy');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the model comparison worksheet is blank and copies the same task criteria exactly', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/models');
+  const summary = page.getByText('افتح قالب تجربة موديلين على نفس المهمة', { exact: true });
+  const panel = summary.locator('..');
+  await summary.press('Enter');
+  const source = panel.locator('pre');
+  await expect(source).toContainText('نفس الطلب والملفات والصلاحيات');
+  expect((await source.textContent())?.match(/نتيجة التجربة: لم يُختبر/g)).toHaveLength(2);
+  await panel.getByRole('button', { name: 'نسخ المسودة' }).click();
+  await expect(panel.getByRole('status')).toContainText('تم نسخ المسودة');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the model worksheet opens at its direct link and receives keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/models');
+  const link = page.getByRole('link', { name: 'انتقل لقالب المقارنة ↓' });
+  const summary = page.locator('#model-trial-template');
+  await expect(summary.locator('..')).not.toHaveAttribute('open', '');
+  await link.press('Enter');
+  await expect(page).toHaveURL('/models#model-trial-template');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  await expect(summary.locator('..').locator('pre')).toBeVisible();
+  await expect.poll(() => summary.evaluate((el) => el.getBoundingClientRect().top >=
+    (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+  )).toBe(true);
+  await page.goBack();
+  await expect(page).toHaveURL('/models');
+  await page.goto('/models#model-trial-template');
+  await page.reload();
+  await expect(summary).toBeFocused();
+  await expect(summary.locator('..').locator('pre')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the worksheet still expands with JavaScript disabled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.getByRole('link', { name: 'انتقل لقالب المقارنة ↓' }).click();
+    await expect(page).toHaveURL('/models#model-trial-template');
+    const summary = page.locator('#model-trial-template');
+    await summary.press('Enter');
+    await expect(summary.locator('..').locator('pre')).toContainText('نفس الطلب والملفات والصلاحيات');
+  } finally {
+    await context.close();
+  }
+});
+
 test('ticket 87: the guide is keyboard operable, keeps Arabic RTL with LTR code, and shows distinct badges in both themes', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/tools');
@@ -363,5 +703,79 @@ test('ticket 87: the guide is keyboard operable, keeps Arabic RTL with LTR code,
       };
     });
     expect(badgeBackground, `badge background in ${theme} theme`).not.toBe(cardBackground);
+  }
+});
+
+test('the tool search clears just the phrase on a 320px phone and retains both filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/tools');
+  const mainSearch = page.getByRole('search', { name: 'بحث دليل الأدوات', exact: true });
+  const input = mainSearch.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const clear = mainSearch.getByRole('button', { name: 'مسح كلمة البحث', exact: true });
+  const stage = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  const agent = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await stage.click();
+  await agent.click();
+  for (const query of ['Google Stitch', 'تصميم']) {
+    await input.fill(query);
+    await expect(clear).toBeVisible();
+    expect((await clear.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (query === 'تصميم') await clear.click();
+    else await input.press('Escape');
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
+    await expect(clear).toHaveCount(0);
+    await expect(stage).toHaveAttribute('aria-pressed', 'true');
+    await expect(agent).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('one tools search jumps by keyboard to either result list without putting the phrase in the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/tools');
+  const input = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const quickLinks = page.getByRole('navigation', { name: 'انتقل لنتائج البحث' });
+  await expect(quickLinks).toHaveCount(0);
+  const query = 'no-tool-match-zz';
+  await input.fill(query);
+  for (const [label, fragment, empty] of [
+    ['نتائج أدوات المسار', 'course-tool-results-heading', 'لا توجد أدوات تطابق البحث الحالي'],
+    ['نتائج دليل الوكلاء', 'agent-directory-results-heading', 'لا يوجد وكلاء يطابقون'],
+  ] as const) {
+    const link = quickLinks.getByRole('link', { name: label });
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const target = page.getByRole('heading', { name: label, exact: true });
+    await expect(target).toHaveId(fragment);
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp('/tools#' + fragment + '$'));
+    await expect(page.getByText(empty, { exact: false })).toBeVisible();
+    await expect(input).toHaveValue(query);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('long Arabic and Latin phrases stay readable in all four search messages at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const echoes = page.locator('bdi[data-tools-query-echo]');
+  for (const query of ['كتابة'.repeat(24), 'NoCourseToolHere'.repeat(12)]) {
+    await search.fill(query);
+    await expect(echoes).toHaveCount(4);
+    await expect(echoes.first()).toHaveText('«' + query + '»');
+    const visibleLines = await echoes.evaluateAll(nodes => nodes.map(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].filter(rect => rect.width > 0).map(rect => ({
+        left: rect.left,
+        right: rect.right,
+        viewport: innerWidth,
+      }));
+    }));
+    expect(visibleLines.every(lines => lines.length > 1 && lines.every(({ left, right, viewport }) => left >= -1 && right <= viewport + 1))).toBe(true);
+    await expect(search).toHaveValue(query);
   }
 });

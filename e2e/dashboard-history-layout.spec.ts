@@ -1,0 +1,72 @@
+import { expect, test, type Locator } from '@playwright/test';
+
+async function assertTextWithinCard(token: Locator, card: Locator) {
+  const cardBox = await card.boundingBox();
+  expect(cardBox).not.toBeNull();
+  const rects = await token.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return Array.from(range.getClientRects(), ({ left, right }) => ({ left, right }));
+  });
+  expect(rects.length).toBeGreaterThan(0);
+  const clipped = rects.filter(rect => rect.left < cardBox!.x || rect.right > cardBox!.x + cardBox!.width);
+  expect(clipped, 'all text rects should fit inside the card, not just the document').toEqual([]);
+}
+
+test('historical dashboard records remain readable on a 320px phone', async ({ page }) => {
+  const slug = 'project-idea-mvp';
+  const bookmark = 'historical-project-outline-from-before-the-current-course-catalog';
+  const quizId = `${slug}-previous-objective-quiz-for-mvp-scope-and-evidence`;
+  const assessmentId = `${slug}-previous-practical-assessment-for-problem-evidence`;
+  const date = '2026-10-19T12:00:00.000Z';
+  const legacy = {
+    criterionId: 'idea-mvp-previous-applicant-interview-evidence-and-project-scope',
+    criterionVersion: 1, scaleId: `${slug}-previous-rubric-scale-for-project-evidence`,
+    scaleVersion: 1, ratingId: 'documented-but-awaiting-review', ratedAt: date,
+  };
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(({ slug, bookmark, quizId, assessmentId, date, legacy }) => {
+    localStorage.setItem('engineering_guide_bookmarks', JSON.stringify([slug, bookmark]));
+    localStorage.setItem('ai-agents-quiz-attempts-v1', JSON.stringify({ schemaVersion: 1, byTopic: {
+      [slug]: [{
+        attemptId: 'prior-version-attempt', topicSlug: slug, quizId, quizVersion: 1,
+        policyId: 'previous-scoring-policy', policyVersion: 1,
+        answers: [{ questionId: 'idea-mvp-q-evidence', questionVersion: 1, selectedOptionId: 'old-option', correctness: 'correct' }],
+        correctCount: 1, incorrectCount: 0, unansweredCount: 0, score: 1, maxScore: 1,
+        submittedAt: date, selfCheck: true, previewOnly: true,
+      }],
+    } }));
+    localStorage.setItem('ai-agents-practical-assessments-v1', JSON.stringify({ schemaVersion: 1, byTopic: {
+      [slug]: {
+        topicSlug: slug, assessmentId, assessmentVersion: 1, scaleId: legacy.scaleId, scaleVersion: 1,
+        criteria: [{ criterionId: legacy.criterionId, criterionVersion: legacy.criterionVersion }],
+        ratings: [], history: [legacy], updatedAt: date, selfAssessment: true, previewOnly: true,
+      },
+    } }));
+  }, { slug, bookmark, quizId, assessmentId, date, legacy });
+  await page.goto('/dashboard');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const bookmarkSection = page.getByTestId('section-bookmarks');
+  const legacyBookmark = bookmarkSection.getByText(new RegExp(bookmark));
+  await expect(legacyBookmark).toBeVisible();
+  const quiz = page.getByTestId('quiz-attempt-row');
+  const oldQuiz = quiz.getByText(new RegExp(quizId));
+  await expect(oldQuiz).toContainText('إصدار سابق');
+  await expect(quiz.getByRole('link', { name: /افتح الإصدار الحالي من الفحص/ })).toHaveAttribute('href', /#reader-quiz$/);
+  const rubric = page.getByTestId('practical-assessment-row');
+  const oldRubric = rubric.getByText(assessmentId, { exact: true });
+  await expect(rubric).toContainText('تقييم محفوظ لإصدار سابق');
+  const history = rubric.getByText('أحكام محفوظة لإصدارات أقدم (1)', { exact: true });
+  await history.press('Enter');
+  await expect(history).toBeFocused();
+  const oldCriterion = rubric.getByText(legacy.criterionId, { exact: true });
+  await expect(oldCriterion).toBeVisible();
+
+  await assertTextWithinCard(legacyBookmark, bookmarkSection);
+  await assertTextWithinCard(oldQuiz, quiz);
+  await assertTextWithinCard(oldRubric, rubric);
+  await assertTextWithinCard(oldCriterion, rubric);
+  const stored = await page.evaluate((slug) => JSON.parse(localStorage.getItem('ai-agents-practical-assessments-v1')!).byTopic[slug], slug);
+  expect(stored.assessmentId).toBe(assessmentId);
+  expect(stored.history).toEqual([legacy]);
+});

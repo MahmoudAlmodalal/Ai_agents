@@ -1,3 +1,8 @@
+import { DJANGO_COMMON_STEPS, DJANGO_FEATURE_STEPS } from './backendDjangoPrompts';
+import { BACKEND_API_CONTRACT_STEPS } from './backendApiContractPrompt';
+import { BACKEND_SEED_PROMPT_TITLE, buildBackendSeedPrompt } from './backendSeedPrompt';
+import { BACKEND_PLAN_PHASE_LINES, BACKEND_PLAN_PHASES } from './backendPlanPhases';
+
 /**
  * Prompt Template Engine & Scaffolding Interpolator (Issue #107)
  * Provides structured contracts and dynamic text replacement for the 9 student backend prompts.
@@ -85,23 +90,18 @@ export const STUDENT_BACKEND_PROMPTS: PromptTemplate[] = [
     slug: 'prompt-01-phased-architecture-plan',
     titleAr: 'برومبت التخطيط الأولي وتقسيم المراحل',
     stageAr: 'استكشاف الباك إند والتخطيط المعماري',
-    goalAr: 'توجيه الوكيل لقراءة مستندات الفرونت إند وتقسيم المشروع إلى 7 فيزات منطقية دون كتابة كود عشوائي.',
+    goalAr: `اقرأ مستندات المشروع والواجهة وحدد خطة من ${BACKEND_PLAN_PHASES.length} مراحل، ثم راجعها قبل كتابة الكود.`,
     requiredVariables: ['projectName', 'domainSummary', 'targetUsers'],
     rawTemplate: `أنت مهندس معماري أول للواجهة الخلفية (Senior Backend Architect).
 أعمل على مشروع [PROJECT_NAME] في مجال [DOMAIN_SUMMARY] للمستخدمين [TARGET_USERS].
 اقرأ وثائق مشروعي المتاحة في المستودع (خاصة PRD.md وعقود الواجهة الأمامية إن وُجدت).
 
 المطلوب:
-1. صياغة خطة تنفيذية شاملة للباك إند backend_plan.md مقسمة إلى مراحل متسلسلة (Phases):
-   - التأسيس والمشتركات (Common Infrastructure).
-   - المستخدمين والمصادقة والصلاحيات (Authentication & RBAC).
-   - الكيانات الأساسية للمشروع (Core Domain Entities).
-   - العمليات والمعاملات وآلة الحالات (Workflows & State Machines).
-   - التغذية التجريبية (Data Seeding).
-   - حزمة التحقق والاختبارات الآلية (Verification & QA).
+1. اكتب خطة الباك إند backend_plan.md في ${BACKEND_PLAN_PHASES.length} مراحل:
+${BACKEND_PLAN_PHASE_LINES}
 2. الالتزام الصارم بمعمارية Django الطبقية:
    Models → Policies → Permissions → Selectors → Services → Views → Serializers → URLs
-3. حدد في كل مرحلة: مسؤوليات النماذج، السياسات، استعلامات القراءة (Selectors)، الخدمات الذرية (Services)، والمسارات.
+3. لكل مرحلة سجّل مدخلاتها ومخرجها ودليل قبولها. اذكر مكونات الخادم ذات الصلة فقط، وما تعتمد عليه المرحلة وما بقي سؤالًا مفتوحًا.
 4. لا تكتب أي كود تنفيذي الآن؛ فقط وثق الخطة المعمارية وتوقف لانتظار مراجعتي واعتمادي.`,
   },
   {
@@ -125,16 +125,11 @@ export const STUDENT_BACKEND_PROMPTS: PromptTemplate[] = [
     slug: 'prompt-03-api-contracts',
     titleAr: 'برومبت صياغة وتوليد عقود الـ API ومطابقة الفرونت إند',
     stageAr: 'تصميم واجهات البرمجة (API Design)',
-    goalAr: 'اشتقاق المسارات من الـ ERD والفرونت إند، وتوحيد التسمية بصيغة camelCase وغلاف الاستجابات الموحد ومصفوفة الصلاحيات.',
+    goalAr: 'وثّق مسارات الرحلة وحقولها وردودها وصلاحياتها، وافحص التوافق قبل تعديل عقد مستخدم.',
     requiredVariables: ['projectName', 'targetUsers'],
     rawTemplate: `أنت Backend API Designer لمشروع [PROJECT_NAME].
-بناءً على وثيقة ERD.md ومتطلبات النظام:
-1. أنشئ ملف API.md يوثق مسارات RESTful لجميع المستخدمين [TARGET_USERS].
-2. اعتمد غلاف الاستجابة الموحد (Unified Response Envelope):
-   - في حالة النجاح: { "success": true, "data": ..., "meta": ... }
-   - في حالة الخطأ: { "success": false, "error": { "code": "...", "message": "...", "details": [...] } }
-3. الزم جميع المدخلات والمخرجات بصيغة camelCase لمطابقة واجهة المستخدم مع الحفاظ على كود استجابة HTTP دقيق لكل عملية.
-4. وثق مصفوفة الصلاحيات (RBAC Matrix): من يملك حق استدعاء كل Endpoint بحسب أدواره.`,
+بناءً على وثيقة ERD.md ومتطلبات النظام للأدوار التالية: [TARGET_USERS].
+${BACKEND_API_CONTRACT_STEPS}`,
   },
   {
     id: 'backend-04-docker-supabase-env',
@@ -155,15 +150,10 @@ export const STUDENT_BACKEND_PROMPTS: PromptTemplate[] = [
     slug: 'prompt-05-common-infrastructure',
     titleAr: 'برومبت بناء البنية المشتركة والمعالجة المركزية (apps/common)',
     stageAr: 'التأسيس البرمجي في Django',
-    goalAr: 'بناء معالج الأخطاء الموحد، محولات camelCase التلقائية، ونظام الترقيم القياسي.',
+    goalAr: 'تنفيذ السلوك المشترك للأخطاء والتسمية والترقيم حسب عقد المشروع، وفحص الرد الفعلي.',
     requiredVariables: ['projectName'],
     rawTemplate: `أنت Senior Django Developer لمشروع [PROJECT_NAME]:
-1. أنشئ تطبيق المشتركات apps/common ليكون الأساس لجميع تطبيقات المشروع اللاحقة.
-2. أنشئ معالج استثناءات مخصص custom_exception_handler يضمن إرجاع كافة الأخطاء (ValidationError, Http404, PermissionDenied, وغيرها) في الغلاف الموحد:
-   { "success": false, "error": { "code": "...", "message": "...", "details": [...] } }
-3. فعّل محول الأسماء التلقائي CamelCaseJSONRenderer و CamelCaseJSONParser لتحويل snake_case إلى camelCase والعكس تلقائياً.
-4. أنشئ فئة ترقيم قياسية StandardResultsSetPagination تعيد البيانات مع بيانات الصفحات (page, limit, totalItems, totalPages).
-5. لا تكتب أي منطق خاص بالميزات التجارية في هذا التطبيق.`,
+${DJANGO_COMMON_STEPS}`,
   },
   {
     id: 'backend-06-layered-app',
@@ -171,38 +161,25 @@ export const STUDENT_BACKEND_PROMPTS: PromptTemplate[] = [
     slug: 'prompt-06-layered-app',
     titleAr: 'برومبت بناء تطبيق محدد بمعمارية Django الطبقية الصارمة',
     stageAr: 'تنفيذ ميزات التطبيق وعزل CQS',
-    goalAr: 'منع الـ Fat Views وفصل استعلامات القراءة (Selectors) عن العمليات الذرية (Services) وقواعد العمل (Policies).',
+    goalAr: 'فصل المسؤوليات اللازمة لميزة واحدة واتباع العقد المعتمد دون تغيير يجبر العميل القائم على التحديث.',
     requiredVariables: ['projectName', 'appName'],
     allowedScopeTemplate: 'backend/apps/[APP_NAME]/\nbackend/apps/[APP_NAME]/tests/',
     forbiddenScopeTemplate: 'backend/config/\nbackend/apps/common/',
     rawTemplate: `أنت Senior Django Developer مكلف ببناء التطبيق [APP_NAME] لمشروع [PROJECT_NAME].
-تلتزم إلزاماً صارماً بنمط المعمارية التالي:
-Models → Policies → Permissions → Selectors → Services → Views → Serializers → URLs
-
-المطلوب تنفيذه في [APP_NAME]:
-1. النماذج في models.py: الحقول، القيود، والمفاتيح الأجنبية طبقاً لـ ERD.md.
-2. المحددات في selectors.py: استعلامات القراءة فقط (CQS Read) مع تفعيل select_related و prefetch_related للقضاء على استعلامات N+1 (يُمنع منعاً باتاً أي تعديل أو كتابة داخل الـ Selectors).
-3. الخدمات في services.py: كافة عمليات الإنشاء والتعديل والكتابة (CQS Write) داخل transaction.atomic() مع معالجة الاستثناءات وتطبيق أقفال select_for_update لمنع حالات السباق.
-4. السياسات في policies.py: دوال بايثون نقية تفصل في إمكانية الإجراء منطقياً (معزولة تماماً عن كائنات الـ HTTP).
-5. الصلاحيات في permissions.py: فحص هوية وأدوار المستخدمين عبر DRF.
-6. الـ Views نحيفة تماماً (Thin Views): دورها التنسيق فقط واستدعاء الخدمة أو المحدد وتمرير النتيجة للـ Serializer.
-7. تسجيل المسارات في urls.py وتفعيل المحول CamelCaseJSONRenderer.`,
+${DJANGO_FEATURE_STEPS}`,
   },
   {
     id: 'backend-07-seed-data',
     number: 7,
     slug: 'prompt-07-seed-data',
-    titleAr: 'برومبت التغذية التجريبية السريعة بالبيانات الواقعية (seed_data)',
+    titleAr: `برومبت ${BACKEND_SEED_PROMPT_TITLE}`,
     stageAr: 'إعداد بيانات التطوير والاختبار',
-    goalAr: 'إنشاء أمر إدارة في Django لتوليد حسابات وبيانات واقعية فورية لتجربة واجهة Next.js بأمان وبشكل متكرر (Idempotent).',
+    goalAr: 'إعداد أمر لبيانات اختبار اصطناعية يرفض قاعدة البيانات غير المصرح بها قبل أي كتابة ويترك الحسابات الأخرى دون تغيير.',
     requiredVariables: ['projectName', 'appName', 'coreEntities', 'targetUsers', 'stateEntity'],
-    rawTemplate: `أنت Django Engineer لمشروع [PROJECT_NAME]:
-1. أنشئ أمر إدارة مخصص في manage.py باسم seed_[APP_NAME] أو seed_data داخل apps/[APP_NAME]/management/commands/.
-2. أنشئ بيانات واقعية منطقية لكيانات [CORE_ENTITIES] تشمل:
-   - مستخدمين تجريبيين لكافة الأدوار [TARGET_USERS] بكلمة مرور موحدة واضحة للتطوير.
-   - سجلات واقعية تمثل الكيان الرئيسي [STATE_ENTITY] في مختلف حالات آلة الحالات (مكتمل، ملغى، قيد الانتظار، نشط).
-3. اجعل الأمر قابلاً لإعادة التشغيل بأمان (Idempotent) باستخدام update_or_create بحيث لا يضاعف السجلات عند تكراره.
-4. اعرض ملخصاً مطبوعاً في الطرفية بما تم إنشاؤه من حسابات وبيانات.`,
+    rawTemplate: buildBackendSeedPrompt({
+      projectName: '[PROJECT_NAME]', appName: '[APP_NAME]', coreEntities: '[CORE_ENTITIES]',
+      targetUsers: '[TARGET_USERS]', stateEntity: '[STATE_ENTITY]',
+    }),
   },
   {
     id: 'backend-08-automated-tests',
@@ -246,6 +223,16 @@ export interface RenderResult {
   unreplacedTokens: string[];
 }
 
+const fieldByToken = new Map<string, ProjectVariableKey>(
+  (Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[])
+    .flatMap(field => VARIABLE_PLACEHOLDERS[field].tokens.map(token => [token, field] as const)),
+);
+
+function fieldText(variables: Partial<ProjectVariables>, field: ProjectVariableKey): string {
+  const value = variables[field];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 /**
  * Pure function to render a prompt template with provided project variables.
  * Replaces both English tokens ([PROJECT_NAME]) and Arabic aliases ([اسم_مشروعك]).
@@ -254,43 +241,23 @@ export function renderPrompt(
   template: PromptTemplate,
   variables: Partial<ProjectVariables>
 ): RenderResult {
-  let rendered = template.rawTemplate;
-  const missingVariables: ProjectVariableKey[] = [];
+  const missingVariables = template.requiredVariables.filter(field => !fieldText(variables, field));
+  const unresolved = new Set<string>();
 
-  // Check required variables
-  for (const key of template.requiredVariables) {
-    const val = variables[key];
-    if (!val || typeof val !== 'string' || !val.trim()) {
-      missingVariables.push(key);
-    }
-  }
+  // Scan the source template once. Replacement strings are project data, not
+  // additional templates, even when they contain a known placeholder.
+  const rendered = template.rawTemplate.replace(/\[[^\[\]\r\n]+\]/gu, token => {
+    const field = fieldByToken.get(token);
+    if (!field) return token;
 
-  // Perform replacements for all known variables
-  for (const [key, meta] of Object.entries(VARIABLE_PLACEHOLDERS) as [ProjectVariableKey, typeof VARIABLE_PLACEHOLDERS[ProjectVariableKey]][]) {
-    const value = variables[key]?.trim();
-    if (value) {
-      for (const token of meta.tokens) {
-        rendered = rendered.split(token).join(value);
-      }
-    }
-  }
+    const value = fieldText(variables, field);
+    if (value) return value;
 
-  // Also check if any allowed/forbidden scope templates are present and replace tokens there
-  // Scan for any remaining known tokens that were not replaced
-  const unreplacedTokens: string[] = [];
-  for (const meta of Object.values(VARIABLE_PLACEHOLDERS)) {
-    for (const token of meta.tokens) {
-      if (rendered.includes(token)) {
-        unreplacedTokens.push(token);
-      }
-    }
-  }
+    unresolved.add(token);
+    return token;
+  });
 
-  return {
-    rendered,
-    missingVariables,
-    unreplacedTokens,
-  };
+  return { rendered, missingVariables, unreplacedTokens: [...unresolved] };
 }
 
 /**

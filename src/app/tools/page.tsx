@@ -3,13 +3,58 @@
 import React from 'react';
 import Link from 'next/link';
 import { AGENTS, AGENT_CATEGORY_LABELS, AgentCategory, LAST_VERIFIED_AGENTS } from '@/src/data/agents';
+import type { ToolUsageStage } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import CourseToolsGuide from './CourseToolsGuide';
+import { ToolSearchPhrase } from './ToolSearchPhrase';
+
+type AgentFilter = 'all' | AgentCategory;
+type StageFilter = 'all' | ToolUsageStage;
+type ToolsReturn = { from: string; destination: string; query: string; agent: AgentFilter; stage: StageFilter };
+
+// The handoff exists only in this document's JS memory. No search is serialized.
+let pendingToolsReturn: ToolsReturn | null = null;
 
 export default function ToolsPage() {
   const [searchQuery, setSearchQuery] = React.useState('');
-  const [filter, setFilter] = React.useState<'all' | AgentCategory>('all');
-  const cats: ('all' | AgentCategory)[] = ['all', 'cli-agent', 'ide-agent', 'vscode-extension', 'autonomous-agent', 'free-tier'];
+  const [filter, setFilter] = React.useState<AgentFilter>('all');
+  const [stage, setStage] = React.useState<StageFilter>('all');
+  const [returnLink, setReturnLink] = React.useState<string | null>(null);
+  const allAgentsButton = React.useRef<HTMLButtonElement>(null);
+  const directorySearch = React.useRef<HTMLInputElement>(null);
+  const references = React.useRef<HTMLElement>(null);
+  const cats: AgentFilter[] = ['all', 'cli-agent', 'ide-agent', 'vscode-extension', 'autonomous-agent', 'free-tier'];
+
+  React.useEffect(() => {
+    const saved = pendingToolsReturn;
+    pendingToolsReturn = null;
+    if (saved?.from !== window.location.href) return;
+    setSearchQuery(saved.query);
+    setFilter(saved.agent);
+    setStage(saved.stage);
+    setReturnLink(saved.destination);
+  }, []);
+
+  React.useEffect(() => {
+    if (!returnLink) return;
+    const frame = requestAnimationFrame(() => {
+      const link = Array.from(references.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []).find(item => item.href === returnLink);
+      const active = document.activeElement;
+      if (link && (active === document.body || active === document.documentElement || active === link || active?.id === 'main-content')) {
+        link.focus({ preventScroll: true });
+        link.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
+      setReturnLink(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [returnLink]);
+
+  function rememberReference(event: React.MouseEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!(link instanceof HTMLAnchorElement) || link.origin !== window.location.origin || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    pendingToolsReturn = { from: window.location.href, destination: link.href, query: searchQuery, agent: filter, stage };
+  }
 
   const normQuery = normalizeArabic(searchQuery.trim());
   const queryWords = normQuery ? normQuery.split(' ').filter(Boolean) : [];
@@ -29,7 +74,8 @@ export default function ToolsPage() {
       a.platform,
       a.pricingAr,
       a.freeOfferAr,
-      a.install,
+      a.install ?? '',
+      a.setupNotice?.text ?? '',
       ...a.strengths,
       ...a.limits,
       a.bestForAr,
@@ -46,12 +92,12 @@ export default function ToolsPage() {
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">
           → الرئيسية
         </Link>
-        <CourseToolsGuide searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+        <CourseToolsGuide searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} />
         <section aria-label="دليل وكلاء البرمجة التكميلي">
           <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
             <h2 className="text-2xl font-black">دليل وكلاء البرمجة التكميلي</h2>
             <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">
-              قارن الخيارات عند بدء كود الفرونت واختر أداة واحدة. أوصاف المقارنة التالية معلومات تحريرية سابقة لم تُعد مراجعتها في هذه النسخة؛ راجع المصدر الرسمي للميزات والتوافق والسعر وحدود المجاني والتثبيت. لا تتطلب الدورة كل هذه الأدوات.
+              قارن الخيارات عند بدء كود الفرونت واختر أداة واحدة. تاريخ المراجعة العامة أدناه، وتظهر التصحيحات الموثقة على بطاقاتها. راجع المصدر الرسمي للميزات والتوافق والسعر وحدود المجاني والتثبيت. لا تتطلب الدورة كل هذه الأدوات.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
               <Link href="/models" className="rounded-full bg-emerald-600 px-4 py-2 font-bold text-white">
@@ -64,15 +110,22 @@ export default function ToolsPage() {
                 تاريخ آخر مراجعة تحريرية: 18 أكتوبر 2026 ({LAST_VERIFIED_AGENTS})
               </span>
             </div>
+            <nav ref={references} onClickCapture={rememberReference} aria-label="مراجعة قبل توصيل الأدوات" className="mt-4 flex flex-wrap gap-2">
+              <Link href="/learn/agent-skills#skill-prompt-rule-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ميّز بين البرومبت والقاعدة والمهارة</Link>
+              <Link href="/learn/mcp-protocol#mcp-folder-scope-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع صلاحية القراءة قبل توصيل MCP</Link>
+            </nav>
           </header>
 
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div role="group" aria-label="تصفية حسب نوع الوكيل" className="mt-6 flex flex-wrap gap-2">
             {cats.map((c) => (
               <button
                 key={c}
+                ref={c === 'all' ? allAgentsButton : undefined}
                 type="button"
                 onClick={() => setFilter(c)}
-                className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                aria-pressed={filter === c}
+                aria-controls="agent-directory-results"
+                className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   filter === c
                     ? 'bg-[var(--primary)] text-white'
                     : 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]'
@@ -85,6 +138,7 @@ export default function ToolsPage() {
             ))}
           </div>
 
+          <h2 id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
             <span aria-live="polite">
               عدّاد وكلاء البرمجة المعروضين: {shown.length} من {AGENTS.length} وكيل
@@ -95,7 +149,7 @@ export default function ToolsPage() {
               )}
               {queryWords.length > 0 && (
                 <span className="mr-2 font-normal text-[var(--primary)]">
-                  (المطابقة للبحث: «{searchQuery.trim()}»)
+                  (المطابقة للبحث: <ToolSearchPhrase text={searchQuery} />)
                 </span>
               )}
             </span>
@@ -106,12 +160,13 @@ export default function ToolsPage() {
 
           {shown.length === 0 ? (
             <div
+              id="agent-directory-results"
               role="status"
               aria-live="polite"
               className="mt-6 rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center"
             >
               <p className="text-base font-bold text-[var(--text-main)]">
-                لا يوجد وكلاء يطابقون خيارات البحث والتصفية الحالية{queryWords.length > 0 ? ` («${searchQuery.trim()}»)` : ''}.
+                لا يوجد وكلاء يطابقون خيارات البحث والتصفية الحالية{queryWords.length > 0 && <> (<ToolSearchPhrase text={searchQuery} />)</>}.
               </p>
               <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
                 اقتراح الخطوة التالية: جرب مسح كلمة البحث، أو تغيير فئة الوكيل المحددة إلى «الكل» لمشاهدة جميع الخيارات المتاحة.
@@ -120,7 +175,7 @@ export default function ToolsPage() {
                 {queryWords.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => { setSearchQuery(''); directorySearch.current?.focus(); }}
                     className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
                   >
                     مسح كلمة البحث
@@ -129,7 +184,7 @@ export default function ToolsPage() {
                 {filter !== 'all' && (
                   <button
                     type="button"
-                    onClick={() => setFilter('all')}
+                    onClick={() => { setFilter('all'); allAgentsButton.current?.focus(); }}
                     className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-surface)]"
                   >
                     عرض كل الفئات ({AGENTS.length})
@@ -138,7 +193,7 @@ export default function ToolsPage() {
               </div>
             </div>
           ) : (
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div id="agent-directory-results" className="mt-6 grid gap-4 md:grid-cols-2">
               {shown.map((a) => (
                 <article key={a.slug} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
                   <div className="flex items-center justify-between gap-2">
@@ -151,9 +206,24 @@ export default function ToolsPage() {
                   </div>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">{a.vendor} · {a.platform}</p>
 
-                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-                    السعر والعرض المجاني والتثبيت معروضة داخل التفاصيل أدناه مع الحذر التحريري وتاريخ المراجعة.
-                  </p>
+                  {a.setupNotice ? (
+                    <div className="mt-3 rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-xs leading-6 text-amber-950 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-100">
+                      <strong className="block">{a.setupNotice.kind === 'retired' ? 'مرجع تاريخي: توقف الدعم' : 'تحديث مسار الإعداد'}</strong>
+                      <p className="mt-1">{a.setupNotice.text}</p>
+                      <a href={a.setupNotice.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center font-bold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                        {a.setupNotice.kind === 'retired' ? 'إعلان إيقاف Roo Code' : 'إعلان Google عن الانتقال'}
+                      </a>
+                      {a.setupNotice.kind === 'migration' && (
+                        <a href={a.officialUrl} target="_blank" rel="noreferrer" className="ms-2 inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          دليل بدء Antigravity CLI
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                      السعر والعرض المجاني والتثبيت معروضة داخل التفاصيل أدناه مع الحذر التحريري وتاريخ المراجعة.
+                    </p>
+                  )}
 
                   <details className="mt-3 rounded-xl bg-[var(--bg-card-subtle)] p-3 text-xs leading-6 text-[var(--text-muted)]">
                     <summary className="cursor-pointer font-bold text-[var(--text-main)]">
@@ -161,7 +231,9 @@ export default function ToolsPage() {
                     </summary>
 
                     <div className="mt-3 rounded-xl border border-amber-500/30 bg-amber-50/50 p-2.5 text-[11px] leading-5 text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
-                      <strong>حذر تحريري:</strong> بيانات السعر والعرض المجاني وأمر التثبيت استنادًا إلى مراجعة سابقة ({LAST_VERIFIED_AGENTS} — 18 أكتوبر 2026) ولم تُختبر في هذه النسخة؛ راجع المصدر الرسمي للميزات والتوافق والسعر الحالي.
+                      <strong>حذر تحريري:</strong> {a.setupNotice
+                        ? 'تصحيح الإعداد يستند إلى الإعلان الرسمي المرتبط أعلاه، وليس إلى اختبار تثبيت أو تحقق من أهلية حسابك.'
+                        : `بيانات السعر والعرض المجاني وأمر التثبيت استنادًا إلى مراجعة سابقة (${LAST_VERIFIED_AGENTS} — 18 أكتوبر 2026) ولم تُختبر في هذه النسخة؛ راجع المصدر الرسمي للميزات والتوافق والسعر الحالي.`}
                     </div>
 
                     <dl className="mt-3 space-y-2">
@@ -173,14 +245,14 @@ export default function ToolsPage() {
                         <dt className="inline font-bold text-[var(--text-main)]">العرض المجاني: </dt>
                         <dd className="inline">{a.freeOfferAr}</dd>
                       </div>
-                      <div>
+                      {a.install && <div>
                         <dt className="block font-bold text-[var(--text-main)]">التثبيت: </dt>
                         <dd className="mt-1">
                           <code className="block overflow-x-auto rounded-lg bg-slate-950 p-2 font-mono text-[11px] text-emerald-300" dir="ltr">
                             {a.install}
                           </code>
                         </dd>
-                      </div>
+                      </div>}
                       <div>
                         <dt className="font-bold text-[var(--text-main)]">المميزات:</dt>
                         <dd>
@@ -208,9 +280,9 @@ export default function ToolsPage() {
                     </dl>
                   </details>
 
-                  <a href={a.officialUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-bold text-emerald-600" dir="ltr">
+                  {!a.setupNotice && <a href={a.officialUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-bold text-emerald-600" dir="ltr">
                     {a.officialUrl} ← الموقع الرسمي
-                  </a>
+                  </a>}
                 </article>
               ))}
             </div>

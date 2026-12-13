@@ -21,7 +21,7 @@ export const topic02GrillMeHtml = `
   <!-- 1. Grill Me Philosophy -->
   <h3>1. فلسفة المقابلة الاستجوابية (Grill Me) — إغلاق باب البرمجة التخمينية</h3>
   <p>
-    المعضلة الكبرى في تطوير التطبيقات بمساعدة الذكاء الاصطناعي هي <strong>البرمجة التخمينية (Vibe Coding)</strong>؛ حيث يقدم المطور فكرة عامة ومبهمة، فيبادر النموذج باختراع قواعد عمل، وشاشات، وجداول بيانات معقدة لم يطلبها أحد. النتيجة الحتمية هي منتج متضخم مليء بالثغرات المعمارية والتناقضات.
+    المعضلة الكبرى في تطوير التطبيقات بمساعدة الذكاء الاصطناعي هي <strong>البرمجة التخمينية (Vibe Coding)</strong>؛ حيث يقدم المطور فكرة عامة ومبهمة، فيبادر النموذج باختراع قواعد عمل، وشاشات، وجداول بيانات معقدة لم يطلبها أحد. هذا قد يوسّع النطاق أو يحوّل كلامًا غير محسوم إلى قواعد متناقضة.
   </p>
   <p>
     أسلوب <strong>Grill Me</strong> يقلب المعادلة بالكامل: بدلاً من أن تطلب من الذكاء الاصطناعي التوليد المباشر، تطلب منه أن يلعب دور <strong>مدير منتج أول وخبير تحليل أعمال (Senior PM &amp; Business Analyst)</strong> يستجوبك أنت! يقودك النموذج في مقابلة حازمة ومنهجية تطرح <strong>سؤالاً واحداً فقط في كل مرة</strong>، وينتظر إجابتك، ثم يبني سؤاله التالي بناءً على ما حسمته.
@@ -57,14 +57,14 @@ export const topic02GrillMeHtml = `
         <tr>
           <td><strong>قرارات معتمدة (Confirmed Decisions)</strong></td>
           <td>خيار واضح وحاسم حدده صاحب المشروع استجابةً لسؤال محدد.</td>
-          <td>إجابة صريحة من الطالب أثناء المقابلة.</td>
-          <td>يتحول مباشرة إلى متطلب وظيفي أو قاعدة عمل ملزمة (Single Source of Truth).</td>
+          <td>موافقة صريحة ممن يملك القرار، مع تسجيل المصدر.</td>
+          <td>يُسجل بوصفه قرارًا معتمدًا. إذا نتج عنه متطلب أو قاعدة عمل، اربطها بمعرّف القرار في PRD.</td>
         </tr>
         <tr>
           <td><strong>افتراضات مقترحة (Assumptions)</strong></td>
           <td>توصية أو حل مقترح من الذكاء الاصطناعي لتسهيل التجربة دون حسم نهائي.</td>
           <td>اقتراح أو بديل لم يعتمده صاحب المشروع رسمياً بعد.</td>
-          <td>يُعزل في قسم مستقل ويظل معلقاً حتى يؤكده الطالب؛ يمنع فرضه كقاعدة عمل.</td>
+          <td>يُعزل في قسم مستقل ويظل معلقًا حتى يؤكده صاحب القرار؛ لا يُفرض كقاعدة عمل.</td>
         </tr>
         <tr>
           <td><strong>أسئلة مفتوحة (Open Questions)</strong></td>
@@ -95,27 +95,27 @@ Continue until critical product decisions are clear.
 Start with the first question only.</code></pre>
   </div>
 
-  <!-- 3. Real Example: BorrowHub Discovery -->
-  <h3>3. مثال توضيحي من واقع مشروع BorrowHub</h3>
-  <p>
-    في دراسة حالة نظام <strong>BorrowHub</strong> (نظام استعارة المعدات الجامعية المرجعي)، بدأت المقابلة بالسؤال الأول:
-    <em>«من الفئات المستهدفة للنظام؟ وما صلاحيات كل فئة؟»</em>.
-  </p>
-  <p>
-    كانت الإجابة الأولية: <em>«الطلاب وموظفو الجامعة»</em>. فوراً تحدى المحلل (Grill Me) هذا الغموض بسؤال تعقيبي:
-    <em>«هل كل الطلاب يملكون الأهلية ذاتها للاستعارة؟ وماذا عن مسؤول المستودع (Staff)؟ هل يوافق الموظف يدويًا على كل طلب أم أن الحجز فوري؟»</em>.
-    هنا تم حسم القرار المعتمد:
-  </p>
-  <ul>
-    <li><strong>قرار معتمد:</strong> يوجد دوران فقط في MVP: <code>Student</code> (يقدم الطلب) و<code>Staff</code> (يراجع ويعتمد ويسلم ويستلم). الحجز ليس فورياً، بل يتطلب مراجعة مسؤول المستودع.</li>
-    <li><strong>قاعدة عمل محددة:</strong> الحد الأقصى للطالب هو استعارة معدتين نشطتين فقط في الوقت نفسه لمدة لا تتجاوز 10 أيام.</li>
-    <li><strong>سؤال مفتوح (Open Question):</strong> كيف نتعامل مع تأخر الطالب عن الإرجاع؟ هل تُفرض غرامة مالية أم يُعلّق الحساب تلقائياً؟ (قُيدت كسؤال مفتوح ولم يُخترع لها نظام دفع افتراضي).</li>
-  </ul>
+  <section aria-labelledby="grill-me-one-question-example">
+    <h3 id="grill-me-one-question-example">3. مثال BorrowHub: سؤال واحد في كل دور</h3>
+    <p>هذا حوار تدريبي، مش محضر مقابلة حقيقية. يبدأ المحاور بالدور، وبعد سماع الإجابة يسأل عن القرار التالي بدل جمع الأدوار والصلاحيات والاستثناءات في سؤال واحد.</p>
+    <ol class="list-decimal space-y-3 ps-5">
+      <li><strong>المحاور:</strong> مين يبدأ طلب الاستعارة؟<br><strong>صاحب المشروع:</strong> الطالب المؤهّل هو اللي يقدّم الطلب.</li>
+      <li><strong>المحاور:</strong> مين يعتمد الطلب قبل التسليم؟<br><strong>صاحب المشروع:</strong> مسؤول المستودع هو اللي يراجع الطلب ويعتمده قبل التسليم.</li>
+      <li><strong>المحاور:</strong> شو بصير إذا الطالب تأخّر بالإرجاع؟<br><strong>صاحب المشروع:</strong> ممكن نوقف الحساب آليًا، بس لسه ما قررنا.</li>
+      <li><strong>المحاور:</strong> مين يقدر يحسم سياسة التأخير؟<br><strong>صاحب المشروع:</strong> فريق التشغيل لازم يراجعها قبل ما نثبتها.</li>
+    </ol>
+    <ul class="list-disc space-y-2 ps-5">
+      <li><strong><code dir="ltr">DEC-001</code>، قرار مؤكد:</strong> الطالب يقدّم الطلب؛ مسؤول المستودع يعتمده قبل التسليم. مصدر المثال: إجابتَا صاحب المشروع في أول دورين.</li>
+      <li><strong>اقتراح غير معتمد:</strong> توقيف الحساب آليًا عند التأخير. كلمة «ممكن» ليست موافقة.</li>
+      <li><strong><code dir="ltr">OQ-03</code>، سؤال مفتوح:</strong> ما سياسة التأخير؟ يُراجع مع فريق التشغيل. لا تضِف التوقيف إلى PRD كمتطلب مؤكد ولا تبدأ تنفيذه.</li>
+    </ul>
+    <p><strong>جرّبها بمشروعك:</strong> خذ جوابًا مثل «غالبًا» أو «ممكن». قبل ما تحوّله إلى قاعدة، اسأل سؤالًا واحدًا يحدد المعلومات الناقصة أو الشخص اللي يقدر يحسمها.</p>
+  </section>
 
   <!-- 4. Deliverable: Decisions Log -->
   <h3>4. مخرج المقابلة: سجل القرارات والأسئلة المفتوحة</h3>
   <p>
-    بنهاية جلسة الاستجواب، لا ننتقل فوراً لكتابة الكود ولا نصمم الشاشات، بل ننشئ ملف <code>docs/DECISIONS_LOG.md</code> ليكون القاعدة التي ستُبنى عليها وثيقة PRD لاحقاً.
+    بنهاية الجلسة أنشئ <code dir="ltr">docs/DECISIONS_LOG.md</code> قبل الكود أو تصميم الشاشات. إذا كنت متصلاً، تقدر تبدأ من <a href="/templates#template-starters">مسودة سجل القرارات في صفحة القوالب</a>؛ المثال المعبّأ أدناه للتدريب.
   </p>
 
   <div class="code-container" dir="ltr">
@@ -140,7 +140,8 @@ Start with the first question only.</code></pre>
 
 ## 4. قائمة الأسئلة المفتوحة (Open Questions)
 - OQ-01: المصدر يحدد اعتماد الحساب يدويًا؛ من يملك الاعتماد وما خطواته في PRD المعتمد؟ لا نستبدله باعتماد البريد تلقائيًا.
-- OQ-02: المصدر يحدد تسجيل المسؤول التلف وعدم إعادة الوحدة إلى المتاح؛ ما تفاصيل الفحص والتوثيق في PRD المعتمد؟</code></pre>
+- OQ-02: المصدر يحدد تسجيل المسؤول التلف وعدم إعادة الوحدة إلى المتاح؛ ما تفاصيل الفحص والتوثيق في PRD المعتمد؟
+- OQ-03: ما سياسة التأخير التي يوافق عليها فريق التشغيل؟ تعليق الحساب اقتراح غير معتمد.</code></pre>
   </div>
 </section>
 `;
@@ -169,8 +170,32 @@ export const topic03PrdHtml = `
   </p>
   <p>
     لا تحتوي وثيقة PRD على أسطر كود برمجية، ولا على نماذج شاشات مرسومة، ولا على استعلامات قواعد بيانات؛ بل تحدد القيمة المطلوبة، والشروط الوظيفية، والقيود غير الوظيفية، وقواعد العمل، ومصفوفة الصلاحيات، ومعايير القبول. 
-    تُبنى الوثيقة <strong>حصرياً</strong> على إجابات مقابلة Grill Me وسجل القرارات المعتمد (<code>docs/DECISIONS_LOG.md</code>)، وتعد المرجع الوحيد المعتمد (Single Source of Truth) لكافة الخطوات اللاحقة من مخططات وتصميم وكود.
+    مقابلة Grill Me تساعدك تجمع الأدلة والأسئلة، وسجل القرارات (<code>docs/DECISIONS_LOG.md</code>) يوضح ما تم اعتماده. اربط متطلبات المنتج بقراراتها وأدلتها، واترك غير المحسوم مفتوحًا. الـ PRD مرجع نطاق المنتج وما ينبغي أن يحققه؛ تفاصيل العقد ونتائج الاختبار لها مراجعها الخاصة.
   </p>
+
+  <section aria-labelledby="prd-source-vs-evidence-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="prd-source-vs-evidence-title" class="text-lg font-black">أي ملف يجاوب على أي سؤال؟</h4>
+    <p class="mt-2 leading-7">في مثال BorrowHub التعليمي، الطالب المؤهّل لازم يقدر يرسل طلب إعارة لمعدّة متوفرة. هاد القرار لحاله ما بيعطيك اسم حقل في الـ API، وما بيثبت إن الطلب ظهر بنجاح.</p>
+    <dl class="mt-3 grid gap-3 sm:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <dt class="font-bold">شو المنتج لازم يتيح؟</dt>
+        <dd class="mt-2 text-sm leading-7">الـ PRD المعتمد يحدد مين يقدر يطلب وماذا يشمل نطاق النسخة الأولى. اربطه بقرار المنتج.</dd>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <dt class="font-bold">كيف يتصرف النظام وشو بيرجع؟</dt>
+        <dd class="mt-2 text-sm leading-7">الـ SRS يحدد السلوك القابل للملاحظة. اسم حقل معرّف الطلب أو شكل الرد يجي من عقد الـ API المعتمد، مش من تخمين اسم مناسب.</dd>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <dt class="font-bold">شو صار فعلاً بالتجربة؟</dt>
+        <dd class="mt-2 text-sm leading-7">تقرير الاختبار يذكر النسخة والبيئة والنتيجة اللي شفتها. وجود الشرط في الوثيقة مش دليل إنه انختبر.</dd>
+      </div>
+    </dl>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو نعمل إذا الواجهة ما عرضت رقم الطلب المتوقع؟</summary>
+      <p class="leading-7">سجّل الفارق مقابل المعيار المعتمد في التقرير، وحدد البيئة اللي ظهر فيها. لا تغيّر الـ PRD عشان يطابق سلوك غير مقصود. وإذا الوثائق نفسها متعارضة أو ما حسمت إظهار الرقم، سجّل سؤالًا لصاحب القرار بدل اختراع جواب.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7">إذا كنت متصلًا: <a href="/learn/srs#srs-trace-evidence-title" class="font-bold underline">شوف تتبّع المعيار إلى الاختبار</a> · <a href="/templates#starter-test-results" class="font-bold underline">افتح مسودة دليل التشغيل</a>.</p>
+  </section>
 
   <!-- 2. The 27 Reference Sections -->
   <h3>2. البنية المرجعية لوثيقة PRD — الأقسام الـ 27 المعتمدة</h3>
@@ -259,6 +284,22 @@ Do not code, design screens or silently resolve conflicts.</code></pre>
     <li><strong>متطلبات غير قابلة للاختبار:</strong> عبارات فضفاضة مثل «يجب أن يكون النظام سريعاً جداً وسهل الاستخدام» بدلاً من أرقام محددة قابلة للقياس.</li>
   </ul>
 
+  <section class="callout note" aria-labelledby="prd-measurable-performance">
+    <h4 id="prd-measurable-performance">مثال: كيف تراجع جملة «البحث لازم يكون سريع»؟</h4>
+    <p>في مشروع BorrowHub التعليمي، افترض أن الفريق يقترح معيارًا للبحث عن معدّة. الأرقام التالية للتدريب، وليست وعدًا للمستخدمين أو قرارًا تستخدمه في مشروعك دون موافقة.</p>
+    <ul class="list-disc space-y-2 ps-5">
+      <li><strong>ما الذي نقيسه؟</strong> من إرسال البحث إلى ظهور النتائج الصحيحة على الشاشة، لا إلى مجرد وصول ردّ الخادم. حدّ المحاولة ٥ ثوانٍ؛ الأخطاء والنتائج الخاطئة وتجاوز الحد تُسجّل كمحاولات فاشلة.</li>
+      <li><strong>في أي ظروف؟</strong> ١٠٠ محاولة بحد أقصى ١٠ عمليات بحث متزامنة، على نسخة الاختبار، مع ١٠٠٠ معدّة وبيانات وشروط بدء ثابتة. سجّل النسخة والجهاز والشبكة حتى يقدر زميلك يعيد التحقق.</li>
+      <li><strong>متى نقبل المتطلب المقترح؟</strong> في <code dir="ltr">NFR-001</code>، تظهر النتائج الصحيحة خلال ثانيتين في ٩٥ محاولة على الأقل من أصل ١٠٠، وتفشل محاولتان على الأكثر. الشرطان مطلوبان معًا؛ لا تحذف المحاولات الفاشلة من المقام.</li>
+    </ul>
+    <dl class="mt-3 space-y-2">
+      <div><dt class="font-bold">تشغيل أ: ٩٤ سريعة، ٤ بطيئة، ٢ فاشلة</dt><dd>لا يمر. عدد المحاولات الفاشلة مقبول لكن عدد النتائج الصحيحة ضمن الزمن أقل من ٩٥.</dd></div>
+      <div><dt class="font-bold">تشغيل ب: ٩٦ سريعة، ٠ بطيئة، ٤ فاشلة</dt><dd>لا يمر. السرعة تحقق الشرط لكن الأخطاء تتجاوز الحد.</dd></div>
+      <div><dt class="font-bold">تشغيل ج: ٩٥ سريعة، ٣ بطيئة، ٢ فاشلة</dt><dd>يمر في هذه التجربة فقط. لا يعني أن البحث سيحافظ على النتيجة مع حمل أو جهاز مختلف.</dd></div>
+    </dl>
+    <p><strong>مش نفس مؤشر النجاح:</strong> سرعة ظهور النتائج شرط يمكن اختباره قبل الإطلاق. نسبة الطلاب الذين وجدوا المعدّة التي يريدونها مؤشر استخدام يحتاج قياسًا مع طلاب فعليين بعد التجربة. سجّل المتطلب بوصفه مقترحًا في <code dir="ltr">docs/PRD_REVIEW.md</code> إذا لم يوافق صاحب القرار بعد.</p>
+  </section>
+
   <!-- PROMPT 03: PRD REVIEW -->
   <div class="code-container">
     <div class="code-header">
@@ -282,6 +323,7 @@ Explain findings in Arabic.</code></pre>
     <p>
       ينشئ الطالب ملف <code>docs/PRD_REVIEW.md</code> يضم جدولاً بالمشكلات المكتشفة، ودرجة خطورتها (مرتفعة/متوسطة/منخفضة)، والقرار التصحيحي الذي اعتمده، ثم يعكس التصحيحات في <code>docs/PRD.md</code> قبل البدء بكتابة مواصفات السلوك (SRS).
     </p>
+    <p>إذا كنت متصلًا، افتح <a href="/templates#starter-prd-review">مسودة تقرير مراجعة PRD</a> للنسخ. اترك القرار غير المحسوم مفتوحًا بدل كتابة التصحيح كأنه معتمد.</p>
   </div>
 </section>
 `;
@@ -335,10 +377,10 @@ export const topic04SrsHtml = `
           <td>شروط التحقق الدقيقة، تغيير الحالات، رسائل الأخطاء، والاستثناءات.</td>
         </tr>
         <tr>
-          <td><strong>مثال تطبيقي (BorrowHub)</strong></td>
+          <td><strong>مثال تعليمي افتراضي (BorrowHub)</strong></td>
           <td><em>«يستطيع الطالب المؤهل تقديم طلب استعارة لمعدة متاحة.»</em></td>
           <td>
-            <em>«يستقبل النظام الطلب، ويتحقق من: 1) مصادقة الجلسة، 2) عدد طلبات الطالب النشطة &lt; 2، 3) حالة المعدة = <code>AVAILABLE</code>. عند التحقق: يُنشئ سجلاً بحالة <code>PENDING</code> ويحجز المعدة مؤقتاً، وإلا يُرجع كود الخطأ المناسب ورسالة عربية توضيحية.»</em>
+            <em>«يستقبل النظام الطلب، ويتحقق من: 1) مصادقة الجلسة، 2) عدد طلبات الطالب النشطة &lt; 2، 3) حالة المعدة = <code>AVAILABLE</code>. عند التحقق: يُنشئ سجلاً بحالة <code dir="ltr">PENDING_REVIEW</code> ويحجز المعدة مؤقتاً، وإلا يُرجع كود الخطأ المناسب ورسالة عربية توضيحية.»</em>
           </td>
         </tr>
       </tbody>
@@ -364,18 +406,18 @@ export const topic04SrsHtml = `
   </p>
   <ul>
     <li><strong>أخطاء التحقق (Validation Failures):</strong> يجب تحديد نص رسالة الخطأ للمستخدم وحقل الإدخال المعني، مثل: <em>«لا يمكن تحديد تاريخ إرجاع أطول من 10 أيام»</em>.</li>
-    <li><strong>تعارض التزامن (Concurrency / Race Conditions):</strong> إذا حاول طالبان استعارة الوحدة الأخيرة من كاميرا في نفس اللحظة، كيف يحسم النظام التنافس؟ (من يصل طلبه أولاً يحصل عليها، والآخر يتلقى إشعار نفاد المخزون).</li>
+    <li><strong>تعارض التزامن (Concurrency / Race Conditions):</strong> إذا عالج النظام طلبين متداخلين على الوحدة الأخيرة، يجب ألا يحجزها مرتين. هذا الشرط لا يحدد أي طالب يفوز؛ إذا كانت أولوية الوصول مطلوبة، سجّلها كقرار منتج منفصل بدل افتراضها هنا.</li>
     <li><strong>منع التكرار (Idempotency):</strong> حماية النظام من الضغط المتكرر السريع على زر «إرسال الطلب»، لضمان عدم إنشاء طلبات مكررة في قاعدة البيانات.</li>
   </ul>
 
   <!-- 4. Given / When / Then Standard -->
   <h3>4. المعيار الصارم لمعايير القبول: صيغة Given / When / Then</h3>
   <p>
-    لضمان أن كل متطلب يمكن اختباره برمجياً وتلقائياً دون أدنى لبس، نلزم صياغة معايير القبول بالصيغة الثلاثية الهندسية:
+    استخدم Given / When / Then لذكر حالة البداية والفعل والنتيجة القابلة للملاحظة. الأرقام والحالات أدناه جزء من مثال BorrowHub الافتراضي، وليست قواعد تُنقل إلى مشروعك دون قرار.
   </p>
 
   <div class="card-inner" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin: 1rem 0;">
-    <h4 style="color: var(--brand-primary); margin-bottom: 0.75rem;">ثلاثة سيناريوهات إلزامية لكل متطلب وظيفي</h4>
+    <h4 style="color: var(--brand-primary); margin-bottom: 0.75rem;">ثلاث حالات في مثال الاستعارة</h4>
     
     <div style="background: var(--bg-surface); padding: 0.85rem 1.25rem; border-right: 4px solid #10b981; border-radius: 4px; margin-bottom: 0.75rem; font-size: 0.92rem; line-height: 1.8;">
       <strong>1. المسار الناجح (Happy Path Scenario):</strong><br>
@@ -391,15 +433,60 @@ export const topic04SrsHtml = `
       <strong>Then:</strong> يرفض النظام العملية فوراً قبل إنشاء أي سجل، ويعرض تنبيهاً صريحاً: <em>«عذراً، لقد بلغت الحد الأقصى للاستعارة المتزامنة (طلبين). يرجى إرجاع إحدى المعدات أولاً»</em>.
     </div>
 
-    <div style="background: var(--bg-surface); padding: 0.85rem 1.25rem; border-right: 4px solid #ef4444; border-radius: 4px; font-size: 0.92rem; line-height: 1.8;">
-      <strong>3. مسار التعارض ونفاد المخزون (Edge Case / Out of Stock):</strong><br>
-      <strong>Given:</strong> توجد وحدة واحدة فقط متبقية من المعدة X، وطالب فتح صفحتها قبل 5 دقائق.<br>
-      <strong>When:</strong> أتم مستخدم آخر استعارة الوحدة الأخيرة قبل أن يضغط الطالب الأول زر التأكيد.<br>
-      <strong>Then:</strong> عند معالجة طلب الطالب الأول، يكتشف النظام نفاد المخزون، فيمنع العملية ويعرض إشعاراً فورياً: <em>«نأسف، لم تعد هذه المعدة متوفرة حالياً»</em> دون حدوث خطأ 500 في الخادم.
-    </div>
+    <section class="callout note" aria-labelledby="srs-last-unit-example">
+      <h4 id="srs-last-unit-example">مثال: هل المشكلة صفحة قديمة أم طلبان متزامنان؟</h4>
+      <ol class="list-decimal space-y-3 ps-5">
+        <li>
+          <strong>صفحة قديمة، طلبان متعاقبان.</strong><br>
+          <strong>Given:</strong> طالب فتح صفحة المعدة وهي متاحة، ثم حُجزت الوحدة الأخيرة قبل أن يرسل طلبه.<br>
+          <strong>When:</strong> يرسل الطالب طلبه من الصفحة التي بقيت مفتوحة.<br>
+          <strong>Then:</strong> يعتمد النظام على التوفّر الحالي، لا الحالة الظاهرة في الصفحة؛ يعرض «لم تعد هذه المعدة متوفرة» ولا ينشئ طلب استعارة جديدًا.
+        </li>
+        <li>
+          <strong>طلبان متزامنان، وحدة أخيرة.</strong><br>
+          <strong>Given:</strong> وحدة واحدة متاحة وطالبان طلباهما صالحان، ولا يوجد عطل آخر في هذا الاختبار.<br>
+          <strong>When:</strong> يتداخل تنفيذ الطلبين قبل انتهاء عملية الحجز لأيٍّ منهما.<br>
+          <strong>Then:</strong> ينجح طلب واحد فقط ويحمل حالة <code dir="ltr">PENDING_REVIEW</code> مع حجز واحد. يحصل الآخر على رفض واضح بسبب نفاد التوفّر، بلا طلب استعارة إضافي. لا يشترط الاختبار فوز طالب بعينه.
+        </li>
+      </ol>
+      <p><strong>شو بتثبت؟</strong> نجاح الحالة الأولى يثبت التعامل مع عرض قديم، لكنه لا يثبت سلامة التزامن. في الثانية تحقّق من الردّين ومن بقاء حجز واحد في السجل بعد انتهاء العمليتين، مش من ترتيب وصول الردود.</p>
+    </section>
   </div>
 
   <!-- 5. SRS Prompt -->
+  <section aria-labelledby="srs-trace-evidence-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="srs-trace-evidence-title" class="text-lg font-black">من قرار المتطلبات إلى اختبار تقدر تراجعه</h4>
+    <p class="mt-2 leading-7">في مثال BorrowHub التعليمي، بدنا نتتبّع حالة رفض طلب إعارة ثالث. المعرّفات هون أمثلة للربط، مش ترقيم لازم تنقله لمشروعك.</p>
+    <ol class="mt-3 grid gap-3 sm:grid-cols-3">
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <p class="font-bold">١. ليش في هالقاعدة؟</p>
+        <p class="mt-2 text-sm leading-7"><bdi dir="ltr">DEC-EX-03 → BR-EX-01</bdi>: القرار والمصدر في PRD يحددوا سقف طلبين نشطين.</p>
+      </li>
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <p class="font-bold">٢. شو لازم يصير؟</p>
+        <p class="mt-2 text-sm leading-7"><bdi dir="ltr">SRS-EX-01 → AC-EX-01B</bdi>: إذا للطالب طلبان نشطان وأرسل ثالثًا، يرى سبب الرفض ولا ينشأ طلب إضافي.</p>
+      </li>
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <p class="font-bold">٣. شو الدليل؟</p>
+        <p class="mt-2 text-sm leading-7"><bdi dir="ltr">TEST-EX-01B</bdi>: جهّز طلبين في قاعدة اختبار، وافحص الرسالة وعدّ الطلبات قبل وبعد. <strong>النتيجة هنا: لم يُشغّل.</strong></p>
+      </li>
+    </ol>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">ليش ما نضيف تنبيه للإدارة بنفس المعيار؟</summary>
+      <p class="leading-7">ما في قرار معتمد عن إرسال تنبيه. سجّله كسؤال مفتوح، مش كشرط لازم يمر بالاختبار. وإذا تغيّر قرار الحدّ، راجع المعيار والحالة المرتبطة بنفس المعرّف بدل إعادة ترقيم الوثيقة كلها.</p>
+    </details>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Markdown · صف تتبّع فارغ</span>
+        <button class="copy-btn" type="button" aria-label="نسخ صف تتبع المتطلب إلى الاختبار">نسخ</button>
+      </div>
+      <pre class="code-content"><code>| قرار أو مصدر PRD | متطلب SRS | معيار قبول | معرّف الاختبار | آخر نتيجة ودليل |
+| --- | --- | --- | --- | --- |
+| [رابط أو ID] | [ID] | [ID] | [ID أو لم يُكتب] | لم يُشغّل — [السبب أو الدليل عند التشغيل] |</code></pre>
+    </div>
+    <p class="text-sm leading-7">انسخ الصف لقسم التتبّع في <code dir="ltr">docs/SRS.md</code>. بعد تشغيل الاختبار، اربطه بنتيجة مفصّلة بدل وضع «نجح» على السطر بدون دليل.</p>
+  </section>
+
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>
   <div class="code-container">
     <div class="code-header">
@@ -418,7 +505,7 @@ For each functional requirement provide:
 1. Requirement ID & PRD Source Traceability (e.g. SRS-001 tracing to FR-001).
 2. Detailed System Behavior: preconditions, inputs, validation rules, state changes, and system response.
 3. Error States & Edge Cases: specific error messages, response codes, and idempotency rules.
-4. Acceptance Criteria in strict Given / When / Then format (covering happy path, validation failures, and edge cases).
+4. Acceptance Criteria in Given / When / Then format for applicable cases. If concurrency matters, distinguish a stale view from overlapping writes. State observable outcomes; do not invent which request has priority.
 
 Deliverable:
 Create docs/SRS.md in technical Arabic with English terms.
@@ -431,7 +518,7 @@ Ensure zero invented decisions; flag any ambiguities as Open Questions.</code></
       <span>المخرج النهائي وجاهزية الانتقال لمرحلة Git وGitHub</span>
     </div>
     <p>
-      بامتلاكك لملف <code>docs/PROJECT_CONTEXT.md</code>، و<code>docs/DECISIONS_LOG.md</code>، و<code>docs/PRD.md</code>، و<code>docs/SRS.md</code>، تكون قد أغلقت بالكامل باب التخمين وبنيت أساساً هندسياً صلباً. تصبح وثائق مشروعك الآن جاهزة لحفظها في مستودع <strong>Git</strong> ورفعها إلى <strong>GitHub</strong> في الموضوع التالي!
+      راجع <code>docs/SRS.md</code> مقابل <code>docs/PRD.md</code> وسجل القرارات. اترك ما لم يُحسم في الأسئلة المفتوحة بدل تحويله إلى قاعدة. في الدرس التالي احفظ النسخة التي راجعتها في <strong>Git</strong> محليًا؛ النشر على <strong>GitHub</strong> خطوة منفصلة.
     </p>
   </div>
 </section>

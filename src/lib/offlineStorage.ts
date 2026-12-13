@@ -1,7 +1,8 @@
 import type { TopicItem } from '@/src/types/topic';
+import { DIAGRAM_PERSPECTIVES, type DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
-import { getTopicLearningContent } from '@/src/lib/learningContent';
-import { resolveCanonicalSlug } from '@/src/lib/topicRegistry';
+import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
+import { offlineSaveFailure, type OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
 
@@ -58,6 +59,13 @@ export const OFFLINE_CACHE_NAMES = {
 } as const;
 
 export const OFFLINE_STORAGE_CHANGE_EVENT = 'ai-agents-offline-storage-change';
+const OFFLINE_CHANGES_CHANNEL = 'ai-agents-offline-bundles-v2';
+const BUNDLE_INDEX_CHANGED = 'verified-index-may-have-changed';
+let offlineChangesSender: string | undefined;
+
+function offlineChangesSenderId() {
+  return offlineChangesSender ??= Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+}
 
 const META_PATH = '/__ai_agents_offline_v2__/';
 const TRANSIENT_FLAG_TTL_MS = 45000;
@@ -125,6 +133,45 @@ export function broadcastOfflineStorageChange(slug: string, status: TopicOffline
     }));
   } catch {
     // Events are only a best-effort UI refresh signal.
+  }
+  if (status !== 'saved' && status !== 'unsaved') return;
+  try {
+    const channel = new BroadcastChannel(OFFLINE_CHANGES_CHANNEL);
+    try {
+      // No lesson data or operation result crosses tabs; this only requests a reread.
+      channel.postMessage({ type: BUNDLE_INDEX_CHANGED, sender: offlineChangesSenderId() });
+    } finally {
+      channel.close();
+    }
+  } catch {
+    // Optional notifications never affect the result of saving or removing a lesson.
+  }
+}
+
+export function subscribeOfflineChangesFromOtherTabs(onChange: () => void): () => void {
+  try {
+    const channel = new BroadcastChannel(OFFLINE_CHANGES_CHANNEL);
+    const sender = offlineChangesSenderId();
+    let scheduled: ReturnType<typeof setTimeout> | undefined;
+    channel.onmessage = (event: MessageEvent<unknown>) => {
+      const notice = event.data as { type?: unknown; sender?: unknown } | null;
+      if (notice?.type !== BUNDLE_INDEX_CHANGED || typeof notice.sender !== 'string' || notice.sender === sender ||
+          scheduled !== undefined) return;
+      // A collection-wide removal can invalidate several lessons at once.
+      scheduled = setTimeout(() => {
+        scheduled = undefined;
+        onChange();
+      }, 40);
+    };
+    return () => {
+      clearTimeout(scheduled);
+      channel.close();
+    };
+  } catch {
+    // Even without a cross-tab channel, returning to this tab can refresh it.
+    const onVisible = () => { if (document.visibilityState === 'visible') onChange(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }
 }
 
@@ -356,12 +403,15 @@ async function verifyBundle(cacheName: string, slug: string, bundleId: string): 
   return result.status === 'valid' ? result.bundle : null;
 }
 
-async function readActiveBundleSafe(slug: string): Promise<BundleVerificationResult> {
+async function readActiveBundleSafe(slug: string, repairCopies = true): Promise<BundleVerificationResult> {
   if (typeof window === 'undefined' || !('caches' in window)) {
     return { status: 'error', error: new Error('caches not supported') };
   }
   let index: Cache;
   try {
+    if (!repairCopies && typeof window.caches.has === 'function' && !(await window.caches.has(OFFLINE_CACHE_NAMES.TOPICS))) {
+      return { status: 'missing' };
+    }
     index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
   } catch (error) {
     return { status: 'error', error };
@@ -381,7 +431,7 @@ async function readActiveBundleSafe(slug: string): Promise<BundleVerificationRes
 
   if (!pointer || pointer.slug !== slug || !pointer.bundleId || !pointer.cacheName) {
     try {
-      await index.delete(url);
+      if (repairCopies) await index.delete(url);
     } catch {
       // ignore
     }
@@ -395,7 +445,7 @@ async function readActiveBundleSafe(slug: string): Promise<BundleVerificationRes
   if (result.status === 'missing' || result.status === 'corrupt') {
     // Only delete pointer when the bundle cache is confirmed absent or corrupted
     try {
-      await index.delete(url);
+      if (repairCopies) await index.delete(url);
     } catch {
       // ignore
     }
@@ -428,13 +478,15 @@ function readLegacyPayload(slug: string): OfflineTopicPayload | null {
 /** Retrieve the Cache Storage snapshot or a readable snapshot from the prior format. */
 export async function getSavedTopicOfflinePayload(
   slugOrId: string,
-  bundleId?: string
+  bundleId?: string,
+  { repairCopies = true }: { repairCopies?: boolean } = {}
 ): Promise<OfflineTopicPayload | null> {
   if (typeof window === 'undefined') return null;
   const slug = resolveCanonicalSlug(slugOrId);
   if (!slug) return null;
-  const bundle = bundleId ? await readHistoricalBundle(slug, bundleId) : await readActiveBundle(slug);
-  return bundle ? bundle.payload : readLegacyPayload(slug);
+  if (bundleId) return (await readHistoricalBundle(slug, bundleId))?.payload ?? readLegacyPayload(slug);
+  const active = await readActiveBundleSafe(slug, repairCopies);
+  return active.status === 'valid' ? active.bundle.payload : readLegacyPayload(slug);
 }
 
 function makeBundleId(contentVersion: number): string {
@@ -618,7 +670,10 @@ function assetsFromJavaScript(js: string, scriptUrl: string): Set<string> {
 function loadedPageAssets(): string[] {
   if (typeof document === 'undefined') return [];
   const assets = new Set<string>();
-  const elements = document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src],link[href]');
+  // Route prefetches can insert preload links for CSS from a different lesson.
+  // Only scripts and applied stylesheets describe the currently loaded page;
+  // the worker discovers its complete dependency graph from fresh HTML.
+  const elements = document.querySelectorAll<HTMLScriptElement | HTMLLinkElement>('script[src],link[rel~="stylesheet"][href]');
   for (const element of Array.from(elements)) {
     try {
       const value = element instanceof HTMLScriptElement ? element.src : element.href;
@@ -700,11 +755,10 @@ async function legacyTopicBundleIsComplete(slug: string): Promise<boolean> {
 }
 
 /** Render SVG snapshots for each Mermaid perspective before saving the unit. */
-export async function generateDiagramSnapshots(topic: TopicItem): Promise<Record<string, string>> {
+export async function generateDiagramSnapshots(topic: TopicItem, diagramSources: DiagramSources): Promise<Record<string, string>> {
   const snapshots: Record<string, string> = {};
   if (!topic || !topic.diagramCount || topic.diagramCount < 1 || typeof window === 'undefined') return snapshots;
   try {
-    const { getTopicMermaidDiagram, DIAGRAM_PERSPECTIVES } = await import('@/src/utils/diagramEngine');
     const mermaidModule = await import('mermaid');
     const mermaid: any = mermaidModule.default || mermaidModule;
     mermaid.initialize({
@@ -715,7 +769,7 @@ export async function generateDiagramSnapshots(topic: TopicItem): Promise<Record
       fontSize: 13,
     });
     for (const perspective of DIAGRAM_PERSPECTIVES) {
-      const code = getTopicMermaidDiagram(topic, perspective.id);
+      const code = diagramSources[perspective.id];
       if (!code) continue;
       try {
         const result = await mermaid.render(
@@ -743,42 +797,40 @@ async function verifyActiveBundle(slug: string, expectedBundleId?: string): Prom
   return active && (!expectedBundleId || active.pointer.bundleId === expectedBundleId) ? active : null;
 }
 
-function quotaMessage(error: unknown): string {
-  if (error instanceof Error && error.name === 'QuotaExceededError') {
-    return 'تم تجاوز سعة التخزين المتاحة في المتصفح. يرجى حذف بعض المواضيع المحفوظة قديماً.';
-  }
-  return error instanceof Error ? error.message : 'تعذر إتمام الحفظ بدون إنترنت';
-}
-
 /** Save a complete, version-matched lesson, diagram, quiz, and app-asset bundle. */
 export async function saveTopicOffline(
   topic: TopicItem,
-  options?: { diagramSnapshots?: Record<string, string>; isUpdate?: boolean }
-): Promise<{ success: boolean; error?: string }> {
-  if (typeof window === 'undefined') return { success: false, error: 'Environment is not a browser window' };
+  options: { learningContent: TopicLearningContent | null; diagramSources: DiagramSources | null; diagramSnapshots?: Record<string, string>; isUpdate?: boolean }
+): Promise<{ success: boolean; error?: string; recovery?: OfflineSaveRecovery }> {
+  if (typeof window === 'undefined') return { success: false, ...offlineSaveFailure(null) };
   if (!isOfflineStorageSupported()) {
     return { success: false, error: 'المتصفح لا يوفر دعم الحفظ بدون إنترنت (PWA/Service Worker)' };
   }
   const canonical = resolveCanonicalSlug(topic && topic.slug);
   if (!canonical) return { success: false, error: 'تعذر تحديد الموضوع المطلوب حفظه' };
+  const learningContent = options.learningContent ?? undefined;
+  if (learningContent && (learningContent.topicSlug !== canonical || !Number.isSafeInteger(learningContent.contentVersion) || learningContent.contentVersion < 1)) {
+    return { success: false, ...offlineSaveFailure(new Error('تغير إصدار الدرس بعد فتحه.')) };
+  }
 
-  setTransientStatus(canonical, options && options.isUpdate ? 'updating' : 'saving');
-  broadcastOfflineStorageChange(canonical, options && options.isUpdate ? 'updating' : 'saving');
+
+  setTransientStatus(canonical, options.isUpdate ? 'updating' : 'saving');
+  broadcastOfflineStorageChange(canonical, options.isUpdate ? 'updating' : 'saving');
   let bundleId = '';
   let worker: ServiceWorker | null = null;
 
   try {
-    let diagramSnapshots = options && options.diagramSnapshots;
-    if (!diagramSnapshots && topic.diagramCount > 0) diagramSnapshots = await generateDiagramSnapshots(topic);
+    let diagramSnapshots = options.diagramSnapshots;
+    if (!diagramSnapshots && topic.diagramCount > 0 && options.diagramSources) {
+      diagramSnapshots = await generateDiagramSnapshots(topic, options.diagramSources);
+    }
     if (topic.diagramCount > 0) {
-      const { DIAGRAM_PERSPECTIVES } = await import('@/src/utils/diagramEngine');
       const missing = DIAGRAM_PERSPECTIVES.filter((perspective) => !diagramSnapshots?.[perspective.id]);
       if (missing.length) {
         throw new Error('تعذر تصيير جميع مخططات الموضوع. لا يمكن حفظ الموضوع بدونها.');
       }
     }
 
-    const learningContent = getTopicLearningContent(canonical);
     const contentVersion = learningContent ? learningContent.contentVersion : 1;
     bundleId = makeBundleId(contentVersion);
     const payloadText = JSON.stringify({ topic, diagramSnapshots, learningContent });
@@ -886,7 +938,7 @@ export async function saveTopicOffline(
     // old bundle and replacing the retry state with "saved".
     broadcastOfflineStorageChange(canonical, 'failed');
     console.error('Failed saving topic offline [' + canonical + ']:', error);
-    return { success: false, error: quotaMessage(error) };
+    return { success: false, ...offlineSaveFailure(error) };
   }
 }
 
@@ -930,24 +982,29 @@ export async function removeTopicOffline(slugOrId: string): Promise<{ success: b
   }
 }
 
-/** List only bundles whose actual cached HTML, payload, and all assets still exist. */
-export async function listSavedTopicsOffline(): Promise<SavedTopicMetadata[]> {
-  if (typeof window === 'undefined' || !('caches' in window)) return [];
-  const saved = new Map<string, SavedTopicMetadata>();
-  try {
-    let index: Cache;
-    try {
-      index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
-    } catch {
-      return [];
-    }
+export interface SavedTopicsReadResult {
+  status: 'ready' | 'partial' | 'unavailable';
+  topics: SavedTopicMetadata[];
+  unverifiedSlugs: string[];
+}
 
+/** Report when the local index could not be read or not every entry could be checked. */
+export async function readSavedTopicsOffline({ repairCopies = true }: { repairCopies?: boolean } = {}): Promise<SavedTopicsReadResult> {
+  const unavailable: SavedTopicsReadResult = { status: 'unavailable', topics: [], unverifiedSlugs: [] };
+  if (typeof window === 'undefined' || !('caches' in window)) return unavailable;
+  const saved = new Map<string, SavedTopicMetadata>();
+  const unverified = new Set<string>();
+  let incomplete = false;
+  try {
+    const index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
     const oldManifest = readOfflineManifest();
     for (const request of await index.keys()) {
       let pointer: OfflineBundlePointer | null = null;
       try {
-        pointer = await parseJson<OfflineBundlePointer>(index, request.url);
+        const response = await index.match(request);
+        pointer = response ? await response.json() as OfflineBundlePointer : null;
       } catch {
+        incomplete = true;
         continue;
       }
       if (!pointer || !pointer.slug) continue;
@@ -955,14 +1012,18 @@ export async function listSavedTopicsOffline(): Promise<SavedTopicMetadata[]> {
       if (result.status === 'valid') {
         saved.set(pointer.slug, result.bundle.payload.metadata);
       } else if (result.status === 'missing' || result.status === 'corrupt') {
-        // Positively known to be absent or corrupt: delete dead pointer
-        try {
-          await index.delete(request);
-        } catch {
-          // ignore
+        // A background reread from another tab must not repair shared copies.
+        if (repairCopies) {
+          try {
+            await index.delete(request);
+          } catch {
+            // ignore
+          }
         }
       } else {
-        // Transient error reading cache: retain pointer and keep visible if metadata exists
+        // Transient error reading cache: retain pointer and keep metadata visible, but unverified.
+        incomplete = true;
+        unverified.add(pointer.slug);
         const metadata = pointer.metadata || oldManifest[pointer.slug];
         if (metadata) {
           saved.set(pointer.slug, metadata);
@@ -976,7 +1037,7 @@ export async function listSavedTopicsOffline(): Promise<SavedTopicMetadata[]> {
         const legacy = await legacyTopicBundleCheck(slug);
         if (legacy.status === 'valid') {
           saved.set(slug, metadata);
-        } else if (legacy.status === 'missing' || legacy.status === 'corrupt') {
+        } else if (repairCopies && (legacy.status === 'missing' || legacy.status === 'corrupt')) {
           delete oldManifest[slug];
           manifestChanged = true;
           try {
@@ -985,7 +1046,8 @@ export async function listSavedTopicsOffline(): Promise<SavedTopicMetadata[]> {
             // Ignore storage removal errors
           }
         }
-        // If legacy.status === 'error', do NOT delete from oldManifest
+        // If legacy.status === 'error', do NOT delete from oldManifest.
+        if (legacy.status === 'error') incomplete = true;
       }
     }
     if (manifestChanged) {
@@ -996,13 +1058,22 @@ export async function listSavedTopicsOffline(): Promise<SavedTopicMetadata[]> {
       }
     }
   } catch {
-    return [];
+    return unavailable;
   }
-  return Array.from(saved.values()).sort((a, b) => b.savedAt - a.savedAt);
+  return {
+    status: incomplete ? 'partial' : 'ready',
+    topics: Array.from(saved.values()).sort((a, b) => b.savedAt - a.savedAt),
+    unverifiedSlugs: Array.from(unverified),
+  };
+}
+
+/** Compatibility list for callers that only need topic metadata. */
+export async function listSavedTopicsOffline(): Promise<SavedTopicMetadata[]> {
+  return (await readSavedTopicsOffline()).topics;
 }
 
 /** A topic is saved only when its active pointer and entire referenced bundle validate. */
-export async function getTopicOfflineStatus(slugOrId: string): Promise<TopicOfflineStatus> {
+export async function getTopicOfflineStatus(slugOrId: string, { repairCopies = true }: { repairCopies?: boolean } = {}): Promise<TopicOfflineStatus> {
   if (typeof window === 'undefined') return 'unsaved';
   if (!isOfflineStorageSupported()) return 'unsupported';
   const slug = resolveCanonicalSlug(slugOrId);
@@ -1010,7 +1081,7 @@ export async function getTopicOfflineStatus(slugOrId: string): Promise<TopicOffl
   const transient = safelyGetTransientStatus(slug);
   if (transient === 'saving' || transient === 'updating') return transient;
 
-  const activeResult = await readActiveBundleSafe(slug);
+  const activeResult = await readActiveBundleSafe(slug, repairCopies);
   if (activeResult.status === 'valid') return 'saved';
   if (activeResult.status === 'error') {
     // Transient or blocked storage error: do not destroy data, report honestly
@@ -1023,6 +1094,8 @@ export async function getTopicOfflineStatus(slugOrId: string): Promise<TopicOffl
     // Transient error reading legacy cache: do not destroy localStorage mirror
     return 'unverified';
   }
+
+  if (!repairCopies) return 'unsaved';
 
   // If legacy localStorage has an orphaned entry without actual cached bundle, clean it up honestly
   try {
@@ -1041,14 +1114,15 @@ export async function getTopicOfflineStatus(slugOrId: string): Promise<TopicOffl
 /**
  * Find the most recent verified complete historical bundle for this topic, excluding the active bundle.
  */
-export async function getTopicRollbackCandidate(slugOrId: string): Promise<SavedTopicMetadata | null> {
+export async function getTopicRollbackCandidate(slugOrId: string, { repairCopies = true }: { repairCopies?: boolean } = {}): Promise<SavedTopicMetadata | null> {
   if (typeof window === 'undefined' || !('caches' in window)) return null;
   const slug = resolveCanonicalSlug(slugOrId);
   if (!slug) return null;
 
   try {
-    const active = await readActiveBundle(slug);
-    if (!active) return null;
+    const activeResult = await readActiveBundleSafe(slug, repairCopies);
+    if (activeResult.status !== 'valid') return null;
+    const active = activeResult.bundle;
 
     const allCacheNames = await window.caches.keys();
     const prefix = OFFLINE_CACHE_NAMES.TOPIC_BUNDLE_PREFIX + slug + '-';

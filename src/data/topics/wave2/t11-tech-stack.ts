@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -28,8 +29,8 @@ export const topic30TypeScriptHtml = `
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
       <li><strong>توحيد لغة التخاطب بين المكونات:</strong> تمرير البيانات بين الواجهات والبطاقات دون تخمين أسماء الحقول (مثل هل الحقل هو <code>user_id</code> أم <code>userId</code>).</li>
       <li><strong>إرشاد وكيل البرمجة (AI Coding Agent):</strong> ملف الأنواع يوضح العقود ويساعد على كشف المخرجات غير المتسقة؛ لا يغني عن مراجعة الكود واختباره.</li>
-      <li><strong>منع أخطاء زمن التشغيل (Runtime Errors):</strong> اصطياد الأخطاء الشائعة (مثل <code>Cannot read property of undefined</code>) أثناء الكتابة وفي وقت الترجمة قبل وصول الكود للمتصفح.</li>
-      <li><strong>حظر نوع التخمين <code>any</code>:</strong> فرض الصرامة البرمجية وتفعيل فحص <code>noImplicitAny</code> لضمان عدم تسريب أي ثغرات برمجية غامضة.</li>
+      <li><strong>التقاط بعض الأخطاء قبل التشغيل:</strong> يفحص TypeScript استخدام الأنواع أثناء الكتابة والبناء، لكنه لا يتحقق تلقائيًا من شكل بيانات JSON الواصلة وقت التشغيل.</li>
+      <li><strong>حظر نوع التخمين <code>any</code>:</strong> استخدم <code>noImplicitAny</code> لتنبيهك إذا استنتج المترجم <code>any</code> ضمنيًا. عرّف البيانات التي لا تعرف شكلها بـ <code>unknown</code> وافحصها قبل الاستخدام.</li>
     </ul>
 
     <div class="callout tip my-6">
@@ -42,6 +43,35 @@ export const topic30TypeScriptHtml = `
       </p>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ts-runtime-input-example">
+    <h4 id="ts-runtime-input-example" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: كتبت النوع، فهل فحصت البيانات فعلًا؟</h4>
+    <p class="leading-7 text-[var(--text-muted)]">ملف بيانات محلي مكتوب بـ TypeScript يمكن فحصه أثناء البناء. أما JSON القادم من خارج التطبيق فابدأ معه بـ <code dir="ltr">unknown</code>. لو وصل عدد المعدات كنص <code dir="ltr">"3"</code>، فإن <code dir="ltr">as EquipmentSummary</code> يخبر المترجم بافتراض النوع فقط؛ لا يحوّل النص إلى الرقم <code dir="ltr">3</code> ولا يختبره.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">TypeScript · Runtime check · equipment card</span><button class="copy-btn" type="button" aria-label="نسخ فحص بيانات البطاقة">نسخ المثال</button></div>
+      <pre class="code-content"><code data-example="equipment-runtime-check">type EquipmentSummary = {
+  id: string;
+  name: string;
+  availableQuantity: number;
+};
+
+function parseEquipmentCard(value: unknown): EquipmentSummary | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  if (!('id' in value) || !('name' in value) || !('availableQuantity' in value)) {
+    return null;
+  }
+
+  const { id, name, availableQuantity } = value;
+  if (typeof id !== 'string' || typeof name !== 'string') return null;
+  if (typeof availableQuantity !== 'number' ||
+      !Number.isSafeInteger(availableQuantity) || availableQuantity &lt; 0) {
+    return null;
+  }
+  return { id, name, availableQuantity };
+}</code></pre>
+    </div>
+    <p class="leading-7 text-[var(--text-muted)]">جرّب رقمًا صحيحًا بما فيه الصفر، ونصًا مثل <code dir="ltr">"3"</code>، وحقلًا ناقصًا. إذا رجعت الدالة <code dir="ltr">null</code>، اعرض خطأ في بيانات البطاقة بدل التخمين أن المخزون صفر. هذا الفحص يغطي الحقول الثلاثة الظاهرة، لا كيان المعدّة الكامل، ولا يثبت أن تكامل API يعمل.</p>
+  </section>
 
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
@@ -313,21 +343,57 @@ export const topic31ReactHtml = `
     </ul>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="react-search-response-order">
+    <h4 id="react-search-response-order" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: ماذا لو وصل رد البحث القديم بعد الرد الجديد؟</h4>
+    <p class="leading-7 text-[var(--text-muted)]">في قائمة معدات BorrowHub، كتب المستخدم «كام» ثم أكملها إلى «كاميرا». الطلب الثاني رجع أولًا وعرض الكاميرات. بعدها وصل رد «كام» وفيه خيارات أوسع. إذا حدّثت الواجهة حالة النتائج عند كل رد، سيظهر محتوى لا يطابق النص الحالي.</p>
+    <ul class="my-3 list-disc space-y-2 ps-5 leading-7 text-[var(--text-muted)]">
+      <li><strong class="text-[var(--text-main)]">حدّد أي طلب يملك الحالة:</strong> أعطِ كل بحث رقمًا جديدًا عند تغيير النص. لا يغيّر النتائج أو رسالة الخطأ أو حالة التحميل إلا الرد الذي يحمل آخر رقم. وعند مسح النص، أبطل الطلب السابق وارجع للحالة الأولية.</li>
+      <li><strong class="text-[var(--text-main)]">التأخير ليس ضمانًا:</strong> الانتظار قليلًا قبل إرسال الطلب يقلل عدد الطلبات، لكنه لا يضمن ترتيب الردود. إلغاء الطلب السابق يقلل العمل؛ تحقّق من رقم الطلب أيضًا قبل تحديث الواجهة.</li>
+      <li><strong class="text-[var(--text-main)]">اختبر بترتيب مضبوط:</strong> حرّر الرد الجديد أولًا، ثم حرّر القديم وتأكد أن النتائج لم تتبدل. كرّر الاختبار بخطأ قديم بدل الرد، وبمسح النص قبل اكتمال الطلب. لا تعتمد على بطء الشبكة بالصدفة.</li>
+    </ul>
+    <p class="text-sm leading-7 text-[var(--text-muted)]">المثال يخص قراءة نتائج البحث؛ تجاهل رد قديم في الواجهة لا يلغي عملية كتابة نفّذها الخادم.</p>
+    <a href="#react-search-practice" class="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب ترتيب الردود بنفسك</a>
+  </section>
+
   <!-- 3. Server vs Client Components in React 19 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. مكونات الخادم والعميل في React 19 وتوجيه <code>'use client'</code></h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      في معمارية React 19 وNext.js الحديثة، تكون المكونات افتراضياً <strong>مكونات خادم (Server Components)</strong> تُبنى وتُرندر بشكل ثابت وسريع. عندما يحتاج المكون إلى تفاعل من قبل المستخدم في المتصفح، مثل:
+      في <strong>Next.js App Router</strong>، ملفات الصفحات والتخطيطات مكونات خادم افتراضيًا. كلمة «خادم» بتقول <strong>وين يشتغل كود المكوّن</strong>، مش <strong>متى تتجهّز الصفحة</strong>. بعض الصفحات تتجهّز مسبقًا؛ وبعضها يتجهّز وقت الطلب إذا احتاج بيانات خاصة بالطلب.
     </p>
+    <p class="mt-2 leading-8 text-[var(--text-muted)]">اختَر مكوّن عميل للجزء اللي بدّه حالة تفاعلية أو واجهة برمجة خاصة بالمتصفح، مثل:</p>
     <ul class="list-disc list-inside space-y-1 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-2">
       <li>استخدام خطافات الحالة مثل <code>useState</code> أو <code>useEffect</code></li>
       <li>الاستماع لأحداث المتصفح مثل <code>onClick</code> أو <code>onChange</code></li>
       <li>استخدام واجهات برمجة المتصفح (Browser APIs مثل <code>localStorage</code>)</li>
     </ul>
     <p class="leading-8 text-[var(--text-muted)] mt-2">
-      نضع التوجيه الصريح <code>'use client';</code> في أول سطر من ملف المكون لنخبر الإطار بأن هذا المكون تفاعلي من جانب العميل.
+      ضع <code dir="ltr">'use client';</code> قبل الاستيرادات في الملف اللي يبدأ عنده الجزء التفاعلي. لا تحتاج تضيفه لكل ملف تحته، ولا توسّع الحد لكل الصفحة إذا كان زر أو فلتر يكفي.
     </p>
+    <section aria-labelledby="react-first-html-example" class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+      <h4 id="react-first-html-example" class="text-lg font-black">مثال: فلتر ظاهر قبل ما يصير تفاعلي</h4>
+      <p class="mt-2 text-sm leading-7">في BorrowHub، صفحة المعدات تعرض العنوان والقائمة، وفلتر الحالة مكوّن عميل. عند أول فتح، ممكن تشوف الفلتر ضمن HTML الأولي. تفاعل React مثل تصفية القائمة حسب الحالة يشتغل بعد أن يربط JavaScript معالجات الأحداث بالصفحة (<span dir="ltr">Hydration</span>).</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+        <summary class="min-h-11 cursor-pointer rounded-xl px-3 py-2 font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">بدك تحفظ آخر اختيار بـ localStorage. وين تقراه؟</summary>
+        <p class="border-t border-[var(--border-color)] p-3 text-sm leading-7">اعرض قيمة أولية ثابتة مثل «كل المعدات»، واقرأ <code dir="ltr">localStorage</code> بعد التركيب داخل <code dir="ltr">useEffect</code>، مش أثناء توليد العرض الأول. إذا القيمة مش موجودة أو المتصفح منع التخزين، خليك على الخيار الأولي. وجود <code dir="ltr">'use client'</code> ما بيعني أن أول HTML يتولّد حصريًا في المتصفح.</p>
+      </details>
+      <p class="mt-3 text-sm leading-7"><a class="font-bold underline" href="https://nextjs.org/docs/15/app/getting-started/server-and-client-components">مرجع Next.js 15: مكونات الخادم والعميل</a></p>
+    </section>
   </div>
+
+
+  <section aria-labelledby="react-shortcut-readiness" class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="react-shortcut-readiness" class="text-lg font-black">تمرين: متى نقدر نوعد الطالب إن اختصار الكيبورد شغّال؟</h4>
+    <p class="mt-2 leading-7">خلّينا نجرّب فهرس الدروس نفسه: روابط الدروس وحقل البحث ممكن يبينوا قبل تحميل JavaScript. اختصار <kbd dir="ltr">Alt+/</kbd> ما يقدر ينقل التركيز للحقل إلا بعد تركيب معالج الاختصار. ظهور الكلمة على الشاشة ما يثبت إن المعالج صار جاهز.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+      <summary class="min-h-11 cursor-pointer px-3 py-2 font-bold">اكشف طريقة الفحص على حالتين</summary>
+      <ol class="border-t border-[var(--border-color)] py-3 pe-3 ps-8 list-decimal space-y-2 leading-7">
+        <li><strong>بدون JavaScript:</strong> جرّب فتح رابط درس عادي. تلميح الاختصار المفروض ما يظهر كأنه شغّال، وخصيصة <code dir="ltr">aria-keyshortcuts</code> ما تعلن عنه.</li>
+        <li><strong>بعد تركيب المعالج:</strong> انتظر ظهور التلميح ثم اضغط الاختصار من خارج حقل كتابة. الفحص هو انتقال التركيز فعلًا إلى البحث، مش مجرد وجود التلميح. لا تخطف اختصارات شخص عم يكتب داخل حقل.</li>
+      </ol>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّقها:</strong> اكتب في سجل الاختبار مشاهدتك قبل وبعد التركيب. عدم توفر اختصار يعتمد على JavaScript لما يكون JavaScript مطفأ لا يعني أن روابط القراءة معطلة. وإذا النظام أو المتصفح حجز الاختصار، استخدم زر البحث أو الانتقال بالكيبورد ولا تعمم النتيجة على أجهزة أخرى.</p>
+  </section>
 
   <!-- 4. Concrete Code Example: StatusBadge & EquipmentCard -->
   <div class="content-block mt-8">
@@ -492,27 +558,27 @@ export const topic32TailwindHtml = `
         <tbody>
           <tr>
             <td><strong>اللون الأساسي (Primary)</strong></td>
-            <td>الزمردي المتدرج <code>#059669</code> / <code>#10b981</code></td>
-            <td><code>bg-emerald-600</code>, <code>text-emerald-600</code></td>
-            <td>أزرار الإجراء الرئيسي، الروابط النشطة، إشارات النجاح</td>
+            <td>عادي <code>#059669</code> / مرور المؤشر <code>#047857</code></td>
+            <td><code>bg-brand</code>، <code>hover:bg-brand-hover</code></td>
+            <td>خلفية زر الإجراء وحالة مرور المؤشر؛ فحص تباين النص منفصل</td>
           </tr>
           <tr>
             <td><strong>الأسطح والخلفيات (Surfaces)</strong></td>
-            <td>الرمادي الداكن <code>#0f172a</code> / الفاتح <code>#f8fafc</code></td>
-            <td><code>bg-slate-900</code>, <code>bg-slate-50</code></td>
-            <td>خلفية التطبيق، ألواح البطاقات، القوائم المنبثقة</td>
+            <td>سطح <code>#f8fafc</code> / نص <code>#0f172a</code></td>
+            <td><code>bg-canvas</code>، <code>text-ink</code></td>
+            <td>سطح المحتوى ولون النص؛ الوضع الداكن يحتاج قيماً معتمدة خاصة به</td>
           </tr>
           <tr>
             <td><strong>زوايا الحواف (Border Radius)</strong></td>
             <td>نصف قطر 16px للبطاقات و8px للأزرار</td>
-            <td><code>rounded-2xl</code>, <code>rounded-lg</code></td>
+            <td><code>rounded-card</code>، <code>rounded-control</code></td>
             <td>بطاقات المعدات، حقول الإدخال، شارات الحالات</td>
           </tr>
           <tr>
             <td><strong>الخط العربي واللاتيني</strong></td>
-            <td>خط Cairo للعربية وInter للأرقام والأكواد</td>
-            <td><code>font-sans</code> (Cairo), <code>font-mono</code></td>
-            <td>عناوين الشاشات، أرقام السيريال، نصوص الواجهة</td>
+            <td>Tajawal للواجهة العربية، ثم خط النظام عند غيابه</td>
+            <td><code>font-interface</code></td>
+            <td>عرّف العائلة وحمّل الخط في المشروع؛ تسمية الفئة لا تحمّل ملف الخط.</td>
           </tr>
         </tbody>
       </table>
@@ -526,19 +592,45 @@ export const topic32TailwindHtml = `
 /* Illustrative value only: replace from your approved DESIGN.md. */
 @theme {
   --color-brand: #059669;
+  --color-brand-hover: #047857;
+  --color-canvas: #f8fafc;
+  --color-ink: #0f172a;
+  --radius-card: 1rem;
+  --radius-control: 0.5rem;
+  --font-interface: "Tajawal", ui-sans-serif, system-ui, sans-serif;
   /* Tailwind's default 2xl is 96rem; map this lesson's 1440px checkpoint explicitly. */
   --breakpoint-2xl: 90rem;
 }
 
-/* bg-brand / text-brand now use the reviewed project token. */</code></pre>
+/* The font family declaration picks a font; load Tajawal separately. */</code></pre>
   </div>
   <p class="leading-7 text-[var(--text-muted)]">في الموضوع 33، افحص الملفات التي أنشأها خيار Tailwind في create-next-app قبل إضافة إعداد جديد. عند الإعداد اليدوي لـ v4 يستخدم PostCSS الإضافة <code>@tailwindcss/postcss</code> ويستورد CSS الحزمة كما في المثال؛ اتبع المرجع الرسمي المتوافق مع الإصدار المثبت.</p>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="tailwind-token-value-title">
+    <h4 id="tailwind-token-value-title" class="text-lg font-black">نفس اسم اللون تقريبًا، هل القيمة نفسها؟</h4>
+    <p class="mt-2 leading-7">هاي عيّنتين لون، مش أزرار. الأولى من ثيم Tailwind في موقع الدورة. الثانية مرتبطة بقيمة المثال في تمرين BorrowHub: <bdi dir="ltr">#059669</bdi>. لا تعتمد على اسم <bdi dir="ltr">emerald</bdi> أو على التشابه بالعين.</p>
+    <dl class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <dt class="font-bold">من الثيم الحالي</dt>
+        <dd class="mt-2 flex flex-wrap items-center gap-2"><span aria-hidden="true" data-token-swatch="default" class="h-8 w-12 rounded-md border border-[var(--border-color)] bg-emerald-600"></span><code dir="ltr">bg-emerald-600</code></dd>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <dt class="font-bold">من قيمة التمرين</dt>
+        <dd class="mt-2 flex flex-wrap items-center gap-2"><span aria-hidden="true" data-token-swatch="mapped" class="h-8 w-12 rounded-md border border-[var(--border-color)]" style="--color-brand:#059669;background-color:var(--color-brand)"></span><code dir="ltr">bg-brand → #059669</code></dd>
+      </div>
+    </dl>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">كيف أتأكد إن القيمة وصلت للمكوّن؟</summary>
+      <p class="leading-7">قارن القيمة اللي اعتمدها المصمّم مع <code dir="ltr">background-color</code> في تبويب <bdi dir="ltr">Computed</bdi>، مش مع اسم الفئة وحده. إذا عرض المتصفح صيغة لون مختلفة، وحّد الصيغة قبل المقارنة. كرّر الفحص للحالة العادية وعند مرور المؤشر، وافحص تباين النص لكل حالة بشكل مستقل.</p>
+    </details>
+    <p class="mt-3 text-sm leading-7"><a href="https://tailwindcss.com/docs/theme#theme-variable-namespaces" class="font-bold underline" target="_blank" rel="noopener noreferrer">مرجع Tailwind الرسمي لأسماء المتغيّرات والفئات (يتطلب اتصالًا)</a>.</p>
+  </section>
 
   <!-- 2. RTL First & Logical Properties -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. دعم العربية والاتجاه (RTL) باستخدام الخصائص المنطقية (Logical Properties)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      عند بناء واجهات عربية، يُعد استخدام فئات الاتجاه المطلق القديمة (مثل <code>mr-4</code> أو <code>pl-6</code> أو <code>text-left</code>) خطأً برمجياً يؤدي إلى تداخل العناصر عند تغيير الاتجاه أو ترجمة التطبيق. بدلاً منها، نستخدم <strong>الخصائص المنطقية (Logical Properties)</strong> المدعومة أصيلاً في Tailwind CSS:
+      اسأل أولًا: هل المسافة مرتبطة ببداية النص أم بحافة اليسار نفسها؟ إذا كان المطلوب مسافة عند بداية النص، فاستخدم <strong>الخصائص المنطقية (Logical Properties)</strong> حتى تتبع اتجاه الكتابة. أما الفئات مثل <code dir="ltr">pl-6</code> و<code dir="ltr">text-left</code> فتبقى مناسبة عندما تكون الحافة الفعلية مقصودة في اللغتين.
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li><strong>الهوامش الخارجية:</strong> نستخدم <code>ms-4</code> (Margin Inline Start) و<code>me-4</code> (Margin Inline End) بدلاً من <code>ml-</code> و<code>mr-</code>.</li>
@@ -547,6 +639,82 @@ export const topic32TailwindHtml = `
       <li><strong>حاويات الأيقونات والنصوص:</strong> استخدام <code>flex items-center gap-2</code> يلغي الحاجة تماماً لكتابة هوامش يدوية بين الأيقونة والكلمة.</li>
     </ul>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4" aria-labelledby="direction-padding-demo">
+    <h4 id="direction-padding-demo" class="mb-2 font-black text-[var(--text-main)]">شاهد الفرق: بداية النص ليست دائمًا اليسار</h4>
+    <p class="text-sm leading-7 text-[var(--text-muted)]">الفراغ بين إطار البطاقة والمستطيل الداخلي هو المسافة التي نراقبها. البطاقتان الأولى والثانية تستخدمان الفئة نفسها، ويتغيّر اتجاه البطاقة فقط.</p>
+    <div class="my-4 grid gap-3 sm:grid-cols-3">
+      <figure class="min-w-0">
+        <figcaption class="mb-2 text-sm font-bold">عربي · المسافة تتبع البداية</figcaption>
+        <div dir="rtl" data-direction-demo="rtl-logical" class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] py-2 ps-4 text-start">
+          <div class="rounded-md bg-[var(--bg-card-subtle)] px-2 py-1 text-sm font-bold">تفاصيل المعدّة</div>
+        </div>
+      </figure>
+      <figure class="min-w-0">
+        <figcaption class="mb-2 text-sm font-bold">إنجليزي · المسافة تتبع البداية</figcaption>
+        <div dir="ltr" lang="en" data-direction-demo="ltr-logical" class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] py-2 ps-4 text-start">
+          <div class="rounded-md bg-[var(--bg-card-subtle)] px-2 py-1 text-sm font-bold">Equipment details</div>
+        </div>
+      </figure>
+      <figure class="min-w-0">
+        <figcaption class="mb-2 text-sm font-bold">عربي · المسافة ثابتة يسارًا</figcaption>
+        <div dir="rtl" data-direction-demo="rtl-fixed" class="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] py-2 pl-4 text-start">
+          <div class="rounded-md bg-[var(--bg-card-subtle)] px-2 py-1 text-sm font-bold">تفاصيل المعدّة</div>
+        </div>
+      </figure>
+    </div>
+    <p class="text-sm leading-7 text-[var(--text-muted)]"><code dir="ltr">ps-4</code> يضع المسافة يمينًا في العربي ويسارًا في الإنجليزي. <code dir="ltr">pl-4</code> يبقيها يسارًا حتى في البطاقة العربية.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="rtl-isolated-reference-demo">
+    <h4 id="rtl-isolated-reference-demo" class="text-lg font-black">تمرين: الواجهة عربية، ليش رمزا الإعارة والرف تبدّلوا بصريًا؟</h4>
+    <p class="mt-2 leading-7">السطرين نفس النص ونفس اتجاه الصفحة <bdi dir="ltr">RTL</bdi>. المثال التعليمي يعرض أولًا رقم الإعارة <bdi dir="ltr">BH-041</bdi> ثم رمز الرف <bdi dir="ltr">LAB-A12</bdi>. الشرطة المائلة بينهما ليست جزءًا من أي رمز.</p>
+    <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <figure class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <figcaption class="mb-2 font-bold">اتجاه عربي فقط</figcaption>
+        <p dir="rtl" data-reference-example="plain">مرجع: <span data-reference="loan">BH-041</span> / <span data-reference="shelf">LAB-A12</span></p>
+      </figure>
+      <figure class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <figcaption class="mb-2 font-bold">اتجاه عربي مع عزل كل رمز</figcaption>
+        <p dir="rtl" data-reference-example="isolated">مرجع: <bdi dir="ltr" data-reference="loan">BH-041</bdi> / <bdi dir="ltr" data-reference="shelf">LAB-A12</bdi></p>
+      </figure>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ السطرين من اليمين: أي رمز يطلع أول؟</summary>
+      <p class="leading-7">بدون العزل، قد يُعرض الرمزان والفاصل كقطعة واحدة من اليسار لليمين، فيظهر رمز الرف أولًا للقارئ العربي. بعزل كل رمز على حدة باستخدام <code dir="ltr">&lt;bdi dir="ltr"&gt;</code>، يبقى رقم الإعارة أولًا في ترتيب الجملة العربية، وتظل حروف وأرقام كل رمز بترتيبها الأصلي.</p>
+      <p class="mt-2 leading-7">لا تعكس الحروف ولا تبدّل القيم في البيانات لتصلح الشكل. افحص ترتيب الرمزين في عرض صغير، ثم حدّد سطر المثال الثاني وتأكد أن النص المنسوخ يحتفظ بـ <bdi dir="ltr">BH-041</bdi> و<bdi dir="ltr">LAB-A12</bdi> كما هما.</p>
+    </details>
+    <p class="mt-3 leading-7">انتبه للفرق: المسافات المنطقية مثل <code dir="ltr">ps-4</code> تحرّك التخطيط، ولا تعزل الأجزاء مختلطة الاتجاه داخل السطر. <a class="font-bold underline" href="https://html.spec.whatwg.org/multipage/text-level-semantics.html#the-bdi-element" target="_blank" rel="noopener noreferrer">مرجع عنصر bdi في معيار HTML (يتطلب اتصالًا)</a>.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="tailwind-clipped-control-proof">
+    <h4 id="tailwind-clipped-control-proof" class="text-lg font-black">تمرين: الصفحة ما بتتمرّر أفقيًا، بس الزر مقصوص</h4>
+    <p class="mt-2 leading-7">هذا نموذج بصري مصغّر لشريط فهرس بالعربي. في المثال الأول، قصّ الحاوية يمنع امتداد الصفحة ويخفي طرف خيار «النمط». في الثاني، نفس الخيارات تلتف على سطر إضافي بدل أن تختفي.</p>
+    <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <figure class="min-w-0">
+        <figcaption class="mb-2 font-bold">القص يخفي جزءًا من خيار النمط</figcaption>
+        <div data-toolbar-demo="clipped" aria-hidden="true" dir="rtl" class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-1" style="display:flex; gap:4px; overflow:hidden; max-inline-size:17rem;">
+          <span class="rounded-lg bg-[var(--bg-card-subtle)] p-2 text-center" style="flex:0 0 6.125rem;">البحث</span>
+          <span class="rounded-lg bg-[var(--bg-card-subtle)] p-2 text-center" style="flex:0 0 6.125rem;">المفضلة</span>
+          <span data-example-chip class="rounded-lg bg-[var(--primary-light)] p-2 text-center" style="flex:0 0 6.125rem;">النمط</span>
+        </div>
+      </figure>
+      <figure class="min-w-0">
+        <figcaption class="mb-2 font-bold">الالتفاف يترك الخيارات كلها مرئية</figcaption>
+        <div data-toolbar-demo="wrapped" aria-hidden="true" dir="rtl" class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-1" style="display:flex; flex-wrap:wrap; gap:4px; max-inline-size:17rem;">
+          <span class="rounded-lg bg-[var(--bg-card-subtle)] p-2 text-center" style="flex:0 0 6.125rem;">البحث</span>
+          <span class="rounded-lg bg-[var(--bg-card-subtle)] p-2 text-center" style="flex:0 0 6.125rem;">المفضلة</span>
+          <span data-example-chip class="rounded-lg bg-[var(--primary-light)] p-2 text-center" style="flex:0 0 6.125rem;">النمط</span>
+        </div>
+      </figure>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو نفحص بدل الاكتفاء بعرض الصفحة؟</summary>
+      <p class="leading-7">قارن حدود الزر الفعلي مع حدود الحاوية المرئية ومع عرض الشاشة. رقم مثل <bdi dir="ltr">scrollWidth = 320px</bdi> على مستوى الصفحة ممكن يضل نفسه حتى لو حافة الزر طالعة براها. بعد إصلاح الالتفاف أو حجم العناصر، ارجع لنفس العرض وجرّب الوصول للزر وتشغيله بالكيبورد. النماذج أعلاه توضيحية وليست أزرارًا قابلة للنقر.</p>
+    </details>
+  </section>
+
+
 
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
@@ -758,7 +926,7 @@ export const topic33NextjsHtml = `
       بعد أن صاغ الطالب أنواع البيانات الصارمة في <strong>TypeScript (الموضوع 30)</strong>، وبنى المكونات والحالة في <strong>React (الموضوع 31)</strong>، ونسّق الواجهات بنظام التصميم المعتمد في <strong>Tailwind CSS (الموضوع 32)</strong>، يأتي دور إطار العمل <strong>Next.js 15</strong> ليجمع هذه الركائز الثلاث في بنية مسارات وتشغيل واقعية موثوقة.
     </p>
     <p class="leading-8 text-[var(--text-muted)] mt-2">
-      يعتمد Next.js على نظام <strong>App Router</strong> القائم على المجلدات والملفات (File-system based routing) داخل مجلد <code>src/app/</code>، حيث يمثل كل مجلد جزءاً من مسار الرابط (URL)، وتمثل الملفات الخاصة أدواراً معمارية محددة:
+      يعتمد Next.js على نظام <strong>App Router</strong> القائم على المجلدات والملفات داخل <code>src/app/</code>. المجلد العادي يساهم بجزء من الرابط، لكنه لا يفتح صفحة وحده. في مثال الواجهة هنا، <code>page.tsx</code> تعرّف الصفحة التي نقدر نزورها، ومجموعة مثل <code dir="ltr">(dashboard)</code> تنظّم الملفات والتخطيط من دون أن تدخل في الرابط.
     </p>
 
     <!-- File Roles Table -->
@@ -820,20 +988,19 @@ export const topic33NextjsHtml = `
       <pre class="code-content"><code>src/
 ├── app/
 │   ├── layout.tsx                # التخطيط الجذري المشترك (RTL, Navbar, Footer)
-│   ├── page.tsx                  # الشاشة 01: الرئيسية واستعراض المنصة
+│   ├── page.tsx                  # SCR-01: ${screenRoute['SCR-01']}
 │   ├── not-found.tsx             # صفحة 404 المخصصة
 │   ├── equipment/
-│   │   ├── page.tsx              # الشاشة 02: كتالوج تصفح وبحث وتصفية المعدات
+│   │   ├── page.tsx              # SCR-02: ${screenRoute['SCR-02']}
 │   │   ├── loading.tsx           # هيكل تحميل الكتالوج
 │   │   └── [id]/
-│   │       ├── page.tsx          # الشاشة 03: تفاصيل المعدة ومواصفاتها وزر الاستعارة
+│   │       ├── page.tsx          # SCR-03: ${screenRoute['SCR-03']}
 │   │       └── loading.tsx       # هيكل تحميل تفاصيل المعدة
-│   ├── (dashboard)/              # مجموعة مسارات (Route Group) لمستخدمي النظام
+│   ├── (workspace)/              # مجموعة مسارات لتنظيم التخطيط، لا تغيّر الروابط
 │   │   ├── layout.tsx            # تخطيط لوحة التحكم المشتركة
-│   │   ├── requests/
-│   │   │   └── page.tsx          # الشاشة 04: متابعة طلبات الاستعارة وحالاتها
-│   │   └── admin/
-│   │       └── page.tsx          # الشاشة 05: إدارة العهد والمخزن وإقرار الإرجاع
+│   │   ├── ${screenRoute['SCR-04'].slice(1)}/page.tsx    # SCR-04: ${screenRoute['SCR-04']}
+│   │   ├── ${screenRoute['SCR-05'].slice(1)}/page.tsx      # SCR-05: ${screenRoute['SCR-05']}
+│   │   └── ${screenRoute['SCR-06'].slice(1)}/page.tsx   # SCR-06: ${screenRoute['SCR-06']}
 │   └── globals.css               # استيراد خطوط Cairo وTailwind CSS
 ├── components/                   # المكونات الذرية والمركبة من الموضوع 31
 │   ├── common/
@@ -843,7 +1010,32 @@ export const topic33NextjsHtml = `
 └── types/
     └── project.ts                # عقود TypeScript الصارمة من الموضوع 30</code></pre>
     </div>
+    <p>المسارات هنا تطابق شاشات <a href="/learn/screen-inventory">جرد BorrowHub</a> من <bdi dir="ltr">SCR-01</bdi> إلى <bdi dir="ltr">SCR-06</bdi>. إذا تغيّر عنوان شاشة في مشروعك، حدّث الجرد وملف الصفحة وروابط التنقل معًا. هذه شجرة تعليمية، وليست روابط فعلية لموقع الدروس.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-route-group-url">
+    <h4 id="next-route-group-url" class="scroll-mt-28 mb-2 text-lg font-black text-[var(--text-main)]">مثال: اسم المجلد مش دايمًا جزء من الرابط</h4>
+    <p>هذا مثال مستقل لفهم الأقواس، مش مسارًا من جرد BorrowHub. إذا كان ملف الصفحة <code dir="ltr" class="[overflow-wrap:anywhere]">src/app/(dashboard)/requests/page.tsx</code>، شو بتكتب في شريط العنوان: <code dir="ltr">/requests</code> ولا <code dir="ltr" class="[overflow-wrap:anywhere]">/dashboard/requests</code>؟</p>
+    <details class="my-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">شوف الرابط وكيف تكتشف التعارض</summary>
+      <p>الرابط هو <code dir="ltr">/requests</code>. الأقواس تجعل <code dir="ltr">(dashboard)</code> مجموعة لتنظيم المسارات؛ ما بتضيف نصًا للرابط وما بتفرض صلاحية دخول.</p>
+      <p>لو أضاف الوكيل <code dir="ltr" class="[overflow-wrap:anywhere]">src/app/(student)/requests/page.tsx</code> كمان، الملفان يعرّفان الرابط نفسه. ما تعتمد الاسمين المختلفين كدليل على وجود رابطين. خلّي صفحة واحدة للمسار أو حدّد مسارًا ثانيًا في جرد الشاشات إذا احتجته فعلًا.</p>
+      <p>سجّل في <code dir="ltr" class="[overflow-wrap:anywhere]">docs/NEXTJS_ROUTING_SPEC.md</code> ملف الصفحة والرابط المتوقع كل واحد لحاله. افتح الرابط مباشرةً، مش بس من القائمة. فحص ظهور الصفحة لا يثبت الصلاحيات أو ربط البيانات.</p>
+    </details>
+    <p><a href="https://nextjs.org/docs/app/api-reference/file-conventions/route-groups">مرجع Next.js: مجموعات المسارات وتعارض الروابط</a></p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-equipment-route-outcomes">
+    <h4 id="next-equipment-route-outcomes" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: المعدّة غير موجودة أم تعذّر تحميلها؟</h4>
+    <p class="leading-7 text-[var(--text-muted)]">في BorrowHub، اختبر كل حالة ببيانات محلية معروفة أو باستجابة تمثيلية. لا يفترض هذا الدرس وجود خادم متصل.</p>
+    <dl class="my-3 grid gap-3 text-sm leading-7 text-[var(--text-muted)] sm:grid-cols-2">
+      <div><dt class="font-black text-[var(--text-main)]">الطلب لم ينتهِ بعد</dt><dd>أظهر حالة تحميل مؤقتة؛ لا تعرض رسالة «المعدّة غير موجودة» قبل أن تعرف النتيجة.</dd></div>
+      <div><dt class="font-black text-[var(--text-main)]">الكتالوج فُتح ولا توجد نتائج مطابقة</dt><dd>صفحة الكتالوج موجودة؛ اعرض حالة فارغة واقترح مسح الفلاتر. هذا ليس مسارًا مفقودًا.</dd></div>
+      <div><dt class="font-black text-[var(--text-main)]">المصدر أكد غياب المعدّة</dt><dd>في رابط التفاصيل، استخدم حالة <code dir="ltr">not-found</code> إذا تأكدت أن المعرف لا يطابق أي سجل. أعطِ رابطًا واضحًا للرجوع إلى الكتالوج.</dd></div>
+      <div><dt class="font-black text-[var(--text-main)]">التحميل فشل قبل معرفة النتيجة</dt><dd>اعرض «تعذّر تحميل التفاصيل» مع إعادة المحاولة لنفس الرابط. لا تستدعِ <code dir="ltr">notFound()</code> في معالجة كل فشل؛ انقطاع الاتصال لا يثبت أن المعدّة غير موجودة.</dd></div>
+    </dl>
+    <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">فحص عملي:</strong> جرّب رابطًا لمعرّف غائب، ثم حاكِ فشل التحميل لمعرّف موجود. يجب أن تختلف الرسالة والإجراء التالي؛ نجاح الحالتين على بيانات تمثيلية يثبت سلوك الصفحة فقط.</p>
+  </section>
 
   <!-- 3. Explicit Educational Boundary: Frontend-Only (No Real Backend) -->
   <div class="content-block mt-8">
@@ -902,8 +1094,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               &lt;/Link&gt;
               &lt;nav className="hidden md:flex items-center gap-4 text-sm font-semibold text-slate-600 dark:text-slate-300"&gt;
                 &lt;Link href="/equipment" className="hover:text-emerald-600 transition-colors"&gt;كتالوج المعدات&lt;/Link&gt;
-                &lt;Link href="/requests" className="hover:text-emerald-600 transition-colors"&gt;طلباتي&lt;/Link&gt;
-                &lt;Link href="/admin" className="hover:text-emerald-600 transition-colors"&gt;إدارة المستودع&lt;/Link&gt;
+                &lt;Link href="${screenRoute['SCR-04']}" className="hover:text-emerald-600 transition-colors"&gt;طلباتي&lt;/Link&gt;
+                &lt;Link href="${screenRoute['SCR-05']}" className="hover:text-emerald-600 transition-colors"&gt;مراجعة طلبات الاستعارة&lt;/Link&gt;
               &lt;/nav&gt;
             &lt;/div&gt;
             &lt;div className="text-xs font-mono font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 px-3 py-1.5 rounded-full"&gt;

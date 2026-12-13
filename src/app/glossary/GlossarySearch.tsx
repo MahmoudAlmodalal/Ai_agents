@@ -1,219 +1,171 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { normalizeArabic } from '@/src/utils/searchUtils';
+import { COURSE_GLOSSARY, SUPPLEMENTAL_API_GLOSSARY, SUPPLEMENTAL_LESSON_TERMS } from '@/src/data/courseGlossary';
+import { GLOSSARY_TOOLTIP_TERMS } from '@/src/data/glossaryTerms';
+import { glossaryMatches } from '@/src/utils/glossarySearch';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
-interface GlossaryTerm {
-  term: string;
-  meaning: string;
-  slug: string;
-}
-
-// Source: Weapon_of_the_Era_Website_Content_AR.md, section 14.
-const terms: GlossaryTerm[] = [
+const additionalTerms = [
   {
-    term: "PRD",
-    meaning: "لماذا وما المنتج الذي نبنيه ولمن.",
-    slug: "prd-specification"
+    ...SUPPLEMENTAL_API_GLOSSARY,
+    aliases: [],
+    href: `/learn/${SUPPLEMENTAL_API_GLOSSARY.slug}`,
+    cta: 'اقرأ شرح واجهة برمجة التطبيقات',
   },
-  {
-    term: "SRS",
-    meaning: "مواصفات سلوك النظام وكيف نختبرها.",
-    slug: "srs"
-  },
-  {
-    term: "MVP",
-    meaning: "أصغر نطاق عملي لتحقيق هدف أساسي.",
-    slug: "project-idea-mvp"
-  },
-  {
-    term: "Business Rule",
-    meaning: "قيد أو سياسة تحدد السلوك المقبول.",
-    slug: "conceptual-domain-model"
-  },
-  {
-    term: "User Story",
-    meaning: "حاجة مستخدم بلغة بسيطة.",
-    slug: "prd-specification"
-  },
-  {
-    term: "Acceptance Criteria",
-    meaning: "شروط قابلة للاختبار لإكمال ميزة.",
-    slug: "srs"
-  },
-  {
-    term: "Git",
-    meaning: "تتبع نسخ الملفات والتغييرات.",
-    slug: "git-project-docs"
-  },
-  {
-    term: "GitHub",
-    meaning: "استضافة المستودع والتعاون.",
-    slug: "github-docs-collaboration"
-  },
-  {
-    term: "Commit",
-    meaning: "تسجيل تغيير ضمن تاريخ المشروع.",
-    slug: "git-project-docs"
-  },
-  {
-    term: "Branch",
-    meaning: "خط تطوير منفصل.",
-    slug: "git-project-docs"
-  },
-  {
-    term: "Pull Request",
-    meaning: "طلب دمج تغييرات مع مراجعة.",
-    slug: "github-docs-collaboration"
-  },
-  {
-    term: "User Flow",
-    meaning: "رحلة المستخدم خطوة بخطوة.",
-    slug: "user-flow-modeling"
-  },
-  {
-    term: "Domain Model",
-    meaning: "مفاهيم العمل والعلاقات بينها.",
-    slug: "conceptual-domain-model"
-  },
-  {
-    term: "Use Case",
-    meaning: "الوظائف التي يقدمها النظام لأدواره.",
-    slug: "use-case-diagram"
-  },
-  {
-    term: "Activity Diagram",
-    meaning: "تسلسل أنشطة عملية تجارية وقراراتها.",
-    slug: "activity-diagram"
-  },
-  {
-    term: "Sequence Diagram",
-    meaning: "ترتيب الرسائل بين المشاركين.",
-    slug: "sequence-diagram-modeling"
-  },
-  {
-    term: "State Diagram",
-    meaning: "حالات الكائن وكيف ينتقل بينها.",
-    slug: "state-diagram"
-  },
-  {
-    term: "Class Diagram",
-    meaning: "بنية التصميم الكائني والعلاقات.",
-    slug: "class-diagram-design"
-  },
-  {
-    term: "ERD",
-    meaning: "الجداول والعلاقات في قاعدة البيانات.",
-    slug: "relational-erd-design"
-  },
-  {
-    term: "DBML",
-    meaning: "لغة نصية لوصف قاعدة البيانات.",
-    slug: "dbml-dbdiagram-io"
-  },
-  {
-    term: "PK / FK",
-    meaning: "مفاتيح أساسية وأجنبية.",
-    slug: "relational-erd-design"
-  },
-  {
-    term: "Cardinality",
-    meaning: "نوع العلاقة 1:1 / 1:N / N:M.",
-    slug: "relational-erd-design"
-  },
-  {
-    term: "UI",
-    meaning: "المظهر والمكونات البصرية.",
-    slug: "ui-ux-roles-navigation"
-  },
-  {
-    term: "UX",
-    meaning: "سهولة إنجاز المستخدم أهدافه.",
-    slug: "ux-blueprint"
-  },
-  {
-    term: "Screen Inventory",
-    meaning: "قائمة منظمة بالشاشات المطلوبة.",
-    slug: "screen-inventory"
-  },
-  {
-    term: "Wireframe",
-    meaning: "تخطيط مبدئي للعناصر.",
-    slug: "screen-inventory"
-  },
-  {
-    term: "Prototype",
-    meaning: "نموذج تفاعلي قبل البرمجة.",
-    slug: "interactive-prototype"
-  },
-  {
-    term: "Design System",
-    meaning: "قواعد وأصول التصميم المتكررة.",
-    slug: "design-system-rules"
-  },
-  {
-    term: "DESIGN.md",
-    meaning: "مرجع قابل للقراءة آليًا وبشريًا للتصميم.",
-    slug: "design-md-spec"
-  },
-  {
-    term: "AI Agent",
-    meaning: "مساعد يمكنه تنفيذ مهام باستخدام سياق وأدوات.",
-    slug: "ai-coding-agent"
-  },
-  {
-    term: "Skill",
-    meaning: "تعليمات تخصصية مضافة للـAgent.",
-    slug: "agent-skills"
-  },
-  {
-    term: "MCP",
-    meaning: "آلية وصل الـAgent بخدمة أو بيانات خارجية.",
-    slug: "mcp-protocol"
-  },
-  {
-    term: "Spec Kit",
-    meaning: "تنظيم التطوير بالاعتماد على المواصفات.",
-    slug: "spec-kit-workflow"
-  },
-  {
-    term: "Mock Data",
-    meaning: "بيانات تمثيلية للاختبار قبل الـBackend.",
-    slug: "frontend-incremental-implementation"
-  },
-  {
-    term: "QA",
-    meaning: "تحقق من جودة التنفيذ وصحته.",
-    slug: "integrated-project-qa"
-  }
+  ...SUPPLEMENTAL_LESSON_TERMS,
 ];
-function normalize(value: string) {
-  return normalizeArabic(value.normalize('NFKD').replace(/\u0640/g, ''));
-}
+const primaryFields = (item: typeof COURSE_GLOSSARY[number]) => [
+  item.term, item.meaning, GLOSSARY_TOOLTIP_TERMS[item.term]?.label ?? '', item.example?.label ?? '',
+];
+const extraFields = (item: typeof additionalTerms[number]) => [item.term, item.label, ...item.aliases];
+const fragmentFields = new Map<string, readonly string[]>([
+  ...COURSE_GLOSSARY.map(item => [item.anchor, primaryFields(item)] as const),
+  ...additionalTerms.map(item => [item.anchor, extraFields(item)] as const),
+]);
+const exampleQueries = ['PK/FK', 'توكن التصميم', 'سباق الردود'] as const;
+const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: string }>();
+const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outline-offset-4 target:outline-[var(--focus-ring)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
+
 export default function GlossarySearch() {
   const [query, setQuery] = useState('');
-  const visible = terms.filter(item => normalize(`${item.term} ${item.meaning}`).includes(normalize(query)));
-  return <section className="mt-6" aria-label="مصطلحات المسار">
+  const search = useRef<HTMLInputElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const [returnAnchor, setReturnAnchor] = useState<string | null>(null);
+  const visible = COURSE_GLOSSARY.filter(item => glossaryMatches(query, primaryFields(item)));
+  const additionalResults = additionalTerms.filter(item => glossaryMatches(query, extraFields(item)));
+  const primaryCount = visible.length ? `${visible.length} من ${COURSE_GLOSSARY.length} مصطلحًا` : '';
+  const additionalCount = additionalResults.length === 1 ? 'تعريف إضافي واحد'
+    : additionalResults.length > 1 ? `تعريفات إضافية: ${additionalResults.length}` : '';
+  const resultLabel = [primaryCount, additionalCount].filter(Boolean).join(' · ') || 'لا توجد نتائج؛ جرّب كلمة أخرى.';
+  const noMatches = query.trim().length > 0 && visible.length === 0 && additionalResults.length === 0;
+  function changeLookup(value: string) {
+    setQuery(value);
+    search.current?.focus();
+  }
+
+  useEffect(() => {
+    let frame = 0;
+    const focusDefinition = (fromHistory: boolean) => {
+      window.cancelAnimationFrame(frame);
+      const fragment = window.location.hash;
+      const id = fragment.slice(1);
+      const fields = fragmentFields.get(id);
+      if (!fields) return;
+      setQuery(previous => glossaryMatches(previous, fields) ? previous : '');
+      // An exact definition chosen by fragment takes priority over a search
+      // that hid it. Let React render it before moving keyboard focus.
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (window.location.hash !== fragment) return;
+          const heading = document.getElementById(id);
+          if (!heading || (!fromHistory && document.activeElement !== document.body && document.activeElement !== heading)) return;
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        });
+      });
+    };
+    const onHash = () => focusDefinition(true);
+    const previous = glossaryReturn.take(window.location.href);
+    if (previous) {
+      setQuery(previous.query);
+      setReturnAnchor(previous.anchor);
+    } else {
+      focusDefinition(false);
+    }
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!returnAnchor) return;
+    const frame = window.requestAnimationFrame(() => {
+      const links = section.current?.querySelectorAll<HTMLAnchorElement>('a[data-glossary-result]');
+      const link = Array.from(links ?? []).find(item => item.dataset.glossaryResult === returnAnchor);
+      if (link) restoreResultFocus(link);
+      setReturnAnchor(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [returnAnchor]);
+
+  function rememberResult(event: React.MouseEvent<HTMLElement>) {
+    const link = internalSameTabLink(event);
+    if (link?.dataset.glossaryResult) glossaryReturn.remember(window.location.href, { anchor: link.dataset.glossaryResult, query });
+  }
+
+  return <section ref={section} onClickCapture={rememberResult} className="mt-6" aria-label="مصطلحات المسار">
     <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
-    <input id="glossary-search" type="search" value={query} onChange={event => setQuery(event.target.value)} className="mt-2 min-h-12 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD" />
-    <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{visible.length ? `${visible.length} من ${terms.length} مصطلحًا` : 'لا توجد نتائج؛ جرّب كلمة أخرى.'}</p>
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+        if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'Escape' && query) {
+          event.preventDefault();
+          changeLookup('');
+        }
+        if (event.key === 'Enter' && query.trim()) {
+          const firstAnchor = visible[0]?.anchor ?? additionalResults[0]?.anchor;
+          const heading = firstAnchor && document.getElementById(firstAnchor);
+          if (!heading || !section.current?.contains(heading)) return;
+          event.preventDefault();
+          heading.focus({ preventScroll: true });
+          heading.scrollIntoView({ behavior: 'instant', block: 'center' });
+        }
+      }} className="min-h-12 min-w-0 grow basis-52 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD" />
+      {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
+    </div>
+    <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول تعريف، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+    <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{resultLabel}</p>
+    {noMatches && <div className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-label="جرّب بحثًا جاهزًا">
+      <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {exampleQueries.map(example => <button key={example} type="button" dir="auto" onClick={() => changeLookup(example)}
+          className="min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {example}
+        </button>)}
+      </div>
+    </div>}
+
     <div className="grid gap-3 md:grid-cols-2">
       {visible.map((item) => (
         <article key={item.term} className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <div>
-            <h2 className="font-mono font-bold text-[var(--primary)]" dir="ltr">{item.term}</h2>
+            <h2 id={item.anchor} tabIndex={-1} className={`font-mono font-bold text-[var(--primary)] ${anchorClass}`} dir="ltr">{item.term}</h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
           </div>
-          <div className="mt-4 pt-3 border-t border-[var(--border-color)]">
+          <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border-color)] pt-2">
             <Link
               href={`/learn/${item.slug}`}
-              className="inline-block font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+              data-glossary-result={item.anchor}
+              className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
             >
               اقرأ الموضوع
             </Link>
+            {item.example && <Link
+              href={`/learn/${item.slug}#${item.example.anchor}`}
+              data-glossary-result={`${item.anchor}-example`}
+              prefetch={false}
+              className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
+            >
+              {item.example.label}
+            </Link>}
           </div>
         </article>
       ))}
     </div>
+    {additionalResults.length > 0 && (
+      <section aria-label="تعريفات إضافية" className="mt-4 grid gap-3 md:grid-cols-2">
+        {additionalResults.map((item) => (
+          <aside key={item.anchor} aria-labelledby={item.anchor} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+            <p className="mb-1 text-xs font-bold text-[var(--text-muted)]">تعريف إضافي من شروحات الدروس</p>
+            <h2 id={item.anchor} tabIndex={-1} className={`font-bold text-[var(--primary)] ${anchorClass}`}>{item.label}</h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
+            <Link href={item.href} data-glossary-result={item.anchor} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2">{item.cta}</Link>
+          </aside>
+        ))}
+      </section>
+    )}
   </section>;
 }

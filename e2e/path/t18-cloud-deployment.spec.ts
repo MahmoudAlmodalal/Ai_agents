@@ -70,3 +70,40 @@ test.describe('Sequential Project Path - Ticket 18: Cloud Deployment', () => {
     });
   }
 });
+
+test('cloud deployment lesson separates evidence by environment and opens the published planning prompt', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/backend-database-deployment');
+  const lesson = page.getByRole('region', { name: 'الشرح الكامل' });
+  const decision = lesson.getByRole('region', { name: 'قرار النشر حسب البيئة' });
+  await expect(decision.getByRole('heading', { name: 'أي بيئة؟ وأي دليل؟' })).toBeVisible();
+  await expect(decision).toContainText('قاعدة منفصلة وأسرارًا منفصلة');
+  await expect(decision).toContainText('DB: Not Run');
+  await expect(decision).toContainText('أجّل رفع النسخة');
+  await expect(lesson).toContainText('لا تعتبره بديلًا عن فحص المصادقة والصلاحيات');
+  await expect(lesson.locator('a[href^="file:"]')).toHaveCount(0);
+  const environment = lesson.getByRole('region', { name: 'مثال: رجع 200، بس من بيئة ثانية' });
+  await expect(environment.locator('dd')).toHaveCount(2);
+  await expect(environment.locator('dd').nth(0)).toContainText('staging-api.example.invalid');
+  await expect(environment.locator('dd').nth(1)).toContainText('production-api.example.invalid · 200');
+  await expect(environment.locator('details p').first()).toBeHidden();
+  const question = environment.locator('summary');
+  await question.press('Enter');
+  await expect(question).toBeFocused();
+  await expect(environment.locator('details p').first()).toBeVisible();
+  await expect(environment.locator('details')).toContainText('لا تجرّب الحفظ على العنوان الخطأ');
+  await expect(environment.locator('details')).toContainText('صحة عنوان API لا تثبت أنه متصل بقاعدة الاختبار الصحيحة');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const practice = decision.getByRole('link', { name: /جرّب حالات قرار الإطلاق/ });
+  await expect(practice).toHaveAttribute('href', '/learn/production/18#lesson-example');
+  expect((await request.get('/learn/production/18')).status()).toBe(200);
+
+  const prompt = lesson.getByRole('link', { name: 'برومبت خطة النشر في المكتبة', exact: true });
+  await prompt.focus();
+  await prompt.press('Enter');
+  await expect(page).toHaveURL(/\/prompts\/stage-example-deployment$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('النشر');
+  await expect(page.getByText(/اذكر أسماء المتغيرات فقط ولا تعرض قيم الأسرار/).first()).toBeVisible();
+});

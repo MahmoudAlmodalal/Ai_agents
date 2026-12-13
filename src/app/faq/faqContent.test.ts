@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getTopicBySlug } from '@/src/lib/topicRegistry';
+import { FAQ_GROUPS } from './faqContent';
+
+test('FAQ keeps one stable question destination and a usable next step for each entry', () => {
+  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [4, 5, 5, 8]);
+  const entries = FAQ_GROUPS.flatMap(({ questions }) => [...questions]);
+  const ids = new Set(entries.map(({ id }) => id));
+  assert.equal(ids.size, entries.length);
+  assert.ok(entries.every(({ id, question, answer, label }) => /^[a-z]+(?:-[a-z]+)*$/.test(id)
+    && question.length > 0 && answer.length > 0 && label.length > 0));
+  for (const { href } of entries) {
+    assert.ok(href.startsWith('/'));
+    if (href.startsWith('/learn/')) {
+      const slug = href.slice('/learn/'.length).split('#')[0];
+      if (slug === 'production/15') assert.equal(href, '/learn/production/15#qa-proof-stubbed-response');
+      else if (slug !== 'diagram-lab') assert.equal(getTopicBySlug(slug)?.slug, slug);
+    }
+  }
+});

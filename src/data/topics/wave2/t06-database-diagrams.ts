@@ -98,6 +98,40 @@ export const topic14Html = `
     </div>
   </div>
 
+  <section class="callout note" aria-labelledby="erd-count-null">
+    <h4 id="erd-count-null">مثال: الكمية صفر غير الكمية المجهولة</h4>
+    <p>في مخزون BorrowHub التعليمي، <code dir="ltr">0</code> يعني أن العدّ تم وما في قطع متاحة. أما <code dir="ltr">NULL</code> فتعني أن الكمية مجهولة في هذا المثال؛ لا نعرضها للطالب كأنها صفر.</p>
+    <ol class="list-decimal space-y-2 ps-5">
+      <li><strong>إذا كتبت شرط المجال وحده:</strong> <code dir="ltr">CHECK (available_count &gt;= 0)</code> يرفض <code dir="ltr">-1</code>، لكن يسمح بـ <code dir="ltr">NULL</code> في PostgreSQL؛ المقارنة مع القيمة المجهولة لا تعطي نتيجة خاطئة صريحة.</li>
+      <li><strong>إذا كان العدّ مطلوبًا دائمًا:</strong> أضف <code dir="ltr">NOT NULL</code> إلى شرط المجال. الأول يرفض الكمية المجهولة؛ الثاني يرفض السالب. كلاهما يقبل صفرًا معلومًا.</li>
+    </ol>
+    <div class="code-container" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">SQL — جدولان مؤقتان للمقارنة</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مثال قيدي الكمية">نسخ</button>
+      </div>
+      <pre class="code-content"><code>CREATE TEMP TABLE demo_count_range (
+  available_count INTEGER CHECK (available_count &gt;= 0)
+);
+
+CREATE TEMP TABLE demo_count_known (
+  available_count INTEGER NOT NULL CHECK (available_count &gt;= 0)
+);
+
+-- Accepted in the first table:
+INSERT INTO demo_count_range VALUES (NULL), (0);
+
+-- Accepted in the second table:
+INSERT INTO demo_count_known VALUES (0);
+
+-- In an isolated lab, try these separately:
+-- INSERT INTO demo_count_known VALUES (NULL); -- not-null violation
+-- INSERT INTO demo_count_known VALUES (-1);   -- check violation</code></pre>
+    </div>
+    <p><strong>قرار قبل الترحيل:</strong> إذا في مخزون قديم كميته مجهولة، لا تعبّيه بصفر حتى تمر التهيئة. سجّل سبب غياب الكمية وطريقة التحقق منها. جرّب <code dir="ltr">NULL</code> و<code dir="ltr">0</code> و<code dir="ltr">-1</code> في قاعدة تدريب معزولة، ووثّق الفرق في مخططك؛ المثال لا يغيّر قاعدة مشروعك.</p>
+    <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL لقيود الأعمدة</a>
+  </section>
+
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. أسئلة التدقيق الهندسي وحالات التزامن (Concurrency & Race Conditions)</h3>
@@ -561,6 +595,17 @@ export const topic16Html = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="sequence-accepted-vs-finished">
+    <h4 id="sequence-accepted-vs-finished" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: قبول الطلب لا يعني اكتمال تنفيذه</h4>
+    <p class="leading-7 text-[var(--text-muted)]">تصوّر شاشة تطلب تجهيز تقرير للكتالوج. تجهيز التقرير هنا مثال لتعلّم الرسم، وليس ميزة جديدة في BorrowHub.</p>
+    <ol class="my-3 list-decimal space-y-2 ps-5 leading-7 text-[var(--text-muted)]">
+      <li><strong class="text-[var(--text-main)]">المستخدم يطلب، والتطبيق يؤكد الاستلام:</strong> يحفظ التطبيق طلب التجهيز ويعيد معرّفًا له. تظهر «قيد التجهيز»، لا «التقرير جاهز».</li>
+      <li><strong class="text-[var(--text-main)]">لاحقًا، يكتمل العمل أو يفشل:</strong> في الرسم، ضع تفرعًا بعد محاولة التجهيز: إذا وُجد تقرير صالح لهذا المعرّف تظهر «جاهز» مع رابط الملف؛ إذا فشل التجهيز تظهر «تعذّر التجهيز» دون رابط تحميل وهمي.</li>
+      <li><strong class="text-[var(--text-main)]">اربط الحالتين بنفس الطلب:</strong> عندما تستعلم الواجهة عن الحالة، تستخدم المعرّف الذي أخذته في البداية. لا تعرض نتيجة طلب آخر على أنها نتيجة هذا الطلب.</li>
+    </ol>
+    <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">اختبر الرسم:</strong> ابدأ برد «تم الاستلام» ثم حاكِ فشل التجهيز. هل بقيت الواجهة تمنع التحميل وأظهرت سببًا مفهومًا؟ افصل رسالة الاستلام عن النتيجة في الرسم حتى لا يضطر القارئ لتخمين معناهما. لا يفرض المثال أداة طوابير أو طريقة محددة لإرسال التحديث.</p>
+  </section>
+
   <!-- 4. Case Study: BorrowHub Equipment Loan Sequence -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. دراسة حالة BorrowHub: مخطط تسلسل استعارة معدة وفحص القواعد</h3>
@@ -849,6 +894,21 @@ export const topic17Html = `
     LoanRequest ..&gt; LoanStatus</code></pre>
     </div>
   </div>
+
+  <section id="class-loan-multiplicity" aria-labelledby="class-loan-multiplicity-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="class-loan-multiplicity-title" class="text-lg font-black">مثال: اقرأ عدد الطلبات من الطرفين</h4>
+    <p class="mt-2 leading-7">هذا جزء من مخطط BorrowHub للمراجعة فقط. ابدأ بكائن واحد من أحد الطرفين واقرأ الرقم عند الطرف الآخر:</p>
+    <pre dir="ltr" class="my-3 overflow-x-auto rounded-lg bg-slate-950 p-3 text-sm text-slate-100"><code>Equipment "1" --&gt; "*" LoanRequest</code></pre>
+    <ul class="grid gap-3 sm:grid-cols-2">
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>ابدأ بمعدة واحدة</strong><p class="mt-1 text-sm leading-7">قد تكون جديدة ولم تُطلب بعد، أو تظهر في أكثر من طلب في السجل. النجمة هنا تعني صفر أو أكثر، مش طلبًا واحدًا على الأقل.</p></li>
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong>ابدأ بطلب واحد</strong><p class="mt-1 text-sm leading-7">كل طلب يرتبط بمعدة واحدة في هذا المخطط. طلب بلا معدة، أو فيه معدّتان، لا يطابق العلاقة المرسومة.</p></li>
+    </ul>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">هل طلبان سابقان يعنيان أن الطلبين ممكن ينشطوا في نفس اللحظة؟</summary>
+      <p class="text-sm leading-7">لا. التعددية تصف عدد الارتباطات، لا توقيت الاستعارة ولا توفر القطع. راجع قاعدة التوفّر المعتمدة وافحصها منفصلة في الواجهة والخادم. المخطط وحده لا ينفّذ قيدًا في قاعدة البيانات.</p>
+    </details>
+    <p class="mt-2 text-sm leading-7">جرّبها: <a href="/learn/diagram-lab#diagram-class" class="underline">افتح بطاقة الكلاسات في المختبر</a> وأنت متصل، ونزّل المصدر. على نسخة تدريبية فقط، بدّل النجمة إلى <code dir="ltr">1..*</code>: هل تظل المعدة الجديدة التي لم تُطلب بعد مقبولة؟ <a href="https://mermaid.js.org/syntax/classDiagram" class="underline">مرجع Mermaid للتعددية</a>.</p>
+  </section>
 
   <!-- 5. Cross-Diagram Naming Consistency Table -->
   <div class="content-block mt-8">

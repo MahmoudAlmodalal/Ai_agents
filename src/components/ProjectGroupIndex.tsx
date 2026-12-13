@@ -1,0 +1,65 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BidiText } from '@/src/components/BidiText';
+import { findProjectGroups, projectGroupIndex, type ProjectGroupLink } from '@/src/lib/projectGroupFinder';
+
+const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLink[] }) {
+  const [ready, setReady] = useState(false);
+  const [query, setQuery] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const resultList = useRef<HTMLUListElement>(null);
+  const index = useMemo(() => projectGroupIndex(groups), [groups]);
+  const results = query.trim() ? findProjectGroups(query, index) : groups;
+  useEffect(() => setReady(true), []);
+
+  function clearQuery() {
+    setQuery('');
+    field.current?.focus();
+  }
+
+  return <nav aria-label="فهرس مجموعات خارطة المشروع" className="border-t border-[var(--border-color)] p-3 sm:p-4">
+    {ready && <div role="search" aria-label="البحث في مجموعات المسار" className="mb-3">
+      <label htmlFor="project-group-query" className="block text-sm font-bold text-[var(--text-main)]">ابحث عن مجموعة في المسار</label>
+      <div className="mt-1 flex flex-wrap gap-2">
+        <input id="project-group-query" type="search" dir="auto" ref={field} value={query}
+          onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
+            if (event.nativeEvent.isComposing || !query.trim()) return;
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              clearQuery();
+            } else if (event.key === 'Enter') {
+              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>('a[href]');
+              if (!firstResult) return;
+              event.preventDefault();
+              firstResult.focus();
+            }
+          }} autoComplete="off"
+          placeholder="مثال: المخططات أو درس ٣١"
+          aria-describedby="project-group-query-hint"
+          className={`min-h-[44px] min-w-0 flex-1 basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm ${focus}`} />
+        {query && <button type="button" onClick={clearQuery}
+          className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
+      </div>
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته. بعد البحث، Enter ينقلك لأول نتيجة. من النتيجة، Escape بيرجعك لخانة البحث.</p>
+      <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+        {results.length ? `المعروض: ${results.length} من ${groups.length} مجموعة.` : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
+      </p>
+    </div>}
+    <ul ref={resultList} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {results.map(group => <li key={group.anchor} className="min-w-0">
+        <a href={`#${group.anchor}`} onKeyDown={event => {
+          if (event.key === 'Escape' && field.current) {
+            event.preventDefault();
+            field.current.focus();
+          }
+        }} className={`flex min-h-[44px] h-full items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-semibold leading-6 text-[var(--text-main)] hover:underline ${focus}`}>
+          <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-xs font-bold text-[var(--primary)]"><bdi dir="ltr">{group.number}</bdi></span>
+          <BidiText text={group.title} className="min-w-0 break-words" />
+        </a>
+      </li>)}
+    </ul>
+  </nav>;
+}

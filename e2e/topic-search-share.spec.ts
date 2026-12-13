@@ -1,0 +1,212 @@
+import { expect, test } from '@playwright/test';
+
+test('copies only public search filters and restores the same results on a fresh visit', async ({ page, context, browser }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('user-flow');
+  await page.getByRole('button', { name: /المعمارية والنمذجة/ }).click();
+  await page.getByRole('button', { name: 'مخططات', exact: true }).click();
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await expect(bar).toContainText('المعمارية والنمذجة');
+  await expect(bar).toContainText('نوع: مخططات');
+  await expect(page.locator('article.topic-card h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
+  const initialResults = await page.locator('article.topic-card h3 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  expect(initialResults.length).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\/$/);
+
+  const copy = bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' });
+  await expect(copy).toBeEnabled();
+  await copy.focus();
+  await copy.press('Enter');
+  await expect(bar.getByRole('status')).toHaveText('تم نسخ رابط النتائج.');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  const url = new URL(copied);
+  expect(url.origin).toBe(new URL(page.url()).origin);
+  expect(url.search).toBe('');
+  const publicFilters = new URLSearchParams(url.hash.slice(1));
+  expect(Object.fromEntries(publicFilters)).toEqual({ 'topic-search': 'user-flow', category: 'architecture', type: 'diagram' });
+  await expect(page).toHaveURL(/\/$/);
+
+  const fresh = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  try {
+    const recipient = await fresh.newPage();
+    await recipient.goto(copied);
+    const targetBar = recipient.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+    await expect(targetBar).toContainText('user-flow');
+    await expect(targetBar).toContainText('المعمارية والنمذجة');
+    await expect(targetBar).toBeInViewport();
+    await expect(targetBar).toBeFocused();
+    expect(await recipient.locator('article.topic-card h3 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(initialResults);
+    await recipient.reload();
+    await expect(targetBar).toContainText('نوع: مخططات');
+    const reset = targetBar.getByRole('button', { name: 'إعادة ضبط الفلاتر' });
+    await reset.focus();
+    await recipient.keyboard.press('Enter');
+    await expect(recipient).toHaveURL(/\/$/);
+    await expect(targetBar).toHaveCount(0);
+    await expect(recipient.getByRole('group', { name: 'المواضيع', exact: true })).toBeFocused();
+  } finally {
+    await fresh.close();
+  }
+});
+
+test('failed clipboard shows a selectable link and never shares favorite-only results', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Denied')) } });
+  });
+  await page.goto('/');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('E.R.D.');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' }).click();
+  await expect(bar.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  const manual = bar.getByRole('textbox', { name: 'رابط نتائج البحث للنسخ اليدوي' });
+  await expect(manual).toBeFocused();
+  await expect(manual).toHaveValue(/#topic-search=E.R.D./);
+  const selection = await manual.evaluate((element: HTMLInputElement) => [element.selectionStart, element.selectionEnd, element.value.length]);
+  expect(selection).toEqual([0, selection[2], selection[2]]);
+  await page.locator('.category-row').getByRole('button', { name: /المفضلة/ }).click();
+  await expect(bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' })).toHaveCount(0);
+});
+
+
+test('delayed clipboard feedback never interrupts typing or reports a stale search', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const requests: { text: string; reject: () => void }[] = [];
+    Object.defineProperty(window, 'copyRequests', { value: requests });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: (text: string) => new Promise<void>((_resolve, reject) => {
+          requests.push({ text, reject: () => reject(new Error('Denied')) });
+        }),
+      },
+    });
+  });
+  const pendingRequests = () => page.evaluate(() => {
+    return (window as unknown as { copyRequests: { text: string }[] }).copyRequests.map(({ text }) => new URLSearchParams(new URL(text).hash.slice(1)).get('topic-search'));
+  });
+  const reject = (index: number) => page.evaluate(i => {
+    (window as unknown as { copyRequests: { reject: () => void }[] }).copyRequests[i].reject();
+  }, index);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  const copy = bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' });
+  const status = bar.getByRole('status');
+  const manual = bar.getByRole('textbox', { name: 'رابط نتائج البحث للنسخ اليدوي' });
+  await search.fill('user-flow');
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toHaveText('جارٍ نسخ الرابط…');
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(pendingRequests).toEqual(['user-flow']);
+
+  await search.fill('E.R.D.');
+  await search.fill('user-flow');
+  await reject(0);
+  await expect(copy).toBeEnabled();
+  await expect(status).toBeEmpty();
+  await expect(manual).toHaveCount(0);
+  await expect(search).toBeFocused();
+
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(pendingRequests).toEqual(['user-flow', 'user-flow']);
+  await search.focus();
+  await reject(1);
+  await expect(status).toContainText('الرابط متاح للنسخ اليدوي');
+  await expect(search).toBeFocused();
+  const select = bar.getByRole('button', { name: 'تحديد الرابط للنسخ' });
+  await select.focus();
+  await page.keyboard.press('Enter');
+  await expect(manual).toBeFocused();
+  expect(await manual.evaluate((input: HTMLInputElement) => input.value.slice(input.selectionStart ?? 0, input.selectionEnd ?? 0))).toContain('#topic-search=user-flow');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('favorites do not look empty when a search or filter merely hides saved topics', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'عرض المفضلة' });
+  const empty = page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' });
+  const filtered = page.getByRole('heading', { name: 'لا توجد مواضيع مفضلة مطابقة' });
+
+  await toggle.click();
+  await expect(empty).toBeVisible();
+  await page.getByRole('button', { name: 'استعراض كافة المواضيع' }).click();
+  const card = page.locator('article.topic-card').filter({ has: page.getByRole('link', { name: /اختيار فكرة المشروع وتحديد MVP/ }) }).first();
+  await card.getByRole('button', { name: 'حفظ في المفضلة' }).click();
+  await expect(card.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
+  await toggle.click();
+  await expect(card).toBeVisible();
+
+  await page.getByRole('button', { name: 'البحث', exact: true }).click();
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('zzzz-nonmatching');
+  await expect(filtered).toBeVisible();
+  await expect(empty).toHaveCount(0);
+  await expect(page.getByText('مواضيعك المفضلة ما زالت محفوظة.', { exact: false })).toBeVisible();
+  const recover = page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة' });
+  await recover.focus();
+  await recover.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'المواضيع', exact: true })).toBeFocused();
+  await expect(card.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
+
+  await page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true }).click();
+  await expect(filtered).toBeVisible();
+  await expect(page.getByText('لا توجد نتائج مع الفلاتر الحالية.', { exact: false })).toBeVisible();
+  await recover.click();
+  await expect(card).toBeVisible();
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks')) ?? '[]')).toEqual(['project-idea-mvp']);
+});
+
+test('a blocked favorites read reports uncertainty rather than an empty list', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      if (key === 'engineering_guide_bookmarks') throw new DOMException('Storage blocked', 'SecurityError');
+      return getItem.call(this, key);
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'عرض المفضلة' }).click();
+  await expect(page.getByRole('heading', { name: 'تعذّر التحقق من المفضلة' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' })).toHaveCount(0);
+});
+
+test('explicit lesson numbers select one canonical lesson and survive sharing', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const searchButton = page.locator('.site-header-sub button[aria-label="البحث"]');
+  await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await searchButton.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const cards = page.locator('#topics article.topic-card h3 a');
+  await input.fill('درس ۰۳۱');
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveAttribute('href', '/learn/react-components-state');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await expect(bar).toContainText('بحث برقم الدرس');
+
+  await bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' }).press('Enter');
+  await expect(bar.getByRole('status')).toHaveText('تم نسخ رابط النتائج.');
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URLSearchParams(new URL(shared).hash.slice(1)).get('topic-search')).toBe('درس ۰۳۱');
+  const recipient = await context.newPage();
+  await recipient.goto(shared);
+  const received = recipient.locator('#topics article.topic-card h3 a');
+  await expect(received).toHaveCount(1);
+  await expect(received).toHaveAttribute('href', '/learn/react-components-state');
+
+  await input.fill('#99');
+  await expect(cards).toHaveCount(0);
+  await expect(bar).toContainText('بحث برقم الدرس');
+  await input.fill('E.R.D.');
+  await expect(page.locator('#topics h3 a[href="/learn/relational-erd-design"]')).toBeVisible();
+  await expect(bar).not.toContainText('بحث برقم الدرس');
+});

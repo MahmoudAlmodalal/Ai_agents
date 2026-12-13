@@ -1,0 +1,14 @@
+/** Stable destinations in the full lesson reader, not in a quick preview. */
+export const READER_ANCHORS = {
+  contents: 'reader-contents',
+  diagram: 'reader-diagram',
+  practice: 'reader-practice',
+  quiz: 'reader-quiz',
+  rubric: 'reader-rubric',
+  checklist: 'reader-checklist',
+} as const;
+
+export type ReaderActivityAnchor = typeof READER_ANCHORS['quiz' | 'rubric' | 'checklist'];
+
+/** This separately rendered exercise has a stable reader destination. */
+export const REACT_SEARCH_PRACTICE = ['react-search-practice', 'جرّب توصل ردود البحث بترتيب مختلف'] as const;

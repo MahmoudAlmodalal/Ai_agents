@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpLeft,
   BookOpen,
@@ -14,17 +14,17 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { getAllTopics, getTopicBySlug, readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicRegistry';
-import { getAllTopicLearningContent } from '@/src/lib/learningContent';
+import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicStorage';
+import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
+import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
 import { listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
 import { readDashboardChecklistSnapshot, type DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
-import { BADGE_AWARD_POLICY, BADGE_RULES, previewBadgeRules } from '@/src/lib/dashboardModel';
+import { BADGE_AWARD_POLICY, BADGE_RULES, countTopicsWithSelfRatings, previewBadgeRules } from '@/src/lib/dashboardModel';
 import { getBrowserBadgeAwardStore, type BadgeAwardSnapshot } from '@/src/lib/badgeAwards';
-import { createLearningExportArchive, type LearningExportSnapshot } from '@/src/lib/learningExport';
+import type { LearningExportSnapshot } from '@/src/lib/learningExport';
 import type { PromptLibraryRecord } from '@/src/lib/promptLibrary';
-import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import type { TopicItem } from '@/src/types/topic';
+import type { DashboardTopic } from '@/src/lib/dashboardCatalog';
 import type { LearningRecordStorageStatus, PracticalAssessmentRecord, QuizAttemptRecord } from '@/src/types/learning';
 import type { TopicStorageStatus } from '@/src/lib/topicStorage';
 
@@ -102,29 +102,98 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
 }
 
-function TopicLink({ topic, prefix = '' }: { topic?: TopicItem; prefix?: string }) {
+function TopicLink({ topic, prefix = '' }: { topic?: DashboardTopic; prefix?: string }) {
   if (!topic) return <span className="font-mono text-xs text-[var(--text-muted)]" dir="ltr">{prefix || 'موضوع غير محسوم'}</span>;
   return <Link href={`/learn/${topic.slug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
 }
 
-function ActivitySection({ title, icon: Icon, children, description, testId }: { title: string; icon: LucideIcon; children: React.ReactNode; description: string; testId?: string }) {
-  return <section data-testid={testId} className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-6">
+function ReaderActivityLink({ topic, anchor, label }: { topic: DashboardTopic; anchor: ReaderActivityAnchor; label: string }) {
+  return <a href={`/learn/${topic.slug}#${anchor}`} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+    {label}<span className="sr-only">: {topic.title}</span><ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
+  </a>;
+}
+
+function RecentReaderPlace({ topic, placeInfo }: { topic: DashboardTopic; placeInfo: NonNullable<DashboardTopic['readingPlace']> }) {
+  const [place, setPlace] = useState<{ id: string; label: string } | null>(null);
+  useEffect(() => {
+    const { sections, version } = placeInfo;
+    const key = readerPlaceKey(topic.slug);
+    const refresh = () => {
+      try {
+        const marker = readReaderPlace(window.localStorage, topic.slug, version, sections);
+        const tuple = marker.state === 'saved' ? sections.find(([id]) => id === marker.anchor) : null;
+        setPlace(tuple ? { id: tuple[0], label: tuple[1] } : null);
+      } catch {
+        setPlace(null);
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === key) refresh();
+    };
+    refresh();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, [topic, placeInfo]);
+  if (!place) return null;
+  return <a href={`/learn/${topic.slug}#${place.id}`} className="mt-1 inline-flex min-h-11 max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+    تابع من: {place.label}<span className="sr-only">، الدرس: {topic.title}</span>
+  </a>;
+}
+
+function ActivitySection({ title, icon: Icon, children, description, testId }: { title: string; icon: LucideIcon; children: React.ReactNode; description: string; testId: string }) {
+  const headingId = `${testId}-title`;
+  return <section id={testId} data-testid={testId} tabIndex={-1} aria-labelledby={headingId} className="scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm target:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:p-6">
     <div className="flex items-start gap-3">
       <span className="rounded-xl bg-[var(--bg-card-subtle)] p-2 text-[var(--primary)]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-      <div className="min-w-0 flex-1"><h2 className="text-lg font-black text-[var(--text-main)]">{title}</h2><p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{description}</p></div>
+      <div className="min-w-0 flex-1"><h2 id={headingId} className="text-lg font-black text-[var(--text-main)]">{title}</h2><p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{description}</p></div>
     </div>
     <div className="mt-5">{children}</div>
   </section>;
 }
 
-export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[] }) {
-  const topics = useMemo(() => getAllTopics(), []);
+type DashboardArchiveModule = typeof import('@/src/lib/dashboardArchive');
+let pendingArchiveModule: Promise<DashboardArchiveModule> | null = null;
+function loadArchiveModule() {
+  if (!pendingArchiveModule) {
+    pendingArchiveModule = import('@/src/lib/dashboardArchive').catch(error => {
+      pendingArchiveModule = null;
+      throw error;
+    });
+  }
+  return pendingArchiveModule;
+}
+
+export function DashboardExperience({ topics, prompts }: { topics: DashboardTopic[]; prompts: PromptLibraryRecord[] }) {
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
-  const learningContents = useMemo(() => getAllTopicLearningContent(), []);
-  const learningContentBySlug = useMemo(() => new Map(learningContents.map((content) => [content.topicSlug, content])), [learningContents]);
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'success' | 'error'>('idle');
   const [exportMessage, setExportMessage] = useState('');
+  const [archiveReadiness, setArchiveReadiness] = useState<'script-required' | 'loading' | 'ready' | 'unavailable'>('script-required');
+  const downloadInProgress = useRef(false);
+
+  // Prepare authored inputs after the local view hydrates so an open tab can
+  // still create either ZIP after disconnecting. Learner records stay local.
+  useEffect(() => {
+    let active = true;
+    setArchiveReadiness('loading');
+    const prepare = () => {
+      loadArchiveModule().then(
+        () => { if (active) setArchiveReadiness('ready'); },
+        () => { if (active) setArchiveReadiness('unavailable'); },
+      );
+    };
+    const timer = window.setTimeout(prepare, 100);
+    window.addEventListener('online', prepare);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      window.removeEventListener('online', prepare);
+    };
+  }, []);
 
   const collect = useCallback((customizationSnapshot?: PromptCustomizationSnapshot) => {
     const learning = listLearningRecords();
@@ -182,9 +251,9 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     };
   }, [collect]);
 
-  const validRecent = snapshot.recentlyViewed.map((slug) => topicBySlug.get(slug)).filter((topic): topic is TopicItem => Boolean(topic));
+  const validRecent = snapshot.recentlyViewed.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   const unresolvedRecent = snapshot.recentlyViewed.filter((slug) => !topicBySlug.has(slug));
-  const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is TopicItem => Boolean(topic));
+  const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   const unresolvedBookmarks = snapshot.bookmarks.filter((slug) => !topicBySlug.has(slug));
   const sortedAttempts = [...snapshot.quizAttempts].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   const sortedAssessments = [...snapshot.practicalAssessments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -197,36 +266,48 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     practicalAssessmentsStatus: snapshot.practicalStatus,
   });
 
-  const persistSnapshot = useCallback((generatedAt: string): LearningExportSnapshot => ({
-    schemaVersion: 1,
-    generatedAt,
-    scope: 'this-browser-and-device',
-    storageStatus: {
-      bookmarks: snapshot.bookmarkStatus,
-      recentlyViewed: snapshot.recentStatus,
-      checklists: snapshot.checklist.storageStatus,
-      learningRecords: snapshot.learningStatus,
-      quizAttempts: snapshot.quizStatus,
-      practicalAssessments: snapshot.practicalStatus,
-      badgeAwards: snapshot.badgeAwards.storageStatus,
-      promptCustomizations: snapshot.customizations.status,
-    },
-    bookmarks: snapshot.bookmarks,
-    recentlyViewed: snapshot.recentlyViewed,
-    unresolvedBookmarks,
-    unresolvedRecentlyViewed: unresolvedRecent,
-    checklistActivity: snapshot.checklist,
-    quizAttempts: snapshot.quizAttempts,
-    practicalAssessments: snapshot.practicalAssessments,
-    badgeAwardEvents: snapshot.badgeAwards.events,
-    promptCustomizations: snapshot.customizations.records,
-  }), [snapshot, unresolvedBookmarks, unresolvedRecent]);
-
-  const downloadExport = () => {
-    setExportState('working');
-    setExportMessage('');
+  const startArchiveDownload = (archive: Uint8Array, filename: string) => {
+    const blob = new Blob([archive.buffer as ArrayBuffer], { type: 'application/zip' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.append(link);
     try {
+      link.click();
+    } finally {
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+  };
+
+  const downloadArchive = async (mode: 'materials' | 'personal') => {
+    if (downloadInProgress.current) return;
+    downloadInProgress.current = true;
+    setExportState('working');
+    setExportMessage('جارٍ تجهيز الحزمة…');
+    try {
+      let builder: DashboardArchiveModule;
+      try {
+        builder = await loadArchiveModule();
+        setArchiveReadiness('ready');
+      } catch {
+        setArchiveReadiness('unavailable');
+        setExportState('error');
+        setExportMessage('لم تُحمَّل ملفات تجهيز الحزمة. اتصل بالإنترنت وجرّب زر التنزيل مرة ثانية؛ سجلاتك لم تتغير.');
+        return;
+      }
       const generatedAt = new Date().toISOString();
+      const datePart = generatedAt.slice(0, 10).replace(/-/g, '');
+      if (mode === 'materials') {
+        // Public, authored inputs only. Never read or pass learner storage for this ZIP.
+        const archive = builder.createDashboardMaterialsArchive(generatedAt, prompts);
+        startArchiveDownload(archive, `ai-agents-course-materials-${datePart}.zip`);
+        setExportState('success');
+        setExportMessage('طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت.');
+        return;
+      }
       const customizationStore = getBrowserPromptCustomizationStore();
       const latestCustomizations = customizationStore.refresh();
       const learning = listLearningRecords();
@@ -269,24 +350,8 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
         promptCustomizations: latestCustomizations.records,
       };
 
-      const archive = createLearningExportArchive(
-        currentExportSnapshot,
-        topics,
-        learningContents,
-        prompts,
-        REFERENCE_TEMPLATES,
-      );
-      const blob = new Blob([archive.buffer as ArrayBuffer], { type: 'application/zip' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      const datePart = generatedAt.slice(0, 10).replace(/-/g, '');
-      link.href = url;
-      link.download = `ai-agents-learning-${datePart}.zip`;
-      link.style.display = 'none';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 3000);
+      const archive = builder.createDashboardLearningArchive(currentExportSnapshot, prompts);
+      startArchiveDownload(archive, `ai-agents-learning-${datePart}.zip`);
       setExportState('success');
       setExportMessage(Object.values(currentExportSnapshot.storageStatus).some((status) => status !== 'available')
         ? 'بدأ تنزيل الحزمة. تتضمن ملف السجلات حالة التخزين، وقد تكون بعض البيانات غير متاحة.'
@@ -294,9 +359,12 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     } catch {
       setExportState('error');
       setExportMessage('تعذر إنشاء الحزمة أو بدء تنزيلها. لم يتم تأكيد نجاح التصدير.');
+    } finally {
+      downloadInProgress.current = false;
     }
   };
 
+  const ratedTopicCount = countTopicsWithSelfRatings(snapshot.practicalAssessments);
   const savedActivityExists = validRecent.length > 0 || validBookmarks.length > 0 || snapshot.checklist.entries.length > 0
     || snapshot.quizAttempts.length > 0 || snapshot.practicalAssessments.length > 0 || Object.keys(snapshot.customizations.records).length > 0;
   const statusEntries = [
@@ -309,6 +377,10 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     ['تخصيصات البرومبتات', snapshot.customizations.status],
   ] as const;
   const anyStorageIssue = statusEntries.some(([, status]) => status !== 'available');
+  const awaitingScripts = archiveReadiness === 'script-required';
+  const describeStorage = (status: string) => awaitingScripts && status === 'loading'
+    ? 'قراءة السجل تحتاج JavaScript'
+    : storageStatusLabel(status);
 
   return <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
     <header className="rounded-[2rem] border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-9">
@@ -316,22 +388,66 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
         <div className="max-w-3xl">
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
-          <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">تعرض هذه الصفحة زيارات المواضيع ونتائج الاختبارات والتقييمات الذاتية والمفضلة كأنواع مستقلة من النشاط وفق قرار صاحب المقرر المعتمد (2026-10-20). لا تقيس إتقانًا ولا تقييمًا مستقلًا للمشروع، ولا تنتقل سجلاتها إلى جهاز آخر.</p>
+          <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
         </div>
-        <button data-testid="learning-export" type="button" onClick={downloadExport} disabled={!snapshot.loaded || exportState === 'working'} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />{exportState === 'working' ? 'جارٍ تجهيز التنزيل…' : 'تنزيل حزمة التعلّم'}</button>
+        <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
+          <h2 id="dashboard-downloads-title" className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <h3 className="text-sm font-black text-[var(--text-main)]">مواد للمشاركة</h3>
+            <p id="course-materials-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown، بدون سجلاتك أو تخصيصاتك.</p>
+            <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} disabled={archiveReadiness === 'script-required'} aria-disabled={archiveReadiness === 'script-required' || exportState === 'working'}
+              className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
+            <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
+            </button>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <h3 className="text-sm font-black text-[var(--text-main)]">نسخة لسجلاتك الخاصة</h3>
+            <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع تخصيصات البرومبت وسجلاتك قبل مشاركة الملف.</p>
+            <button data-testid="learning-export" aria-describedby="learning-export-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
+          </div>
+          <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
+            {archiveReadiness === 'script-required'
+              ? <>تنزيل الحزم يحتاج JavaScript. إذا كان معطّلًا، تقدر <Link href="/#topics" className="font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تفتح فهرس الدروس</Link> بدل انتظار التنزيل.</>
+              : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
+              : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
+                : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
+          </p>
+        </section>
       </div>
       <p role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>{exportMessage}</p>
+      <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
+        <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
+        <p className="text-[var(--text-muted)]">تتضمن مواد الدروس المتاحة وسجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت المحفوظة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
+        <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
+        <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
+        <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
+        <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
+      </details>
+      {awaitingScripts && <p data-testid="scriptless-record-notice" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">قراءة سجلات هذا المتصفح تحتاج JavaScript. الشرطات أدناه تعني إن الأعداد مش مقروءة، مش إنها صفر.</p>}
       {snapshot.loaded && anyStorageIssue && <div role="status" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"><p className="font-bold">قد لا تعرض هذه اللوحة كل السجلات المحلية.</p><p>حالة التخزين موضحة لكل نوع أدناه. عند تعذر القراءة أو الحفظ، لا يعني الفراغ أن السجلات السابقة غير موجودة.</p></div>}
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-6" aria-label="ملخص محلي للأنشطة المسجلة">
-        {[
-          ['زيارات حديثة', snapshot.recentlyViewed.length, snapshot.recentStatus, 'metric-recent-views'],
-          ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, 'metric-bookmarks'],
-          ['محاولات اختبار', snapshot.quizAttempts.length, snapshot.quizStatus, 'metric-quizzes'],
-          ['تقييمات عملية', snapshot.practicalAssessments.length, snapshot.practicalStatus, 'metric-assessments'],
-          ['قوائم تحقق', snapshot.checklist.entries.length, snapshot.checklist.storageStatus, 'metric-checklists'],
-          ['تخصيصات برومبت', Object.keys(snapshot.customizations.records).length, snapshot.customizations.status, 'metric-prompts'],
-        ].map(([label, value, status, testId]) => <div key={label} data-testid={testId} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4"><span className="block text-xs text-[var(--text-muted)]">{label}</span><strong className="mt-1 block text-2xl font-black text-[var(--text-main)]">{snapshot.loaded && status === 'available' ? value : '—'}</strong><span className="mt-1 block text-[10px] text-[var(--text-faint)]">{status === 'available' ? 'محلي فقط' : 'العدد غير مؤكد'}</span></div>)}
-      </div>
+      <nav className="mt-5" aria-label="ملخص محلي للأنشطة المسجلة">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {([
+            ['زيارات حديثة', snapshot.recentlyViewed.length, snapshot.recentStatus, 'metric-recent-views', '#section-recent-views', 'آخر المواضيع التي فتحتها'],
+            ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, 'metric-bookmarks', '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
+            ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, 'metric-quizzes', '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
+            ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, 'metric-assessments', '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],
+            ['قوائم تحقق', snapshot.checklist.entries.length, snapshot.checklist.storageStatus, 'metric-checklists', '#section-checklists', 'قوائم لها سجل اختيارات'],
+            ['تخصيصات برومبت', Object.keys(snapshot.customizations.records).length, snapshot.customizations.status, 'metric-prompts', '/prompts', 'نصوص عدّلتها؛ افتح المكتبة'],
+          ] as const).map(([label, value, status, testId, href, hint]) => {
+            const card = <>
+              <span className="flex items-start justify-between gap-1.5 text-xs font-bold text-[var(--text-main)]"><span>{label}</span><ArrowUpLeft className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" /></span>
+              <strong className="mt-1 block text-2xl font-black text-[var(--text-main)]">{snapshot.loaded && status === 'available' ? value : '—'}</strong>
+              <span className="mt-1 block text-xs leading-5 text-[var(--text-muted)]">{hint}</span>
+              <span className="mt-1 block text-xs font-medium text-[var(--text-muted)]">{status === 'loading' ? (awaitingScripts ? 'بحاجة إلى JavaScript' : 'جارٍ تحميل العدد') : status === 'available' ? 'محلي فقط' : 'العدد غير مؤكد'}</span>
+            </>;
+            const className = 'block h-full rounded-2xl border border-transparent bg-[var(--bg-card-subtle)] p-3 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:p-4';
+            return <li key={testId} data-testid={testId} className="min-w-0">
+              {href.startsWith('#') ? <a href={href} className={className}>{card}</a> : <Link href={href} className={className}>{card}</Link>}
+            </li>;
+          })}
+        </ul>
+      </nav>
     </header>
 
     {snapshot.loaded && !savedActivityExists && !anyStorageIssue && <div data-testid="empty-dashboard-notice" className="mt-6 rounded-3xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-7 text-center">
@@ -342,22 +458,31 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
     </div>}
 
     <div className="mt-6 grid gap-5 lg:grid-cols-2">
-      <ActivitySection testId="section-recent-views" title="زيارات المواضيع الأخيرة" icon={Clock3} description="وفق قرار صاحب المقرر، فتح الموضوع يسجل زيارة حديثة فقط ولا يسجل إكماله. يعرض هذا السجل آخر خمسة موضوعات فقط دون تاريخ أو مدة قراءة أو مؤشر إنجاز.">
-        {validRecent.length ? <ol className="space-y-2">{validRecent.map((topic, index) => <li key={`${topic.slug}-${index}`} className="flex items-center justify-between gap-3 rounded-xl bg-[var(--bg-card-subtle)] p-3"><span className="text-xs text-[var(--text-muted)]">{index + 1}</span><TopicLink topic={topic} /><span className="text-xs text-[var(--text-faint)]">زيارة محفوظة</span></li>)}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.recentStatus === 'available' ? 'لا توجد زيارات حديثة محفوظة.' : 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
-        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {storageStatusLabel(snapshot.recentStatus)}.</p>
+      <ActivitySection testId="section-recent-views" title="زيارات المواضيع الأخيرة" icon={Clock3} description="وفق قرار صاحب المقرر، فتح الموضوع يسجل زيارة حديثة فقط ولا يسجل إكماله. يعرض آخر خمسة موضوعات دون مؤشر إنجاز. يظهر رابط متابعة فقط للقسم اللي حفظته بنفسك في هذا المتصفح.">
+        {validRecent.length ? <ol className="space-y-2">{validRecent.map((topic, index) => {
+          return <li key={topic.slug} className="rounded-xl bg-[var(--bg-card-subtle)] p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="shrink-0 text-xs text-[var(--text-muted)]">{index + 1}</span>
+              <TopicLink topic={topic} />
+              <span className="text-xs text-[var(--text-faint)]">زيارة محفوظة</span>
+            </div>
+            {topic.readingPlace && <RecentReaderPlace topic={topic} placeInfo={topic.readingPlace} />}
+          </li>;
+        })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.recentStatus === 'available' ? 'لا توجد زيارات حديثة محفوظة.' : 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
+        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.recentStatus)}.</p>
         {unresolvedRecent.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedRecent.join('، ')}. حُفظت كما هي ولم تُنسب إلى موضوع مختلف.</div>}
       </ActivitySection>
 
       <ActivitySection testId="section-bookmarks" title="المفضلة" icon={Heart} description="الموضوعات التي وضعتها في المفضلة، مستقلة عن الزيارات والاختبارات والتقييم العملي.">
         {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} className="flex items-center gap-2 rounded-xl bg-[var(--bg-card-subtle)] p-3"><Heart className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" /><TopicLink topic={topic} /></li>)}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.bookmarkStatus === 'available' ? 'لا توجد موضوعات مفضلة محفوظة.' : 'تعذرت قراءة قائمة المفضلة كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
-        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {storageStatusLabel(snapshot.bookmarkStatus)}.</p>
+        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.bookmarkStatus)}.</p>
         {unresolvedBookmarks.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedBookmarks.join('، ')}.</div>}
       </ActivitySection>
 
       <ActivitySection testId="section-quizzes" title="نتائج الاختبارات" icon={HelpCircle} description="محاولات منفصلة بإصدارات الأسئلة والنتائج المسجلة. الدرجة وصف لسياسة التصحيح المعتمدة، وليست إثباتًا للإتقان أو التحقق المستقل.">
         {sortedAttempts.length ? <ol className="space-y-3">{sortedAttempts.map((attempt) => {
           const topic = topicBySlug.get(attempt.topicSlug);
-          const currentQuiz = learningContentBySlug.get(attempt.topicSlug)?.quiz;
+          const currentQuiz = topic?.quiz;
           const currentQuestionVersions = currentQuiz
             ? new Map(currentQuiz.questions.map((question) => [question.id, question.version]))
             : null;
@@ -373,27 +498,31 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
             <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : attempt.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{quizTitle} · نسخة الاختبار {attempt.quizVersion}</p></div><strong className="text-lg font-black" dir="ltr">{attempt.score} / {attempt.maxScore}</strong></div>
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">صحيح: {attempt.correctCount} · غير صحيح: {attempt.incorrectCount} · بلا إجابة: {attempt.unansweredCount} · {formatDate(attempt.submittedAt)}</p>
             <p className="mt-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs leading-6">{attempt.previewOnly ? 'نتيجة معاينة لفحصك الذاتي وفق سياسة التصحيح المعتمدة، وبانتظار المراجعة التعليمية للموضوع.' : 'نتيجة فحص ذاتي معتمدة ومحفوظة.'} لا تعني هذه النتيجة إكمال العمل العملي أو إتقانه، والتقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
+            {topic && currentQuiz && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.quiz} label={quizMatchesCurrent ? 'افتح الفحص الذاتي' : 'افتح الإصدار الحالي من الفحص'} />}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.quizStatus === 'available' ? 'لا توجد محاولات اختبار مسجلة.' : 'تعذرت قراءة نتائج الاختبارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
-        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {storageStatusLabel(snapshot.quizStatus)}.</p>
+        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.quizStatus)}.</p>
       </ActivitySection>
 
       <ActivitySection testId="section-checklists" title="قوائم التحقق العملية" icon={CheckSquare} description="هذه اختيارات ذاتية محفوظة. عرض الاختيار لا يعني أن المخرج تحقق أو أنه مكتمل.">
-        {snapshot.checklist.entries.length ? <ul className="space-y-3">{snapshot.checklist.entries.map((entry, index) => <li key={`${entry.kind}-${entry.topicSlug}-${index}`} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><TopicLink topic={topicBySlug.get(entry.topicSlug)} prefix={topicBySlug.has(entry.topicSlug) ? '' : entry.topicSlug} /><span className="rounded-full border border-[var(--border-color)] px-2 py-1 text-[10px] text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? 'قائمة الموضوع الحالية' : 'قائمة محفوظة قديمة'}</span></div>
-          {entry.kind === 'application-checklist' ? <ul className="mt-3 space-y-1 text-sm leading-6">{entry.selectedItems.map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">✓</span><span>{item}</span></li>)}</ul> : <ul className="mt-3 space-y-1 text-sm leading-6">{entry.historicalStates?.map((item) => <li key={item.item} className="flex gap-2"><span aria-hidden="true">{item.selected ? '✓' : '○'}</span><span>{item.item}</span></li>)}</ul>}
-          {entry.sessionOnlyChanges?.length ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">تغييرات جلسة غير مؤكدة الحفظ: {entry.sessionOnlyChanges.map(({ item, checked }) => `${checked ? 'تحديد' : 'إلغاء التحديد'} — ${item}`).join('؛ ')}</p> : null}
-          <p className="mt-2 text-xs text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? `${entry.selectedItems.length} اختيار ذاتي ظاهر` : 'حالة العناصر القديمة كما خُزنت؛ لا يوجد تاريخ زمني.'} · {storageStatusLabel(entry.storageStatus)}{entry.sessionOnly ? ' · توجد تغييرات في الذاكرة فقط' : ''}</p>
-        </li>)}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.checklist.storageStatus === 'available' ? 'لا توجد اختيارات قائمة تحقق مسجلة.' : 'تعذرت قراءة بيانات القوائم كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
+        {snapshot.checklist.entries.length ? <ul className="space-y-3">{snapshot.checklist.entries.map((entry, index) => {
+          const topic = topicBySlug.get(entry.topicSlug);
+          return <li key={`${entry.kind}-${entry.topicSlug}-${index}`} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><TopicLink topic={topic} prefix={topic ? '' : entry.topicSlug} /><span className="rounded-full border border-[var(--border-color)] px-2 py-1 text-[10px] text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? 'قائمة الموضوع الحالية' : 'قائمة محفوظة قديمة'}</span></div>
+            {entry.kind === 'application-checklist' ? <ul className="mt-3 space-y-1 text-sm leading-6">{entry.selectedItems.map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">✓</span><span>{item}</span></li>)}</ul> : <ul className="mt-3 space-y-1 text-sm leading-6">{entry.historicalStates?.map((item) => <li key={item.item} className="flex gap-2"><span aria-hidden="true">{item.selected ? '✓' : '○'}</span><span>{item.item}</span></li>)}</ul>}
+            {entry.sessionOnlyChanges?.length ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">تغييرات جلسة غير مؤكدة الحفظ: {entry.sessionOnlyChanges.map(({ item, checked }) => `${checked ? 'تحديد' : 'إلغاء التحديد'} — ${item}`).join('؛ ')}</p> : null}
+            <p className="mt-2 text-xs text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? `${entry.selectedItems.length} اختيار ذاتي ظاهر` : 'حالة العناصر القديمة كما خُزنت؛ لا يوجد تاريخ زمني.'} · {describeStorage(entry.storageStatus)}{entry.sessionOnly ? ' · توجد تغييرات في الذاكرة فقط' : ''}</p>
+            {topic && topic.checklist.length > 0 && entry.kind === 'application-checklist' && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.checklist} label="افتح قائمة التحقق" />}
+          </li>;
+        })}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.checklist.storageStatus === 'available' ? 'لا توجد اختيارات قائمة تحقق مسجلة.' : 'تعذرت قراءة بيانات القوائم كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
         {snapshot.checklist.unresolvedHistoricalKeys.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>مفاتيح قديمة غير محسومة:</strong> {snapshot.checklist.unresolvedHistoricalKeys.length} عنصرًا. حُفظت دون إسنادها إلى موضوع.</div>}
-        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {storageStatusLabel(snapshot.checklist.storageStatus)}.</p>
+        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.checklist.storageStatus)}.</p>
       </ActivitySection>
 
-      <ActivitySection testId="section-assessments" title="التقييم العملي الذاتي" icon={ShieldCheck} description="يعرض أحكامك الحالية على المعايير وفق سلم التقييم المعتمد مع تواريخها وإصداراتها. التقييم الذاتي هو تقدير المتعلم الخاص وليس تقييمًا مستقلاً؛ لا يقيّم التطبيق مشروعك بصورة مستقلة، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.">
+      <ActivitySection testId="section-assessments" title="التقييم العملي الذاتي" icon={ShieldCheck} description="يعرض أحكامك على المعايير وفق سلم التقييم المعتمد مع تواريخها وإصداراتها. يحسب الملخص كل موضوع مرة واحدة إذا كان له حكم، ولا يحسب السجلات التي مسحتَ أحكامها أو بقي فيها سجل قديم فقط. التقييم الذاتي هو تقدير المتعلم الخاص وليس تقييمًا مستقلاً؛ لا يقيّم التطبيق مشروعك بصورة مستقلة، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.">
         {sortedAssessments.length ? <ol className="space-y-3">{sortedAssessments.map((record) => {
           const topic = topicBySlug.get(record.topicSlug);
-          const content = learningContentBySlug.get(record.topicSlug);
-          const currentAssessment = content?.practicalAssessment;
+          const currentAssessment = topic?.assessment;
           const assessmentMatchesCurrent = Boolean(currentAssessment && record.assessmentId === currentAssessment.id
             && record.assessmentVersion === currentAssessment.version && record.scaleId === currentAssessment.scale.id
             && record.scaleVersion === currentAssessment.scale.version);
@@ -407,16 +536,17 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
             : 'حكم محفوظ لإصدار سابق';
           return <li key={`${record.topicSlug}-${record.assessmentId}`} data-testid="practical-assessment-row" className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
             <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : record.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{assessmentTitle}{assessmentMatchesCurrent ? null : <> · <span dir="ltr">{record.assessmentId}</span></>} · نسخة التقييم {record.assessmentVersion} · نسخة سلم التقدير {record.scaleVersion}</p></div><span className="text-xs text-[var(--text-muted)]">{formatDate(record.updatedAt)}</span></div>
-            {record.ratings.length ? <ul className="mt-3 space-y-2">{record.ratings.map((rating) => <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}`} className="rounded-lg border border-[var(--border-color)] p-3"><strong className="text-sm">{criteriaMatchCurrent.get(`${rating.criterionId}:${rating.criterionVersion}`) ?? 'معيار محفوظ لإصدار سابق'}</strong><span className="ms-2 text-xs text-[var(--text-muted)]">{ratingLabel(rating)}</span><p className="mt-1 text-[10px] text-[var(--text-faint)]">إصدار المعيار {rating.criterionVersion} · إصدار سلم التقدير {rating.scaleVersion} · {formatDate(rating.ratedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-[var(--text-muted)]">لا توجد أحكام حالية على المعايير.</p>}
+            {record.ratings.length ? <ul className="mt-3 space-y-2">{record.ratings.map((rating) => <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}`} className="rounded-lg border border-[var(--border-color)] p-3"><strong className="text-sm">{criteriaMatchCurrent.get(`${rating.criterionId}:${rating.criterionVersion}`) ?? 'معيار محفوظ لإصدار سابق'}</strong><span className="ms-2 text-xs text-[var(--text-muted)]">{ratingLabel(rating)}</span><p className="mt-1 text-[10px] text-[var(--text-faint)]">إصدار المعيار {rating.criterionVersion} · إصدار سلم التقدير {rating.scaleVersion} · {formatDate(rating.ratedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-[var(--text-muted)]">لا توجد أحكام حالية على المعايير؛ لا يُضاف هذا السجل إلى عدد المواضيع التي قيّمتها ذاتيًا.</p>}
             {record.history.length > 0 && <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3"><summary className="cursor-pointer text-xs font-bold">أحكام محفوظة لإصدارات أقدم ({record.history.length})</summary><ul className="mt-2 space-y-1 text-xs">{record.history.map((rating, index) => {
               const sourceAssessmentId = 'assessmentId' in rating && typeof rating.assessmentId === 'string' ? rating.assessmentId : null;
               const sourceAssessmentVersion = 'assessmentVersion' in rating && typeof rating.assessmentVersion === 'number' ? rating.assessmentVersion : null;
               return <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}-${index}`}>معيار محفوظ · <span dir="ltr">{rating.criterionId}</span> · حكم <span dir="ltr">{rating.ratingId}</span> · سلم <span dir="ltr">{rating.scaleId}</span> v{rating.scaleVersion} · إصدار المعيار {rating.criterionVersion}{sourceAssessmentId ? <> · تقييم <span dir="ltr">{sourceAssessmentId}</span>{sourceAssessmentVersion !== null ? ` v${sourceAssessmentVersion}` : ''}</> : null} · {formatDate(rating.ratedAt)}</li>;
             })}</ul></details>}
             <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">{record.previewOnly ? 'تقييم ذاتي محفوظ كمعاينة وفق سلم التقييم المعتمد؛ التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا، ولا يثبت إتقانًا أو إكمالاً.' : 'تقييم ذاتي كما سُجل، وهو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يثبت صحة العمل أو إتقانه.'}</p>
+            {topic && currentAssessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label={assessmentMatchesCurrent ? 'راجع تقييم تمرينك' : 'افتح التقييم الذاتي الحالي'} />}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{snapshot.practicalStatus === 'available' ? 'لا توجد تقييمات ذاتية مسجلة.' : 'تعذرت قراءة التقييمات العملية كاملة؛ لا يمكن تأكيد عدم وجود سجل.'}</p>}
-        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {storageStatusLabel(snapshot.practicalStatus)}.</p>
+        <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.practicalStatus)}.</p>
       </ActivitySection>
 
       <ActivitySection
@@ -492,18 +622,18 @@ export function DashboardExperience({ prompts }: { prompts: PromptLibraryRecord[
           </li>)}</ul>
           <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">تغيير الأدلة يغيّر نتيجة المعاينة مباشرة. لا يجري حفظ حالة شارة ثابتة أو إصدار جوائز. قواعد الإصدار والتغييرات تحتاج قرارًا موثقًا.</p>
         </>}
-        {snapshot.badgeAwards.storageStatus !== 'available' && <p className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200">حالة سجل الشارات: {storageStatusLabel(snapshot.badgeAwards.storageStatus)}.</p>}
+        {snapshot.badgeAwards.storageStatus !== 'available' && <p className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200">حالة سجل الشارات: {describeStorage(snapshot.badgeAwards.storageStatus)}.</p>}
       </ActivitySection>
     </div>
 
     <section data-testid="section-storage-status" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <h2 className="text-lg font-black">حالة السجلات المحلية</h2>
       <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">المصدر هو التخزين المحلي في المتصفح الحالي. عند تعذر القراءة، تُعرض لقطة الجلسة المتاحة مع توضيح أنها قد تكون ناقصة.</p>
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{statusEntries.map(([label, status]) => <li key={label} className="rounded-xl bg-[var(--bg-card-subtle)] p-3"><span className="block text-xs text-[var(--text-muted)]">{label}</span><strong className="mt-1 block text-xs">{storageStatusLabel(status)}</strong></li>)}</ul>
+      <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{statusEntries.map(([label, status]) => <li key={label} className="rounded-xl bg-[var(--bg-card-subtle)] p-3"><span className="block text-xs text-[var(--text-muted)]">{label}</span><strong className="mt-1 block text-xs">{describeStorage(status)}</strong></li>)}</ul>
       <p className="mt-4 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-6">مؤشر الإكمال العام غير معروض؛ بقرار صاحب المقرر المعتمد (2026-10-20)، لا يتضمن التطبيق مؤشر إكمال عام أو إشارة إكمال قراءة: فتح الموضوع يسجل زيارة حديثة فقط ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق. تُحسب وتُعرض كل فئة نشاط كسجل محلي مستقل دون دمجها في مقياس موحد.</p>
       <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">لا تعرض اللوحة إحصاءات منصة أو نتائج متعلمين آخرين أو مزامنة بين الأجهزة. <Link href="/prompts" className="font-bold text-[var(--primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">انتقل إلى مكتبة البرومبتات لتعديل نص واستخدامه</Link>.</p>
     </section>
 
-    <div className="sr-only" aria-live="polite">{snapshot.loaded ? `تم تحميل سجلات محلية: ${snapshot.quizAttempts.length} محاولة اختبار و${snapshot.practicalAssessments.length} تقييم ذاتي.` : 'جارٍ تحميل السجلات المحلية.'}</div>
+    <div className="sr-only" aria-live="polite">{snapshot.loaded ? `تم تحميل سجلات محلية: ${snapshot.quizStatus === 'available' ? `${snapshot.quizAttempts.length} محاولة فحص ذاتي` : 'عدد محاولات الفحص الذاتي غير مؤكد'}؛ ${snapshot.practicalStatus === 'available' ? `${ratedTopicCount} من المواضيع لها أحكام ذاتية` : 'عدد المواضيع المقيّمة ذاتيًا غير مؤكد'}.` : awaitingScripts ? 'قراءة السجلات المحلية تحتاج JavaScript.' : 'جارٍ تحميل السجلات المحلية.'}</div>
   </div>;
 }

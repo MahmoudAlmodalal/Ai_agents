@@ -154,6 +154,11 @@ export function attachLegacyHtmlChecklist(container: HTMLElement, topic: { id: s
       if (!label?.trim()) continue;
       const identity = legacyHtmlChecklistIdentity(topic, label);
       identities.set(checkbox, identity);
+      const printMark = document.createElement('span');
+      printMark.className = 'print-checklist-mark';
+      printMark.setAttribute('aria-hidden', 'true');
+      checkbox.after(printMark);
+      cleanups.push(() => printMark.remove());
       // The exported HTML references an unavailable global updateChecklist().
       // The shared listener below now owns its counter and persistence behavior.
       checkbox.removeAttribute('onchange');

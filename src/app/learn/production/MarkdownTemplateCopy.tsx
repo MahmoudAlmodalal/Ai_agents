@@ -1,0 +1,56 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Copy } from 'lucide-react';
+import styles from './production.module.css';
+
+export function MarkdownTemplateCopy({ id, template }: { id: string; template: string }) {
+  const text = useRef<HTMLTextAreaElement>(null);
+  const copyButton = useRef<HTMLButtonElement>(null);
+  const pending = useRef(false);
+  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'pending' | 'copied' | 'manual' | 'selected'>('idle');
+  useEffect(() => setReady(true), []);
+
+  function select() {
+    text.current?.focus();
+    text.current?.select();
+  }
+
+  async function copy() {
+    if (pending.current) return;
+    pending.current = true;
+    setStatus('pending');
+    try {
+      await navigator.clipboard.writeText(template);
+      setStatus('copied');
+    } catch {
+      const stillOnButton = document.activeElement === copyButton.current;
+      if (stillOnButton) select();
+      setStatus(stillOnButton ? 'selected' : 'manual');
+    } finally {
+      pending.current = false;
+    }
+  }
+
+  const notice = {
+    idle: '',
+    pending: 'جارٍ نسخ القالب…',
+    copied: 'تم نسخ القالب.',
+    manual: 'تعذّر النسخ التلقائي. حدّد القالب وانسخه يدويًا.',
+    selected: 'تعذّر النسخ التلقائي. القالب محدّد لتنسخه يدويًا.',
+  }[status];
+
+  return (
+    <>
+      <label className={styles.evidenceSheetLabel} htmlFor={id}>قالب Markdown</label>
+      <textarea id={id} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly />
+      <div className={styles.evidenceSheetActions}>
+        <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
+        {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => { select(); setStatus('selected'); }}>تحديد القالب للنسخ</button>}
+        <span role="status">{notice}</span>
+      </div>
+      {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}
+    </>
+  );
+}

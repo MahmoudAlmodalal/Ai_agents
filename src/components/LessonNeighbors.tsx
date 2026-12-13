@@ -1,0 +1,113 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { getTopicOfflineStatus, OFFLINE_STORAGE_CHANGE_EVENT, subscribeOfflineChangesFromOtherTabs, type TopicOfflineStatus } from '@/src/lib/offlineStorage';
+
+type Neighbor = { slug: string; title: string; legacyPending?: boolean };
+
+function statusLabel(status?: TopicOfflineStatus) {
+  if (!status) return 'جارٍ التحقّق من النسخة المحلية';
+  if (status === 'saved') return 'محفوظ بدون إنترنت';
+  if (status === 'unsaved') return 'لا توجد نسخة محلية متاحة';
+  if (status === 'unsupported') return 'الحفظ غير مدعوم في هذا المتصفح';
+  return 'لم يتم التحقّق من النسخة المحلية';
+}
+
+export function LessonNeighbors({ previous, next }: { previous?: Neighbor; next?: Neighbor }) {
+  const [offline, setOffline] = useState(false);
+  const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
+  const previousSlug = previous?.slug;
+  const nextSlug = next?.slug;
+
+  useEffect(() => {
+    let revision = 0;
+    let active = true;
+    const slugs = [previousSlug, nextSlug].filter((slug): slug is string => Boolean(slug));
+
+    async function refresh(background = false) {
+      const id = ++revision;
+      const offlineNow = !navigator.onLine;
+      setOffline(offlineNow);
+      if (!background || !offlineNow) setStatuses({});
+      if (!offlineNow || slugs.length === 0) return;
+      const entries = await Promise.all(slugs.map(async slug => [slug,
+        await getTopicOfflineStatus(slug, { repairCopies: false }).catch(() => 'unverified' as const),
+      ] as const));
+      if (active && revision === id) setStatuses(Object.fromEntries(entries));
+    }
+
+    function refreshChanged(event: Event) {
+      const slug = (event as CustomEvent<{ slug?: string }>).detail?.slug;
+      if (navigator.onLine || (slug && !slugs.includes(slug))) return;
+      void refresh(true);
+    }
+
+    const refreshConnection = () => { void refresh(); };
+    void refresh();
+    window.addEventListener('online', refreshConnection);
+    window.addEventListener('offline', refreshConnection);
+    window.addEventListener(OFFLINE_STORAGE_CHANGE_EVENT, refreshChanged);
+    const stopOtherTabs = subscribeOfflineChangesFromOtherTabs(() => {
+      if (!navigator.onLine) void refresh(true);
+    });
+    return () => {
+      active = false;
+      stopOtherTabs();
+      window.removeEventListener('online', refreshConnection);
+      window.removeEventListener('offline', refreshConnection);
+      window.removeEventListener(OFFLINE_STORAGE_CHANGE_EVENT, refreshChanged);
+    };
+  }, [previousSlug, nextSlug]);
+
+  function renderNeighbor(neighbor: Neighbor, direction: 'previous' | 'next') {
+    const isNext = direction === 'next';
+    const Arrow = isNext ? ArrowLeft : ArrowRight;
+    const href = `/learn/${neighbor.slug}`;
+    const status = statuses[neighbor.slug];
+    return (
+      <Link
+        href={href}
+        prefetch={offline ? false : null}
+        onNavigate={(event) => {
+          // Read the saved HTML directly rather than requesting a server-component payload.
+          if (!navigator.onLine) {
+            event.preventDefault();
+            window.location.assign(href);
+          }
+        }}
+        className={`group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-xs transition-colors hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${isNext ? 'text-left' : ''}`}
+      >
+        <span className={`flex items-center gap-1 text-xs text-[var(--text-muted)] ${isNext ? 'justify-end' : ''}`}>
+          <Arrow className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
+          <span>{isNext ? 'الموضوع التالي' : 'الموضوع السابق'}</span>
+        </span>
+        <strong className="mt-1 block text-[var(--text-main)] transition-colors group-hover:text-emerald-600">{neighbor.title}</strong>
+        {neighbor.legacyPending && <span className="mt-2 block text-xs leading-6 text-amber-700 dark:text-amber-300">القراءة متاحة؛ خطوات التطبيق والمخرجات قيد الاستكمال</span>}
+        {offline && (
+          <span className={`no-print mt-2 inline-block rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 text-xs ${status === 'saved' ? 'font-bold text-emerald-800 dark:text-emerald-300' : 'text-[var(--text-muted)]'}`}>
+            {statusLabel(status)}
+          </span>
+        )}
+      </Link>
+    );
+  }
+
+  return (
+    <nav className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بين المواضيع">
+      {previous ? renderNeighbor(previous, 'previous') :
+        <p className="p-4 text-sm text-[var(--text-muted)]">هذا أول موضوع في المسار.</p>}
+      {next ? renderNeighbor(next, 'next') :
+        <p className="p-4 text-sm text-[var(--text-muted)]">وصلت إلى آخر موضوع متاح. <Link href="/" className="font-bold text-[var(--brand-primary)] hover:underline">العودة إلى الفهرس</Link></p>}
+      {offline && (
+        <p className="no-print text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
+          أنت بدون اتصال.{' '}
+          <a href="/saved" className="font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+            عرض الدروس المحفوظة
+          </a>
+        </p>
+      )}
+    </nav>
+  );
+}

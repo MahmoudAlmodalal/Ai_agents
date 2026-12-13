@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import type { RefObject } from 'react';
 import {
   COURSE_TOOL_GUIDE,
   STAGE_DECISION_TABLE,
@@ -9,6 +10,7 @@ import {
   ToolVerificationStatus,
 } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
+import { ToolSearchPhrase } from './ToolSearchPhrase';
 
 function getStatusBadge(status: ToolVerificationStatus) {
   switch (status) {
@@ -36,22 +38,21 @@ function getStatusBadge(status: ToolVerificationStatus) {
 interface CourseToolsGuideProps {
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  searchRef: RefObject<HTMLInputElement | null>;
+  selectedStage: 'all' | ToolUsageStage;
+  onStageChange: (stage: 'all' | ToolUsageStage) => void;
 }
 
 export default function CourseToolsGuide({
   searchQuery = '',
   onSearchChange = () => {},
+  searchRef,
+  selectedStage,
+  onStageChange: setSelectedStage,
 }: CourseToolsGuideProps) {
-  const [status, setStatus] = useState('');
-  const [selectedStage, setSelectedStage] = useState<'all' | ToolUsageStage>('all');
-
-  async function copyCommand(command: string) {
-    try {
-      await navigator.clipboard.writeText(command);
-      setStatus('تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.');
-    } catch {
-      setStatus('تعذر النسخ؛ حدد الأمر وانسخه يدويًا.');
-    }
+  function clearSearch() {
+    onSearchChange('');
+    searchRef.current?.focus();
   }
 
   const normQuery = normalizeArabic(searchQuery.trim());
@@ -103,28 +104,35 @@ export default function CourseToolsGuide({
       </header>
 
       {/* حقل البحث الموحد للدليل */}
-      <div className="mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm">
+      <div role="search" aria-label="بحث دليل الأدوات" className="mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm">
         <label htmlFor="unified-tools-search" className="block text-base font-black text-[var(--text-main)]">
           ابحث في الأدوات ودليل الوكلاء
         </label>
-        <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا بحسب الاسم، مرحلة الاستخدام، الغرض، أو أوامر التثبيت.
+        <p id="unified-tools-search-hint" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا. <kbd dir="ltr">Escape</kbd> يمسح عبارة البحث ويُبقي المرحلة والفئة المحددتين.
         </p>
-        <div className="mt-3 relative flex items-center">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
+            ref={searchRef}
             id="unified-tools-search"
             type="search"
+            dir="auto"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="ابحث في الأدوات والوكلاء (مثال: Git، طرفية، Next، كود، كلاين)..."
-            className="w-full min-h-12 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-4 py-3 pe-12 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-            aria-label="ابحث في الأدوات ودليل الوكلاء"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.nativeEvent.isComposing || !searchQuery) return;
+              event.preventDefault();
+              clearSearch();
+            }}
+            placeholder="مثال: Git، طرفية، Next.js"
+            className="min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] [&::-webkit-search-cancel-button]:appearance-none"
+            aria-describedby="unified-tools-search-hint"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => onSearchChange('')}
-              className="absolute left-3 rounded-lg bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              onClick={clearSearch}
+              className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               aria-label="مسح كلمة البحث"
             >
               مسح
@@ -132,6 +140,13 @@ export default function CourseToolsGuide({
           )}
         </div>
       </div>
+
+      {queryWords.length > 0 && (
+        <nav aria-label="انتقل لنتائج البحث" className="mt-3 flex flex-wrap gap-2">
+          <a href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
+          <a href="#agent-directory-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</a>
+        </nav>
+      )}
 
       {/* جدول قرار الأداة — أي أداة في أي مرحلة */}
       <section aria-label="جدول قرار الأداة — أي أداة في أي مرحلة" className="mt-8">
@@ -228,7 +243,8 @@ export default function CourseToolsGuide({
           <button
             type="button"
             onClick={() => setSelectedStage('all')}
-            className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+            aria-pressed={selectedStage === 'all'}
+            className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
               selectedStage === 'all'
                 ? 'bg-[var(--primary)] text-white'
                 : 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]'
@@ -244,7 +260,8 @@ export default function CourseToolsGuide({
                 key={row.stage}
                 type="button"
                 onClick={() => setSelectedStage(row.stage)}
-                className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                aria-pressed={isSelected}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   isSelected
                     ? 'bg-[var(--primary)] text-white'
                     : 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]'
@@ -256,6 +273,7 @@ export default function CourseToolsGuide({
           })}
         </div>
 
+        <h2 id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
           <span aria-live="polite">
             عدّاد الأدوات المعروضة: {filteredTools.length} من {COURSE_TOOL_GUIDE.length} أداة
@@ -266,7 +284,7 @@ export default function CourseToolsGuide({
             )}
             {queryWords.length > 0 && (
               <span className="mr-2 font-normal text-[var(--primary)]">
-                (المطابقة للبحث: «{searchQuery.trim()}»)
+                (المطابقة للبحث: <ToolSearchPhrase text={searchQuery} />)
               </span>
             )}
           </span>
@@ -274,7 +292,7 @@ export default function CourseToolsGuide({
             {queryWords.length > 0 && (
               <button
                 type="button"
-                onClick={() => onSearchChange('')}
+                onClick={clearSearch}
                 className="text-xs font-bold text-[var(--primary)] hover:underline"
               >
                 إلغاء البحث
@@ -293,10 +311,6 @@ export default function CourseToolsGuide({
         </div>
       </div>
 
-      <p role="status" aria-live="polite" className="my-4 min-h-7 text-sm text-[var(--primary)]">
-        {status}
-      </p>
-
       {/* قائمة بطاقات الأدوات أو رسالة الفراغ */}
       {filteredTools.length === 0 ? (
         <div
@@ -305,7 +319,7 @@ export default function CourseToolsGuide({
           className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-8 text-center"
         >
           <p className="text-base font-bold text-[var(--text-main)]">
-            لا توجد أدوات تطابق البحث الحالي{queryWords.length > 0 ? ` («${searchQuery.trim()}»)` : ''}.
+            لا توجد أدوات تطابق البحث الحالي{queryWords.length > 0 && <> (<ToolSearchPhrase text={searchQuery} />)</>}.
           </p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
             اقتراح الخطوة التالية: جرب كلمة بحث بديلة مثل «Git» أو «Stitch» أو «طرفية»، أو امسح البحث لمشاهدة جميع أدوات المسار.
@@ -316,7 +330,7 @@ export default function CourseToolsGuide({
               <button
                 type="button"
                 onClick={() => {
-                  onSearchChange('');
+                  clearSearch();
                   setSelectedStage('all');
                 }}
                 className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
@@ -413,13 +427,9 @@ export default function CourseToolsGuide({
                     >
                       {tool.command}
                     </pre>
-                    <button
-                      type="button"
-                      className="mt-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-bold text-white hover:opacity-90"
-                      onClick={() => copyCommand(tool.command!)}
-                    >
-                      نسخ الأمر
-                    </button>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <CopyTextWithFallback kind="command" text={tool.command} />
+                    </div>
                   </div>
                 )}
 

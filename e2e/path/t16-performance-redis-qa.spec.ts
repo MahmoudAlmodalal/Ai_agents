@@ -138,3 +138,22 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     }
   });
 });
+
+
+test('a green QA run does not pass a named case that the filter excluded', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/integrated-project-qa');
+  const example = page.getByRole('region', { name: 'مثال: ١٢ اختبار نجحوا، بس الحالة المطلوبة ما انشغّلت' });
+  await expect(example.locator('dd').first()).toContainText('12 passed');
+  await expect(example.locator('dd').nth(1)).toContainText('فلتر التشغيل استبعد حالات المتصفح');
+  const question = example.locator('summary');
+  const answer = example.locator('details p').first();
+  await expect(answer).toBeHidden();
+  await question.press('Enter');
+  await expect(question).toBeFocused();
+  await expect(answer).toBeVisible();
+  await expect(answer).toContainText('QA-07: Not Run');
+  await expect(example.locator('details')).toContainText('معرّفها موجود بين النتائج المنفّذة');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});

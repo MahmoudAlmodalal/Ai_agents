@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { getAllTopics } from './topicRegistry';
 import {
+  getPromptLibraryRecord,
   PROMPT_BUILD_STEPS,
   PROMPT_BUILD_STEP_COUNT,
   PROMPT_LIBRARY,
@@ -10,6 +12,39 @@ import {
 test('the prompt library keeps all 42 copyable prompts', () => {
   assert.equal(PROMPT_LIBRARY.length, 42);
   assert.equal(new Set(PROMPT_LIBRARY.map((prompt) => prompt.slug)).size, 42);
+});
+
+test('both copies of the Spec Kit analysis prompt require a read-only review', () => {
+  const topic = getAllTopics().find(({ slug }) => slug === 'spec-kit-workflow');
+  const prompt = getPromptLibraryRecord('prompt-28-spec-kit-per-feature');
+  for (const text of [topic?.htmlContent, prompt?.body]) {
+    assert.ok(text);
+    assert.match(text, /Report documentation conflicts and suggest fixes without editing files/);
+    assert.match(text, /Wait for approval before making corrections in a separate step/);
+  }
+  assert.match(prompt?.body ?? '', /remaining work in tasks\.md without editing code/);
+});
+
+test('the Stitch lesson and prompt library expose the same evidence-first instructions', () => {
+  for (const [topicSlug, promptSlug] of [
+    ['stitch-mcp-integration', 'prompt-22-stitch-mcp-connection-verification'],
+    ['design-md-spec', 'prompt-23-extract-design-md-from-stitch'],
+  ]) {
+    const topic = getAllTopics().find(({ slug }) => slug === topicSlug);
+    const prompt = getPromptLibraryRecord(promptSlug);
+    assert.ok(prompt?.body);
+    const instructions = prompt.body.replace(/^```text\n|\n```$/g, '');
+    assert.ok(topic?.htmlContent?.includes(`<code>${instructions}</code>`), topicSlug);
+    assert.match(instructions, /Do not enumerate other projects/i);
+  }
+});
+
+test('every authored lesson prompt reference opens an existing library record', () => {
+  for (const topic of getAllTopics()) {
+    for (const slug of topic.promptRefs ?? []) {
+      assert.ok(getPromptLibraryRecord(slug), `${topic.slug}: missing prompt ${slug}`);
+    }
+  }
 });
 
 test('build order is a contiguous 1..N sequence with no duplicates', () => {

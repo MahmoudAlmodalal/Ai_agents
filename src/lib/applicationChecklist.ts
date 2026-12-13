@@ -194,6 +194,7 @@ export const getApplicationChecklistSnapshot = store.getSnapshot;
 /** Read dashboard snapshots in one storage pass, including in-memory selections after a write failure. */
 export const listApplicationChecklistSnapshots = store.listSnapshots;
 export const toggleApplicationChecklistItem = store.toggle;
+export const retryApplicationChecklistStorage = store.refresh;
 
 export function subscribeAllApplicationChecklists(listener: () => void) {
   const unsubscribe = store.subscribeAll(listener);
@@ -215,20 +216,23 @@ export function subscribeAllApplicationChecklists(listener: () => void) {
 export interface ChecklistProgressSummary {
   readonly totalTopics: number;
   readonly completedTopics: number;
+  readonly checklistTopics: number;
+  readonly storageStatus: ChecklistStorageStatus;
   readonly totalChecklistItems: number;
   readonly completedChecklistItems: number;
   readonly percentage: number;
 }
 
 export function calculateChecklistProgress(
-  topics: TopicItem[],
+  topics: readonly Pick<TopicItem, 'category' | 'slug' | 'checklist'>[],
   category?: TopicCategory
 ): ChecklistProgressSummary {
   const filteredTopics = category && category !== 'all'
     ? topics.filter((t) => t.category === category)
     : topics;
 
-  const slugs = filteredTopics.map((t) => t.slug);
+  const checklists = filteredTopics.filter(topic => topic.checklist.length > 0);
+  const slugs = checklists.map(topic => topic.slug);
   const snapshots = listApplicationChecklistSnapshots(slugs);
 
   const totalTopics = filteredTopics.length;
@@ -236,7 +240,7 @@ export function calculateChecklistProgress(
   let totalChecklistItems = 0;
   let completedChecklistItems = 0;
 
-  for (const topic of filteredTopics) {
+  for (const topic of checklists) {
     const checklist = topic.checklist || [];
     const itemCount = checklist.length;
     totalChecklistItems += itemCount;
@@ -261,9 +265,15 @@ export function calculateChecklistProgress(
     ? Math.round((completedChecklistItems / totalChecklistItems) * 100)
     : 0;
 
+  const statuses = new Set(Object.values(snapshots).map(snapshot => snapshot.storageStatus));
+  const storageStatus = (['invalid', 'read-error', 'write-error', 'loading'] as const)
+    .find(status => statuses.has(status)) ?? 'available';
+
   return {
     totalTopics,
     completedTopics,
+    checklistTopics: checklists.length,
+    storageStatus,
     totalChecklistItems,
     completedChecklistItems,
     percentage,

@@ -1,0 +1,95 @@
+import Link from 'next/link';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
+import styles from './production.module.css';
+
+const cases = [
+  {
+    title: 'البناء نجح لكن اختبار الحفظ فشل',
+    evidence: 'تقرير التشغيل يقول إن البناء نجح، بس اختبار إضافة الواجب فشل قبل النشر على بيئة التجربة.',
+    decision: 'أوقف الإصدار قبل النشر.',
+    reasoning: 'راجع فشل الاختبار، صحّح السبب، وأعد تشغيل البناء والاختبارات على النسخة المصحّحة.',
+  },
+  {
+    title: 'الرئيسية تفتح لكن الواجب لا يظهر',
+    evidence: 'نجح البناء والاختبار، وفتحت الرئيسية في Staging. بعد الضغط على «حفظ»، الواجب التجريبي ما ظهر بالقائمة.',
+    decision: 'لا تنقل النسخة إلى الإنتاج.',
+    reasoning: 'فتح الصفحة يثبت الوصول إلها. الفحص المطلوب هو إكمال الرحلة: حفظ واجب وظهوره بالقائمة بدون تحديث يدوي.',
+  },
+  {
+    title: 'الرحلة نجحت وخطة التراجع محددة',
+    evidence: 'على نفس النسخة المرشّحة نجح البناء والاختبارات. ظهر الواجب بعد الحفظ في Staging، وموثّق لأي نسخة نرجع وكيف نفحصها.',
+    decision: 'النسخة جاهزة لمراجعة قرار النشر.',
+    reasoning: 'سجّل رقم النسخة ونتيجة الفحص وخطة التراجع. خلي قرار النشر النهائي منفصل عن نجاح التمرين.',
+  },
+  {
+    title: 'التشغيل أخضر لكن اختبار الرحلة ما انشغّل',
+    evidence: 'على النسخة المرشّحة نجح البناء ونجح اختبارا وحدة. فلتر التشغيل استبعد اختبار حفظ الواجب وظهوره بالقائمة. آخر تشغيل ناجح للرحلة كان على نسخة أقدم.',
+    decision: 'خلّي قرار النشر معلّقًا.',
+    reasoning: 'سجّل فحص الرحلة «لم يُفحص»، مش «ناجح» ولا «فشل». شغّل الحالة المطلوبة على نفس النسخة المرشّحة في بيئة التجربة، وتأكّد إنها انشغّلت فعلًا قبل مراجعة القرار.',
+  },
+] as const;
+
+const checklist = `# دليل قرار الإصدار
+
+- النسخة المرشّحة (معرّف التغيير أو الإصدار):
+- البيئة والتاريخ:
+- نتيجة البناء والاختبارات على هذه النسخة، ورابط الدليل:
+- الاختبارات المطلوبة: [ما انشغّل فعلًا / ما استُبعد / السبب]
+- الرحلة في Staging: [الإجراء / المتوقع / ما شاهدته فعليًا]
+- توافق الواجهة مع API: [نسخ الواجهة المدعومة / نسخة API / النتيجة التي ظهرت بكل واجهة، أو لا ينطبق مع السبب]
+- فحص الترحيل: [الإصدار القديم / الجديد / ما شاهدته، أو لا ينطبق مع السبب]
+- ما لم يُفحص ولماذا:
+- متى نوقف؟ [إشارة واضحة]
+- نسخة الرجوع وطريقة اختبارها بعد الرجوع:
+- ما الذي لا يعيده رجوع الكود؟ [مخطط أو بيانات أو إعدادات، حسب المشروع]
+- القرار: [إيقاف / جاهز للمراجعة / لم يُحسم] وسبب القرار:
+`;
+
+export function ReleaseDecisionPractice() {
+  return (
+    <section className={styles.workedTrace} aria-labelledby="release-practice-title">
+      <p className={styles.eyebrow}>تمرين قرار · حالات افتراضية</p>
+      <h2 id="release-practice-title">ننشر النسخة ولا نوقف؟</h2>
+      <p>في تطبيق الواجبات، نجاح الرحلة يعني إن الطالب يضيف واجبًا تجريبيًا ويشوفه فورًا بالقائمة. اقرأ الدليل بكل حالة وخذ قرارك قبل ما تفتح الإجابة.</p>
+      <ol className={`${styles.starterCards} ${styles.releaseCases}`}>
+        {cases.map(item => <li key={item.title}>
+          <h3>{item.title}</h3>
+          <p>{item.evidence}</p>
+          <details className={styles.releaseAnswer}>
+            <summary aria-label={`راجع القرار: ${item.title}`}>راجع القرار</summary>
+            <p><strong>{item.decision}</strong> {item.reasoning}</p>
+          </details>
+        </li>)}
+      </ol>
+      <div className={styles.traceTakeaways}>
+        <p><strong>طبّقها على مشروعك:</strong> اكتب في <code dir="ltr">release-checklist.md</code> رقم النسخة، البيئة، الرحلة اللي جرّبتها، النتيجة الفعلية، ومتى توقف أو ترجع لنسخة سابقة.</p>
+        <p>إذا الإصدار يغيّر قاعدة البيانات، <Link href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</Link> قبل كتابة خطة الرجوع.</p>
+      </div>
+      <p><strong>جرّب قرارًا ثانيًا:</strong> النسخة الجديدة بتشتغل في Staging، بس ترحيلها حذف العمود القديم اللي بتحتاجه نسخة الرجوع. هل رقم النسخة القديمة وحده بكفي كخطة رجوع؟</p>
+      <details className={styles.releaseAnswer}>
+        <summary>شو بيصير لو رجّعنا الكود لحاله؟</summary>
+        <dl className={styles.concepts}>
+          <div><dt>قبل الإصدار</dt><dd>النسخة القديمة من تطبيق الواجبات تقرأ الموعد من <code dir="ltr">due_on</code>.</dd></div>
+          <div><dt>بعد الترحيل</dt><dd>النسخة الجديدة تقرأ من <code dir="ltr">due_date</code>، والعمود <code dir="ltr">due_on</code> انحذف في المثال. رجوع الكود ما بيرجّع العمود؛ النسخة القديمة ما رح تلاقيه.</dd></div>
+          <div><dt>القرار</dt><dd>أجّل النشر إذا كانت خطة الرجوع شرطًا وما ثبتت. اختبر القديم والجديد على مخطط بيئة اختبار مماثل، أو اختر ترحيلًا يحافظ على التوافق. ما تعتبر استرجاع نسخة احتياطية حلًا فوريًا: افحصه منفصلًا، وراجع أثره على البيانات اللي انكتبت بعدها.</dd></div>
+        </dl>
+      </details>
+      <p><strong>فحص منفصل:</strong> فتحنا تطبيق الواجبات بنسختين مدعومتين على API الجديدة في Staging. النسخة الجديدة أظهرت الموعد. نسخة أقدم بتبويب مفتوح استلمت ردّ <code dir="ltr">200</code> لنفس الواجب، بس الموعد اختفى. ما في ترحيل قاعدة بيانات في هاي الحالة.</p>
+      <details className={styles.releaseAnswer}>
+        <summary id={RELEASE_COMPATIBILITY_STATUS_ID} className={styles.jumpTarget}>إذا اشتغلت النسخة الجديدة، هل نتجاهل التبويب القديم؟</summary>
+        <OpenDetailsFragment prefix={RELEASE_COMPATIBILITY_STATUS_ID} />
+        <p><strong>لا. فحص التوافق فشل.</strong> الواجهة القديمة ما زالت مدعومة، وغياب الموعد نتيجة شفناها، مش حالة «لم تُفحص». أوقف النشر، راجع اسم الحقل في العقد، وأعد نفس الفحص على النسختين مع API المصحّحة. سجّل النتيجتين في خانة توافق الواجهة، مش في خانة ترحيل القاعدة.</p>
+        <p><strong>خانة ترحيل القاعدة:</strong> اكتب «لا ينطبق» مع السبب: هذا الإصدار لا يتضمن ترحيلًا. لو فيه ترحيل مطلوب لكن ما جرّبته، اكتب «لم يُفحص» مع السبب. ولا وحدة تعني إن الفحص نجح.</p>
+        <p><Link href="/learn/backend-architecture-api-contracts#api-old-client-example">شوف كيف تغيير اسم حقل JSON يكسر واجهة أقدم</Link>.</p>
+      </details>
+      <details className={styles.workshopHelp}>
+        <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
+        <OpenDetailsFragment prefix={RELEASE_WORKSHEET_ID} />
+        <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
+        <MarkdownTemplateCopy id="release-decision-template" template={checklist} />
+      </details>
+    </section>
+  );
+}

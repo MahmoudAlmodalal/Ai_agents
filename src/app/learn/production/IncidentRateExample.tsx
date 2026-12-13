@@ -1,0 +1,79 @@
+import styles from './production.module.css';
+
+const deviceMix = [
+  { label: 'الكمبيوتر', before: { failures: 9, attempts: 1800 }, after: { failures: 1, attempts: 200 } },
+  { label: 'الهاتف', before: { failures: 11, attempts: 200 }, after: { failures: 11, attempts: 200 } },
+] as const;
+const periods = [['before', 'قبل الإصدار'], ['after', 'بعد الإصدار']] as const;
+const windows = periods.map(([period, label]) => ({
+  label,
+  failures: deviceMix.reduce((sum, device) => sum + device[period].failures, 0),
+  attempts: deviceMix.reduce((sum, device) => sum + device[period].attempts, 0),
+}));
+
+const count = new Intl.NumberFormat('ar-u-nu-arab');
+const percent = new Intl.NumberFormat('ar-u-nu-arab', { style: 'percent' });
+const decimalPercent = new Intl.NumberFormat('ar-u-nu-arab', { style: 'percent', maximumFractionDigits: 1 });
+const scaleMax = 0.04;
+
+export function IncidentRateExample() {
+  return (
+    <section className={styles.workedTrace} aria-labelledby="incident-rate-title">
+      <p className={styles.eyebrow}>قراءة إشارة · أرقام افتراضية</p>
+      <h2 id="incident-rate-title">أخطاء أقل، بس نسبة الفشل أعلى؟</h2>
+      <p>قارن محاولات حفظ الواجب خلال فترتين مدة كل وحدة ساعة، واحدة قبل إصدار تجريبي والثانية بعده. نسبة الفشل هي عدد المحاولات الفاشلة مقسومًا على كل محاولات الحفظ.</p>
+      <figure className={styles.rateFigure} aria-labelledby="save-rate-chart">
+        <figcaption id="save-rate-chart">نسبة فشل الحفظ لكل فترة</figcaption>
+        <dl className={styles.rateRows}>
+          {windows.map(item => {
+            const rate = item.failures / item.attempts;
+            return <div className={styles.rateRow} key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>
+                <div className={styles.rateTrack} aria-hidden="true">
+                  <span className={styles.rateFill} style={{ inlineSize: `${rate / scaleMax * 100}%` }} />
+                </div>
+                <div className={styles.rateValues}>
+                  <strong>{percent.format(rate)}</strong>
+                  <span>{count.format(item.failures)} محاولة فاشلة من {count.format(item.attempts)} محاولة</span>
+                </div>
+              </dd>
+            </div>;
+          })}
+        </dl>
+        <div className={styles.rateScale} aria-hidden="true">
+          {[0, 0.02, scaleMax].map(value => <span key={value}>{percent.format(value)}</span>)}
+        </div>
+      </figure>
+      <details className={styles.releaseAnswer}>
+        <summary>شو معنى ما ظهر ولا خطأ؟</summary>
+        <dl className={styles.concepts}>
+          <div><dt>٠ فشل من ١٠٠ محاولة</dt><dd>نسبة الفشل المرصودة ٠٪ في هاي العيّنة. هذا مش ضمان إن كل الطلبات الجاية رح تنجح.</dd></div>
+          <div><dt>٠ فشل من ٠ محاولة</dt><dd>ما في محاولات مسجّلة، فالنسبة غير قابلة للحساب. ما تكتب ٠٪.</dd></div>
+          <div><dt>بيانات القياس ما وصلت</dt><dd>ما بنعرف كم محاولة حصلت أصلًا. سجّل «لا توجد بيانات»، وافحص وصول القياس قبل اعتبار الخدمة سليمة.</dd></div>
+        </dl>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary>كيف ترتفع النسبة الكلّية ونسبة الفشل ثابتة بكل نوع جهاز؟</summary>
+        <p>تقسيم افتراضي لنفس المحاولات، مش تشخيص لحادث حقيقي. احسب نسبة كل نوع جهاز قبل الإصدار وبعده.</p>
+        <dl className={`${styles.concepts} ${styles.detailGrid}`}>
+          {deviceMix.map(device => <div key={device.label}>
+            <dt>{device.label}</dt>
+            <dd>
+              {periods.map(([period, label]) => {
+                const { failures, attempts } = device[period];
+                return <p key={period}>{label}: عدد المحاولات الفاشلة {count.format(failures)} من {count.format(attempts)} ({decimalPercent.format(failures / attempts)}).</p>;
+              })}
+            </dd>
+          </div>)}
+        </dl>
+        <p>حصة محاولات الهاتف ارتفعت من ١٠٪ إلى ٥٠٪. ونسبة فشل الهاتف أصلًا أعلى في المثال، فارتفعت النسبة الكلّية من ١٪ إلى ٣٪ رغم ثباتها داخل كل نوع جهاز.</p>
+        <p><strong>شو تعمل؟</strong> سجّل المعدّل العام ومعدّل كل مجموعة، وابدأ بمقارنة نفس نوع الجهاز ونفس العملية. اختلاف طريقة توزيع الطلبات تفسير ممكن، مش إثبات لسبب المشكلة.</p>
+      </details>
+      <div className={styles.traceTakeaways}>
+        <p><strong>شو لاحظنا؟</strong> عدد المحاولات الفاشلة نزل، بس احتمال فشل الحفظ في العيّنة صار ثلاثة أضعاف. عدد المحاولات الكلي تغيّر، فلا تقارن الأعداد لوحدها.</p>
+        <p><strong>شو لسه ما بنعرف؟</strong> التغيّر صار بعد الإصدار، بس التوقيت ما بثبت السبب. قبل ما تقرر تتراجع، سجّل في <code dir="ltr">runbook.md</code> الفترتين، الإصدار، ومعرّف طلب تجريبي فشل، وقارن سجلّه مع طلب نجح بدون نسخ بيانات شخصية.</p>
+      </div>
+    </section>
+  );
+}

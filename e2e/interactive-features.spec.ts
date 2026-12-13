@@ -4,7 +4,7 @@ test.describe('Interactive Mini-Example & Learner Progress Bar', () => {
   test('HomePage displays interactive mini-example and allows step navigation', async ({ page }) => {
     await page.goto('/');
 
-    const heading = page.getByRole('heading', { name: 'شاهد كيف تتحول فكرة بسيطة إلى مشروع حقيقي في 3 خطوات' });
+    const heading = page.getByRole('heading', { name: 'جرّب رحلة مبسطة من فكرة إلى واجهة وكود' });
     await expect(heading).toBeVisible();
 
     const tablist = page.getByRole('tablist', { name: 'خطوات تحويل الفكرة إلى مشروع' });
@@ -19,14 +19,14 @@ test.describe('Interactive Mini-Example & Learner Progress Bar', () => {
 
     const uiPanel = page.locator('#step-panel-2');
     await expect(uiPanel).toBeVisible();
-    await expect(uiPanel).toContainText('محاكاة تفاعلية حية لشاشة التطبيق');
+    await expect(uiPanel).toContainText('محاكاة لشاشة المهام');
 
     await expect(uiPanel).toContainText('تم إنجاز 2 من أصل 3 مهام');
     const thirdTask = uiPanel.getByText('إضافة تصفية المهام وتأثيرات الإنجاز الحركية');
     await thirdTask.click();
     await expect(uiPanel).toContainText('تم إنجاز 3 من أصل 3 مهام');
 
-    const step3Tab = page.getByRole('tab', { name: /3\. الكود النهائي النظيف/ });
+    const step3Tab = page.getByRole('tab', { name: /3\. مثال كود React/ });
     await step3Tab.click();
 
     const codePanel = page.locator('#step-panel-3');
@@ -34,39 +34,218 @@ test.describe('Interactive Mini-Example & Learner Progress Bar', () => {
     await expect(codePanel).toContainText('useTasks.ts');
   });
 
-  test('HomePage displays learner progress bar and updates after completing a foundation checklist', async ({ page }) => {
+  test('HomePage reports checklist choices, not lesson completion, and keeps them after reload', async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', error => errors.push(error));
     await page.goto('/');
 
-    await expect(page.getByText(/أنجزت 0 من 6 في المرحلة التأسيسية/)).toBeVisible();
+    await expect(page.getByText(/قوائم محدّدة بالكامل: 0 من 6 في المرحلة التأسيسية/)).toBeVisible();
 
-    const progressbar = page.getByRole('progressbar');
+    const progressbar = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' }).getByRole('progressbar');
     await expect(progressbar).toBeVisible();
     await expect(progressbar).toHaveAttribute('aria-valuenow', '0');
 
-    const privacyNotice = page.getByText(/تقدمك وقوائم التحقق تُحفظ تلقائياً في متصفحك على هذا الجهاز فقط، دون الحاجة لإنشاء حساب أو تسجيل دخول/);
+    const privacyNotice = page.getByText(/هذه اختياراتك في هذا المتصفح، مش دليل على إكمال الدرس أو نجاح مشروعك/);
     await expect(privacyNotice).toBeVisible();
 
     // Complete all checklist items for Topic 01 via the quick preview modal and verify live update
     await page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' }).click();
     const modal = page.getByRole('dialog');
     const checkboxes = modal.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox');
+    await expect(checkboxes.first()).toBeVisible();
     const count = await checkboxes.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       await checkboxes.nth(i).check();
     }
     await page.keyboard.press('Escape');
+    await expect(modal).toHaveCount(0);
 
-    await expect(page.getByText(/أنجزت 1 من 6 في المرحلة التأسيسية/)).toBeVisible();
+    await expect(page.getByText(/قوائم محدّدة بالكامل: 1 من 6 في المرحلة التأسيسية/)).toBeVisible();
+    await expect(progressbar).toHaveAttribute('aria-valuetext', '5 من 34 بندًا مختارًا');
+    await page.reload();
+    await expect(page.getByText(/قوائم محدّدة بالكامل: 1 من 6 في المرحلة التأسيسية/)).toBeVisible();
+    expect(errors).toEqual([]);
   });
 
   test('StartPage (/start) displays the interactive mini-example under header', async ({ page }) => {
     await page.goto('/start');
 
-    const heading = page.getByRole('heading', { name: 'شاهد كيف تتحول فكرة بسيطة إلى مشروع حقيقي في 3 خطوات' });
+    const heading = page.getByRole('heading', { name: 'جرّب رحلة مبسطة من فكرة إلى واجهة وكود' });
     await expect(heading).toBeVisible();
 
     const step1Tab = page.getByRole('tab', { name: /1\. الفكرة ووثيقة الـ PRD/ });
     await expect(step1Tab).toBeVisible();
   });
+});
+
+test('home checklist summary does not report a false zero when storage cannot be read', async ({ page }) => {
+  await page.addInitScript(() => {
+    Reflect.set(window, 'checklistReadsDenied', true);
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      if (key === 'application-checklists-v1' && Reflect.get(window, 'checklistReadsDenied')) {
+        throw new DOMException('Storage denied', 'SecurityError');
+      }
+      return original.call(this, key);
+    };
+  });
+  await page.goto('/');
+  const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+  await expect(summary.getByRole('status')).toContainText('هذا لا يعني أنها فارغة');
+  await expect(summary.getByRole('progressbar')).toHaveCount(0);
+  await expect(summary.getByText(/0 من/)).toHaveCount(0);
+  await page.evaluate(() => Reflect.set(window, 'checklistReadsDenied', false));
+  await summary.getByRole('button', { name: 'أعد قراءة الاختيارات' }).press('Enter');
+  await expect(summary.getByRole('status')).toContainText('قوائم محدّدة بالكامل: 0 من 6');
+  await expect(summary.getByRole('status')).toBeFocused();
+  await expect(summary.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '0 من 34 بندًا مختارًا');
+});
+
+test('home checklist summary does not claim session-only changes were saved', async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === 'application-checklists-v1') throw new DOMException('Storage write denied', 'QuotaExceededError');
+      return original.call(this, key, value);
+    };
+  });
+  await page.goto('/');
+  const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+  await expect(summary.getByRole('status')).toContainText('قوائم محدّدة بالكامل: 0 من 6');
+  await page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first().check();
+  await dialog.getByRole('button', { name: 'إغلاق', exact: true }).press('Enter');
+  await expect(summary.getByRole('status')).toContainText('ما تأكّد حفظها');
+  await expect(summary.getByRole('progressbar')).toHaveCount(0);
+});
+
+for (const { width, orientation, next } of [
+  { width: 360, orientation: 'vertical', next: 'ArrowDown' },
+  { width: 1280, orientation: 'horizontal', next: 'ArrowLeft' },
+]) {
+  test(`workflow tabs use manual keyboard selection at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/start');
+    const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+    const tabs = demo.getByRole('tablist');
+    await expect(tabs).toHaveAttribute('aria-orientation', orientation);
+    const first = tabs.getByRole('tab', { name: /1\. الفكرة/ });
+    const second = tabs.getByRole('tab', { name: /2\. شاشة التصميم/ });
+    const third = tabs.getByRole('tab', { name: /3\. مثال كود React/ });
+    await expect(first).toBeEnabled();
+    await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
+    await first.press(next);
+    await expect(second).toBeFocused();
+    await expect(first).toHaveAttribute('aria-selected', 'true');
+    await expect(second).toHaveAttribute('aria-selected', 'false');
+    await second.press('Enter');
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+
+    const preview = demo.getByRole('tabpanel');
+    await expect(preview.getByRole('status')).toContainText('2 من أصل 3');
+    await preview.getByRole('button', { name: /إضافة تصفية المهام/ }).press('Enter');
+    await expect(preview.getByRole('status')).toContainText('3 من أصل 3');
+    await second.press('End');
+    await expect(third).toBeFocused();
+    await third.press('Enter');
+    await expect(demo.getByRole('tabpanel').locator('pre')).toContainText('does not persist tasks');
+    await expect(demo.getByRole('tabpanel').locator('pre')).not.toContainText('localStorage');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await page.reload();
+    await expect(second).toBeEnabled();
+    await second.press('Enter');
+    await expect(demo.getByRole('tabpanel').getByRole('status')).toContainText('2 من أصل 3');
+    expect(await page.evaluate(() => localStorage.getItem('devfocus_tasks'))).toBeNull();
+  });
+}
+
+test('workflow code can be selected from the fallback when the clipboard is blocked', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+    } });
+  });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/start');
+  const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+  await demo.getByRole('tab', { name: /3\. مثال كود React/ }).click();
+  const code = demo.getByRole('tabpanel');
+  await code.getByRole('button', { name: 'نسخ الكود', exact: true }).press('Enter');
+  await expect(code.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  const manual = code.getByRole('textbox', { name: 'نص الكود للنسخ اليدوي' });
+  await expect(manual).toHaveValue((await code.locator('pre code').textContent())!);
+  await code.getByRole('button', { name: 'تحديد نص الكود' }).press('Enter');
+  await expect(manual).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('workflow code copies the displayed example without changing the task demo', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+  await demo.getByRole('tab', { name: /3\. مثال كود React/ }).click();
+  const panel = demo.getByRole('tabpanel');
+  const expected = await panel.locator('pre code').textContent();
+  await panel.getByRole('button', { name: 'نسخ الكود', exact: true }).click();
+  await expect(panel.getByRole('status')).toHaveText('تم نسخ الكود.');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
+  await demo.getByRole('tab', { name: /2\. شاشة التصميم/ }).press('Enter');
+  await expect(demo.getByRole('tabpanel').getByRole('status')).toContainText('2 من أصل 3');
+});
+
+test('the workflow keeps lessons and selectable code available without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const reading = page.getByRole('region', { name: 'تابع المثال بدون JavaScript' });
+    const code = reading.getByRole('textbox', { name: 'كود تبديل الحالة للنسخ اليدوي' });
+    await expect(reading).toBeVisible();
+    await expect(code).toHaveAttribute('readonly', '');
+    await expect(code).toHaveValue(/does not persist tasks/);
+    await expect(reading.getByRole('link')).toHaveCount(3);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await reading.getByRole('link', { name: 'اقرأ شرح حالة React' }).press('Enter');
+    await expect(page).toHaveURL('/learn/react-components-state');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the no-script reading alternative stays hidden after normal hydration', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  await page.goto('/start');
+  const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+  await expect(demo.getByRole('tab', { name: /1\. الفكرة/ })).toBeEnabled();
+  await expect(demo.getByRole('region', { name: 'تابع المثال بدون JavaScript' })).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('the workflow resets only the temporary task examples and keeps the current tab and focus', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/start');
+  const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+  const tab = demo.getByRole('tab', { name: /2\. شاشة التصميم/ });
+  await tab.click();
+  const panel = demo.getByRole('tabpanel');
+  const reset = panel.getByRole('button', { name: 'أعد حالة المهام' });
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  // Change two tasks with opposite starting states so the count stays the same.
+  const first = panel.getByRole('button', { name: /إعداد هيكل المشروع/ });
+  const third = panel.getByRole('button', { name: /إضافة تصفية المهام/ });
+  await first.press('Enter');
+  await third.press('Enter');
+  await expect(panel.getByRole('status')).toContainText('2 من أصل 3');
+  await expect(reset).toHaveAttribute('aria-disabled', 'false');
+  await reset.press('Enter');
+  await expect(panel.getByRole('status')).toContainText('رجعت مهام المثال لحالة البداية');
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(third).toHaveAttribute('aria-pressed', 'false');
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('devfocus_tasks'))).toBeNull();
 });

@@ -2,19 +2,23 @@ import Link from 'next/link';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { BidiText } from '@/src/components/BidiText';
-import { getTopicBySlug } from '@/src/lib/topicRegistry';
+import { ProjectGroupIndex } from '@/src/components/ProjectGroupIndex';
+import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getLearningSession } from '@/src/lib/learningSessions';
+import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
+import { coursePageMetadata } from '@/src/app/metadata';
 
-export const metadata = {
-  title: 'ابدأ هنا | Ai_agents',
-  description: 'ابدأ سياق مشروعك ثم اتبع رحلة Full-Stack من المتطلبات إلى الواجهات والخادم والاختبار والنشر.',
-};
+export const metadata = coursePageMetadata(
+  'ابدأ هنا',
+  'اختر نقطة البداية المناسبة لمشروعك واتبع خريطة التعلّم من المتطلبات إلى الواجهات والخادم والاختبار والنشر.',
+  'ابدأ هنا: خريطة التعلّم خطوة بخطوة',
+);
 
 const steps = [
   'ابدأ بالمشكلة والمستخدم والقيمة ونطاق MVP واكتب سياق مشروعك.',
   'استخدم Grill Me لحسم الأسئلة ثم اكتب PRD وراجع المتطلبات.',
-  'وثّق العمل في Git و GitHub وارسم مسارات المستخدم والمخططات عند الحاجة.',
+  'احفظ الوثائق محليًا في Git، وشارك فرعًا على GitHub فقط عند الحاجة وبعد الإذن. ثم ارسم مسارات المستخدم والمخططات اللازمة.',
   'حلّل UX وصمّم شاشة مرجعية ونظام تصميم و Prototype.',
   'عند بدء كود الفرونت جهّز وكيل البرمجة و Skills و MCP ثم خطط ونفذ تدريجيًا.',
   'ابنِ الخادم وقاعدة البيانات وفق عقد API والصلاحيات واربط الواجهة بهما.',
@@ -26,7 +30,7 @@ const prereqs = [
   'معرفة أساسيات البرمجة؛ لا تحتاج خبرة سابقة في AI Agents.',
   'فكرة أو مشكلة تريد فهمها، ومحرر نصوص أو ورقة لكتابة سياقها.',
   'يمكن استخدام محادثة في الاستكشاف؛ لا يلزم تثبيت وكيل أو Skills أو MCP للبدء.',
-  'جهّز Git و GitHub عند حفظ الوثائق، وأدوات الرسم و Stitch عند الوصول إلى موضوعها.',
+  'جهّز Git وقت حفظ الوثائق محليًا. GitHub للمراجعة أو المشاركة عند الحاجة؛ وأدوات الرسم و Stitch تأتي في مرحلتها.',
   'يأتي Node.js و npm وأدوات كود الفرونت عند بدء التنفيذ بعد اعتماد التصميم.',
 ];
 
@@ -41,6 +45,9 @@ const concepts = [
 export default function StartPage() {
   const groups = getAllProposedGroups();
   const session = getLearningSession('stitch-to-frontend');
+  const stages = getLearningStageSummaries();
+  const stagesStartingAt = new Map(stages.map((stage) => [stage.groups[0].id, stage]));
+  const topicCount = getAllTopics().length;
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
@@ -50,19 +57,46 @@ export default function StartPage() {
         </Link>
         <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
           <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">
-            ابدأ مشروعك من الصفر — بدون تخطي المراحل
+            ابدأ من المرحلة اللي وصلها مشروعك
           </h1>
           <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">
             <bdi dir="ltr">Ai_agents</bdi> مسار عملي مدته الرسمية 40 ساعة. ابنِ مشروعًا تختاره ضمن رحلة متدرجة من الفكرة إلى الواجهات والخادم وقاعدة البيانات والاختبار والنشر والتسليم. ابدأ بمشروع واحد وسر معه على مراحل. احتفظ بمخرجاتك في وثائق مشروعك ولا تعتمد قرار <bdi dir="ltr">AI</bdi> قبل فهمه.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/learn/project-idea-mvp" className="rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
-              ابدأ بالموضوع الأول
+          <section aria-labelledby="start-route-title" className="mt-6">
+            <h2 id="start-route-title" className="text-lg font-black text-[var(--text-main)]">اختَر نقطة البداية حسب مشروعك</h2>
+            <div className="mt-3 grid gap-3 lg:grid-cols-3">
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+                <h3 className="font-black text-[var(--text-main)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
+                <p className="text-sm leading-7 text-[var(--text-muted)]">ابدأ بالمسار الكامل: حدّد المشكلة والمستخدم وأول نسخة قبل اختيار الأدوات.</p>
+                <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-11 items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                  ابدأ بالموضوع الأول
+                </Link>
+                <Link href="/templates#starter-project-context" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  افتح مسودة سياق المشروع
+                </Link>
+              </article>
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+                <h3 className="font-black text-[var(--text-main)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
+                <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت. <Link href="/learn/screen-inventory#screen-reference-scope" className="rounded px-0.5 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>.</p>
+                <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-11 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                  خطّط أول مهمة للواجهة
+                </Link>
+                {session && <Link href={`${session.route}#plan`} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  افتح قسم التخطيط في الجلسة التطبيقية
+                </Link>}
+              </article>
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+                <h3 className="font-black text-[var(--text-main)]">عندك ميزة بتشتغل على جهازك؟</h3>
+                <p className="text-sm leading-7 text-[var(--text-muted)]">خُد نفس مشروعك لمسار الإنتاج: افحص رحلة مهمة، جهّز نسخة تجريبية، واعرض نتيجة عندك دليل عليها.</p>
+                <Link href="/learn/production" className="mt-auto inline-flex min-h-11 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                  افتح مسار الإنتاج
+                </Link>
+              </article>
+            </div>
+            <Link href="/start#project-path" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+              خارطة المشروع <span aria-hidden="true">↓</span>
             </Link>
-            <Link href="/start#project-path" className="rounded-xl border border-[var(--border-color)] px-5 py-3 text-sm font-black">
-              خارطة المشروع
-            </Link>
-          </div>
+          </section>
           <EntryQuestion />
         </header>
 
@@ -120,8 +154,9 @@ export default function StartPage() {
 
         {/* Project Path Section */}
         <section
-          className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6"
+          className="mt-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:p-6"
           id="project-path"
+          tabIndex={-1}
           aria-label="مسار مشروعك"
         >
           <div className="border-b border-[var(--border-color)] pb-4 mb-6">
@@ -129,8 +164,7 @@ export default function StartPage() {
               مسار مشروعك — حسب ترتيب الاعتماديات
             </h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">
-              خارطة الطريق التعليمية مقسمة إلى 19 مرحلة مترابطة تغطي جميع المواضيع الـ 58 خطوة بخطوة.
-              تبدأ الخارطة بمرحلة &quot;الفكرة ونطاق النسخة الأولى (<bdi dir="ltr">Idea and MVP</bdi>)&quot; وتنتهي بتسليم المشروع وتشغيله بالكامل.
+              هذه الخارطة تعرض {groups.length} مجموعة تفصيلية تشمل الموضوعات الـ{topicCount}، من الفكرة إلى التشغيل والتسليم. إذا أردت الصورة الكبيرة، استخدم <Link href="/learn" className="font-bold text-[var(--primary)] underline underline-offset-4">نظرة المراحل الست</Link> ثم ارجع للدرس الذي تحتاجه.
             </p>
             <div className="mt-3 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-xs sm:text-sm text-blue-950 dark:text-blue-200 space-y-1">
               <p className="font-bold">💡 إرشادات استرشادية لرحلة التعلم:</p>
@@ -158,21 +192,41 @@ export default function StartPage() {
             </Link>
           )}
 
+          <details className="no-print mb-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+            <summary
+              id="project-group-index"
+              className="min-h-11 cursor-pointer scroll-mt-28 rounded-xl px-4 py-3 text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              انتقل إلى مجموعة <span className="font-medium text-[var(--text-muted)]">({groups.length} مجموعة)</span>
+            </summary>
+            <ProjectGroupIndex groups={groups.map(group => ({
+              anchor: projectGroupAnchor(group.id),
+              title: group.titleAr,
+              number: group.number,
+              lessons: group.topicSlugs.flatMap(slug => {
+                const topic = getTopicBySlug(slug);
+                return topic ? [{ number: topic.number, title: topic.title }] : [];
+              }),
+            }))} />
+          </details>
+
           <div className="space-y-6">
             {groups.map((group) => {
               const groupStatus = getGroupStatusPresentation(group);
+              const stageStart = stagesStartingAt.get(group.id);
               return (
                 <article
                   key={group.id}
                   className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]/50 p-4 sm:p-5"
                 >
                   <header className="mb-3">
+                    {stageStart && <p className="mb-2 text-xs leading-6 text-[var(--text-muted)]">بداية مرحلة <a href={`/learn#${stageStart.overviewId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{stageStart.shortTitle}</a></p>}
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md bg-[var(--action-bg)] text-[var(--action-text)]">
                           المجموعة {group.number}
                         </span>
-                        <h3 className="text-base sm:text-lg font-black text-[var(--text-main)]">
+                        <h3 id={projectGroupAnchor(group.id)} tabIndex={-1} className="scroll-mt-28 text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:text-lg">
                           <BidiText text={group.titleAr} />
                         </h3>
                       </div>
@@ -204,7 +258,7 @@ export default function StartPage() {
                     </p>
                   </header>
 
-                  <ol className="grid gap-3 sm:grid-cols-2">
+                  <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {group.topicSlugs.map((slug) => {
                       const topic = getTopicBySlug(slug);
                       if (!topic) return null;
@@ -212,13 +266,13 @@ export default function StartPage() {
                       return (
                         <li
                           key={topic.slug}
-                          className="rounded-xl border border-[var(--border-color)] p-3.5 bg-[var(--bg-surface)] hover:border-[var(--primary)] transition-colors flex flex-col justify-between"
+                          className="min-w-0 rounded-xl border border-[var(--border-color)] p-3.5 bg-[var(--bg-surface)] hover:border-[var(--primary)] transition-colors flex flex-col justify-between"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <Link
                                 href={`/learn/${topic.slug}`}
-                                className="font-bold text-sm sm:text-base text-[var(--primary)] hover:underline"
+                                className="min-w-0 break-words font-bold text-sm sm:text-base text-[var(--primary)] hover:underline"
                               >
                                 {topic.number}. <BidiText text={topic.title} />
                               </Link>
@@ -269,6 +323,12 @@ export default function StartPage() {
               );
             })}
           </div>
+
+          <p className="no-print mt-5">
+            <a href="#project-group-index" className="inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              الرجوع إلى فهرس المجموعات
+            </a>
+          </p>
 
           <div className="mt-5 flex flex-wrap gap-4 text-sm text-[var(--primary)]">
             <Link href="/borrowhub">مثال BorrowHub الاختياري</Link>

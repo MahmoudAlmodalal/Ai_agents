@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getAllTopics } from '@/src/lib/topicRegistry';
+import { matchRecoveryTopics } from './topicRecovery';
+
+const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
+const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
+
+test('finds canonical lesson results from a number, copied URL, slug, or Arabic title', () => {
+  assert.equal(topics.length, 58);
+  for (const digits of ['01', '1', '٠١', '۱']) assert.equal(slugs(digits)[0], 'project-idea-mvp');
+  assert.equal(slugs('user-flow-modeling')[0], 'user-flow-modeling');
+  assert.equal(slugs('https://example.test/learn/user-flow-modeling?view=old#section')[0], 'user-flow-modeling');
+  assert.equal(slugs('اختيار فكرة المشروع')[0], 'project-idea-mvp');
+  for (const query of ['درس ٣١', 'موضوع رقم ۰۳۱', '#31']) assert.deepEqual(slugs(query), ['react-components-state']);
+  assert.deepEqual(slugs('#999'), []);
+  assert.ok(slugs('E.R.D.').includes('relational-erd-design'));
+});
+
+test('empty and unknown input never produces a new or guessed destination', () => {
+  for (const query of ['  ', '??', '/learn/never-published-zzz', 'javascript:never-learn-zzz']) {
+    assert.deepEqual(slugs(query), []);
+  }
+});

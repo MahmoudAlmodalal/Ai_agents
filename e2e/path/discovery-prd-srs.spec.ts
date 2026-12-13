@@ -120,7 +120,7 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
 
     // 2. Open Prompt 01 in prompts library and test copying
     await page.goto('/prompts/prompt-01-grill-me-product-discovery');
-    await expect(page.locator('h1')).toContainText('Grill Me: Product Discovery');
+    await expect(page.locator('h1')).toContainText('Grill Me: استكشاف المنتج');
 
     const copyBtn = page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true });
     await expect(copyBtn).toBeVisible();
@@ -235,8 +235,8 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
 
     // 3. Check copy on Topic 04 (srs)
     await page.goto('/learn/srs');
-    const copyBtns04 = page.locator('.code-container button.copy-btn');
-    const srsPromptCopy = copyBtns04.first();
+    const srsPromptCopy = page.locator('.code-container').filter({ hasText: 'Generate SRS & Acceptance Criteria' })
+      .locator('button.copy-btn');
     await expect(srsPromptCopy).toBeVisible();
     await srsPromptCopy.click();
     await expect(srsPromptCopy).toContainText('تم النسخ');
@@ -400,4 +400,45 @@ test.describe('Sequential Project Path - Topic 02: Discovery, PRD, and SRS', () 
       expect(scrollWidth, `Horizontal overflow detected on /learn/${slug}`).toBeLessThanOrEqual(clientWidth + 2);
     }
   });
+});
+
+test('the SRS trace links decision, acceptance and test evidence without claiming the test ran', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/learn/srs#srs-trace-evidence-title');
+  const trace = page.getByRole('region', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه' });
+  const steps = trace.getByRole('listitem');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText('DEC-EX-03');
+  await expect(steps.nth(1)).toContainText('AC-EX-01B');
+  await expect(steps.nth(2)).toContainText('TEST-EX-01B');
+  await expect(steps.nth(2)).toContainText('لم يُشغّل');
+  const summary = trace.locator('summary');
+  await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  await expect(trace.getByText(/سجّله كسؤال مفتوح/)).toBeVisible();
+  const source = trace.locator('pre code');
+  const template = await source.textContent();
+  expect(template).toContain('[ID أو لم يُكتب]');
+  await trace.getByRole('button', { name: 'نسخ صف تتبع المتطلب إلى الاختبار' }).press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(template);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the PRD example distinguishes product decisions from contracts and test evidence', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/learn/prd-specification#prd-source-vs-evidence-title');
+  const sources = page.getByRole('region', { name: 'أي ملف يجاوب على أي سؤال؟' });
+  await expect(sources.locator('dt')).toHaveCount(3);
+  await expect(sources).toContainText('اسم حقل معرّف الطلب أو شكل الرد يجي من عقد الـ API المعتمد');
+  await expect(sources).toContainText('وجود الشرط في الوثيقة مش دليل إنه انختبر');
+  const detail = sources.locator('summary');
+  await detail.press('Enter');
+  await expect(detail).toBeFocused();
+  await expect(sources.getByText(/سجّل الفارق مقابل المعيار المعتمد/)).toBeVisible();
+  await expect(sources.getByRole('link', { name: 'افتح مسودة دليل التشغيل' })).toHaveAttribute('href', '/templates#starter-test-results');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await sources.getByRole('link', { name: 'شوف تتبّع المعيار إلى الاختبار' }).press('Enter');
+  await expect(page).toHaveURL('/learn/srs#srs-trace-evidence-title');
+  await expect(page.locator('#srs-trace-evidence-title')).toBeFocused();
 });

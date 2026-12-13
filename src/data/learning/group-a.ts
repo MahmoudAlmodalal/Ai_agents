@@ -61,6 +61,18 @@ export const LEARNING_CONTENT_GROUP_A: Record<string, import('@/src/types/learni
 );
 
 // Refresh saved snapshots when the supplement or its underlying lesson changes.
-for (const slug of ['project-idea-mvp', 'srs', 'git-project-docs', 'github-docs-collaboration', 'plantuml', 'state-diagram']) {
+for (const slug of ['class-diagram-design', 'project-idea-mvp', 'discovery-grill-me', 'plantuml', 'ux-blueprint', 'relational-erd-design', 'conceptual-domain-model', 'user-flow-modeling']) {
   LEARNING_CONTENT_GROUP_A[slug].contentVersion = 2;
 }
+for (const slug of ['state-diagram', 'github-docs-collaboration']) {
+  LEARNING_CONTENT_GROUP_A[slug].contentVersion = 3;
+}
+LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 4;
+
+LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 5;

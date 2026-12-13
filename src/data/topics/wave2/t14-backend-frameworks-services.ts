@@ -1,3 +1,5 @@
+import { DJANGO_COMMON_STEPS, DJANGO_FEATURE_STEPS } from '@/src/lib/backendDjangoPrompts';
+import { BACKEND_SEED_PROMPT_TITLE, buildBackendSeedPrompt } from '@/src/lib/backendSeedPrompt';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -40,12 +42,12 @@ export const topic41DjangoHtml = `
       <span>المعمارية النظيفة للباك إند: نمط الطبقات الثمانية (Django 8-Layer Architecture)</span>
     </div>
     <p class="text-sm leading-7 text-[var(--text-main)] mb-3">
-      في مشاريع هندسة البرمجيات بالذكاء الاصطناعي، يؤدي النمط التقليدي (وضع الاستعلامات وقواعد العمل داخل <code>views.py</code>) إلى فوضى عارمة تسمى <strong>الواجهات البدينة (Fat Views)</strong>، حيث ينهار الكود عند أي تعديل. لحماية مشروعك وضمان دقة الوكلاء بنسبة 100%، نعتمد نمط الطبقات الثمانية الصارم:
+      عندما تتجمع استعلامات كثيرة وقواعد عمل داخل <code>views.py</code>، يصعب اختبار القرار وحده، وهو ما نسميه <strong>الواجهات البدينة (Fat Views)</strong>. الطبقات الثمانية نمط تنظيمي للمشروع عند الحاجة، وليست شرطًا في Django أو ضمانًا لصحة الكود الذي يكتبه الوكيل. في تطبيق صغير افصل المسؤولية حين يفيد الفصل الاختبار أو يقلل التكرار.
     </p>
 
     <!-- Visual Layer Flow -->
     <div class="p-3 bg-[var(--bg-card-subtle)] rounded-xl font-mono text-xs sm:text-sm text-[var(--accent)] text-center mb-4 overflow-x-auto" dir="ltr">
-      Models → Policies → Permissions → Selectors → Services → Views → Serializers → URLs
+      Models · Policies · Permissions · Selectors · Services · Views · Serializers · URLs
     </div>
 
     <!-- Analogy Box for Beginners -->
@@ -53,11 +55,21 @@ export const topic41DjangoHtml = `
       <strong class="text-amber-300">💡 تشبيه المطعم لتبسيط الطبقات للمبتدئين:</strong>
       <ul class="list-disc list-inside space-y-1 mt-1 pr-2">
         <li><strong>Views (النحيفة):</strong> مثل كاشير الاستقبال؛ يستلم الطلب ويفحص الصلاحيات ويوجهه للجهة المختصة دون أن يتدخل في الطبخ.</li>
-        <li><strong>Selectors (المحددات):</strong> مثل قائمة الطعام (المنيو)؛ استعلامات قراءة فقط خالية من أي تعديل (CQS Read) لمنع استعلامات N+1.</li>
-        <li><strong>Services (الخدمات):</strong> مثل المطبخ الحقيقي؛ المسؤول الوحيد عن التعديل والكتابة الذرية (CQS Write) داخل <code>transaction.atomic()</code> مع أقفال التزامن.</li>
+        <li><strong>Selectors (المحددات):</strong> مثل قائمة الطعام (المنيو)؛ استعلامات قراءة فقط خالية من أي تعديل (CQS Read). فصل القراءة لا يحل N+1 وحده؛ قِس أولًا.</li>
+        <li><strong>Services (الخدمات):</strong> مثل المطبخ الحقيقي؛ تنسّق تغييرات قاعدة العمل (CQS Write). استخدم <code>transaction.atomic()</code> عندما يجب أن تنجح تغييرات مترابطة معًا، والقفل عندما ينافس طلب آخر على الحالة نفسها.</li>
         <li><strong>Policies (السياسات):</strong> مثل لوائح الإدارة؛ دوال بايثون نقية تجيب بـ نعم/لا على قواعد العمل (مثل: هل يحق للعميل الإلغاء؟).</li>
       </ul>
     </div>
+
+    <section aria-label="اختيار الأداة حسب المشكلة" class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+      <h3 class="mb-3 font-black">ابدأ بالمشكلة، لا بالطبقة</h3>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl bg-[var(--bg-card)] p-3"><strong>اسم فريد داخل المؤسسة</strong><p class="mt-1 text-sm leading-7">استخدم قيدًا مركبًا على المؤسسة والاسم وفق المتطلب. فحص الواجهة وحده لا يحمي من كتابتين متزامنتين.</p></div>
+        <div class="rounded-xl bg-[var(--bg-card)] p-3"><strong>حجز آخر وحدة</strong><p class="mt-1 text-sm leading-7">غيّر التوفر وسجل الحجز معًا. حين يتنافس طلبان، اختبر أن واحدًا فقط ينجح؛ لا تفترض أن المعاملة وحدها تفصل بينهما.</p></div>
+        <div class="rounded-xl bg-[var(--bg-card)] p-3"><strong>قائمة بطيئة</strong><p class="mt-1 text-sm leading-7">قارن عدد الاستعلامات لقائمة صغيرة وأخرى أكبر. إذا ظهر N+1، حمّل العلاقة المناسبة ثم أعد القياس.</p></div>
+      </div>
+      <p class="mt-3 text-sm leading-7">مراجع Django: <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/" class="underline">المعاملات</a> و<a href="https://docs.djangoproject.com/en/5.2/topics/db/optimization/" class="underline">قياس استعلامات قاعدة البيانات</a>.</p>
+    </section>
 
     <!-- Table of 8 Layers -->
     <div class="table-container my-4">
@@ -92,13 +104,13 @@ export const topic41DjangoHtml = `
           <tr>
             <td><strong>Selectors</strong></td>
             <td><code>selectors.py</code></td>
-            <td>استعلامات القراءة فقط مع select/prefetch_related</td>
+            <td>استعلامات قراءة؛ حمّل العلاقات اللازمة بحسب القياس</td>
             <td><strong>أي تعديل أو كتابة (Write) إطلاقاً</strong></td>
           </tr>
           <tr>
             <td><strong>Services</strong></td>
             <td><code>services.py</code></td>
-            <td>كافة عمليات الكتابة والتعديل داخل transaction.atomic</td>
+            <td>تنسيق الكتابات وقواعد العمل؛ معاملة واحدة عند الحاجة إلى تراجع مشترك</td>
             <td>إرجاع استجابات HTTP أو التعامل مع القوالب</td>
           </tr>
           <tr>
@@ -130,12 +142,7 @@ export const topic41DjangoHtml = `
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ البرومبت">نسخ البرومبت</button>
       </div>
       <pre class="code-content"><code>أنت Senior Django Developer لمشروع [اسم_مشروعك]:
-1. أنشئ تطبيق المشتركات apps/common ليكون الأساس لجميع تطبيقات المشروع اللاحقة.
-2. أنشئ معالج استثناءات مخصص custom_exception_handler يضمن إرجاع كافة الأخطاء (ValidationError, Http404, PermissionDenied, وغيرها) في الغلاف الموحد:
-   { "success": false, "error": { "code": "...", "message": "...", "details": [...] } }
-3. فعّل محول الأسماء التلقائي CamelCaseJSONRenderer و CamelCaseJSONParser لتحويل snake_case إلى camelCase والعكس تلقائياً.
-4. أنشئ فئة ترقيم قياسية StandardResultsSetPagination تعيد البيانات مع بيانات الصفحات (page, limit, totalItems, totalPages).
-5. لا تكتب أي منطق خاص بالميزات التجارية في هذا التطبيق.</code></pre>
+${DJANGO_COMMON_STEPS}</code></pre>
     </div>
 
     <!-- Copyable Prompt 6 Box (apps/[APP_NAME]) -->
@@ -145,17 +152,7 @@ export const topic41DjangoHtml = `
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ البرومبت">نسخ البرومبت</button>
       </div>
       <pre class="code-content"><code>أنت Senior Django Developer مكلف ببناء التطبيق [اسم_التطبيق] لمشروع [اسم_مشروعك].
-تلتزم إلزاماً صارماً بنمط المعمارية التالي:
-Models → Policies → Permissions → Selectors → Services → Views → Serializers → URLs
-
-المطلوب تنفيذه في [اسم_التطبيق]:
-1. النماذج في models.py: الحقول، القيود، والمفاتيح الأجنبية طبقاً لـ ERD.md.
-2. المحددات في selectors.py: استعلامات القراءة فقط (CQS Read) مع تفعيل select_related و prefetch_related للقضاء على استعلامات N+1 (يُمنع منعاً باتاً أي تعديل أو كتابة داخل الـ Selectors).
-3. الخدمات في services.py: كافة عمليات الإنشاء والتعديل والكتابة (CQS Write) داخل transaction.atomic() مع معالجة الاستثناءات وتطبيق أقفال select_for_update لمنع حالات السباق.
-4. السياسات في policies.py: دوال بايثون نقية تفصل في إمكانية الإجراء منطقياً (معزولة تماماً عن كائنات الـ HTTP).
-5. الصلاحيات في permissions.py: فحص هوية وأدوار المستخدمين عبر DRF.
-6. الـ Views نحيفة تماماً (Thin Views): دورها التنسيق فقط واستدعاء الخدمة أو المحدد وتمرير النتيجة للـ Serializer.
-7. تسجيل المسارات في urls.py وتفعيل المحول CamelCaseJSONRenderer.</code></pre>
+${DJANGO_FEATURE_STEPS}</code></pre>
     </div>
     <p class="text-xs text-[var(--text-muted)]">
       💡 <strong>نصيحة للطالب:</strong> طبق البرومبت 5 مرة واحدة لمشروعك، ثم طبق البرومبت 6 لكل تطبيق مستقل (مثل تطبيق الكتالوج، وتطبيق الطلبات).
@@ -591,7 +588,7 @@ export const topic43AuthPermissionsHtml = `
   <div class="step-header">
     <div class="step-title-wrap">
       <h2 class="step-title">المصادقة والصلاحيات: تأمين الخادم والتحكم بالوصول (RBAC)</h2>
-      <div class="step-subtitle">تطبيق تسجيل الدخول بـ JWT، وتشفير كلمات المرور، وتحديد صلاحيات الأدوار وحماية نقاط النهاية وفق إطار الخادم المختار</div>
+      <div class="step-subtitle">تطبيق تسجيل الدخول بـ JWT، وتجزئة كلمات المرور، وتحديد صلاحيات الأدوار وحماية نقاط النهاية وفق إطار الخادم المختار</div>
     </div>
   </div>
 
@@ -608,7 +605,7 @@ export const topic43AuthPermissionsHtml = `
           <span>المصادقة (Authentication)</span>
         </h4>
         <p class="text-sm text-[var(--text-muted)] leading-6">
-          التحقق الصارم من هوية المستخدم عند تسجيل الدخول عبر البريد وكلمة المرور المشفرة (باستخدام خوارزمية تجزئة غير قابلة للعكس مثل <strong>Argon2</strong> أو <strong>Bcrypt</strong>)، وإصدار رمز وصول رقمي مشفر (JWT Token).
+          يتحقّق الخادم من كلمة المرور بمقارنتها بالتجزئة المخزّنة عبر مكتبة تستخدم خوارزمية مخصّصة مثل <strong>Argon2</strong> أو <strong>Bcrypt</strong>. لا يفكّ تشفير كلمة مرور محفوظة. بعد التحقّق من الهوية يصدر رمز وصول؛ في هذا المثال نستخدم JWT موقّعًا.
         </p>
       </div>
       <div class="p-4 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl">
@@ -627,12 +624,27 @@ export const topic43AuthPermissionsHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. معمارية رموز JWT: رمز الوصول السريع (Access) ورمز التجديد (Refresh)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      تعتمد التطبيقات الحديثة المنفصلة (Decoupled Next.js + Python Backend) على معيار <strong>JSON Web Token (JWT)</strong> بنظام التوكن الثنائي لتقليل الحمل على قاعدة البيانات وتحقيق أقصى درجات الأمان:
+      يمكن استخدام <strong>JSON Web Token (JWT)</strong> في نظام يفصل رمز الوصول عن رمز التجديد. هذا اختيار في التصميم، مش شرطًا لكل تطبيق؛ حدد طريقة الجلسة ومدد الرموز حسب مشروعك.
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
-      <li><strong>رمز الوصول (Access Token):</strong> قصير الأجل (15 دقيقة عادةً)، يحتوي على معرّف المستخدم ودوره مشفراً في الحمولة (Payload). يرسل في ترويسة <code>Authorization: Bearer &lt;token&gt;</code> مع كل طلب، ويتحقق منه الخادم رياضياً دون الحاجة للاستعلام عن قاعدة البيانات في كل نقرة.</li>
-      <li><strong>رمز التجديد (Refresh Token):</strong> طويل الأجل (7 أيام إلى 30 يوماً)، يُستخدم حصراً في نقطة النهاية <code>/api/auth/refresh</code> لإصدار Access Token جديد دون مطالبة المستخدم بإعادة كتابة كلمة المرور.</li>
+      <li><strong>رمز الوصول (Access Token):</strong> قصير الأجل (مثل 15 دقيقة في مثال، لا كقاعدة عامة). يظهر معرّف المستخدم وغيره من البيانات غير السرية في حمولة الرمز الموقّع. يرسله العميل في ترويسة <code>Authorization: Bearer &lt;token&gt;</code> عند طلب مورد محمي؛ التحقّق من الرمز لا يغني عن فحص صلاحيات الحساب والمورد.</li>
+      <li><strong>رمز التجديد (Refresh Token):</strong> له مدة وسياسة إبطال منفصلتان. يُرسل فقط لمسار التجديد المحدد في عقدك (مثل <code dir="ltr">/api/auth/refresh</code>)، وليس لمسارات قراءة بيانات التطبيق.</li>
     </ul>
+
+    <section class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="signed-token-reading">
+      <h4 id="signed-token-reading" class="scroll-mt-28 text-lg font-black">تمرين: قرأت حمولة الرمز، فهل أثبتّ الهوية؟</h4>
+      <p class="mt-2 leading-8 text-[var(--text-muted)]">في الرمز الموقّع <bdi dir="ltr">JWS</bdi> يمكن قراءة الحمولة؛ <bdi dir="ltr">Base64URL</bdi> ترميز وليس تشفيرًا. التوقيع يسمح للخادم بالتحقّق من سلامة البيانات ومصدرها باستخدام مفتاح موثوق، لكنه لا يخفيها. لا تضع كلمات المرور أو مفاتيح API في الحمولة، ولا تلصق رمزًا حقيقيًا في أداة فحص عامة.</p>
+      <p class="mt-2 leading-8 text-[var(--text-muted)]"><strong>مثال تمثيلي فقط:</strong> قرأ طالب حمولة مكتوبًا فيها <bdi dir="ltr">sub: student-demo</bdi> و<bdi dir="ltr">role: staff</bdi>. لم يُفحص توقيعها أو صلاحيتها بعد. هل نتائج القراءة تكفي لاعتماد الدور أو فتح طلب زميل؟</p>
+      <details class="group mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكشف الفرق بين القراءة والتحقّق والصلاحية <span aria-hidden="true" class="group-open:rotate-180">▾</span></summary>
+        <ol class="list-decimal list-inside space-y-2 border-t border-[var(--border-color)] p-3 leading-8">
+          <li><strong>القراءة:</strong> تعطي نصّ البيانات فقط، لا دليل على أنها موثوقة.</li>
+          <li><strong>التحقّق:</strong> يفحص الخادم التوقيع بالمفتاح والخوارزمية المعتمدين، والانتهاء والجهة المصدرة والجمهور وفق عقد الرمز.</li>
+          <li><strong>الصلاحية:</strong> يقرر الخادم على حدة إن كان الحساب الحالي مخوّلًا لهذا المورد. حتى رمز صالح لا يسمح تلقائيًا بفتح طلب زميل.</li>
+        </ol>
+      </details>
+      <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">مراجع: <a class="underline" href="https://www.rfc-editor.org/info/rfc7519/">معيار JWT</a>، <a class="underline" href="https://www.rfc-editor.org/info/rfc8725/">أفضل ممارسات التحقّق من JWT</a>.</p>
+    </section>
   </div>
 
   <!-- SVG Sequence Diagram: Authentication Flow -->
@@ -865,9 +877,9 @@ export const topic44ServicesSelectorsHtml = `
       <p class="leading-7">
         نقوم بفصل المنطق إلى طبقات صريحة ونظيفة:
         <strong>طبقة الخدمات (Services)</strong> مسؤولة حصرياً عن العمليات التغييرية (Writes / Mutations) والتحقق من الشروط وإدارة المعاملات الذرية؛
-        بينما <strong>طبقة المحددات (Selectors)</strong> مسؤولة حصرياً عن استعلامات القراءة النقية (Pure Reads) دون أي آثار جانبية مع القضاء على استعلامات N+1؛
+        بينما <strong>طبقة المحددات (Selectors)</strong> مسؤولة حصرياً عن استعلامات القراءة النقية (Pure Reads) دون آثار جانبية. قياس عدد الاستعلامات هو ما يكشف N+1، وليس نقل القراءة إلى ملف آخر؛
         وتختص <strong>طبقة السياسات (Policies)</strong> بقواعد العمل النقية المستقلة عن هوية وصلاحيات الـ HTTP.
-        (راجع التطبيق العملي الكامل في <a href="file:///home/mahmoud/Desktop/كورس/Ai_agents/docs/BACKEND_PARALLEL_EXECUTION_GUIDE.md" class="underline font-bold text-[var(--accent)]">دليل مسار الباك إند docs/BACKEND_PARALLEL_EXECUTION_GUIDE.md</a>).
+        (راجع الدرس المنشور: <a href="/learn/django-backend" class="underline font-bold text-[var(--accent)]">بناء خادم Django</a>).
       </p>
     </div>
 
@@ -879,8 +891,8 @@ export const topic44ServicesSelectorsHtml = `
           <span>افعل (الممارسة المعمارية السليمة):</span>
         </div>
         <ul class="text-xs sm:text-sm space-y-2 text-[var(--text-main)] leading-6 list-disc list-inside">
-          <li>ضع جميع استعلامات القراءة فقط في <code>selectors.py</code> مع تفعيل <code>select_related</code> لمنع استعلامات N+1.</li>
-          <li>احصر كافة عمليات التعديل والإنشاء والحذف في <code>services.py</code> داخل <code>transaction.atomic()</code>.</li>
+          <li>في هذا النمط اعزل استعلامات القراءة في <code>selectors.py</code>. قِس الاستعلامات ثم حمّل العلاقات اللازمة، مثل <code>select_related</code> لعلاقة مفتاح أجنبي.</li>
+          <li>نسّق عمليات الكتابة في <code>services.py</code>، واجمع الكتابات التي لا يجوز أن تتجزأ داخل <code>transaction.atomic()</code>.</li>
           <li>حافظ على <code>views.py</code> نحيفة تماماً (Thin Views) مقتصرة على التوجيه واستدعاء الخدمة أو المحدد.</li>
         </ul>
       </div>
@@ -907,7 +919,7 @@ export const topic44ServicesSelectorsHtml = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs leading-6 text-[var(--text-main)]">
         <div class="flex items-start gap-2 p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)]">
           <span class="text-emerald-400 font-bold">1.</span>
-          <span>هل دالة الـ View نحيفة (&lt; 15 سطراً) وتكتفي باستدعاء الـ Service أو الـ Selector؟</span>
+          <span>هل تنسّق دالة View الطلب والاستجابة من دون تكرار قواعد العمل؟ عدد الأسطر ليس مقياسًا لصحة التصميم.</span>
         </div>
         <div class="flex items-start gap-2 p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)]">
           <span class="text-emerald-400 font-bold">2.</span>
@@ -915,7 +927,7 @@ export const topic44ServicesSelectorsHtml = `
         </div>
         <div class="flex items-start gap-2 p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)]">
           <span class="text-emerald-400 font-bold">3.</span>
-          <span>هل السجلات الحرجة محمية بقفل <code>select_for_update()</code> داخل الـ Service لمنع السباق؟</span>
+          <span>ما القاعدة التي قد يكسرها طلبان متزامنان؟ هل يحميها قيد أو تحديث شرطي أو قفل للسجل الصحيح؟</span>
         </div>
         <div class="flex items-start gap-2 p-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-subtle)]">
           <span class="text-emerald-400 font-bold">4.</span>
@@ -929,13 +941,15 @@ export const topic44ServicesSelectorsHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. المعاملات الذرية (Atomic Transactions) وحماية قواعد العمل</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      تضمن المعاملة الذرية (Atomic Transaction) مبدأ "الكل أو لا شيء": فإذا تضمنت العملية حجز معدة، وإنشاء سجل إعارة، وإرسال تنبيه، ثم فشلت أي خطوة أو كُسر أحد الشروط، تتراجع قاعدة البيانات فوراً وبشكل تلقائي (Rollback) عن كافة التغييرات التي تمت منذ بداية المعاملة:
+      المعاملة الذرية تجعل تغييرات قاعدة البيانات المترابطة تُحفظ معًا أو تتراجع معًا: مثل تغيير حالة المعدة وإنشاء سجل الإعارة. لا تتراجع رسالة أُرسلت فعليًا عند تراجع قاعدة البيانات. في Django استخدم <code>transaction.on_commit()</code> لجدولة التنبيه بعد نجاح الحفظ، وعالج فشل التنبيه بشكل مستقل.
     </p>
     <div class="p-4 bg-[var(--bg-card)] border border-[var(--border-subtle)] rounded-xl my-4">
       <h4 class="font-bold text-[var(--text-main)] mb-2">منع التضارب وحالات السباق (Race Conditions & select_for_update)</h4>
       <p class="text-sm text-[var(--text-muted)] leading-6">
-        عندما يحاول مستخدمان استعارة أو حجز نفس العنصر الوحيد المتاح في نفس الجزء من الثانية، فإن القراءة العادية ستخبر الاثنين أن العنصر متاح. الحل الهندسي هو قفل السجل المعني أثناء المعاملة باستخدام <code>select_for_update()</code> في كل من Django وSQLAlchemy، مما يجبر الطلب الثاني على الانتظار حتى تنتهي معاملة الأول إما بالنجاح وتغيير الحالة أو بالفشل.
+        إذا قرأ طلبان أن آخر وحدة متاحة قبل أن يكتب أيّهما، فقد يتخذان القرار نفسه. في PostgreSQL، إذا اعتمدت القفل، اقرأ السجل المشترك داخل المعاملة بـ <code>select_for_update()</code> في Django أو <code>with_for_update()</code> في SQLAlchemy، ثم أعد فحص التوفر وغيّر الحالة قبل الحفظ. إذا كان القيد يتعلق بالطالب لا بالمعدة، فقفل المعدة وحدها لا يحميه عند طلب معدّتين مختلفتين.
       </p>
+      <p class="mt-3 text-sm leading-7">اختبر التنافس على قاعدة تدعم قفل الصفوف مثل PostgreSQL. في SQLite لا يضيف <code>select_for_update()</code> قفل صفوف، لذلك نجاح اختبار SQLite ليس دليلاً على سلوك القفل. راجع <a href="https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-for-update" class="underline">توثيق قفل الصفوف في Django</a>.</p>
+      <p class="mt-2 text-sm leading-7">توقف عند حدود المثال: إنشاء طلب معلّق لا يخصص الوحدة ولا يثبت حماية حدّ طلبات الطالب. اختبر التخصيص الفعلي باختبارين منفصلين: ضد الطلب على الوحدة نفسها، وضد الحدّ لنفس الطالب على وحدتين مختلفتين.</p>
     </div>
   </div>
 
@@ -1012,12 +1026,12 @@ def create_loan_request(*, user, equipment_id: str, duration_days: int) -> LoanR
         raise ValidationError("لا يمكن أن تتجاوز مدة الإعارة 10 أيام وفق متطلبات هذا النظام")
 
     with transaction.atomic():
-        # قفل سجل المعدة لمنع الحجز المتزامن (Race Condition Protection)
+        # قفل سجل المعدة أثناء الفحص؛ الطلب المعلّق لا يحجز الوحدة
         equipment = Equipment.objects.select_for_update().get(id=equipment_id)
         if equipment.status != 'available':
             raise ValidationError("المعدة المطلوبة غير متاحة حالياً للإعارة")
 
-        # التحقق من شرط أقصى عدد للإعارات النشطة للمستخدم
+        # فحص عدد الطلبات في المثال؛ قفل المعدة لا يحمي عداد الطالب بين معدّتين
         active_loans_count = LoanRequest.objects.filter(user=user, status__in=['pending', 'approved', 'active']).count()
         if active_loans_count >= 2:
             raise ValidationError("تجاوزت الحد الأقصى للإعارات المتزامنة المسموح بها")
@@ -1069,7 +1083,7 @@ async def request_loan_service(*, session: AsyncSession, user_id: UUID, equipmen
         raise HTTPException(status_code=400, detail="مدة الإعارة تتجاوز الحد الأقصى المسموح")
 
     async with session.begin():
-        # قفل سجل المعدة لمنع الحجز المتزامن
+        # قفل سجل المعدة أثناء الفحص؛ لا يحمي حدّ الطلبات لكل طالب
         stmt = select(EquipmentModel).where(EquipmentModel.id == equipment_id).with_for_update()
         result = await session.execute(stmt)
         equipment = result.scalar_one_or_none()
@@ -1144,17 +1158,17 @@ async def list_active_loans_selector(*, session: AsyncSession, user_id: UUID):
     <!-- Copyable Prompt 7 Box (seed_data) -->
     <div class="code-container my-4" dir="ltr">
       <div class="code-header">
-        <span class="code-lang">Prompt 7 · التغذية التجريبية السريعة بالبيانات الواقعية (seed_data)</span>
+        <span class="code-lang">Prompt 7 · ${BACKEND_SEED_PROMPT_TITLE}</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ البرومبت">نسخ البرومبت</button>
       </div>
-      <pre class="code-content"><code>أنت Django Engineer لمشروع [اسم_مشروعك]:
-1. أنشئ أمر إدارة مخصص في manage.py باسم seed_[اسم_التطبيق] أو seed_data داخل apps/[اسم_التطبيق]/management/commands/.
-2. أنشئ بيانات واقعية منطقية لكيانات [الكيانات_الأساسية] تشمل:
-   - مستخدمين تجريبيين لكافة الأدوار [أدوار_المستخدمين] بكلمة مرور موحدة واضحة للتطوير.
-   - سجلات واقعية تمثل الكيان الرئيسي [الكيان_صاحب_الحالات] في مختلف حالات آلة الحالات (مكتمل، ملغى، قيد الانتظار، نشط).
-3. اجعل الأمر قابلاً لإعادة التشغيل بأمان (Idempotent) باستخدام update_or_create بحيث لا يضاعف السجلات عند تكراره.
-4. اعرض ملخصاً مطبوعاً في الطرفية بما تم إنشاؤه من حسابات وبيانات.</code></pre>
+      <pre class="code-content"><code>${buildBackendSeedPrompt({
+        projectName: '[اسم_مشروعك]', appName: '[اسم_التطبيق]', coreEntities: '[الكيانات_الأساسية]',
+        targetUsers: '[أدوار_المستخدمين]', stateEntity: '[الكيان_صاحب_الحالات]',
+      })}</code></pre>
     </div>
+    <p class="mb-4 text-sm leading-7">
+      <strong>اختباران مختلفان:</strong> عدم تكرار البيانات يفحص سلوك الأمر عند تشغيله مرة ثانية. رفض قاعدة غير معتمدة يفحص أنه لم يكتب فيها أصلًا. اطلب دليلًا لكل منهما قبل تشغيل الأمر على قاعدة التطوير.
+    </p>
 
     <!-- Copyable Prompt 8 Box (Automated Tests) -->
     <div class="code-container my-4" dir="ltr">
@@ -1181,8 +1195,8 @@ async def list_active_loans_selector(*, session: AsyncSession, user_id: UUID):
       <pre class="code-content"><code>أنت Principal Software Engineer تقوم بمراجعة كود الباك إند لمشروع [اسم_مشروعك] المبني بـ Django و PostgreSQL:
 راجع كود تطبيق [اسم_التطبيق] بدقة صارمة وركز على:
 1. هل تحترم كل طبقة مسؤوليتها؟ (هل توجد استعلامات ORM داخل Views أو Serializers؟ هل هناك عمليات كتابة داخل Selectors؟).
-2. هل كافة عمليات تعديل [الكيان_صاحب_الحالات] محمية بـ transaction.atomic() وأقفال select_for_update؟
-3. هل هناك أي استعلامات N+1 في استعلامات القراءة؟
+2. لأي كتابة نحتاج تراجعًا مشتركًا؟ إن وُجد سباق، هل يحميه قيد أو تحديث شرطي أو قفل للسجل المشترك الصحيح؟
+3. هل يظهر N+1 عند قياس قائمة بعدة سجلات؟ اطلب دليل قبل/بعد التحسين.
 4. هل استجابات الخطأ والنجاح تطابق الغلاف الموحد بصيغة camelCase؟
 5. هل هناك أي أسرار أو كلمات مرور مكتوبة مباشرة داخل الكود؟
 قدّم تقرير مراجعة بجدول يحتوي على: (الملف، السطر، المشكلة المكتشفة، والتصحيح المقترح).</code></pre>
@@ -1328,11 +1342,11 @@ export const t14Entries: TopicItem[] = [
     number: '43',
     slug: 'auth-permissions',
     title: 'المصادقة والصلاحيات: تأمين الخادم والتحكم بالوصول (RBAC)',
-    subtitle: 'تطبيق تسجيل الدخول بـ JWT، وتشفير كلمات المرور، وتحديد صلاحيات الأدوار وحماية نقاط النهاية وفق إطار الخادم المختار',
+    subtitle: 'تطبيق تسجيل الدخول بـ JWT، وتجزئة كلمات المرور، وتحديد صلاحيات الأدوار وحماية نقاط النهاية وفق إطار الخادم المختار',
     category: 'architecture',
     categoryName: 'معمارية وتطوير الخادم',
     stageTag: 'المرحلة التطبيقية · تطوير الخادم الخلفي',
-    summary: 'بناء منظومة متكاملة للأمان تشمل المصادقة والتحكم بالوصول (RBAC). التفريق الجوهري بين إثبات الهوية (Authentication) وتحديد الصلاحيات (Authorization). تطبيق تسجيل الدخول بـ JWT بالتوكن الثنائي (Access و Refresh)، وتشفير كلمات المرور بآليات قوية، وحماية نقاط النهاية وفق مصفوفة الأدوار المشتقة من وثائق PRD وSRS، مع تقديم الأكواد لكلا البديلين (Django و FastAPI) دون فرض أدوار BorrowHub كأدوار إلزامية.',
+    summary: 'التفريق بين إثبات الهوية (Authentication) وتحديد الصلاحيات (Authorization)، وبين قراءة حمولة JWT والتحقق من الرمز. يشرح المثال رمزي الوصول والتجديد وتجزئة كلمات المرور وحماية المسارات وفق مصفوفة الأدوار المشتقة من PRD وSRS، مع أمثلة للبديلين Django وFastAPI دون فرض أدوار BorrowHub على مشروع الطالب.',
     tags: ['Authentication', 'Authorization', 'JWT', 'RBAC', 'Permissions', 'Security', 'Django', 'FastAPI'],
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
@@ -1350,7 +1364,7 @@ export const t14Entries: TopicItem[] = [
     ],
     steps: [
       '1. راجع مصفوفة الصلاحيات وأدوار المستخدمين المعتمدة في وثيقتي PRD وSRS لمشروعك.',
-      '2. ثبّت حزم التشفير وJWT (SimpleJWT في مسار Django، أو pyjwt وpasslib في مسار FastAPI).',
+      '2. اختر حزم تجزئة كلمات المرور والتحقق من JWT وفق إطارك (مثل SimpleJWT مع Django، أو PyJWT لحارس FastAPI).',
       '3. أنشئ نقاط النهاية الخاصة بالمصادقة: مسار تسجيل الدخول (/api/auth/login) ومسار تجديد الرمز (/api/auth/refresh).',
       '4. ابنِ فئات أو توابع حماية الصلاحيات: BasePermission مخصصة في Django، أو توابع Depends(require_roles) في FastAPI.',
       '5. اربط نقاط النهاية الحساسة (إنشاء السجلات، التعديل، الحذف، الإدارة) بحراس الصلاحيات المناسبة وتأكد من رفض الطلبات غير المصرحة برمز 401 أو 403.',
@@ -1368,7 +1382,7 @@ export const t14Entries: TopicItem[] = [
     ],
     checklist: [
       'الفصل المعماري الصارم بين التحقق من الهوية (Authentication) وتحديد الصلاحيات (Authorization).',
-      'اعتماد معيار JWT بالرمزين (Access Token قصير و Refresh Token مجدد) وتشفير كلمات المرور بأمان.',
+      'توثيق صلاحية رمزي الوصول والتجديد إذا اخترت JWT، وتجزئة كلمات المرور بخوارزمية مخصصة.',
       'تطبيق حراس الصلاحيات المستندة للأدوار (RBAC) على كافة مسارات API الحساسة وفق البديل المعتمد.',
       'حماية مسارات التعديل والحذف بصلاحيات ملكية المورد (Object-Level Permissions).',
       'تجنب فرض أدوار BorrowHub الخاصة والالتزام بأدوار وثيقة SRS لمشروع الطالب الشخصي.',
@@ -1409,9 +1423,9 @@ export const t14Entries: TopicItem[] = [
     steps: [
       '1. حدد العمليات التغييرية في مشروعك التي تتطلب تعديل عدة جداول أو تطبيق شروط تحقق متتالية.',
       '2. أنشئ مجلد services/ وصغ دوال الخدمات لتنفيذ العمليات داخل معاملة ذرية (transaction.atomic في Django أو session.begin في FastAPI).',
-      '3. استخدم قفل السجلات select_for_update لمنع التضارب وحالات السباق عند حجز أو تعديل الموارد المشتركة.',
+      '3. حدّد قاعدة التنافس أولًا واختر قيدًا أو تحديثًا شرطيًا أو قفلًا للسجل المشترك بناءً عليها.',
       '4. أنشئ مجلد selectors/ وصغ دوال القراءة النقية التي تجلب البيانات وتطبق الفلاتر دون إحداث أي أثر جانبي.',
-      '5. حسّن استعلامات Selectors باستخدام التحميل المسبق (select_related / prefetch_related أو joinedload / selectinload) للقضاء على مشكلة N+1.',
+      '5. قِس استعلامات القائمة، واستعمل التحميل المسبق المناسب فقط إذا رأيت تكرارًا مثل N+1، ثم أعد القياس.',
       '6. اربط Controllers أو ViewSets بطبقتي Services و Selectors وتأكد من بقائها نحيفة (Thin Views) تقتصر على النقل.',
       '7. اكتب اختبارات وحدة لقواعد العمل وتأكد من حدوث تراجع تلقائي (Rollback) عند فشل أي شرط، ووثّق ذلك في docs/SERVICES_SELECTORS_ARCHITECTURE.md.'
     ],

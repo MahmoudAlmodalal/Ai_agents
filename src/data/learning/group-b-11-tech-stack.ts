@@ -148,7 +148,7 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
       'حدد حدود مكونات الخادم والعميل وسمّ البيانات المحلية fixtures بوضوح.',
     ],
     sections: [
-      { id: 'inputs', heading: 'من الجرد إلى الملفات', body: 'المدخل SCREEN_INVENTORY.md وعقود البيانات وخريطة المكونات، مع token-map من الموضوع 32 عند تنسيق shell؛ راجع responsive-report كحدود فحص موثقة. مجلدات app تمثل مسارات؛ page محتوى المسار وlayout هيكل مشترك. [id] يلتقط مساراً؛ loading/not-found يعالجان حالات منفصلة.' },
+      { id: 'inputs', heading: 'من الجرد إلى الملفات', body: 'المدخل SCREEN_INVENTORY.md وعقود البيانات وخريطة المكونات، مع token-map من الموضوع 32 عند تنسيق shell؛ راجع responsive-report كحدود فحص موثقة. اكتب رابط الشاشة وملف page كل واحد لحاله: مجموعة مثل (dashboard) لا تظهر في الرابط ولا تمنح صلاحيات. [id] يمثّل قيمة متغيّرة؛ loading/not-found يعالجان حالات منفصلة.' },
       { id: 'example', heading: 'مثال محلول: قائمة وتفصيل BorrowHub', body: 'في مثال BorrowHub المسار /equipment يكون app/equipment/page.tsx والتفصيل /equipment/[id] يكون app/equipment/[id]/page.tsx؛ يعرضان معدات من fixtures محلية. استخدم Link للتنقل الداخلي. اتبع مسارات جرد مشروعك إذا اختلفت، والبيانات المحلية لا تثبت وجود API أو قاعدة حية.' },
       { id: 'exercise', heading: 'مهمة وبرومبت وتسليم', body: 'برومبت: «حوّل الجرد إلى شجرة App Router، وسم كل ملف ومصدر البيانات. حافظ على RTL، وضع use client عند hook/حدث فقط. لا تدّع وجود Backend». سلّم الشجرة لتخطيط المشروع التالي.' },
     ],
@@ -176,3 +176,14 @@ export const TOPIC_DRAFTS_GROUP_B_11: Record<string, TopicDraft> = {
 
 export const LEARNING_CONTENT_GROUP_B_11: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_11, QUESTION_IDS_GROUP_B_11, VIDEO_CANDIDATES_GROUP_B_11);
+
+// Refresh the saved Tailwind lesson to include the explicit theme token mapping.
+LEARNING_CONTENT_GROUP_B_11['tailwind-css-responsive'].contentVersion = 5;
+// Refresh the saved React lesson to include the local search response simulator.
+LEARNING_CONTENT_GROUP_B_11['react-components-state'].contentVersion = 5;
+
+// Refresh the saved TypeScript lesson to include the runtime data check.
+LEARNING_CONTENT_GROUP_B_11['typescript-types'].contentVersion = 2;
+
+// Refresh the saved Next.js lesson to include the route-state distinctions.
+LEARNING_CONTENT_GROUP_B_11['nextjs-app-router'].contentVersion = 4;

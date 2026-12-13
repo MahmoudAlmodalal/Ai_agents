@@ -1,34 +1,53 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { getAllDiagramLabItems, resolveDiagramTopicLink } from '@/src/data/diagram-lab';
+import { BidiText } from '@/src/components/BidiText';
 
-export const metadata = {
-  title: 'مختبر المخططات الهندسية الثمانية | Ai_agents',
-  description: 'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
-};
+export const metadata = coursePageMetadata(
+  'دليل اختيار المخططات الثمانية',
+  'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
+);
 
 export default function DiagramsPage() {
   const diagrams = getAllDiagramLabItems();
 
   return (
-    <main className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+    <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
       <div className="mx-auto max-w-6xl">
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:underline">
           → الرئيسية
         </Link>
         <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
-          <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">مختبر المخططات الثمانية</h1>
+          <h1 className="text-3xl font-black text-[var(--text-main)] sm:text-5xl">دليل اختيار المخططات الثمانية</h1>
           <p className="mt-4 max-w-4xl text-base leading-8 text-[var(--text-muted)]">
             لا تولد كل المخططات معاً. ابدأ من وثيقة المتطلبات PRD، واختر المخطط المناسب للسؤال الهندسي، وتحقق من مدخلاته، ثم ارسمه في محرره المعتمد قبل الانتقال للمرحلة التالية.
           </p>
+          <p className="mt-2 max-w-4xl text-sm leading-7 text-[var(--text-muted)]">هون تختار المخطط حسب السؤال والمدخلات. بعد ما تحدد اختيارك، افتح المختبر التفاعلي لتجربة المصدر ومقارنة زوايا العرض.</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/learn/diagram-lab"
-              className="rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-black text-white hover:opacity-90 transition-opacity"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-black text-white hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               افتح المختبر التفاعلي الشامل ←
             </Link>
+            <a href="/learn/diagram-lab#diagram-choice-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-4 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب اختيار مخطط لطلب استعارة</a>
           </div>
         </header>
+
+        <section aria-labelledby="diagram-guide-index" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <h2 id="diagram-guide-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر حسب السؤال اللي بدك تجاوب عنه</h2>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">الاختصارات توصلك لمدخلات المخطط ورابط تجربته، بدون ما تمرّ على كل البطاقات.</p>
+          <nav aria-label="اختصارات دليل اختيار المخططات" className="mt-3">
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {diagrams.map((item) => <li key={item.id} className="min-w-0">
+                <a href={`#diagram-guide-${item.id}`} className="block h-full min-h-[44px] rounded-xl border border-[var(--border-color)] p-3 text-sm text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <BidiText text={item.title} as="span" className="block font-bold [overflow-wrap:anywhere]" />
+                  <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={item.coreQuestion} /></p>
+                </a>
+              </li>)}
+            </ul>
+          </nav>
+        </section>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
@@ -48,7 +67,7 @@ export default function DiagramsPage() {
                     </span>
                   </div>
 
-                  <h2 className="mt-3 break-words text-xl font-black text-[var(--text-main)]">
+                  <h2 id={`diagram-guide-${item.id}`} tabIndex={-1} className="mt-3 scroll-mt-28 rounded-md break-words text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     {item.title}
                   </h2>
                   <p className="mt-1 text-xs font-bold text-[var(--primary)]">{item.stageName}</p>
@@ -137,12 +156,13 @@ export default function DiagramsPage() {
                   >
                     المختبر التفاعلي
                   </Link>
+                  <a href="#diagram-guide-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المخططات</a>
                 </div>
               </article>
             );
           })}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

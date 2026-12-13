@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 
 function inspectWithPythonZipfile(path: string) {
@@ -58,6 +59,241 @@ test.describe('Learner dashboard and export', () => {
     expect(files.get('README.md')).toContain('ليست أداة استيراد أو استعادة');
     const statusMsg = page.getByRole('status').first();
     await expect(statusMsg).toContainText('بدأ تنزيل ملف ZIP؛ افتح README.md وقائمة توفر الموارد داخل الحزمة.');
+  });
+
+  test('both ZIPs still download after disconnecting an already prepared dashboard', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/dashboard');
+    const readiness = page.getByTestId('archive-readiness');
+    await expect(readiness).toContainText('حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة');
+    // Record a new local detail after the module has loaded. The personal
+    // archive must use the values at the time of export, not during preload.
+    const recordTab = await context.newPage();
+    await recordTab.goto('/about');
+    await recordTab.evaluate(() => localStorage.setItem(
+      'engineering_guide_bookmarks',
+      JSON.stringify(['project-idea-mvp', 'late-learner-only-offline-marker']),
+    ));
+    await recordTab.close();
+    await expect(page.getByTestId('section-bookmarks').getByText('late-learner-only-offline-marker')).toBeVisible();
+    await context.setOffline(true);
+
+    const materials = page.getByTestId('course-materials-export');
+    const [publicDownload] = await Promise.all([page.waitForEvent('download'), materials.press('Enter')]);
+    const publicFiles = inspectWithPythonZipfile(await publicDownload.path());
+    expect(publicFiles.get('course/topics/project-idea-mvp/lesson.html')).toContain('اختيار فكرة المشروع');
+    expect(publicFiles.has('learner-data/records.json')).toBe(false);
+    expect([...publicFiles.values()].join('')).not.toContain('late-learner-only-offline-marker');
+    await expect(materials).toBeFocused();
+
+    const personalFiles = await downloadDashboardArchive(page);
+    expect(personalFiles.get('learner-data/records.json')).toContain('late-learner-only-offline-marker');
+    expect(personalFiles.get('course/topics/project-idea-mvp/lesson.html')).toBe(publicFiles.get('course/topics/project-idea-mvp/lesson.html'));
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('an unavailable archive module leaves records readable and can retry without reload', async ({ page }) => {
+    let blockArchive = true;
+    let blocked = 0;
+    // Match the export-only code by its archive path, not a hashed chunk name.
+    // The dashboard still gets all normal route assets.
+    await page.route('**/_next/static/chunks/**/*.js', async route => {
+      const response = await route.fetch();
+      if (blockArchive && response.ok() && (await response.text()).includes('resources/availability-manifest.json')) {
+        blocked += 1;
+        await route.abort();
+      } else {
+        await route.fulfill({ response });
+      }
+    });
+    await page.addInitScript(() => localStorage.setItem(
+      'engineering_guide_bookmarks',
+      JSON.stringify(['project-idea-mvp']),
+    ));
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/dashboard');
+    await expect(page.getByTestId('section-bookmarks').getByRole('link', { name: /اختيار فكرة المشروع/ })).toBeVisible();
+    const readiness = page.getByTestId('archive-readiness');
+    await expect(readiness).toContainText('ملفات تجهيز الحزم غير جاهزة');
+    expect(blocked).toBeGreaterThan(0);
+    const materials = page.getByTestId('course-materials-export');
+    await materials.press('Enter');
+    await expect(page.getByRole('status').first()).toContainText('سجلاتك لم تتغير');
+    expect(downloads).toBe(0);
+    await expect(materials).toBeFocused();
+
+    blockArchive = false;
+    await expect(materials).toBeEnabled();
+    const [download] = await Promise.all([page.waitForEvent('download'), materials.press('Enter')]);
+    expect(JSON.parse(inspectWithPythonZipfile(await download.path()).get('manifest.json')!).scope).toBe('course-materials-only');
+    await expect(readiness).toContainText('حتى لو انقطع النت');
+    expect(downloads).toBe(1);
+  });
+
+  test('the export explains private contents and snapshot limits before any download', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/dashboard');
+    const exportButton = page.getByTestId('learning-export');
+    await expect(exportButton).toHaveAccessibleDescription(/مش مزامنة أو استعادة.*راجع تخصيصات البرومبت/);
+    const info = page.getByText('شو جوّا حزمة التعلّم؟', { exact: true });
+    const details = info.locator('..');
+    await expect(details).not.toHaveAttribute('open', '');
+    await info.press('Enter');
+    await expect(info).toBeFocused();
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details.getByText(/معلومات خاصة في تخصيص/)).toBeVisible();
+    await expect(details.getByText(/اختر الملف المطلوب من الحزمة بدل إرسالها كاملة/)).toBeVisible();
+    expect(downloads).toBe(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('the materials ZIP excludes seeded browser records and prompt text while the personal ZIP keeps them', async ({ page, context }, testInfo) => {
+    const privatePromptMarker = 'PRIVATE-COURSE-ONLY-PROMPT-673';
+    const privateRecordMarker = 'private-course-only-bookmark-217';
+    const privateQuizMarker = 'private-course-only-attempt-780';
+    await page.addInitScript(({ privatePromptMarker, privateRecordMarker, privateQuizMarker }) => {
+      localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp', privateRecordMarker]));
+      localStorage.setItem('ai-agents-quiz-attempts-v1', JSON.stringify({
+        schemaVersion: 1,
+        byTopic: {
+          'project-idea-mvp': [{
+            attemptId: privateQuizMarker, topicSlug: 'project-idea-mvp', quizId: 'scope-check', quizVersion: 2,
+            policyId: 'scoring-proposal', policyVersion: 1,
+            answers: [{ questionId: 'scope-question', questionVersion: 2, selectedOptionId: 'mvp', correctness: 'correct' }],
+            correctCount: 1, incorrectCount: 0, unansweredCount: 0, score: 1, maxScore: 1,
+            submittedAt: '2026-12-01T00:00:00.000Z', selfCheck: true, previewOnly: true,
+          }],
+        },
+      }));
+      localStorage.setItem('ai-agents-prompt-customizations-v1', JSON.stringify({
+        schemaVersion: 1,
+        records: {
+          'prompt-01-grill-me-product-discovery': {
+            promptSlug: 'prompt-01-grill-me-product-discovery',
+            text: privatePromptMarker,
+            sourceRevision: 'fnv1a-obsolete',
+            updatedAt: '2026-12-01T00:00:00.000Z',
+          },
+        },
+      }));
+    }, { privatePromptMarker, privateRecordMarker, privateQuizMarker });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/dashboard');
+    await expect(page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true })).toBeVisible();
+    const materials = page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+    await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+    const [download] = await Promise.all([page.waitForEvent('download'), materials.press('Enter')]);
+    expect(download.suggestedFilename()).toMatch(/^ai-agents-course-materials-\d{8}\.zip$/);
+    const publicFiles = inspectWithPythonZipfile(await download.path());
+    expect(publicFiles.get('course/topics/project-idea-mvp/lesson.html')).toContain('اختيار فكرة المشروع');
+    expect(publicFiles.get('README.md')).toContain('course/topics/<topic-slug>/');
+    expect(publicFiles.get('prompts/original/prompt-01-grill-me-product-discovery.txt')).toContain('Act as a Senior Product Manager');
+    const qaPath = 'resources/project-drafts/TEST_RESULTS.md';
+    const qaDraft = publicFiles.get(qaPath);
+    expect(qaDraft).toContain('الدليل أو سبب عدم التشغيل');
+    expect(publicFiles.has('docs/TEST_RESULTS.md')).toBe(false);
+    const availability = JSON.parse(publicFiles.get('resources/availability-manifest.json')!);
+    expect(availability.includedProjectDrafts).toContainEqual({
+      title: 'نتائج الاختبارات',
+      topicSlug: 'full-stack-journey-testing',
+      path: qaPath,
+      suggestedProjectPath: 'docs/TEST_RESULTS.md',
+    });
+    const manifest = JSON.parse(publicFiles.get('manifest.json')!);
+    expect(manifest.scope).toBe('course-materials-only');
+    expect(manifest.files).toEqual([...publicFiles.keys()]);
+    expect([...publicFiles.keys()].some(path => path.startsWith('learner-data/') || path.startsWith('prompts/customiz'))).toBe(false);
+    expect([...publicFiles.values()].join('')).not.toContain(privatePromptMarker);
+    expect([...publicFiles.values()].join('')).not.toContain(privateRecordMarker);
+    expect([...publicFiles.values()].join('')).not.toContain(privateQuizMarker);
+    await expect(page.getByRole('status').first()).toContainText('طلبت تنزيل مواد المسار فقط');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+    const personalFiles = await downloadDashboardArchive(page);
+    expect(personalFiles.get('prompts/customized/prompt-01-grill-me-product-discovery.txt')).toBe(privatePromptMarker);
+    expect(personalFiles.get('learner-data/records.json')).toContain(privateRecordMarker);
+    expect(personalFiles.get('learner-data/records.json')).toContain(privateQuizMarker);
+    expect(personalFiles.get(qaPath)).toBe(qaDraft);
+
+    // Open the selectively extracted public files like a learner, without the app server.
+    for (const file of ['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath]) {
+      const destination = testInfo.outputPath('opened-materials', file);
+      mkdirSync(dirname(destination), { recursive: true });
+      writeFileSync(destination, publicFiles.get(file)!, 'utf8');
+    }
+    await context.setOffline(true);
+    const reader = await context.newPage();
+    await reader.setViewportSize({ width: 360, height: 800 });
+    await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
+    await expect(reader.getByRole('heading', { name: 'فهرس مواد المسار' })).toBeVisible();
+    await reader.getByRole('link', { name: 'مسودات Markdown', exact: true }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*#drafts$/);
+    const draft = reader.locator('details').filter({ hasText: 'نتائج الاختبارات' });
+    await expect(draft.locator('pre')).toBeHidden();
+    await draft.locator('summary').press('Enter');
+    await expect(draft.locator('summary')).toBeFocused();
+    await expect(draft.locator('pre')).toBeVisible();
+    expect(await draft.locator('pre').textContent()).toBe(qaDraft);
+    await expect(draft).toContainText(qaPath);
+    await expect.poll(() => reader.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    const stages = reader.getByRole('navigation', { name: 'اقفز إلى مجموعة دروس' });
+    await expect(stages.getByRole('link')).toHaveCount(19);
+    await stages.getByRole('link', { name: /دليل التشغيل وتسليم المشروع/ }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*#group-19$/);
+    await expect(reader.locator('#group-19')).toBeFocused();
+    await reader.getByRole('region', { name: /دليل التشغيل وتسليم المشروع/ }).getByRole('link', { name: /ارجع لفهرس المجموعات/ }).press('Enter');
+    await expect(reader.locator('#lessons')).toBeFocused();
+    await stages.getByRole('link', { name: /الفكرة ونطاق النسخة الأولى/ }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*#group-01$/);
+    await reader.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*project-idea-mvp\/lesson\.html$/);
+    await expect(reader.getByRole('heading', { level: 1, name: 'اختيار فكرة المشروع وتحديد MVP' })).toBeVisible();
+    const navigation = reader.getByRole('navigation', { name: 'التنقل بين الدروس المرفقة' });
+    await expect(navigation.getByRole('link')).toHaveCount(1);
+    await navigation.getByRole('link', { name: /الدرس التالي/ }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*discovery-grill-me\/lesson\.html$/);
+    await navigation.getByRole('link', { name: /الدرس السابق/ }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*project-idea-mvp\/lesson\.html$/);
+
+    await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'course/topics/full-stack-journey-testing/lesson.html')).href);
+    const exercise = reader.getByRole('region', { name: 'مثال: العملية انرفضت، هل الاختبار فشل؟' });
+    await exercise.getByRole('link', { name: /افتح مسودة نتائج الاختبارات/ }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*\/resources\/project-drafts\/read\.html#starter-test-results$/);
+    const qaSection = reader.getByRole('region', { name: 'نتائج الاختبارات', exact: true });
+    await expect(qaSection.getByRole('heading')).toBeInViewport();
+    expect(await qaSection.locator('pre').textContent()).toBe(qaDraft);
+    await qaSection.getByRole('link', { name: 'الدرس المرتبط' }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*full-stack-journey-testing\/lesson\.html$/);
+    await reader.getByRole('link', { name: 'مثال فقدان الرد بعد طلب الإعارة' }).press('Enter');
+    await expect(reader).toHaveURL(/file:.*frontend-backend-integration\/lesson\.html$/);
+    await expect(reader.getByRole('region', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' })).toBeVisible();
+    await reader.close();
+  });
+
+  test('course materials remain downloadable when learner storage is unreadable', async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key: string) {
+        if (key === 'engineering_guide_bookmarks' || key === 'ai-agents-prompt-customizations-v1') {
+          throw new DOMException('Storage denied', 'SecurityError');
+        }
+        return original.call(this, key);
+      };
+    });
+    await page.goto('/dashboard');
+    await expect(page.getByText('قد لا تعرض هذه اللوحة كل السجلات المحلية.')).toBeVisible();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+    ]);
+    const files = inspectWithPythonZipfile(await download.path());
+    expect(JSON.parse(files.get('manifest.json')!).scope).toBe('course-materials-only');
+    expect(files.has('learner-data/records.json')).toBe(false);
+    expect(files.has('prompts/customizations.json')).toBe(false);
+    await expect(page.getByRole('status').first()).toContainText('طلبت تنزيل مواد المسار فقط');
   });
 
   test('seeded learner records survive reload and remain isolated to their browser profile', async ({ page }) => {
@@ -127,7 +363,9 @@ test.describe('Learner dashboard and export', () => {
     await assessmentCard.getByText(/أحكام محفوظة لإصدارات أقدم/).click();
     await expect(assessmentCard.locator('details')).toContainText('scope-rubric-v0');
     await expect(assessmentCard.locator('details')).toContainText('archived-scale-v0');
-    await expect(quizCard.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP' })).toBeVisible();
+    await expect(quizCard.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true })).toBeVisible();
+    await expect(quizCard.getByRole('link', { name: /افتح الإصدار الحالي من الفحص/ })).toHaveAttribute('href', '/learn/project-idea-mvp#reader-quiz');
+    await expect(assessmentCard.getByRole('link', { name: /افتح التقييم الذاتي الحالي/ })).toHaveAttribute('href', '/learn/project-idea-mvp#reader-rubric');
     await expect(page.getByText('previewOnly', { exact: false })).toHaveCount(0);
     await expect(page.getByText('e2e-attempt-1', { exact: false })).toHaveCount(0);
     await expect(quizCard).toContainText('scope-check');
@@ -289,6 +527,7 @@ test.describe('Learner dashboard and export', () => {
     await expect(checklistCard).toContainText('تغييرات جلسة غير مؤكدة الحفظ');
     await expect(checklistCard).toContainText(itemText);
     await expect(checklistCard).toContainText('الذاكرة فقط');
+    await expect(checklistCard.getByRole('link', { name: /افتح قائمة التحقق/ })).toHaveCount(0);
     const files = await downloadDashboardArchive(page);
     const manifest = JSON.parse(files.get('manifest.json')!);
     const records = JSON.parse(files.get('learner-data/records.json')!);
@@ -432,9 +671,61 @@ test.describe('Learner dashboard and export', () => {
     await expect(bookmarkSection).toContainText('اختيار فكرة المشروع وتحديد MVP');
 
     // 11. Support navigation back to the relevant Topic
-    await quizRow.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP' }).click();
+    await quizRow.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true }).click();
     await expect(page).toHaveURL(/\/learn\/project-idea-mvp$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع وتحديد MVP');
+  });
+
+  test('activity shortcuts open the exact part of the lesson and preserve saved choices', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/learn/project-idea-mvp');
+    const checkbox = page.getByRole('group', { name: 'قائمة تحقق التطبيق' }).getByRole('checkbox').first();
+    const rating = page.getByLabel('اختيارك للتقييم الذاتي').first();
+    await checkbox.check();
+    await rating.selectOption('in-progress');
+    await page.getByLabel('افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله').check();
+    await page.getByRole('button', { name: 'إرسال الإجابات' }).click();
+    await expect(page.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
+
+    const checks = [
+      { section: 'section-quizzes', link: /افتح الفحص الذاتي/, id: 'reader-quiz' },
+      { section: 'section-assessments', link: /راجع تقييم تمرينك/, id: 'reader-rubric' },
+      { section: 'section-checklists', link: /افتح قائمة التحقق/, id: 'reader-checklist' },
+    ];
+    for (const { section, link, id } of checks) {
+      await page.goto('/dashboard');
+      const shortcut = page.getByTestId(section).getByRole('link', { name: link });
+      await expect(shortcut).toHaveAttribute('href', `/learn/project-idea-mvp#${id}`);
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.focus();
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`/learn/project-idea-mvp#${id}$`));
+
+      const heading = page.locator(`#${id}`);
+      await expect(heading).toHaveCount(1);
+      await expect(heading).toBeInViewport();
+      await expect(heading).toBeFocused();
+      await expect.poll(() => heading.evaluate((element) => element.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+      )).toBe(true);
+      await expect(checkbox).toBeChecked();
+      await expect(rating).toHaveValue('in-progress');
+    }
+    await page.reload();
+    await expect(page.locator('#reader-checklist')).toBeInViewport();
+    await expect(checkbox).toBeChecked();
+
+    const missingSlug = 'retired-unknown-e2e-lesson';
+    await page.evaluate((slug) => {
+      const key = 'ai-agents-quiz-attempts-v1';
+      const quiz = JSON.parse(localStorage.getItem(key)!);
+      quiz.byTopic[slug] = [{ ...quiz.byTopic['project-idea-mvp'][0], topicSlug: slug }];
+      localStorage.setItem(key, JSON.stringify(quiz));
+    }, missingSlug);
+    await page.goto('/dashboard');
+    const oldRecord = page.getByTestId('quiz-attempt-row').filter({ hasText: missingSlug });
+    await expect(oldRecord).toBeVisible();
+    await expect(oldRecord.getByRole('link')).toHaveCount(0);
   });
 
   test('empty profile accurately displays zero activity, labels local scope, and navigates to topic exploration', async ({ page }) => {
@@ -482,6 +773,30 @@ test.describe('Learner dashboard and export', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/prompts$/);
     await expect(page.getByRole('heading', { level: 1, name: 'مكتبة البرومبتات' })).toBeVisible();
+  });
+
+  test('dashboard summary cards jump to named records with keyboard focus and mobile spacing', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/dashboard');
+    const summary = page.getByRole('navigation', { name: 'ملخص محلي للأنشطة المسجلة' });
+    const visit = summary.getByRole('link', { name: /زيارات حديثة/ });
+    const rating = summary.getByRole('link', { name: /مواضيع قيّمتها ذاتيًا/ });
+
+    await expect(visit).toContainText('آخر المواضيع التي فتحتها');
+    await expect(rating).toContainText('موضوعات لها حكم واحد على الأقل');
+    const box = await rating.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+
+    await rating.focus();
+    await expect(rating).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#section-assessments$/);
+
+    const target = page.getByRole('region', { name: 'التقييم العملي الذاتي' });
+    await expect(target).toBeFocused();
+    await expect(target.getByRole('heading', { name: 'التقييم العملي الذاتي' })).toBeInViewport();
+    await page.reload();
+    await expect(target.getByRole('heading', { name: 'التقييم العملي الذاتي' })).toBeInViewport();
   });
 
   test('dashboard renders responsive mobile layout with RTL direction and no horizontal overflow', async ({ page }) => {
@@ -789,5 +1104,226 @@ test.describe('Learner dashboard and export', () => {
     await expect(historyFold).toBeVisible();
     await historyFold.locator('summary').click();
     await expect(historyFold).toContainText('استكشاف موضوعات · أُحيلت إلى سجل الإصدارات السابقة (تغير إصدار السياسة أو القاعدة) · إصدار القاعدة 99');
+  });
+});
+
+test('extracted lessons remain readable and keyboard-friendly with network and JavaScript disabled', async ({ page, browser }, testInfo) => {
+  await page.goto('/dashboard');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+  ]);
+  const files = inspectWithPythonZipfile(await download.path());
+  const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const reader = await context.newPage();
+    const remoteRequests: string[] = [];
+    reader.on('request', req => { if (/^https?:/.test(req.url())) remoteRequests.push(req.url()); });
+    for (const slug of ['full-stack-journey-testing', 'typescript-types']) {
+      const file = `course/topics/${slug}/lesson.html`;
+      const destination = testInfo.outputPath('offline-reader', file);
+      mkdirSync(dirname(destination), { recursive: true });
+      writeFileSync(destination, files.get(file)!, 'utf8');
+      await reader.goto(pathToFileURL(destination).href);
+      await expect(reader.locator('html')).toHaveAttribute('dir', 'rtl');
+      await expect(reader.getByText('درس من الحزمة المحلية', { exact: true })).toBeVisible();
+      await expect(reader.locator('button.copy-btn')).toHaveCount(0);
+      await expect(reader.getByText('حدّد النص لنسخه يدويًا').first()).toBeVisible();
+      await expect.poll(() => reader.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      if (slug === 'full-stack-journey-testing') {
+        const table = reader.getByRole('region', { name: 'جدول قابل للتمرير' }).first();
+        await table.focus();
+        await expect(table).toBeFocused();
+        expect(await table.evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto')).toBe(true);
+        await table.press('ArrowLeft');
+        await expect.poll(() => table.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+        const code = reader.locator('pre').filter({ hasText: 'page.route' }).first();
+        await code.focus();
+        await expect(code).toBeFocused();
+        expect(await code.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+        await code.press('ArrowRight');
+        await expect.poll(() => code.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+        const keyboardCopy = reader.locator('.archive-keyboard-copy').first();
+        const field = keyboardCopy.getByRole('textbox', { name: 'نص المقطع للنسخ اليدوي' });
+        await expect(field).toBeHidden();
+        const copySummary = keyboardCopy.locator('summary');
+        await copySummary.press('Enter');
+        await expect(copySummary).toBeFocused();
+        await reader.keyboard.press('Tab');
+        await expect(field).toBeFocused();
+        await expect(field).toHaveAttribute('readonly', '');
+        await field.press('Control+a');
+        expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd)))
+          .toBe(await code.locator('code').textContent());
+        const exercise = reader.getByRole('region', { name: 'تمرين قصير: ماذا يثبت هذا الفحص؟' });
+        const answer = exercise.getByText('الدليل: سلوك الواجهة مع محاكاة.', { exact: true });
+        await expect(answer).toBeHidden();
+        await exercise.locator('summary').first().press('Enter');
+        await expect(answer).toBeVisible();
+      } else {
+        await expect(reader.getByRole('img', { name: 'مخطط تدفق عقود TypeScript' })).toBeVisible();
+      }
+    }
+    await reader.emulateMedia({ colorScheme: 'dark' });
+    await expect(reader.locator('body')).toHaveCSS('background-color', 'rgb(16, 23, 37)');
+    expect(remoteRequests).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('recent visits surface an explicitly saved reading place but do not export it as progress', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/project-idea-mvp');
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toHaveText('انحفظ موضعك: قائمة التحقق.');
+  // Other recent visits should not acquire a marker just because a lesson was opened.
+  await page.goto('/learn/discovery-grill-me');
+  await page.evaluate(() => {
+    localStorage.setItem('ai-agents-reader-place-v1:discovery-grill-me', '{"version":999,"anchor":"reader-explanation"}');
+  });
+  await page.goto('/dashboard');
+  const recent = page.getByRole('region', { name: 'زيارات المواضيع الأخيرة' });
+  const links = recent.getByRole('link', { name: /تابع من:/ });
+  await expect(links).toHaveCount(1);
+  await expect(links.first()).toHaveAttribute('href', '/learn/project-idea-mvp#reader-checklist');
+  await expect(recent).toContainText('دون مؤشر إنجاز');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  const exported = await downloadDashboardArchive(page);
+  const records = JSON.parse(exported.get('learner-data/records.json')!);
+  expect(records.recentlyViewed).toContain('project-idea-mvp');
+  expect(records.quizAttempts).toEqual([]);
+  expect(records.practicalAssessments).toEqual([]);
+  expect(Object.keys(records).some(key => /readerPlace|readingPosition/.test(key))).toBe(false);
+  expect(exported.get('learner-data/records.json')).not.toContain('reader-checklist');
+  await links.first().press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-checklist');
+  await expect(page.locator('#reader-checklist')).toBeFocused();
+});
+
+test('optional five-minute sheet works from the extracted materials ZIP with no network or scripts', async ({ page, browser }, testInfo) => {
+  await page.goto('/dashboard');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByTestId('course-materials-export').press('Enter'),
+  ]);
+  const files = inspectWithPythonZipfile(await download.path());
+  for (const file of [
+    'index.html', 'first-five-minutes.html', 'course/topics/integrated-project-qa/lesson.html',
+    'resources/project-drafts/read.html',
+  ]) {
+    const path = testInfo.outputPath('practice-sheet', file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, files.get(file)!, 'utf8');
+  }
+  const readerContext = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const reader = await readerContext.newPage();
+    await reader.goto(pathToFileURL(testInfo.outputPath('practice-sheet', 'index.html')).href);
+    await reader.getByRole('link', { name: 'جرّب المسار في ٥ دقايق' }).press('Enter');
+    await expect(reader).toHaveURL(/first-five-minutes\.html$/);
+    await expect(reader.getByRole('heading', { level: 1 })).toHaveText('جرّب المسار في ٥ دقايق');
+    await expect(reader.getByText(/مش علامة ولا دليل على نجاح الاختبار/)).toBeVisible();
+    await expect(reader.getByRole('textbox')).toHaveCount(0);
+
+    const details = reader.locator('details');
+    await expect(details).not.toHaveAttribute('open', '');
+    await details.locator('summary').press('Enter');
+    await expect(details.locator('summary')).toBeFocused();
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details).toContainText('QA-07: Not Run');
+    // Chromium's print layout hides the worked answer even if already opened.
+    await reader.emulateMedia({ media: 'print', colorScheme: 'light' });
+    await expect(details).toBeHidden();
+    await expect(reader.getByRole('link', { name: 'افتح المثال في الدرس المرفق' })).toBeHidden();
+    await expect(reader.getByRole('heading', { name: '٢. اكتب سطر دليل' })).toBeVisible();
+    await reader.pdf({ path: testInfo.outputPath('practice-sheet-a4.pdf'), preferCSSPageSize: true, printBackground: false });
+    await reader.emulateMedia({ media: 'screen' });
+
+    await reader.getByRole('link', { name: 'افتح المثال في الدرس المرفق' }).press('Enter');
+    await expect(reader).toHaveURL(/integrated-project-qa\/lesson\.html#qa-filtered-test-evidence$/);
+    await expect(reader.getByRole('heading', { name: /١٢ اختبار نجحوا/ })).toBeInViewport();
+    await reader.goBack();
+    await reader.getByRole('link', { name: 'افتح مسودة نتائج الاختبارات من الحزمة' }).press('Enter');
+    await expect(reader).toHaveURL(/project-drafts\/read\.html#starter-test-results$/);
+    await expect(reader.getByRole('region', { name: 'نتائج الاختبارات', exact: true }).getByRole('heading')).toBeInViewport();
+    await reader.goBack();
+    await reader.getByRole('link', { name: 'ارجع لفهرس مواد المسار' }).press('Enter');
+    await expect(reader.getByRole('heading', { level: 1 })).toHaveText('فهرس مواد المسار');
+  } finally {
+    await readerContext.close();
+  }
+});
+
+test('the learner sees a sharing choice before the private archive on a 320px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto('/dashboard');
+  const choices = page.getByRole('region', { name: 'أي حزمة بدك تنزّل؟' });
+  await expect(choices.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeVisible();
+  await expect(choices.getByRole('heading', { name: 'نسخة لسجلاتك الخاصة', exact: true })).toBeVisible();
+  const materials = choices.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+  const personal = choices.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true });
+  await expect(personal).toBeEnabled();
+  await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+  await expect(personal).toHaveAccessibleDescription(/مش مزامنة أو استعادة/);
+  await materials.focus();
+  await page.keyboard.press('Tab');
+  await expect(personal).toBeFocused();
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe('dashboard exports without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('both inactive downloads explain the limitation and point to working course materials', async ({ page }) => {
+    await page.goto('/dashboard');
+    const materials = page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+    const personal = page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true });
+    await expect(materials).toBeDisabled();
+    await expect(personal).toBeDisabled();
+    const status = page.getByTestId('archive-readiness');
+    await expect(status).toContainText('تنزيل الحزم يحتاج JavaScript');
+    await expect(status).not.toContainText('جارٍ تحميل');
+    await expect(page.getByTestId('scriptless-record-notice')).toContainText('مش إنها صفر');
+    const bookmarks = page.getByTestId('metric-bookmarks');
+    await expect(bookmarks).toContainText('—');
+    await expect(bookmarks).toContainText('بحاجة إلى JavaScript');
+    await expect(page.getByText('جارٍ تحميل السجلات المحلية.', { exact: true })).toHaveCount(0);
+    await status.getByRole('link', { name: 'تفتح فهرس الدروس' }).press('Enter');
+    await expect(page).toHaveURL(/\/#topics$/);
+    await expect(page.locator('#topics')).toBeVisible();
+  });
+});
+
+test.describe('dashboard handoff exercises without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the sharing choice links to a usable Demo Day evidence check, not a download', async ({ page }) => {
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/dashboard');
+    const summary = page.getByText('شو جوّا حزمة التعلّم؟', { exact: true });
+    await summary.press('Enter');
+    const choices = summary.locator('..');
+    await expect(choices).toContainText('مش دليل إنك نفّذت الاختبار');
+    const link = choices.getByRole('link', { name: 'راجع مثال مشاركة الدليل في يوم العرض' });
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production\/20#demo-sharing-check$/);
+    const check = page.locator('#demo-sharing-check');
+    await expect(check).toBeInViewport();
+    const details = check.locator('..');
+    await expect(details).not.toHaveAttribute('open', '');
+    await check.press('Enter');
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details).toContainText('من حساب بصلاحيات المشاهد');
+    expect(downloads).toBe(0);
   });
 });

@@ -1,0 +1,575 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import {
+  Trash2,
+  BookOpen,
+  HardDrive,
+  CheckCircle2,
+  ArrowRight,
+  RefreshCw,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
+import {
+  readSavedTopicsOffline,
+  type SavedTopicsReadResult,
+  isOfflineStorageSupported,
+  removeTopicOffline,
+  clearAllOfflineSavedTopics,
+  getSavedTopicOfflinePayload,
+  getTopicRollbackCandidate,
+  rollbackTopicOffline,
+  SavedTopicMetadata,
+  OFFLINE_STORAGE_CHANGE_EVENT,
+  subscribeOfflineChangesFromOtherTabs,
+} from '@/src/lib/offlineStorage';
+import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from '@/src/lib/readerPlace';
+import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
+import { useToast } from '@/src/components/Toast';
+import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
+
+export type CurrentReaderPlaces = Record<string, { version: number; sections: ReaderSection[] }>;
+
+function SavedReaderPlace({ item, isOnline, current }: {
+  item: SavedTopicMetadata;
+  isOnline: boolean;
+  current?: CurrentReaderPlaces[string];
+}) {
+  const [place, setPlace] = useState<readonly [id: string, label: string] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let revision = 0;
+    const key = readerPlaceKey(item.slug);
+    const refresh = async () => {
+      const currentRevision = ++revision;
+      const finish = (value: typeof place) => {
+        if (alive && revision === currentRevision) setPlace(value);
+      };
+      try {
+        // Normal navigation may fetch the current version when online. A
+        // shortcut on this card must be valid for either possible destination.
+        if (window.localStorage.getItem(key) === null) return finish(null);
+        let sections = current?.version === item.contentVersion ? current.sections : undefined;
+        if (!sections) {
+          if (isOnline || !item.bundleId) return finish(null);
+          const payload = await getSavedTopicOfflinePayload(item.slug, item.bundleId);
+          if (!payload?.learningContent || payload.contentVersion !== item.contentVersion
+            || payload.bundleId !== item.bundleId) return finish(null);
+          sections = readerPlacesForTopic(payload.topic, true);
+        }
+        const marker = readReaderPlace(window.localStorage, item.slug, item.contentVersion, sections);
+        finish(marker.state === 'saved' ? sections.find(([id]) => id === marker.anchor) ?? null : null);
+      } catch {
+        finish(null);
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === key) void refresh();
+    };
+    void refresh();
+    window.addEventListener('storage', onStorage);
+    return () => {
+      alive = false;
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
+
+  if (!place) return null;
+  return <a href={`/learn/${item.slug}#${place[0]}`} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+    تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
+  </a>;
+}
+
+export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
+  const [query, setQuery] = useState('');
+  const [linkedLesson, setLinkedLesson] = useState<string | null>(null);
+  const handledFragment = useRef<string | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const clearButton = useRef<HTMLButtonElement>(null);
+  const clearDialog = useRef<HTMLDialogElement>(null);
+  const clearCancel = useRef<HTMLButtonElement>(null);
+  const savedHeading = useRef<HTMLHeadingElement>(null);
+  const removeFocusTargets = useRef<string[] | null>(null);
+  const clearInFlight = useRef(false);
+  const clearedSuccessfully = useRef(false);
+  const [clearing, setClearing] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
+  const [savedTopics, setSavedTopics] = useState<SavedTopicMetadata[]>([]);
+  const [readStatus, setReadStatus] = useState<SavedTopicsReadResult['status']>('ready');
+  const [unverifiedSlugs, setUnverifiedSlugs] = useState<string[]>([]);
+  const readId = useRef(0);
+  const [rollbackCandidates, setRollbackCandidates] = useState<Record<string, SavedTopicMetadata>>({});
+  const [loading, setLoading] = useState(true);
+  const [isOnline, setIsOnline] = useState(true);
+  const [canSaveOffline, setCanSaveOffline] = useState<boolean | null>(null);
+  const [storageEstimate, setStorageEstimate] = useState<{ usedMb: string; quotaMb: string } | null>(null);
+  const { showToast } = useToast();
+
+  const searchTerm = query.trim();
+  const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
+  const matchedTopics = searchTerm ? savedTopics.filter((item) =>
+    queryNumber !== null
+      ? normalizeTopicNumber(item.number) === queryNumber
+      : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
+  ) : savedTopics;
+
+  const clearSearch = () => {
+    setQuery('');
+    searchInput.current?.focus();
+  };
+
+  const loadTopics = async (background = false) => {
+    const id = ++readId.current;
+    if (!background) setLoading(true);
+    const { topics: list, status, unverifiedSlugs: unverified } = await readSavedTopicsOffline({ repairCopies: !background });
+    if (id !== readId.current) return;
+    setReadStatus(status);
+    setUnverifiedSlugs(unverified);
+    setSavedTopics(list);
+    setLoading(false);
+
+    const candidates: Record<string, SavedTopicMetadata> = {};
+    await Promise.all(
+      list.filter(item => !unverified.includes(item.slug)).map(async (item) => {
+        try {
+          const candidate = await getTopicRollbackCandidate(item.slug, { repairCopies: !background });
+          if (candidate) {
+            candidates[item.slug] = candidate;
+          }
+        } catch {
+          // ignore candidate error
+        }
+      })
+    );
+    if (id !== readId.current) return;
+    setRollbackCandidates(candidates);
+
+    if (typeof navigator !== 'undefined' && 'storage' in navigator && navigator.storage.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        const usedMb = ((est.usage ?? 0) / (1024 * 1024)).toFixed(1);
+        const quotaMb = ((est.quota ?? 0) / (1024 * 1024)).toFixed(0);
+        setStorageEstimate({ usedMb, quotaMb });
+      } catch {
+        // storage estimation optional
+      }
+    }
+  };
+
+  useEffect(() => {
+    setCanSaveOffline(isOfflineStorageSupported());
+    const syncConnection = () => setIsOnline(navigator.onLine);
+    syncConnection();
+    window.addEventListener('online', syncConnection);
+    window.addEventListener('offline', syncConnection);
+    loadTopics();
+    const handleStorageChange = () => {
+      loadTopics();
+    };
+    window.addEventListener(OFFLINE_STORAGE_CHANGE_EVENT, handleStorageChange);
+    const stopOtherTabs = subscribeOfflineChangesFromOtherTabs(() => { void loadTopics(true); });
+    return () => {
+      readId.current += 1;
+      stopOtherTabs();
+      window.removeEventListener(OFFLINE_STORAGE_CHANGE_EVENT, handleStorageChange);
+      window.removeEventListener('online', syncConnection);
+      window.removeEventListener('offline', syncConnection);
+    };
+  }, []);
+
+  useEffect(() => {
+    const readFragment = () => {
+      handledFragment.current = null;
+      setLinkedLesson(readSavedLessonFragment(window.location.hash));
+    };
+    readFragment();
+    window.addEventListener('hashchange', readFragment);
+    return () => window.removeEventListener('hashchange', readFragment);
+  }, []);
+
+  useEffect(() => {
+    if (!linkedLesson || loading || handledFragment.current === linkedLesson) return;
+    const frame = window.requestAnimationFrame(() => {
+      if (readSavedLessonFragment(window.location.hash) !== linkedLesson) return;
+      const target = document.getElementById(savedLessonFragment(linkedLesson));
+      if (!target) return;
+      handledFragment.current = linkedLesson;
+      if (document.activeElement !== document.body && document.activeElement !== target) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [linkedLesson, loading, searchTerm]);
+
+  useEffect(() => {
+    if (loading || !removeFocusTargets.current) return;
+    const targets = removeFocusTargets.current;
+    removeFocusTargets.current = null;
+    if (document.activeElement !== document.body) return;
+    const nextHeading = targets.map(slug => document.getElementById(savedLessonFragment(slug))).find(Boolean);
+    (nextHeading ?? searchInput.current ?? savedHeading.current)?.focus();
+  }, [loading, savedTopics]);
+
+  const handleRemove = async (slug: string, title: string, trigger: HTMLButtonElement) => {
+    const res = await removeTopicOffline(slug);
+    if (res.success) {
+      if (document.activeElement === trigger) {
+        const index = matchedTopics.findIndex(item => item.slug === slug);
+        removeFocusTargets.current = index < 0 ? [] : [
+          ...matchedTopics.slice(index + 1).map(item => item.slug),
+          ...matchedTopics.slice(0, index).reverse().map(item => item.slug),
+        ];
+      }
+      showToast(`تمت إزالة "${title}" من التخزين بدون إنترنت`);
+      await loadTopics();
+    } else {
+      showToast('تعذرت إزالة الموضوع من التخزين المحلي', 'error');
+    }
+  };
+
+  const handleRollback = async (slug: string, targetBundleId: string, title: string) => {
+    const res = await rollbackTopicOffline(slug, targetBundleId);
+    if (res.success) {
+      showToast(`تمت استعادة النسخة السابقة لموضوع "${title}"`);
+      await loadTopics();
+    } else {
+      showToast(res.error || 'تعذرت استعادة النسخة السابقة لهذا الموضوع', 'error');
+    }
+  };
+
+  useEffect(() => {
+    if (clearFailed && clearDialog.current?.open) clearCancel.current?.focus();
+  }, [clearFailed]);
+
+  function openClearDialog() {
+    const dialog = clearDialog.current;
+    if (!dialog || dialog.open || clearInFlight.current) return;
+    if (typeof dialog.showModal !== 'function') {
+      showToast('تعذّر فتح نافذة تأكيد الإفراغ في هذا المتصفح.', 'error');
+      return;
+    }
+    setClearFailed(false);
+    clearedSuccessfully.current = false;
+    dialog.showModal();
+    clearCancel.current?.focus();
+  }
+
+  async function handleClearAll() {
+    if (!clearDialog.current?.open || clearInFlight.current || loading || readStatus !== 'ready' || !savedTopics.length) return;
+    clearInFlight.current = true;
+    setClearing(true);
+    setClearFailed(false);
+    try {
+      const result = await clearAllOfflineSavedTopics();
+      await loadTopics();
+      if (!result.success) {
+        setClearFailed(true);
+        return;
+      }
+      clearedSuccessfully.current = true;
+      clearDialog.current?.close();
+      showToast(`تم إفراغ ${result.clearedCount} موضوعاً من التخزين المحلي`);
+    } finally {
+      clearInFlight.current = false;
+      setClearing(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
+      {/* Breadcrumb */}
+      <nav className="mb-6 text-sm text-[var(--text-muted)] flex items-center gap-2" aria-label="مسار الصفحة">
+        <Link href="/" className="hover:text-[var(--accent)] font-medium">الرئيسية</Link>
+        <span className="opacity-40">/</span>
+        <span className="text-[var(--text-main)] font-semibold">المحتوى المحفوظ بدون إنترنت</span>
+      </nav>
+
+      {/* Header */}
+      <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>مطالعة أوفلاين (PWA)</span>
+              </span>
+              {storageEstimate && (
+                <span className="rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-400 font-mono">
+                  المستخدم: ~{storageEstimate.usedMb} ميغابايت
+                </span>
+              )}
+            </div>
+            <h1 ref={savedHeading} tabIndex={-1} className="text-2xl sm:text-4xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
+              المواضيع المحفوظة بدون إنترنت
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-[var(--text-muted)] max-w-2xl">
+              افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية. المخططات والاختبارات الموجودة في النسخة بتفتح بدون نت؛ الفيديوهات الخارجية تحتاج اتصالًا.
+            </p>
+            <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              شو أعمل لو ما زبط الحفظ؟
+            </Link>
+          </div>
+
+          {readStatus === 'ready' && !loading && savedTopics.length > 0 && (
+            <button
+              type="button"
+              ref={clearButton}
+              onClick={openClearDialog}
+              aria-haspopup="dialog"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors"
+            >
+              <Trash2 className="w-4 h-4 text-rose-600" />
+              <span>إفراغ كل المحفوظات</span>
+            </button>
+          )}
+        </div>
+
+        {/* Learner record protection guarantee callout */}
+        <div className="mt-6 rounded-2xl border border-blue-200/80 dark:border-blue-900/60 bg-blue-50/50 dark:bg-blue-950/20 p-4 text-xs sm:text-sm leading-6 text-blue-950 dark:text-blue-200">
+          <strong className="font-bold">حماية سجلاتك التعليمية: </strong>
+          <span>
+            إضافة الدرس إلى المفضلة ما بتحفظ نسخة بدون إنترنت. وإزالة النسخة المحلية ما بتحذف المفضلة أو سجل القراءة أو اختيارات قائمة التحقق.
+          </span>
+        </div>
+      </header>
+
+      <dialog
+        ref={clearDialog}
+        aria-labelledby="clear-offline-title"
+        aria-describedby="clear-offline-scope"
+        onCancel={(event) => { if (clearInFlight.current) event.preventDefault(); }}
+        onClose={() => window.requestAnimationFrame(() => {
+          if (clearDialog.current?.open) return;
+          (clearedSuccessfully.current ? savedHeading.current : clearButton.current ?? savedHeading.current)?.focus();
+        })}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 text-[var(--text-main)] shadow-xl backdrop:bg-black/60 sm:p-6"
+      >
+        <h2 id="clear-offline-title" className="text-lg font-black">إفراغ كل الدروس المحفوظة بدون إنترنت؟</h2>
+        <div id="clear-offline-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+          <p>ينحذف من هذا المتصفح كل نسخ الدروس اللي حفظتها للقراءة بدون نت، حتى النسخ اللي مش ظاهرة بسبب البحث.</p>
+          <p>المفضلة وسجل القراءة وإجاباتك واختياراتك تبقى كما هي.</p>
+        </div>
+        {readStatus === 'ready' && !loading && !clearing && <p className="mt-2 text-sm font-bold">عدد الدروس المحفوظة: {savedTopics.length}</p>}
+        {clearing && <p role="status" className="mt-2 text-sm">جاري إفراغ النسخ من هذا المتصفح…</p>}
+        {clearFailed && <p role="alert" className="mt-2 rounded-lg border border-rose-400 p-2 text-sm">تعذّر إكمال الإفراغ. راجع المحفوظات لمعرفة النسخ المتبقية.</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button ref={clearCancel} type="button" disabled={clearing} onClick={() => clearDialog.current?.close()} className="min-h-11 rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إلغاء</button>
+          <button type="button" disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-11 rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إفراغ النسخ فقط</button>
+        </div>
+      </dialog>
+
+      {/* Main List */}
+      <section className="mt-8" aria-label="المحفوظات المحلية" aria-busy={loading}>
+        {!loading && linkedLesson && readStatus === 'ready' && canSaveOffline && !savedTopics.some((topic) => topic.slug === linkedLesson) && (
+          <p role="status" className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+            ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.
+          </p>
+        )}
+        {!loading && canSaveOffline !== false && readStatus !== 'ready' && (
+          <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            <h2 className="font-black">{readStatus === 'unavailable' ? 'تعذّر عرض المحفوظات المحلية' : 'لم نتمكّن من التحقّق من كل المحفوظات'}</h2>
+            <p className="mt-1 text-sm leading-7">تعذّر التحقق من بعض بيانات المتصفح الآن. هذا لا يعني أن دروسك اختفت.</p>
+            <button type="button" onClick={() => { void loadTopics(); }} className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-current px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
+              <RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد فحص المحفوظات
+            </button>
+          </div>
+        )}
+        {savedTopics.length > 0 && (
+          <div role="search" aria-label="المحفوظات" className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+            <label htmlFor="saved-lesson-search" className="text-sm font-bold text-[var(--text-main)]">ابحث في الدروس المحفوظة</label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <div className="relative min-w-0 flex-1 basis-48">
+                <Search className="pointer-events-none absolute start-3 top-3.5 h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  ref={searchInput}
+                  id="saved-lesson-search"
+                  type="search"
+                  dir="rtl"
+                  autoComplete="off"
+                  aria-describedby="saved-lesson-search-help"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing) return;
+                    if (event.key === 'Escape' && query) {
+                      event.preventDefault();
+                      clearSearch();
+                    } else if (event.key === 'Enter' && searchTerm && !loading) {
+                      const firstReadable = matchedTopics.find((item) => !unverifiedSlugs.includes(item.slug));
+                      if (!firstReadable) return;
+                      const card = document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
+                      const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
+                      if (!read) return;
+                      event.preventDefault();
+                      read.focus();
+                    }
+                  }}
+                  placeholder="العنوان، اسم الرابط، أو «درس ٣١»"
+                  className="min-h-11 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] pe-3 ps-9 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={clearSearch}
+                hidden={!query}
+                className="min-h-11 rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                مسح البحث
+              </button>
+            </div>
+            <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
+              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط.
+            </p>
+            <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
+              {!loading && `المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
+            </p>
+          </div>
+        )}
+        {loading ? (
+          <div role="status" className="py-16 text-center text-sm font-bold text-[var(--text-muted)] flex items-center justify-center gap-2">
+            <RefreshCw className="w-5 h-5 animate-spin text-[var(--brand-primary)]" />
+            <span>جاري التحقق من التخزين المحلي...</span>
+          </div>
+        ) : savedTopics.length === 0 && readStatus !== 'ready' && canSaveOffline !== false ? null : savedTopics.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-8 sm:p-12 text-center">
+            <HardDrive className="mx-auto h-12 w-12 text-[var(--text-muted)] opacity-50" />
+            {canSaveOffline === false ? (
+              <>
+                <h2 className="mt-4 text-lg font-bold text-[var(--text-main)]">الحفظ غير متاح في هذا المتصفح</h2>
+                <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">تقدر تقرأ الدروس أثناء الاتصال بالإنترنت، أو تستخدم متصفحًا يدعم الحفظ المحلي.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-4 text-lg font-bold text-[var(--text-main)]">لا توجد مواضيع محفوظة حالياً</h2>
+                <p className="mt-2 text-sm leading-7 text-[var(--text-muted)] max-w-md mx-auto">
+                  افتح درسًا وأنت متصل، واضغط <strong>حفظ للمطالعة بدون إنترنت</strong>، وانتظر تأكيد اكتمال الحفظ. بعدها ارجع له من هون.
+                </p>
+              </>
+            )}
+            <p className="mt-4 text-sm text-[var(--text-muted)]">إذا كنت بدون إنترنت، أعد الاتصال أولًا حتى تفتح درسًا جديدًا.</p>
+            {isOnline && (
+              <Link
+                href="/learn/project-idea-mvp"
+                prefetch={false}
+                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span>ابدأ بالموضوع الأول</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        ) : matchedTopics.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
+            <h2 className="font-bold text-[var(--text-main)]">
+              {readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
+            </h2>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">جرّب كلمة ثانية أو امسح البحث لعرض القائمة من جديد.</p>
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {matchedTopics.map((item) => (
+              <article
+                key={item.slug}
+                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                    <span className="rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 px-2 py-0.5 text-[11px] font-bold">
+                      موضوع {item.number}
+                    </span>
+                    <span className="text-xs text-[var(--text-muted)] font-medium">
+                      {item.categoryName}
+                    </span>
+                    {item.diagramCount > 0 && (
+                      <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-bold">
+                        مخطط تفاعلي
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 id={savedLessonFragment(item.slug)} tabIndex={-1} className="scroll-mt-28 [overflow-wrap:anywhere] text-base font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:text-lg">
+                    {item.title}
+                  </h2>
+                  {item.subtitle && (
+                    <p className="mt-1 text-xs leading-5 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                      {item.subtitle}
+                    </p>
+                  )}
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-muted)]">
+                    <span>حُفظ بتاريخ: {new Date(item.savedAt).toLocaleDateString('ar-EG')}</span>
+                    {item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+                    {item.quiz ? (
+                      <>
+                        <span className="rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-1 font-bold text-emerald-800 dark:text-emerald-300">
+                          اختبار هذه النسخة محفوظ · {item.quiz.questionCount} أسئلة
+                        </span>
+                        {item.quiz.approvalState === 'proposed' && (
+                          <span className="rounded-full border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-2.5 py-1 font-medium text-amber-800 dark:text-amber-300">
+                            معاينة تعليمية · سياسة التقييم مقترحة
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2.5 py-1 text-[var(--text-muted)]">
+                        لا يتضمن هذا الحفظ اختباراً
+                      </span>
+                    )}
+                    {!!item.onlineOnlyVideoCount && (
+                      <span className="text-[var(--text-muted)]">
+                        {item.onlineOnlyVideoCount} فيديو خارجي يتطلب اتصالاً
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {unverifiedSlugs.includes(item.slug) ? (
+                  <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
+                ) : <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {rollbackCandidates[item.slug] && (
+                    <button
+                      type="button"
+                      onClick={() => handleRollback(item.slug, rollbackCandidates[item.slug].bundleId!, item.title)}
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 transition-colors shadow-2xs"
+                      title="استعادة النسخة السابقة المحفوظة لهذا الموضوع"
+                      aria-label={`استعادة النسخة السابقة لموضوع ${item.title}`}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>استعادة النسخة السابقة</span>
+                    </button>
+                  )}
+
+                  <Link
+                    href={`/learn/${item.slug}`}
+                    data-saved-lesson-read=""
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>قراءة الدرس</span>
+                  </Link>
+
+                  <SavedReaderPlace key={`${item.bundleId ?? item.contentVersion}:${isOnline}`} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} />
+
+                  <button
+                    type="button"
+                    onClick={(event) => void handleRemove(item.slug, item.title, event.currentTarget)}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors"
+                    title="إزالة من المحفوظات المحلية"
+                    aria-label={`إزالة موضوع ${item.title}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>إزالة</span>
+                  </button>
+                </div>}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

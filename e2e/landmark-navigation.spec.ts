@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test';
+
+for (const route of ['/', '/diagrams', '/models']) {
+  test(`one main landmark and working skip link at ${route}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(route);
+    const main = page.getByRole('main');
+    await expect(main).toHaveCount(1);
+    await expect(main).toHaveId('main-content');
+    await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('banner')).toHaveCount(1);
+    await expect(page.getByRole('contentinfo')).toHaveCount(1);
+
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(main).toBeFocused();
+    await expect(page).toHaveURL(/#main-content$/);
+
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('#main-content')))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+test('topic filters expose selection state, a live result count and visible keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const categories = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' });
+  const types = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' });
+  const architecture = categories.getByRole('button', { name: /المعمارية والنمذجة/ });
+  const diagrams = types.getByRole('button', { name: 'مخططات', exact: true });
+  await expect(categories.getByRole('button', { name: /كافة الأقسام/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(types.getByRole('button', { name: 'الكل', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+  for (const filter of [architecture, diagrams]) {
+    expect((await filter.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await filter.focus();
+    await filter.press('Enter');
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  }
+  await expect(page.locator('.filter-toolbar [aria-live=polite]')).toContainText(/نتائج التصفية: [1-9][0-9]* من 58 موضوعًا/);
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await expect(bar).toBeInViewport();
+  await expect.poll(() => bar.evaluate((target) => {
+    const toolbar = document.querySelector('.filter-toolbar');
+    return target.getBoundingClientRect().top - (toolbar?.getBoundingClientRect().bottom ?? 0);
+  })).toBeGreaterThanOrEqual(0);
+
+  const favorite = categories.getByRole('button', { name: /المفضلة/ });
+  const headerFavorite = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await favorite.focus();
+  await favorite.press('Enter');
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await expect(headerFavorite).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.filter-toolbar [aria-live=polite]')).toContainText('المفضلة:');
+  await page.getByRole('button', { name: 'مسح فلاتر المواضيع' }).click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  await expect(headerFavorite).toHaveAttribute('aria-pressed', 'false');
+  await expect(bar).toHaveCount(0);
+});
+
+test('the comparison table scrolls by keyboard and exposes row and column headers', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/models');
+  const comparison = page.getByRole('region', { name: 'جدول الموديلات قابل للتمرير' });
+  const table = comparison.getByRole('table', { name: /جدول المقارنة الكامل/ });
+  await expect(table.getByRole('columnheader', { name: 'التكلفة' })).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: /Gemini 2.5 Pro/ })).toContainText('إصدار قديم');
+  await comparison.focus();
+  await expect(comparison).toBeFocused();
+  await expect(comparison).toHaveAccessibleDescription(/تحريكه بالأسهم/);
+  const initial = await comparison.evaluate((element) => element.scrollLeft);
+  await comparison.press('ArrowLeft');
+  await expect.poll(() => comparison.evaluate((element) => element.scrollLeft)).not.toBe(initial);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test.describe('server-rendered catalog without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+
+  test('foundational cards are visible and can open a full lesson', async ({ page }) => {
+    await page.goto('/');
+    const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+    await expect(grid.locator('article.topic-card')).toHaveCount(9);
+    const first = grid.locator('article.topic-card').first();
+    await expect(first).toBeVisible();
+    expect(await first.evaluate((card) => {
+      for (let element: Element | null = card; element; element = element.parentElement) {
+        const style = getComputedStyle(element);
+        if (Number(style.opacity) === 0 || style.visibility === 'hidden') return false;
+      }
+      return true;
+    })).toBe(true);
+    await expect(page.getByRole('link', { name: 'مسار التعلم الشامل', exact: true })).toHaveAttribute('href', '/learn');
+    await first.getByRole('link', { name: 'قراءة الموضوع كاملاً' }).click();
+    await expect(page).toHaveURL(/\/learn\/project-idea-mvp\/?$/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع وتحديد MVP');
+  });
+});
+
+test('expanding and collapsing the catalog moves keyboard focus with reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+  const cards = grid.locator('article.topic-card');
+  const expand = page.getByRole('button', { name: /عرض باقي المواضيع/ });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expect(expand).toHaveAttribute('aria-controls', 'topics');
+  await expect(cards).toHaveCount(9);
+  await expand.press('Enter');
+  await expect(cards).toHaveCount(58);
+  const firstNew = cards.nth(9).getByRole('heading', { level: 3 }).getByRole('link');
+  await expect(firstNew).toBeFocused();
+  await expect(firstNew).toBeInViewport();
+  const collapse = page.getByRole('button', { name: /طي القائمة والعودة/ });
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await collapse.press('Enter');
+  await expect(cards).toHaveCount(9);
+  await expect(grid).toBeFocused();
+  await expect(cards.first()).toBeInViewport();
+});

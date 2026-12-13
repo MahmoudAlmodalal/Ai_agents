@@ -36,6 +36,7 @@ Playwright facts:
 - Lesson metadata/HTML lives in `src/data/topics/`; quiz/rubric/objectives live in `src/data/learning/` (groups A and B), built via `buildTopic`/`buildTopicB` and merged in `src/lib/learningContent.ts`.
 - `tsconfig.json` maps `@/*` to the **repo root**, not `src/`. Imports are `@/src/...` and `@/scripts/...`.
 - Legacy topic IDs, slugs, and route aliases in `topicRegistry.ts` plus storage migrations exist to preserve old saves and URLs. Do not delete them; e2e compatibility tests cover this.
+- After adding, removing, or changing a topic ID or slug, run `npm run build:topic-identities`. The compact generated identity index is for browser storage; the authored topic registry remains the source of truth.
 - After intentional learning-content edits, bump that topic's `contentVersion` (see the loop at the end of `src/data/learning/group-a.ts`) so saved offline snapshots refresh.
 - `src/data/learning/learning-content-hashes.json` and `learning-content-review-summary.json` are regression baselines. Regenerate with `npx tsx scripts/learning_content_hashes.ts` only when a content change is deliberate; `group-split.test.ts` uses them to detect byte-level drift.
 - `public/sw.js` is a hand-written service worker. Offline bundles validate `contentVersion`, quiz metadata, diagrams, and asset dependencies; changes there are high-risk.

@@ -1,34 +1,9 @@
+import { BORROW_HUB_PICKUP_WINDOW } from '@/src/data/borrowHubPickupWindow';
 import { TopicItem } from '@/src/types/topic.ts';
 
-export type DiagramPerspective = 'architecture' | 'flow' | 'sequence';
-
-export interface DiagramPerspectiveOption {
-  id: DiagramPerspective;
-  label: string;
-  icon: string;
-  description: string;
-}
-
-export const DIAGRAM_PERSPECTIVES: DiagramPerspectiveOption[] = [
-  {
-    id: 'architecture',
-    label: 'بنية النظام',
-    icon: '🏗️',
-    description: 'المعمارية الهندسية، الطبقات، والحدود البنيوية بين المكونات',
-  },
-  {
-    id: 'flow',
-    label: 'مسار العمليات',
-    icon: '🔄',
-    description: 'خطوات العمل المتتابعة، نقاط اتخاذ القرار، ومسارات النجاح والفشل',
-  },
-  {
-    id: 'sequence',
-    label: 'تسلسل التفاعلات',
-    icon: '⚡',
-    description: 'التفاعل الزمني الدقيق وتبادل الرسائل بين الفواعل والأنظمة',
-  },
-];
+import { type DiagramPerspective, type DiagramSources } from '@/src/utils/diagramPerspectives';
+export { DIAGRAM_PERSPECTIVES } from '@/src/utils/diagramPerspectives';
+export type { DiagramPerspective, DiagramPerspectiveOption } from '@/src/utils/diagramPerspectives';
 
 // Tailored, verified high-fidelity Mermaid diagrams for each of the 12 roadmap topics
 const PREBUILT_TOPIC_DIAGRAMS: Record<string, Record<DiagramPerspective, string>> = {
@@ -751,7 +726,8 @@ const PREBUILT_TOPIC_DIAGRAMS: Record<string, Record<DiagramPerspective, string>
   CheckLoans -- نعم --> SubmitRequest["إرسال طلب الاستعارة (قيد المراجعة)"]
   SubmitRequest --> AdminDecision{"قرار مسؤول المستودع"}
   AdminDecision -- رفض --> NotifyReject["إشعار الطالب بسبب الرفض"] --> ExitReject(["نهاية: طلب مرفوض"])
-  AdminDecision -- موافقة --> Handover["تسليم المعدة خلال 48 ساعة"]
+  AdminDecision -- موافقة --> Approved["الطلب معتمد؛ ${BORROW_HUB_PICKUP_WINDOW}"]
+  Approved --> Handover["تأكيد المسؤول للتسليم الفعلي"]
   Handover --> ActiveLoan(["إعارة نشطة بنجاح ✓"])
 
   classDef default fill:#1e293b,stroke:#3b82f6,stroke-width:1.5px,color:#f8fafc;
@@ -779,8 +755,11 @@ const PREBUILT_TOPIC_DIAGRAMS: Record<string, Record<DiagramPerspective, string>
     Student->>UI: تقديم الطلب وتحديد التواريخ
     UI->>Core: تسجيل الطلب بحالة "قيد المراجعة"
     Core->>Staff: إشعار بوجود طلب استعارة جديد
-    Staff->>Core: اعتماد الطلب وبدء مهلة التسليم
-    Core-->>Student: إشعار بالموافقة ومهلة الاستلام (48 ساعة)
+    Staff->>Core: اعتماد الطلب
+    Core-->>Student: إشعار بالموافقة؛ ${BORROW_HUB_PICKUP_WINDOW}
+    opt حدث التسليم الفعلي ضمن المهلة
+      Staff->>Core: تأكيد التسليم وتحويل الطلب إلى إعارة نشطة
+    end
   end`,
   },
 
@@ -806,7 +785,7 @@ const PREBUILT_TOPIC_DIAGRAMS: Record<string, Record<DiagramPerspective, string>
   Student -- "يقدّم" --> LoanRequest
   LoanRequest -- "يطلب" --> Equipment
   Staff -- "يعتمد أو يرفض" --> LoanRequest
-  LoanRequest -- "ينتج عنه عند الاعتماد" --> Handover
+  LoanRequest -- "يُوثّق بمحضر عند التسليم الفعلي" --> Handover
   Staff -- "يسلّم بموجب" --> Handover
   Handover -- "يُختتم بـ" --> Inspection
   Inspection -- "يحدّث حالة التوفر لـ" --> Equipment
@@ -860,6 +839,15 @@ export function getTopicMermaidDiagram(
 
   // 2. Client-side dynamic synthesis engine for any custom or dynamic topic
   return generateDynamicMermaid(topic, perspective);
+}
+
+/** Only the current topic's diagram text is needed by the full reader. */
+export function getTopicDiagramSources(topic: TopicItem): DiagramSources {
+  return {
+    architecture: getTopicMermaidDiagram(topic, 'architecture'),
+    flow: getTopicMermaidDiagram(topic, 'flow'),
+    sequence: getTopicMermaidDiagram(topic, 'sequence'),
+  };
 }
 
 /**

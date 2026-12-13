@@ -7,13 +7,11 @@ import {
   resolveDiagramTopicLink,
 } from '@/src/data/diagram-lab.ts';
 import {
-  ArrowLeftRight,
   HelpCircle,
   Target,
   ExternalLink,
   BookOpen,
   Sparkles,
-  Layers,
 } from 'lucide-react';
 
 interface DiagramSideBySideProps {
@@ -38,6 +36,13 @@ const PRESET_COMPARISONS: PresetComparison[] = [
       'User Flow يركز على رحلة المستخدم البشرية وقراراته البديلة قبل الواجهات؛ بينما Sequence Diagram يركز على التبادل التقني الزمني للرسائل بين الخدمات والـ API ومخزن البيانات.',
   },
   {
+    id: 'sequence-vs-state',
+    title: 'Sequence مقابل State',
+    diagramAId: 'sequence',
+    diagramBId: 'state',
+    keyTakeaway: 'Sequence يبيّن من يرسل الرسالة ولمن وبأي ترتيب. State يبيّن حالة طلب واحد وما الحدث الذي يسمح بتغييرها. إفادة الموافقة في رسالة لا تعني أن التسليم حصل.',
+  },
+  {
     id: 'domain-vs-erd',
     title: 'Domain Model مقابل ERD',
     diagramAId: 'domain-model',
@@ -46,12 +51,12 @@ const PRESET_COMPARISONS: PresetComparison[] = [
       'Domain Model مفاهيمي خالص بمصطلحات الأعمال دون حقول أجنبية أو أنواع بيانات؛ بينما ERD تصميم تقني لجداول قواعد البيانات يحدد PK و FK والتطبيع 3NF وسلامة المراجع.',
   },
   {
-    id: 'erd-seq-vs-class',
-    title: 'ERD و Sequence كمدخلات لـ Class Diagram',
+    id: 'erd-vs-class',
+    title: 'ERD مقابل Class Diagram',
     diagramAId: 'erd',
     diagramBId: 'class',
     keyTakeaway:
-      'يسبق ERD و Sequence مخطط الكلاسات (Class Diagram)؛ حيث يوفر ERD هيكلية البيانات ويوفر Sequence استدعاءات العمليات التي تصبح دوالاً ومناهج برمجية داخل الكلاسات.',
+      'ERD يبيّن كيف تُخزّن البيانات وما قيودها. Class Diagram يبيّن مسؤوليات الكلاسات وعلاقاتها؛ يستفيد من هيكل ERD لكنه لا يفرض أن كل جدول هو كلاس واحد.',
   },
   {
     id: 'usecase-vs-activity',
@@ -72,6 +77,9 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
 
   const topicA = resolveDiagramTopicLink(diagramA);
   const topicB = resolveDiagramTopicLink(diagramB);
+  const activePreset = PRESET_COMPARISONS.find(preset =>
+    diagramAId === preset.diagramAId && diagramBId === preset.diagramBId);
+
 
   const applyPreset = (preset: PresetComparison) => {
     setDiagramAId(preset.diagramAId);
@@ -89,15 +97,16 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
           {PRESET_COMPARISONS.map((preset) => {
-            const isActive =
-              diagramAId === preset.diagramAId && diagramBId === preset.diagramBId;
+            const isActive = activePreset?.id === preset.id;
             return (
               <button
                 key={preset.id}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => applyPreset(preset)}
-                className={`p-3 rounded-2xl text-right transition-all border cursor-pointer ${
+                className={`min-h-11 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] rounded-2xl text-right transition-all border cursor-pointer ${
                   isActive
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-black shadow-2xs'
                     : 'border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)]/40 font-medium'
@@ -108,6 +117,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             );
           })}
         </div>
+        <p role="status" className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]">
+          {activePreset?.keyTakeaway ?? (diagramA.id === diagramB.id
+            ? 'أنت تقارن المخطط نفسه. اختَر مخططًا ثانيًا مختلفًا لتشوف الفرق.'
+            : 'هذه مقارنة من اختيارك. ابدأ بالسؤال الذي يجيب عنه كل مخطط، ثم قارن ما يظهر في أحدهما ولا يظهر في الثاني.')}
+        </p>
       </div>
 
       {/* Selectors Bar */}
@@ -118,13 +132,13 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             htmlFor="select-diagram-a"
             className="text-xs font-bold text-[var(--text-muted)] block"
           >
-            المخطط الأول (الطرف الأيمن):
+            المخطط الأول:
           </label>
           <select
             id="select-diagram-a"
             value={diagramAId}
             onChange={(e) => setDiagramAId(e.target.value)}
-            className="w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+            className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           >
             {items.map((item) => (
               <option key={item.id} value={item.id}>
@@ -140,13 +154,13 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             htmlFor="select-diagram-b"
             className="text-xs font-bold text-[var(--text-muted)] block"
           >
-            المخطط الثاني (الطرف الأيسر):
+            المخطط الثاني:
           </label>
           <select
             id="select-diagram-b"
             value={diagramBId}
             onChange={(e) => setDiagramBId(e.target.value)}
-            className="w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+            className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           >
             {items.map((item) => (
               <option key={item.id} value={item.id}>
@@ -160,7 +174,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
       {/* Side-by-Side Cards Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* Column A */}
-        <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 flex flex-col justify-between shadow-xs">
+        <div className="min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 flex flex-col justify-between shadow-xs">
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
               <span className="text-xs font-bold text-[var(--text-muted)]">
@@ -268,7 +282,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
         </div>
 
         {/* Column B */}
-        <div className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 flex flex-col justify-between shadow-xs">
+        <div className="min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7 space-y-5 flex flex-col justify-between shadow-xs">
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
               <span className="text-xs font-bold text-[var(--text-muted)]">

@@ -91,3 +91,45 @@ test.describe('Sequential Project Path - Topic 17: Docker and Linux', () => {
     }
   });
 });
+
+
+test('a successful Docker build and matching tag do not prove the running container uses the new image', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/docker-container-workflow');
+  const example = page.getByRole('region', { name: 'مثال: الصورة الجديدة انبنت، ليش الحاوية بتعرض القديم؟' });
+  await expect(example.locator('dd')).toHaveText(['sha256:b2…', 'sha256:a1…']);
+  await expect(example).toContainText('مش مخرجات تشغيل');
+  const question = example.locator('summary');
+  const answer = example.locator('details p').first();
+  await expect(answer).toBeHidden();
+  await question.press('Enter');
+  await expect(question).toBeFocused();
+  await expect(answer).toBeVisible();
+  await expect(answer).toContainText('New runtime: Not Run');
+  await expect(example).toContainText('ليس إذنًا لإيقاف حاوية مشتركة أو حذف وحدة تخزين');
+  await expect(example.getByRole('link', { name: 'مرجع Docker: الصورة والحاوية والوسم' })).toHaveAttribute('href', 'https://docs.docker.com/learn/content/what-is-a-container/');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the Docker volume example distinguishes a restart from deletion with JavaScript disabled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/docker-container-workflow#docker-volume-restart');
+    const example = page.getByRole('region', { name: 'مثال: بدنا نعيد التشغيل، مش نمسح بيانات الاختبار' });
+    const answer = example.getByText('لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.', { exact: true });
+    await expect(example).toContainText('BorrowHub الافتراضي');
+    await expect(answer).toBeHidden();
+    const question = example.getByText('راجع قرار إعادة التشغيل', { exact: true });
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(answer).toBeVisible();
+    await expect(example).toContainText('مع الإبقاء على نفس وحدة التخزين');
+    await expect(example).toContainText('مش دليل على إمكانية استعادته من نسخة احتياطية');
+    await expect(example.getByRole('link', { name: 'مرجع Docker: ماذا يزيل Compose؟' })).toHaveAttribute('href', 'https://docs.docker.com/reference/cli/docker/compose/down/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  } finally {
+    await context.close();
+  }
+});

@@ -95,3 +95,93 @@ test.describe('Saved Data Compatibility', () => {
       .toEqual(['discovery-grill-me']);
   });
 });
+
+test('recent lesson cards offer one keyboard stop to read each lesson and a named favorite toggle', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 804 });
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('engineering_guide_recently_viewed')) {
+      localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify(['project-idea-mvp', 'topic-03']));
+    }
+  });
+  await page.goto('/');
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  const openFirst = recent.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true });
+  const openSecond = recent.getByRole('link', { name: /User Flow/ });
+  const favoriteFirst = recent.getByRole('button', { name: 'المفضلة: اختيار فكرة المشروع وتحديد MVP', exact: true });
+  const favoriteSecond = recent.getByRole('button', { name: /المفضلة: .*User Flow/ });
+  await expect(recent.getByRole('link')).toHaveCount(2);
+  await expect(openSecond).toHaveAttribute('href', '/learn/user-flow-modeling');
+  await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'false');
+  await favoriteFirst.press('Enter');
+  await expect(favoriteFirst).toBeFocused();
+  await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'true');
+  await expect(favoriteSecond).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Tab');
+  await expect(openFirst).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(favoriteSecond).toBeFocused();
+  expect(Math.round((await openFirst.boundingBox())?.height ?? 0)).toBeGreaterThanOrEqual(44);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await openFirst.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/project-idea-mvp$/);
+});
+
+test('confirming recent history clear preserves favorites and unresolved legacy entries', async ({ page }) => {
+  const recentKey = 'engineering_guide_recently_viewed';
+  const favoritesKey = 'engineering_guide_bookmarks';
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
+  await page.evaluate(([history, favorites]) => {
+    localStorage.setItem(history, '["topic-03","topic-04"]');
+    localStorage.setItem(favorites, '["topic-03"]');
+  }, [recentKey, favoritesKey]);
+  await page.reload();
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  const clear = recent.getByRole('button', { name: 'مسح السجل', exact: true });
+  const confirm = recent.getByRole('group', { name: 'تمسح القراءات الأخيرة؟' });
+  await clear.focus();
+  await page.keyboard.press('Enter');
+  await expect(confirm.getByRole('button', { name: 'إلغاء' })).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBe('["topic-03","topic-04"]');
+  expect(await confirm.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(confirm).toHaveCount(0);
+  await expect(clear).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await confirm.getByRole('button', { name: 'تأكيد المسح' }).click();
+  await expect(recent).toHaveCount(0);
+  await expect(page.getByText(/تم مسح القراءات الأخيرة/)).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBe('["topic-04"]');
+  expect(await page.evaluate(key => localStorage.getItem(key), favoritesKey)).toBe('["topic-03"]');
+
+  await page.reload();
+  await expect(recent).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'محفوظات تحتاج اختيارًا' })).toBeVisible();
+  const flowCard = page.locator('article.topic-card').filter({ has: page.getByRole('link', { name: /User Flow/ }) });
+  await expect(flowCard.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
+});
+
+test('a failed history clear leaves recent lessons visible and allows a retry', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('engineering_guide_recently_viewed', '["project-idea-mvp"]'));
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'engineering_guide_recently_viewed' && value === '[]' && !Reflect.get(window, '__allowHistoryClear')) {
+        throw new DOMException('Temporarily unavailable', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    };
+  });
+  await page.reload();
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  await recent.getByRole('button', { name: 'مسح السجل', exact: true }).click();
+  const confirm = recent.getByRole('button', { name: 'تأكيد المسح' });
+  await confirm.click();
+  await expect(recent.getByRole('alert')).toContainText('تعذّر مسح السجل');
+  await expect(recent.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true })).toBeVisible();
+  await page.evaluate(() => Reflect.set(window, '__allowHistoryClear', true));
+  await confirm.click();
+  await expect(page.getByText(/تم مسح القراءات الأخيرة/)).toBeVisible();
+});

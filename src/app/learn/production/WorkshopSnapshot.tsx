@@ -1,0 +1,54 @@
+'use client';
+
+import { useId, useRef, useState, type Ref } from 'react';
+import type { ProjectContext, ProjectPrompt } from '@/src/data/projectPrompts';
+import styles from './production.module.css';
+
+const fields = [['idea', 'فكرة المشروع'], ['stack', 'التقنيات'], ['status', 'آخر خطوة أنجزتها']] as const;
+const snapshotButton = `${styles.secondary} disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline`;
+
+export function WorkshopSnapshot({ context, completed, prompts, summaryRef }: { context: ProjectContext; completed: readonly string[]; prompts: readonly ProjectPrompt[]; summaryRef: Ref<HTMLElement> }) {
+  const sourceId = useId();
+  const source = useRef<HTMLTextAreaElement>(null);
+  const [downloadFailed, setDownloadFailed] = useState(false);
+  const hasContent = fields.some(([key]) => context[key].trim()) || completed.length > 0;
+  const text = [
+    'ملخّص ورشة البداية', '',
+    ...fields.flatMap(([key, label]) => [label + ':', context[key].trim() ? context[key] : '(لم يُكتب بعد)', '']),
+    'علامات التحقق الذاتي في الورشة:',
+    ...prompts.map(step => `[${completed.includes(step.id) ? '✓' : ' '}] ${step.title}`),
+    '', 'هذا ملخّص للقراءة. لا يستعيد التقدّم في الموقع، ولا يثبت نتيجة اختبار أو اعتمادًا.', '',
+  ].join('\n');
+
+  function download() {
+    setDownloadFailed(false);
+    let url: string | undefined;
+    const link = document.createElement('a');
+    try {
+      url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      link.href = url;
+      link.download = 'project-workshop-notes.txt';
+      document.body.append(link);
+      link.click();
+    } catch {
+      setDownloadFailed(true);
+    } finally {
+      link.remove();
+      const createdUrl = url;
+      if (createdUrl) setTimeout(() => URL.revokeObjectURL(createdUrl), 1000);
+    }
+  }
+
+  return <details className={styles.workshopHelp}>
+    <summary ref={summaryRef}>افتح ملخّص تقدّمك للنسخ أو التنزيل</summary>
+    <p>الملخّص بياخد النص والعلامات الظاهرة حاليًا، حتى لو الحفظ مطفأ أو ما اشتغل. هو للقراءة، وما بيستورد التقدّم ولا يشغّل الحفظ. راجع النص قبل ما تشاركه.</p>
+    {!hasContent && <p>اكتب فكرة أو علّم خطوة لتجهّز ملخّصك.</p>}
+    <label className={styles.evidenceSheetLabel} htmlFor={sourceId}>نص ملخّص الورشة</label>
+    <textarea className={styles.evidenceSheetText} ref={source} id={sourceId} value={text} readOnly rows={7} dir="auto" />
+    <div className={styles.evidenceSheetActions}>
+      <button type="button" className={snapshotButton} disabled={!hasContent} onClick={() => { source.current?.focus(); source.current?.select(); }}>تحديد الملخّص للنسخ</button>
+      <button type="button" className={snapshotButton} disabled={!hasContent} onClick={download}>تنزيل الملخّص النصي</button>
+    </div>
+    {downloadFailed && <p role="status">تعذّر تجهيز التنزيل. استخدم زر تحديد الملخّص للنسخ اليدوي.</p>}
+  </details>;
+}

@@ -6,6 +6,7 @@ import {
   applicationChecklistItemKey,
   EMPTY_APPLICATION_CHECKLIST,
   getApplicationChecklistSnapshot,
+  retryApplicationChecklistStorage,
   subscribeApplicationChecklist,
   toggleApplicationChecklistItem,
 } from '@/src/lib/applicationChecklist';
@@ -16,24 +17,40 @@ const storageMessages = {
   invalid: 'بيانات القائمة المحفوظة غير صالحة؛ تُركت دون تغيير. اختياراتك الحالية متاحة خلال هذه الجلسة؛ قد تفقدها عند إعادة تحميل الصفحة.',
 };
 
+const checklistNumber = new Intl.NumberFormat('ar-PS');
+
 export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items: string[] }) {
   const helpId = React.useId();
+  const progressRef = React.useRef<HTMLParagraphElement>(null);
+  const retryRef = React.useRef<HTMLButtonElement>(null);
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => setReady(true), []);
-  const subscribe = React.useCallback((listener: () => void) => subscribeApplicationChecklist(topic.slug, listener), [topic.slug]);
   const getSnapshot = React.useCallback(() => getApplicationChecklistSnapshot(topic.slug), [topic.slug]);
+  const subscribe = React.useCallback((listener: () => void) => subscribeApplicationChecklist(topic.slug, () => {
+    const { storageStatus } = getSnapshot();
+    if (retryRef.current && retryRef.current === document.activeElement && storageStatus !== 'read-error' && storageStatus !== 'write-error') {
+      progressRef.current?.focus();
+    }
+    listener();
+  }), [topic.slug, getSnapshot]);
   const { selected, storageStatus } = React.useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_APPLICATION_CHECKLIST);
   const message = storageStatus in storageMessages ? storageMessages[storageStatus as keyof typeof storageMessages] : null;
+  const selectedCount = items.filter(item => selected.has(applicationChecklistItemKey(item))).length;
+  const canRetry = storageStatus === 'read-error' || storageStatus === 'write-error';
 
   return (
     <div role="group" aria-label="قائمة تحقق التطبيق" aria-describedby={helpId} className="space-y-2.5">
       <p id={helpId} className="text-xs leading-6 text-[var(--text-muted)]">
         هذه قائمة تقييم ذاتي لتطبيقك، مستقلة عن قراءة المواضيع أو تقدم التصفح. تُحفظ الاختيارات محلياً في هذا المتصفح على هذا الجهاز فقط، وتُفقد عند مسح بيانات المتصفح ولا تنتقل إلى متصفح آخر.
       </p>
+      <p ref={progressRef} tabIndex={-1} hidden={storageStatus === 'loading'} className="rounded-sm text-xs font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2">
+        البنود المحدّدة: {checklistNumber.format(selectedCount)} من {checklistNumber.format(items.length)}
+      </p>
+      {!ready && <p className="text-xs leading-6 text-[var(--text-muted)] print:hidden">يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.</p>}
       {items.map((item) => {
         const key = applicationChecklistItemKey(item);
         return (
-          <label key={key} className="flex min-h-11 items-start gap-2.5 py-2 text-xs sm:text-sm text-[var(--text-muted)] cursor-pointer">
+          <label key={key} className="application-checklist-row flex min-h-11 items-start gap-2.5 py-2 text-xs sm:text-sm text-[var(--text-muted)] cursor-pointer">
             <input
               type="checkbox"
               disabled={!ready}
@@ -41,11 +58,18 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
               onChange={(event) => toggleApplicationChecklistItem(topic.slug, item, event.target.checked)}
               className="mt-0.5 h-4 w-4 accent-emerald-600 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"
             />
+            <span className="print-checklist-mark" aria-hidden="true" />
             <span className="leading-5">{item}</span>
           </label>
         );
       })}
       {message && <p role="status" className="text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
+      {canRetry && (
+        <button ref={retryRef} type="button" onClick={retryApplicationChecklistStorage}
+          className="min-h-11 rounded-lg border border-amber-300 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-950 print:hidden">
+          {storageStatus === 'read-error' ? 'إعادة محاولة القراءة' : 'إعادة محاولة الحفظ'}
+        </button>
+      )}
     </div>
   );
 }

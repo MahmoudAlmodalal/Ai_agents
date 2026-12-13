@@ -3,16 +3,53 @@
 import React from 'react';
 import { useToast } from '@/src/components/Toast';
 import type { TopicItem } from '@/src/types/topic';
+import { attachAuthoredTableScroll } from '@/src/lib/authoredTableScroll';
+import { attachAuthoredCodeWrap } from '@/src/lib/authoredCodeWrap';
 import { attachLegacyHtmlChecklist } from '@/src/lib/legacyHtmlChecklist';
+
+function revealManualCodeCopy(block: HTMLElement) {
+  if (block.querySelector('.manual-code-copy')) return;
+  const doc = block.ownerDocument;
+  const panel = doc.createElement('div');
+  panel.className = 'manual-code-copy no-print flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)]';
+  panel.dir = 'rtl';
+
+  const note = doc.createElement('span');
+  note.textContent = 'المتصفح لم ينسخ الكود. حدّده ثم استخدم أمر النسخ على جهازك.';
+  const select = doc.createElement('button');
+  select.type = 'button';
+  select.className = 'manual-code-select min-h-11 rounded-lg border border-[var(--border-color)] px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+  select.textContent = 'تحديد الكود للنسخ';
+  panel.append(note, select);
+  block.append(panel);
+}
+
+function selectCodeText(code: HTMLElement) {
+  try {
+    const doc = code.ownerDocument;
+    const selection = doc.getSelection();
+    if (!selection) return false;
+    const range = doc.createRange();
+    range.selectNodeContents(code);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return !selection.isCollapsed && selection.rangeCount === 1;
+  } catch {
+    return false;
+  }
+}
 
 /** Shared interaction layer for the authored HTML in either reader. */
 export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<TopicItem, 'id' | 'slug'> }) {
   const { showToast } = useToast();
+  const tableIdPrefix = React.useId();
   const root = React.useRef<HTMLDivElement>(null);
+  const copyAttempts = React.useRef(new WeakMap<HTMLElement, symbol>());
   const resetTimers = React.useRef(new Map<HTMLElement, ReturnType<typeof setTimeout>>());
   // Keep React from replacing authored DOM when toast context updates. That DOM
   // contains copy feedback, checklist state and native listeners installed below.
   const markup = React.useMemo(() => ({ __html: html }), [html]);
+  const hasCopyControls = /<button\b[^>]*\bclass=(['"])[^'"<>]*\bcopy-btn\b/i.test(html);
 
   React.useEffect(() => {
     // Older lessons contain inline copy code. The shared handler owns copying
@@ -28,6 +65,16 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
   }, [html, topic.id, topic.slug]);
 
   React.useEffect(() => {
+    if (!root.current) return;
+    return attachAuthoredTableScroll(root.current, tableIdPrefix);
+  }, [html, tableIdPrefix]);
+
+  React.useEffect(() => {
+    if (!root.current) return;
+    return attachAuthoredCodeWrap(root.current, tableIdPrefix);
+  }, [html, tableIdPrefix]);
+
+  React.useEffect(() => {
     const timers = resetTimers.current;
     return () => {
       timers.forEach(clearTimeout);
@@ -35,16 +82,65 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     };
   }, [html]);
 
+  React.useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      window.cancelAnimationFrame(frame);
+      const id = window.location.hash.slice(1);
+      if (!id) return;
+      // Let the router finish its own fragment scroll first.
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (window.location.hash !== `#${id}`) return;
+          const target = document.getElementById(id);
+          if (!target || !root.current?.contains(target)) return;
+          const heading = target.matches('h2, h3, h4') ? target
+            : target.matches('section') ? target.querySelector<HTMLElement>('h2, h3, h4') : null;
+          if (!heading) return;
+          const active = document.activeElement;
+          if (active && active !== document.body && !target.contains(active)) return;
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+          const headerBottom = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+          window.scrollBy({ top: target.getBoundingClientRect().top - Math.max(headerBottom, 0) - 12, behavior: 'instant' });
+        });
+      });
+    };
+    update();
+    window.addEventListener('hashchange', update);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', update);
+    };
+  }, [html]);
+
   const handleCopy = async (event: React.MouseEvent<HTMLDivElement>) => {
-    const button = (event.target as Element).closest<HTMLElement>('.copy-btn');
+    const button = (event.target as Element).closest<HTMLElement>('.copy-btn, .manual-code-select');
     if (!button || !event.currentTarget.contains(button)) return;
-    const text = button.closest('.code-container')?.querySelector('code')?.textContent;
-    if (!text) return;
+    const block = button.closest<HTMLElement>('.code-container');
+    const code = block?.querySelector<HTMLElement>('code');
+    const text = code?.textContent;
+    if (!block || !code || !text) return;
+
+    if (button.classList.contains('manual-code-select')) {
+      if (selectCodeText(code)) {
+        showToast('تم تحديد الكود فقط. استخدم أمر النسخ على جهازك.', 'info');
+      } else {
+        showToast('تعذّر تحديد الكود تلقائيًا. ظلّل النص وانسخه يدويًا.', 'error');
+      }
+      return;
+    }
+
+    const attempt = Symbol();
+    copyAttempts.current.set(button, attempt);
+    const stillCurrent = () => !!root.current?.contains(button) && copyAttempts.current.get(button) === attempt;
 
     try {
       await navigator.clipboard.writeText(text);
       // The topic may have changed while the clipboard request was pending.
-      if (!button.isConnected) return;
+      if (!stillCurrent()) return;
+      const fallback = block.querySelector('.manual-code-copy');
+      if (fallback && !fallback.contains(block.ownerDocument.activeElement)) fallback.remove();
       const originalText = button.dataset.originalCopyLabel ?? button.textContent ?? 'نسخ';
       button.dataset.originalCopyLabel = originalText;
       button.textContent = '✓ تم النسخ!';
@@ -58,16 +154,33 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
       }, 2000));
       showToast('تم نسخ المحتوى إلى الحافظة بنجاح');
     } catch {
-      showToast('تعذّر النسخ إلى الحافظة. حدّد النص وانسخه يدويًا.', 'error');
+      if (!stillCurrent()) return;
+      const previousTimer = resetTimers.current.get(button);
+      if (previousTimer) clearTimeout(previousTimer);
+      resetTimers.current.delete(button);
+      if (button.dataset.originalCopyLabel !== undefined) button.textContent = button.dataset.originalCopyLabel;
+      button.classList.remove('copied');
+      revealManualCodeCopy(block);
+      showToast('تعذّر النسخ التلقائي. خيار تحديد الكود موجود أسفل المثال.', 'error');
     }
   };
 
   return (
-    <div
-      ref={root}
-      className="prose dark:prose-invert max-w-none text-right"
-      onClick={handleCopy}
-      dangerouslySetInnerHTML={markup}
-    />
+    <>
+      {hasCopyControls && (
+        <noscript>
+          <style>{'.topic-authored-html .copy-btn { display: none !important; }'}</style>
+          <p className="no-print mb-4 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm leading-6 text-[var(--text-muted)]">
+            <bdi dir="ltr">JavaScript</bdi> متوقف. حدّد نص الكود أو البرومبت وانسخه يدويًا.
+          </p>
+        </noscript>
+      )}
+      <div
+        ref={root}
+        className="topic-authored-html prose dark:prose-invert max-w-none text-right"
+        onClick={handleCopy}
+        dangerouslySetInnerHTML={markup}
+      />
+    </>
   );
 }

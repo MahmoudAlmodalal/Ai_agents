@@ -41,8 +41,9 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     await expect(content).toContainText('error.tsx');
     await expect(content).toContainText('not-found.tsx');
     await expect(content).toContainText('/equipment');
-    await expect(content).toContainText('/requests');
-    await expect(content).toContainText('/admin/inventory');
+    await expect(content).toContainText('/dashboard/loans');
+    await expect(content).toContainText('/staff/requests');
+    await expect(content).toContainText('/staff/inspections');
 
     // Content: Component Architecture (Primitives, Layout, Features)
     await expect(content).toContainText('هرمية المكونات وفصل المسؤوليات');
@@ -100,7 +101,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
 
     // Content: Verified vs official source
     await expect(content).toContainText('مراجعة الأوامر والاعتماد مقابل المصادر الرسمية');
-    await expect(content).toContainText('مُراجع ومطابق للمستودع الرسمي (Verified against official repo)');
+    await expect(content).toContainText('رُوجعت الوثائق الرسمية؛ لم نُشغّل التثبيت في هذا الدرس');
     const officialRepoLink = page.locator('a[href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill"]');
     await expect(officialRepoLink).toBeVisible();
     await expect(content).toContainText('npm install -g ui-ux-pro-max-cli');
@@ -140,7 +141,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     await expect(page.locator('h1')).toContainText('تنظيم المواصفات وتطوير الميزات بـ Spec Kit');
     const header = page.locator('header.rounded-3xl');
     await expect(header).toContainText('حالة التوفر: محتوى متاح (منشور)');
-    await expect(header).toContainText('docs/rules/frontend.md');
+    await expect(header).toContainText('.specify/memory/constitution.md');
     await expect(header).toContainText('specs/001-equipment-browsing/spec.md');
 
     const content = page.locator('article').first();
@@ -152,7 +153,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
 
     // Content: Verified against official GitHub repository
     await expect(content).toContainText('مراجعة الأداة ومتطلباتها مقابل المصادر الرسمية');
-    await expect(content).toContainText('مُراجع ومطابق للمستودع الرسمي (Verified against official repo)');
+    await expect(content).toContainText('رُوجعت الوثائق الرسمية؛ لم نُشغّل التثبيت في هذا الدرس');
     const specRepoLink = page.locator('a[href="https://github.com/github/spec-kit"]');
     await expect(specRepoLink).toBeVisible();
     await expect(content).toContainText('uv tool install specify-cli');
@@ -239,6 +240,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
 
   test('Homepage displays topics 34, 35, 36, 37 with detail modal and Escape close', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
 
     const cards = page.locator('article.topic-card');
     const topic34Card = cards.filter({ hasText: 'تخطيط واجهة المستخدم وهندسة الفرونت إند (Frontend Planning)' });

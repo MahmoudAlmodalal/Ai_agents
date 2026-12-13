@@ -25,6 +25,15 @@ export const siteMetadata: Metadata = {
     'ERD',
     'وثيقة PRD',
     'Google Stitch',
+    'Claude Code',
+    'OpenCode',
+    'Kimi K2',
+    'Cline',
+    'Manus',
+    'مؤشر الموديلات',
+    'أفضل موديل برمجة',
+    'Tailwind CSS',
+    'TypeScript',
   ],
   authors: [{ name: 'Ai_agents' }],
   creator: 'Ai_agents',
@@ -45,3 +54,14 @@ export const siteMetadata: Metadata = {
       'تعلّم هندسة البرمجيات بالتطبيق مع وكلاء الذكاء الاصطناعي.',
   },
 };
+
+export function coursePageMetadata(title: string, description: string, heading = title): Metadata {
+  const shareTitle = `${heading} | Ai_agents`;
+  return {
+    title,
+    description,
+    // Next.js replaces nested metadata objects, so preserve the course identity explicitly.
+    openGraph: { ...siteMetadata.openGraph, title: shareTitle, description },
+    twitter: { ...siteMetadata.twitter, card: 'summary', title: shareTitle, description },
+  };
+}

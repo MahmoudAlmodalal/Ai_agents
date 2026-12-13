@@ -1,0 +1,46 @@
+import { expect, test, type Locator } from '@playwright/test';
+
+const extraWidth = (pre: Locator) => pre.evaluate(node => node.scrollWidth - node.clientWidth);
+
+test('wrapping a long diagram affects only reading, not the copied source', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/conceptual-domain-model');
+  const copy = page.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي', exact: true });
+  const block = copy.locator('xpath=ancestor::div[contains(@class,"code-container")][1]');
+  const pre = block.locator('pre');
+  const toggle = block.getByRole('button', { name: /^لفّ السطور:/ });
+  const source = await pre.locator('code').textContent();
+  await expect(toggle).toBeVisible();
+  expect(await extraWidth(pre)).toBeGreaterThan(50);
+  expect((await toggle.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await pre.evaluate(node => { node.scrollLeft = 42; });
+  await toggle.press('Enter');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => extraWidth(pre)).toBeLessThanOrEqual(1);
+  await expect(pre.locator('code')).toHaveText(/<br\/>/);
+  await copy.press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  await toggle.press('Space');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect(await extraWidth(pre)).toBeGreaterThan(50);
+  expect(await pre.evaluate(node => node.scrollLeft)).toBe(42);
+  await page.emulateMedia({ media: 'print' });
+  await expect(toggle).toBeHidden();
+  await expect(page.getByRole('region', { name: 'الشرح الكامل' }).locator('pre code').filter({ hasText: 'flowchart LR' }).first()).toBeVisible();
+});
+
+test('wide code which already fits does not add a wrapping control to the tab order', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1000 });
+  await page.goto('/learn/ai-coding-agent');
+  const copy = page.getByRole('button', { name: 'نسخ الكود', exact: true });
+  const block = copy.locator('xpath=ancestor::div[contains(@class,"code-container")][1]');
+  const pre = block.locator('pre');
+  const toggle = block.locator('button.code-wrap-toggle');
+  await expect(toggle).toHaveCount(1);
+  expect(await extraWidth(pre)).toBeLessThanOrEqual(1);
+  await expect(toggle).toBeHidden();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(toggle).toBeVisible();
+});

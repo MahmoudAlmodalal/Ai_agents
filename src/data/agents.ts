@@ -15,7 +15,12 @@ export interface AgentEntry {
   platform: string;
   pricingAr: string;
   freeOfferAr: string;
-  install: string;
+  install?: string;
+  setupNotice?: {
+    kind: 'migration' | 'retired';
+    text: string;
+    sourceUrl: string;
+  };
   strengths: string[];
   limits: string[];
   bestForAr: string;
@@ -104,14 +109,18 @@ export const AGENTS: AgentEntry[] = [
     vendor: 'Roo (مفتوح المصدر)',
     category: 'vscode-extension',
     categoryAr: 'إضافة VS Code',
-    platform: 'إضافة VS Code',
-    pricingAr: 'الإضافة مجانية — تدفع لمزود الـ API',
-    freeOfferAr: 'مجانية كإضافة؛ الأوضاع المخصصة ترشد الاستهلاك',
-    install: 'ext install rooveterinaryinc.roo-cline',
-    strengths: ['أوضاع مخصصة (مهندس/مراجع/مهام) تقلل التخمين', 'يدعم مزودي Cline + صلاحيات دقيقة', 'وضع التخطيط قبل التنفيذ يناسب المنهج'],
-    limits: ['وفرة الخيارات قد تشتت المبتدئ', 'يحتاج مفتاح API خارجيا'],
-    bestForAr: 'من يريد Cline بتنظيم أعلى للمهام والصلاحيات',
-    officialUrl: 'https://roocode.com/',
+    platform: 'إضافة VS Code سابقة',
+    pricingAr: 'لا توجد خطة نشطة من Roo Code.',
+    freeOfferAr: 'لا يوجد عرض نشط من Roo Code.',
+    setupNotice: {
+      kind: 'retired',
+      text: 'أوقف المشروع إضافة VS Code وخدماته في 15 مايو 2026، وأرشف مستودع الإضافة. أبقينا البطاقة لفهم الدروس القديمة، لا للتثبيت.',
+      sourceUrl: 'https://github.com/RooCodeInc/Roo-Code-Docs/blob/main/docs/sunset.md',
+    },
+    strengths: ['كان يتيح التبديل بين أوضاع التخطيط والتنفيذ والمراجعة.'],
+    limits: ['لا يُستخدم لإعداد جديد.'],
+    bestForAr: 'فهم الإشارات إلى Roo Code في الشروحات القديمة فقط.',
+    officialUrl: 'https://github.com/RooCodeInc/Roo-Code-Docs/blob/main/docs/sunset.md',
   },
   {
     slug: 'aider',
@@ -179,19 +188,23 @@ export const AGENTS: AgentEntry[] = [
   },
   {
     slug: 'antigravity-gemini',
-    nameEn: 'Antigravity + Gemini CLI',
-    nameAr: 'أنتي جرافيتي + Gemini',
+    nameEn: 'Antigravity CLI / IDE',
+    nameAr: 'أنتي جرافيتي',
     vendor: 'Google',
     category: 'ide-agent',
-    categoryAr: 'بيئة IDE',
-    platform: 'IDE من Google + طرفية gemini-cli',
-    pricingAr: 'طبقة مجانية سخية عبر حساب Google + ترقيات مدفوعة',
-    freeOfferAr: 'الأكثر سخاء مجانا حاليا عبر AI Studio — مناسب للدورة',
-    install: 'npm install -g @google/gemini-cli',
-    strengths: ['تكامل مباشر مع Gemini وAI Studio وStitch', 'الحصة المجانية تكفي مسار الدورة لمعظم الطلاب', 'منهج الدورة مبني على منظومة Google'],
-    limits: ['حدود المعدل قد تبطئ الجلسات الطويلة', 'المنتج ما زال يتطور'],
-    bestForAr: 'الخيار الافتراضي المقترح: ابدأ هنا قبل أي اشتراك',
-    officialUrl: 'https://antigravity.google/',
+    categoryAr: 'بيئة IDE وطرفية',
+    platform: 'واجهة تطوير ووكيل طرفية مستقل',
+    pricingAr: 'راجع خطط Google وأهلية حسابك قبل الاستخدام.',
+    freeOfferAr: 'لا تفترض وجود حصة مجانية لحسابك؛ تحقّق من الخطط الحالية.',
+    setupNotice: {
+      kind: 'migration',
+      text: 'إذا كان الشرح القديم يطلب Gemini CLI، استخدم دليل Antigravity CLI للأفراد. أوقفت Google مسار Gemini CLI للحسابات الفردية المجانية وGoogle AI Pro وUltra في 18 يونيو 2026؛ تراخيص المؤسسات ومفاتيح API المدفوعة لها مسارات منفصلة.',
+      sourceUrl: 'https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/',
+    },
+    strengths: ['تستطيع العمل من الطرفية دون تثبيت بيئة IDE كاملة.', 'خيار تنفيذ ضمن مسار Google بعد تجهيز مخرجات التصميم في Stitch.'],
+    limits: ['التوفر والحصة يعتمدان على الحساب والخطة.', 'طريقة الإعداد تعتمد على نظام التشغيل.'],
+    bestForAr: 'من يريد تجربة وكيل Google بعد مراجعة وثائق نظامه وأهلية حسابه.',
+    officialUrl: 'https://antigravity.google/docs/getting-started/?tab=cli&app=antigravity',
   },
   {
     slug: 'continue-dev',

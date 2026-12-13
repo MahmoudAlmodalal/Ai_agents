@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+
+test('FAQ finds the offline scope guidance using the private browsing wording', async ({ page }) => {
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('نافذة خاصة');
+  const summary = page.locator('#faq-question-offline');
+  await expect(summary).toBeVisible();
+  await summary.press('Enter');
+  await expect(summary.locator('..')).toContainText('نفس ملف المتصفح');
+  await expect(summary.locator('..')).toContainText('لا تعتمد على التصفح الخفي');
+});
+
+test('the model and agent answer leads to the exact comparison worksheet', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('Model vs Agent');
+  const answer = page.locator('#faq-question-model-vs-agent');
+  await answer.press('Enter');
+  const panel = answer.locator('..');
+  await expect(panel).toContainText('الشرح مش نتيجة اختبار');
+  await expect(panel).toContainText('ثبّت الوكيل والطلب والملفات والصلاحيات');
+  const reference = panel.getByRole('link', { name: 'افتح قالب مقارنة موديلين' });
+  await reference.press('Enter');
+  await expect(page).toHaveURL('/models#model-trial-template');
+  const worksheet = page.locator('#model-trial-template');
+  await expect(worksheet).toBeFocused();
+  await expect(worksheet.locator('..').locator('pre')).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue('Model vs Agent');
+  await expect(reference).toBeFocused();
+});
+
+test('a mocked response answer opens the precise example of what a browser test proved', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/faq');
+  const field = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await field.fill('Mocked API');
+  await field.press('Enter');
+  const answer = page.locator('#faq-question-stubbed-proof');
+  const panel = answer.locator('..');
+  await expect(answer).toBeFocused();
+  await expect(answer).toBeInViewport();
+  await expect(panel).not.toHaveAttribute('open', '');
+  await expect(page).toHaveURL('/faq');
+  await page.keyboard.press('Enter');
+  await expect(panel).toContainText('الواجهة تتصرف صح مع هالرد فقط');
+  await panel.getByRole('link', { name: 'شوف حدود الدليل في المحاضرة ١٥' }).press('Enter');
+  await expect(page).toHaveURL('/learn/production/15#qa-proof-stubbed-response');
+  const summary = page.locator('#qa-proof-stubbed-response');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  await expect(summary.locator('..').getByText(/خدمة الحفظ الحقيقية وقاعدة البيانات ما انجرّبوا/)).toBeVisible();
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});
+
+test('the repo transfer question leads to the exact handoff example', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('نقل ملكية المستودع');
+  const answer = page.locator('#faq-question-repo-site-handoff');
+  await answer.press('Enter');
+  const panel = answer.locator('..');
+  await expect(panel).toContainText('خارج النطاق');
+  await panel.getByRole('link', { name: 'شوف مثال تسليم الكود والموقع والنشر' }).press('Enter');
+  await expect(page).toHaveURL('/learn/project-handoff-package#handoff-three-deliverables');
+  const example = page.getByRole('region', { name: 'استلم الكود، بس هل استلم الموقع والنشر؟' });
+  await expect(example).toBeInViewport();
+  await expect(example).toContainText('لم يُفحص في المثال');
+});
+
+test('a missing FAQ result offers a working suggested query and returns keyboard focus to search', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('zzXQ سؤال غريب جدًا');
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  const choices = page.getByRole('region', { name: 'جرّب عبارة أقصر' });
+  const suggestion = choices.getByRole('button', { name: 'متابعة القراءة' });
+  await expect(suggestion).toBeVisible();
+  expect((await suggestion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await suggestion.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('متابعة القراءة');
+  await expect(page.locator('#faq-question-reading-place')).toBeVisible();
+  await expect(page.locator('#faq-question-grill-me')).toBeHidden();
+  await expect(choices).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});

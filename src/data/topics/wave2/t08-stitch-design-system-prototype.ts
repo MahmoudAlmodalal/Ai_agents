@@ -504,7 +504,7 @@ export const topic23PrototypeHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. مصفوفة فحص الرحلات والحالات التفاعلية (Journey Verification Matrix)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      لا يقتصر فحص النموذج على مسار النجاح السهل (Happy Path)؛ بل يجب إخضاع النموذج لاختبارات الحالات الحدية والاعتذار. يوضح الجدول التالي مصفوفة الفحص الشاملة المعتمدة لمشروع BorrowHub (وهي دراسة حالة إيضاحية واختيارية توضح آلية تدقيق الانتقالات لتقيس عليها مسارات مشروعك الخاص):
+      لا يقتصر فحص النموذج على مسار النجاح السهل (Happy Path)؛ بل يجب إخضاع النموذج لاختبارات الحالات الحدية والاعتذار. يوضح الجدول التالي مصفوفة فحص توضيحية لمشروع BorrowHub. استخدمها مثالًا لطريقة توثيق الانتقالات، وارجع إلى قواعد مشروعك لتحديد النتيجة المتوقعة:
     </p>
 
     <div class="table-container my-4">
@@ -558,6 +558,21 @@ export const topic23PrototypeHtml = `
       </table>
     </div>
   </div>
+
+  <section class="content-block mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-6" aria-labelledby="prototype-user-test">
+    <h3 id="prototype-user-test" class="mb-3 text-lg font-black text-[var(--text-main)]">تمرين إرشادي: هل يجد المستخدم طريقه بعد بحث بلا نتائج؟</h3>
+    <p class="leading-8 text-[var(--text-muted)]">
+      في نموذج BorrowHub، جهّز شاشة «لا توجد نتائج» على الهاتف. قبل الجلسة، حدّد ما ستراقبه: هل يستطيع المشارك العودة إلى قائمة المعدات وتصفّح الخيارات من دون تلميح؟
+    </p>
+    <ul class="mt-3 list-disc space-y-2 ps-5 leading-7 text-[var(--text-muted)]">
+      <li><strong class="text-[var(--text-main)]">أعطِ الهدف، لا خطوات الحل:</strong> قل «لم تجد المعدّة التي تبحث عنها. شوف شو في خيارات ثانية للاستعارة». لا تقل «اضغط على مسح الفلاتر»؛ عندها تكون قد دللته على مكان الحل.</li>
+      <li><strong class="text-[var(--text-main)]">سجّل ما رأيت وما قلته:</strong> مثال افتراضي: «فتح المشارك القائمة مرتين، وعاد لقائمة المعدات بعدما أشرتُ إلى زر مسح الفلاتر». سجّل «أكمل بمساعدة»، لا «أكمل وحده». وإذا تعذّر إجراء الجلسة، سجّل <bdi>Not Run</bdi> مع السبب.</li>
+      <li><strong class="text-[var(--text-main)]">افصل الملاحظة عن التفسير:</strong> فتح القائمة مرتين ملاحظة؛ «قد يكون زر العودة للنتائج غير واضح» فرضية. جرّب نصًا أوضح قرب رسالة النتائج الفارغة، ثم أعد المهمة نفسها مع مشارك جديد من دون تلميح.</li>
+    </ul>
+    <p class="mt-3 leading-7 text-[var(--text-muted)]">
+      سجّل نسخة النموذج والمهمة والنتيجة والمساعدة في <code dir="ltr">docs/PROTOTYPE_JOURNEYS_AUDIT.md</code>. هذه التجربة تقيس وضوح المسار في النموذج؛ لا تثبت أن البحث الفعلي يعمل ولا تعمّم نتيجة مشارك واحد على الجميع.
+    </p>
+  </section>
 
   <!-- 3. Prototype Prompt (PROMPT 20) -->
   <div class="content-block mt-8">
@@ -615,7 +630,7 @@ states and complete navigation flows. Rank issues Critical/Major/Minor.</code></
       </div>
       <p class="leading-7">
         - <strong>رابط المنصة:</strong> يتم تجربة النموذج التفاعلي مباشرة داخل مشروعك على <a href="https://stitch.withgoogle.com/" target="_blank" rel="noreferrer" class="text-emerald-600 dark:text-emerald-400 font-bold underline">Google Stitch</a>.<br/>
-        - <strong>في حال عدم تفعيل الربط التفاعلي بحسابك:</strong> يُعتمد الربط التفاعلي عبر Figma Prototype أو مصفوفة الانتقالات الموثقة كبديل معتمد بدلاً من وضع أزرار تجربة وهمية غير متصلة.<br/>
+        - <strong>في حال عدم تفعيل الربط التفاعلي بحسابك:</strong> يمكنك ربط الشاشات في أداة أخرى مثل Figma. إذا لم يتوفر نموذج فعلي، وثّق مصفوفة الانتقالات للتحضير وسجّل الفحص التفاعلي كـ <bdi>Not Run</bdi>.<br/>
         - <strong>لا توجد ملفات تنزيل صورية:</strong> يعتمد التوثيق على مصفوفة الانتقالات المكتوبة وتقرير التدقيق <code>docs/PROTOTYPE_JOURNEYS_AUDIT.md</code>.
       </p>
     </div>

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
+    "test:unit": "node scripts/runUnitTests.mjs",
     "test:e2e": "playwright test",
+    "build:topic-identities": "node --import tsx scripts/topicIdentitySnapshot.ts",
     "build:guide": "tsx scripts/build_topics_guide.ts",
     "clean": "rm -rf .next dist"
   },

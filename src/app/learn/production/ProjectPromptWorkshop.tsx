@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Check, Copy } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
+import { WorkshopSnapshot } from './WorkshopSnapshot';
 import styles from './production.module.css';
 
 const beginnerIds = BEGINNER_PROMPTS.map(item => item.id);
@@ -17,41 +18,68 @@ type GuidedStep = {
 };
 
 function Step({ item, context, openFirst, guide }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; guide?: GuidedStep }) {
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState<{ text: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
+  const [copying, setCopying] = useState<string | null>(null);
+  const pending = useRef(false);
+  const details = useRef<HTMLDetailsElement>(null);
+  const copyButton = useRef<HTMLButtonElement>(null);
   const textArea = useRef<HTMLTextAreaElement>(null);
   const text = formatProjectPrompt(item, context);
+  const outcome = feedback?.text === text ? feedback.outcome : null;
+  useEffect(() => { setFeedback(null); }, [text]);
+
+  function selectManually() {
+    const field = textArea.current;
+    field?.focus();
+    field?.select();
+    const selected = field && document.activeElement === field && field.selectionStart === 0 && field.selectionEnd === field.value.length;
+    setFeedback({ text, outcome: selected ? 'selected' : 'manual' });
+  }
 
   async function copy() {
+    if (pending.current) return;
+    pending.current = true;
+    setCopying(text);
+    setFeedback(null);
+    const stillVisible = () => details.current?.open && textArea.current?.value === text;
     try {
       await navigator.clipboard.writeText(text);
-      setMessage('تم النسخ');
+      if (stillVisible()) setFeedback({ text, outcome: 'copied' });
     } catch {
-      textArea.current?.focus();
-      textArea.current?.select();
-      setMessage('تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.');
+      if (!stillVisible()) return;
+      if (document.activeElement === copyButton.current) selectManually();
+      else setFeedback({ text, outcome: 'manual' });
+    } finally {
+      pending.current = false;
+      if (details.current) setCopying(null);
     }
   }
 
   return (
-    <details className={styles.promptStep} open={guide ? guide.open : openFirst || undefined}>
+    <details ref={details} className={styles.promptStep} open={guide ? guide.open : openFirst || undefined}>
       <summary id={`step-${item.id}`} onClick={guide ? event => { event.preventDefault(); guide.toggle(); } : undefined}>
         {item.title}
         {guide?.completed && <span className={styles.done}><Check size={15} aria-hidden="true" /> تم التحقق</span>}
       </summary>
-      <div className={styles.promptBody}>
+      <div className={styles.promptBody} id={`step-${item.id}-content`}>
         <p><strong>المخرج:</strong> {item.output}</p>
         <p><strong>كمّل لما:</strong> {item.check}</p>
         <label htmlFor={`prompt-${item.id}`}>نص البرومبت</label>
         <textarea id={`prompt-${item.id}`} ref={textArea} value={text} readOnly rows={8} dir="auto" />
         <div className={styles.stepActions}>
-          <button type="button" className={styles.secondary} onClick={copy} aria-label={`نسخ البرومبت: ${item.title}`}>
+          <button ref={copyButton} type="button" className={styles.secondary} onClick={copy} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
             <Copy size={16} aria-hidden="true" /> نسخ البرومبت
           </button>
+          {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
           {guide && <button type="button" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
           </button>}
         </div>
-        <span role="status" className={styles.copyStatus}>{message}</span>
+        <span role="status" className={styles.copyStatus}>{
+          copying !== null ? (copying === text ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : outcome === 'copied' ? 'تم النسخ'
+            : outcome === 'selected' ? 'النص محدّد لتنسخه يدويًا.'
+              : outcome === 'manual' ? 'تعذّر النسخ التلقائي. حدّد البرومبت وانسخه يدويًا.' : ''
+        }</span>
       </div>
     </details>
   );
@@ -62,46 +90,144 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
   const [completed, setCompleted] = useState<string[]>([]);
   const [active, setActive] = useState<string | null>(prompts[0]?.id ?? null);
   const [remember, setRemember] = useState(false);
-  const [storageError, setStorageError] = useState(false);
+  const [storageIssue, setStorageIssue] = useState<'read' | 'write' | 'remove' | 'invalid' | null>(null);
+  const [removedSavedCopy, setRemovedSavedCopy] = useState(false);
+  const [externalChange, setExternalChange] = useState<'other-tab' | 'missing' | 'updated' | null>(null);
   const [ready, setReady] = useState(false);
   const summaryRef = useRef<HTMLParagraphElement>(null);
+  const snapshotSummary = useRef<HTMLElement>(null);
+  const rememberField = useRef<HTMLInputElement>(null);
+  const mayCreateSavedCopy = useRef(false);
+  // Compare before writes and removals; localStorage is not a cross-tab transaction.
+  const savedRevision = useRef<string | null>(null);
+
+  const pauseForNewerDraft = useCallback(() => {
+    mayCreateSavedCopy.current = false;
+    setRemember(false);
+    setRemovedSavedCopy(false);
+    setStorageIssue(null);
+    setExternalChange('updated');
+  }, []);
+
+  const pauseForUnreadableDraft = useCallback(() => {
+    mayCreateSavedCopy.current = false;
+    setRemember(false);
+    setRemovedSavedCopy(false);
+    setStorageIssue('invalid');
+  }, []);
 
   useEffect(() => {
     if (!guided) return;
     try {
-      const saved = readBeginnerWorkshop(window.localStorage.getItem(BEGINNER_WORKSHOP_KEY), beginnerIds);
+      const raw = window.localStorage.getItem(BEGINNER_WORKSHOP_KEY);
+      const saved = readBeginnerWorkshop(raw, beginnerIds);
       if (saved) {
+        savedRevision.current = raw;
         setContext(saved.context);
         setCompleted(saved.completed);
         setActive(nextBeginnerStep(beginnerIds, saved.completed));
         setRemember(true);
+      } else if (raw !== null) {
+        setStorageIssue('invalid');
       }
     } catch {
-      setStorageError(true);
+      setStorageIssue('read');
     }
     setReady(true);
   }, [guided]);
 
   useEffect(() => {
-    if (!guided || !ready || !remember) return;
-    try {
-      window.localStorage.setItem(BEGINNER_WORKSHOP_KEY, JSON.stringify({ context, completed }));
-      setStorageError(false);
-    } catch {
-      setStorageError(true);
-    }
-  }, [guided, ready, remember, context, completed]);
-
-  function changeRemember(value: boolean) {
-    setRemember(value);
-    if (!value) {
+    if (!guided) return;
+    function onExternalChange(event: StorageEvent) {
+      if (event.key !== null && event.key !== BEGINNER_WORKSHOP_KEY) return;
+      let raw: string | null;
       try {
-        window.localStorage.removeItem(BEGINNER_WORKSHOP_KEY);
-        setStorageError(false);
+        const storage = window.localStorage;
+        if (event.storageArea !== storage) return;
+        raw = storage.getItem(BEGINNER_WORKSHOP_KEY);
       } catch {
-        setStorageError(true);
+        return;
+      }
+      if (raw === null) {
+        savedRevision.current = null;
+        mayCreateSavedCopy.current = false;
+        setRemember(false);
+        setRemovedSavedCopy(false);
+        setStorageIssue(null);
+        setExternalChange('other-tab');
+      } else if (remember && raw !== savedRevision.current) {
+        if (readBeginnerWorkshop(raw, beginnerIds)) pauseForNewerDraft();
+        else pauseForUnreadableDraft();
       }
     }
+    window.addEventListener('storage', onExternalChange);
+    return () => window.removeEventListener('storage', onExternalChange);
+  }, [guided, remember, pauseForNewerDraft, pauseForUnreadableDraft]);
+
+  useEffect(() => {
+    if (!guided || !ready || !remember) return;
+    try {
+      const storage = window.localStorage;
+      const raw = storage.getItem(BEGINNER_WORKSHOP_KEY);
+      if (raw !== null && raw !== savedRevision.current) {
+        if (readBeginnerWorkshop(raw, beginnerIds)) pauseForNewerDraft();
+        else pauseForUnreadableDraft();
+        return;
+      }
+      // A tab with a previously saved draft should not recreate it after it goes missing.
+      if (!mayCreateSavedCopy.current && raw === null) {
+        savedRevision.current = null;
+        setRemember(false);
+        setExternalChange(current => current ?? 'missing');
+        return;
+      }
+      const nextRevision = JSON.stringify({ context, completed });
+      if (raw !== nextRevision) storage.setItem(BEGINNER_WORKSHOP_KEY, nextRevision);
+      savedRevision.current = nextRevision;
+      mayCreateSavedCopy.current = false;
+      setStorageIssue(null);
+    } catch {
+      setStorageIssue('write');
+    }
+  }, [guided, ready, remember, context, completed, pauseForNewerDraft, pauseForUnreadableDraft]);
+
+  function removeSavedProgress(fromRetry = false) {
+    try {
+      const storage = window.localStorage;
+      const raw = storage.getItem(BEGINNER_WORKSHOP_KEY);
+      if (raw !== null && raw !== savedRevision.current) {
+        if (readBeginnerWorkshop(raw, beginnerIds)) pauseForNewerDraft();
+        else pauseForUnreadableDraft();
+        return;
+      }
+      storage.removeItem(BEGINNER_WORKSHOP_KEY);
+      savedRevision.current = null;
+      setStorageIssue(null);
+      setRemovedSavedCopy(true);
+      setExternalChange(null);
+      if (fromRetry) rememberField.current?.focus();
+    } catch {
+      setStorageIssue('remove');
+      setRemovedSavedCopy(false);
+    }
+  }
+
+  function changeRemember(value: boolean) {
+    mayCreateSavedCopy.current = value;
+    setRemember(value);
+    if (value) {
+      setRemovedSavedCopy(false);
+      setExternalChange(null);
+    }
+    else removeSavedProgress();
+  }
+
+  function openAndFocus(id: string | null) {
+    setActive(id);
+    requestAnimationFrame(() => {
+      if (id) document.getElementById(`step-${id}`)?.focus();
+      else summaryRef.current?.focus();
+    });
   }
 
   function advance(id: string) {
@@ -110,21 +236,26 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
       return;
     }
     const updated = [...completed, id];
-    const next = nextBeginnerStep(beginnerIds, updated);
     setCompleted(updated);
-    setActive(next);
-    requestAnimationFrame(() => {
-      if (next) document.getElementById(`step-${next}`)?.focus();
-      else summaryRef.current?.focus();
-    });
+    openAndFocus(nextBeginnerStep(beginnerIds, updated));
   }
 
   const next = nextBeginnerStep(beginnerIds, completed);
+  const nextPrompt = prompts.find(item => item.id === next);
+
+  function openSnapshot() {
+    const summary = snapshotSummary.current;
+    const details = summary?.parentElement;
+    if (!summary || !(details instanceof HTMLDetailsElement)) return;
+    details.open = true;
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }
 
   return (
     <section className={styles.workshop} id="project-prompts" aria-labelledby="project-prompts-title">
       <p className={styles.eyebrow}>تعلّم بالتطبيق</p>
-      <h2 id="project-prompts-title">برومبتات تطبّقها على مشروعك</h2>
+      <h2 id="project-prompts-title" tabIndex={-1} className={styles.jumpTarget}>برومبتات تطبّقها على مشروعك</h2>
       <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
       {guided && <div className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
@@ -132,8 +263,28 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           {!next && ' · راجع تعليمات التشغيل ثم تابع إلى المحاضرة ١٤.'}
         </p>
         <progress value={completed.length} max={prompts.length} aria-label="تقدّمك في مسار المبتدئين" />
-        <label><input type="checkbox" disabled={!ready} checked={remember} onChange={event => changeRemember(event.target.checked)} /> احفظ تقدّمي وفكرتي على هذا المتصفح</label>
-        <p>{storageError ? 'المتصفح لم يسمح بتحديث الحفظ. احتفظ بنسخة من ملخصك خارج هذه الصفحة.' : 'الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يمسح النسخة المحفوظة.'}</p>
+        {nextPrompt && <div className={styles.workshopNext}>
+          <div>
+            <span>الخطوة المقترحة الآن</span>
+            <strong>{nextPrompt.title}</strong>
+          </div>
+          <button type="button" className={styles.secondary} onClick={() => openAndFocus(nextPrompt.id)} aria-controls={`step-${nextPrompt.id}-content`}>
+            افتح الخطوة المقترحة <ArrowLeft size={16} aria-hidden="true" />
+          </button>
+        </div>}
+        <label><input ref={rememberField} type="checkbox" disabled={!ready || storageIssue === 'invalid' || externalChange === 'updated'} checked={remember} onChange={event => changeRemember(event.target.checked)} /> احفظ تقدّمي وفكرتي على هذا المتصفح</label>
+        {storageIssue === 'remove' ? <>
+          <p role="alert">ما قدرنا نمسح النسخة القديمة. الحفظ الجديد متوقّف في هذه الجلسة، بس النسخة القديمة ممكن تضل موجودة وتظهر مرة ثانية لو سكّرت الصفحة قبل ما ينجح المسح.</p>
+          <button type="button" className={styles.secondary} onClick={() => removeSavedProgress(true)}>أعد محاولة مسح النسخة المحفوظة</button>
+        </> : storageIssue === 'invalid' ? <p role="alert">النسخة المحفوظة غير قابلة للقراءة؛ تُركت كما هي. فيك تكمّل بهاي الجلسة وتنسخ أو تنزّل ملخّص النص اللي كتبته.</p>
+          : storageIssue === 'read' ? <p role="alert">المتصفح ما سمح بقراءة النسخة المحفوظة. هذا لا يعني أنها انحذفت.</p>
+          : storageIssue === 'write' ? <p role="alert">المتصفح ما سمح بحفظ التغييرات الجديدة. ممكن تظل النسخة السابقة متاحة.</p>
+          : removedSavedCopy ? <p role="status">انمسحت النسخة المحفوظة. اللي كتبته في هالجلسة لسه ظاهر.</p>
+          : externalChange === 'updated' ? <p role="alert">في نسخة أحدث محفوظة. وقفنا الحفظ هون حتى ما نستبدلها. نزّل ملخّص هاي الجلسة قبل إعادة فتح الورشة إذا بدك تراجع النسخة الأحدث.</p>
+          : externalChange === 'other-tab' ? <p role="status">انمسحت النسخة المحفوظة بتبويب ثاني. اللي كتبته هنا ما تغيّر، والحفظ متوقّف.</p>
+          : externalChange === 'missing' ? <p role="status">ما عدنا لقينا النسخة المحفوظة. وقفنا الحفظ، واللي كتبته هون ما تغيّر.</p>
+          : <p>الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يوقف الحفظ ويطلب مسح النسخة القديمة.</p>}
+        {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
       </div>}
       <fieldset className={styles.context}>
         <legend>خصّص البرومبتات</legend>
@@ -147,6 +298,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           <textarea rows={2} maxLength={PROJECT_FIELD_LIMITS.status} placeholder="مثال: حدّدت المستخدم والمشكلة، ولسه ما كتبت كود" value={context.status} onChange={event => setContext(current => ({ ...current, status: event.target.value }))} />
         </label>
       </fieldset>
+      {guided && <WorkshopSnapshot context={context} completed={completed} prompts={prompts} summaryRef={snapshotSummary} />}
       {guided && <details className={styles.workshopHelp}>
         <summary>علقت أو مش عارف تبدأ؟</summary>
         <ul>

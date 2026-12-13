@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
+import { createBackendPromptProjectStorage, EMPTY_BACKEND_PROMPT_PROJECT } from '@/src/lib/backendPromptProjectStorage';
 import {
   STUDENT_BACKEND_PROMPTS,
   BORROWHUB_PRESET,
@@ -23,99 +24,95 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-const STORAGE_KEY = 'ai-agents-student-backend-customizer-v1';
+const projectStorage = createBackendPromptProjectStorage(() => window.localStorage);
+const storageMessages = {
+  invalid: 'بيانات المشروع المحفوظة غير صالحة ولم تُستبدل. يمكنك تعديل الحقول لهذه الجلسة، أو مسح النسخة المحفوظة بزر إعادة التعيين.',
+  'read-error': 'تعذّرت قراءة النسخة المحفوظة. أي تعديل متاح لهذه الجلسة فقط إلى أن يعود التخزين.',
+  'write-error': 'تعذّر حفظ تعديلات المشروع على هذا المتصفح. ستبقى متاحة في الجلسة الحالية فقط.',
+  'clear-error': 'تعذّر مسح بيانات المشروع المحفوظة. لم تتغير الحقول الحالية؛ يمكنك إعادة المحاولة.',
+  cleared: 'مُسحت بيانات هذا المولّد من المتصفح وعادت حقول المثال.',
+};
+type StorageStatus = keyof typeof storageMessages | 'normal';
 
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
-  const [copiedPromptId, setCopiedPromptId] = useState<string | null>(null);
-  const [activePromptIndex, setActivePromptIndex] = useState<number>(0);
+  const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' } | null>(null);
+  const copyAttempt = useRef(0);
+  const manualSource = useRef<HTMLTextAreaElement>(null);
+  const fieldPrefix = useId();
   const [expandedPrompts, setExpandedPrompts] = useState<Record<string, boolean>>({
     'backend-01-phased-plan': true,
   });
-  const [storageError, setStorageError] = useState<string | null>(null);
+  const [storageStatus, setStorageStatus] = useState<StorageStatus>('normal');
 
-  // Safe load from localStorage on mount
+  useEffect(() => () => { copyAttempt.current += 1; }, []);
+
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          setVariables((prev) => ({
-            projectName: typeof parsed.projectName === 'string' && parsed.projectName ? parsed.projectName : prev.projectName,
-            domainSummary: typeof parsed.domainSummary === 'string' && parsed.domainSummary ? parsed.domainSummary : prev.domainSummary,
-            targetUsers: typeof parsed.targetUsers === 'string' && parsed.targetUsers ? parsed.targetUsers : prev.targetUsers,
-            coreEntities: typeof parsed.coreEntities === 'string' && parsed.coreEntities ? parsed.coreEntities : prev.coreEntities,
-            stateEntity: typeof parsed.stateEntity === 'string' && parsed.stateEntity ? parsed.stateEntity : prev.stateEntity,
-            appName: typeof parsed.appName === 'string' && parsed.appName ? parsed.appName : prev.appName,
-          }));
-        }
-      }
-    } catch {
-      setStorageError('تعذر القراءة من التخزين المحلي؛ يتم استخدام القيم الافتراضية.');
+    if (copyStatus?.outcome === 'manual') {
+      manualSource.current?.focus();
+      manualSource.current?.select();
+    }
+  }, [copyStatus]);
+
+  const clearCopyFeedback = () => {
+    copyAttempt.current += 1;
+    setCopyStatus(null);
+  };
+
+  useEffect(() => {
+    const saved = projectStorage.read();
+    if (saved.status === 'restored') {
+      setVariables(saved.variables);
+    } else if (saved.status === 'invalid' || saved.status === 'read-error') {
+      setVariables(EMPTY_BACKEND_PROMPT_PROJECT);
+      setStorageStatus(saved.status);
     }
   }, []);
 
-  // Safe save to localStorage
+  const updateProject = (updated: ProjectVariables) => {
+    clearCopyFeedback();
+    setVariables(updated);
+    const result = projectStorage.save(updated);
+    setStorageStatus(result === 'saved' ? 'normal' : result);
+  };
+
   const handleVariableChange = (key: ProjectVariableKey, value: string) => {
-    setVariables((prev) => {
-      const updated = { ...prev, [key]: value };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-        setStorageError(null);
-      } catch {
-        setStorageError('تعذر الحفظ في التخزين المحلي (ربما بسبب وضع التصفح الخاص أو امتلاء الذاكرة).');
-      }
-      return updated;
-    });
+    updateProject({ ...variables, [key]: value });
   };
 
   const applyPreset = (preset: ProjectVariables) => {
-    setVariables(preset);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(preset));
-      setStorageError(null);
-    } catch {
-      // ignore
-    }
+    updateProject(preset);
   };
 
   const handleReset = () => {
-    setVariables(BORROWHUB_PRESET);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-      setStorageError(null);
-    } catch {
-      // ignore
+    const result = projectStorage.reset();
+    setStorageStatus(result);
+    if (result === 'cleared') {
+      clearCopyFeedback();
+      setVariables(BORROWHUB_PRESET);
     }
   };
 
   const copyToClipboard = async (promptId: string, text: string) => {
+    const id = ++copyAttempt.current;
+    setCopyStatus(null);
     try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
-      }
-      setCopiedPromptId(promptId);
-      setTimeout(() => {
-        setCopiedPromptId((curr) => (curr === promptId ? null : curr));
-      }, 2000);
+      await navigator.clipboard.writeText(text);
+      if (id === copyAttempt.current) setCopyStatus({ promptId, outcome: 'copied' });
     } catch {
-      setStorageError('تعذر النسخ التلقائي، يمكنك تحديد النص ونسخه يدوياً.');
+      if (id !== copyAttempt.current) return;
+      setExpandedPrompts(prev => ({ ...prev, [promptId]: true }));
+      setCopyStatus({ promptId, outcome: 'manual' });
     }
   };
 
   const togglePromptExpand = (id: string) => {
+    clearCopyFeedback();
     setExpandedPrompts((prev) => ({ ...prev, [id]: !prev[id] }));
   };
+
+  const prompts = STUDENT_BACKEND_PROMPTS.map(template => ({ template, ...renderPrompt(template, variables) }));
+  const readyCount = prompts.filter(prompt => prompt.missingVariables.length === 0 && prompt.unreplacedTokens.length === 0).length;
 
   return (
     <div className="w-full rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5 sm:p-8 text-[var(--text-main)] shadow-xl" dir="rtl">
@@ -130,7 +127,7 @@ export function PromptCustomizerWidget() {
             مولّد برومبتات الباك إند المخصصة لمشروعك
           </h2>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            أدخل تفاصيل مشروعك مرة واحدة هنا؛ لتُحقن ديناميكياً داخل السلسلة الذهبية (الـ 9 برومبتات) وتكون جاهزة للنسخ بنقرة واحدة دون تعديل يدوي.
+            أدخل تفاصيل مشروعك مرة واحدة لتظهر في البرومبتات التسعة. راجع النص قبل نسخه، ولا تدخل مفاتيح وصول أو بيانات شخصية.
           </p>
         </div>
 
@@ -154,7 +151,7 @@ export function PromptCustomizerWidget() {
             type="button"
             onClick={handleReset}
             className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400 hover:border-red-500/30 transition"
-            title="إعادة التعيين للوضع الافتراضي"
+            title="مسح بيانات المولّد المحفوظة والرجوع إلى مثال BorrowHub"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>إعادة تعيين</span>
@@ -162,12 +159,12 @@ export function PromptCustomizerWidget() {
         </div>
       </div>
 
-      {storageError && (
-        <div className="mb-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{storageError}</span>
-        </div>
-      )}
+      <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
+        تُحفظ تعديلات الحقول تلقائيًا على هذا المتصفح فقط. زر «إعادة تعيين» يمسح النسخة المحلية لهذا المولّد ويعيد مثال BorrowHub.
+      </p>
+      <p role="status" aria-label="حالة حفظ بيانات المشروع" className={storageStatus === 'normal' ? 'sr-only' : 'mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6'}>
+        {storageStatus === 'normal' ? '' : storageMessages[storageStatus]}
+      </p>
 
       {/* Variables Input Grid */}
       <div className="mb-8 rounded-2xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)] p-5">
@@ -179,11 +176,12 @@ export function PromptCustomizerWidget() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Project Name */}
           <div>
-            <label className="block text-xs font-bold mb-1 text-[var(--text-main)]">
+            <label htmlFor={`${fieldPrefix}-projectName`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
               {VARIABLE_PLACEHOLDERS.projectName.labelAr}
             </label>
             <input
               type="text"
+              id={`${fieldPrefix}-projectName`}
               value={variables.projectName}
               onChange={(e) => handleVariableChange('projectName', e.target.value)}
               placeholder="مثال: BorrowHub أو متجر السعادة"
@@ -196,11 +194,12 @@ export function PromptCustomizerWidget() {
 
           {/* Domain Summary */}
           <div>
-            <label className="block text-xs font-bold mb-1 text-[var(--text-main)]">
+            <label htmlFor={`${fieldPrefix}-domainSummary`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
               {VARIABLE_PLACEHOLDERS.domainSummary.labelAr}
             </label>
             <input
               type="text"
+              id={`${fieldPrefix}-domainSummary`}
               value={variables.domainSummary}
               onChange={(e) => handleVariableChange('domainSummary', e.target.value)}
               placeholder="مثال: منصة استعارة أجهزة أو متجر إلكتروني"
@@ -213,11 +212,12 @@ export function PromptCustomizerWidget() {
 
           {/* Target Users */}
           <div>
-            <label className="block text-xs font-bold mb-1 text-[var(--text-main)]">
+            <label htmlFor={`${fieldPrefix}-targetUsers`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
               {VARIABLE_PLACEHOLDERS.targetUsers.labelAr}
             </label>
             <input
               type="text"
+              id={`${fieldPrefix}-targetUsers`}
               value={variables.targetUsers}
               onChange={(e) => handleVariableChange('targetUsers', e.target.value)}
               placeholder="مثال: طالب، مشرف، مدير"
@@ -230,11 +230,12 @@ export function PromptCustomizerWidget() {
 
           {/* Core Entities */}
           <div>
-            <label className="block text-xs font-bold mb-1 text-[var(--text-main)]">
+            <label htmlFor={`${fieldPrefix}-coreEntities`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
               {VARIABLE_PLACEHOLDERS.coreEntities.labelAr}
             </label>
             <input
               type="text"
+              id={`${fieldPrefix}-coreEntities`}
               value={variables.coreEntities}
               onChange={(e) => handleVariableChange('coreEntities', e.target.value)}
               placeholder="مثال: مستخدمين، منتجات، طلبات، فواتير"
@@ -247,11 +248,12 @@ export function PromptCustomizerWidget() {
 
           {/* State Entity */}
           <div>
-            <label className="block text-xs font-bold mb-1 text-[var(--text-main)]">
+            <label htmlFor={`${fieldPrefix}-stateEntity`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
               {VARIABLE_PLACEHOLDERS.stateEntity.labelAr}
             </label>
             <input
               type="text"
+              id={`${fieldPrefix}-stateEntity`}
               value={variables.stateEntity}
               onChange={(e) => handleVariableChange('stateEntity', e.target.value)}
               placeholder="مثال: الطلب (Order) أو الإعارة (Loan)"
@@ -264,11 +266,12 @@ export function PromptCustomizerWidget() {
 
           {/* Django App Name */}
           <div>
-            <label className="block text-xs font-bold mb-1 text-[var(--text-main)]">
+            <label htmlFor={`${fieldPrefix}-appName`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
               {VARIABLE_PLACEHOLDERS.appName.labelAr}
             </label>
             <input
               type="text"
+              id={`${fieldPrefix}-appName`}
               value={variables.appName}
               onChange={(e) => handleVariableChange('appName', e.target.value)}
               placeholder="مثال: loans أو orders أو catalog"
@@ -286,18 +289,21 @@ export function PromptCustomizerWidget() {
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-bold flex items-center gap-2">
             <Layers className="h-5 w-5 text-emerald-500" />
-            <span>البرومبتات الـ 9 المولّدة (جاهزة للنسخ الفوري لمشروعك):</span>
+            <span>برومبتات مشروعك التسعة:</span>
           </h3>
           <span className="text-xs text-[var(--text-muted)]">
-            مكتمل التجهيز: 9 / 9
+            مكتملة الحقول: {readyCount} / {prompts.length}
           </span>
         </div>
 
         <div className="space-y-4">
-          {STUDENT_BACKEND_PROMPTS.map((template, idx) => {
-            const { rendered, missingVariables, unreplacedTokens } = renderPrompt(template, variables);
-            const isCopied = copiedPromptId === template.id;
+          {prompts.map(({ template, rendered, missingVariables, unreplacedTokens }) => {
+            const status = copyStatus?.promptId === template.id ? copyStatus.outcome : null;
+            const isCopied = status === 'copied';
+            const manualCopy = status === 'manual';
+            const isReady = missingVariables.length === 0 && unreplacedTokens.length === 0;
             const isExpanded = expandedPrompts[template.id] ?? false;
+            const panelId = `${fieldPrefix}-${template.id}`;
 
             return (
               <div
@@ -324,7 +330,7 @@ export function PromptCustomizerWidget() {
                   </div>
 
                   <div className="flex items-center gap-2 self-end sm:self-auto" onClick={(e) => e.stopPropagation()}>
-                    {missingVariables.length === 0 ? (
+                    {isReady ? (
                       <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                         <CheckCircle2 className="h-3 w-3" />
                         <span>جاهز ومخصص</span>
@@ -332,7 +338,7 @@ export function PromptCustomizerWidget() {
                     ) : (
                       <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
                         <AlertCircle className="h-3 w-3" />
-                        <span>حقول متبقية: {missingVariables.length}</span>
+                        <span>{missingVariables.length ? `حقول متبقية: ${missingVariables.length}` : `رموز غير مستبدلة: ${unreplacedTokens.length}`}</span>
                       </span>
                     )}
 
@@ -364,29 +370,53 @@ export function PromptCustomizerWidget() {
                       onClick={() => togglePromptExpand(template.id)}
                       className="p-1.5 rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-card)] transition"
                       aria-label={isExpanded ? 'إخفاء النص' : 'عرض النص'}
+                      aria-expanded={isExpanded}
+                      aria-controls={isExpanded ? panelId : undefined}
                     >
                       {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                     </button>
                   </div>
                 </div>
 
+                <p role="status" aria-label={`حالة نسخ البرومبت ${template.number}`} className={manualCopy ? 'px-4 pb-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
+                  {manualCopy ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
+                </p>
+
                 {/* Collapsible Content */}
                 {isExpanded && (
-                  <div className="border-t border-[var(--border-color)] p-4 sm:p-5 bg-[var(--bg-card)]">
+                  <div id={panelId} className="border-t border-[var(--border-color)] p-4 sm:p-5 bg-[var(--bg-card)]">
                     <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-6 mb-3">
                       🎯 <strong>الهدف:</strong> {template.goalAr}
                     </p>
 
                     {/* Pre-formatted Prompt Box */}
-                    <div className="relative rounded-xl border border-[var(--border-color)] bg-[#0d1117] p-4" dir="ltr">
-                      <pre className="font-mono text-xs sm:text-sm leading-6 text-slate-100 whitespace-pre-wrap overflow-x-auto max-h-[350px]">
-                        <code>{rendered}</code>
-                      </pre>
-                    </div>
+                    {!isReady && (
+                      <p className="mb-3 text-sm leading-6 text-[var(--text-muted)]">
+                        هذا النص قابل للنسخ، لكن أكمل الحقول أو الرموز المتبقية قبل استخدامه.
+                      </p>
+                    )}
+                    {manualCopy ? (
+                      <textarea
+                        ref={manualSource}
+                        value={rendered}
+                        readOnly
+                        spellCheck={false}
+                        dir="auto"
+                        rows={10}
+                        aria-label={`نص البرومبت ${template.number} للنسخ اليدوي`}
+                        className="w-full resize-y rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 font-mono text-sm leading-6"
+                      />
+                    ) : (
+                      <div className="relative rounded-xl border border-[var(--border-color)] bg-[#0d1117] p-4" dir="ltr">
+                        <pre className="font-mono text-xs sm:text-sm leading-6 text-slate-100 whitespace-pre-wrap overflow-x-auto max-h-[350px]">
+                          <code>{rendered}</code>
+                        </pre>
+                      </div>
+                    )}
 
                     <div className="mt-3 flex items-center justify-between text-xs text-[var(--text-muted)]">
                       <span>
-                        المتغيرات المستبدلة: {template.requiredVariables.map((v) => VARIABLE_PLACEHOLDERS[v].labelAr).join('، ')}
+                        الحقول المطلوبة: {template.requiredVariables.map((v) => VARIABLE_PLACEHOLDERS[v].labelAr).join('، ')}
                       </span>
                       <button
                         type="button"

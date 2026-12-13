@@ -8,15 +8,35 @@ import {
   Clock,
   GraduationCap
 } from 'lucide-react';
-import { LEARNING_STAGES } from '@/src/data/learningStages';
+import { getLearningStageSummaries } from '@/src/lib/learningStageMap';
+import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
+import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
+import { BidiText } from '@/src/components/BidiText';
+import { coursePageMetadata } from '@/src/app/metadata';
 
-export const metadata = {
-  title: 'مسار التعلم الشامل | Ai_agents',
-  description: 'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
-};
+export const metadata = coursePageMetadata(
+  'مسار التعلم الشامل',
+  'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
+  'مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج',
+);
+
+function StageDeliverable({ text }: { text: string }) {
+  // Only a real document path is code. Keep learner-facing prose in RTL and
+  // isolate the English filename or technical terms instead of flipping the row.
+  const file = text.match(/^(docs\/[A-Za-z0-9_./-]+) \((.+)\)$/);
+  return <span className="min-w-0 [overflow-wrap:anywhere]" dir="rtl">
+    {file ? <>
+      <code dir="ltr" className="font-mono text-[11px] text-[var(--text-main)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-color)] [overflow-wrap:anywhere]">{file[1]}</code>
+      {' '}<BidiText text={`(${file[2]})`} />
+    </> : <BidiText text={text} />}
+  </span>;
+}
 
 export default function LearnOverviewPage() {
+  const stages = getLearningStageSummaries();
+  const groupCount = getAllProposedGroups().length;
+  const topicCount = getAllTopics().length;
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-3 sm:px-6 lg:px-8 py-8 sm:py-12" dir="rtl">
       <div className="max-w-6xl mx-auto">
@@ -44,10 +64,12 @@ export default function LearnOverviewPage() {
                 مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج
               </h1>
               <p className="mt-4 text-sm sm:text-base leading-7 sm:leading-8 text-[var(--text-muted)]">
-                خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">6 مراحل هندسية متسلسلة</strong> تغطي <strong className="text-[var(--text-main)]">58 موضوعاً</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
+                خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">{stages.length} مراحل عامة</strong> تغطي <strong className="text-[var(--text-main)]">{topicCount} موضوعًا</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
               </p>
+              <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
+              <a href="#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل مباشرة لاختصارات المراحل</a>
             </div>
-            
+
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
               <Link 
                 href="/learn/project-idea-mvp" 
@@ -70,11 +92,11 @@ export default function LearnOverviewPage() {
           {/* Quick Metrics Bar */}
           <div className="mt-8 pt-6 border-t border-[var(--border-color)] grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
             <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">6</span>
+              <span className="block text-2xl font-black text-[var(--text-main)]">{stages.length}</span>
               <span className="text-xs text-[var(--text-muted)] font-semibold">مراحل هندسية</span>
             </div>
             <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">58</span>
+              <span className="block text-2xl font-black text-[var(--text-main)]">{topicCount}</span>
               <span className="text-xs text-[var(--text-muted)] font-semibold">موضوعاً تطبيقياً</span>
             </div>
             <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
@@ -82,8 +104,8 @@ export default function LearnOverviewPage() {
               <span className="text-xs text-[var(--text-muted)] font-semibold">ساعة تدريبية</span>
             </div>
             <div className="p-3 rounded-2xl bg-[var(--bg-body)] border border-[var(--border-color)]">
-              <span className="block text-2xl font-black text-[var(--text-main)]">عملي</span>
-              <span className="text-xs text-[var(--text-muted)] font-semibold">تطبيق عملي وتوثيق</span>
+              <span className="block text-2xl font-black text-[var(--text-main)]">{groupCount}</span>
+              <span className="text-xs text-[var(--text-muted)] font-semibold">مجموعة تفصيلية</span>
             </div>
           </div>
         </header>
@@ -94,7 +116,7 @@ export default function LearnOverviewPage() {
         <section aria-label="المراحل الست للمسار">
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[var(--text-main)]">
+              <h2 id="learn-stage-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-2xl">
                 المراحل التعليمية الست بالترتيب
               </h2>
               <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
@@ -103,8 +125,11 @@ export default function LearnOverviewPage() {
             </div>
           </div>
 
+          <nav aria-label="اختصارات المراحل الست" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {stages.map((stage) => <a key={stage.overviewId} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
+          </nav>
           <div className="space-y-6">
-            {LEARNING_STAGES.map((stage) => {
+            {stages.map((stage) => {
               return (
                 <article 
                   key={stage.stageNumber}
@@ -118,7 +143,7 @@ export default function LearnOverviewPage() {
                           {stage.stageNumber}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--primary)] border border-[var(--border-color)]">
-                          {stage.badge}
+                          المواضيع <bdi dir="ltr">{stage.firstTopic.number}–{stage.lastTopic.number}</bdi>
                         </span>
                         <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)] font-semibold">
                           <Clock className="w-3.5 h-3.5" />
@@ -126,7 +151,7 @@ export default function LearnOverviewPage() {
                         </span>
                       </div>
 
-                      <h3 className="text-lg sm:text-xl font-black text-[var(--text-main)] mb-3">
+                      <h3 id={stage.overviewId} tabIndex={-1} className="mb-3 scroll-mt-28 text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:text-xl">
                         {stage.title}
                       </h3>
 
@@ -162,30 +187,31 @@ export default function LearnOverviewPage() {
                               {stage.deliverables.map((item, i) => (
                                 <li key={i} className="flex items-start gap-2">
                                   <span className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 shrink-0">✓</span>
-                                  <code dir="ltr" className="font-mono text-[11px] text-[var(--text-main)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-color)]">
-                                    {item}
-                                  </code>
+                                  <StageDeliverable text={item} />
                                 </li>
                               ))}
                             </ul>
                           </div>
 
-                          <div className="mt-5 pt-3 border-t border-[var(--border-color)]/60 flex items-center justify-between">
+                          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)]/60 pt-3">
                             <span className="text-[11px] text-[var(--text-muted)]">
-                              تبدأ بموضوع: <strong className="text-[var(--text-main)]">{stage.startTopicTitle}</strong>
+                              أول موضوع: <bdi dir="ltr">{stage.firstTopic.number}</bdi> <strong className="text-[var(--text-main)]">{stage.startTopicTitle}</strong>
                             </span>
                             <Link
                               href={`/learn/${stage.startSlug}`}
-                              className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--primary)] hover:underline"
+                              aria-label={`افتح الموضوع ${stage.firstTopic.number}: ${stage.startTopicTitle}`}
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                             >
                               <span>افتح الموضوع</span>
                               <ArrowLeft className="w-3.5 h-3.5" />
                             </Link>
+                            <a href={stage.projectPathHref} aria-label={`افتح بداية المرحلة في الخارطة: ${stage.shortTitle}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بداية المرحلة في الخارطة</a>
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
+                  <a href="#learn-stage-index" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المراحل</a>
                 </article>
               );
             })}

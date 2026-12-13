@@ -10,7 +10,7 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: أصول تصميم موجودة', body: 'هذا التكامل يأتي بعد تصميم شاشة مرجعية وفهم MCP. لا تنشئ أو تغير تصميمات قبل التحقق من المشروع والشاشات.' },
-        { heading: 'ربط القراءة بأمان', body: 'استخدم إعداداً محلياً ومفتاحاً خارج المستودع. اطلب قائمة المشاريع ومعرفات الشاشات فقط ولا تطلب إخراج المفتاح.' },
+        { heading: 'ربط القراءة بأمان', body: 'اتبع إعداد المضيف الموثق وأبقِ الأسرار خارج المستودع. اطلب قراءة الشاشات المعتمدة في مشروع مصرح به فقط. إذا لم تعرف المعرفات، اسأل عنها دون استعراض المشاريع.' },
         { heading: 'بديل يدوي كامل', body: 'عند غياب الاتصال، صدّر المرجع أو دوّن القيم التي يمكن فحصها ومصدرها في `docs/STITCH_SCREEN_REFERENCES.md`. سجل UNKNOWN لما لا يمكن التحقق منه.' },
     ],
     practicalSteps: [
@@ -23,7 +23,7 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
         { id: 'stitch-connection', description: '`docs/mcp/stitch-connection.md` نتيجة الاتصال وخطوات البديل اليدوي.' },
     ],
     questions: [
-        { id: 'stitchmcp-q-scope', objectiveId: 'stitchmcp-objective-connect', prompt: 'ما الطلب الآمن الأول للتحقق من الخادم؟', options: ['قراءة المشاريع ومعرفات الشاشات المقصودة دون تعديل أو كشف أسرار', 'إنشاء شاشات تلقائياً', 'طباعة API key للتأكد', 'حذف مشروع تجريبي'], correct: 0, explanation: 'فحص القراءة يؤكد الاتصال والهدف مع تقليل التغيير ومخاطر كشف الأسرار.' },
+        { id: 'stitchmcp-q-scope', objectiveId: 'stitchmcp-objective-connect', prompt: 'ما الطلب الآمن الأول للتحقق من الخادم؟', options: ['قراءة الشاشات المحددة في مشروع مصرح به دون تعديل أو كشف أسرار', 'إنشاء شاشات تلقائياً', 'طباعة API key للتأكد', 'حذف مشروع تجريبي'], correct: 0, explanation: 'فحص القراءة يؤكد الاتصال والهدف مع تقليل التغيير ومخاطر كشف الأسرار.' },
         { id: 'stitchmcp-q-fallback', objectiveId: 'stitchmcp-objective-fallback', prompt: 'ما الذي تسجله عندما لا تستطيع فحص لون في المرجع؟', options: ['قيمة متوقعة من صورة مشابهة', 'UNKNOWN وسبب تعذر التحقق', 'قيمة random', 'لون default للمتصفح'], correct: 1, explanation: 'المجهول يجب أن يبقى واضحاً حتى لا يتحول التخمين إلى قاعدة تصميم.' },
     ],
     criteria: [
@@ -39,7 +39,7 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
     ],
     sections: [
         { heading: 'المدخل: دليل مصمم أو شاشة', body: 'استخدم الشاشة المرجعية وتصديرها وملاحظات الفحص. لا تختر هوية جديدة إذا كان المطلوب توثيق الهوية الموجودة.' },
-        { heading: 'العقد لا التخمين', body: 'وثق الألوان والخطوط والمسافات والحواف والمكونات مع المصدر والشاشة والثقة. اكتب UNKNOWN وسبب النقص إذا لم يمكن قراءة قيمة.' },
+        { heading: 'العقد لا التخمين', body: 'وثق الألوان والخطوط والمسافات والحواف والمكونات مع المصدر والشاشة والثقة. اكتب UNKNOWN وسبب النقص إذا لم يمكن قراءة قيمة. بكسل من لقطة ملاحظة بصرية، وليس توكناً مؤكداً؛ التنقل بالكيبورد لا يثبت من الصورة.' },
         { heading: 'يفصل الرمز عن المتطلب', body: 'DESIGN.md يصف قواعد الواجهة؛ لا يغير أدوار أو رحلات PRD. استخدمه في التنفيذ للمطابقة ثم حدثه فقط حين يظهر قرار تصميم جديد قابل للإثبات.' },
     ],
     practicalSteps: [
@@ -62,5 +62,9 @@ export const TOPIC_DRAFTS_GROUP_A_10: TopicDraft[] = [
 }
 ];
 
-export const LEARNING_CONTENT_GROUP_A_10: Record<string, TopicLearningContent> =
-  buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_10);
+const groupA10Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_10);
+export const LEARNING_CONTENT_GROUP_A_10: Record<string, TopicLearningContent> = {
+  ...groupA10Content,
+  'stitch-mcp-integration': { ...groupA10Content['stitch-mcp-integration'], contentVersion: 2 },
+  'design-md-spec': { ...groupA10Content['design-md-spec'], contentVersion: 3 },
+};

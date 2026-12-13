@@ -1,0 +1,57 @@
+import Link from 'next/link';
+import { productionLessonPath } from '@/src/data/productionTrack';
+import styles from './production.module.css';
+
+export const DEMO_TIME_RANGES = ['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00'] as const;
+
+const demoSteps = [
+  {
+    time: DEMO_TIME_RANGES[0],
+    title: 'احكِ المشكلة',
+    script: 'طالب الجامعة بيتابع مواعيد واجباته من أكثر من مكان. التطبيق بيجمعها في قائمة واحدة.',
+  },
+  {
+    time: DEMO_TIME_RANGES[1],
+    title: 'اعرض رحلة واحدة',
+    script: 'أضف واجب برمجة بموعد تجريبي. خلّي الجمهور يشوفه يظهر بالقائمة من غير تحديث الصفحة، وبعدين جرّب اسمًا فارغًا وبيّن رسالة التحقق.',
+  },
+  {
+    time: DEMO_TIME_RANGES[2],
+    title: 'اربط القرار بدليل',
+    script: 'اشرح ليش خليت اقتراح الـ AI اختياريًا. افتح نتيجة اختبار نفّذته فعليًا، أو قل بوضوح شو لسه ما تحقّقت منه.',
+  },
+  {
+    time: DEMO_TIME_RANGES[3],
+    title: 'اذكر الحدود والخطوة الجاية',
+    script: 'سمِّ ميزة ما نفّذتها، مثل الإشعارات. اذكر دورك ودور المساعد، واختم بتجربة واحدة ممكن تعملها بعد العرض.',
+  },
+] as const;
+
+export function ThreeMinuteDemo() {
+  return (
+    <section className={styles.workedTrace} aria-labelledby="three-minute-demo">
+      <p className={styles.eyebrow}>نموذج عرض · مشروع الواجبات الافتراضي</p>
+      <h2 id="three-minute-demo">اعرض مشروعك في ثلاث دقائق</h2>
+      <p>استخدم هذا التقسيم لتجهيز عرضك. بدّل أمثلة الواجبات بنتائج من مشروعك، ولا تعرض نتيجة المثال كأنها نتيجة اختبار حقيقي.</p>
+      <ol className={styles.demoTimeline}>
+        {demoSteps.map(step => <li key={step.time}>
+          <bdi dir="ltr">{step.time}</bdi>
+          <div><h3>{step.title}</h3><p>{step.script}</p></div>
+        </li>)}
+      </ol>
+      <div className={styles.traceTakeaways}>
+        <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
+        <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. ارجع إلى <Link href={productionLessonPath(15)}>تمرين اختيار نوع الاختبار</Link> لو بدك تختار دليل أقوى، أو <Link href="/learn/production#portfolio-evidence">افتح قالب أدلة ملف الإنجاز</Link> لترتّب أدلة المحاضرات.</p>
+      </div>
+      <p><strong>قبل المشاركة:</strong> بالمثال الافتراضي، اسم الواجب تجريبي، بس تسجيل الشاشة بيبيّن بريد طالب حقيقي في قائمة الحساب. كمان رابط نتيجة الاختبار بيفتح بحسابك فقط. أي دليل فيك تشاركه؟</p>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-sharing-check" className={styles.jumpTarget}>جاهز تشارك التسجيل؟ جرّب قرارًا قبل النشر</summary>
+        <dl className={styles.concepts}>
+          <div><dt>التسجيل</dt><dd>لا تشارك هذا التسجيل. أعد التصوير في بيئة تجريبية بحساب وبيانات اصطناعية. راجع الشاشة من البداية للنهاية، بما فيها الإشعارات والروابط المفتوحة.</dd></div>
+          <div><dt>نتيجة الاختبار</dt><dd>لا تفتح المستودع أو سجل التشغيل الأصلي للجميع. شارك ملخصًا مسموحًا يذكر ما اختبرته والنسخة والنتيجة دون نسخ بيانات خاصة، أو اذكر أن الدليل غير متاح للمراجعة الخارجية.</dd></div>
+          <div><dt>الفحص قبل المشاركة</dt><dd>جرّب النسخة المخصّصة للعرض من حساب بصلاحيات المشاهد. إذا الرابط مطلوب للجمهور وما قدر يفتحه، لا تعتبره دليلًا متاحًا.</dd></div>
+        </dl>
+      </details>
+    </section>
+  );
+}

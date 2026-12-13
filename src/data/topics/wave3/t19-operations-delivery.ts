@@ -1,5 +1,6 @@
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
+import { DEMO_CASE_STUDY_PATH } from '@/src/lib/productionAnchors.ts';
 
 const operationsHtml = `
 <section id="topic-55-operations" class="topic-section">
@@ -8,7 +9,37 @@ const operationsHtml = `
   <div class="callout warning my-6"><div class="callout-header"><span class="callout-icon">⚠️</span><span>ابدأ بقدرات الاستضافة الفعلية</span></div><p class="leading-7">لا تفترض أن المنصة توفر CI/CD أو تنبيهات أو سجلات دائمة أو نسخًا آلية أو استعادة بنقرة واحدة. راجع وثائق الخطة والإعداد الذي تستخدمه، وسجّل القدرة المتاحة وحدودها وما تحققت منه. إذا لم تتوفر ميزة، اكتب ذلك وخطة يدوية آمنة أو قيدًا واضحًا؛ لا تصفها كأنها تعمل.</p></div>
   <div class="content-block"><h3 class="text-xl font-black mb-3">1. افصل الفحص عن النشر</h3><p class="leading-8">CI يشغّل الفحوص التي يعرّفها المشروع عند تغيير الكود. CD قد يجهّز إصدارًا أو ينشره آليًا، لكن معناه وحدوده يعتمدان على إعداد المستودع والمنصة. ابدأ بكتابة مسار التحديث الحالي: من يراجع التغيير، وما الفحوص التي تعمل، ومن يوافق على النشر، وكيف تحدد الإصدار الحي. لا تضف نشرًا آليًا قبل معرفة صلاحياته وطريقة إيقافه.</p><ol class="list-decimal list-inside space-y-2 leading-8 pr-4"><li>اختر فحوصًا قابلة للتكرار من مشروعك، مثل فحص الأنواع والاختبارات والبناء، واكتب الأمر الفعلي ونتيجته وتاريخه.</li><li>إذا كانت بيئتك تدعم staging، استخدمها لمراجعة التغيير قبل الإنتاج، ولا تعتبرها موجودة قبل التحقق.</li><li>وثّق طريقة إيقاف النشر أو العودة لإصدار تطبيق سابق والمسؤول المخول وخطوة التحقق بعد ذلك.</li></ol></div>
   <div class="content-block mt-8"><h3 class="text-xl font-black mb-3">2. اقرأ السجلات مع حماية الخصوصية</h3><p class="leading-8">حدّد مكان سجلات الواجهة والخادم وقاعدة البيانات في إعدادك، ومن يستطيع الوصول إليها، ومدة الاحتفاظ بها إن كانت موثقة. استخدمها لتحديد وقت الخطأ والإصدار والطلب المتأثر. لا تنسخ كلمات مرور أو رموز جلسات أو بيانات شخصية إلى سجل أو تقرير عام. لا تسمّ السجلات مراقبة كاملة إن لم يوجد مقياس أو تنبيه فعلي.</p><div class="overflow-x-auto my-5"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="border p-3 text-right">العنصر</th><th class="border p-3 text-right">دليل التحقق</th><th class="border p-3 text-right">ما لا تفترضه</th></tr></thead><tbody><tr><td class="border p-3">مصدر السجلات</td><td class="border p-3">لوحة المنصة أو سجل التطبيق بعد التحقق</td><td class="border p-3">مدة احتفاظ واحدة لكل الخطط</td></tr><tr><td class="border p-3">فحص الصحة</td><td class="border p-3">طلب فعلي إلى مسار موثق أو فحص رحلة أساسية</td><td class="border p-3">وجود health check أو تنبيه تلقائي</td></tr><tr><td class="border p-3">التنبيه</td><td class="border p-3">اسم الميزة ومصدره ونتيجة تجربة آمنة</td><td class="border p-3">وصول رسالة تلقائية عند كل إخفاق</td></tr></tbody></table></div></div>
-  <div class="content-block mt-8"><h3 class="text-xl font-black mb-3">3. افصل النسخ والاستعادة عن التراجع</h3><p class="leading-8">اسأل مزود قاعدة البيانات عن نطاق النسخة ووتيرتها ومدة الاحتفاظ ومكانها وطريقة الاستعادة، ثم دوّن الإجابة ومصدرها. إذا سمحت الإمكانات، جرّب الاستعادة في بيئة غير إنتاجية وسجّل النتيجة. تسجيل اسم زر Backup لا يثبت نجاح الاستعادة.</p><ul class="list-disc list-inside space-y-2 leading-8 pr-4"><li><strong>التراجع عن إصدار التطبيق:</strong> العودة إلى كود أو إعداد نشر سابق ثم فحص الرحلة الأساسية. هذا لا يعكس تغييرات قاعدة البيانات وحده.</li><li><strong>استعادة البيانات:</strong> إجراء منفصل قد يعيد البيانات إلى نقطة سابقة؛ دوّن أثره المتوقع ومن يصرح به وكيف تراجع النتيجة.</li><li><strong>تغييرات المخطط:</strong> راجع الترحيلات وتوافق الإصدار القديم والجديد قبل النشر. لا تستخدم أمر حذف أو استعادة إنتاجية كتجربة.</li><li><strong>RPO وRTO:</strong> لا تعد بأزمنة أو حدود من عندك؛ اذكرها فقط إذا كانت محددة من المزود أو مقاسة بتجربة موثقة.</li></ul><div class="callout tip my-6"><div class="callout-header"><span class="callout-icon">🧭</span><span>المخرجات</span></div><p class="leading-7">أنشئ <code dir="ltr">docs/OPERATIONS_RUNBOOK.md</code> للإجراءات و<code dir="ltr">docs/RESTORE_DRILL.md</code> لنتيجة تجربة الاستعادة أو سبب تعذرها. صنف كل قدرة: متاح ومتحقق، متاح ولم يُجرّب، غير متاح، أو غير معلوم.</p></div></div>
+  <div class="content-block mt-8"><h3 class="text-xl font-black mb-3">3. افصل النسخ والاستعادة عن التراجع</h3><p class="leading-8">اسأل مزود قاعدة البيانات عن نطاق النسخة ووتيرتها ومدة الاحتفاظ ومكانها وطريقة الاستعادة، ثم دوّن الإجابة ومصدرها. إذا سمحت الإمكانات، جرّب الاستعادة في بيئة غير إنتاجية وسجّل النتيجة. تسجيل اسم زر Backup لا يثبت نجاح الاستعادة.</p><ul class="list-disc list-inside space-y-2 leading-8 pr-4"><li><strong>التراجع عن إصدار التطبيق:</strong> العودة إلى كود أو إعداد نشر سابق ثم فحص الرحلة الأساسية. هذا لا يعكس تغييرات قاعدة البيانات وحده.</li><li><strong>استعادة البيانات:</strong> إجراء منفصل قد يعيد البيانات إلى نقطة سابقة؛ دوّن أثره المتوقع ومن يصرح به وكيف تراجع النتيجة.</li><li><strong>تغييرات المخطط:</strong> راجع الترحيلات وتوافق الإصدار القديم والجديد قبل النشر. لا تستخدم أمر حذف أو استعادة إنتاجية كتجربة.</li></ul><div class="callout tip my-6"><div class="callout-header"><span class="callout-icon">🧭</span><span>المخرجات</span></div><p class="leading-7">أنشئ <code dir="ltr">docs/OPERATIONS_RUNBOOK.md</code> للإجراءات و<code dir="ltr">docs/RESTORE_DRILL.md</code> لنتيجة تجربة الاستعادة أو سبب تعذرها. صنف كل قدرة: متاح ومتحقق، متاح ولم يُجرّب، غير متاح، أو غير معلوم.</p></div></div>
+  <section id="runbook-log-trace" aria-labelledby="runbook-log-trace-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="runbook-log-trace-title" class="text-lg font-black">مثال: طلبان بنفس الدقيقة، مين اللي فشل؟</h3>
+    <p class="mt-2 text-sm leading-7">هذه سجلات افتراضية لفهرس BorrowHub في بيئة تجربة. ظهر خطأ للمستخدم عند <bdi dir="ltr">10:14</bdi>. في نفس الدقيقة مرّ طلب ثانٍ ونجح. لا تربط السطور بالوقت وحده؛ اتبع معرّف الطلب نفسه.</p>
+    <ol class="mt-3 grid gap-2">
+      <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm"><strong>الواجهة:</strong> <bdi dir="ltr">r-104 · HTTP 503</bdi> · تعذّر تحميل قائمة المعدات.</li>
+      <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm"><strong>الخادم عند استدعاء التخزين:</strong> <bdi dir="ltr">r-104 · storage timeout</bdi> · انتهت مهلة الانتظار قبل النتيجة.</li>
+      <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm"><strong>الخادم لطلب مختلف:</strong> <bdi dir="ltr">r-105 · HTTP 200</bdi> · هذا الرد لا يخص خطأ <bdi dir="ltr">r-104</bdi>.</li>
+    </ol>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو بنقدر نكتب في تقرير الحادثة؟</summary>
+      <p class="text-sm leading-7">«في بيئة التجربة ردّ الطلب r-104 بحالة 503، وسجّل الخادم انتهاء مهلة استدعاء التخزين لنفس المعرّف». هذا دليل على ما لوحظ، لا يحدّد السبب الجذري. الخطوة التالية: راجع زمن الاستدعاء واتصال التخزين، وحاول إعادة المشكلة ببيانات اختبار.</p>
+    </details>
+    <p class="mt-2 text-sm leading-7">في تقريرك شارك القدر الضروري من السجل بعد مراجعته، مثل المعرّف والوقت والحالة. لا تنسخ بيانات الناس أو كلمات المرور أو رموز الجلسات.</p>
+  </section>
+
+  <div class="content-block mt-8" role="region" aria-labelledby="restore-drill-title">
+    <h3 id="restore-drill-title" class="text-xl font-black mb-3">مثال محلول: هل تنجح الاستعادة ضمن الهدف؟</h3>
+    <p class="leading-8">الهدف يحدده فريق المشروع بناءً على أثر الانقطاع وفقد البيانات، والتمرين يختبر القدرة على تحقيقه. في هذا المثال الافتراضي، قرر فريق نظام الإعارة أنه يتحمل فقد بيانات آخر <strong>٦٠ دقيقة</strong> كحد أقصى (<bdi dir="ltr">RPO</bdi>) وتعطّل الخدمة حتى <strong>٤٠ دقيقة</strong> (<bdi dir="ltr">RTO</bdi>).</p>
+    <dl class="grid gap-3 my-5 sm:grid-cols-2">
+      <div class="border rounded-xl p-3"><dt class="font-bold"><bdi dir="ltr">09:00</bdi> · آخر نقطة أمكن استعادتها</dt><dd class="leading-7">هذه نقطة البيانات المسترجعة، لا وقت انتهاء النسخ.</dd></div>
+      <div class="border rounded-xl p-3"><dt class="font-bold"><bdi dir="ltr">10:30</bdi> · بداية الانقطاع المحاكى</dt><dd class="leading-7">من هنا احسب الزمن حتى رجوع الخدمة، لا من وقت تشغيل الاستعادة.</dd></div>
+      <div class="border rounded-xl p-3"><dt class="font-bold"><bdi dir="ltr">10:35</bdi> · بدء الاستعادة</dt><dd class="leading-7">استعد نسخة تجريبية إلى قاعدة معزولة لا يراها المستخدمون.</dd></div>
+      <div class="border rounded-xl p-3"><dt class="font-bold"><bdi dir="ltr">11:03</bdi> · نجاح فحوص الاستعادة</dt><dd class="leading-7">طابق عدد السجلات مع العدد المتوقع عند نقطة الاستعادة، وافتح إعارة تجريبية من التطبيق.</dd></div>
+    </dl>
+    <ul class="list-disc list-inside space-y-2 leading-8 pr-4">
+      <li><strong>فجوة فقد البيانات المحتملة: ٩٠ دقيقة.</strong> الفرق من <bdi dir="ltr">09:00</bdi> إلى <bdi dir="ltr">10:30</bdi>؛ أكبر من هدف ٦٠ دقيقة. نجاح الاستعادة لا يعني أن التغييرات الأحدث رجعت.</li>
+      <li><strong>زمن التعافي في المحاكاة: ٣٣ دقيقة.</strong> من الانقطاع إلى اكتمال الفحوص، لا ٢٨ دقيقة من بدء الاستعادة. حقق التمرين هدف ٤٠ دقيقة في بيئته فقط، وهذا ليس ضمانًا لزمن تعافي الإنتاج.</li>
+    </ul>
+    <p class="leading-8 mt-4">في تقريرك افصل بين الأهداف المتفق عليها، وأوقات التجربة ونتائج الفحوص، وأي فرق بين بيئة الاختبار والإنتاج. إذا لم تقدر على الاستعادة في بيئة معزولة، سجّل <bdi dir="ltr">Not Run</bdi> والسبب، ولا تكتب نتيجة ناجحة بناءً على وجود نسخة فقط. <a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/rel13-bp01.html" class="underline">مرجع لتعريف أهداف الاستعادة</a>.</p>
+  </div>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · مراجعة خطة التشغيل</span><button class="copy-btn" type="button" aria-label="نسخ برومبت مراجعة التشغيل">نسخ البرومبت</button></div><pre class="code-content"><code>Review the actual hosting plan and project deployment settings for [PROJECT_NAME].
 Create docs/OPERATIONS_RUNBOOK.md and docs/RESTORE_DRILL.md.
 For CI/CD, logs, alerts, backup, restore, and rollback, record:
@@ -16,7 +47,9 @@ For CI/CD, logs, alerts, backup, restore, and rollback, record:
 - actual steps, owner, and verification method
 - status: verified / available but not tested / unavailable / unknown
 Separate application rollback from database restore. Do not change production.
-Do not invent commands, guarantees, RPO/RTO, or expose secrets or personal data.
+Separate agreed RPO/RTO targets from observed rehearsal results.
+Record timestamps, verification evidence and remaining gaps; if not run, state why.
+Do not invent commands, guarantees, targets, or measurements. Do not expose secrets or personal data.
 If a capability cannot be verified, record the gap and stop at the existing setup.</code></pre></div>
   <p class="text-sm leading-7">راجع <a href="/prompts" class="underline">مكتبة البرومبتات</a> و<a href="/templates" class="underline">الملفات والقوالب</a>. أضف مرجع الوثائق الرسمية الحالي لمزودك بعد اختيار المنصة والتحقق من الخطة.</p>
 </section>`;
@@ -28,6 +61,53 @@ const handoffHtml = `
   <div class="callout tip my-6"><div class="callout-header"><span class="callout-icon">📦</span><span>التسليم دليل، لا إعلان اكتمال</span></div><p class="leading-7">الحزمة الجيدة تبيّن ما بُني وما لم يُبنَ وكيف يشغّل المراجع المشروع بأمان وما فُحص. اذكر النتيجة كما حدثت، بما فيها Failed أو Not Run. لا تضع ملف <code dir="ltr">.env</code> أو مفاتيح أو بيانات أشخاص في المستودع أو الحزمة.</p></div>
   <div class="content-block"><h3 class="text-xl font-black mb-3">1. اجعل نقطة البدء واضحة</h3><p class="leading-8">ابدأ بـ <code dir="ltr">README.md</code> يشرح المشكلة والمستخدمين والهدف والميزات المنفذة وطريقة الوصول. اربط الوثائق المصدرية بدل نسخ نسخة قديمة. اشرح الإعداد المحلي بأسماء متغيرات البيئة فقط، واذكر أين يحصل المتعاون على القيم السرية خارج المستودع.</p><ul class="list-disc list-inside space-y-2 leading-8 pr-4"><li>المتطلبات والقرارات: نسخ PRD وSRS المعتمدة والأسئلة المفتوحة.</li><li>المخططات: مخطط معماري وERD وعقود API ومرجع التصميم الموجود في المشروع.</li><li>الاستخدام: أدوار المستخدمين وخطوات الرحلة الأساسية وتعليمات بيانات العرض الآمنة.</li><li>التشغيل: إصدارات الأدوات التي جُربت وأوامر الإعداد والتشغيل والإيقاف والمتغيرات المطلوبة دون قيمها.</li><li>التحقق: نتائج QA الفعلية ورابط دليل التشغيل والاستعادة إن كان متاحًا.</li></ul></div>
   <div class="content-block mt-8"><h3 class="text-xl font-black mb-3">2. اربط النتيجة بدليل</h3><p class="leading-8">اكتب تاريخ الفحص وأمره وطريقته ونتيجته ورابط الشاهد. إن لم تُجر تجربة متصفح أو استعادة، اكتب Not Run مع السبب. لقطة شاشة أو Build ناجح لا يثبت أن كل الرحلات تعمل.</p><div class="overflow-x-auto my-5"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="border p-3 text-right">العنصر</th><th class="border p-3 text-right">الدليل</th><th class="border p-3 text-right">الحالة</th></tr></thead><tbody><tr><td class="border p-3">متطلب أساسي</td><td class="border p-3">اختبار أو خطوات إعادة الإنتاج</td><td class="border p-3">Passed / Failed / Not Run</td></tr><tr><td class="border p-3">رابط منشور</td><td class="border p-3">URL وتاريخ آخر فحص</td><td class="border p-3">نتيجة فعلية أو غير متاح</td></tr><tr><td class="border p-3">قيد معروف</td><td class="border p-3">ميزة غير مكتملة أو غير مختبرة</td><td class="border p-3">الأثر والخطوة التالية</td></tr></tbody></table></div></div>
+  <section aria-labelledby="handoff-test-report-title" class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="handoff-test-report-title" class="text-lg font-black">من الاختبار للتسليم: اربط نفس التقرير</h3>
+    <p class="mt-2 text-sm leading-7">في درس الاختبار سجّلت الحالات في <code dir="ltr">docs/TEST_RESULTS.md</code>. في <code dir="ltr">docs/HANDOFF.md</code> لخّص أهم نتيجة وحدودها واربط بطاقة الحالة في التقرير بدل إنشاء نسخة ثانية يمكن تنسى تحدّثها. إذا تقريرك الحالي له اسم مختلف، اربط مساره الموجود؛ الاسم مش شرط للتسليم.</p>
+    <p class="mt-2 text-sm leading-7">مثلًا: حالة الرفض <code dir="ltr">TEST-007</code> نجحت في النسخة السابقة. إذا ما أعدت تشغيلها في النسخة المُسلّمة، احتفظ بالنتيجة القديمة مع نسختها واكتب <span dir="ltr">Not Run</span> للنسخة الحالية مع السبب.</p>
+    <p class="mt-2 text-sm leading-7">إذا ما عندك تقرير، <a class="font-bold underline" href="/templates#starter-test-results">افتح مسودة نتائج الاختبارات</a> عند الاتصال.</p>
+  </section>
+  <section id="handoff-fresh-clone" aria-labelledby="handoff-fresh-clone-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="handoff-fresh-clone-title" class="text-lg font-black">مثال: الرابط بيشتغل عندي، بس الملف مش عند المراجع</h3>
+    <p class="mt-2 text-sm leading-7">في BorrowHub التجريبي، رابط <code dir="ltr">docs/TEST_RESULTS.md</code> في <code dir="ltr">README.md</code> يفتح على جهاز صاحب المشروع. المراجع يفتح نفس النسخة في مجلد جديد: ملف README موجود، لكن التقرير لم يدخل في الـ commit.</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">١. افحص النسخة اللي رح تُسلّمها</h4><p class="mt-1 text-sm leading-7">في نسخة نظيفة من نفس الـ commit، ابدأ من README واتبع الرابط. إذا كان التقرير يفتح فقط من مجلدك القديم، افحص هل هو ملف محلي غير محفوظ في Git أو رابط لمسار خارج المشروع.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">٢. أصلح الرابط وجرّب من جديد</h4><p class="mt-1 text-sm leading-7">استخدم مسارًا نسبيًا لملف موجود في النسخة، بعد إزالة البيانات الخاصة والأسرار. إذا الملف غير جاهز أو لا يمكن مشاركته، سجّل ذلك بدل ترك رابط مكسور. جرّب النسخة المصحّحة من مجلد جديد.</p></div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">لو فتح التقرير، شو بنكتب في الدليل؟</summary>
+      <p class="text-sm leading-7">سجّل: «فتح التقرير من README في نسخة محلية نظيفة» واربط النتيجة بمعرّف النسخة. فتح الملف لا يثبت أن محتواه اجتاز الاختبارات ولا أن المراجع عنده صلاحية الوصول على GitHub. إذا جرّبتها بنفسك، لا تسجّلها كتجربة نفّذها زميل.</p>
+    </details>
+  </section>
+
+  <section id="handoff-three-deliverables" aria-labelledby="handoff-three-deliverables-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="handoff-three-deliverables-title" class="text-lg font-black">استلم الكود، بس هل استلم الموقع والنشر؟</h3>
+    <p class="mt-2 text-sm leading-7">مثال افتراضي: فريق جديد يستلم نسخة BorrowHub وصفحة عرض مبنية بـ GitHub Pages. فتح رابط المستودع القديم لا يثبت أن رابط الصفحة ما زال يعمل. <a href="https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository" class="font-bold underline" target="_blank" rel="noopener noreferrer">توثيق GitHub لنقل المستودعات</a> يفرّق بين تحويل روابط المستودع وعدم تحويل روابط Pages المرتبطة به. سجّل كل نتيجة لحالها:</p>
+    <div class="mt-3 grid gap-3 lg:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h4 class="font-bold">١. استلام الكود</h4>
+        <p class="mt-1 text-sm leading-7"><strong>تحقّق في المثال:</strong> المستلم أخذ نسخة من المستودع وتأكد إن معرّف الـ commit مطابق للنسخة المتفق عليها. هذا دليل وصول للكود، مش دليل تشغيل للموقع.</p>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h4 class="font-bold">٢. استلام رابط الموقع</h4>
+        <p class="mt-1 text-sm leading-7"><strong>الرابط القديم لم يفتح في المثال:</strong> الرابط الجديد يُفحَص من جهاز المستلم وبنفس شروط الزوّار أو الحساب التجريبي. سجّل الرابط الذي فتح فعلًا وتاريخ الفحص، ولا تعتبر صفحة خطأ موقعًا مُسلّمًا.</p>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h4 class="font-bold">٣. استلام مسؤولية النشر التالي</h4>
+        <p class="mt-1 text-sm leading-7"><strong>لم يُفحص في المثال:</strong> الشخص المكلّف بالنشر يجرّب إصدارًا في بيئة اختبار بإذن مسبق من حسابه، ويسجّل الإصدار والنتيجة. فتح الموقع أو استنساخ الكود لا يثبت أن عنده صلاحية النشر.</p>
+      </div>
+    </div>
+    <p class="mt-3 text-sm leading-7">قبل التسليم اتّفق شو ضمن الشغل: الكود فقط، رابط موقع شغّال، أو مسؤولية تحديثه. اكتب ما هو خارج النطاق بدل اعتباره فحصًا ناجحًا، ولا تشارك كلمات مرور أو مفاتيح لإثبات الاستلام.</p>
+  </section>
+
+  <p class="my-4 leading-7"><a href="/templates#starter-handoff" class="font-bold underline">افتح مسودة تسليم المشروع (docs/HANDOFF.md)</a> عند الاتصال. انقل لها دليل فحص النسخة النظيفة واكتب «لم يُفحص» أمام أي خطوة ما جرّبتها.</p>
+
+  <section id="handoff-course-or-project" aria-labelledby="handoff-course-or-project-title" class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+    <h3 id="handoff-course-or-project-title" class="text-lg font-black">بدك تشارك مرجعًا ولا تسلّم مشروعك؟</h3>
+    <p class="mt-2 text-sm leading-7">إذا زميلك يحتاج مواد التدريب، افتح <a href="/dashboard" class="underline">لوحة تعلّمي</a> عند الاتصال واختر «تنزيل مواد المسار فقط». هذه الحزمة ما فيها سجلّك أو تخصيصاتك، ولا تحتوي ملفات مشروعك.</p>
+    <p class="mt-1 text-sm leading-7">أما إذا هو يستلم مشروعك، أرسل فهرس النسخة والملفات أو الروابط المطلوبة بعد مراجعتها. حزمة المقرر ليست دليلًا على عمل مشروعك، وحزمة سجلاتك الشخصية ليست ضرورية لتسليمه.</p>
+  </section>
+
   <div class="callout warning my-6"><div class="callout-header"><span class="callout-icon">🔐</span><span>قبل مشاركة المستودع</span></div><ul class="list-disc list-inside space-y-2 leading-7 pr-4"><li>افحص الملفات وسجل Git بحثًا عن أسرار أو بيانات حقيقية، وألغِ أي مفتاح نُشر سابقًا.</li><li>لا تعتبر المستودع الخاص بديلًا عن حماية الأسرار أو منح أقل الصلاحيات.</li><li>تأكد أن روابط README لا تشير إلى ملفات محلية أو وجهات لا يستطيع المراجع الوصول إليها.</li><li>حدد مالك المشروع والحسابات والخدمات ومن يتسلم مسؤولية التحديث.</li></ul></div>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Markdown · فهرس تسليم مقترح</span><button class="copy-btn" type="button" aria-label="نسخ فهرس التسليم">نسخ الفهرس</button></div><pre class="code-content"><code># Handoff
 - [ ] README: problem, scope, setup, run, and verified links
@@ -35,7 +115,7 @@ const handoffHtml = `
 - [ ] Existing diagrams, API contracts, and design references
 - [ ] User guide and safe demo data instructions
 - [ ] Environment variable names only; no secret values
-- [ ] Test and QA evidence: Passed / Failed / Not Run
+- [ ] Link the existing test report (e.g. docs/TEST_RESULTS.md) with the tested commit and Passed / Failed / Not Run
 - [ ] docs/OPERATIONS_RUNBOOK.md and restore evidence, if available
 - [ ] Known limitations, owners, and next steps</code></pre></div>
   <p class="text-sm leading-7">استخدم <a href="/templates" class="underline">الملفات والقوالب</a> و<a href="/prompts" class="underline">مكتبة البرومبتات</a> كمراجع عامة. تحقق من الملفات والروابط في مستودعك؛ هذه الصفحات لا تثبت وجود مخرجات مشروعك.</p>
@@ -48,6 +128,21 @@ const demoDayHtml = `
   <div class="callout tip my-6"><div class="callout-header"><span class="callout-icon">🎤</span><span>اعرض ما يستطيع المشروع فعله الآن</span></div><p class="leading-7">ابدأ بالمشكلة والمستخدم، ثم نفّذ رحلة واحدة مترابطة ببيانات آمنة. اشرح قرارًا تقنيًا مهمًا وسبب اختياره، واذكر قيدًا حقيقيًا وخطوة تالية. إن لم يكن هناك نشر حي، قل إن العرض محلي أو إنه نموذج أولي؛ لا تسمّه منتجًا منشورًا.</p></div>
   <div class="content-block"><h3 class="text-xl font-black mb-3">1. حضّر مسار العرض</h3><ol class="list-decimal list-inside space-y-2 leading-8 pr-4"><li>اكتب افتتاحية تصف المشكلة والفئة المستفيدة دون ادعاء بحث لم تُجره.</li><li>اختر بيانات تجريبية غير حساسة، وجهّز حالة بداية وخطوات العودة إليها.</li><li>اعرض رحلة أساسية: المدخل وفعل المستخدم ونتيجة النظام؛ اشرح حالة خطأ إذا كانت مهمة.</li><li>اشرح قرارًا من المعمارية أو التصميم واربطه بوثيقة موجودة.</li><li>اختم بما يعمل وما بقي. افصل نتيجة الاختبارات عن ملاحظاتك الشخصية.</li></ol></div>
   <div class="content-block mt-8"><h3 class="text-xl font-black mb-3">2. سمّ الخطة الاحتياطية بوضوح</h3><p class="leading-8">افحص الرابط والاتصال والبيانات قبل العرض. إذا تعذر الاتصال، استخدم لقطة أو تسجيلًا من النسخة نفسها وقل إنه بديل مسجل وليس تفاعلًا مباشرًا. إذا لم يتوفر رابط، اعرض تشغيلًا محليًا فقط إذا اختبرته واذكر ذلك. لا تعرض واجهة ثابتة كأنها تعمل مع خادم فعلي.</p><ul class="list-disc list-inside space-y-2 leading-8 pr-4"><li>سجّل وقت آخر فحص للرابط والنسخة المستخدمة.</li><li>احتفظ بمسار بديل لا يحتاج أسرارًا أو بيانات خاصة.</li><li>إذا فشل السيناريو، انتقل للخطة الموثقة بدل اختراع نتيجة لحظية.</li><li>اترك وقتًا للأسئلة عن القرار والقيود والمساهمة الفعلية.</li></ul></div>
+  <section id="demo-fallback-version" aria-labelledby="demo-fallback-version-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="demo-fallback-version-title" class="text-lg font-black">مثال: العرض الحي تعطل، والتسجيل من نسخة أقدم</h3>
+    <p class="mt-2 text-sm leading-7">في مثال BorrowHub افتراضي، سجّلت شاشة إعارة على النسخة <bdi dir="ltr">v1</bdi> ببيانات تمثيلية. اليوم بدك تعرض <bdi dir="ltr">v2</bdi>، لكن الرابط ما فتح، وما عندك تسجيل من النسخة الجديدة.</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">شو ممكن تعرض؟</h4><p class="mt-1 text-sm leading-7">إذا التسجيل مناسب لشرح الفكرة، ابدأ بـ«هذا تسجيل سابق من v1 ببيانات تمثيلية». وضّح أي فرق يهم الجمهور بدل إخفائه.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">شو ما بيثبته التسجيل؟</h4><p class="mt-1 text-sm leading-7">التسجيل لا يثبت أن v2 يعمل، أو أن الربط الحقيقي بالخادم نجح. حدّد خطوة تحقق تالية على النسخة الجديدة بدل ادعاء نتيجة.</p></div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">لو الشرط في العرض هو إثبات الربط الحقيقي؟</summary>
+      <p class="text-sm leading-7">لا تستخدم التسجيل لإثبات الشرط. اعرض دليلًا واضحًا من النسخة المطلوبة إن كان متاحًا، أو قل «الربط في v2 لم يُعرض اليوم» واذكر الفحص اللي بدك تعيده. لا تقل إن الفحص نجح أو فشل إذا لم يُنفّذ.</p>
+    </details>
+    <p class="mt-2 text-sm leading-7">اكتب النسخة ومصدر البيانات في <code dir="ltr">docs/DEMO_CHECKLIST.md</code>، واربط الدليل المتاح في <a href="/templates#starter-handoff" class="underline">مسودة تسليم المشروع</a> عند الاتصال.</p>
+    <p class="mt-2 text-sm leading-7">لو عرضك ثلاث دقائق، <a href="${DEMO_CASE_STUDY_PATH}" class="font-bold underline">افتح مسودة عرض الثلاث دقائق</a> عند الاتصال. جهّز الرحلة والبديل مسبقًا، وبعد العرض سجّل هل كانت التجربة حيّة أو مسجّلة أو لم تُعرض. لا تغيّر حالة العرض من مجرّد وجود خطة.</p>
+  </section>
+
   <div class="overflow-x-auto my-6"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="border p-3 text-right">الجزء</th><th class="border p-3 text-right">ما تقوله</th><th class="border p-3 text-right">الدليل</th></tr></thead><tbody><tr><td class="border p-3">المشكلة</td><td class="border p-3">من يواجهها وما هدف المشروع؟</td><td class="border p-3">PRD أو سياق المشروع</td></tr><tr><td class="border p-3">التجربة</td><td class="border p-3">ما الرحلة التي ستعرضها؟</td><td class="border p-3">رابط أو بيئة محددة وبيانات آمنة</td></tr><tr><td class="border p-3">القرار</td><td class="border p-3">ما المفاضلة التي حسمتها ولماذا؟</td><td class="border p-3">مخطط أو قرار موثق</td></tr><tr><td class="border p-3">القيود</td><td class="border p-3">ما غير المدعوم أو غير المختبر؟</td><td class="border p-3">قائمة فجوات ونتائج فحص</td></tr></tbody></table></div>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · سيناريو عرض صادق</span><button class="copy-btn" type="button" aria-label="نسخ برومبت إعداد العرض">نسخ البرومبت</button></div><pre class="code-content"><code>Write a [DURATION]-minute Demo Day script for [PROJECT_NAME].
 Use only evidence in the README, docs/PRD.md, and actual check results.
@@ -66,6 +161,17 @@ const portfolioHtml = `
   <div class="callout warning my-6"><div class="callout-header"><span class="callout-icon">🧾</span><span>اجعل الادعاء بحجم دليله</span></div><p class="leading-7">لا تكتب «حسّنّا الكفاءة» أو «ارتفع رضا المستخدمين» دون خط أساس وقياس موثق. لا تقل إنك بنيت النظام كاملًا إذا شاركك فريق أو ساعدتك أداة. اذكر ما خططته أو كتبته أو راجعته، وما أنجزه الآخرون، وكيف تحققت من النتيجة.</p></div>
   <div class="content-block"><h3 class="text-xl font-black mb-3">1. اعرض حالة مشروع لا قائمة تقنيات</h3><p class="leading-8">ابدأ بالمشكلة والمستخدم والنطاق الحالي. أضف رابطًا حيًا فقط إذا كان متاحًا وفُحص، ولقطات شاشة من النسخة التي تصفها. وضّح إن كانت النسخة منشورة أو محلية أو نموذجًا أوليًا.</p><ul class="list-disc list-inside space-y-2 leading-8 pr-4"><li><strong>مساهمتك:</strong> افصل ما نفذته بنفسك وما شاركت فيه، واذكر مساعدة زملاء أو أدوات AI بوضوح.</li><li><strong>القرارات:</strong> اشرح قرارًا واحدًا ومفاضلته واربطه بمصدر.</li><li><strong>النتائج:</strong> اذكر سلوكًا تحقق أو مخرجًا ملموسًا. للرقم أضف خط الأساس والمصدر والفترة والعينة وطريقة القياس؛ إذا لم تقس الأثر فاكتب ذلك.</li><li><strong>الحدود:</strong> اذكر ما لم يكتمل أو لم يُختبر والخطوة التالية.</li><li><strong>المشاركة:</strong> احذف الأسرار والبيانات الشخصية وتحقق من حق مشاركة المستودع والمواد.</li></ul></div>
   <div class="content-block mt-8"><h3 class="text-xl font-black mb-3">2. فرّق بين النتيجة والدليل</h3><div class="overflow-x-auto my-4"><table class="min-w-full text-sm border-collapse"><thead><tr><th class="border p-3 text-right">الادعاء</th><th class="border p-3 text-right">الدليل المطلوب</th><th class="border p-3 text-right">الصياغة عند غياب الدليل</th></tr></thead><tbody><tr><td class="border p-3">«قللنا زمن المهمة 40٪»</td><td class="border p-3">قياس قبل وبعد، عينة وطريقة</td><td class="border p-3">«نفذت رحلة؛ لم أقس أثرها بعد»</td></tr><tr><td class="border p-3">«تحقق المستخدمون من المنتج»</td><td class="border p-3">اختبار مستخدم موثق</td><td class="border p-3">«راجعت الرحلة ذاتيًا؛ لم أختبرها مع مستخدمين»</td></tr><tr><td class="border p-3">«بنيت المنتج كاملًا»</td><td class="border p-3">سجل يوضح نطاق مساهمتك</td><td class="border p-3">«نفذت [الجزء] وراجعت [الجزء] ضمن فريق»</td></tr></tbody></table></div></div>
+  <div class="content-block mt-8" role="region" aria-labelledby="portfolio-benchmark-title">
+    <h3 id="portfolio-benchmark-title" class="text-xl font-black mb-3">مثال محلول: قياس تقني لا يثبت أثرًا على المستخدم</h3>
+    <p class="leading-8">هذا مثال افتراضي من مشروع إعارة المعدات <bdi dir="ltr">BorrowHub</bdi>، وليس نتيجة قياس حقيقية. لنفترض أنك عدّلت استعلام قائمة المعدات المتاحة. قارِن زمن الاستجابة قبل التعديل وبعده مع ثبات بقية الظروف، وتحقق أن النسختين تُرجعان النتائج الصحيحة نفسها.</p>
+    <dl class="grid gap-3 my-5 sm:grid-cols-2">
+      <div class="border rounded-xl p-3"><dt class="font-bold">قبل التعديل · خط الأساس</dt><dd class="leading-7">وسيط زمن الاستجابة: <strong>٢٠٠ ملّي ثانية</strong>.</dd></div>
+      <div class="border rounded-xl p-3"><dt class="font-bold">بعد التعديل · النسخة المقارنة</dt><dd class="leading-7">وسيط زمن الاستجابة: <strong>١٢٠ ملّي ثانية</strong>.</dd></div>
+    </dl>
+    <p class="leading-8"><strong>طريقة القياس:</strong> ٣٠ طلبًا متتاليًا لكل نسخة بعد إحماء متطابق، على الجهاز نفسه وببيانات تجريبية وإعدادات واحدة. قِس الزمن من إرسال الطلب إلى اكتمال الاستجابة. الوسيط هو القيمة التي تقع في المنتصف بعد ترتيب الأزمنة؛ إذا كان العدد زوجيًا فخذ متوسط القيمتين الوسطيتين. نسبة الانخفاض هنا <bdi dir="ltr">(200 − 120) ÷ 200 × 100 = 40%</bdi>.</p>
+    <p class="leading-8 mt-3"><strong>صياغة تدعمها هذه التجربة:</strong> «خفض التعديل وسيط زمن استجابة قائمة المعدات المتاحة بنسبة ٤٠٪ في اختبار محلي. لم أقس سرعة النظام في الإنتاج أو أثر التعديل على المستخدمين».</p>
+    <p class="leading-8 mt-3"><strong>ما تحفظه مع البطاقة:</strong> تاريخ التشغيل ومعرّفا النسختين، وطريقة الاختبار والبيانات التجريبية والنتائج الخام. شارك رابط الدليل فقط إذا كان حقيقيًا ومسموحًا. إذا لم تُجرِ قياسًا، اكتب «عدّلت الاستعلام وتحققت أن النتائج لم تتغير؛ لم أقس أثر التعديل على زمن الاستجابة» إن كنت قد تحققت فعلًا.</p>
+  </div>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Markdown · بطاقة Portfolio</span><button class="copy-btn" type="button" aria-label="نسخ قالب Portfolio">نسخ القالب</button></div><pre class="code-content"><code># [Project name]
 ## Problem and intended users
 [What the project addresses; avoid unsupported claims]
@@ -76,7 +182,8 @@ const portfolioHtml = `
 ## Evidence and current status
 - Demo/repository: [verified link or “not published”]
 - Checks: [actual result, date, or Not Run]
-- Measured outcome: [method/source/date, or “not measured”]
+- Measured outcome: [metric, baseline, result, sample, method, version/date, and evidence; or “not measured”]
+- Scope: [local, staging, or production; what this result does not establish]
 ## Decisions and limitations
 [One trade-off, known gaps, next step]</code></pre></div>
   <p class="text-sm leading-7">احفظ البطاقة في <code dir="ltr">docs/PORTFOLIO_ENTRY.md</code> أو منصتك الشخصية. استخدم <a href="/prompts" class="underline">مكتبة البرومبتات</a> و<a href="/templates" class="underline">الملفات والقوالب</a> للمراجع، وتأكد من صلاحية كل رابط ومن إزالة المعلومات الخاصة.</p>
@@ -116,7 +223,7 @@ export const t19Entries: TopicItem[] = [
     tags: ['Handoff', 'README', 'Documentation', 'Runbook', 'QA Evidence', 'Secrets', 'Known Limitations'],
     contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 1, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(handoffHtml), htmlContent: handoffHtml,
-    goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/QA_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
+    goal: 'إعداد README.md وdocs/HANDOFF.md وdocs/TEST_RESULTS.md لتمكين مراجع من فهم المشروع وتشغيله ومراجعة وثائقه ونتائجه دون تخمين أو كشف أسرار.',
     prerequisites: ['وثائق المتطلبات والمخططات والتصميم ونتائج الفحص المتاحة.', 'دليل التشغيل وإجراءات بيئة الاستضافة إن توفرت (الموضوع 55).', 'معرفة ما يحق مشاركته من المستودع والحسابات والبيانات.'],
     steps: [
       '1. ابدأ README.md بالمشكلة والنطاق والميزات المنفذة فعلًا، ثم أضف روابط تعمل إلى الوثائق والمستودع أو العرض إن توفر.',
@@ -126,7 +233,7 @@ export const t19Entries: TopicItem[] = [
       '5. أرفق تقرير الفحص بتاريخ وطريقة تنفيذ ونتيجة Passed أو Failed أو Not Run ورابط الدليل إن توفر.',
       '6. أضف القيود والقرارات والأسئلة المفتوحة والمالك والخطوة التالية، ثم راجع الروابط والصلاحيات.'
     ],
-    promptRefs: [], outputs: ['README.md', 'docs/HANDOFF.md', 'docs/QA_RESULTS.md'],
+    promptRefs: [], outputs: ['README.md', 'docs/HANDOFF.md', 'docs/TEST_RESULTS.md'],
     checklist: ['توضح نقطة البداية المشكلة والنطاق والميزات الحالية.', 'تربط الحزمة بإصدارات المتطلبات والمخططات الفعلية.', 'يمكن اتباع دليل الاستخدام والإعداد والتشغيل دون أسرار.', 'تذكر أسماء المتغيرات دون قيم سرية ولا تعرض بيانات شخصية.', 'تعرض Passed وFailed وNot Run بتاريخ ودليل مناسب.', 'توضح القيود والمالك والخطوة التالية وتعمل الروابط المشتركة.'],
     publicationStatus: 'unified-complete', sequencePosition: 56,
   },

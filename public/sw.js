@@ -162,8 +162,10 @@ function assertLoadedAssetsPresent(data, assets) {
 }
 
 function isAssetPath(pathname) {
-  return pathname.startsWith('/_next/static/') ||
-    /\.(?:js|mjs|css|svg|png|jpe?g|webp|gif|ico|woff2?|ttf|otf|json)$/i.test(pathname);
+  // Compiled strings can contain archive links and incomplete hrefs.
+  // Their falling under /_next/static/ after resolution does not make
+  // them dependencies. Recognize concrete asset types, not a directory.
+  return /\.(?:js|mjs|css|svg|png|jpe?g|webp|avif|gif|ico|woff2?|ttf|otf|wasm|json)$/i.test(pathname);
 }
 
 function addAssetCandidate(candidate, baseUrl, into) {
@@ -243,9 +245,34 @@ function assetsFromJavaScript(js, scriptUrl) {
   return urls;
 }
 
-async function fetchRequiredAsset(cache, url, data, firstStoredAsset) {
+function isImmutableShellAsset(url) {
+  const parsed = new URL(url);
+  return parsed.origin === self.location.origin && !parsed.search && !parsed.hash &&
+    /^\/_next\/static\/(?:chunks|css|media)\//.test(parsed.pathname) &&
+    /[\/.-][a-f0-9]{8,64}(?:-s)?\.(?:js|mjs|css|woff2?)$/i.test(parsed.pathname);
+}
+
+async function readReusableShellAsset(shellSource, url) {
+  if (!shellSource?.assets.has(url) || !isImmutableShellAsset(url)) return null;
+  try {
+    const response = await shellSource.cache.match(url);
+    if (!response?.ok || response.redirected || !/(?:^|,)\s*immutable\s*(?:,|$)/i.test(response.headers.get('cache-control') || '')) return null;
+    const path = new URL(url).pathname.toLowerCase();
+    const type = (response.headers.get('content-type') || '').toLowerCase();
+    if (/\.m?js$/.test(path) && !/(javascript|ecmascript)/.test(type)) return null;
+    if (path.endsWith('.css') && !type.startsWith('text/css')) return null;
+    if (/\.woff2?$/.test(path) && !/^(font\/|application\/(?:font|x-font))/.test(type)) return null;
+    return response;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchRequiredAsset(cache, url, data, firstStoredAsset, shellSource) {
   if (data.bundleId && cancelledBundleIds.has(data.bundleId)) throw new Error('Offline save was cancelled');
-  const response = await fetch(url, { cache: 'reload', credentials: 'same-origin' });
+  const response = await readReusableShellAsset(shellSource, url) ||
+    await fetch(url, { cache: 'reload', credentials: 'same-origin' });
+  if (data.bundleId && cancelledBundleIds.has(data.bundleId)) throw new Error('Offline save was cancelled');
   if (!response.ok) throw new Error('Failed to fetch dependent asset: ' + url + ' (' + response.status + ')');
   await cache.put(url, response.clone());
   if (firstStoredAsset && injectAt(data, 'prepare-quota')) throw quotaError();
@@ -261,14 +288,14 @@ async function fetchRequiredAsset(cache, url, data, firstStoredAsset) {
   return new Set();
 }
 
-async function cacheDependencyGraph(cache, initialUrls, data) {
+async function cacheDependencyGraph(cache, initialUrls, data, shellSource) {
   const queue = Array.from(initialUrls);
   const visited = new Set();
   while (queue.length) {
     const url = queue.shift();
     if (visited.has(url)) continue;
     visited.add(url);
-    const dependencies = await fetchRequiredAsset(cache, url, data, visited.size === 1);
+    const dependencies = await fetchRequiredAsset(cache, url, data, visited.size === 1, shellSource);
     for (const dependency of dependencies) {
       if (!visited.has(dependency)) queue.push(dependency);
     }
@@ -375,8 +402,44 @@ async function listTopicUnits() {
   return items.sort((a, b) => b.savedAt - a.savedAt);
 }
 
-function unavailableResponse() {
-  const html = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>المحتوى غير متاح بدون إنترنت — Ai_agents</title><body style="font-family:system-ui;background:#090d16;color:#f8fafc;padding:2rem;max-width:44rem;margin:auto"><main role="alert"><p>وضع عدم الاتصال بالإنترنت</p><h1>هذا الموضوع غير محفوظ للمطالعة بدون إنترنت</h1><p>احفظ الموضوع أثناء الاتصال لتتمكن من قراءة الدرس والاختبار المحفوظ لاحقاً دون شبكة. الفيديوهات الخارجية تتطلب اتصالاً بالإنترنت.</p><p><a href="/saved" style="color:#93c5fd">استعراض المواضيع المحفوظة محلياً</a></p><p><a href="/" style="color:#93c5fd">العودة للرئيسية</a></p></main></body></html>';
+function unavailableResponse(pathname, kind) {
+  // Only prewritten text and fixed routes are interpolated into this offline document.
+  const copy = kind === 'lesson'
+    ? {
+        heading: 'هذا الموضوع غير محفوظ للمطالعة بدون إنترنت',
+        description: 'لما يرجع الاتصال، افتح الدرس واحفظ نسخة منه لتقرأه بدون شبكة. أو افتح درسًا محفوظًا من القائمة أدناه.',
+      }
+    : kind === 'saved'
+      ? {
+          heading: 'تعذّر فتح صفحة المحفوظات بدون إنترنت',
+          description: 'تعذّر تحميل القائمة الآن، وهذا لا يعني أن الدروس المحفوظة اختفت. أعد الاتصال ثم افتح صفحة المحفوظات مرة ثانية.',
+        }
+      : {
+          heading: 'هذه الصفحة غير متاحة بدون إنترنت',
+          description: 'أعد الاتصال بالإنترنت وحاول فتح الصفحة من جديد. إذا كنت حافظ دروس على هذا الجهاز، جرّب تفتح قائمة المحفوظات.',
+        };
+
+  const savedLink = kind === 'saved' ? '' : '<a href="/saved">استعراض المواضيع المحفوظة محلياً</a>';
+  const homeLink = pathname === '/' ? '' : '<a href="/">العودة للرئيسية</a>';
+  const html = `<!doctype html><html lang="ar" dir="rtl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${copy.heading} | Ai_agents</title>
+<style>
+  :root { color-scheme: dark; background: #090d16; color: #f8fafc; font-family: system-ui, sans-serif; }
+  body { max-inline-size: 42rem; margin: auto; padding: clamp(1rem, 5vw, 2.5rem); }
+  main { padding: clamp(1rem, 5vw, 2rem); border: 1px solid #334155; border-radius: 1rem; background: #111827; }
+  p { line-height: 1.8; color: #cbd5e1; }
+  h1 { font-size: clamp(1.4rem, 5vw, 2rem); line-height: 1.45; margin-block: .5rem; }
+  nav { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1.25rem; }
+  a { display: inline-flex; align-items: center; min-block-size: 44px; color: #bfdbfe; padding-inline: .75rem; border: 1px solid #64748b; border-radius: .6rem; text-underline-offset: .2em; }
+  a:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+</style>
+<main>
+  <p>بدون اتصال بالإنترنت</p>
+  <h1>${copy.heading}</h1>
+  <p>${copy.description}</p>
+  <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${homeLink}</nav>
+</main></html>`;
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Ai-Agents-Offline': 'unavailable' },
@@ -578,14 +641,16 @@ self.addEventListener('fetch', (event) => {
           }
           const oldPage = await readCompleteLegacyTopic(slug);
           if (oldPage) return oldPage;
-          return unavailableResponse();
+          const isTopic = /^[a-z0-9_-]+$/i.test(slug) &&
+            !['production', 'diagram-lab', 'stitch-to-frontend'].includes(slug);
+          return unavailableResponse(pathname, isTopic ? 'lesson' : 'page');
         }
         const shell = await readShellPointer();
         if (shell) {
           const response = await shell.cache.match(absoluteUrl(pathname));
           if (response) return response;
         }
-        return unavailableResponse();
+        return unavailableResponse(pathname, pathname === '/saved' ? 'saved' : 'page');
       }
     })());
     return;
@@ -612,14 +677,17 @@ async function cacheTopicUnit(data) {
   if (!slug || !bundleId || !data.payload || !data.payload.topic || !data.payload.metadata ||
       data.payload.metadata.slug !== slug) throw new Error('Topic bundle data is incomplete');
 
+  let activeShell = null;
   try {
-    const activeShell = await readShellPointer();
+    activeShell = await readShellPointer();
     if (!activeShell) {
       await cacheShellRoutes();
+      activeShell = await readShellPointer();
     }
   } catch {
-    // Shell caching is best effort during topic save
+    // Shell caching and optional immutable reuse are best effort during topic save.
   }
+  const shellSource = activeShell ? { cache: activeShell.cache, assets: new Set(activeShell.manifest.assets) } : null;
 
   const stageName = TOPIC_STAGE_PREFIX + bundleId;
   const finalName = TOPIC_BUNDLE_PREFIX + slug + '-' + bundleId;
@@ -640,7 +708,7 @@ async function cacheTopicUnit(data) {
     }
     const entryAssets = assetsFromHtml(htmlText, topicUrl);
     assertCoherentSource(htmlText, data);
-    const assets = await cacheDependencyGraph(stage, entryAssets, data);
+    const assets = await cacheDependencyGraph(stage, entryAssets, data, shellSource);
     assertLoadedAssetsPresent(data, assets);
     await stage.put(topicUrl, htmlResponse.clone());
 

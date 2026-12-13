@@ -7,11 +7,13 @@ import { normalizeArabic, formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { renderBidiWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { BidiText } from '@/src/components/BidiText.tsx';
 
+type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | 'summary' | 'number' | 'stageTag' | 'categoryName' | 'readingTimeMinutes' | 'diagramCount' | 'promptCount' | 'codeSnippetCount' | 'checklistCount'>;
+
 interface TopicCardProps {
-  topic: TopicItem;
+  topic: CatalogCardTopic;
   searchQuery: string;
-  onOpenTopic: (topicId: string, section?: 'diagram') => void;
-  onListenTopic: (topic: TopicItem) => void;
+  onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
+  onListenTopic: () => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (topicId: string) => void;
@@ -89,7 +91,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onListenTopic(topic);
+                onListenTopic();
               }}
               type="button"
               className={`min-h-9 h-9 px-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1 relative z-10 ${
@@ -111,7 +113,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenTopic(topic.id, 'diagram');
+                  onOpenTopic(topic.id, 'diagram', e.currentTarget);
                 }}
                 type="button"
                 className="min-h-9 h-9 px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors cursor-pointer flex items-center gap-1 no-print relative z-10"
@@ -127,7 +129,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onOpenTopic(topic.id);
+                onOpenTopic(topic.id, undefined, e.currentTarget);
                 setTimeout(() => window.print(), 350);
               }}
               type="button"
@@ -143,13 +145,13 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         {/* 1. Element 1 & 2: Topic Number & Title with Tech Term Tooltips */}
         <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] group-hover:text-[var(--brand-primary)] transition-colors leading-snug mb-1 [word-break:normal] break-words">
           <Link href={`/learn/${topic.slug}`}>
-            {renderBidiWithTechTerms(topic.title, searchQuery)}
+            {renderBidiWithTechTerms(topic.title, searchQuery, false)}
           </Link>
         </h3>
 
-        {/* Subtitle */}
+        {/* Clipped previews are text-only; their hidden lines must not contain focusable controls. */}
         <p className="text-xs text-[var(--brand-primary)] font-medium mb-2 truncate">
-          {renderBidiWithTechTerms(topic.subtitle, searchQuery)}
+          {renderBidiWithTechTerms(topic.subtitle, searchQuery, false)}
         </p>
 
         {/* Student-facing Badges (Replacing internal editorial state) */}
@@ -168,7 +170,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
 
         {/* 3. Element 3: Simplified 2-line summary of what learner will build */}
         <p className="text-xs text-[var(--text-muted)] leading-relaxed mb-3 line-clamp-2 [word-break:normal] break-words">
-          {renderBidiWithTechTerms(topic.summary, searchQuery)}
+          {renderBidiWithTechTerms(topic.summary, searchQuery, false)}
         </p>
       </div>
 
@@ -218,9 +220,10 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           <span className="text-xs transition-transform group-hover:-translate-x-1">←</span>
         </Link>
         <button
-          onClick={() => onOpenTopic(topic.id)}
+          onClick={(event) => onOpenTopic(topic.id, undefined, event.currentTarget)}
           type="button"
-          className="w-full min-h-9 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer"
+          aria-haspopup="dialog"
+          className="w-full min-h-[44px] rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
           معاينة سريعة
         </button>

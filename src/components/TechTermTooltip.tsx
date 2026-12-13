@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useRef, useEffect, ReactNode } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useId, ReactNode } from 'react';
 import Link from 'next/link';
+import { createPortal } from 'react-dom';
 import { BookOpen, ExternalLink, X } from 'lucide-react';
 import { getGlossaryTerm, GlossaryDefinition } from '@/src/data/glossaryTerms.ts';
 import { BidiText, formatBidiString } from '@/src/components/BidiText.tsx';
@@ -20,30 +21,95 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
   children,
   className = '',
 }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [mode, setMode] = useState<'closed' | 'preview' | 'open'>('closed');
+  const isOpen = mode !== 'closed';
   const containerRef = useRef<HTMLSpanElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-
+  const tooltipId = useId();
+  const hoverTimer = useRef<number | null>(null);
   const def = customDef || getGlossaryTerm(term);
 
-  // Close on outside click or escape
+  function isInside(node: Node | null) {
+    return Boolean(node && (containerRef.current?.contains(node) || tooltipRef.current?.contains(node)));
+  }
+
+  function clearHoverTimer() {
+    if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  }
+
+  function scheduleHoverClose() {
+    clearHoverTimer();
+    hoverTimer.current = window.setTimeout(() => {
+      if (!isInside(document.activeElement)) setMode(current => current === 'preview' ? 'closed' : current);
+    }, 180);
+  }
+
+  useEffect(() => () => clearHoverTimer(), []);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+
+    function placeTooltip() {
+      const panel = tooltipRef.current;
+      const trigger = triggerRef.current;
+      if (!panel || !trigger) return;
+      const offset = 10;
+      const gap = 5;
+      const vw = document.documentElement.clientWidth;
+      const vh = window.innerHeight;
+      const anchor = trigger.getBoundingClientRect();
+      const width = Math.min(vw - offset * 2, vw < 640 ? 288 : 320);
+      panel.style.width = `${width}px`;
+      panel.style.maxHeight = `${vh - offset * 2}px`;
+      const height = panel.getBoundingClientRect().height;
+      const preferAbove = anchor.top - height - gap >= offset || anchor.top > vh - anchor.bottom;
+      const y = preferAbove ? anchor.top - gap - height : anchor.bottom + gap;
+      const x = (anchor.left + anchor.right - width) / 2;
+      panel.style.left = `${Math.max(offset, Math.min(x, vw - width - offset))}px`;
+      panel.style.top = `${Math.max(offset, Math.min(y, vh - height - offset))}px`;
+    }
+
+    placeTooltip();
+    let frame = 0;
+    function onViewportChange() {
+      window.cancelAnimationFrame(frame);
+      frame = window.requestAnimationFrame(placeTooltip);
+    }
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
+    };
+  }, [isOpen]);
+
+  function closeAndRestoreFocus() {
+    setMode('closed');
+    triggerRef.current?.focus({ preventScroll: true });
+  }
+
+  useEffect(() => {
+    if (mode === 'open') tooltipRef.current?.focus({ preventScroll: true });
+  }, [mode]);
+
   useEffect(() => {
     if (!isOpen) return;
 
-    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setIsOpen(false);
+    function handlePointerDown(event: PointerEvent) {
+      if (!isInside(event.target as Node)) setMode('closed');
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (isInside(document.activeElement)) {
+        event.preventDefault();
+        closeAndRestoreFocus();
+      } else {
+        setMode('closed');
       }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
+    }
 
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -61,54 +127,58 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
     <span
       ref={containerRef}
       className={`relative inline-block ${className}`}
-      onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'mouse') return;
+        clearHoverTimer();
+        setMode(current => current === 'closed' ? 'preview' : current);
+      }}
+      onPointerLeave={scheduleHoverClose}
+      onBlur={(event) => {
+        if (!isInside(event.relatedTarget as Node | null)) setMode('closed');
+      }}
     >
-      <span
-        role="button"
-        tabIndex={0}
+      <button
+        ref={triggerRef}
+        type="button"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
-          setIsOpen((prev) => !prev);
+          setMode(current => current === 'open' ? 'closed' : 'open');
         }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            e.stopPropagation();
-            setIsOpen((prev) => !prev);
-          }
-        }}
-        onFocus={() => setIsOpen(true)}
         aria-expanded={isOpen}
         aria-haspopup="dialog"
+        aria-controls={isOpen ? tooltipId : undefined}
         title={`${def.term}: ${def.label}`}
         className="inline-flex items-center gap-0.5 border-b border-dashed border-emerald-500/70 dark:border-emerald-400/70 hover:border-solid hover:border-emerald-600 dark:hover:border-emerald-300 text-inherit font-inherit cursor-help transition-colors rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       >
         <span>{children}</span>
-      </span>
+      </button>
 
-      {isOpen && (
+      {isOpen && createPortal(
         <div
           ref={tooltipRef}
+          id={tooltipId}
+          tabIndex={-1}
           role="dialog"
           aria-label={def.label}
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
-          className="absolute z-50 bottom-full mb-2 start-1/2 -translate-x-1/2 w-72 sm:w-80 p-3 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-xl shadow-xl border border-zinc-200 dark:border-zinc-800 text-right animate-in fade-in zoom-in-95 duration-150 pointer-events-auto"
+          onPointerEnter={clearHoverTimer}
+          onPointerLeave={scheduleHoverClose}
+          className="fixed z-[90] overflow-y-auto p-3 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-xl shadow-xl border border-zinc-200 dark:border-zinc-800 text-right pointer-events-auto"
         >
           <div className="flex items-start justify-between gap-2 mb-1.5 pb-1.5 border-b border-zinc-100 dark:border-zinc-800/80">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="inline-flex p-1 rounded-md bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
                 <BookOpen className="w-3.5 h-3.5" />
               </span>
-              <span className="text-xs font-bold text-zinc-900 dark:text-zinc-50 truncate">
+              <span className="text-xs font-bold text-zinc-900 dark:text-zinc-50 break-words">
                 {def.label}
               </span>
             </div>
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
+              onClick={closeAndRestoreFocus}
               aria-label="إغلاق التلميح"
               className="p-0.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-sm transition-colors cursor-pointer"
             >
@@ -126,14 +196,15 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
             </span>
             <Link
               href={def.href}
-              onClick={() => setIsOpen(false)}
+              onClick={() => setMode('closed')}
               className="inline-flex items-center gap-1 text-zinc-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors font-semibold"
             >
               <span>القاموس الكامل</span>
               <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </span>
   );
@@ -205,7 +276,8 @@ export function renderWithTechTerms(
  */
 export function renderBidiWithTechTerms(
   text: string,
-  searchQuery: string = ''
+  searchQuery: string = '',
+  interactive = true
 ): ReactNode {
   if (!text) return text;
   const normalized = formatBidiString(text);
@@ -214,7 +286,7 @@ export function renderBidiWithTechTerms(
   return parts.map((part, index) => {
     if (!part) return null;
     const termDef = getGlossaryTerm(part);
-    if (termDef) {
+    if (termDef && interactive) {
       return (
         <TechTermTooltip key={`${part}-${index}`} term={part} definition={termDef}>
           <bdi dir="ltr" className="[word-break:normal]">

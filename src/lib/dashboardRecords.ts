@@ -31,7 +31,7 @@ function combinedStatus(statuses: ChecklistStorageStatus[]): ChecklistStorageSta
 }
 
 /** Reads the existing application checklist adapter, including its session-only snapshots. */
-export function readDashboardChecklistSnapshot(topics: TopicItem[]): DashboardChecklistSnapshot {
+export function readDashboardChecklistSnapshot(topics: readonly Pick<TopicItem, 'slug' | 'title' | 'checklist'>[]): DashboardChecklistSnapshot {
   const snapshots = listApplicationChecklistSnapshots(topics.map((topic) => topic.slug));
   const entries: DashboardChecklistEntry[] = [];
   const statuses = Object.values(snapshots).map((snapshot) => snapshot.storageStatus);

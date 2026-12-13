@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { buildLearningExportFiles, createLearningExportArchive, summarizeTopicLearning, type LearningExportSnapshot } from './learningExport';
+import { buildCourseMaterialsExportFiles, buildLearningExportFiles, createLearningExportArchive, summarizeTopicLearning, type LearningExportSnapshot } from './learningExport';
 import type { TopicLearningContent } from '@/src/types/learning';
+import { prepareStandaloneLessonMarkup } from './standaloneLessonPresentation';
 import { PROMPT_LIBRARY } from './promptLibrary';
+import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 
 const topic = getAllTopics().find((item) => item.slug === 'user-flow-modeling')!;
@@ -116,6 +118,26 @@ test('export availability lists all expected topic outputs and labels unavailabl
   assert.match(activity, /غير مؤكدة \(invalid\)/);
 });
 
+test('course-only files are authored resources with no learner-record paths or metadata', () => {
+  const files = buildCourseMaterialsExportFiles('2026-12-01T00:00:00Z', [topic], [learningContent()], PROMPT_LIBRARY, REFERENCE_TEMPLATES);
+  assert.ok(files.some(file => file.path === `course/topics/${topic.slug}/lesson.html`));
+  assert.ok(files.some(file => file.path.startsWith('prompts/original/') && file.path.endsWith('.txt')));
+  assert.ok(files.every(file => /^(README\.md$|index\.html$|manifest\.json$|course\/|prompts\/original\/|resources\/)/.test(file.path)));
+  const manifest = JSON.parse(readTextFile(files, 'manifest.json'));
+  assert.equal(manifest.scope, 'course-materials-only');
+  assert.equal(manifest.fileCount, files.length);
+  assert.deepEqual(manifest.files, files.map(file => file.path));
+  assert.equal('recordsStatus' in manifest, false);
+  assert.equal('recordStorageStatus' in manifest, false);
+  const readme = readTextFile(files, 'README.md');
+  assert.match(readme, /course\/topics\/<topic-slug>\//);
+  assert.match(readTextFile(files, 'index.html'), /href="course\/topics\/user-flow-modeling\/lesson\.html"/);
+  assert.match(readme, /prompts\/original\//);
+  assert.match(readme, /ليست نسخة لاستيراد التقدّم أو مزامنته/);
+  const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+  assert.equal('savedCustomizationsWithUnavailableSource' in availability, false);
+});
+
 test('createLearningExportArchive produces a valid non-empty PK zip buffer', () => {
   const archive = createLearningExportArchive(snapshot(), [topic], [learningContent()], PROMPT_LIBRARY, REFERENCE_TEMPLATES);
   assert.ok(archive.length > 0);
@@ -185,4 +207,144 @@ test('availability manifest explicitly disclaims external videos, complete templ
   const readme = readTextFile(files, 'README.md');
   assert.match(readme, /ليست أداة استيراد أو استعادة أو مزامنة/);
   assert.match(readme, /لا تحتوي على ملفات Learner Project/);
+});
+
+
+test('both archives include the exact blank course drafts separately from reference outlines and learner outputs', () => {
+  const exports = [
+    buildCourseMaterialsExportFiles(snapshot().generatedAt, getAllTopics(), [], [], REFERENCE_TEMPLATES),
+    buildLearningExportFiles(snapshot(), getAllTopics(), [], [], REFERENCE_TEMPLATES),
+  ];
+  for (const files of exports) {
+    const drafts = files.filter(file => file.path.startsWith('resources/project-drafts/') && file.path.endsWith('.md'));
+    assert.equal(drafts.length, AUTHORED_PROJECT_DRAFTS.length);
+    const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.equal(availability.includedProjectDrafts.length, drafts.length);
+    assert.match(readTextFile(files, 'resources/project-drafts/TEST_RESULTS.md'), /معيار القبول ونسخته/);
+    assert.equal(availability.referenceTemplates.length, REFERENCE_TEMPLATES.length);
+    assert.ok(availability.referenceTemplates.every((entry: { completeTemplateFile: string }) => entry.completeTemplateFile === 'not-available'));
+    for (const draft of AUTHORED_PROJECT_DRAFTS) {
+      const path = `resources/project-drafts/${draft.path.split('/').at(-1)}`;
+      assert.equal(readTextFile(files, path), draft.markdown);
+      assert.ok(availability.includedProjectDrafts.some((entry: { suggestedProjectPath: string; path: string }) => (
+        entry.suggestedProjectPath === draft.path && entry.path === path
+      )));
+      assert.ok(!files.some(file => file.path === draft.path));
+    }
+  }
+  const index = readTextFile(exports[0], 'index.html');
+  assert.match(index, /href="#drafts">مسودات Markdown/);
+  assert.match(index, /نص مسودة نتائج الاختبارات/);
+  assert.match(index, /resources\/project-drafts\/TEST_RESULTS\.md/);
+  assert.match(index, /resources\/project-drafts\/DESIGN_TOKENS\.md/);
+});
+
+
+test('exported lesson links to its bundled drafts and the reader links back only to included lessons', () => {
+  const testing = getAllTopics().find(topic => topic.slug === 'full-stack-journey-testing')!;
+  const files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [testing], [], [], []);
+  const lesson = readTextFile(files, 'course/topics/full-stack-journey-testing/lesson.html');
+  const reader = readTextFile(files, 'resources/project-drafts/read.html');
+  assert.match(lesson, /href="\.\.\/\.\.\/\.\.\/resources\/project-drafts\/read\.html#starter-test-results"/);
+  assert.doesNotMatch(lesson, /href="\/templates#starter-test-results"/);
+  assert.doesNotMatch(lesson, /TEST_RESULTS\.md\)<\/a> عند الاتصال/);
+  assert.match(reader, /id="starter-test-results" tabindex="-1"/);
+  assert.match(reader, /href="\.\.\/\.\.\/course\/topics\/full-stack-journey-testing\/lesson\.html"/);
+  assert.doesNotMatch(reader, /href="[^"]*\/project-handoff-package\/lesson\.html"/);
+});
+
+test('archive HTML keeps native lesson content but replaces the online-only copy actions', () => {
+  const testing = getAllTopics().find(topic => topic.slug === 'full-stack-journey-testing')!;
+  const typescript = getAllTopics().find(topic => topic.slug === 'typescript-types')!;
+  const files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [testing, typescript], [], [], []);
+  const testingHtml = readTextFile(files, 'course/topics/full-stack-journey-testing/lesson.html');
+  const typescriptHtml = readTextFile(files, 'course/topics/typescript-types/lesson.html');
+  for (const html of [testingHtml, typescriptHtml]) {
+    assert.match(html, /lang="ar" dir="rtl"/);
+    assert.match(html, /class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا/);
+    assert.match(html, /<pre tabindex="0"/);
+    assert.doesNotMatch(html, /<button[^>]*copy-btn|\sonclick=|<script\b|<link[^>]*stylesheet/);
+  }
+  assert.match(testingHtml, /class="archive-table-scroll" tabindex="0" role="region" aria-label="جدول قابل للتمرير"><table/);
+  assert.match(testingHtml, /<details[\s\S]*?<summary/);
+  assert.match(testingHtml, /page\.route/);
+  assert.match(typescriptHtml, /<svg viewBox="0 0 820 260"[^>]+role="img"/);
+  assert.match(typescriptHtml, /type EquipmentSummary =/);
+});
+
+test('local course index links each bundled lesson once and only shows non-empty groups', () => {
+  const topics = getAllTopics();
+  const all = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  const index = readTextFile(all, 'index.html');
+  const hrefs = Array.from(index.matchAll(/href="(course\/topics\/[^"]+\/lesson\.html)"/g), match => match[1]);
+  assert.equal(hrefs.length, topics.length);
+  assert.equal(new Set(hrefs).size, topics.length);
+  assert.ok(hrefs.every(href => all.some(file => file.path === href)));
+  assert.equal(Array.from(index.matchAll(/<section class="archive-group"/g)).length, 19);
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[0]], [], [], []);
+  const partialIndex = readTextFile(partial, 'index.html');
+  assert.equal(Array.from(partialIndex.matchAll(/<section class="archive-group"/g)).length, 1);
+  assert.doesNotMatch(partialIndex, /href="#group-19"/);
+  const onlyLesson = readTextFile(partial, `course/topics/${topics[0].slug}/lesson.html`);
+  assert.doesNotMatch(onlyLesson, /class="archive-adjacent"/);
+  const firstLesson = readTextFile(all, `course/topics/${topics[0].slug}/lesson.html`);
+  assert.match(firstLesson, /href="\.\.\/discovery-grill-me\/lesson\.html"/);
+  assert.doesNotMatch(firstLesson, /<span>الدرس السابق<\/span>/);
+  const lastLesson = readTextFile(all, `course/topics/${topics.at(-1)!.slug}/lesson.html`);
+  assert.doesNotMatch(lastLesson, /<span>الدرس التالي<\/span>/);
+});
+
+
+test('offline keyboard fields retain escaped code, line breaks and actual text without syntax markup', () => {
+  const code = '<pre dir="ltr"><code>\n<span>const</span> closing = &quot;&lt;/textarea&gt;&quot;;<br>النتيجة &amp; السجل</code></pre>';
+  const html = prepareStandaloneLessonMarkup(code);
+  assert.match(html, /<span>const<\/span>/);
+  assert.match(html, /<details class="archive-keyboard-copy" dir="rtl">/);
+  assert.ok(html.includes('aria-label="نص المقطع للنسخ اليدوي">\n\nconst closing = &quot;&lt;/textarea&gt;&quot;;\nالنتيجة &amp; السجل</textarea>'));
+  assert.equal(Array.from(html.matchAll(/<\/textarea>/g)).length, 1);
+});
+
+
+test('archive lesson references open only included pages or authored fragments and label site-only paths', () => {
+  const [reference, target] = getAllTopics().slice(0, 2);
+  const targetTopic = { ...target, htmlContent: '<section id="archived-example">Example</section>' };
+  const sourceTopic = {
+    ...reference,
+    htmlContent: `<p><a href="/learn/${target.slug}">included</a>
+      <a href="/learn/${target.slug}#archived-example">included fragment</a>
+      <a href="/learn/${target.slug}#quiz">live fragment</a>
+      <a href="/learn/production/18">live route</a>
+      <a href="https://example.invalid/guide">external reference</a></p>`,
+  };
+  let files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [sourceTopic, targetTopic], [], [], []);
+  const path = `course/topics/${sourceTopic.slug}/lesson.html`;
+  const html = readTextFile(files, path);
+  assert.ok(html.includes(`href="../${target.slug}/lesson.html">included</a>`));
+  assert.ok(html.includes(`href="../${target.slug}/lesson.html#archived-example">included fragment</a>`));
+  assert.ok(html.includes(`live fragment <small>على الموقع: <bdi dir="ltr">/learn/${target.slug}#quiz</bdi>`));
+  assert.ok(html.includes('live route <small>على الموقع: <bdi dir="ltr">/learn/production/18</bdi>'));
+  assert.ok(html.includes('href="https://example.invalid/guide">external reference</a>'));
+  files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [sourceTopic], [], [], []);
+  assert.ok(!readTextFile(files, path).includes(`href="../${target.slug}/lesson.html"`));
+});
+
+test('the public five-minute exercise ships only with its exact local lesson and draft', () => {
+  const qa = getAllTopics().find(item => item.slug === 'integrated-project-qa')!;
+  const generate = (topics: typeof qa[]) => buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  const files = generate([qa]);
+  const sheet = readTextFile(files, 'first-five-minutes.html');
+  assert.match(readTextFile(files, 'index.html'), /href="first-five-minutes.html"/);
+  assert.match(sheet, /href="course\/topics\/integrated-project-qa\/lesson.html#qa-filtered-test-evidence"/);
+  assert.match(readTextFile(files, 'course/topics/integrated-project-qa/lesson.html'), /id="qa-filtered-test-evidence"/);
+  assert.match(sheet, /href="resources\/project-drafts\/read.html#starter-test-results"/);
+  assert.match(readTextFile(files, 'resources/project-drafts/read.html'), /id="starter-test-results"/);
+  assert.match(sheet, /QA-07: Not Run/);
+  assert.doesNotMatch(sheet, /<(script|form)\b|localStorage|https?:/i);
+  assert.equal(JSON.parse(readTextFile(files, 'manifest.json')).files.includes('first-five-minutes.html'), true);
+
+  const missingAnchor = { ...qa, htmlContent: qa.htmlContent.replace('id="qa-filtered-test-evidence"', '') };
+  for (const partial of [generate([topic]), generate([missingAnchor])]) {
+    assert.equal(partial.some(file => file.path === 'first-five-minutes.html'), false);
+    assert.doesNotMatch(readTextFile(partial, 'index.html'), /first-five-minutes\.html/);
+  }
 });

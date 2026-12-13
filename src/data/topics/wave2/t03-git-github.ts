@@ -78,7 +78,7 @@ ls -la docs/
             <span>قاعدة أمنية إلزامية: أنشئ .gitignore قبل أول Commit</span>
           </div>
           <p>
-            الملف الذي يدخل سجل Git يصعب مسحه بالكامل لاحقاً لأن تاريخ Git يحتفظ بكل النسخ السابقة. لذلك يجب حظر ملفات البيئة (<code>.env</code>) ومفاتيح API والمجلدات المؤقتة وملفات النظام <strong>قبل تسجيل أي ملف</strong> في المستودع.
+            الملف الذي يدخل سجل Git يصعب مسحه بالكامل لاحقاً لأن تاريخ Git يحتفظ بكل النسخ السابقة. لذلك يجب تجهيز قواعد تجاهل ملفات البيئة (<code>.env</code>) قبل إضافتها، ثم فحص ما يتتبعه Git. وجود <code>.gitignore</code> لا يوقف تتبّع ملف موجود مسبقًا ولا يمحو نسخة من التاريخ.
           </p>
         </div>
 
@@ -87,10 +87,10 @@ ls -la docs/
             <span class="code-lang">GITIGNORE — نموذج حماية الأسرار وملفات التوثيق</span>
             <button class="copy-btn" type="button" aria-label="نسخ محتوى gitignore">نسخ</button>
           </div>
-          <pre class="code-content"><code># Environment Variables & Secrets (حظر تام للملفات التي تحتوي أسراراً حقيقية)
+          <pre class="code-content"><code># Ignore local environment variants; keep only a reviewed placeholder example
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 *.env
 *.key
 *.pem
@@ -117,8 +117,24 @@ node_modules/</code></pre>
         </div>
 
         <p class="text-sm" style="color: var(--text-muted); line-height: 1.8;">
-          <strong>ملاحظة للمشروع:</strong> لحفظ قوالب الإعدادات بأمان دون إفشاء الأسرار، أنشئ ملفاً باسم <code>.env.example</code> يحتوي على أسماء المفاتيح فقط بقيم وهمية (مثل: <code>DATABASE_URL=postgresql://user:password@localhost:5432/dbname</code>) وضعه داخل المستودع ليكون دليلاً لمن يعمل معك.
+          <strong>ملاحظة للمشروع:</strong> لحفظ قوالب الإعدادات بأمان دون إفشاء الأسرار، أنشئ ملفاً باسم <code>.env.example</code> يحتوي على أسماء المفاتيح فقط بقيم وهمية (مثل: <code>DATABASE_URL=&lt;LOCAL_CONNECT_STRING&gt;</code>) وضعه داخل المستودع ليكون دليلاً لمن يعمل معك.
         </p>
+
+        <section aria-labelledby="git-ignore-tracked-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+          <h4 id="git-ignore-tracked-title" class="text-lg font-black">ضفت ‎.gitignore‎، بس هل الملف صار خارج Git؟</h4>
+          <p class="mt-2 leading-7">بمستودع تدريبي محلي، <bdi dir="ltr">.env.local</bdi> جديد، و<bdi dir="ltr">.env.production</bdi> أضفناه قبل كتابة قاعدة التجاهل. القاعدة تنطبق على الاسمَين، لكن الملف الثاني يظلّ متتبَّعًا. افحص الأسماء دون فتح الملفات أو طباعة أي قيم:</p>
+          <div class="code-container my-4" dir="ltr">
+            <div class="code-header"><span class="code-lang">Git · فحص الأسماء فقط</span><button class="copy-btn" type="button" aria-label="نسخ أوامر فحص أسماء ملفات البيئة">نسخ</button></div>
+            <pre class="code-content"><code>git ls-files -- .env.local .env.production
+git status --short --ignored -- .env.local .env.production</code></pre>
+          </div>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary class="min-h-11 cursor-pointer py-2 font-bold">إذا ظهر ‎.env.production‎ مع ‎ls-files‎، شو معناها؟</summary>
+            <p class="leading-7">Git يتتبّع الملف. لو كان متتبَّعًا وما تغير، ممكن ما يظهر مع <code dir="ltr">git status</code>. ظهور <code dir="ltr">!! .env.local</code> يعني أن هذا الملف غير المتتبَّع متجاهَل، مش إن كل ملفات البيئة آمنة.</p>
+            <p class="mt-2 leading-7">إذا وجدت ملفًا حساسًا متتبَّعًا، أوقف الحفظ أو الرفع إلى أن تعالجه. إذا سُجّل مفتاح حقيقي أو انكشف، أبطله أو دوّره أولًا عبر مزوّد الخدمة؛ حذف الملف أو تجاهله لا يمحو النسخ السابقة. لا تطبع المفتاح أو تنقله إلى محادثة.</p>
+          </details>
+          <p class="mt-3 text-sm leading-7"><a href="https://git-scm.com/docs/gitignore" target="_blank" rel="noopener noreferrer" class="font-bold underline">قواعد التجاهل في توثيق Git</a> · <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" target="_blank" rel="noopener noreferrer" class="font-bold underline">معالجة البيانات الحساسة في GitHub</a>.</p>
+        </section>
 
         <h3>4. إضافة الوثائق وتسجيل أول نقطة حفظ (First Commit)</h3>
         <p>
@@ -134,7 +150,7 @@ node_modules/</code></pre>
           <pre class="code-content"><code># 1. معاينة حالة الملفات غير المتتبعة
 git status
 
-# 2. إضافة ملف .gitignore أولاً لضمان عدم تتبع أي ملفات سرية
+# 2. إضافة ملف .gitignore بعد التأكد أن الملفات السرية غير متتبعة
 git add .gitignore
 
 # 3. إضافة مجلد الوثائق والملفات التعريفية
@@ -161,19 +177,45 @@ git log --oneline</code></pre>
 # (git switch -c أمر حديث محقق في Git 2.23+، والبديل التقليدي هو git checkout -b)
 git switch -c docs/srs-specification
 
-# بعد تعديل أو إضافة docs/SRS.md، افحص الفروقات بدقة:
-git diff
+# اعرف أولًا إن كان الملف جديدًا أو معدّلًا:
+git status --short
 
-# فحص الفروقات للملفات المجهزة في المرحلة المرحلية:
+# الفرق غير المجهز لملف متتبع (الملف الجديد راجعه في المحرر):
+git diff -- docs/SRS.md
+
+# جهّز الملف المقصود، ثم راجع كل ما سيدخل في الحفظ:
+git add -- docs/SRS.md
 git diff --staged
-
-# حفظ التعديل على فرع العمل المستقل:
-git add docs/SRS.md
 git commit -m "docs: add SRS system requirements specification"
 
-# العودة للفرع الرئيسي بأمان دون تدمير أو حذف أي ملف:
+# عند انتهاء العمل، ارجع إلى الفرع الرئيسي؛ لا تجبر التبديل إذا رفض Git:
 git switch main</code></pre>
         </div>
+
+        <section class="callout note" aria-labelledby="git-staged-snapshot-example">
+          <h4 id="git-staged-snapshot-example">مثال: عدّلت نفس الملف بعد git add. شو اللي بينحفظ؟</h4>
+          <p>تخيّل أنك تشتغل على <code dir="ltr">docs/SRS.md</code> في مشروع BorrowHub تعليمي. الملف متتبّع أصلًا وفيه عنوان المتطلبات.</p>
+          <ol class="list-decimal space-y-2 ps-5">
+            <li><strong>التعديل A:</strong> أضفت «عرض الطلبات المحفوظة»، ثم جهّزت الملف بـ <code dir="ltr">git add -- docs/SRS.md</code>.</li>
+            <li><strong>التعديل B:</strong> أضفت «إشعارات البريد» لنفس الملف، لكن لم تشغّل <code dir="ltr">git add</code> مرة ثانية.</li>
+          </ol>
+          <div class="code-container" dir="ltr">
+            <div class="code-header">
+              <span class="code-lang">BASH — مقارنة التعديلين</span>
+              <button class="copy-btn" type="button" aria-label="نسخ أوامر مقارنة التعديلين">نسخ</button>
+            </div>
+            <pre class="code-content"><code>git status --short -- docs/SRS.md
+git diff -- docs/SRS.md
+git diff --staged -- docs/SRS.md</code></pre>
+          </div>
+          <ul class="list-disc space-y-2 ps-5">
+            <li><code dir="ltr">MM docs/SRS.md</code>: الحرف الأول يعني تعديلًا مجهزًا، والثاني يعني تعديلًا إضافيًا في الملف الحالي.</li>
+            <li><code dir="ltr">git diff</code> يعرض <strong>B فقط</strong>، لأنه يقارن الملف الحالي بالنسخة المرحلية.</li>
+            <li><code dir="ltr">git diff --staged</code> يعرض <strong>A فقط</strong>، لأنه يقارن النسخة المرحلية بآخر commit.</li>
+          </ul>
+          <p><strong>توقّع النتيجة قبل الحفظ:</strong> إذا نفّذت <code dir="ltr">git commit -m "docs: show saved requests"</code>، يدخل A في السجل المحلي ويبقى B في الملف دون حذف أو رفع. بعد الحفظ، اقرأ النسخة المحفوظة بـ <code dir="ltr">git show HEAD:docs/SRS.md</code>، وقارنها بالملف المفتوح عندك.</p>
+          <p>إذا كنت تقصد حفظ التعديلين معًا، جهّز الملف مرة ثانية وراجع <code dir="ltr">git diff --staged</code> قبل الحفظ. أما إذا كان B غير جاهز فخليه للـ commit التالي.</p>
+        </section>
 
         <!-- Supplemental Prompt Section -->
         <section class="supplemental-content">
@@ -298,9 +340,10 @@ git push -u origin main</code></pre>
 - [مواصفات النظام وقواعد العمل (SRS)](docs/SRS.md)
 
 ## 🛡️ سياسة الأمان والأسرار
-- هذا المستودع يتبع سياسة صارمة لمنع تسريب المفاتيح والأسرار.
-- ملفات الإعدادات الفعلية (\`.env\`) مستبعدة تماماً عبر \`.gitignore\`.
-- للاطلاع على المتغيرات المطلوبة، راجع القالب التوضيحي \`.env.example\`.
+- لا نشارك ملفات الإعداد الفعلية أو قيم المفاتيح. راجع \`.env.example\` لمعرفة الأسماء دون قيم حقيقية.
+- الفرع والوجهة التي شملها الفحص: [المرجع الذي راجعناه، أو لم يُفحص].
+- فحص أسماء ملفات البيئة المتتبَّعة وسجل التغييرات: [النتيجة وما لم يُفحص].
+- لا تكتب «خالٍ من الأسرار» لمجرد وجود \`.gitignore\` أو نجاح الرفع.
 
 ## 🚦 حالة المشروع الحالية
 - المرحلة: **تحليل المتطلبات وهندسة الوثائق** (Requirements & Documentation Phase).</code></pre>
@@ -316,9 +359,11 @@ git push -u origin main</code></pre>
             تتوفر ميزتا <strong>Secret Scanning</strong> و<strong>Push Protection</strong> لبعض المستودعات والحسابات بحسب إعدادات GitHub ونوع السر. وقد يحظر Push Protection بعض الأسرار المكتشفة عند تفعيله؛ لا يغطي كل الأسرار ولا يضمن خلو المستودع منها. استخدمهما كطبقة إضافية إذا كانتا متاحتين، وافحص تغييراتك محلياً دائماً.
           </p>
           <p>
-            <strong>الإجراء الوقائي:</strong> قبل الدفع، راجع كل commit سيصل إلى الوجهة، لا آخر commit فقط. بعد ضبط upstream، استخدم <code>git log -p @{u}..HEAD</code>. في أول دفع بلا upstream، راجع سجل الفرع كاملاً عبر <code>git log --root -p HEAD</code>. لا تلصق مخرجات قد تحتوي سراً في محادثة أو تقرير عام. إذا دخل سر إلى أي commit، اعتبره مكشوفاً ودوّره؛ نجاح الدفع أو فحص المنصة لا يثبتان خلو التاريخ.
+            <strong>الإجراء الوقائي:</strong> تحقق من الفرع ووجهة الدفع قبل مراجعة السجل. إذا تأكدت أن <code>upstream</code> يطابق الفرع المقصود وأن مرجعه المحلي حديث، اعرض أسماء الملفات في كل commit ضمن النطاق بـ<code dir="ltr">git log --name-status @{u}..HEAD</code>. في أول دفع بلا upstream، ابدأ بقائمة أسماء ملفات تاريخ الفرع بـ<code dir="ltr">git log --root --name-status HEAD</code>. أسماء الملفات بداية وليست فحصاً للمحتوى: راجع التغييرات محليًا ولا تلصق ما قد يحتوي سراً في محادثة أو تقرير. إذا دخل سر إلى أي commit، أبطله أو دوّره؛ نجاح الدفع أو فحص المنصة لا يثبتان خلو التاريخ.
           </p>
         </div>
+
+        <p class="my-4 text-sm leading-7"><a href="/learn/git-project-docs#git-ignore-tracked-title" class="font-bold underline">راجع الفرق بين قاعدة التجاهل والتتبّع</a> · <a href="https://git-scm.com/docs/git-push" target="_blank" rel="noopener noreferrer" class="font-bold underline">توثيق Git لاختيار وجهة الدفع</a>.</p>
 
         <h3>4. دورة المراجعة الهندسية عبر طلبات الدمج (Pull Requests)</h3>
         <p>
@@ -336,13 +381,77 @@ git switch docs/srs-specification
 # 2. رفع الفرع إلى المستودع البعيد
 git push -u origin docs/srs-specification
 
-# 3. بعد فتح Pull Request وقبوله ودمجه على GitHub، قم بتحديث جهازك المحلي:
+# 3. بعد مراجعة Pull Request ودمجه، حدّث main المحلي دون إنشاء merge إضافي:
 git switch main
-git pull origin main
-
-# 4. حذف الفرع المحلي بعد اكتمال الدمج بنجاح:
-git branch -d docs/srs-specification</code></pre>
+git pull --ff-only origin main</code></pre>
         </div>
+        <p>إذا رفض Git التحديث لأن التاريخين تفرّعا، راجع الفرق بين الفرعين قبل أي إجراء. لا تحتاج إلى حذف فرع الوثائق لتكمل الدرس.</p>
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-remote-branch-evidence">
+          <h4 id="github-remote-branch-evidence" class="text-lg font-black">مثال: حفظت commit، بس وين الفرع على GitHub؟</h4>
+          <p class="mt-2 leading-7">في BorrowHub التدريبي، حفظت تعديل <code dir="ltr">docs/SRS.md</code> على فرع <code dir="ltr">docs/srs-specification</code>. نجاح الحفظ محليًا ما بيثبت أن نفس الفرع أو نفس النسخة وصلوا إلى المستودع البعيد.</p>
+          <div class="code-container my-4" dir="ltr">
+            <div class="code-header">
+              <span class="code-lang">BASH — قراءة المرجع فقط، بدون رفع</span>
+              <button class="copy-btn" type="button" aria-label="نسخ أوامر التحقق من الفرع البعيد">نسخ</button>
+            </div>
+            <pre class="code-content"><code>git branch --show-current
+git rev-parse HEAD
+git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
+          </div>
+          <p class="leading-7">تأكّد أولًا أن <code dir="ltr">origin</code> هو مستودعك المقصود وأن الفرع المحلي هو فرع الوثائق. أول أمرين محليان؛ الثالث يحتاج اتصالًا بالمستودع وصلاحية قراءة، ولا يرفع شيئًا.</p>
+          <ul class="mt-3 list-disc space-y-2 ps-5 leading-7">
+            <li><strong>ظهر المرجع وبنفس معرّف الـcommit المحلي:</strong> هاي النسخة موجودة على الفرع البعيد وقت الفحص. هذا لا يعني أنها اندمجت في <code dir="ltr">main</code> أو أن الموقع نُشر.</li>
+            <li><strong>ظهر المرجع بمعرّف مختلف:</strong> الفرع موجود، لكن رأسه مش نفس النسخة المحلية. راجع الفرق قبل أي إجراء؛ لا تستخدم رفعًا إجباريًا.</li>
+            <li><strong>لا يوجد سطر والنتيجة <code dir="ltr">2</code>:</strong> الأمر وصل للمستودع لكنه لم يجد مرجعًا مطابقًا على هذه الوجهة.</li>
+            <li><strong>رسالة اتصال أو صلاحيات:</strong> لا تستنتج وجود الفرع أو غيابه. سجّل «لم يُتحقق» وأعد الفحص من الوصول الصحيح.</li>
+          </ul>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو بكتب في التسليم إذا الفرع مش مؤكد؟</summary>
+            <p class="leading-7">«الـcommit محفوظ محليًا. حالة الفرع البعيد: لم يُتحقق منها بسبب صلاحية القراءة». اكتب اسم المستودع والفرع فقط، بدون مشاركة رابط فيه رمز وصول أو لصق بيانات المصادقة.</p>
+          </details>
+        </section>
+
+        <section class="callout note" aria-labelledby="github-pr-base-example">
+          <h4 id="github-pr-base-example">مثال: ليش ظهر ملف PRD وأنا عدّلت SRS بس؟</h4>
+          <p>في مستودع BorrowHub تجريبي، <code dir="ltr">main</code> فيه <code dir="ltr">docs/PRD.md</code> أصلًا، لكن فرع <code dir="ltr">preview</code> تفرّع قبل إضافته. أنشأت فرع <code dir="ltr">docs/srs-specification</code> من <code dir="ltr">main</code> وأضفت إليه <code dir="ltr">docs/SRS.md</code> فقط. الهدف المتفق عليه هو <code dir="ltr">main</code>.</p>
+          <ul class="list-disc space-y-2 ps-5">
+            <li><strong>Base = <code dir="ltr">main</code>:</strong> يظهر SRS فقط، لأن PRD موجود أصلًا في التاريخ المشترك.</li>
+            <li><strong>Base = <code dir="ltr">preview</code>:</strong> يظهر PRD وSRS؛ في هذا المثال السبب هو اختيار الفرع الهدف الخطأ، لا تعديل جديد على PRD.</li>
+          </ul>
+          <div class="code-container" dir="ltr">
+            <div class="code-header">
+              <span class="code-lang">BASH — مقارنة محلية دون تعديل أو رفع</span>
+              <button class="copy-btn" type="button" aria-label="نسخ أوامر مقارنة الفرع الهدف">نسخ</button>
+            </div>
+            <pre class="code-content"><code>git diff --name-only main...docs/srs-specification
+git diff --name-only preview...docs/srs-specification</code></pre>
+          </div>
+          <p>النقاط الثلاث تقارن آخر commit مشترك بنسخة فرع التعديل. استخدم نفس النسخ المحدّثة التي ستراجعها على GitHub حتى تكون المقارنة المحلية مفيدة. <a href="https://docs.github.com/en/pull-requests/reference/branches#three-dot-and-two-dot-git-diff-comparisons" target="_blank" rel="noopener noreferrer">مرجع المقارنة في GitHub</a>.</p>
+          <p><strong>قبل الدمج:</strong> تأكّد من الفرع الهدف (Base) وفرع التغيير (Head)، ثم راجع محتوى <span dir="ltr">Files changed</span>، لا الأسماء وحدها. إذا بقي ملف غير مقصود بعد اختيار الهدف الصحيح، راجع تاريخ فرع التغيير. تغيير الهدف لا يزيل أي commit من الفرع نفسه.</p>
+        </section>
+
+        <section id="github-pr-conflict-example" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="github-pr-conflict-title">
+          <h4 id="github-pr-conflict-title" class="text-lg font-black">مثال: شلت علامات التعارض، بس هل حُلّ الخلاف؟</h4>
+          <p class="mt-2 leading-7">في مستودع تدريبي فقط: فرع الوثائق كتب «إشعاران قبل موعد التسليم»، وفرع آخر كتب «بدون إشعار». الفريق وافق وسجّل في <code dir="ltr">DEC-014</code>: «إشعار واحد قبل موعد التسليم». Git شايف تغييرات على نفس السطر، لكنه ما بعرف القرار الصحيح.</p>
+          <div class="code-container my-4" dir="ltr">
+            <div class="code-header"><span class="code-lang">مثال علامات تعارض · مش أوامر للتشغيل</span></div>
+            <pre class="code-content"><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+إشعاران قبل موعد التسليم
+&#61;&#61;&#61;&#61;&#61;&#61;&#61;
+بدون إشعار
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; main</code></pre>
+          </div>
+          <ol class="list-decimal space-y-2 ps-5 leading-7">
+            <li>أثناء الدمج في فرع عملك، شغّل <code dir="ltr">git status</code> لمعرفة الملفات اللي فيها تعارض. راجع سجل القرارات، ولا تختار طرفًا فقط لأنه ظهر أولًا أو اتعدّل مؤخرًا.</li>
+            <li>اكتب النص المعتمد «إشعار واحد قبل موعد التسليم» بدل الطرفين والعلامات. إذا ما في قرار معتمد، سجّل السؤال وارجع لصاحب القرار بدل تخمين قاعدة.</li>
+            <li>راجع النص وحالة القبول المرتبطة به، ثم أضف الملف بعد مراجعته. <code dir="ltr">git diff --cached --check</code> يساعد على كشف علامات بقيت في التغيير، لكنه لا يختبر صحة القاعدة.</li>
+          </ol>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+            <summary class="min-h-[44px] cursor-pointer py-2 font-bold">ليش ما نخلي الجملتين ونكمل؟</summary>
+            <p class="leading-7">إزالة العلامات قد ترضي Git، لكن «إشعاران» و«بدون إشعار» تعليمات متناقضة. اربط المراجعة بقرار <code dir="ltr">DEC-014</code>، وتأكد أن اختبار القبول يتوقع إشعارًا واحدًا لا أكثر. لا تدمج أو ترفع شيئًا من هذا المثال إلى مستودع حقيقي.</p>
+          </details>
+        </section>
 
         <!-- Supplemental Review Prompt -->
         <section class="supplemental-content">
@@ -441,12 +550,12 @@ export const topic06GitHub: TopicItem = {
   category: 'foundations',
   categoryName: 'المرحلة التأسيسية',
   stageTag: 'المستودع البعيد والمراجعة',
-  summary: 'ربط مستودع وثائق مشروع الطالب بمنصة GitHub، صياغة ملف README تعريفي بمشروع الطالب، رفع التغييرات بأمان عبر SSH أو Personal Access Token، فتح Pull Request لمراجعة الوثائق، وتأمين الأسرار وفحص السجل قبل النشر.',
+  summary: 'ربط مستودع وثائق مشروع الطالب بمنصة GitHub، صياغة ملف README.md تعريفي بمشروع الطالب، رفع التغييرات بأمان عبر SSH أو Personal Access Token، فتح Pull Request لمراجعة الوثائق، وتأمين الأسرار وفحص السجل قبل النشر.',
   tags: ['GitHub', 'Remote Repository', 'README.md', 'Pull Request', 'Code Review', 'Secrets Protection', 'Collaboration'],
   contentTypes: ['code', 'checklist', 'prompt'],
   diagramCount: 0,
   promptCount: 1,
-  codeSnippetCount: 5,
+  codeSnippetCount: 6,
   checklistCount: 5,
   readingTimeMinutes: calculateReadingTime(topic06GitHubHtml),
   htmlContent: topic06GitHubHtml,

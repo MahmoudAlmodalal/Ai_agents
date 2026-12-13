@@ -16,16 +16,14 @@ import {
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
+import { coursePageMetadata } from '@/src/app/metadata';
 
 const SESSION_SLUG = 'stitch-to-frontend';
 
 export async function generateMetadata() {
   const session = getLearningSession(SESSION_SLUG);
   return session
-    ? {
-        title: `${session.title} — جلسة تطبيقية`,
-        description: session.summary,
-      }
+    ? coursePageMetadata(`${session.title} — جلسة تطبيقية`, session.summary, session.title)
     : {};
 }
 

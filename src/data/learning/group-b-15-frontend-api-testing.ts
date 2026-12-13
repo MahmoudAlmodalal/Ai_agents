@@ -37,6 +37,8 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
       { id: 'inputs', heading: 'العقد يربط الطرفين', body: 'المدخل مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا المسار المختار من الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، ومخرجا الموضوع 40 api-contract/api-layers، ومخرجا الموضوع 43 permission-matrix/auth-tests، ومخرجا الموضوع 44 service-map/invariant-evidence مع حالة تنفيذ الخادم الفعلية. أنشئ client صغيراً مطابقاً للطلب/الاستجابة، وافحص status قبل تحليل body. NEXT_PUBLIC_ يصل للمتصفح، فلا تضع فيه اعتماد قاعدة بيانات.' },
       { id: 'example', heading: 'مثال محلول: قائمة عناصر', body: 'GET /items مع 200 [] يعرض empty؛ 401 يتبع سياسة الدخول؛ network failure يعرض رسالة عامة. لا تسجل token أو stack trace للمستخدم.' },
       { id: 'exercise', heading: 'برومبت ومصفوفة تكامل', body: 'برومبت: «طابق client مع العقد واختبر 200/empty/401/validation/network. افحص CORS وbundle بحثاً عن أسرار. لا تسم mock اتصالاً حقيقياً». سلّم matrix الرحلة إلى اختبارات full-stack.' },
+      { id: 'field-vs-conflict', heading: 'اختبار خطأ حقل مقابل تعارض حالة', body: 'إذا سمّى العقد الحقل المخطئ، اربط به رسالة نصية وحافظ على بقية المدخلات. عند تعارض التوفر اعرض رسالة على مستوى الطلب ولا تعاود الإرسال تلقائياً. عدم وصول الرد ليس أحد هذين الرفضين.' },
+      { id: 'uncertain-write', heading: 'تحقّق من الكتابة التي لم يصل ردها', body: 'انتهاء المهلة بعد POST لا يثبت فشل الحفظ؛ لا تكرر الكتابة تلقائيًا. اعرض حالة غير مؤكدة، وتحقق بقراءة من العقد، ولا تعاود الكتابة إلا إذا ثبت عدم تطبيقها أو كانت إعادة المحاولة آمنة بضمان الخادم الموثق.' },
     ],
     practicalSteps: [
       { id: 'typed-client', instruction: 'أنشئ دالة typed لطلب واحد وافحص status قبل تفسير body.', expectedOutput: 'العميل يميز response الناجح وHTTP error ورفض الشبكة.' },
@@ -61,6 +63,7 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'اختر مستوى الاختبار', body: 'Unit يختبر وحدة، integration يختبر اتصال طبقتين، E2E يختبر رحلة متصفح. استخدم مخرجي الموضوع 45 api-client وintegration-config مع عقد API وطريقة إعداد test؛ سمّ لكل تجربة fixture أو خدمة فعلية. لا تسم mock اختبار قاعدة بيانات حقيقية.' },
       { id: 'example', heading: 'مثال محلول: إنشاء مورد', body: 'مستخدم test يفتح نموذجاً، يرسل قيمة صالحة، يرى السجل، ثم يرسل قيمة غير صالحة ويرى رسالة. seed/cleanup صريحان فلا يعتمد الترتيب على اختبار سابق.' },
+      { id: 'lost-response-evidence', heading: 'اختبر فقد الرد مع تحديد نطاق الدليل', body: 'محاكاة الانقطاع قبل الخادم تثبت سلوك الواجهة فقط. تجربة يكتب فيها خادم الاختبار الحقيقي ثم يسقط الوسيط رده تستطيع إثبات أن الرحلة عرضت السجل الحقيقي دون طلب كتابة ثانٍ. النتيجة تخص التأكيدات التي شغّلتها فقط.' },
       { id: 'exercise', heading: 'برومبت وخطة إثبات', body: 'برومبت: «اكتب الرحلة من شروط البداية للنتيجة. حدد مستوى الاختبار ومصدر البيانات والتنظيف. شغّل success/failure/reload وسجل الأمر والنتيجة بلا بيانات شخصية». سلّم gaps إلى الأداء وQA.' },
     ],
     practicalSteps: [
@@ -85,4 +88,5 @@ export const TOPIC_DRAFTS_GROUP_B_15: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_15: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_15, QUESTION_IDS_GROUP_B_15, VIDEO_CANDIDATES_GROUP_B_15);
 
-LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_15['frontend-backend-integration'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_15['full-stack-journey-testing'].contentVersion = 4;

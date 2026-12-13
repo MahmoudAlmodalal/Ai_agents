@@ -1,0 +1,1035 @@
+'use client';
+
+import React from 'react';
+import { AnimatePresence } from 'motion/react';
+import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
+import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
+import type { TopicCategory, ContentType } from '@/src/types/topic';
+import type { HomeCatalogTopic } from '@/src/lib/homeCatalog';
+import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
+
+const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
+  all: 'الكل',
+  diagram: 'مخططات',
+  prompt: 'برومبتات',
+  code: 'أكواد',
+  checklist: 'قوائم فحص',
+  glossary: 'مصطلحات',
+};
+import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils.ts';
+import { SearchHeader } from '@/src/components/SearchHeader.tsx';
+import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
+import { TopicCard } from '@/src/components/TopicCard.tsx';
+import { AudioPlayerBar } from '@/src/components/AudioPlayerBar.tsx';
+import { RecentlyViewedSection } from '@/src/components/RecentlyViewedSection.tsx';
+import Link from 'next/link';
+import { HistoricalSavedItems } from '@/src/components/HistoricalSavedItems';
+import { EntryQuestion } from '@/src/components/EntryQuestion';
+import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
+
+import {
+  readSavedBookmarks,
+  writeSavedBookmarks,
+  readSavedRecentlyViewed,
+  writeSavedRecentlyViewed,
+  getSavedBookmarksStatus,
+  clearKnownRecentlyViewed,
+  subscribeTopicStorage,
+  type TopicStorageStatus,
+} from '@/src/lib/topicStorage';
+import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
+import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';
+import { renderWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
+import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
+import { LearnerProgressBar } from '@/src/components/LearnerProgressBar.tsx';
+import { isTopicSearchFragment, readTopicSearchFragment } from '@/src/lib/topicSearchLink';
+import { TopicSearchShare } from '@/src/components/TopicSearchShare';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+
+const INITIAL_TOPIC_COUNT = 9;
+
+type PreviewModule = typeof import('@/src/components/TopicDetailModal');
+type PreviewFeedback = { state: 'loading' | 'error'; slug: string; section?: 'diagram' };
+let previewModule: Promise<PreviewModule> | null = null;
+
+function loadTopicPreview() {
+  if (!previewModule) {
+    previewModule = import('@/src/components/TopicDetailModal')
+      .catch(error => {
+        previewModule = null;
+        throw error;
+      });
+  }
+  return previewModule;
+}
+
+function revealTopicResults(target: HTMLElement, behavior: ScrollBehavior = 'instant') {
+  const toolbar = document.querySelector<HTMLElement>('.filter-toolbar');
+  const toolbarStyle = toolbar ? window.getComputedStyle(toolbar) : null;
+  const stickyTop = toolbarStyle?.position === 'sticky' ? Number.parseFloat(toolbarStyle.top) : Number.NaN;
+  if (toolbar && Number.isFinite(stickyTop)) {
+    // The mobile toolbar can grow with font size or when controls change.
+    const clearance = stickyTop + toolbar.getBoundingClientRect().height + 12;
+    window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - clearance, behavior });
+    return;
+  }
+  target.scrollIntoView({ behavior, block: 'start' });
+}
+
+function clearSharedTopicSearch() {
+  if (!isTopicSearchFragment(window.location.hash)) return;
+  const { pathname, search } = window.location;
+  window.history.replaceState(window.history.state, '', pathname + search);
+}
+
+export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, historicalTopics }: {
+  topics: HomeCatalogTopic[];
+  proposedGroupCount: number;
+  historicalTopics: typeof HISTORICAL_TOPICS;
+}) {
+  const firstTopic = TOPICS[0];
+  const index = React.useMemo(() => ({
+    bySlug: new Map(TOPICS.map(topic => [topic.slug, topic])),
+    byId: new Map(TOPICS.map(topic => [topic.id, topic])),
+  }), [TOPICS]);
+  const findTopic = React.useCallback((id: string) =>
+    index.bySlug.get(resolveCanonicalSlug(id)) ?? index.byId.get(id) ?? index.bySlug.get(id), [index]);
+  // State: Search & Filters
+  const [searchQuery, setSearchQuery] = React.useState<string>('');
+  const [selectedCategory, setSelectedCategory] = React.useState<TopicCategory>('all');
+  const [selectedContentType, setSelectedContentType] = React.useState<ContentType>('all');
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = React.useState<boolean>(false);
+  const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
+  const topicGrid = React.useRef<HTMLDivElement>(null);
+  const moveTopicGridFocus = React.useRef(false);
+  const [pendingSharedSearch, setPendingSharedSearch] = React.useState<string | null>(null);
+
+  // State: Bookmarks / Favorites (stored in localStorage via canonical slugs adapter)
+  const [bookmarks, setBookmarks] = React.useState<string[]>([]);
+  const [showFavoritesOnly, setShowFavoritesOnly] = React.useState<boolean>(false);
+  const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
+
+  // State: Modal Detail Reader
+  const [activeTopicId, setActiveTopicId] = React.useState<string | null>(null);
+  const previewOpener = React.useRef<HTMLElement | null>(null);
+  const [previewDiagramRequested, setPreviewDiagramRequested] = React.useState(false);
+  const loadedPreview = React.useRef<PreviewModule | null>(null);
+  const previewRequest = React.useRef(0);
+  const [preview, setPreview] = React.useState<PreviewModule | null>(null);
+  const Preview = preview?.TopicDetailModal;
+  const [previewFeedback, setPreviewFeedback] = React.useState<PreviewFeedback | null>(null);
+
+  React.useEffect(() => () => { previewRequest.current += 1; }, []);
+
+  const cancelPendingPreview = React.useCallback(() => {
+    previewRequest.current += 1;
+    setPreviewFeedback(null);
+    if (previewOpener.current?.isConnected) previewOpener.current.focus({ preventScroll: true });
+  }, []);
+
+  React.useEffect(() => {
+    if (!previewFeedback) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault();
+        cancelPendingPreview();
+      }
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [previewFeedback, cancelPendingPreview]);
+
+  // State: Recently Viewed Topics (tracks last 5 topics, stored in localStorage via adapter)
+  const [recentlyViewed, setRecentlyViewed] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    const readSavedData = () => {
+      setBookmarks(readSavedBookmarks());
+      setRecentlyViewed(readSavedRecentlyViewed());
+      setStorageStatus(getSavedBookmarksStatus());
+    };
+    readSavedData();
+    const unsub = subscribeTopicStorage(readSavedData);
+    window.addEventListener('storage', readSavedData);
+    window.addEventListener('pageshow', readSavedData);
+    return () => {
+      unsub();
+      window.removeEventListener('storage', readSavedData);
+      window.removeEventListener('pageshow', readSavedData);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    function restoreSharedSearch() {
+      const fragment = window.location.hash;
+      const shared = readTopicSearchFragment(fragment);
+      if (!shared) return;
+      setSearchQuery(shared.query);
+      setSelectedCategory(shared.category);
+      setSelectedContentType(shared.contentType);
+      setShowFavoritesOnly(false);
+      setPendingSharedSearch(fragment);
+    }
+    restoreSharedSearch();
+    window.addEventListener('hashchange', restoreSharedSearch);
+    return () => window.removeEventListener('hashchange', restoreSharedSearch);
+  }, []);
+
+  React.useEffect(() => {
+    if (!pendingSharedSearch) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash === pendingSharedSearch && document.activeElement === document.body) {
+        const target = document.getElementById('active-filter-bar');
+        target?.focus({ preventScroll: true });
+        if (target) revealTopicResults(target);
+      }
+      setPendingSharedSearch(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pendingSharedSearch]);
+
+  // Track a visit only once there is something to show in the reader.
+  const openLoadedTopic = React.useCallback((slug: string, section?: 'diagram') => {
+    setPreviewFeedback(null);
+    setActiveTopicId(slug);
+    setPreviewDiagramRequested(section === 'diagram');
+    setRecentlyViewed((prev) => {
+      const filtered = prev.filter((id) => id !== slug);
+      const updated = writeSavedRecentlyViewed([slug, ...filtered]);
+      setStorageStatus(getSavedBookmarksStatus());
+      return updated;
+    });
+  }, []);
+
+  const handleOpenTopic = React.useCallback((topicId: string, section?: 'diagram', opener?: HTMLElement) => {
+    if (opener) previewOpener.current = opener;
+    const slug = resolveCanonicalSlug(topicId);
+    const request = ++previewRequest.current;
+    if (loadedPreview.current) {
+      openLoadedTopic(slug, section);
+      return;
+    }
+
+    setPreviewFeedback({ state: 'loading', slug, section });
+    void loadTopicPreview().then(module => {
+      if (request !== previewRequest.current) return;
+      loadedPreview.current = module;
+      setPreview(module);
+      openLoadedTopic(slug, section);
+    }, () => {
+      if (request === previewRequest.current) setPreviewFeedback({ state: 'error', slug, section });
+    });
+  }, [openLoadedTopic]);
+
+  // Clear recently viewed history
+  const handleClearRecentlyViewed = React.useCallback(() => {
+    const result = clearKnownRecentlyViewed();
+    setRecentlyViewed(result.list);
+    return result.status === 'available';
+  }, []);
+
+  // State: Dark Mode (defaults to user preference or localStorage)
+  const [isDark, setIsDark] = React.useState<boolean>(false);
+
+  // State: Audio TTS
+  const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<HomeCatalogTopic | null>(null);
+  const [isTTSPlaying, setIsTTSPlaying] = React.useState<boolean>(false);
+  const [isTTSPaused, setIsTTSPaused] = React.useState<boolean>(false);
+  const [ttsRate, setTtsRate] = React.useState<number>(1.0);
+  const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
+
+  // Follow the global Navbar theme without overwriting it when returning home.
+  React.useEffect(() => {
+    const syncTheme = () => setIsDark(document.documentElement.dataset.theme === 'dark');
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const toggleTheme = () => {
+    const nextDark = document.documentElement.dataset.theme !== 'dark';
+    document.documentElement.dataset.theme = nextDark ? 'dark' : 'light';
+    document.documentElement.classList.toggle('dark', nextDark);
+    setIsDark(nextDark);
+    try { localStorage.setItem('theme', nextDark ? 'dark' : 'light'); } catch { /* Theme remains usable without storage. */ }
+  };
+
+  React.useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  // Toggle bookmark handler with persistence
+  const handleToggleBookmark = (topicIdOrSlug: string) => {
+    const slug = resolveCanonicalSlug(topicIdOrSlug);
+    setBookmarks((prev) => {
+      const exists = prev.includes(slug);
+      const updated = exists ? prev.filter((id) => id !== slug) : [...prev, slug];
+      const saved = writeSavedBookmarks(updated);
+      setStorageStatus(getSavedBookmarksStatus());
+      return saved;
+    });
+  };
+
+  const hasSearchQuery = searchQuery.trim().length > 0;
+  const requestedLesson = parseTopicNumberQuery(searchQuery);
+  const hasTextSearch = hasSearchQuery && requestedLesson === null;
+  // Prepare search fields only when the learner searches, not on the initial home page.
+  const searchableTopics = React.useMemo(() => {
+    if (!hasTextSearch) return null;
+    return new Map(TOPICS.map(topic => [
+      topic.id,
+      buildTopicSearchFields([
+        topic.title, topic.subtitle, topic.slug, topic.stageTag, topic.summary,
+        topic.tags.join(' '), topic.searchBody,
+      ]),
+    ]));
+  }, [hasTextSearch, TOPICS]);
+
+  const candidateTopics = React.useMemo(() => {
+    return TOPICS.filter((topic) => {
+      if (showFavoritesOnly && !bookmarks.includes(topic.slug) && !bookmarks.includes(topic.id)) return false;
+      if (selectedContentType !== 'all' && !topic.contentTypes.includes(selectedContentType)) return false;
+
+      if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
+      const searchFields = searchableTopics?.get(topic.id);
+      return !searchFields || topicMatches(searchQuery, searchFields);
+    });
+  }, [searchQuery, selectedContentType, showFavoritesOnly, bookmarks, searchableTopics, requestedLesson, TOPICS]);
+
+  // Derived category counts before selected-category restriction
+  const categoryCounts = React.useMemo(() => {
+    return countTopicCategories(candidateTopics);
+  }, [candidateTopics]);
+
+  // Filtered Topics with category filter applied
+  const filteredTopics = React.useMemo(() => {
+    if (selectedCategory === 'all') return candidateTopics;
+    return candidateTopics.filter((topic) => topic.category === selectedCategory);
+  }, [candidateTopics, selectedCategory]);
+
+  const isFiltered =
+    selectedCategory !== 'all' ||
+    selectedContentType !== 'all' ||
+    searchQuery.trim().length > 0 ||
+    showFavoritesOnly;
+
+  const visibleTopics = React.useMemo(() => {
+    if (isFiltered || isExpanded) {
+      return filteredTopics;
+    }
+    return filteredTopics.slice(0, INITIAL_TOPIC_COUNT);
+  }, [filteredTopics, isFiltered, isExpanded]);
+
+
+  // Keep the reader in the catalog when the expand/collapse control is replaced.
+  React.useEffect(() => {
+    if (!moveTopicGridFocus.current) return;
+    moveTopicGridFocus.current = false;
+    const grid = topicGrid.current;
+    if (!grid) return;
+    const target = isExpanded
+      ? grid.children[INITIAL_TOPIC_COUNT]?.querySelector<HTMLElement>('h3 a[href]') ?? grid
+      : grid;
+    target.focus({ preventScroll: true });
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    revealTopicResults(target, reduceMotion ? 'instant' : 'smooth');
+  }, [isExpanded]);
+
+  const toggleTopicGrid = () => {
+    moveTopicGridFocus.current = true;
+    setIsExpanded((expanded) => !expanded);
+  };
+
+  // Active topic object for modal
+  const activeTopic = React.useMemo(() => {
+    if (!activeTopicId) return null;
+    return preview?.getPreviewTopic(activeTopicId) ?? null;
+  }, [activeTopicId, preview]);
+
+  const activeIndex = React.useMemo(() => {
+    if (!activeTopic) return -1;
+    return TOPICS.findIndex((t) => t.slug === activeTopic.slug || t.id === activeTopic.id);
+  }, [activeTopic, TOPICS]);
+
+  // Resolve Recently Viewed Topic Objects (max 5)
+  const recentlyViewedTopics = React.useMemo(() => {
+    return recentlyViewed
+      .map(findTopic)
+      .filter((t): t is HomeCatalogTopic => Boolean(t));
+  }, [recentlyViewed, findTopic]);
+
+  const handleNavigateTopic = (direction: 'next' | 'prev') => {
+    if (activeIndex === -1) return;
+    const targetIdx = direction === 'next' ? activeIndex + 1 : activeIndex - 1;
+    if (targetIdx >= 0 && targetIdx < TOPICS.length) {
+      handleOpenTopic(TOPICS[targetIdx].slug);
+    }
+  };
+
+  // Smooth scroll to results
+  const scrollToResults = React.useCallback(() => {
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const target = document.getElementById('active-filter-bar') || document.getElementById('topics');
+        if (target) revealTopicResults(target, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+      });
+    }
+  }, []);
+
+  const handleSelectCategory = React.useCallback((category: TopicCategory) => {
+    setSelectedCategory(category);
+    scrollToResults();
+  }, [scrollToResults]);
+
+  const handleSelectContentType = React.useCallback((contentType: ContentType) => {
+    setSelectedContentType(contentType);
+    scrollToResults();
+  }, [scrollToResults]);
+
+  const handleSearchChange = React.useCallback((query: string) => {
+    if (!query.trim()) clearSharedTopicSearch();
+    setSearchQuery(query);
+  }, []);
+
+  const handleSubmitSearch = React.useCallback(() => {
+    requestAnimationFrame(() => {
+      const target = document.getElementById('active-filter-bar') ?? document.getElementById('topics');
+      target?.focus({ preventScroll: true });
+      if (target) revealTopicResults(target);
+    });
+  }, []);
+
+  const handleToggleFavoritesOnly = React.useCallback(() => {
+    setShowFavoritesOnly((prev) => {
+      const next = !prev;
+      if (next) scrollToResults();
+      return next;
+    });
+  }, [scrollToResults]);
+
+  const clearTopicFilters = () => {
+    clearSharedTopicSearch();
+    setSearchQuery('');
+    setSelectedCategory('all');
+    setSelectedContentType('all');
+    setIsExpanded(false);
+  };
+
+  const handleResetFilters = () => {
+    clearTopicFilters();
+    setShowFavoritesOnly(false);
+  };
+
+  const resetFiltersAndFocusResults = (keepFavorites: boolean) => {
+    if (keepFavorites) clearTopicFilters();
+    else handleResetFilters();
+    requestAnimationFrame(() => {
+      const grid = topicGrid.current;
+      grid?.focus({ preventScroll: true });
+      if (grid) revealTopicResults(grid);
+    });
+  };
+
+  // TTS Helper Functions
+  const stopTTS = () => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setIsTTSPlaying(false);
+    setIsTTSPaused(false);
+  };
+
+  const playTTSForTopic = (topic: HomeCatalogTopic) => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) {
+      return;
+    }
+    stopTTS();
+    setTtsCurrentTopic(topic);
+    setIsTTSActive(true);
+
+    const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${topic.searchBody.slice(0, 1500)}`;
+    const utterance = new SpeechSynthesisUtterance(plainText);
+    utterance.lang = 'ar-SA';
+    utterance.rate = ttsRate;
+
+    utterance.onend = () => {
+      setIsTTSPlaying(false);
+      setIsTTSPaused(false);
+    };
+
+    utterance.onerror = (e) => {
+      console.warn('TTS error:', e);
+      setIsTTSPlaying(false);
+      setIsTTSPaused(false);
+    };
+
+    window.speechSynthesis.speak(utterance);
+    setIsTTSPlaying(true);
+    setIsTTSPaused(false);
+  };
+
+  const pauseTTS = () => {
+    if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking) {
+      window.speechSynthesis.pause();
+      setIsTTSPaused(true);
+    }
+  };
+
+  const resumeTTS = () => {
+    if (typeof window !== 'undefined' && window.speechSynthesis && isTTSPaused) {
+      window.speechSynthesis.resume();
+      setIsTTSPaused(false);
+    } else if (ttsCurrentTopic) {
+      playTTSForTopic(ttsCurrentTopic);
+    } else if (TOPICS.length > 0) {
+      playTTSForTopic(TOPICS[0]);
+    }
+  };
+
+  return (
+    <>
+      {/* 1. Onboarding Hero & Pathways directly under Navbar */}
+      {!showFavoritesOnly && (
+        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+          {/* Hero Section */}
+          <section className="home-hero mb-6 sm:mb-8" aria-labelledby="home-hero-title">
+            <div className="home-hero-copy">
+              <span className="home-hero-kicker"><span dir="ltr" className="font-brand">Ai_agents</span> · سلاح العصر</span>
+              <h1 id="home-hero-title" className="home-hero-title">
+                من فكرة أولية إلى منتج برمجي <em>تقدر تختبره وتطلقه</em>
+              </h1>
+              <p className="home-hero-description">
+                ابدأ من مشكلة حقيقية، واستخدم وكلاء الذكاء الاصطناعي لتخطيط الحل وبنائه. بعد ما يشتغل التطبيق، تعلّم كيف تراجعه وتختبره وتنشره، وتشرح قراراتك بأدلة من مشروعك.
+              </p>
+              <div className="home-hero-actions">
+                <Link href={`/learn/${firstTopic.slug}`} className="home-hero-button home-hero-button-primary min-h-[44px]">
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  <span>ابدأ بالموضوع الأول</span>
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <button
+                  type="button"
+                  className="home-hero-button home-hero-button-secondary min-h-[44px]"
+                  onClick={(event) => handleOpenTopic(firstTopic.id, undefined, event.currentTarget)}
+                  aria-haspopup="dialog"
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <span>معاينة سريعة</span>
+                </button>
+              </div>
+              <div className="home-hero-facts" aria-label="معلومات المسار">
+                <span className="home-hero-fact">المدة الرسمية للبرنامج: 40 ساعة.</span>
+                <span className="home-hero-fact"><strong dir="ltr">{TOPICS.length}</strong> موضوعًا متاحًا</span>
+                <span className="home-hero-fact"><strong dir="ltr">{proposedGroupCount}</strong> مراحل لبناء المشروع</span>
+                <span className="home-hero-fact"><Route className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" /> يمكنك فتح أي موضوع مباشرة</span>
+              </div>
+              <Link href="/start#project-path" className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-md">
+                استكشف خارطة رحلة المشروع <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="home-lesson-card" aria-label="معاينة الموضوع الأول">
+              <div className="home-lesson-topline">
+                <span dir="ltr" className="home-lesson-label">TOPIC 01 · START HERE</span>
+                <span dir="ltr">Ai_agents / 01</span>
+              </div>
+              <h2>{renderWithTechTerms(firstTopic.title)}</h2>
+              <p className="home-lesson-subtitle">{renderWithTechTerms(firstTopic.subtitle)}</p>
+              <p className="home-lesson-goal">{renderWithTechTerms(firstTopic.goal)}</p>
+              {firstTopic.outputs[0] && (
+                <div className="home-lesson-output">
+                  <small>مخرجك الأول</small>
+                  <code dir="ltr">{firstTopic.outputs[0]}</code>
+                </div>
+              )}
+              <p className="home-lesson-footer">ابدأ بمشروعك أنت، وكل موضوع يبني على مخرج واضح.</p>
+            </div>
+          </section>
+
+          <ProductionTrackCallout />
+
+          {/* Interactive Mini-Example */}
+          <InteractiveWorkflowExample className="mb-6 sm:mb-8" />
+
+          {/* New Section: كيف تبدأ حسب مستواك؟ */}
+          <section className="mb-6 sm:mb-8" aria-labelledby="start-by-level-title">
+            <div className="mb-4">
+              <span className="text-xs font-bold text-[var(--primary)] uppercase tracking-wider">
+                توجيه مخصص للمتعلم
+              </span>
+              <h2 id="start-by-level-title" className="text-xl sm:text-2xl font-black text-[var(--text-main)] mt-1">
+                كيف تبدأ حسب مستواك؟
+              </h2>
+              <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
+                اختر المسار الأنسب لخبرتك وهدفك الحالي للوصول إلى المحتوى العملي الأكثر فائدة لك مباشرة.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+              {/* بطاقة 1: مبتدئ تماماً (أول مشروع لي) */}
+              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400">
+                      <Compass className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/60 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300">
+                      المسار التأسيسي
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[var(--text-main)]">مبتدئ تمامًا (أول مشروع لي)</h3>
+                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                    {renderWithTechTerms('نبدأ معك خطوة بخطوة من الصفر: صياغة فكرة مشروع حقيقية، تحديد نطاق النسخة الأولى (MVP)، وطرح أسئلة التحدي لبلورة الفكرة قبل كتابة الكود.')}
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
+                  <Link
+                    href="/learn/project-idea-mvp"
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                  >
+                    <span>ابدأ بفكرة المشروع (Topic 01)</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/start"
+                    className="w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                  >
+                    <span>دليل البداية وخطوات الطالب الأولى ←</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* بطاقة 2: لدي فكرة وأريد التخطيط والتصميم */}
+              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                      <Layers className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-100/60 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300">
+                      المعمارية والتصميم
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[var(--text-main)]">لدي فكرة وأريد التخطيط والتصميم</h3>
+                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                    {renderWithTechTerms('فكرتك واضحة؟ انتقل مباشرة لتوثيق المتطلبات (PRD)، نمذجة مسارات النظام ومخططات UML وقواعد البيانات (ERD)، ثم تصميم الواجهات في Stitch.')}
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
+                  <Link
+                    href="/learn/stitch-to-frontend"
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                  >
+                    <span>جلسة تصميم الواجهات و <bdi dir="ltr">Stitch</bdi></span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/diagrams"
+                    className="w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                  >
+                    <span>استكشف مخططات المعمارية والبيانات ←</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* بطاقة 3: أريد برومبتات ومخططات جاهزة */}
+              <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 flex flex-col justify-between hover:border-[var(--primary-border)] hover:shadow-sm transition-all">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400">
+                      <Sparkles className="w-5 h-5" />
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100/60 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300">
+                      أدوات ومخرجات جاهزة
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-[var(--text-main)]">أريد برومبتات ومخططات جاهزة</h3>
+                  <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                    تبحث عن قوالب برومبتات مهندسة ومجربة لتوجيه وكلاء الذكاء الاصطناعي، أو مخططات تفاعلية جاهزة للنسخ والتعديل المباشر لمشروعك؟
+                  </p>
+                </div>
+                <div className="mt-5 pt-4 border-t border-[var(--border-color)]/60 flex flex-col gap-2">
+                  <Link
+                    href="/prompts"
+                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[var(--action-bg)] text-[var(--action-text)] text-xs font-bold hover:bg-[var(--action-bg-hover)] transition-colors"
+                  >
+                    <span>استكشف مكتبة البرومبتات</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/diagrams"
+                    className="w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                  >
+                    <span>مختبر المخططات التفاعلية (8 مخططات) ←</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* 2. Search Header and Filter Toolbar placed below Hero & Pathways */}
+      <SearchHeader
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onSubmitSearch={handleSubmitSearch}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        onToggleTTS={() => {
+          if (isTTSActive && isTTSPlaying) {
+            stopTTS();
+            setIsTTSActive(false);
+          } else {
+            setIsTTSActive(true);
+            playTTSForTopic((activeTopic && findTopic(activeTopic.slug)) || firstTopic);
+          }
+        }}
+        isTTSActive={isTTSActive}
+        isMobileSearchOpen={isMobileSearchOpen}
+        onToggleMobileSearch={() => setIsMobileSearchOpen((prev) => !prev)}
+        bookmarksCount={bookmarks.length}
+        showFavoritesOnly={showFavoritesOnly}
+        onToggleFavoritesOnly={handleToggleFavoritesOnly}
+      />
+
+      <FilterToolbar
+        selectedCategory={selectedCategory}
+        onSelectCategory={handleSelectCategory}
+        selectedContentType={selectedContentType}
+        onSelectContentType={handleSelectContentType}
+        totalTopicsCount={TOPICS.length}
+        filteredCount={filteredTopics.length}
+        searchQuery={searchQuery}
+        onResetFilters={handleResetFilters}
+        bookmarksCount={bookmarks.length}
+        showFavoritesOnly={showFavoritesOnly}
+        onToggleFavoritesOnly={handleToggleFavoritesOnly}
+        categoryCounts={categoryCounts}
+      />
+
+      {/* 3. Main Topic Explorer */}
+      <div className={`page-shell flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6 ${isTTSActive ? 'pb-32 sm:pb-28' : 'pb-10'}`} style={isTTSActive && activeTopic ? { paddingBottom: '9rem' } : undefined}>
+        {/* Favorites Active Banner */}
+        {showFavoritesOnly && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 flex items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-base">❤️</span>
+              <span className="font-bold text-rose-800 dark:text-rose-200">
+                المفضلة: {bookmarks.length} محفوظة · {filteredTopics.length} ظاهرة
+              </span>
+            </div>
+            <button
+              onClick={() => setShowFavoritesOnly(false)}
+              className="px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-lg transition-colors cursor-pointer shrink-0"
+            >
+              عرض كافة المواضيع ←
+            </button>
+          </div>
+        )}
+
+        {!showFavoritesOnly && <EntryQuestion />}
+
+        {/* Guided practice session: one page across design → frontend */}
+        {!showFavoritesOnly && (
+          <Link
+            href="/learn/stitch-to-frontend"
+            className="mb-4 flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 shadow-2xs transition-colors hover:border-emerald-400 dark:border-emerald-900 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white" aria-hidden="true">
+                <Route className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  جلسة تطبيقية · 3 ساعات · تجمع المواضيع 18–37
+                </p>
+                <p className="mt-0.5 text-sm font-black text-[var(--text-main)]">
+                  من تصميم Stitch إلى Frontend احترافي
+                </p>
+                <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+                  فحص المشروع، خطة Next.js، دورة Spec Kit، ومراجعة UI/UX Pro Max — ثم تنفيذ مهمة واحدة قابلة للمراجعة.
+                </p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl bg-[var(--action-bg)] px-4 py-2 text-xs font-black text-[var(--action-text)] sm:self-auto">
+              افتح الجلسة
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </Link>
+        )}
+
+        {/* Persistence status notice */}
+        <LearnerPersistenceNotice status={storageStatus} className="mb-4" />
+
+        {/* Recently Viewed Section (tracks last 5 topics opened) */}
+        {!showFavoritesOnly && (
+          <RecentlyViewedSection
+            topics={recentlyViewedTopics}
+            onClear={handleClearRecentlyViewed}
+            bookmarks={bookmarks}
+            onToggleBookmark={handleToggleBookmark}
+          />
+        )}
+
+        <HistoricalSavedItems bookmarks={bookmarks} recentlyViewed={recentlyViewed} historicalTopics={historicalTopics} findTopic={findTopic} />
+
+        {/* Active Filter Indicator Bar */}
+        {isFiltered && (
+          <div
+            id="active-filter-bar" tabIndex={-1} role="group" aria-label="نتائج تصفية المواضيع"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2.5 p-3 sm:px-4 rounded-xl border border-[var(--primary-border,var(--border-color))] bg-[var(--primary-light)]/40 text-xs shadow-2xs scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse" aria-hidden="true" />
+                الفلتر النشط:
+              </span>
+              {selectedCategory !== 'all' && (
+                <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] font-semibold text-[var(--text-main)]">
+                  قسم: {CATEGORY_METADATA.find((c) => c.id === selectedCategory)?.label ?? selectedCategory}
+                </span>
+              )}
+              {selectedContentType !== 'all' && (
+                <span className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-color)] font-semibold text-[var(--text-main)]">
+                  نوع: {CONTENT_TYPE_LABELS[selectedContentType] ?? selectedContentType}
+                </span>
+              )}
+              {searchQuery.trim().length > 0 && (
+                <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
+                  {requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                </span>
+              )}
+              {showFavoritesOnly && (
+                <span className="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-900 font-semibold text-rose-700 dark:text-rose-300 flex items-center gap-1">
+                  ❤️ المفضلة
+                </span>
+              )}
+              <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                ({filteredTopics.length} من أصل {TOPICS.length} موضوعاً)
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => resetFiltersAndFocusResults(false)}
+              className="px-3.5 py-1.5 rounded-lg bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] text-[var(--action-text)] text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1 shrink-0"
+            >
+              إعادة ضبط الفلاتر
+            </button>
+            {hasSearchQuery && !showFavoritesOnly && (
+              <TopicSearchShare state={{ query: searchQuery, category: selectedCategory, contentType: selectedContentType }} />
+            )}
+          </div>
+        )}
+
+        {/* Learner Progress Bar at top of topics index */}
+        <LearnerProgressBar
+          topics={TOPICS}
+          selectedCategory={selectedCategory}
+          className="mb-6"
+        />
+
+        {/* Dynamic Topic Grid */}
+        {visibleTopics.length > 0 ? (
+          <>
+            <noscript>
+              <p className="mb-3 text-sm leading-7 text-[var(--text-muted)]">
+                روابط القراءة تعمل بدون JavaScript. لتصفّح بقية المواضيع، افتح <Link href="/learn" className="font-bold underline">مسار التعلم</Link>.
+              </p>
+            </noscript>
+            <div ref={topicGrid} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              {visibleTopics.map((topic) => (
+                <div key={topic.id}>
+                  <TopicCard
+                    topic={topic}
+                    searchQuery={searchQuery}
+                    onOpenTopic={handleOpenTopic}
+                    onListenTopic={() => playTTSForTopic(topic)}
+                    isCurrentlySpeaking={isTTSPlaying && ttsCurrentTopic?.id === topic.id}
+                    isBookmarked={bookmarks.includes(topic.slug) || bookmarks.includes(topic.id)}
+                    onToggleBookmark={handleToggleBookmark}
+                  />
+                </div>
+              ))}
+            </div>
+
+            {/* Expand / Collapse Actions for Topics Grid */}
+            {!isFiltered && filteredTopics.length > INITIAL_TOPIC_COUNT && (
+              <div className="mt-8 flex flex-col items-center justify-center gap-3">
+                {!isExpanded ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-expanded={false}
+                      aria-controls="topics"
+                      onClick={toggleTopicGrid}
+                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] text-[var(--action-text)] text-sm font-bold shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    >
+                      <span>عرض باقي المواضيع ({filteredTopics.length - INITIAL_TOPIC_COUNT} موضوعاً متبقياً)</span>
+                      <ArrowLeft className="w-4 h-4 rotate-[-90deg]" aria-hidden="true" />
+                    </button>
+                    <p className="text-xs text-[var(--text-muted)] text-center">
+                      نعرض افتراضياً أول {INITIAL_TOPIC_COUNT} مواضيع لتسهيل البداية بدون تشتت. يمكنك أيضاً استعراض كافة المراحل من صفحة{' '}
+                      <Link href="/learn" className="text-[var(--primary)] font-bold hover:underline">
+                        مسار التعلم الشامل
+                      </Link>.
+                    </p>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded={true}
+                    aria-controls="topics"
+                    onClick={toggleTopicGrid}
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--border-color)] text-[var(--text-main)] text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  >
+                    <span>طي القائمة والعودة للمواضيع التأسيسية الأولى</span>
+                    <ArrowLeft className="w-4 h-4 rotate-[90deg]" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        ) : showFavoritesOnly && bookmarks.length === 0 && storageStatus !== 'available' ? (
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
+            <h3 className="font-bold text-[var(--text-main)]">
+              {storageStatus === 'loading' ? 'جارٍ التحقق من المفضلة' : 'تعذّر التحقق من المفضلة'}
+            </h3>
+            {storageStatus !== 'loading' && <p className="mt-2 text-sm text-[var(--text-muted)]">ما قدرنا نقرأ قائمة المفضلة الآن. هذا لا يعني أنها فارغة.</p>}
+            <button type="button" onClick={() => resetFiltersAndFocusResults(false)} className="mt-3 min-h-11 rounded-xl bg-[var(--action-bg)] px-4 text-sm font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2">
+              استعراض كافة المواضيع
+            </button>
+          </div>
+        ) : showFavoritesOnly && bookmarks.length === 0 ? (
+          /* Empty Favorites State */
+          <div className="text-center py-12 px-4 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-2xl shadow-2xs">
+            <div aria-hidden="true" className="mb-3 flex justify-center">
+              <HeartCrack className="w-10 h-10 text-rose-400" />
+            </div>
+            <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] mb-1">
+              قائمة المفضلة فارغة حالياً
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto mb-4 leading-normal">
+              انقر على رمز القلب <span className="text-rose-500 font-bold">❤️</span> في أي بطاقة لحفظ الموضوع في قائمة المفضلة والرجوع إليه بسرعة.
+            </p>
+            <button
+              type="button"
+              onClick={() => resetFiltersAndFocusResults(false)}
+              className="min-h-11 rounded-xl bg-[var(--action-bg)] px-4 text-xs font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              استعراض كافة المواضيع
+            </button>
+          </div>
+        ) : (
+          /* Empty Search State */
+          <div className="text-center py-10 px-4 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-2xl shadow-2xs">
+            <div aria-hidden="true" className="mb-2 flex justify-center">
+              <Search className="w-10 h-10 text-[var(--text-faint)]" />
+            </div>
+            <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] mb-1">
+              {showFavoritesOnly ? 'لا توجد مواضيع مفضلة مطابقة' : 'لم نعثر على نتائج مطابقة'}
+            </h3>
+            <p className="mx-auto mb-4 max-w-sm break-words text-xs leading-6 text-[var(--text-muted)]">
+              {hasSearchQuery ? (
+                <>لا توجد نتائج لعبارة <bdi dir="auto" className="font-bold text-[var(--text-main)]">«{searchQuery.trim()}»</bdi> ضمن العرض الحالي.</>
+              ) : 'لا توجد نتائج مع الفلاتر الحالية.'}
+              {showFavoritesOnly && ' مواضيعك المفضلة ما زالت محفوظة.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => resetFiltersAndFocusResults(showFavoritesOnly)}
+              className="min-h-11 rounded-xl bg-[var(--action-bg)] px-4 text-xs font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {showFavoritesOnly ? 'إزالة الفلاتر وعرض المفضلة' : 'إعادة ضبط الفلاتر'}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 4. Footer */}
+      <footer className="mt-auto border-t border-[var(--border-color)] bg-[var(--bg-surface)] py-3 px-3 text-center text-xs text-[var(--text-muted)] no-print">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+          <p>
+            Ai_agents — الدليل الهندسي لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي · فكّر بوضوح. ابنِ بثقة. © {new Date().getFullYear()}
+          </p>
+          <div className="flex items-center gap-2 text-[10px] text-[var(--text-faint)]">
+            <span>إغلاق المعاينة: <kbd className="font-mono bg-[var(--border-color)] px-1 rounded">Esc</kbd></span>
+          </div>
+        </div>
+      </footer>
+
+      <div className="fixed inset-x-3 bottom-3 z-[var(--z-header)] mx-auto max-w-md no-print" dir="rtl">
+        <div role="status" className={previewFeedback ? 'rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm shadow-lg' : 'sr-only'}>
+          {previewFeedback?.state === 'loading' && <p>جارٍ فتح المعاينة… اضغط Esc للإلغاء.</p>}
+          {previewFeedback?.state === 'error' && <p>تعذّر تحميل المعاينة. ما تسجّلت زيارة من هذه المحاولة.</p>}
+        </div>
+        {previewFeedback?.state === 'error' && (
+          <div role="group" aria-label="خيارات المعاينة" className="mt-1 flex flex-wrap gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 shadow-lg">
+            <Link href={`/learn/${previewFeedback.slug}${previewFeedback.section === 'diagram' ? '#' + READER_ANCHORS.diagram : ''}`} className="inline-flex min-h-11 items-center rounded-lg bg-[var(--action-bg)] px-3 text-xs font-bold text-[var(--action-text)]">افتح الدرس الكامل</Link>
+            <button type="button" className="min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold" onClick={() => {
+              previewOpener.current?.focus({ preventScroll: true });
+              handleOpenTopic(previewFeedback.slug, previewFeedback.section, previewOpener.current ?? undefined);
+            }}>جرّب المعاينة مرة ثانية</button>
+            <button type="button" className="min-h-11 rounded-lg px-3 text-xs font-bold" onClick={cancelPendingPreview}>إغلاق الرسالة</button>
+          </div>
+        )}
+      </div>
+
+      {/* 5. Deep Detail Reader Modal */}
+      <AnimatePresence>
+      {activeTopic && Preview && (
+        <Preview
+          topic={activeTopic}
+          onClose={() => setActiveTopicId(null)}
+          onNavigateTopic={handleNavigateTopic}
+          hasNext={activeIndex < TOPICS.length - 1}
+          hasPrev={activeIndex > 0}
+          totalTopics={TOPICS.length}
+          openDiagramInitially={previewDiagramRequested}
+          opener={previewOpener.current}
+          nextTopicPending={TOPICS[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
+          onListen={(t) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic); }}
+          isCurrentlySpeaking={isTTSPlaying && ttsCurrentTopic?.id === activeTopic.id}
+          isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
+          onToggleBookmark={handleToggleBookmark}
+        />
+      )}
+      </AnimatePresence>
+
+      {/* 6. Floating Audio Narration Bar */}
+      <AnimatePresence>
+      {isTTSActive && (
+        <AudioPlayerBar
+          currentTopic={ttsCurrentTopic}
+          isPlaying={isTTSPlaying}
+          isPaused={isTTSPaused}
+          onPlay={resumeTTS}
+          onPause={pauseTTS}
+          onStop={stopTTS}
+          onNext={() => {
+            if (!ttsCurrentTopic) return;
+            const idx = TOPICS.findIndex((t) => t.id === ttsCurrentTopic.id);
+            if (idx + 1 < TOPICS.length) playTTSForTopic(TOPICS[idx + 1]);
+          }}
+          onPrev={() => {
+            if (!ttsCurrentTopic) return;
+            const idx = TOPICS.findIndex((t) => t.id === ttsCurrentTopic.id);
+            if (idx - 1 >= 0) playTTSForTopic(TOPICS[idx - 1]);
+          }}
+          onClose={() => {
+            stopTTS();
+            setIsTTSActive(false);
+          }}
+          rate={ttsRate}
+          onRateChange={(newRate) => {
+            setTtsRate(newRate);
+            if (isTTSPlaying && ttsCurrentTopic) {
+              playTTSForTopic(ttsCurrentTopic);
+            }
+          }}
+        />
+      )}
+      </AnimatePresence>
+    </>
+  );
+}

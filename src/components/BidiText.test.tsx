@@ -48,3 +48,19 @@ test('BidiText renders isolated <bdi dir="ltr"> tags for English terms', () => {
   assert.ok(html.includes(' و '));
   assert.ok(html.includes('MCP'));
 });
+
+test('separates adjacent reference codes without splitting a slash inside a path', () => {
+  const phrase = 'مرجع: BH-041 / LAB-A12';
+  assert.deepEqual(splitBidi(phrase), [
+    { type: 'ar', text: 'مرجع: ' },
+    { type: 'en', text: 'BH-041' },
+    { type: 'ar', text: ' / ' },
+    { type: 'en', text: 'LAB-A12' },
+  ]);
+  const rendered = renderToStaticMarkup(<BidiText text={phrase} />);
+  assert.match(rendered, /<bdi[^>]+dir="ltr"[^>]*>BH-041<\/bdi> \/ <bdi[^>]+dir="ltr"[^>]*>LAB-A12<\/bdi>/);
+  assert.deepEqual(splitBidi('المخرج: docs/SRS.md'), [
+    { type: 'ar', text: 'المخرج: ' },
+    { type: 'en', text: 'docs/SRS.md' },
+  ]);
+});

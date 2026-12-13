@@ -44,7 +44,7 @@
 .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: 1.2rem; }
 .primary, .secondary {
   display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
-  min-height: 2.75rem; padding: .65rem 1rem; border: 1px solid var(--line);
+  min-height: 44px; padding: .65rem 1rem; border: 1px solid var(--line);
   border-radius: .8rem; font-size: .9rem; font-weight: 800;
 }
 .primary { color: var(--button-ink); background: var(--button); border-color: var(--button); }
@@ -54,8 +54,12 @@
 .board { background: var(--wash); border: 1px solid var(--line); border-radius: 1.15rem; padding: clamp(.9rem, 3vw, 1.5rem); }
 .boardBar { color: var(--muted); display: flex; justify-content: space-between; gap: .5rem; align-items: center; padding-block-end: .8rem; border-block-end: 1px solid var(--line); font-size: .78rem; font-weight: 800; }
 .boardBar bdi { color: var(--blue); letter-spacing: .08em; }
-.arc { padding-block: .75rem; }
-.arc li { min-height: 3.25rem; display: grid; grid-template-columns: 1.1rem 1fr auto; align-items: center; gap: .8rem; position: relative; font-weight: 800; }
+.arcHint { margin-block-start: .75rem; color: var(--muted); font-size: .8rem; line-height: 1.7; }
+.arc { padding-block: .35rem .75rem; }
+.arc li { position: relative; }
+.arc a { position: relative; min-height: max(44px, 3.25rem); display: grid; grid-template-columns: 1.1rem 1fr auto; align-items: center; gap: .8rem; border-radius: .5rem; font-weight: 800; }
+.arc a:hover span { text-decoration: underline; text-underline-offset: .2em; }
+.arc a:focus-visible, .lessonCard:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .arc li:not(:last-child)::before { content: ''; position: absolute; inset-inline-start: .51rem; top: 50%; width: 1px; height: 100%; background: var(--accent); opacity: .45; }
 .arc i { display: block; z-index: 1; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--paper); border: 2px solid var(--accent); }
 .arc bdi { color: var(--muted); font-size: .8rem; white-space: nowrap; }
@@ -71,7 +75,7 @@
 .sectionHead h2 { font-size: clamp(1.5rem, 4vw, 2.35rem); font-weight: 900; }
 .sectionHead > p:last-child { color: var(--muted); margin-block-start: .45rem; max-width: 55rem; line-height: 1.8; }
 .lessonList { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .85rem; }
-.lessonCard { height: 100%; display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--line); border-radius: 1.15rem; padding: 1.05rem; background: var(--paper); }
+.lessonCard { height: 100%; display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--line); border-radius: 1.15rem; padding: 1.05rem; background: var(--paper); scroll-margin-block-start: 6rem; }
 .lessonCard:hover { border-color: var(--accent); }
 .cardTop, .cardBottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem; color: var(--muted); font-size: .78rem; }
 .cardTop svg { color: var(--accent); }
@@ -153,3 +157,150 @@
 .done { display: inline-flex; align-items: center; gap: .2rem; margin-inline-start: .55rem; color: var(--accent); font-size: .8rem; }
 .stepActions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .promptStep summary { scroll-margin-block-start: 6rem; }
+
+.starterExample {
+  margin-block-start: 1.1rem;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--wash);
+}
+.starterExample h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); font-weight: 850; }
+.starterExample > p:not(.eyebrow), .starterCards p { color: var(--muted); line-height: 1.8; }
+.starterExample > h2 + p { margin-block-start: .4rem; }
+.starterCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-block: .95rem; }
+.releaseCases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.starterCards li { display: grid; align-content: start; gap: .35rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); padding: .85rem; }
+.starterCards svg { color: var(--accent); }
+.starterCards h3 { font-size: .98rem; font-weight: 850; }
+.starterCards p { font-size: .9rem; }
+.starterTakeaway { border-inline-start: 3px solid var(--accent); padding-inline-start: .75rem; }
+.starterTakeaway strong { color: var(--ink); }
+@media (max-width: 46rem) {
+  .starterCards { grid-template-columns: minmax(0, 1fr); }
+}
+
+.workshopNext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem 1rem;
+  margin-block-start: .35rem;
+  padding: .7rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: .65rem;
+}
+.workshopNext > div { min-width: 0; display: grid; gap: .15rem; }
+.workshopNext span { color: var(--muted); font-size: .8rem; }
+.workshopNext strong { color: var(--ink); font-size: .95rem; line-height: 1.55; }
+@media (max-width: 34rem) {
+  .workshopNext button { width: 100%; }
+}
+
+.workedTrace {
+  margin-block-start: 1.1rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+}
+.workedTrace h2 { font-size: clamp(1.25rem, 3vw, 1.6rem); font-weight: 850; }
+.workedTrace h2 + p, .traceCases dd, .traceTakeaways p { color: var(--muted); line-height: 1.8; }
+.workedTrace h2 + p { margin-block-start: .35rem; }
+.traceCases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-block: .9rem; }
+.traceCases > div { padding: .9rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--wash); }
+.traceCases h3 { margin-block-end: .6rem; color: var(--accent); font-size: 1rem; font-weight: 850; }
+.traceCases dl, .traceTakeaways { display: grid; gap: .55rem; }
+.traceCases dt, .traceTakeaways strong { color: var(--ink); font-weight: 800; }
+.traceCases dd, .traceTakeaways p { font-size: .92rem; }
+.traceTakeaways { padding-inline-start: .75rem; border-inline-start: 3px solid var(--accent); }
+@media (max-width: 46rem) {
+  .traceCases { grid-template-columns: minmax(0, 1fr); }
+}
+
+.practiceCards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin-block-start: 1rem; }
+.practiceCard { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; min-width: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--wash); }
+.practiceCard fieldset { min-width: 0; flex: 1; }
+.practiceCard legend { color: var(--accent); font-weight: 850; margin-block-end: .35rem; }
+.practiceCard p { color: var(--muted); font-size: .9rem; line-height: 1.75; }
+.practiceChoices { display: grid; gap: .3rem; margin-block-start: .6rem; }
+.practiceChoices label { display: flex; gap: .5rem; align-items: center; min-height: 2.75rem; padding: .35rem .5rem; border-radius: .5rem; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
+.practiceChoices label:has(input:checked) { border-color: var(--accent); }
+.practiceChoices input { accent-color: var(--button); flex: none; }
+.practiceCard :is(input, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.practiceCard button:disabled { color: var(--muted); background: var(--wash); cursor: not-allowed; text-decoration: none; }
+.practiceFeedback:not(:empty) { border-inline-start: 3px solid var(--accent); padding-inline-start: .65rem; }
+.practiceFeedback:empty { margin-block-start: -.6rem; }
+.practiceFeedback strong { color: var(--ink); }
+@media (max-width: 55rem) { .practiceCards { grid-template-columns: minmax(0, 1fr); } }
+
+@media (min-width: 55rem) {
+  .reviewCases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.workedTrace .workshopHelp > p { color: var(--muted); font-size: .9rem; line-height: 1.75; }
+.evidenceTemplate {
+  margin-block: .55rem .85rem;
+  padding: .7rem;
+  border-radius: .55rem;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  font-size: .88rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.releaseAnswer { margin-block-start: .35rem; border-block-start: 1px solid var(--line); }
+.releaseAnswer summary { cursor: pointer; min-height: 44px; padding-block: .55rem; color: var(--accent); font-weight: 800; }
+.releaseAnswer summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.releaseAnswer strong { color: var(--ink); }
+
+.rateFigure { margin-block: .95rem; border: 1px solid var(--line); border-radius: .85rem; padding: clamp(.7rem, 3vw, 1rem); background: var(--wash); }
+.rateFigure figcaption { color: var(--ink); font-weight: 850; margin-block-end: .55rem; }
+.rateRows { display: grid; gap: .75rem; }
+.rateRow dt { color: var(--ink); font-weight: 750; margin-block-end: .2rem; }
+.rateTrack { border-radius: .35rem; min-width: 0; background: var(--paper); border: 1px solid var(--line); overflow: hidden; }
+.rateFill { background: var(--accent); display: block; height: .85rem; }
+.rateRow + .rateRow .rateFill { background: var(--blue); }
+.rateValues, .rateScale { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-variant-numeric: tabular-nums; }
+.rateValues { margin-block-start: .2rem; color: var(--muted); font-size: .88rem; }
+.rateValues strong { color: var(--ink); }
+.rateScale { color: var(--muted); font-size: .75rem; border-block-start: 1px solid var(--line); padding-block-start: .25rem; margin-block-start: .55rem; }
+
+.demoTimeline { display: grid; gap: .55rem; margin-block: .85rem; }
+.demoTimeline li { min-width: 0; display: grid; grid-template-columns: 6.2rem minmax(0, 1fr); align-items: start; gap: .65rem; padding: .8rem; background: var(--wash); border: 1px solid var(--line); border-radius: .7rem; }
+.demoTimeline bdi { color: var(--blue); font-weight: 800; font-size: .85rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.demoTimeline h3 { color: var(--ink); font-weight: 850; }
+.demoTimeline p { color: var(--muted); line-height: 1.75; font-size: .92rem; }
+.traceTakeaways a { color: var(--blue); text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 39rem) {
+  .demoTimeline li { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+}
+
+.cardArtifact { margin-block-start: auto; display: grid; gap: .2rem; min-width: 0; padding: .65rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--wash); }
+.cardArtifact span { font-size: .76rem; color: var(--muted); font-weight: 750; }
+.cardArtifact code { color: var(--blue); justify-self: start; max-width: 100%; overflow-wrap: anywhere; font-size: .8rem; }
+.cardArtifact p { color: var(--ink); font-size: .84rem; line-height: 1.65; }
+.cardArtifact + .cardBottom { margin-block-start: 0; }
+.evidence .artifactSummary { color: var(--ink); margin-block-end: .3rem; font-weight: 700; }
+
+.lessonContents { display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; margin-block-start: 1rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--wash); }
+.lessonContents p { color: var(--muted); font-size: .82rem; font-weight: 800; }
+.lessonContents ul { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; }
+.lessonContents a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--accent); background: var(--paper); font-weight: 800; font-size: .85rem; }
+.lessonContents a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.jumpTarget { scroll-margin-block-start: 6rem; }
+.jumpTarget:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+
+.noAiDecision { margin-block-start: .85rem; padding: .8rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--soft); }
+.noAiDecision strong { color: var(--ink); font-weight: 850; }
+.noAiDecision p { margin-block-start: .3rem; color: var(--muted); font-size: .92rem; line-height: 1.8; }
+
+.evidenceSheetLabel { display: block; margin-block-start: .7rem; font-weight: 800; font-size: .88rem; }
+.evidenceSheetText { width: 100%; min-width: 0; margin-block-start: .25rem; padding: .65rem; border-radius: .55rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); line-height: 1.7; font-size: .88rem; resize: vertical; }
+.evidenceSheetActions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .7rem; margin-block: .55rem .8rem; color: var(--muted); font-size: .86rem; }
+.workedTrace :is(summary, textarea, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }

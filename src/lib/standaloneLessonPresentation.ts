@@ -1,0 +1,97 @@
+// These pages are extracted from ZIPs and must work as local files without the app.
+export const standaloneLessonCss = `
+  :root {
+    color-scheme: light dark;
+    --paper: #f5f7fb; --surface: #fff; --text: #172234; --muted: #42516a;
+    --line: #a5b0c3; --accent: #16439d; --soft: #e8efff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #101725; --surface: #1b2436; --text: #f0f4fc; --muted: #c1cde2;
+      --line: #677994; --accent: #abc6ff; --soft: #27385e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--text); font: 1rem/1.85 system-ui, sans-serif; }
+  main { max-inline-size: 54rem; margin-inline: auto; padding: clamp(.875rem, 4vw, 2.5rem); }
+  h1, h2, h3, h4 { line-height: 1.45; overflow-wrap: anywhere; }
+  h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); margin-block: .25em .4em; }
+  h2 { font-size: clamp(1.3rem, 4vw, 1.75rem); }
+  p, li, dd, summary { overflow-wrap: anywhere; }
+  a { color: var(--accent); text-underline-offset: .2em; overflow-wrap: anywhere; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: .2rem; }
+  .archive-online-reference small { color: var(--muted); overflow-wrap: anywhere; }
+  .archive-lesson-header, article, aside {
+    background: var(--surface); border: 1px solid var(--line); border-radius: .85rem;
+    padding: clamp(.75rem, 3vw, 1.5rem); margin-block-end: 1rem; min-inline-size: 0;
+  }
+  .archive-adjacent { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
+  .archive-adjacent a { display: block; min-block-size: 44px; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
+  .archive-adjacent span { display: block; font-size: .85rem; color: var(--muted); }
+  .archive-lesson-header p, .archive-copy-note { color: var(--muted); }
+  .archive-label, .stage-tag, .step-pill {
+    display: inline-block; border-radius: .4rem; padding-inline: .5em; color: var(--accent); background: var(--soft);
+  }
+  .content-block, .callout, .diagram-box, .code-container { margin-block: 1.2rem; min-inline-size: 0; }
+  .callout { background: var(--soft); padding: .75rem 1rem; border-inline-start: 3px solid var(--accent); }
+  .callout-header, .code-header { font-weight: 700; }
+  .code-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
+  .archive-copy-note { font: .85rem/1.6 system-ui, sans-serif; }
+  .archive-keyboard-copy { margin-block-start: -.45rem; }
+  .archive-keyboard-copy textarea {
+    display: block; inline-size: 100%; min-block-size: 6rem; padding: .65rem; margin-block-end: .65rem;
+    background: var(--paper); color: var(--text); border: 1px solid var(--line); border-radius: .4rem;
+    font: .9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow: auto; white-space: pre;
+  }
+  details { border: 1px solid var(--line); border-radius: .5rem; margin-block: .6rem; padding-inline: .75rem; }
+  summary { cursor: pointer; min-block-size: 44px; padding-block: .45rem; font-weight: 650; }
+  pre, .archive-table-scroll {
+    max-inline-size: 100%; min-inline-size: 0; overflow-x: auto;
+    margin-block: .65rem 1rem; border: 1px solid var(--line); border-radius: .5rem;
+  }
+  pre { background: var(--paper); padding: .75rem; tab-size: 2; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  pre code { white-space: pre; overflow-wrap: normal; }
+  :not(pre) > code { overflow-wrap: anywhere; }
+  table { border-collapse: collapse; min-inline-size: 100%; }
+  table:has(tr > :nth-child(4)) { min-inline-size: max(100%, 32rem); }
+  th, td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: start; vertical-align: top; }
+  th { background: var(--soft); }
+  img, svg { max-inline-size: 100%; block-size: auto; }
+  figure { margin-inline: 0; }
+  article div, article section { min-inline-size: 0; }
+  @media print {
+    :root { color-scheme: light; --paper: #fff; --surface: #fff; --text: #111; --muted: #333; --line: #888; --accent: #111; --soft: #eee; }
+    main { max-inline-size: none; padding: 0; }
+    table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
+    pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy { display: none; }
+  }
+`;
+
+function addKeyboardCopyField(block: string, codeHtml: string) {
+  // Authored inline highlighting is presentation only. Keep entities intact:
+  // the textarea and the rendered code decode the same escaped characters.
+  const text = codeHtml.replace(/<br\b[^>]*>/gi, '\n').replace(/<!--[\s\S]*?-->|<\/?[a-z][^>]*>/gi, '').replace(/</g, '&lt;');
+  if (!text.trim()) return block;
+  return `${block}<details class="archive-keyboard-copy" dir="rtl">
+<summary>تحديد المقطع للنسخ بالكيبورد</summary>
+<p>انتقل للحقل واضغط اختصار تحديد الكل، ثم اختصار النسخ المعتاد. النص للقراءة فقط.</p>
+<textarea readonly rows="5" dir="auto" aria-label="نص المقطع للنسخ اليدوي">
+${text}</textarea>
+</details>`;
+}
+
+// Published lesson snippets are authored HTML. This adapts their known controls,
+// not a sanitizer for arbitrary imported markup. Keep native details and inline SVG.
+export function prepareStandaloneLessonMarkup(html: string) {
+  return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/<button\b(?=[^>]*\bclass=(?:"[^"]*\bcopy-btn\b[^"]*"|'[^']*\bcopy-btn\b[^']*'))[^>]*>[\s\S]*?<\/button\s*>/gi,
+      '<span class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا</span>')
+    .replace(/<pre\b(?![^>]*\btabindex\s*=)([^>]*)>/gi, '<pre tabindex="0"$1>')
+    .replace(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, addKeyboardCopyField)
+    .replace(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi, table =>
+      `<div class="archive-table-scroll" tabindex="0" role="region" aria-label="جدول قابل للتمرير">${table}</div>`);
+}

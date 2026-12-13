@@ -1,7 +1,10 @@
 import Link from 'next/link';
-import { MODELS, BEST_PICKS, LAST_VERIFIED_MODELS } from '@/src/data/models';
+import { MODELS, MODEL_TASK_GUIDES, MODEL_COMPARISON_BASELINE, MODEL_STATUS_LAST_REVIEWED } from '@/src/data/models';
+import { coursePageMetadata } from '@/src/app/metadata';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 
-export const metadata = { title: 'مؤشر الموديلات | Ai_agents', description: 'مقارنة الموديلات الحالية: البرمجة والعربية والاستدلال والتكلفة — دليل تكميلي محدث.' };
+export const metadata = coursePageMetadata('مؤشر الموديلات', 'دليل تكميلي لاختيار موديل حسب مهمتك، مع تمييز الإصدارات القديمة وفصل التشغيل المحلي عن الخدمة السحابية.');
 
 const scoreColor: Record<string, string> = {
   'ممتاز': 'bg-emerald-600 dark:bg-emerald-800 text-white',
@@ -10,43 +13,82 @@ const scoreColor: Record<string, string> = {
   'مقبول': 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
+function scoreClass(score: string, retired?: boolean) {
+  return retired ? 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)]' : scoreColor[score];
+}
+
+const trialTemplate = `# مقارنة موديلين على نفس المهمة
+
+- المهمة والمدخلات الاصطناعية المشتركة:
+- معيار القبول قبل التجربة: [ما الذي يجب أن يفعله الجواب أو الكود؟]
+- شروط المقارنة: [نفس الطلب والملفات والصلاحيات؛ اذكر أي اختلاف بقي]
+
+## الخيار الأول
+- المزوّد والإصدار وطريقة التشغيل (محلي / سحابي):
+- نتيجة التجربة: لم يُختبر
+- الدليل أو الملاحظة والوقت والتكلفة إن قِيسا:
+
+## الخيار الثاني
+- المزوّد والإصدار وطريقة التشغيل (محلي / سحابي):
+- نتيجة التجربة: لم يُختبر
+- الدليل أو الملاحظة والوقت والتكلفة إن قِيسا:
+
+## القرار
+- الأنسب لهذه المهمة ولماذا:
+- ما لم يُختبر، ولا يمكن تعميم النتيجة عليه:
+`;
+
 export default function ModelsPage() {
-  return (<main className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
+  return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">→ الرئيسية</Link>
+    <OpenDetailsFragment prefix="model-trial-" />
     <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
-      <h1 className="text-3xl font-black sm:text-5xl">مؤشر الموديلات — ما أفضل موديل الآن؟</h1>
-      <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">دليل تكميلي (ليس جزءا من المنهج المعتمد). لا يوجد موديل واحد يفوز في كل شيء — الفائز يعتمد على مهمتك: البرمجة الوكيلية، العربية، الاستدلال، أو الميزانية. التقييمات نوعية (ممتاز/جيد/مقبول) وليست أرقام بنشمارك مختلقة.</p>
+      <h1 className="text-3xl font-black sm:text-5xl">مؤشر الموديلات — كيف تختار لمهمتك؟</h1>
+      <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">دليل تكميلي، وليس جزءًا من المنهج المعتمد. اختَر حسب المهمة، لا حسب اسم ظهر في محاضرة قديمة. الجدول يحتفظ بإصدارات مرجعية وبعضها متقاعد، وليس قائمة بالموديلات المتاحة لحسابك اليوم.</p>
+      <div className="mt-5 flex flex-wrap gap-2 text-sm">
+        <a href="#model-trial-template" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary)] px-4 py-2 font-bold text-white">انتقل لقالب المقارنة ↓</a>
+        <Link href="/tools" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)]">قارن الوكلاء في /tools ←</Link>
+      </div>
       <div className="mt-4 flex flex-wrap gap-2 text-xs">
-        <Link href="/tools" className="rounded-full bg-[var(--primary)] px-4 py-2 font-bold text-white">قارن الوكلاء في /tools ←</Link>
-        <span className="rounded-full bg-[var(--bg-card-subtle)] px-3 py-2 text-[var(--text-muted)]">آخر تحقق: <span dir="ltr">{LAST_VERIFIED_MODELS}</span></span>
+        <span className="rounded-full bg-[var(--bg-card-subtle)] px-3 py-2 text-[var(--text-muted)]">المقارنة الأصلية: <span dir="ltr">{MODEL_COMPARISON_BASELINE}</span></span>
+        <span className="rounded-full bg-[var(--bg-card-subtle)] px-3 py-2 text-[var(--text-muted)]">مراجعة حالة بعض الإصدارات: <span dir="ltr">{MODEL_STATUS_LAST_REVIEWED}</span></span>
         <span className="rounded-full bg-amber-100 px-3 py-2 font-bold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">راجع الأسعار الرسمية — تتغير بسرعة</span>
       </div>
     </header>
-    <section className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-      {BEST_PICKS.map((p) => (<article key={p.title} className="rounded-2xl border-2 border-emerald-500 bg-[var(--bg-surface)] p-5"><p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">الأفضل — {p.title}</p><h2 className="mt-2 text-lg font-black text-[var(--text-main)]" dir="auto">{p.model}</h2><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{p.reason}</p></article>))}
-      <article className="rounded-2xl border border-[var(--border-color)] bg-[var(--primary)] p-5 text-white"><p className="text-xs font-bold text-emerald-300">توصية الدورة</p><h2 className="mt-2 text-lg font-black">ابدأ بـ Gemini 2.5 Pro مجانا</h2><p className="mt-2 text-xs leading-6 text-slate-200">يكفي مسار الدورة كاملا لمعظم الطلاب. انتقل لمدفوع فقط عند حاجة مثبتة.</p></article>
+    <section aria-label="ابدأ حسب المهمة" className="mt-6 grid gap-4 md:grid-cols-2">
+      {MODEL_TASK_GUIDES.map((p) => (<article key={p.title} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">{p.title}</p><h2 className="mt-2 text-lg font-black text-[var(--text-main)]">{p.action}</h2><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{p.check}</p></article>))}
+      <article className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><p className="text-xs font-bold text-[var(--primary)]">اختيار عملي للطالب</p><h2 className="mt-2 text-lg font-black">ابدأ بموديل مدعوم ومتاح لحسابك</h2><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">لا تتبع اسم الإصدار في شرح قديم. افحص توفره وحصته عند المزود، وجرّبه على مهمة صغيرة من مشروعك قبل الدفع.</p></article>
     </section>
-    <section className="mt-6 overflow-x-auto rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
-      <h2 className="mb-4 text-xl font-black text-[var(--text-main)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
-      <table className="w-full min-w-[760px] text-xs leading-6">
+    <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+      <summary id="model-trial-template" className="min-h-[44px] scroll-mt-28 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تجربة موديلين على نفس المهمة</summary>
+      <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. تقدر تحدّد النص يدويًا إذا زر النسخ ما اشتغل.</p>
+      <pre className="my-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]" dir="auto">{trialTemplate}</pre>
+      <div className="flex min-w-0 flex-wrap gap-2"><CopyTextWithFallback text={trialTemplate} kind="draft" /></div>
+    </details>
+    <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+      <h2 id="model-comparison-title" className="text-xl font-black text-[var(--text-main)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
+      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">على الشاشة الصغيرة، مرّر الجدول يمينًا أو يسارًا. بالكيبورد يمكنك تركيز الجدول وتحريكه بالأسهم.</p>
+      <div role="region" tabIndex={0} aria-label="جدول الموديلات قابل للتمرير" aria-describedby="model-comparison-help" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+      <table aria-labelledby="model-comparison-title" className="w-full min-w-[760px] text-xs leading-6">
         <thead><tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
-          <th className="p-2 text-right">الموديل</th><th className="p-2 text-right">الشركة</th><th className="p-2 text-right">السياق</th><th className="p-2 text-right">البرمجة</th><th className="p-2 text-right">العربية</th><th className="p-2 text-right">الاستدلال</th><th className="p-2 text-right">التكلفة</th><th className="p-2 text-right">المجاني</th>
+          <th scope="col" className="p-2 text-right">الموديل</th><th scope="col" className="p-2 text-right">الشركة</th><th scope="col" className="p-2 text-right">السياق</th><th scope="col" className="p-2 text-right">البرمجة</th><th scope="col" className="p-2 text-right">العربية</th><th scope="col" className="p-2 text-right">الاستدلال</th><th scope="col" className="p-2 text-right">التكلفة</th><th scope="col" className="p-2 text-right">المجاني</th>
         </tr></thead>
         <tbody>{MODELS.map((m) => (<tr key={m.slug} className="border-b border-[var(--border-color)] last:border-0">
-          <td className="p-2 font-black text-[var(--text-main)]"><a href={m.officialUrl} target="_blank" rel="noreferrer" className="hover:text-emerald-600" dir="auto">{m.modelAr}</a><span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span></td>
+          <th scope="row" className="p-2 text-right font-black text-[var(--text-main)]"><a href={m.officialUrl} target="_blank" rel="noreferrer" className="hover:text-emerald-600" dir="auto">{m.modelAr}</a><span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span>{m.retired && <span className="block text-xs font-bold text-[var(--text-muted)]">إصدار قديم</span>}</th>
           <td className="p-2 text-[var(--text-muted)]" dir="ltr">{m.vendor}</td>
           <td className="p-2 text-[var(--text-muted)]">{m.contextAr}</td>
-          <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreColor[m.coding]}`}>{m.coding}</span></td>
-          <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreColor[m.arabic]}`}>{m.arabic}</span></td>
-          <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreColor[m.reasoning]}`}>{m.reasoning}</span></td>
+          <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreClass(m.coding, m.retired)}`}>{m.coding}</span></td>
+          <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreClass(m.arabic, m.retired)}`}>{m.arabic}</span></td>
+          <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreClass(m.reasoning, m.retired)}`}>{m.reasoning}</span></td>
           <td className="p-2 text-[var(--text-muted)]">{m.costAr}</td>
           <td className="p-2 text-[var(--text-muted)]">{m.freeAccessAr}</td>
         </tr>))}</tbody>
       </table>
+      </div>
     </section>
     <section className="mt-6 grid gap-4 md:grid-cols-2">
-      {MODELS.map((m) => (<article key={m.slug} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><h3 className="font-black text-[var(--text-main)]">{m.modelAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span></h3><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><strong className="text-emerald-700 dark:text-emerald-300">الأنسب لـ:</strong> {m.bestForAr}</p><a href={m.officialUrl} target="_blank" rel="noreferrer" className="mt-2 block text-xs font-bold text-emerald-600" dir="ltr">{m.officialUrl} ← الرسمي</a></article>))}
+      {MODELS.map((m) => (<article key={m.slug} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><h3 className="font-black text-[var(--text-main)]">{m.modelAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span></h3>{m.retired && <p className="mt-1 text-xs font-bold text-[var(--text-muted)]">إصدار قديم</p>}<p className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><strong className="text-emerald-700 dark:text-emerald-300">الأنسب لـ:</strong> {m.bestForAr}</p><a href={m.officialUrl} target="_blank" rel="noreferrer" className="mt-2 block text-xs font-bold text-emerald-600 [overflow-wrap:anywhere]" dir="ltr">{m.officialUrl} ← الرسمي</a></article>))}
     </section>
-    <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-950 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-100"><strong>منهجية وحدود:</strong> التقييمات تقديرية من الاستخدام العام والتوثيق الرسمي بتاريخ {LAST_VERIFIED_MODELS}، وليست نتائج بنشمارك مستقلة. الأسعار والحصص المجانية تتغير — تحقق من الرابط الرسمي لكل موديل قبل أي قرار شراء. لا ترفع أسرارا أو مفاتيح API لأي خدمة.</section>
-  </div></main>);
+    <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-950 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-100"><strong>منهجية وحدود:</strong> أوصاف المقارنة الأصلية تقديرية وليست نتائج قياس مستقلة. تحديث حالة بعض الإصدارات لا يعني إعادة فحص كل الأسعار والحصص؛ راجع رابط المزود قبل الدفع. <a className="underline" href="https://ollama.com/privacy">يوضّح Ollama الفرق بين التشغيل المحلي والخدمة السحابية</a>؛ راجع أيضًا إعدادات الوكيل نفسه، ولا ترفع أسرارًا أو مفاتيح API لأي خدمة.</section>
+  </div></div>);
 }

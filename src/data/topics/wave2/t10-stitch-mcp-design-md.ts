@@ -26,7 +26,7 @@ export const topic28StitchMcpHtml = `
       في مسارنا الهندسي، لا نربط الأدوات اعتباطياً أو قبل أوانها. ربط <strong>خادم Stitch MCP (Model Context Protocol)</strong> يأتي في هذه المحطة فقط بعد اكتمال ركنين أساسيين:
     </p>
     <ol class="list-decimal list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-2">
-      <li><strong>التصميم المعتمد في Google Stitch (المواضيع 21 و22 و23):</strong> حيث صممنا الشاشة المرجعية، واستخرجنا قواعد نظام التصميم، واختبرنا النموذج التفاعلي (Interactive Prototype). خادم Stitch MCP أداة <em>قراءة واسترجاع</em> لأصول تصميم موجودة بالفعل؛ فلا معنى لمحاولة ربطه قبل وجود مشروع وتصميم معتمد لقراءته.</li>
+      <li><strong>التصميم المعتمد في Google Stitch (المواضيع 21 و22 و23):</strong> حيث صممنا الشاشة المرجعية، واستخرجنا قواعد نظام التصميم، واختبرنا النموذج التفاعلي (Interactive Prototype). هدف هذا التمرين هو <em>قراءة واسترجاع</em> أصول معتمدة بالفعل. هذا قيد للتمرين وليس ضماناً بأن الخادم نفسه لا يملك أدوات تعديل.</li>
       <li><strong>أسس بروتوكول MCP وبيئة وكيل البرمجة (المواضيع 24 و27):</strong> حيث جهّزنا وكيل البرمجة المستقل وفهمنا معمارية MCP (المضيف، العميل، الخادم) وحوكمة الصلاحيات وإدارة الأسرار المحلية.</li>
     </ol>
     <p class="leading-8 text-[var(--text-muted)] mt-3">
@@ -39,7 +39,7 @@ export const topic28StitchMcpHtml = `
         <span>وظيفة Stitch MCP في مسار الطالب</span>
       </div>
       <p class="leading-7">
-        يسمح خادم Stitch MCP لوكيل البرمجة (Coding Agent) بقراءة معرّفات الشاشات المعتمدة، وبيانات الألوان والخطوط والمسافات والحواف مباشرة من مشروع Google Stitch، دون الحاجة لنسخها ولصقها يدويًا عبر النوافذ، مما يمنع الانجراف البصري والتخمين العشوائي.
+        قد يوفّر الخادم معرّفات الشاشات وبعض بيانات التصميم في المشروع المصرّح به. لا تفترض أن كل لون أو خط أو مسافة ستظهر؛ طابق القيم مع المصدر وسجّل <code>UNKNOWN</code> لما لا تستطيع التحقق منه.
       </p>
     </div>
   </div>
@@ -62,28 +62,20 @@ export const topic28StitchMcpHtml = `
     </div>
 
     <p class="leading-8 text-[var(--text-muted)] mt-3">
-      تُدار أسرار خادم Stitch MCP محلياً على جهاز المطور عبر إحدى طريقتين آمنتين:
+      هذا مثال توضيحي لمضيف Antigravity فقط، مبني على <a class="font-semibold underline" href="https://github.com/google-labs-code/stitch-skills/blob/main/README.md#prerequisites">دليل Google Labs</a>. شكل الإعداد وطريقة المصادقة يعتمدان على المضيف؛ استخدم طريقة المصادقة أو تخزين الأسرار التي يدعمها. ملف <code>.env.local</code> لا يُقرأ تلقائياً لمجرد وجوده. لا تضع أي سر في Git أو السجلات. النموذج أدناه مفتاحه وهمي، وليس دليلًا على نجاح الاتصال.
     </p>
-    <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
-      <li><strong>ملف إعدادات المضيف المحلي (Host MCP Config):</strong> مثل ملف تكوين Antigravity IDE أو المحرر الداعم لـ MCP، ويكون مخزناً خارج مستودع الكود في المجلد المحلي للمستخدم.</li>
-      <li><strong>المتغيرات البيئية المعزولة (Environment Variables):</strong> عبر ملف <code>.env.local</code> الخاضع لقواعد الاستبعاد في <code>.gitignore</code>.</li>
-    </ul>
 
     <div class="code-container my-4" dir="ltr">
       <div class="code-header">
         <span class="code-lang">json</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ نموذج الإعداد';},2000);})" aria-label="نسخ نموذج إعداد خادم Stitch MCP">نسخ نموذج الإعداد</button>
       </div>
-      <pre class="code-content"><code>// Local MCP Configuration Template (e.g. ~/.antigravity/mcp_settings.json)
-// NEVER commit this file with real keys to Git repository!
-{
+      <pre class="code-content"><code>{
   "mcpServers": {
     "stitch": {
-      "command": "npx",
-      "args": ["-y", "@google/stitch-mcp-server"],
-      "env": {
-        "STITCH_API_KEY": "&lt;YOUR_STITCH_API_KEY&gt;",
-        "STITCH_PROJECT_ID": "&lt;YOUR_STITCH_PROJECT_ID&gt;"
+      "serverUrl": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "&lt;YOUR_STITCH_API_KEY&gt;"
       }
     }
   }
@@ -95,7 +87,7 @@ export const topic28StitchMcpHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. برومبت التحقق من الاتصال وقراءة الشاشات (PROMPT 22)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      قبل استخراج أي توكنز أو تعديل ملفات، نختبر خادم Stitch MCP ببرومبت فحص مخصص ومقيد الصلاحيات. الهدف هو التحقق من نجاح الربط، وحصر معرّفات الشاشات المعتمدة، مع اشتراط عدم إنشاء أو تعديل أي شاشة، والتأكيد الصريح على عدم طباعة أي مفاتيح سرية في المخرجات:
+      قبل استخراج أي توكنز أو تعديل ملفات، نختبر خادم Stitch MCP ببرومبت فحص مخصص ومقيد الصلاحيات. الهدف هو قراءة الشاشات التي حدّدتها في مشروع مصرح به. إذا لم تحددها، يتوقف الوكيل ليسألك عنها بدل استعراض جميع المشاريع. اطلب أدوات القراءة فقط ولا توافق على أي إجراء كتابة أو كشف أسرار:
     </p>
 
     <div class="code-container my-6" dir="ltr">
@@ -103,9 +95,11 @@ export const topic28StitchMcpHtml = `
         <span class="code-lang">text</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ PROMPT 22">نسخ البرومبت</button>
       </div>
-      <pre class="code-content"><code>Use the connected Stitch MCP server.
-List my Stitch projects and screen identifiers. Verify the intended project
-and its approved screens. Do not create, update or delete anything.
+      <pre class="code-content"><code>Use the connected Stitch MCP server for this check only.
+Ask for the exact authorized project ID and approved screen IDs if missing.
+Read only those screens in that project. Do not enumerate other projects.
+Report which requested screens were actually read and which could not be verified.
+Do not create, update or delete anything.
 If access is unavailable, report the missing connection or permissions.
 Never output or expose API keys.</code></pre>
     </div>
@@ -123,12 +117,12 @@ Never output or expose API keys.</code></pre>
           <tr>
             <td><strong>قراءة فقط (Read-only)</strong></td>
             <td><code>Do not create, update or delete anything</code></td>
-            <td>منع العبث بالشاشات المعتمدة في Stitch وحمايتها من التعديل غير المقصود</td>
+            <td>يحدد المطلوب من الوكيل؛ طبّق الحد نفسه في صلاحيات المضيف حيث أمكن</td>
           </tr>
           <tr>
             <td><strong>حظر تسريب المفاتيح</strong></td>
             <td><code>Never output or expose API keys</code></td>
-            <td>ضمان عدم تسريب الـ API Key في محادثة الوكيل أو ملفات التوثيق</td>
+            <td>لا تطلب المفتاح في المحادثة ولا تضفه إلى وثائق المراجعة</td>
           </tr>
           <tr>
             <td><strong>الإبلاغ الصريح عن الأخطاء</strong></td>
@@ -159,12 +153,12 @@ Never output or expose API keys.</code></pre>
         <tbody>
           <tr>
             <td><strong>1. تصدير لقطات الشاشات</strong></td>
-            <td>افتح الشاشة المعتمدة في Stitch ثم اختر Export كصورة PNG عالية الدقة</td>
+            <td>استخدم تصديراً معتمداً لديك، أو احصل عليه من الشاشة المصرح لك بفتحها إذا كان التصدير متاحاً</td>
             <td>احفظها في <code>docs/assets/screens/screen-XX.png</code></td>
           </tr>
           <tr>
             <td><strong>2. استخراج أكواد الألوان</strong></td>
-            <td>استخدم أداة فحص الألوان (Inspect / Eyedropper) لاستخراج قيم Hex للألوان الأساسية والسطوح والحدود</td>
+            <td>دوّن قيم Hex المتاحة من مصدر التصميم؛ لونٌ التقطته من صورة ليس إثباتاً لقيمة التوكن الأصلي</td>
             <td>دوّنها في جدول المراجع بملف <code>docs/STITCH_SCREEN_REFERENCES.md</code></td>
           </tr>
           <tr>
@@ -187,7 +181,7 @@ Never output or expose API keys.</code></pre>
         <span>النتيجة التعليمية واحدة في المسارين</span>
       </div>
       <p class="leading-7">
-        سواء تم استرجاع مراجع التصميم آلياً عبر خادم Stitch MCP أو يدوياً عبر التصدير وفحص الواجهة، فإن المخرج النهائي واحد تماماً: ملف <code>docs/STITCH_SCREEN_REFERENCES.md</code> متكامل يوفر لوكيل البرمجة المعطيات البصرية الدقيقة لصياغة <code>DESIGN.md</code> دون أي تخمين.
+        سواء تم استرجاع مراجع التصميم آلياً عبر خادم Stitch MCP أو يدوياً عبر التصدير وفحص الواجهة، فإن شكل التسليم واحد، لكن البيانات المتاحة قد تختلف: ملف <code>docs/STITCH_SCREEN_REFERENCES.md</code> يسجل ما أمكن التحقق منه ومصدره. إذا لم يتوفر التصدير أو تعذر فحص قيمة، سجّل السبب ووسم <code>UNKNOWN</code> بدل التخمين.
       </p>
     </div>
   </div>
@@ -196,12 +190,12 @@ Never output or expose API keys.</code></pre>
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. المخطط المعماري لسير عمل Stitch MCP وعزل الأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)] mb-4">
-      يوضح المخطط التالي تدفق الاتصال الآمن بين وكيل البرمجة وخادم Stitch MCP وعزل المفاتيح، إلى جانب المسار البديل اليدوي المستقل:
+      يوضح المخطط التالي تدفق الطلب من وكيل البرمجة عبر العميل المحلي إلى خادم Stitch البعيد، إلى جانب المسار البديل اليدوي المستقل:
     </p>
 
     <div class="diagram-box my-6">
       <svg viewBox="0 0 800 370" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مخطط معمارية ربط Stitch MCP وإدارة الأسرار والبديل اليدوي">
-        <desc>مخطط يوضح تدفق قراءة مراجع التصميم من Google Stitch عبر خادم MCP الآمن والمسار البديل اليدوي</desc>
+        <desc>مخطط يوضح تدفق قراءة مراجع التصميم من خادم Stitch MCP البعيد أو من تصدير معتمد</desc>
         <defs>
           <linearGradient id="mcpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stop-color="#0284c7" />
@@ -222,7 +216,7 @@ Never output or expose API keys.</code></pre>
 
         <!-- Security Boundary (Local Machine) -->
         <rect x="30" y="30" width="460" height="200" rx="12" fill="var(--bg-card-subtle)" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="6,4" />
-        <text x="50" y="55" fill="#0284c7" font-size="12" font-weight="bold" font-family="sans-serif">منطقة الجهاز المحلي الآمنة (Local Safe Zone - No Leaks)</text>
+        <text x="50" y="55" fill="#0284c7" font-size="12" font-weight="bold" font-family="sans-serif">الجهاز المحلي: المضيف وإعداداته</text>
 
         <!-- Coding Agent Box -->
         <rect x="50" y="80" width="160" height="120" rx="8" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-width="1.5" />
@@ -231,16 +225,16 @@ Never output or expose API keys.</code></pre>
         <rect x="65" y="150" width="130" height="30" rx="4" fill="var(--bg-card-subtle)" stroke="var(--border-color)" />
         <text x="130" y="170" fill="var(--text-main)" font-size="10" text-anchor="middle" font-family="sans-serif">PROMPT 22 (Read-only)</text>
 
-        <!-- Local MCP Server Box -->
+        <!-- Local MCP Client Box -->
         <rect x="290" y="80" width="180" height="120" rx="8" fill="url(#mcpGrad)" stroke="#0284c7" stroke-width="1.5" />
-        <text x="380" y="115" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle" font-family="sans-serif">خادم Stitch MCP المحلي</text>
-        <text x="380" y="135" fill="#e0f2fe" font-size="11" text-anchor="middle" font-family="sans-serif">mcp_settings.json</text>
+        <text x="380" y="115" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle" font-family="sans-serif">عميل MCP في المضيف</text>
+        <text x="380" y="135" fill="#e0f2fe" font-size="11" text-anchor="middle" font-family="sans-serif">Host configuration</text>
         <rect x="305" y="150" width="150" height="32" rx="4" fill="#0c4a6e" />
         <text x="380" y="170" fill="#38bdf8" font-size="10" text-anchor="middle" font-family="monospace">🔒 &lt;YOUR_API_KEY&gt;</text>
 
         <!-- Google Stitch Cloud API Box -->
         <rect x="570" y="80" width="190" height="120" rx="8" fill="url(#cloudGrad)" stroke="#059669" stroke-width="1.5" />
-        <text x="665" y="115" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle" font-family="sans-serif">Google Stitch Cloud</text>
+        <text x="665" y="115" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle" font-family="sans-serif">Stitch MCP (Remote)</text>
         <text x="665" y="135" fill="#d1fae5" font-size="11" text-anchor="middle" font-family="sans-serif">المشروع والشاشات المعتمدة</text>
         <text x="665" y="165" fill="#a7f3d0" font-size="10" text-anchor="middle" font-family="sans-serif">Design Metadata &amp; Screen IDs</text>
 
@@ -304,14 +298,14 @@ Never output or expose API keys.</code></pre>
           <tr>
             <td><strong>خادم Stitch MCP Server</strong></td>
             <td>بروتوكول سياق النموذج لقراءة الشاشات برمجياً</td>
-            <td><span class="text-[var(--text-muted)]">حزمة npm / تكامل IDE</span></td>
+            <td><span class="text-[var(--text-muted)]">خادم HTTPS بعيد؛ صيغة الإعداد حسب المضيف</span></td>
             <td><span class="badge-available">خيار مدعوم</span> (يعتمد على دعم بيئة الطالب للملحق؛ وإلا يُعتمد البديل اليدوي)</td>
           </tr>
           <tr>
             <td><strong>المسار البديل اليدوي</strong></td>
             <td>تصدير الصور وقيم الألوان والخطوط يدوياً</td>
             <td><span class="text-[var(--text-muted)]">مسار محلي كامل</span></td>
-            <td><span class="badge-conditional">مسار بديل متاح دائمًا</span> (يعمل بنسبة 100% ولا يحتاج أي مفتاح اتصال أو إعدادات سحابية)</td>
+            <td><span class="badge-conditional">مسار بديل عند وجود مرجع معتمد</span> (لا يحتاج مفتاح MCP؛ قد يحتاج فتح واجهة Stitch للحصول على تصدير)</td>
           </tr>
         </tbody>
       </table>
@@ -337,7 +331,7 @@ Never output or expose API keys.</code></pre>
 - **Stitch Project ID:** [ضع المعرّف الحقيقي من حسابك؛ غير متاح في هذا المثال]
 - **Connection Mode:** [MCP أو تصدير يدوي حسب ما اختبرته فعليًا]
 - **Last Verification Date:** Not Run — اكتب تاريخ فحصك الفعلي
-- **Read-only Safety Verified:** Not Run — لا تسجل النجاح قبل مراجعة الصلاحيات
+- **Scope Reviewed:** Not Run — سجل المشروع والشاشات والإجراءات التي راجعتها فعلياً، لا صلاحيات الخادم كاملة
 
 ## Approved Screens Inventory
 | Screen ID | Screen Name (AR) | Role / Route | Stitch Screen URL / Asset Path | Status |
@@ -355,7 +349,7 @@ Never output or expose API keys.</code></pre>
 
 ## Security &amp; Keys Declaration
 - No API keys or authorization tokens are stored in this document or repository.
-- Local MCP connection: Not Run in this example; record actual setup separately.</code></pre>
+- Stitch MCP connection: Not Run in this example; record the observed result separately.</code></pre>
     </div>
   </div>
 </section>
@@ -395,7 +389,7 @@ export const topic29DesignMdHtml = `
         <span>ما هي وثيقة DESIGN.md؟</span>
       </div>
       <p class="leading-7">
-      يستخدم تمرين الدورة بنية من قسمين: <strong>توكنز YAML Frontmatter</strong> لتسجيل القيم المنظمة، و<strong>شرح Markdown</strong> لمصادر القرار والتسلسل الهرمي والحالات وRTL. هذه صيغة تسليم تعليمية مقترحة، وليست ادعاءً بأن كل ملف <code>DESIGN.md</code> أو كل أداة يتطلب YAML أو يتعامل معه تلقائياً؛ تحقق من صيغة الأداة المستهدفة قبل ربطه بالكود.
+      يستخدم تمرين الدورة بنية من قسمين: <strong>توكنز YAML Frontmatter</strong> لتسجيل القيم المنظمة، و<strong>شرح Markdown</strong> لمصادر القرار والتسلسل الهرمي والحالات وRTL. هذه صيغة تسليم تعليمية مقترحة، وليست ادعاءً بأن كل ملف <code>DESIGN.md</code> أو كل أداة يتطلب YAML أو يتعامل معه تلقائياً؛ تحقق من صيغة الأداة المستهدفة قبل ربطه بالكود. <a class="font-semibold underline" href="https://github.com/google-labs-code/design.md/blob/main/docs/spec.md#schema">مسوّدة Google Labs</a> توثّق مثلاً <code>rounded</code> لحواف المكوّنات، بينما نموذج الدورة يسمّي المجموعة <code>radii</code>. التشابه في المعنى لا يعني أن المحلّل يقبل الاسمَين.
       </p>
     </div>
   </div>
@@ -466,16 +460,17 @@ export const topic29DesignMdHtml = `
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ PROMPT 23">نسخ البرومبت</button>
       </div>
       <pre class="code-content"><code>Act as a Design System Engineer.
-Use the connected Stitch MCP, or explicitly provided exports if MCP is unavailable.
-Read the approved project and its screens. Extract REAL confirmed hex values,
-fonts, typography, spacing, radii, components, interaction patterns,
-responsive rules and accessibility notes.
-Create DESIGN.md using the target tool's documented format. The course's
-YAML-frontmatter plus Markdown example is optional and is not a claim about a
-universal Google format or automatic token ingestion. Verify compatibility
-before connecting it to a build. Do not invent values.
-Create docs/STITCH_SCREEN_REFERENCES.md with screen identifiers and links.
-Report inaccessible properties. Do not modify Stitch screens.</code></pre>
+Use only the approved project and screen IDs explicitly provided by the user,
+or the design exports they provided. If no approved source is available, ask.
+Do not enumerate other projects or modify anything in Stitch.
+For each proposed token, record the screen and source. A sampled pixel is only
+a visual observation; do not promote it to a confirmed token. Mark its source
+value UNKNOWN unless you have approved design data that confirms it.
+A static export cannot verify keyboard, hover, or responsive behavior; record
+what you did not test. Do not invent values or claim checks that did not run.
+Create DESIGN.md in the target tool's documented format. The course YAML is
+a teaching example, not guaranteed compatible or automatically imported.
+Create docs/STITCH_SCREEN_REFERENCES.md with known identifiers, sources, and gaps.</code></pre>
     </div>
 
     <div class="callout warning my-4">
@@ -487,10 +482,24 @@ Report inaccessible properties. Do not modify Stitch screens.</code></pre>
         <li><strong>الدور المحدد:</strong> يتصرف الوكيل كمهندس نظام تصميم (Design System Engineer) منضبط، لا كمسوق أو مصمم يبتكر هوية جديدة.</li>
         <li><strong>المرونة ومراعاة البديل:</strong> يعمل البرومبت سواء كان خادم MCP متصلاً أو تم تقديم المراجع المصدرة يدوياً.</li>
         <li><strong>أمر صريح بمنع التخمين:</strong> <code>Do not invent values</code> — إذا كان هناك قرار بصري غير واضح، يطلبه الوكيل أو يوثق قيمته المجهولة بدل اختلاقها.</li>
-        <li><strong>عدم تعديل الشاشات:</strong> <code>Do not modify Stitch screens</code> — الحفاظ على سلامة التصميم المعتمد من أي عبث آلي.</li>
+        <li><strong>نطاق محدد:</strong> لا تفتح إلا مراجع الشاشات المحددة، ولا تعدّل أي شيء في Stitch.</li>
       </ul>
     </div>
   </div>
+
+  <section aria-labelledby="design-md-evidence-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="design-md-evidence-title" class="text-lg font-black">معك لقطة للزر، شو بتقدر تثبت منها؟</h4>
+    <p class="mt-2 leading-7">بمثال BorrowHub التعليمي، وصلتك لقطة لشاشة «تصفّح المعدات». قطّارة الألوان قرأت <bdi dir="ltr">#047857</bdi> من نقطة على زر «اطلب إعارة». ما عندك ملف التصميم ولا واجهة شغّالة.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">راجع شو بتكتب في جدول الدليل</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5 leading-7">
+        <li><strong>ملاحظة من اللقطة:</strong> هاد لون نقطة في الصورة. ممكن يكون ناتج عن طبقة شفافة أو ضغط الصورة، مش قيمة التوكن الأصلية.</li>
+        <li><strong>قيمة التوكن:</strong> <code>UNKNOWN</code> لحد ما تقرأ القيمة من مصدر التصميم المعتمد وتربطها بالشاشة.</li>
+        <li><strong>التنقّل بزر <bdi dir="ltr">Tab</bdi>:</strong> لم يُختبر. الصورة الثابتة ما بتبين ترتيب التركيز أو حركة المؤشر.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7">بملف <code dir="ltr">docs/DESIGN_TOKENS.md</code>، سجّل المصدر وحالة الدليل مع كل قيمة؛ لا تضف ملاحظة من لقطة إلى التوكنز المعتمدة.</p>
+  </section>
 
   <!-- 4. Workflow SVG Diagram -->
   <div class="content-block mt-8">
@@ -675,6 +684,27 @@ tokens:
     </div>
   </div>
 
+  <section aria-labelledby="design-md-contrast-state" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="design-md-contrast-state" class="text-lg font-black">مثال: لون الزر من الوثيقة، بس هل النص مقروء بالحالتين؟</h4>
+    <p class="mt-2 leading-7">في المثال التعليمي أعلاه، زر «اطلب إعارة» فيه نص أبيض <bdi dir="ltr">#FFFFFF</bdi> بحجم عادي <bdi dir="ltr">16px</bdi>. اللون الخلفي بيتغيّر مع مرور المؤشر. افحص كل زوج على حدة؛ المطلوب لهذا النص حسب معيار <bdi dir="ltr">WCAG 2.2 · 1.4.3 AA</bdi> هو <bdi dir="ltr">4.5:1</bdi> على الأقل.</p>
+    <dl class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3" data-contrast-state="default">
+        <dt class="font-bold">الحالة العادية</dt>
+        <dd class="mt-1 leading-6"><span class="me-1 inline-block h-4 w-4 rounded border border-slate-400 align-middle" style="background-color:#059669" aria-hidden="true"></span><bdi dir="ltr">#059669</bdi> مع الأبيض ≈ <bdi dir="ltr">3.77:1</bdi>. تحت الحد.</dd>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3" data-contrast-state="hover">
+        <dt class="font-bold">عند مرور المؤشر</dt>
+        <dd class="mt-1 leading-6"><span class="me-1 inline-block h-4 w-4 rounded border border-slate-400 align-middle" style="background-color:#047857" aria-hidden="true"></span><bdi dir="ltr">#047857</bdi> مع الأبيض ≈ <bdi dir="ltr">5.48:1</bdi>. يحقق الحد لهذا الزوج.</dd>
+      </div>
+    </dl>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">شو نكتب في مراجعة التصميم؟</summary>
+      <p class="leading-7">اكتب «النص على الخلفية العادية تحت الحد، وزوج المرور فوق الزر يحقق حد تباين النص». لا تعتمد اللون الأغمق تلقائيًا بدل اللون العادي: اقترح تصحيحًا، راجعه، وافحص اللونين المطبقين فعليًا على الزر بعد التعديل. الرقم المعروض مقرب للقراءة فقط؛ قارن الرقم غير المقرّب مع الحد.</p>
+      <p class="mt-2 leading-7">هذا فحص تباين نص في حالتين من المثال، مش إثباتًا لظهور مؤشر التركيز أو لإتاحة الصفحة كلها.</p>
+    </details>
+    <p class="mt-3 leading-7">طبّقها في <code dir="ltr">docs/DESIGN_TOKENS.md</code>: سجّل الشاشة، والحالة، ولون النص والخلفية، والنسبة والحكم. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">مرجع W3C لحساب التباين وحدّه (يتطلب اتصالًا)</a>.</p>
+  </section>
+
   <!-- 6. Educational Verification Review -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. مراجعة المطابقة البصرية وتوثيق الجودة قبل بدء الكود</h3>
@@ -686,7 +716,7 @@ tokens:
       <li><strong>الوثيقة الهندسية:</strong> ملف <code>DESIGN.md</code> وملف <code>docs/STITCH_SCREEN_REFERENCES.md</code>.</li>
     </ul>
     <p class="leading-8 text-[var(--text-muted)] mt-2">
-      تضمن هذه المراجعة ألا يدخل الطالب مرحلة البرمجة بأي غموض بصري، مما يقطع الطريق تماماً أمام البرمجة التخمينية (Vibe Coding) ويجعل كل سطر في كود Tailwind مبنياً على توكن موثّق مسبقاً.
+      تقلل هذه المراجعة التخمين قبل التنفيذ. ما لم يمكن تأكيده يظل قرارًا مفتوحًا أو قيمة UNKNOWN موثقة؛ مطابقة الوثيقة للشاشة لا تغني عن فحص الواجهة في المتصفح بعد التنفيذ.
     </p>
   </div>
 </section>
@@ -705,7 +735,7 @@ export const t10Entries: TopicItem[] = [
     category: 'frontend',
     categoryName: 'الواجهات وتطوير الفرونت إند',
     stageTag: 'أدوات التنفيذ والتصميم',
-    summary: 'تكامل خادم Stitch MCP مع وكيل البرمجة لقراءة مراجع وبيانات التصميم (Design Metadata) والشاشات المعتمدة في Google Stitch بعد اكتمال مرحلة التصميم وإعداد أسس MCP. يشرح الموضوع إدارة أسرار الاتصال ومفاتيح API بأمان محلياً دون إظهارها في الأمثلة أو المستودع، وتشغيل برومبت التحقق (PROMPT 22) بصلاحية قراءة فقط، مع تقديم مسار بديل يدوي كامل وموثق لنقل الأصول والتصميمات عند تعذر تشغيل خادم MCP لضمان استمرارية تعلم الطالب دون عوائق.',
+    summary: 'تكامل خادم Stitch MCP مع وكيل البرمجة لقراءة مراجع وبيانات التصميم (Design Metadata) والشاشات المعتمدة في Google Stitch بعد اكتمال مرحلة التصميم وإعداد أسس MCP. يشرح الموضوع إدارة أسرار الاتصال ومفاتيح API بأمان محلياً دون إظهارها في الأمثلة أو المستودع، واستخدام برومبت التحقق (PROMPT 22) لطلب قراءة شاشات محددة فقط، مع تقديم مسار بديل يدوي كامل وموثق لنقل الأصول والتصميمات عند تعذر تشغيل خادم MCP لضمان استمرارية تعلم الطالب دون عوائق.',
     tags: ['Stitch MCP', 'Google Stitch', 'MCP Tools', 'Design Metadata', 'Secrets Management', 'PROMPT 22', 'Manual Fallback', 'No Key Leaks'],
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
@@ -726,8 +756,8 @@ export const t10Entries: TopicItem[] = [
     steps: [
       '1. تحقق من جاهزية المدخلات: التصميم المعتمد من شاشات Google Stitch والنموذج التفاعلي (المواضيع 21-23) وخادم MCP الأساسي (الموضوع 27).',
       '2. جهّز خادم Stitch MCP في بيئة وكيل البرمجة المعتمدة أو المحرر الداعم للبروتوكول (مثل Antigravity IDE).',
-      '3. أدر أسرار الاتصال ومفتاح API بأمان عبر ملف إعدادات خادم MCP المحلي المحمي (مثل mcp_settings.json أو .env.local)، مع الامتناع المطلق عن تضمين المفاتيح في المستودع أو ملفات PRD أو README أو الأمثلة.',
-      '4. شغّل برومبت التحقق من الاتصال (PROMPT 22: Stitch MCP Connection Verification) بصلاحية قراءة فقط (Read-only) لحصر معرّفات الشاشات والتأكد من عدم تعديل أي شاشة.',
+      '3. اتبع طريقة المصادقة وتخزين الأسرار الموثقة للمضيف، ولا تضع المفتاح في المستودع أو ملفات PRD أو README أو الأمثلة.',
+      '4. شغّل برومبت التحقق من الاتصال (PROMPT 22: Stitch MCP Connection Verification) لطلب قراءة شاشات محددة في مشروع مصرح به دون أي تعديل.',
       '5. طبّق المسار البديل اليدوي الكامل (Manual Fallback) في حال تعذر تشغيل خادم MCP أو عدم توفر المفتاح: تصدير لقطات الشاشات وأكواد الألوان والتوكنز يدوياً من واجهة Stitch وحفظها في docs/assets/screens/.',
       '6. وثّق مراجع الشاشات المسترجعة وروابطها وحالة اعتمادها في ملف docs/STITCH_SCREEN_REFERENCES.md تمهيداً لصياغة وثيقة DESIGN.md.'
     ],
@@ -741,7 +771,7 @@ export const t10Entries: TopicItem[] = [
     checklist: [
       'التأكد من أن ربط Stitch MCP يأتي بعد اعتماد التصميم وأسس MCP وليس قبلها.',
       'إدارة أسرار الاتصال محلياً دون إظهار أي مفاتيح API في الأمثلة أو الملفات المشتركة.',
-      'تشغيل برومبت التحقق (PROMPT 22) بصلاحية قراءة فقط لحصر معرّفات الشاشات دون تعديلها.',
+      'تشغيل برومبت التحقق (PROMPT 22) لقراءة الشاشات المقصودة فقط دون تعديلها.',
       'توثيق المسار البديل اليدوي بالتفصيل لنقل مراجع التصميم عند تعذر الاتصال بـ MCP.',
       'إنشاء ملف docs/STITCH_SCREEN_REFERENCES.md يربط معرّفات الشاشات وروابطها بحالتها الواقعية.',
       'التحقق من تضمين ملفات إعدادات MCP المحلية والمتغيرات البيئية السرية داخل .gitignore.'

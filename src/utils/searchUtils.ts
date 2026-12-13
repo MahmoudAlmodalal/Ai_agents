@@ -19,6 +19,39 @@ export function normalizeArabic(text: string): string {
     .trim();
 }
 
+export function normalizeTechnicalSearch(value: string) {
+  return normalizeArabic(value)
+    .replace(/\b(?:[a-z]\.)+[a-z]\b\.?/g, acronym => acronym.replace(/\./g, ''))
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+export function normalizeTopicNumber(value: string) {
+  if (!/^[0-9٠-٩۰-۹]+$/.test(value)) return null;
+  return value.replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit).toString())
+    .replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit).toString())
+    .replace(/^0+(?=\d)/, '');
+}
+
+// Explicit lookups are separate from a textual search for a year, status code, etc.
+export function parseTopicNumberQuery(query: string): string | null {
+  const digits = normalizeArabic(query).match(
+    /^(?:#\s*|(?:درس|موضوع|lesson|topic)(?:\s+رقم)?[\s:]*)((?:[0-9٠-٩۰-۹])+)$/
+  )?.[1];
+  return digits ? normalizeTopicNumber(digits) : null;
+}
+
+export function buildTopicSearchFields(fields: readonly string[]) {
+  return fields.map(field => ({ raw: normalizeArabic(field), technical: normalizeTechnicalSearch(field) }));
+}
+
+export function topicMatches(query: string, fields: ReturnType<typeof buildTopicSearchFields>) {
+  const raw = normalizeArabic(query);
+  if (!raw) return true;
+  const technical = normalizeTechnicalSearch(query);
+  return fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
+}
+
 /**
  * Strips HTML tags to extract searchable raw text
  */

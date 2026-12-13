@@ -1,0 +1,68 @@
+'use client';
+
+import { useId, useRef, useState } from 'react';
+import { Link2 } from 'lucide-react';
+
+type CopyState = { kind: 'idle' } | { kind: 'copied' } | { kind: 'manual'; url: string };
+
+export function CopyPageLink({ path, label, buttonClass }: { path: string; label: string; buttonClass: string }) {
+  const id = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const request = useRef(0);
+  const [state, setState] = useState<CopyState>({ kind: 'idle' });
+
+  async function copy() {
+    const revision = ++request.current;
+    // Callers supply only a fixed public path and optional authored anchor;
+    // the current search parameters and any private state are not included.
+    const url = new URL(path, window.location.origin).href;
+    const isCurrent = () => Boolean(button.current?.isConnected && button.current.getClientRects().length)
+      && request.current === revision;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (isCurrent()) setState({ kind: 'copied' });
+    } catch {
+      if (isCurrent()) setState({ kind: 'manual', url });
+    }
+  }
+
+  return (
+    <>
+      <button ref={button} type="button" onClick={copy} className={buttonClass}>
+        <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
+      </button>
+      <div role="status" className={state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
+        {state.kind === 'copied' && `تم نسخ ${label}.`}
+        {state.kind === 'manual' && 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.'}
+      </div>
+      {state.kind === 'manual' && (
+        <div className="basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <label htmlFor={id} className="text-xs font-bold text-[var(--text-main)]">{label} للنسخ اليدوي</label>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <input
+              ref={input}
+              id={id}
+              type="text"
+              inputMode="url"
+              readOnly
+              dir="ltr"
+              value={state.url}
+              className="min-h-11 min-w-0 flex-1 basis-48 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-left text-xs text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            />
+            <button
+              type="button"
+              className={buttonClass}
+              onClick={() => {
+                input.current?.focus();
+                input.current?.select();
+              }}
+            >
+              تحديد الرابط
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

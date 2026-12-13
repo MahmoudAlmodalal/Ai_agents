@@ -1,7 +1,7 @@
 import React from 'react';
 import { LayoutGrid, BarChart3, MessageSquare, Code2, CheckSquare, BookOpen, Heart } from 'lucide-react';
 import { TopicCategory, ContentType } from '@/src/types/topic.ts';
-import { CATEGORY_METADATA } from '@/src/data/topicsData.ts';
+import { CATEGORY_METADATA } from '@/src/data/topicCategories';
 
 interface FilterToolbarProps {
   selectedCategory: TopicCategory;
@@ -50,6 +50,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onToggleFavoritesOnly,
   categoryCounts,
 }) => {
+  const [showAllOptions, setShowAllOptions] = React.useState(false);
   const isFiltered =
     selectedCategory !== 'all' ||
     selectedContentType !== 'all' ||
@@ -57,20 +58,22 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
     showFavoritesOnly;
 
   return (
-    <div className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
+    <div data-options-expanded={showAllOptions} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
       <div className="max-w-7xl mx-auto space-y-2">
         {/* Row 1: Categories & Favorites Swipeable Chips */}
-        <div className="category-row flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
+        <div id="topic-category-options" role="group" aria-label="تصفية حسب قسم الموضوع" className="category-row flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
           {/* Favorites Dedicated Chip */}
           <button
+            type="button"
+            aria-pressed={showFavoritesOnly}
             onClick={onToggleFavoritesOnly}
-            className={`h-8 sm:h-9 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+            className={`min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showFavoritesOnly
                 ? 'bg-rose-500 text-white shadow-2xs'
                 : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-900/40'
             }`}
           >
-            <Heart className="w-3.5 h-3.5 fill-current" />
+            <Heart className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>المفضلة</span>
             <span
               className={`text-[10px] px-1 rounded-md font-mono ${
@@ -84,16 +87,18 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           <span className="h-4 w-px bg-[var(--border-color)] mx-0.5 shrink-0" aria-hidden="true" />
 
           {CATEGORY_METADATA.map((cat) => {
-            const active = !showFavoritesOnly && selectedCategory === cat.id;
+            const active = selectedCategory === cat.id;
             const count = categoryCounts?.[cat.id] ?? 0;
             return (
               <button
                 key={cat.id}
+                type="button"
+                aria-pressed={active}
                 onClick={() => {
                   if (showFavoritesOnly) onToggleFavoritesOnly();
                   onSelectCategory(cat.id);
                 }}
-                className={`h-8 sm:h-9 px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                className={`min-h-[44px] px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
                   active
                     ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white shadow-2xs'
                     : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)]'
@@ -114,20 +119,22 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
         {/* Row 2: Content Types & Results Status */}
         <div className="type-row flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-color)]/60 text-xs">
-          <div className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
+          <div id="topic-content-type-options" role="group" aria-label="تصفية حسب نوع المحتوى" className="flex items-center gap-1 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
             {CONTENT_TYPES.map((type) => {
               const active = selectedContentType === type.id;
               return (
                 <button
                   key={type.id}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => onSelectContentType(type.id)}
-                  className={`h-7 px-2.5 text-[11px] font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
+                  className={`min-h-[44px] px-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] text-[11px] font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1 ${
                     active
                       ? 'bg-[var(--brand-light)] text-[var(--brand-primary)] border-[var(--brand-border)] font-bold'
                       : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
                   }`}
                 >
-                  {CONTENT_TYPE_ICONS[type.id]}
+                  <span aria-hidden="true">{CONTENT_TYPE_ICONS[type.id]}</span>
                   <span>{type.label}</span>
                 </button>
               );
@@ -136,16 +143,30 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {/* Results Badge */}
           <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
-            <span>
+            <span aria-hidden="true">
               {showFavoritesOnly ? (
                 <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
               ) : null}
               <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
             </span>
+            <span className="sr-only" aria-live="polite" aria-atomic="true">
+              {showFavoritesOnly ? `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا` : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
+            </span>
+            <button
+              type="button"
+              aria-expanded={showAllOptions}
+              aria-controls="topic-category-options topic-content-type-options"
+              onClick={() => setShowAllOptions(value => !value)}
+              className="min-h-11 shrink-0 rounded-lg border border-[var(--border-color)] px-2 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] sm:hidden"
+            >
+              {showAllOptions ? 'طي الفلاتر' : 'إظهار كل الفلاتر'}
+            </button>
             {isFiltered && (
               <button
+                type="button"
+                aria-label="مسح فلاتر المواضيع"
                 onClick={onResetFilters}
-                className="text-red-600 dark:text-red-400 font-bold hover:underline cursor-pointer"
+                className="min-h-[44px] rounded px-1 text-red-600 dark:text-red-400 font-bold hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
               >
                 مسح
               </button>

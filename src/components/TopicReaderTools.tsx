@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   Headphones,
   Heart,
@@ -15,6 +16,8 @@ import {
   Loader2,
 } from 'lucide-react';
 import type { TopicItem } from '@/src/types/topic';
+import type { DiagramSources } from '@/src/utils/diagramPerspectives';
+import type { TopicLearningContent } from '@/src/types/learning';
 import {
   getTopicOfflineStatus,
   getSavedTopicOfflinePayload,
@@ -22,8 +25,8 @@ import {
   removeTopicOffline,
   TopicOfflineStatus,
   OFFLINE_STORAGE_CHANGE_EVENT,
+  subscribeOfflineChangesFromOtherTabs,
 } from '@/src/lib/offlineStorage';
-import { getTopicLearningContent } from '@/src/lib/learningContent';
 import {
   readSavedBookmarks,
   writeSavedBookmarks,
@@ -32,16 +35,28 @@ import {
   getSavedBookmarksStatus,
   subscribeTopicStorage,
   type TopicStorageStatus,
-} from '@/src/lib/topicRegistry';
+} from '@/src/lib/topicStorage';
 import { stripHtml } from '@/src/utils/searchUtils';
+import type { OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
+import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
+import { CopyLessonLink } from '@/src/components/CopyLessonLink';
+import { CopyPublicSectionLink } from '@/src/components/CopyPublicSectionLink';
+import type { ReaderSection } from '@/src/lib/readerPlace';
 import { useToast } from '@/src/components/Toast';
 import { LearnerPersistenceNotice } from '@/src/components/LearnerPersistenceNotice';
 
-export function TopicReaderTools({ topic }: { topic: TopicItem }) {
+export function TopicReaderTools({ topic, learningContent, diagramSources, publicSections }: {
+  topic: TopicItem;
+  learningContent: TopicLearningContent | null;
+  diagramSources: DiagramSources | null;
+  publicSections: readonly ReaderSection[];
+}) {
   const [isBookmarked, setIsBookmarked] = React.useState(false);
   const [offlineStatus, setOfflineStatus] = React.useState<TopicOfflineStatus>('unsaved');
   const [offlineContentVersion, setOfflineContentVersion] = React.useState<number | null>(null);
   const [offlineQuizSaved, setOfflineQuizSaved] = React.useState(false);
+  const [saveFailure, setSaveFailure] = React.useState<{ message: string; recovery: OfflineSaveRecovery; updating: boolean; previousVerified: boolean } | null>(null);
+  const saveFailureId = React.useId();
   const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
   const [audioState, setAudioState] = React.useState<'stopped' | 'playing' | 'paused'>('stopped');
   const [audioSupported, setAudioSupported] = React.useState(false);
@@ -50,16 +65,25 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
   React.useEffect(() => {
     let active = true;
     let statusRevision = 0;
-    const checkOffline = async () => {
-      const revision = statusRevision;
-      const status = await getTopicOfflineStatus(topic.slug);
-      const payload = status === 'saved' ? await getSavedTopicOfflinePayload(topic.slug) : null;
+    const checkOffline = async (background = false) => {
+      const revision = ++statusRevision;
+      const options = { repairCopies: !background };
+      const status = await getTopicOfflineStatus(topic.slug, options);
+      if (background && (status === 'saving' || status === 'updating')) return;
+      const payload = status === 'saved' ? await getSavedTopicOfflinePayload(topic.slug, undefined, options) : null;
       if (active && revision === statusRevision) {
-        setOfflineStatus(status);
+        // An unrelated tab's notification must not hide a local action or its error.
+        setOfflineStatus(current => background && (current === 'saving' || current === 'updating' || current === 'failed') ? current : status);
+        if (background) {
+          setSaveFailure(current => current?.updating && current.previousVerified !== (status === 'saved')
+            ? { ...current, previousVerified: status === 'saved' }
+            : current);
+        }
         setOfflineContentVersion(payload?.contentVersion ?? null);
         setOfflineQuizSaved(!!payload?.learningContent?.quiz);
       }
     };
+    setSaveFailure(null);
     checkOffline();
 
     const handleOfflineEvent = (e: Event) => {
@@ -76,14 +100,14 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
       checkOffline();
     };
     window.addEventListener(OFFLINE_STORAGE_CHANGE_EVENT, handleOfflineEvent);
+    const stopOtherTabs = subscribeOfflineChangesFromOtherTabs(() => { void checkOffline(true); });
 
     return () => {
       active = false;
+      stopOtherTabs();
       window.removeEventListener(OFFLINE_STORAGE_CHANGE_EVENT, handleOfflineEvent);
     };
   }, [topic.slug]);
-
-  const currentLearningContent = getTopicLearningContent(topic.slug);
 
   React.useEffect(() => {
     const update = () => {
@@ -136,17 +160,33 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
     setAudioState('playing');
   };
 
-  const handleSaveOffline = async () => {
-    setOfflineStatus('saving');
-    const res = await saveTopicOffline(topic);
-    if (res.success) {
+  async function saveOffline(updating: boolean) {
+    setSaveFailure(null);
+    setOfflineStatus(updating ? 'updating' : 'saving');
+    const result = await saveTopicOffline(topic, { learningContent, diagramSources, isUpdate: updating });
+    if (result.success) {
       setOfflineStatus('saved');
-      showToast('تم حفظ الموضوع بنجاح للمطالعة بدون إنترنت');
-    } else {
-      setOfflineStatus('failed');
-      showToast(res.error || 'تعذر إتمام حفظ الموضوع محلياً', 'error');
+      showToast(updating ? 'تم تحديث محتوى الموضوع والمخططات بنجاح' : 'تم حفظ الموضوع بنجاح للمطالعة بدون إنترنت');
+      return;
     }
-  };
+    const failure = {
+      message: result.error || 'تعذّر إكمال الحفظ بدون إنترنت. جرّب مرة ثانية.',
+      recovery: result.recovery ?? 'retry' as const,
+      updating,
+      previousVerified: false,
+    };
+    setSaveFailure(failure);
+    setOfflineStatus('failed');
+    if (updating) {
+      const verified = await getTopicOfflineStatus(topic.slug, { repairCopies: false }).catch(() => 'unverified');
+      if (verified === 'saved') {
+        setSaveFailure((current) => current === failure ? { ...failure, previousVerified: true } : current);
+      }
+    }
+  }
+
+  const handleSaveOffline = () => saveOffline(false);
+  const handleUpdateOffline = () => saveOffline(true);
 
   const handleRemoveOffline = async () => {
     const res = await removeTopicOffline(topic.slug);
@@ -155,18 +195,6 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
       showToast('تمت إزالة النسخة المحفوظة من المتصفح (سجلاتك محفوظة)');
     } else {
       showToast('تعذرت إزالة الموضوع', 'error');
-    }
-  };
-
-  const handleUpdateOffline = async () => {
-    setOfflineStatus('updating');
-    const res = await saveTopicOffline(topic, { isUpdate: true });
-    if (res.success) {
-      setOfflineStatus('saved');
-      showToast('تم تحديث محتوى الموضوع والمخططات بنجاح');
-    } else {
-      setOfflineStatus('failed');
-      showToast(res.error || 'تعذر تحديث النسخة المحفوظة؛ تم الإبقاء على النسخة السابقة', 'error');
     }
   };
 
@@ -221,6 +249,7 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>تحديث</span>
           </button>
+          <Link href="/saved" prefetch={false} className={buttonClass}>افتح الدروس المحفوظة</Link>
         </>
       )}
 
@@ -237,15 +266,20 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
       )}
 
       {offlineStatus === 'failed' && (
-        <button
-          type="button"
-          onClick={handleSaveOffline}
-          className={`${buttonClass} border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 bg-rose-50/80 dark:bg-rose-950/30`}
-          aria-label="فشل الحفظ - انقر لإعادة المحاولة"
-        >
-          <AlertCircle className="h-4 w-4 text-rose-600" aria-hidden="true" />
-          <span>فشل الحفظ (إعادة المحاولة)</span>
-        </button>
+        <div className="basis-full rounded-xl border border-rose-300 bg-rose-50/80 p-3 text-sm leading-7 text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-100">
+          <p id={saveFailureId} role="alert">
+            {saveFailure?.message ?? 'تعذّر إكمال الحفظ بدون إنترنت. جرّب مرة ثانية.'}
+            {saveFailure?.previousVerified && ' ما زالت في نسخة محفوظة يمكنك فتحها.'}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => window.location.reload()} className={buttonClass} aria-describedby={saveFailureId}><RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس</button>}
+            {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
+            {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <Link href={`/saved#${savedLessonFragment(topic.slug)}`} prefetch={false} className={buttonClass}>عرض النسخة في المحفوظات</Link>}
+            {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-describedby={saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
+              <AlertCircle className="h-4 w-4" aria-hidden="true" /> إعادة المحاولة
+            </button>}
+          </div>
+        </div>
       )}
 
       {offlineStatus === 'unverified' && (
@@ -270,7 +304,7 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
         </span>
       )}
 
-      {offlineStatus === 'unsaved' && currentLearningContent?.quiz && (
+      {offlineStatus === 'unsaved' && learningContent?.quiz && (
         <span className="basis-full text-xs text-[var(--text-muted)]" role="status">
           الاختبار متاح في هذه الصفحة لكنه غير محفوظ للعمل دون اتصال. الفيديوهات الخارجية تتطلب اتصالاً.
         </span>
@@ -280,7 +314,7 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
           {offlineQuizSaved
             ? 'الاختبار محفوظ ضمن إصدار المحتوى ' + offlineContentVersion + '؛ أي نتيجة محفوظة ذاتياً وليست اعتماداً مستقلاً.'
             : 'لا يتضمن الإصدار المحفوظ اختباراً. الفيديوهات الخارجية تتطلب اتصالاً بالإنترنت.'}
-          {currentLearningContent && offlineContentVersion !== currentLearningContent.contentVersion
+          {learningContent && offlineContentVersion !== learningContent.contentVersion
             ? ' يوجد إصدار أحدث من الدرس أو الاختبار؛ حدّث النسخة عند الاتصال.'
             : ''}
         </span>
@@ -293,6 +327,8 @@ export function TopicReaderTools({ topic }: { topic: TopicItem }) {
       <button type="button" onClick={() => window.print()} className={buttonClass}>
         <Printer className="h-4 w-4" aria-hidden="true" /> طباعة كملف PDF
       </button>
+      <CopyLessonLink slug={topic.slug} buttonClass={buttonClass} />
+      <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
       {audioSupported && (
         <>
           <button type="button" onClick={toggleAudio} className={buttonClass}>

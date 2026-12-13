@@ -4,7 +4,7 @@ import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
-  currentTopic: TopicItem | null;
+  currentTopic: Pick<TopicItem, 'number' | 'title'> | null;
   isPlaying: boolean;
   isPaused: boolean;
   onPlay: () => void;

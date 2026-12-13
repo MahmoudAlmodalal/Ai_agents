@@ -102,7 +102,7 @@ export const TOPIC_DRAFTS_GROUP_A_05: TopicDraft[] = [
     ],
     practicalSteps: [
         { instruction: 'اختر كيان MVP وحدد الحالات الموثقة والحدث أو الشرط الذي ينقل بينها.', expectedOutput: '`docs/diagrams/state-diagrams.mmd` دورة حياة مصدرها متطلبات المنتج.' },
-        { instruction: 'اكتب شرحاً للحالات والانتقالات وبيّن أين بقيت قاعدة غير محسومة.', expectedOutput: '`docs/diagrams/state-diagrams.md` يشرح الرسم ويحفظ الأسئلة المفتوحة.' },
+        { instruction: 'اكتب شرحاً للحالات والانتقالات وبيّن أين بقيت قاعدة غير محسومة. اختر انتقالًا ممنوعًا وحدد ما يجب أن يبقى دون تغيير عند رفضه.', expectedOutput: '`docs/diagrams/state-diagrams.md` يشرح الرسم ويحفظ الأسئلة المفتوحة وتوقعات الاختبار منفصلة عن النتيجة الفعلية.' },
     ],
     workedExample: { title: 'دورة الطلب', context: 'يمكن أن يذكر PRD حالات مثل قيد المراجعة ومقبول ومرفوض.', result: 'يرسم انتقالاً من قيد المراجعة إلى إحدى النتيجتين عند قرار المسؤول. لا يضيف حالة “منتهي” أو مؤقتاً آلياً إلا إذا ورد في المصدر.' },
     outputs: [
@@ -122,3 +122,6 @@ export const TOPIC_DRAFTS_GROUP_A_05: TopicDraft[] = [
 
 export const LEARNING_CONTENT_GROUP_A_05: Record<string, TopicLearningContent> =
   buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_05);
+
+// Refresh the saved activity diagram lesson to include branch synchronization.
+LEARNING_CONTENT_GROUP_A_05['activity-diagram'].contentVersion = 3;

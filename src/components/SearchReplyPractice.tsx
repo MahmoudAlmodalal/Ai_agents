@@ -1,0 +1,64 @@
+'use client';
+
+import { useEffect, useReducer, useState } from 'react';
+import { initialSearchPractice, searchPracticeReducer, type SearchPracticeView } from '@/src/lib/searchReplyPractice';
+import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
+
+const button = 'min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-disabled:opacity-60';
+const resultCard = 'min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3';
+
+function SearchView({ id, title, view }: { id: string; title: string; view: SearchPracticeView }) {
+  return <div role="group" aria-labelledby={id} className={resultCard}>
+    <h3 id={id} className="font-bold">{title}</h3>
+    <div className="mt-2 text-sm leading-7">
+      {view.phase === 'idle' && <p>لا يوجد بحث نشط.</p>}
+      {view.phase === 'loading' && <p>بانتظار رد «{view.query}».</p>}
+      {view.phase === 'error' && <p>تعذّر تحميل نتائج «{view.query}».</p>}
+      {view.phase === 'success' && <>
+        <p>نتائج «{view.query}»:</p>
+        <ul className="list-disc ps-5">
+          <li>كاميرا رقمية</li>
+          {view.query === 'كام' && <li>كامكودر للتصوير</li>}
+        </ul>
+      </>}
+    </div>
+  </div>;
+}
+
+export function SearchReplyPractice() {
+  const [state, dispatch] = useReducer(searchPracticeReducer, initialSearchPractice);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  return <section aria-labelledby={REACT_SEARCH_PRACTICE[0]} className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · محاكاة محلية فقط</p>
+    <h2 id={REACT_SEARCH_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_SEARCH_PRACTICE[1]}</h2>
+    <p className="mt-2 leading-7">ابدأ بـ«كام» ثم «كاميرا». وصّل النجاح للطلب الثاني قبل الأول وقارن القائمتين. الأزرار تمثّل ردوداً افتراضية؛ ما في شبكة ولا حفظ بيانات.</p>
+    <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+      <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كام'} onClick={() => dispatch({ type: 'search', query: 'كام' })}>ابدأ بحث «كام»</button>
+      <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كاميرا'} onClick={() => dispatch({ type: 'search', query: 'كاميرا' })}>ابدأ بحث «كاميرا»</button>
+      <button type="button" className={button} disabled={!ready} aria-disabled={!state.query} onClick={() => dispatch({ type: 'clear' })}>امسح البحث</button>
+    </div>
+    {!ready && <p className="mt-2 text-sm">التفاعل يحتاج JavaScript؛ القاعدة: ما بيغيّر القائمة ولا الخطأ ولا التحميل إلا الرد الأحدث.</p>}
+    <p className="mt-3 text-sm"><strong>النص الحالي:</strong> {state.query ? '«' + state.query + '»' : 'فارغ'}</p>
+    <p role="status" aria-atomic="true" className="mt-1 text-sm font-bold leading-7">{state.notice}</p>
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <SearchView id="search-practice-unguarded" title="بدون فحص رقم الطلب" view={state.unguarded} />
+      <SearchView id="search-practice-guarded" title="مع فحص رقم الطلب" view={state.guarded} />
+    </div>
+    {state.requests.length > 0 && <div className="mt-4 print:hidden">
+      <h3 className="text-sm font-bold">ردود الطلبات</h3>
+      <ul className="mt-2 space-y-2">
+        {state.requests.map(({ id, query, delivered }) => <li key={id} className={resultCard}>
+          <p className="text-sm font-bold">الطلب {id} · «{query}»{delivered ? ' · وصل الرد' : ''}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className={button} aria-disabled={delivered} aria-label={`وصّل النجاح للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'success' })}>وصّل النجاح</button>
+            <button type="button" className={button} aria-disabled={delivered} aria-label={`وصّل الخطأ للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'error' })}>وصّل الخطأ</button>
+          </div>
+        </li>)}
+      </ul>
+    </div>}
+    <button type="button" className={`${button} mt-2 print:hidden`} disabled={!ready} aria-disabled={!state.requests.length} onClick={() => { if (state.requests.length) dispatch({ type: 'reset' }); }}>ابدأ التجربة من جديد</button>
+    <p className="mt-3 text-sm leading-7">جرّب كمان توصل خطأ البحث الأول والثاني لسه عم يحمّل، أو تمسح النص قبل وصول الرد. فحص الرقم لازم يشمل النتيجة والخطأ وحالة التحميل.</p>
+  </section>;
+}

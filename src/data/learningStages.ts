@@ -11,7 +11,7 @@ import {
 export interface LearningStage {
   stageNumber: string;
   title: string;
-  badge: string;
+  shortTitle: string;
   duration: string;
   icon: React.ElementType;
   colorClass: 'emerald' | 'blue' | 'amber' | 'purple' | 'rose' | 'cyan';
@@ -26,7 +26,7 @@ export const LEARNING_STAGES: LearningStage[] = [
   {
     stageNumber: '01',
     title: 'المرحلة التأسيسية: الفكرة ونطاق النسخة الأولى والتوثيق',
-    badge: 'المواضيع 01–06',
+    shortTitle: 'الفكرة والتوثيق',
     duration: '6 ساعات',
     icon: Compass,
     colorClass: 'emerald',
@@ -49,16 +49,16 @@ export const LEARNING_STAGES: LearningStage[] = [
   {
     stageNumber: '02',
     title: 'المرحلة المعمارية: مسارات المستخدم والنمذجة ومخططات السلوك',
-    badge: 'المواضيع 07–26',
+    shortTitle: 'مسارات المستخدم',
     duration: '10 ساعات',
     icon: Layers,
     colorClass: 'blue',
     goal: 'تحويل المتطلبات النصية إلى تمثيلات بصرية وهندسية دقيقة تشمل مسارات المستخدم، المخططات المفاهيمية، ومخططات السلوك والتسلسل.',
     whatYouLearn: [
-      'كتابة وتوليد مخططات Mermaid لمسارات المستخدم (User Flows) وحالات الاستخدام.',
+      'كتابة مخططات Mermaid لمسارات المستخدم (User Flows).',
       'صياغة النموذج المفاهيمي (Conceptual Domain Model) وتفكيك الكيانات والعلاقات.',
-      'رسم مخططات السلوك المعماري والنشاط وتغير الحالات باستخدام PlantUML.',
-      'نمذجة التفاعل والتسلسل الزمني للعمليات بين المستخدم والواجهة والخادم.'
+      'رسم حالات الاستخدام ومخططات النشاط وتغير الحالات باستخدام PlantUML.',
+      'تمييز هدف المستخدم عن تفاصيل التنفيذ قبل اختيار المخطط.'
     ],
     deliverables: [
       'docs/user-flow.md (مسارات المستخدم)',
@@ -71,7 +71,7 @@ export const LEARNING_STAGES: LearningStage[] = [
   {
     stageNumber: '03',
     title: 'مرحلة هندسة البيانات: قواعد البيانات العلائقية وهياكل النماذج',
-    badge: 'المواضيع 27–30',
+    shortTitle: 'هندسة البيانات',
     duration: '5 ساعات',
     icon: Database,
     colorClass: 'amber',
@@ -93,7 +93,7 @@ export const LEARNING_STAGES: LearningStage[] = [
   {
     stageNumber: '04',
     title: 'مرحلة واجهات المستخدم وتطوير الفرونت إند والخادم',
-    badge: 'المواضيع 31–53',
+    shortTitle: 'التصميم والتنفيذ',
     duration: '12 ساعة',
     icon: Layout,
     colorClass: 'purple',
@@ -116,7 +116,7 @@ export const LEARNING_STAGES: LearningStage[] = [
   {
     stageNumber: '05',
     title: 'مرحلة الجودة والتحقق: الاختبارات وضمان تكامل النظام',
-    badge: 'المواضيع 54–55',
+    shortTitle: 'الجودة والتحقق',
     duration: '4 ساعات',
     icon: CheckCircle2,
     colorClass: 'rose',
@@ -137,7 +137,7 @@ export const LEARNING_STAGES: LearningStage[] = [
   {
     stageNumber: '06',
     title: 'مرحلة التسليم والتشغيل: النشر السحابي ويوم العرض والملف المهني',
-    badge: 'المواضيع 56–58',
+    shortTitle: 'التشغيل والتسليم',
     duration: '3 ساعات',
     icon: Rocket,
     colorClass: 'cyan',

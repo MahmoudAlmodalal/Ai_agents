@@ -120,8 +120,9 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
     // Content: Mapped to approved DESIGN.md values (not invented)
     await expect(content).toContainText('التنسيق المستند إلى نظام التصميم المعتمد لا إلى قيم عشوائية');
     await expect(content).toContainText('DESIGN.md');
-    await expect(content).toContainText('emerald-600');
-    await expect(content).toContainText('slate-900');
+    await expect(content).toContainText('bg-brand');
+    await expect(content).toContainText('bg-canvas');
+    await expect(content).toContainText('text-ink');
 
     // Content: RTL First with logical properties
     await expect(content).toContainText('دعم العربية والاتجاه (RTL) باستخدام الخصائص المنطقية');
@@ -250,7 +251,7 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
     await expect(stepsSection).toContainText('docs/TYPESCRIPT_GUIDELINES.md');
 
     // Code container copy button
-    const copyBtn = page.locator('article').first().locator('.code-container').first().locator('.copy-btn');
+    const copyBtn = page.locator('article').first().getByRole('button', { name: 'نسخ كود الأنواع', exact: true });
     await expect(copyBtn).toBeVisible();
     await copyBtn.click();
     await expect(copyBtn).toContainText('✓ تم النسخ!');
@@ -402,5 +403,27 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
     // Click copy button
     await copyButton.click();
     await expect(copyButton).toContainText('✓ تم النسخ!');
+  });
+});
+
+
+test.describe('React first-render example without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+
+  test('distinguishes the client boundary from render timing and answers by keyboard', async ({ page }) => {
+    await page.goto('/learn/react-components-state');
+    const example = page.getByRole('region', { name: 'مثال: فلتر ظاهر قبل ما يصير تفاعلي' });
+    await expect(page.locator('article').first()).toContainText('بعض الصفحات تتجهّز مسبقًا؛ وبعضها يتجهّز وقت الطلب');
+    await expect(example).toContainText('ضمن HTML الأولي');
+    await expect(example).toContainText('Hydration');
+    const answer = example.locator('details p');
+    await expect(answer).toBeHidden();
+    const question = example.locator('summary');
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(answer).toBeVisible();
+    await expect(answer).toContainText('داخل useEffect');
+    await expect(example.getByRole('link', { name: /مرجع Next.js 15/ })).toHaveAttribute('href', 'https://nextjs.org/docs/15/app/getting-started/server-and-client-components');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 });
