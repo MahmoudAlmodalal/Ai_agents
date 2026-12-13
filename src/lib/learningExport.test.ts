@@ -264,6 +264,12 @@ test('exported lesson links to its bundled drafts and the reader links back only
   assert.doesNotMatch(lesson, /href="\/templates#starter-test-results"/);
   assert.doesNotMatch(lesson, /TEST_RESULTS\.md\)<\/a> عند الاتصال/);
   assert.match(reader, /id="starter-test-results" tabindex="-1"/);
+  assert.match(reader, /id="draft-picker-title" tabindex="-1"/);
+  for (const draft of AUTHORED_PROJECT_DRAFTS) {
+    assert.ok(reader.includes(`href="#${draft.id}"`));
+    assert.ok(reader.includes(`id="${draft.id}" tabindex="-1"`));
+  }
+  assert.equal([...reader.matchAll(/href="#draft-picker-title"/g)].length, AUTHORED_PROJECT_DRAFTS.length);
   assert.match(reader, /href="\.\.\/\.\.\/course\/topics\/full-stack-journey-testing\/lesson\.html"/);
   assert.doesNotMatch(reader, /href="[^"]*\/project-handoff-package\/lesson\.html"/);
 });

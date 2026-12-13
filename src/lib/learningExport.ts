@@ -365,19 +365,29 @@ function standaloneDraftReader(topics: TopicItem[]) {
   body { font: 1rem/1.8 system-ui, sans-serif; margin: 0; padding: 1rem; }
   main { margin: auto; max-width: 48rem; }
   section { border-block-start: 1px solid GrayText; margin-block-start: 2rem; }
-  h2:target { outline: 2px solid currentColor; outline-offset: .2rem; }
+  .draft-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .4rem; list-style: none; padding: 0; }
+  .draft-links a, .draft-return { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .draft-links a { display: flex; padding: .15rem .6rem; border: 1px solid GrayText; border-radius: .45rem; box-sizing: border-box; }
+  h2:target, :focus-visible { outline: 2px solid currentColor; outline-offset: .2rem; }
   pre, code { overflow-wrap: anywhere; }
   pre { white-space: pre-wrap; padding: .75rem; border: 1px solid GrayText; border-radius: .6rem; }
+  @media print { .draft-picker, .draft-return { display: none; } }
 </style>
 </head>
 <body><main><h1>قراءة مسودات Markdown</h1>
 <p>هذه نصوص تعليمية قابلة للتحديد والنسخ من الحزمة، وليست ملفات قادمة من مشروعك.</p>
+<nav class="draft-picker" aria-labelledby="draft-picker-title">
+  <h2 id="draft-picker-title" tabindex="-1">فهرس مسودات المشروع</h2>
+  <ul class="draft-links">${projectDraftResources.map(draft =>
+    `<li><a href="#${escapeHtmlAttribute(draft.id)}">${escapeHtmlText(draft.title)}</a></li>`).join('')}</ul>
+</nav>
 ${projectDraftResources.map(draft => `<section aria-labelledby="${draft.id}">
   <h2 id="${draft.id}" tabindex="-1">${escapeHtmlText(draft.title)}</h2>
   <p>${escapeHtmlText(draft.guidance)}</p>
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
   <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
   ${includedTopics.has(draft.topic) ? `<p><a href="../../course/topics/${encodeURIComponent(draft.topic)}/lesson.html">الدرس المرتبط</a></p>` : ''}
+  <a class="draft-return" href="#draft-picker-title">ارجع لفهرس المسودات ↑</a>
 </section>`).join('\n')}
 </main></body></html>
 `;
