@@ -210,3 +210,44 @@ test('explicit lesson numbers select one canonical lesson and survive sharing', 
   await expect(page.locator('#topics h3 a[href="/learn/relational-erd-design"]')).toBeVisible();
   await expect(bar).not.toContainText('بحث برقم الدرس');
 });
+
+test('a shared production lecture opens the same result without carrying private favorites', async ({ page, context, browser }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const idea = page.locator('article.topic-card').filter({ has: page.getByRole('link', { name: /اختيار فكرة المشروع وتحديد MVP/ }) }).first();
+  await idea.getByRole('button', { name: 'حفظ في المفضلة' }).click();
+  await expect(idea.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await input.fill('محاضرة ۲۰');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  const copy = bar.getByRole('button', { name: 'نسخ رابط نتائج البحث' });
+  await copy.press('Enter');
+  await expect(bar.getByRole('status')).toHaveText('تم نسخ رابط النتائج.');
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  const url = new URL(shared);
+  expect(url.search).toBe('');
+  expect(Object.fromEntries(new URLSearchParams(url.hash.slice(1)))).toEqual({ 'topic-search': 'محاضرة ۲۰' });
+
+  const fresh = await browser.newContext({ viewport: { width: 320, height: 800 } });
+  try {
+    const recipient = await fresh.newPage();
+    await recipient.goto(shared);
+    const receivedBar = recipient.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+    const lecture = recipient.getByRole('region', { name: 'محاضرة من مسار الإنتاج' }).getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
+    await expect(receivedBar).toBeFocused();
+    await expect(lecture).toHaveAttribute('href', '/learn/production/20');
+    await expect(recipient.locator('article.topic-card h3 a[href="/learn/screen-inventory"]')).toHaveCount(0);
+    await expect(recipient).toHaveURL(shared);
+    expect(await recipient.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBeNull();
+  } finally {
+    await fresh.close();
+  }
+
+  const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await favorites.press('Enter');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+  await expect(copy).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'محاضرة من مسار الإنتاج' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة' }).press('Enter');
+  await expect(idea.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
+});

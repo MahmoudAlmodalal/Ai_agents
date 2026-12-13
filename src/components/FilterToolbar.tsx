@@ -10,6 +10,7 @@ interface FilterToolbarProps {
   onSelectContentType: (contentType: ContentType) => void;
   totalTopicsCount: number;
   filteredCount: number;
+  hasProductionLecture: boolean;
   searchQuery: string;
   onResetFilters: () => void;
   bookmarksCount: number;
@@ -43,6 +44,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   onSelectContentType,
   totalTopicsCount,
   filteredCount,
+  hasProductionLecture,
   searchQuery,
   onResetFilters,
   bookmarksCount,
@@ -143,14 +145,18 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
 
           {/* Results Badge */}
           <div className="flex items-center gap-1.5 shrink-0 text-[11px] text-[var(--text-muted)] font-medium">
-            <span aria-hidden="true">
-              {showFavoritesOnly ? (
-                <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
-              ) : null}
-              <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
-            </span>
+            {hasProductionLecture ? (
+              <span aria-hidden="true" className="whitespace-nowrap font-bold text-[var(--text-main)]">محاضرة واحدة</span>
+            ) : (
+              <span aria-hidden="true">
+                {showFavoritesOnly ? (
+                  <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
+                ) : null}
+                <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
+              </span>
+            )}
             <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {showFavoritesOnly ? `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا` : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
+              {hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج' : showFavoritesOnly ? `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا` : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
             </span>
             <button
               type="button"

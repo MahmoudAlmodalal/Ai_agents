@@ -240,6 +240,11 @@ test('mobile home search opens a production lecture only when asked for a lectur
   await expect(topic).toBeVisible();
   await expect(page.locator('#production-lecture-search-result')).toHaveCount(0);
   await input.fill('محاضرة ۲۰');
+  const badge = page.locator('.filter-toolbar .type-row');
+  await expect(badge.getByText('محاضرة واحدة', { exact: true })).toBeVisible();
+  await expect(badge.getByText('نتيجة البحث: محاضرة واحدة من مسار الإنتاج', { exact: true })).toBeAttached();
+  await expect(badge).not.toContainText('0/58');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const results = page.getByRole('region', { name: 'محاضرة من مسار الإنتاج' });
   const lecture = results.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
   await expect(topic).toHaveCount(0);

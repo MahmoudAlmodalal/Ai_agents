@@ -703,6 +703,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         onSelectContentType={handleSelectContentType}
         totalTopicsCount={TOPICS.length}
         filteredCount={filteredTopics.length}
+        hasProductionLecture={Boolean(productionLecture)}
         searchQuery={searchQuery}
         onResetFilters={handleResetFilters}
         bookmarksCount={bookmarks.length}
