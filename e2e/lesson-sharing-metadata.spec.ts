@@ -64,3 +64,30 @@ test.describe('server-rendered course sharing metadata', () => {
     }
   });
 });
+
+test.describe('server-rendered reference tab titles', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('all six reference pages identify themselves with a single course-name suffix', async ({ page }) => {
+    const entries = [
+      ['/borrowhub', 'ورشة BorrowHub'],
+      ['/templates', 'القوالب المرجعية ومسودات المشروع'],
+      ['/diagrams', 'مختبر المخططات الهندسية الثمانية'],
+      ['/cheatsheet', 'Practical Prompts Cheatsheet'],
+      ['/glossary', 'القاموس التقني'],
+      ['/faq', 'الأسئلة الشائعة'],
+    ] as const;
+    const descriptions = new Set<string>();
+    for (const [path, title] of entries) {
+      const response = await page.goto(path + '?example=not-part-of-preview#unused-fragment');
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveTitle(title + ' | Ai_agents');
+      await expect(page.getByRole('main')).toBeVisible();
+      const description = await page.locator('head meta[name="description"]').getAttribute('content');
+      expect(description).toBeTruthy();
+      descriptions.add(description!);
+      await expectLessonShare(page, title, description!);
+    }
+    expect(descriptions.size).toBe(entries.length);
+  });
+});

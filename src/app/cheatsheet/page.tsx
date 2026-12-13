@@ -1,3 +1,4 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clipboard, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
@@ -6,10 +7,10 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { architectureReviewPrompt, checkStagedCommands, exampleProjectChecks, handoffPrompt, localCommitCommand, preparePrompt, reviewPrompt, stageOutputCommand, verificationGitCommands } from '@/src/lib/cheatsheetWorkflow';
 
-export const metadata = {
-  title: 'Practical Prompts Cheatsheet | Ai_agents',
-  description: 'مرجع سريع للبرومبتات العملية وخارطة مخرجات مشروع الطالب.',
-};
+export const metadata = coursePageMetadata(
+  'Practical Prompts Cheatsheet',
+  'مرجع سريع للبرومبتات العملية وخارطة مخرجات مشروع الطالب.',
+);
 
 const headingJump = 'scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 const jumpLinks = [

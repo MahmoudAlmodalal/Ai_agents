@@ -1,8 +1,12 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import BorrowHubScenarioLab from './BorrowHubScenarioLab';
 import CaseStudyTools from './CaseStudyTools';
 import { caseFiles, rules } from './caseStudy';
-export const metadata = { title: 'ورشة BorrowHub | Ai_agents', description: 'دراسة حالة استعارة المعدات: القصة والأدوار والقواعد التسع ومسار الطالب.' };
+export const metadata = coursePageMetadata(
+  'ورشة BorrowHub',
+  'دراسة حالة استعارة المعدات: القصة والأدوار والقواعد التسع ومسار الطالب.',
+);
 const panel = 'mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6';
 const tables = [
   ['users', 'الطلاب والمسؤولون وحالة اعتماد الحساب.'],

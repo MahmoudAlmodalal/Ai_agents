@@ -1,3 +1,4 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowDownLeft, FileText } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
@@ -7,10 +8,10 @@ import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateSt
 import { PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
-export const metadata = {
-  title: 'القوالب المرجعية ومسودات المشروع | Ai_agents',
-  description: 'اختَر مرجع المرحلة أو انسخ مسودة Markdown لسياق مشروعك وسجل القرارات وأدلة التصميم ونتائج الاختبارات والتسليم.',
-};
+export const metadata = coursePageMetadata(
+  'القوالب المرجعية ومسودات المشروع',
+  'اختَر مرجع المرحلة أو انسخ مسودة Markdown لسياق مشروعك وسجل القرارات وأدلة التصميم ونتائج الاختبارات والتسليم.',
+);
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 

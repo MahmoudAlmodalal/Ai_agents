@@ -1,7 +1,11 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { FaqDirectory } from './FaqDirectory';
 
-export const metadata = { title: 'الأسئلة الشائعة | Ai_agents', description: 'إجابات أثناء مسار مشروع Full-Stack: الوثائق والمخططات والأدوات والتنفيذ.' };
+export const metadata = coursePageMetadata(
+  'الأسئلة الشائعة',
+  'إجابات أثناء مسار مشروع Full-Stack: الوثائق والمخططات والأدوات والتنفيذ.',
+);
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 

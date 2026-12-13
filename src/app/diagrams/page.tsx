@@ -1,10 +1,11 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { getAllDiagramLabItems, resolveDiagramTopicLink } from '@/src/data/diagram-lab';
 
-export const metadata = {
-  title: 'مختبر المخططات الهندسية الثمانية | Ai_agents',
-  description: 'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
-};
+export const metadata = coursePageMetadata(
+  'مختبر المخططات الهندسية الثمانية',
+  'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
+);
 
 export default function DiagramsPage() {
   const diagrams = getAllDiagramLabItems();
