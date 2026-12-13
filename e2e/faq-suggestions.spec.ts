@@ -90,3 +90,27 @@ test('a missing FAQ result offers a working suggested query and returns keyboard
   await expect(choices).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test('the merged PR question links a student to the exact A/B lesson example', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/faq');
+  const field = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await field.fill('commit بعد الدمج');
+  await field.press('Enter');
+  const answer = page.locator('#faq-question-merge-snapshot');
+  await expect(answer).toBeFocused();
+  await expect(answer).toBeInViewport();
+  const panel = answer.locator('..');
+  await expect(panel).not.toHaveAttribute('open', '');
+  await page.keyboard.press('Enter');
+  await expect(panel).toContainText('ما بيدخله تلقائيًا في الدمج القديم');
+  await panel.getByRole('link', { name: 'افتح مثال تعديل الفرع بعد الدمج' }).press('Enter');
+  await expect(page).toHaveURL(/\/learn\/github-docs-collaboration#github-after-merge-snapshot$/);
+  const prompt = page.locator('#github-after-merge-snapshot');
+  await expect(prompt).toBeInViewport();
+  const casePanel = prompt.locator('..');
+  if (await casePanel.getAttribute('open') === null) await prompt.press('Enter');
+  await expect(casePanel).toHaveAttribute('open', '');
+  await expect(casePanel).toContainText('الدمج السابق لا يشمل B');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

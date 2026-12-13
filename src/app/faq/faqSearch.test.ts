@@ -17,6 +17,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
     ['المودل والايجنت', 'model-vs-agent'],
     ['Mocked API', 'stubbed-proof'],
     ['اختبار ببيانات وهمية', 'stubbed-proof'],
+    ['commit بعد الدمج', 'merge-snapshot'],
+    ['merged PR', 'merge-snapshot'],
     ['repo transfer', 'repo-site-handoff'],
     ['نقل ملكية المستودع', 'repo-site-handoff'],
   ];
