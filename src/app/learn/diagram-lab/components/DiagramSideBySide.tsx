@@ -51,6 +51,13 @@ const PRESET_COMPARISONS: PresetComparison[] = [
       'Domain Model مفاهيمي خالص بمصطلحات الأعمال دون حقول أجنبية أو أنواع بيانات؛ بينما ERD تصميم تقني لجداول قواعد البيانات يحدد PK و FK والتطبيع 3NF وسلامة المراجع.',
   },
   {
+    id: 'state-vs-erd',
+    title: 'State مقابل ERD',
+    diagramAId: 'state',
+    diagramBId: 'erd',
+    keyTakeaway: 'في طلب الاستعارة، State يبيّن الحدث اللي يغيّر حالة الطلب. ERD يبيّن وين ينحفظ الطلب وكيف يرتبط بصاحبه. وجود حقل حالة ما بيثبت حفظ تاريخ الانتقالات.',
+  },
+  {
     id: 'erd-vs-class',
     title: 'ERD مقابل Class Diagram',
     diagramAId: 'erd',
@@ -97,7 +104,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </h3>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {PRESET_COMPARISONS.map((preset) => {
             const isActive = activePreset?.id === preset.id;
             return (
@@ -106,7 +113,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => applyPreset(preset)}
-                className={`min-h-11 p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] rounded-2xl text-right transition-all border cursor-pointer ${
+                className={`min-h-[44px] p-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] rounded-2xl text-right transition-all border cursor-pointer ${
                   isActive
                     ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-black shadow-2xs'
                     : 'border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)]/40 font-medium'
@@ -122,6 +129,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             ? 'أنت تقارن المخطط نفسه. اختَر مخططًا ثانيًا مختلفًا لتشوف الفرق.'
             : 'هذه مقارنة من اختيارك. ابدأ بالسؤال الذي يجيب عنه كل مخطط، ثم قارن ما يظهر في أحدهما ولا يظهر في الثاني.')}
         </p>
+        {activePreset?.id === 'state-vs-erd' && <Link href="/diagrams#diagram-guide-state-or-erd"
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين طلب الاستعارة في دليل المخططات
+        </Link>}
       </div>
 
       {/* Selectors Bar */}

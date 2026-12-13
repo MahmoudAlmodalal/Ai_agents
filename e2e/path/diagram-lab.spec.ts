@@ -525,6 +525,33 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
+  test('the State and ERD preset opens both questions and links to the worked example', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/learn/diagram-lab');
+    await page.getByRole('tab', { name: /المقارنة المزدوجة/ }).press('Enter');
+    const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+    const preset = panel.getByRole('button', { name: 'State مقابل ERD', exact: true });
+    const exercise = panel.getByRole('link', { name: 'افتح تمرين طلب الاستعارة في دليل المخططات' });
+    await expect(exercise).toHaveCount(0);
+    expect((await preset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await preset.press('Enter');
+    await expect(preset).toBeFocused();
+    await expect(preset).toHaveAttribute('aria-pressed', 'true');
+    const first = panel.getByRole('combobox', { name: 'المخطط الأول:' });
+    const second = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
+    await expect(first).toHaveValue('state');
+    await expect(second).toHaveValue('erd');
+    await expect(panel.getByRole('status')).toContainText('وجود حقل حالة ما بيثبت حفظ تاريخ الانتقالات');
+    await second.selectOption('class');
+    await expect(exercise).toHaveCount(0);
+    await expect(panel.getByRole('status')).not.toContainText('تاريخ الانتقالات');
+    await preset.press('Enter');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await exercise.press('Enter');
+    await expect(page).toHaveURL('/diagrams#diagram-guide-state-or-erd');
+    await expect(page.locator('#diagram-guide-state-or-erd')).toBeInViewport();
+  });
+
 });
 
 test.describe('diagram guide and lab navigation without scripts', () => {
