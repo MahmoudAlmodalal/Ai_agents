@@ -416,6 +416,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         <p className="text-[var(--text-muted)]">تتضمن مواد الدروس المتاحة وسجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت المحفوظة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
         <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
         <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
+        <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
+        <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
       </details>
       {snapshot.loaded && anyStorageIssue && <div role="status" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"><p className="font-bold">قد لا تعرض هذه اللوحة كل السجلات المحلية.</p><p>حالة التخزين موضحة لكل نوع أدناه. عند تعذر القراءة أو الحفظ، لا يعني الفراغ أن السجلات السابقة غير موجودة.</p></div>}
       <nav className="mt-5" aria-label="ملخص محلي للأنشطة المسجلة">

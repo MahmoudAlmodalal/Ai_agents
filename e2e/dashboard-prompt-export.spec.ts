@@ -1296,3 +1296,29 @@ test.describe('dashboard exports without JavaScript', () => {
     await expect(page.locator('#topics')).toBeVisible();
   });
 });
+
+test.describe('dashboard handoff exercises without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the sharing choice links to a usable Demo Day evidence check, not a download', async ({ page }) => {
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/dashboard');
+    const summary = page.getByText('شو جوّا حزمة التعلّم؟', { exact: true });
+    await summary.press('Enter');
+    const choices = summary.locator('..');
+    await expect(choices).toContainText('مش دليل إنك نفّذت الاختبار');
+    const link = choices.getByRole('link', { name: 'راجع مثال مشاركة الدليل في يوم العرض' });
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production\/20#demo-sharing-check$/);
+    const check = page.locator('#demo-sharing-check');
+    await expect(check).toBeInViewport();
+    const details = check.locator('..');
+    await expect(details).not.toHaveAttribute('open', '');
+    await check.press('Enter');
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details).toContainText('من حساب بصلاحيات المشاهد');
+    expect(downloads).toBe(0);
+  });
+});
