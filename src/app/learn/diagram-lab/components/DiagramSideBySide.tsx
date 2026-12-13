@@ -11,6 +11,7 @@ import {
   Target,
   ExternalLink,
   BookOpen,
+  ArrowLeftRight,
   Sparkles,
 } from 'lucide-react';
 
@@ -85,13 +86,19 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
   const topicA = resolveDiagramTopicLink(diagramA);
   const topicB = resolveDiagramTopicLink(diagramB);
   const activePreset = PRESET_COMPARISONS.find(preset =>
-    diagramAId === preset.diagramAId && diagramBId === preset.diagramBId);
-
+    (diagramAId === preset.diagramAId && diagramBId === preset.diagramBId) ||
+    (diagramAId === preset.diagramBId && diagramBId === preset.diagramAId));
 
   const applyPreset = (preset: PresetComparison) => {
+    if (activePreset?.id === preset.id) return;
     setDiagramAId(preset.diagramAId);
     setDiagramBId(preset.diagramBId);
   };
+
+  function swapDiagrams() {
+    setDiagramAId(diagramBId);
+    setDiagramBId(diagramAId);
+  }
 
   return (
     <div className="space-y-6" dir="rtl">
@@ -181,6 +188,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
           </select>
         </div>
       </div>
+
+      <button type="button" onClick={swapDiagrams} disabled={diagramAId === diagramBId}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60">
+        <ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> بدّل ترتيب المخططين
+      </button>
 
       {/* Side-by-Side Cards Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
