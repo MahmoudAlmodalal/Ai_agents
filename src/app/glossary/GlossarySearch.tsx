@@ -29,6 +29,7 @@ const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outl
 
 export default function GlossarySearch() {
   const [query, setQuery] = useState('');
+  const [ready, setReady] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const section = useRef<HTMLElement>(null);
   const [returnAnchor, setReturnAnchor] = useState<string | null>(null);
@@ -45,6 +46,7 @@ export default function GlossarySearch() {
   }
 
   useEffect(() => {
+    setReady(true);
     let frame = 0;
     const focusDefinition = (fromHistory: boolean) => {
       window.cancelAnimationFrame(frame);
@@ -97,26 +99,30 @@ export default function GlossarySearch() {
   }
 
   return <section ref={section} onClickCapture={rememberResult} className="mt-6" aria-label="مصطلحات المسار">
-    <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setQuery(event.target.value)} onKeyDown={event => {
-        if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (event.key === 'Escape' && query) {
-          event.preventDefault();
-          changeLookup('');
-        }
-        if (event.key === 'Enter' && query.trim()) {
-          const firstAnchor = visible[0]?.anchor ?? additionalResults[0]?.anchor;
-          const heading = firstAnchor && document.getElementById(firstAnchor);
-          if (!heading || !section.current?.contains(heading)) return;
-          event.preventDefault();
-          heading.focus({ preventScroll: true });
-          heading.scrollIntoView({ behavior: 'instant', block: 'center' });
-        }
-      }} className="min-h-12 min-w-0 grow basis-52 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD" />
-      {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
-    </div>
-    <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول تعريف، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+    {ready ? <div>
+      <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.key === 'Escape' && query) {
+            event.preventDefault();
+            changeLookup('');
+          }
+          if (event.key === 'Enter' && query.trim()) {
+            const firstAnchor = visible[0]?.anchor ?? additionalResults[0]?.anchor;
+            const heading = firstAnchor && document.getElementById(firstAnchor);
+            if (!heading || !section.current?.contains(heading)) return;
+            event.preventDefault();
+            heading.focus({ preventScroll: true });
+            heading.scrollIntoView({ behavior: 'instant', block: 'center' });
+          }
+        }} className="min-h-12 min-w-0 grow basis-52 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD" />
+        {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
+      </div>
+      <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول تعريف، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+    </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
+      التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
+    </p>}
     <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{resultLabel}</p>
     {noMatches && <div className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-label="جرّب بحثًا جاهزًا">
       <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>

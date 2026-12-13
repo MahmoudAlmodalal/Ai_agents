@@ -19,3 +19,23 @@ test('Enter focuses the first matching glossary definition, including supplement
   await expect(search).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the glossary keeps native definition and lesson links without presenting an inactive search', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/glossary#term-design-token');
+    await expect(page.getByRole('searchbox')).toHaveCount(0);
+    await expect(page.getByText(/بحث في الصفحة/)).toBeVisible();
+    await expect(page.locator('main article')).toHaveCount(35);
+    const term = page.locator('#term-design-token');
+    await expect(term).toBeInViewport();
+    await expect(page.getByRole('heading', { name: /تسابق ردود البحث/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await term.locator('..').getByRole('link').press('Enter');
+    await expect(page).toHaveURL(/\/learn\/tailwind-css-responsive#tailwind-token-value-title$/);
+    await expect(page.locator('#tailwind-token-value-title')).toBeInViewport();
+  } finally {
+    await context.close();
+  }
+});
