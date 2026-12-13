@@ -382,15 +382,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           <div role="search" aria-label="المحفوظات" className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <label htmlFor="saved-lesson-search" className="text-sm font-bold text-[var(--text-main)]">ابحث في الدروس المحفوظة</label>
             <div className="mt-2 flex flex-wrap gap-2">
-              <div className="relative min-w-0 flex-1 basis-48">
-                <Search className="pointer-events-none absolute start-3 top-3.5 h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+              <div className="flex min-w-0 flex-1 basis-48 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 focus-within:outline-2 focus-within:outline-offset-2">
+                <Search className="pointer-events-none h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                 <input
                   ref={searchInput}
                   id="saved-lesson-search"
                   type="search"
-                  dir="rtl"
+                  dir="auto"
                   autoComplete="off"
                   aria-describedby="saved-lesson-search-help"
+                  aria-keyshortcuts="Enter Escape"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(event) => {
@@ -409,7 +410,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     }
                   }}
                   placeholder="العنوان، اسم الرابط، أو «درس ٣١»"
-                  className="min-h-11 w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] pe-3 ps-9 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-[var(--text-main)] outline-none"
                 />
               </div>
               <button

@@ -1829,15 +1829,24 @@ test.describe('production offline bundles', () => {
     const results = fresh.getByRole('search', { name: 'المحفوظات' }).getByRole('status');
     const links = fresh.getByRole('link', { name: 'قراءة الدرس', exact: true });
     await expect(search).toHaveAccessibleDescription(/Enter.*Escape/);
+    await expect(search).toHaveAttribute('aria-keyshortcuts', 'Enter Escape');
     await expect(search).toBeInViewport();
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
     await expect(links).toHaveCount(2);
     await expect(results).toHaveText('المعروض: 2 من 2');
 
-    for (const term of ['نَمْذَجَة', 'user flow model', '٨', '۰۸', 'درس ۰۸', '#٨']) {
+    for (const [term, direction] of [
+      ['نَمْذَجَة', 'rtl'], ['user flow model', 'ltr'], ['٨'], ['۰۸'], ['درس ۰۸', 'rtl'], ['#٨'],
+    ] as const) {
       await search.fill(term);
       await expect(results).toHaveText('المعروض: 1 من 2');
       await expect(links).toHaveAttribute('href', TOPIC);
+      if (direction) {
+        await expect(search).toHaveCSS('direction', direction);
+        const icon = search.locator('..').locator('svg[aria-hidden="true"]');
+        const fieldBox = (await search.boundingBox())!;
+        expect((await icon.boundingBox())!.x).toBeGreaterThanOrEqual(fieldBox.x + fieldBox.width);
+      }
     }
 
     for (const term of ['٠', 'ما في كلمة زي هيك']) {
