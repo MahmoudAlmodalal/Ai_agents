@@ -657,6 +657,7 @@ test('FAQ questions and category navigation still work without JavaScript', asyn
     await summary.press('Enter');
     await expect(summary.locator('..')).toHaveAttribute('open', '');
     await expect(summary.locator('..').getByRole('link', { name: /افتح فهرس درس/ })).toHaveAttribute('href', '/learn/project-idea-mvp#reader-contents');
+    await expect(summary.locator('..').getByRole('button', { name: 'ارجع للبحث', exact: true })).toHaveCount(0);
   } finally {
     await context.close();
   }

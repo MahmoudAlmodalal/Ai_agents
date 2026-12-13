@@ -19,9 +19,16 @@ export function FaqDirectory() {
   const matches = useMemo(() => faqMatches(query), [query]);
   const inputRef = useRef<HTMLInputElement>(null);
   const frame = useRef(0);
+  function focusSearch() {
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ behavior: 'instant', block: 'center' });
+  }
+
   const clearSearch = () => {
     setQuery('');
-    inputRef.current?.focus();
+    focusSearch();
   };
 
   const visitFragment = useCallback((honorExistingFocus: boolean) => {
@@ -170,6 +177,10 @@ export function FaqDirectory() {
                       label="رابط السؤال"
                       buttonClass={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}
                     />}
+                    {ready && matches.has(faq.id) && <button type="button" onClick={focusSearch}
+                      className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>
+                      ارجع للبحث
+                    </button>}
                   </div>
                 </div>
               </details>;

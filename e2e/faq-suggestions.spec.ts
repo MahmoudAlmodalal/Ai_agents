@@ -119,6 +119,32 @@ test('a missing GitHub branch leads to read-only evidence, not a push or deploy'
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('the FAQ answer returns to the same search without closing the answer or changing history', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq#faq-question-remote-branch');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('ما لقيت الفرع على GitHub');
+  await search.press('Enter');
+  const summary = page.locator('#faq-question-remote-branch');
+  const answer = summary.locator('..');
+  await expect(summary).toBeFocused();
+  if (await answer.getAttribute('open') === null) await page.keyboard.press('Enter');
+  const historyLength = await page.evaluate(() => history.length);
+  const back = answer.getByRole('button', { name: 'ارجع للبحث', exact: true });
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await back.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await expect(search).toHaveValue('ما لقيت الفرع على GitHub');
+  await expect(answer).toHaveAttribute('open', '');
+  await expect(page).toHaveURL('/faq#faq-question-remote-branch');
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  await page.keyboard.press('Enter');
+  await expect(summary).toBeFocused();
+  await expect(answer).toHaveAttribute('open', '');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('the merged PR question links a student to the exact A/B lesson example', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto('/faq');
