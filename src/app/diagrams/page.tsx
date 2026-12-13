@@ -30,12 +30,13 @@ export default function DiagramsPage() {
             >
               افتح المختبر التفاعلي الشامل ←
             </Link>
+            <a href="/learn/diagram-lab#diagram-choice-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-4 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب اختيار مخطط لطلب استعارة</a>
           </div>
         </header>
 
         <section aria-labelledby="diagram-guide-index" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <h2 id="diagram-guide-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر حسب السؤال اللي بدك تجاوب عنه</h2>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">الاختصارات توصلك لمدخلات المخطط والمثال، بدون ما تمرّ على كل البطاقات.</p>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">الاختصارات توصلك لمدخلات المخطط ورابط تجربته، بدون ما تمرّ على كل البطاقات.</p>
           <nav aria-label="اختصارات دليل اختيار المخططات" className="mt-3">
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {diagrams.map((item) => <li key={item.id} className="min-w-0">

@@ -575,3 +575,28 @@ test.describe('diagram decision shortcuts without scripts', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
+
+test.describe('diagram practice with scripts disabled', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('a shortcut leads to real native self-checks for sequence and state', async ({ page }) => {
+    await page.goto('/diagrams');
+    await page.getByRole('link', { name: 'جرّب اختيار مخطط لطلب استعارة' }).press('Enter');
+    await expect(page).toHaveURL(/\/learn\/diagram-lab#diagram-choice-title$/);
+    const exercise = page.getByRole('region', { name: 'لنفس رحلة الاستعارة: تختار Sequence ولا State؟' });
+    await expect(exercise.getByRole('heading', { level: 2 })).toBeInViewport();
+    await expect(exercise.getByRole('button')).toHaveCount(0);
+    const messages = exercise.getByRole('group', { name: 'مين يرسل النتيجة للطالب؟' });
+    const lifecycle = exercise.getByRole('group', { name: 'متى يتحول الطلب إلى نشط؟' });
+    await expect(messages.getByText('Sequence أنسب', { exact: false })).toBeHidden();
+    await messages.getByText('افتح التفسير', { exact: true }).press('Enter');
+    await expect(messages.getByText('Sequence أنسب', { exact: false })).toBeVisible();
+    await expect(lifecycle.getByText('State أنسب', { exact: false })).toBeHidden();
+    await lifecycle.getByText('افتح التفسير', { exact: true }).press('Enter');
+    await expect(lifecycle.getByText('State أنسب', { exact: false })).toBeVisible();
+    await lifecycle.getByRole('link', { name: 'افتح بطاقة State' }).press('Enter');
+    await expect(page).toHaveURL(/#diagram-state$/);
+    await expect(page.locator('#diagram-state')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
