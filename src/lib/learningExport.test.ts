@@ -297,7 +297,19 @@ test('local course index links each bundled lesson once and only shows non-empty
   assert.equal(Array.from(partialIndex.matchAll(/<section class="archive-group" aria-labelledby="(?:group-|other-topics)/g)).length, 1);
   assert.doesNotMatch(partialIndex, /href="#group-19"/);
   const onlyLesson = readTextFile(partial, `course/topics/${topics[0].slug}/lesson.html`);
-  assert.doesNotMatch(onlyLesson, /class="archive-adjacent"/);
+  assert.doesNotMatch(onlyLesson, /التنقل بين الدروس المرفقة/);
+  assert.match(onlyLesson, /href="\.\.\/\.\.\/\.\.\/index\.html#group-01"/);
+  for (const href of hrefs) {
+    const html = readTextFile(all, href);
+    const fragment = html.match(/href="\.\.\/\.\.\/\.\.\/index\.html#([^"]+)"/)?.[1];
+    assert.ok(fragment, `missing return for ${href}`);
+    const section = index.split(`aria-labelledby="${fragment}">`)[1]?.split('</section>')[0];
+    assert.ok(section?.includes(`href="${href}"`), `${href} returns to the wrong group`);
+  }
+  const ungrouped = { ...topics[0], slug: 'unlisted-test-topic' };
+  const fallback = buildCourseMaterialsExportFiles(snapshot().generatedAt, [ungrouped], [], [], []);
+  assert.match(readTextFile(fallback, 'index.html'), /id="other-topics"/);
+  assert.match(readTextFile(fallback, 'course/topics/unlisted-test-topic/lesson.html'), /index\.html#other-topics/);
   const firstLesson = readTextFile(all, `course/topics/${topics[0].slug}/lesson.html`);
   assert.match(firstLesson, /href="\.\.\/discovery-grill-me\/lesson\.html"/);
   assert.doesNotMatch(firstLesson, /<span>الدرس السابق<\/span>/);

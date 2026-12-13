@@ -88,7 +88,12 @@ test.describe('Learner dashboard and export', () => {
 
     const personalFiles = await downloadDashboardArchive(page);
     expect(personalFiles.get('learner-data/records.json')).toContain('late-learner-only-offline-marker');
-    expect(personalFiles.get('course/topics/project-idea-mvp/lesson.html')).toBe(publicFiles.get('course/topics/project-idea-mvp/lesson.html'));
+    const publicLesson = publicFiles.get('course/topics/project-idea-mvp/lesson.html')!;
+    expect(publicLesson).toContain('../../../index.html#group-01');
+    // Only the materials archive includes index.html; otherwise the same lesson ships in both.
+    expect(personalFiles.get('course/topics/project-idea-mvp/lesson.html')).toBe(
+      publicLesson.replace(/<nav class="archive-adjacent archive-group-return"[^>]*>.*?<\/nav>/, ''),
+    );
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
@@ -150,7 +155,7 @@ test.describe('Learner dashboard and export', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
-  test('the materials ZIP excludes seeded browser records and prompt text while the personal ZIP keeps them', async ({ page, context }, testInfo) => {
+  test('the materials ZIP excludes seeded browser records and prompt text while the personal ZIP keeps them', async ({ page, browser }, testInfo) => {
     const privatePromptMarker = 'PRIVATE-COURSE-ONLY-PROMPT-673';
     const privateRecordMarker = 'private-course-only-bookmark-217';
     const privateQuizMarker = 'private-course-only-attempt-780';
@@ -222,6 +227,7 @@ test.describe('Learner dashboard and export', () => {
     expect(personalFiles.get('learner-data/records.json')).toContain(privateQuizMarker);
     expect(personalFiles.get(qaPath)).toBe(qaDraft);
     expect(personalFiles.get(productionPath)).toBe(publicFiles.get(productionPath));
+    expect(personalFiles.get('course/topics/project-idea-mvp/lesson.html')).not.toContain('../../../index.html#');
 
     // Open the selectively extracted public files like a learner, without the app server.
     for (const file of ['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath]) {
@@ -229,9 +235,8 @@ test.describe('Learner dashboard and export', () => {
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, publicFiles.get(file)!, 'utf8');
     }
-    await context.setOffline(true);
-    const reader = await context.newPage();
-    await reader.setViewportSize({ width: 360, height: 800 });
+    const archiveContext = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'قوالب محاضرات الإنتاج', exact: true }).press('Enter');
     const production = reader.getByRole('region', { name: 'قوالب محاضرات الإنتاج', exact: true });
@@ -267,6 +272,17 @@ test.describe('Learner dashboard and export', () => {
     await reader.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true }).press('Enter');
     await expect(reader).toHaveURL(/file:.*project-idea-mvp\/lesson\.html$/);
     await expect(reader.getByRole('heading', { level: 1, name: 'اختيار فكرة المشروع وتحديد MVP' })).toBeVisible();
+    const returnToGroup = reader.getByRole('link', { name: /ارجع لمجموعة الدرس في الفهرس.*الفكرة ونطاق النسخة الأولى/ });
+    await expect(returnToGroup).toHaveAttribute('href', '../../../index.html#group-01');
+    await returnToGroup.press('Enter');
+    await expect(reader).toHaveURL(/file:.*index\.html#group-01$/);
+    await expect(reader.locator('#group-01')).toBeInViewport();
+    await expect(reader.locator('#group-01')).toBeFocused();
+    await reader.keyboard.press('Tab');
+    const firstLesson = reader.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true });
+    await expect(firstLesson).toBeFocused();
+    await reader.keyboard.press('Enter');
+    await expect(reader).toHaveURL(/file:.*project-idea-mvp\/lesson\.html$/);
     const navigation = reader.getByRole('navigation', { name: 'التنقل بين الدروس المرفقة' });
     await expect(navigation.getByRole('link')).toHaveCount(1);
     await navigation.getByRole('link', { name: /الدرس التالي/ }).press('Enter');
@@ -286,7 +302,7 @@ test.describe('Learner dashboard and export', () => {
     await reader.getByRole('link', { name: 'مثال فقدان الرد بعد طلب الإعارة' }).press('Enter');
     await expect(reader).toHaveURL(/file:.*frontend-backend-integration\/lesson\.html$/);
     await expect(reader.getByRole('region', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' })).toBeVisible();
-    await reader.close();
+    await archiveContext.close();
   });
 
   test('course materials remain downloadable when learner storage is unreadable', async ({ page }) => {

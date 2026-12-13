@@ -86,13 +86,32 @@ function routeArchivedLessonLinks(html: string, included: ReadonlyMap<string, To
     });
 }
 
-function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, previous?: TopicItem, next?: TopicItem) {
+function courseArchiveGroups(topics: TopicItem[]) {
+  const remaining = new Map(topics.map(topic => [topic.slug, topic]));
+  const groups = getAllProposedGroups().flatMap(group => {
+    const included = group.topicSlugs.flatMap(slug => {
+      const topic = remaining.get(slug);
+      remaining.delete(slug);
+      return topic ? [topic] : [];
+    });
+    return included.length ? [{ id: group.id, number: group.number, title: group.titleAr, topics: included }] : [];
+  });
+  if (remaining.size) {
+    groups.push({ id: 'other-topics', number: '', title: 'دروس إضافية مرفقة', topics: [...remaining.values()] });
+  }
+  return groups;
+}
+
+type CourseArchiveGroup = ReturnType<typeof courseArchiveGroups>[number];
+
+function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
   const adjacent = [
     previous && { item: previous, label: 'الدرس السابق' },
     next && { item: next, label: 'الدرس التالي' },
   ].filter(entry => entry !== undefined);
   const navigation = adjacent.length ? `<nav class="archive-adjacent" aria-label="التنقل بين الدروس المرفقة">${adjacent.map(({ item, label }) =>
     `<a href="../${encodeURIComponent(item.slug)}/lesson.html"><span>${label}</span><strong>${escapeHtmlText(item.title)}</strong></a>`).join('')}</nav>` : '';
+  const groupLink = group ? `<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة"><a href="../../../index.html#${escapeHtmlAttribute(group.id)}"><span>ارجع لمجموعة الدرس في الفهرس</span><strong>${escapeHtmlText(group.title)}</strong></a></nav>` : '';
   const localDraftLink = (id: string) => `../../../${draftReaderPath}#${encodeURIComponent(id)}`;
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(topic.htmlContent)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,
@@ -102,7 +121,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${drafts}<article>${content}</article>${navigation}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${drafts}<article>${content}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {
@@ -370,13 +389,15 @@ function buildCourseMaterialContents(
   learningContents: TopicLearningContent[],
   prompts: PromptLibraryRecord[],
   referenceTemplates: readonly ExportReferenceTemplate[],
+  groups: CourseArchiveGroup[] = [],
 ) {
   const files: ZipArchiveFile[] = [];
+  const groupByTopic = new Map(groups.flatMap(group => group.topics.map(topic => [topic.slug, group] as const)));
   const includedTopics = new Map(topics.map(topic => [topic.slug, topic]));
   for (const [index, topic] of topics.entries()) {
     files.push({
       path: `course/topics/${topic.slug}/lesson.html`,
-      contents: standaloneLesson(topic, includedTopics, topics[index - 1], topics[index + 1]),
+      contents: standaloneLesson(topic, includedTopics, topics[index - 1], topics[index + 1], groupByTopic.get(topic.slug)),
     });
     const content = learningContents.find((item) => item.topicSlug === topic.slug);
     files.push({ path: `course/topics/${topic.slug}/learning-summary.md`, contents: summarizeTopicLearning(topic, content) });
@@ -491,19 +512,7 @@ function buildCourseMaterialContents(
   return { files, availability };
 }
 
-function courseArchiveIndex(topics: TopicItem[], includePracticeSheet: boolean) {
-  const remaining = new Map(topics.map(topic => [topic.slug, topic]));
-  const groups = getAllProposedGroups().flatMap(group => {
-    const included = group.topicSlugs.flatMap(slug => {
-      const topic = remaining.get(slug);
-      remaining.delete(slug);
-      return topic ? [topic] : [];
-    });
-    return included.length ? [{ id: group.id, number: group.number, title: group.titleAr, topics: included }] : [];
-  });
-  if (remaining.size) {
-    groups.push({ id: 'other-topics', number: '', title: 'دروس إضافية مرفقة', topics: [...remaining.values()] });
-  }
+function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
   const sections = groups.map(group => `<section class="archive-group" aria-labelledby="${escapeHtmlAttribute(group.id)}">
@@ -576,7 +585,8 @@ export function buildCourseMaterialsExportFiles(
   prompts: PromptLibraryRecord[],
   referenceTemplates: readonly ExportReferenceTemplate[],
 ): ZipArchiveFile[] {
-  const { files: materials, availability } = buildCourseMaterialContents(topics, learningContents, prompts, referenceTemplates);
+  const groups = courseArchiveGroups(topics);
+  const { files: materials, availability } = buildCourseMaterialContents(topics, learningContents, prompts, referenceTemplates, groups);
   // Include an entry point only if both its exact local resources shipped.
   const practiceTopic = topics.find(topic => topic.slug === archivePracticeSheet.topicSlug);
   const includePracticeSheet = Boolean(
@@ -598,7 +608,7 @@ export function buildCourseMaterialsExportFiles(
         '',
         '## من وين تبدأ؟',
         '',
-        '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
+        '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده ورابط يرجّعك لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
@@ -608,7 +618,7 @@ export function buildCourseMaterialsExportFiles(
         '',
       ].join('\n'),
     },
-    { path: 'index.html', contents: courseArchiveIndex(topics, includePracticeSheet) },
+    { path: 'index.html', contents: courseArchiveIndex(groups, includePracticeSheet) },
     ...(includePracticeSheet ? [{ path: archivePracticeSheet.path, contents: renderArchivePracticeSheet(draftReaderPath) }] : []),
     ...materials,
     { path: 'resources/availability-manifest.json', contents: JSON.stringify({ generatedAt, ...availability }, null, 2) },
