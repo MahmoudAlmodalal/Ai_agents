@@ -648,3 +648,33 @@ test('each diagram card has distinct, touch-sized actions in the 320px guide', a
   expect(names.size).toBe(24);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+
+test('the same loan request leads to different State and ERD inputs without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-state-or-erd');
+    const exercise = page.getByRole('region', { name: 'نفس طلب الاستعارة، بس سؤالين مختلفين' });
+    const summary = exercise.locator('summary');
+    await expect(exercise.locator('dd').first()).toBeHidden();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(exercise).toContainText('الحدث اللي يسبب الانتقال');
+    await expect(exercise).toContainText('ما بيعني إنك خزّنت تاريخ كل تغيير');
+    for (const [label, id] of [
+      ['افتح مدخلات مخطط الحالة', 'diagram-guide-state'],
+      ['افتح مدخلات مخطط قاعدة البيانات', 'diagram-guide-erd'],
+    ]) {
+      const link = exercise.getByRole('link', { name: label, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/diagrams#${id}`);
+      await expect(page.locator(`#${id}`)).toBeFocused();
+      await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

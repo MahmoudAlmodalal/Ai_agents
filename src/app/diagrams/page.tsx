@@ -60,6 +60,26 @@ export default function DiagramsPage() {
           </details>
         </section>
 
+        <section aria-labelledby="diagram-guide-state-or-erd" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-state-or-erd" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس طلب الاستعارة، بس سؤالين مختلفين</h2>
+          <p className="mt-2">في مثال BorrowHub تدريبي، الطلب يبدأ «قيد المراجعة». بدك تشرح أولًا متى يصير «مقبول» أو «مرفوض»، وبعدها كيف تحتفظ بسجل الطلبات وتعرف مين صاحب كل طلب.</p>
+          <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أي سؤال إله State وأي سؤال إله ERD؟</summary>
+            <dl className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg bg-[var(--bg-card-subtle)] p-3">
+                <dt className="font-bold">متى بتتغيّر حالة الطلب؟ <bdi dir="ltr">State</bdi></dt>
+                <dd>قرار المراجع ينقل الطلب من «قيد المراجعة» إلى «مقبول» أو «مرفوض». حدّد الحدث اللي يسبب الانتقال؛ اسم الحالة لحاله ما بيشرح كيف وصل إلها.</dd>
+                <a href="#diagram-guide-state" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط الحالة</a>
+              </div>
+              <div className="rounded-lg bg-[var(--bg-card-subtle)] p-3">
+                <dt className="font-bold">وين بنحفظ الطلبات وعلاقتها بالطلاب؟ <bdi dir="ltr">ERD</bdi></dt>
+                <dd>مثّل جدول الطلبات وجدول الطلاب واربط الطلب بصاحبه بمفتاح أجنبي. وجود حقل للحالة ما بيحدد الانتقالات المسموحة، وما بيعني إنك خزّنت تاريخ كل تغيير.</dd>
+                <a href="#diagram-guide-erd" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط قاعدة البيانات</a>
+              </div>
+            </dl>
+          </details>
+        </section>
+
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);
