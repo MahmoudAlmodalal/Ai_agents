@@ -68,6 +68,7 @@ function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
 }
 
 export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
+  const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [operation, setOperation] = useState('all');
@@ -82,10 +83,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const [returnSlug, setReturnSlug] = useState<string | null>(null);
 
   useEffect(() => {
+    setReady(true);
     const saved = pendingCatalogueReturn;
     pendingCatalogueReturn = null;
     const targetAnchor = readLibraryAnchor();
-    if (!saved || (targetAnchor && targetAnchor !== PROMPT_CATALOG_ID)) return;
+    if (!saved || targetAnchor === BACKEND_GENERATOR_ID) return;
 
     setQuery(saved.query);
     setCategory(saved.category);
@@ -102,7 +104,9 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
       const result = Array.from(catalogue.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
         .find(link => link.pathname === `/prompts/${returnSlug}`);
       const active = document.activeElement;
-      if (result && (active === result || active === document.body || active === document.documentElement || active?.id === 'main-content')) {
+      const id = readLibraryAnchor();
+      const isCatalogLanding = id !== '' && active?.id === id;
+      if (result && (active === result || active === document.body || active === document.documentElement || active?.id === 'main-content' || isCatalogLanding)) {
         result.focus({ preventScroll: true });
         result.scrollIntoView({ behavior: 'instant', block: 'center' });
       }
@@ -175,6 +179,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const visibleExamples = visibleSupporting.filter((prompt) => prompt.sourceGroup !== 'cheatsheet-core');
   const visibleCount = visibleSteps.length + visibleSupporting.length;
   const hasActiveFilters = [category, operation, sourceGroup, topicFilter].some(filter => filter !== 'all');
+  const sectionLinks = [
+    ['prompt-build-path', 'خطوات البناء', visibleSteps.length],
+    ['prompt-templates', 'القوالب المساعدة', visibleTemplates.length],
+    ['prompt-examples', 'الأمثلة المكمّلة', visibleExamples.length],
+  ] as const;
 
   function clearQuery() {
     setQuery('');
@@ -253,7 +262,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         </div>
       ) : (
         <div ref={catalogue} id={PROMPT_CATALOG_ID} tabIndex={-1} onClickCapture={rememberResult} className="space-y-6 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
-          <section className="mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
+          {ready ? <section className="mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <label className="sm:col-span-2 lg:col-span-2">
             <span className="sr-only">ابحث في البرومبتات</span>
@@ -343,14 +352,22 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
             </div>
           </div>
         </div>
-      </section>
+      </section> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">البحث والتصفية بحاجة إلى JavaScript. تقدر تتصفّح الأقسام وتفتح نص أي برومبت من الروابط أدناه.</p>}
+
+      {visibleCount > 0 && <nav aria-label="انتقل داخل كتالوج البرومبتات" className="flex flex-wrap gap-2">
+        {sectionLinks.filter(([, , count]) => count > 0).map(([id, title, count]) => (
+          <Link key={id} href={`/prompts#${id}`} prefetch={false} onClick={event => prepareAnchorFocus(event, id)} className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            {title} <span>({count})</span>
+          </Link>
+        ))}
+      </nav>}
 
       {visibleCount ? (
         <>
           {visibleSteps.length > 0 && (
             <section aria-labelledby="prompt-build-path">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="prompt-build-path" className="scroll-mt-28 text-xl font-black text-[var(--text-main)]">مسار البرومبتات — ابدأ من الخطوة 1</h2>
+                <h2 id="prompt-build-path" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xl font-black text-[var(--text-main)]">مسار البرومبتات — ابدأ من الخطوة 1</h2>
                 <span className="text-xs text-[var(--text-muted)]">الخطوات المرقّمة: {visibleSteps.length} من {stepCount}</span>
               </div>
               {view === 'list' ? (
@@ -409,7 +426,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
           {visibleTemplates.length > 0 && (
             <section className="mt-8" aria-labelledby="prompt-templates">
-              <h2 id="prompt-templates" className="scroll-mt-28 text-lg font-black text-[var(--text-main)]">قوالب مساعدة تتكرر مع كل خطوة</h2>
+              <h2 id="prompt-templates" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-lg font-black text-[var(--text-main)]">قوالب مساعدة تتكرر مع كل خطوة</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">لا تدخل الترقيم لأنها ليست خطوة تُنفّذ مرة واحدة؛ استخدمها داخل أي خطوة.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleTemplates.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} />)}
@@ -419,7 +436,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
           {visibleExamples.length > 0 && (
             <section className="mt-8" aria-labelledby="prompt-examples">
-              <h2 id="prompt-examples" className="scroll-mt-28 text-lg font-black text-[var(--text-main)]">أمثلة مكمّلة — غير مرقّمة</h2>
+              <h2 id="prompt-examples" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-lg font-black text-[var(--text-main)]">أمثلة مكمّلة — غير مرقّمة</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">تعيد تنفيذ مراحل موجودة في المسار كاملة؛ افتحها لرؤية الشكل النهائي، ولا تعدّها خطوة إضافية.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {visibleExamples.map((prompt) => <SupportingCard key={prompt.slug} prompt={prompt} />)}

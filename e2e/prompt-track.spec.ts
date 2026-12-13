@@ -274,3 +274,56 @@ test('returns to the same prompt result, search, filters and view without storin
   await expect(search).toHaveValue('');
   await expect(grid).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('the catalog has useful section links instead of dead search controls without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/prompts');
+    await expect(page.getByRole('searchbox', { name: 'ابحث في البرومبتات' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'طريقة العرض' })).toHaveCount(0);
+    const nav = page.getByRole('navigation', { name: 'انتقل داخل كتالوج البرومبتات' });
+    await expect(nav.getByRole('link')).toHaveCount(3);
+    for (const [name, id] of [
+      ['خطوات البناء', 'prompt-build-path'], ['القوالب المساعدة', 'prompt-templates'], ['الأمثلة المكمّلة', 'prompt-examples'],
+    ]) {
+      const jump = nav.getByRole('link', { name: new RegExp(name) });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(`/prompts#${id}`);
+      await expect(page.locator(`#${id}`)).toBeFocused();
+      await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+    const templates = nav.getByRole('link', { name: /القوالب المساعدة/ });
+    await templates.press('Enter');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const card = page.getByRole('region', { name: 'قوالب مساعدة تتكرر مع كل خطوة' }).getByRole('link').first();
+    const target = (await card.getAttribute('href'))!;
+    expect(target).toMatch(/^\/prompts\/[^/]+$/);
+    await card.press('Enter');
+    await expect(page).toHaveURL(target);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('section jumps follow current filters and Back restores a result from the section anchor', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/prompts');
+  const source = page.getByRole('combobox', { name: 'صفِّ حسب نوع المصدر' });
+  await source.selectOption('cheatsheet-core');
+  const nav = page.getByRole('navigation', { name: 'انتقل داخل كتالوج البرومبتات' });
+  await expect(nav.getByRole('link')).toHaveCount(1);
+  await nav.getByRole('link', { name: /القوالب المساعدة/ }).press('Enter');
+  await expect(page.locator('#prompt-templates')).toBeFocused();
+  await expect(page).toHaveURL('/prompts#prompt-templates');
+  const card = page.getByRole('region', { name: 'قوالب مساعدة تتكرر مع كل خطوة' }).getByRole('link').first();
+  const href = (await card.getAttribute('href'))!;
+  await card.press('Enter');
+  await expect(page).toHaveURL(href);
+  await page.goBack();
+  await expect(page).toHaveURL('/prompts#prompt-templates');
+  await expect(source).toHaveValue('cheatsheet-core');
+  await expect(card).toBeFocused();
+});
