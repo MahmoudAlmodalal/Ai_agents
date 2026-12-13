@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { COURSE_GLOSSARY } from '@/src/data/courseGlossary';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { BidiText } from '@/src/components/BidiText';
@@ -35,12 +36,14 @@ const prereqs = [
 ];
 
 const concepts = [
-  ['Agent', 'مساعد يعمل على أهداف ويغير ملفات حسب الصلاحيات.'],
-  ['Skill', 'تعليمات متخصصة مثل Grill Me.'],
-  ['MCP', 'ربط قياسي بين Agent وأداة خارجية مثل Stitch.'],
-  ['PRD', 'وثيقة ما نبنيه ولماذا ولمن.'],
-  ['Spec Kit', 'مواصفات ثم تخطيط ومهام وتنفيذ وتحقق.'],
-];
+  ['Agent', 'AI Agent', 'مساعد ينفّذ مهام بالأدوات والصلاحيات المتاحة إله.'],
+  ['Skill', 'Skill', 'تعليمات متخصصة مثل Grill Me.'],
+  ['MCP', 'MCP', 'ربط قياسي بين Agent وأداة خارجية مثل Stitch.'],
+  ['PRD', 'PRD', 'وثيقة ما نبنيه ولماذا ولمن.'],
+  ['Spec Kit', 'Spec Kit', 'مواصفات ثم تخطيط ومهام وتنفيذ وتحقق.'],
+].map(([label, term, description]) => ({
+  label, description, anchor: COURSE_GLOSSARY.find(entry => entry.term === term)?.anchor,
+}));
 
 export default function StartPage() {
   const groups = getAllProposedGroups();
@@ -135,19 +138,17 @@ export default function StartPage() {
               ))}
             </ul>
           </section>
-          <section className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
-            <h2 className="font-black">
-              <BidiText text="Agent و Skill و MCP و PRD" />
-            </h2>
+          <section aria-labelledby="start-key-terms" className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
+            <h2 id="start-key-terms" className="font-black">مصطلحات بتشوفها في المسار</h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اضغط اسم المصطلح إذا بدك تعريفه بالضبط ورابط الدرس المرتبط.</p>
             <div className="mt-3 space-y-2">
-              {concepts.map((c) => (
-                <div key={c[0]} className="rounded-xl bg-[var(--bg-card-subtle)] p-3">
-                  <strong className="font-mono text-sm text-[var(--primary)]" dir="ltr">
-                    {c[0]}
-                  </strong>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    <BidiText text={c[1]} />
-                  </p>
+              {concepts.map(({ label, description, anchor }) => (
+                <div key={label} className="rounded-xl bg-[var(--bg-card-subtle)] px-3 pb-3">
+                  {anchor ? <Link href={`/glossary#${anchor}`} aria-label={`تعريف ${label} في القاموس`}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-lg font-mono text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <bdi dir="ltr">{label}</bdi>
+                  </Link> : <strong className="font-mono text-sm" dir="ltr">{label}</strong>}
+                  <p className="text-xs text-[var(--text-muted)]"><BidiText text={description} /></p>
                 </div>
               ))}
             </div>

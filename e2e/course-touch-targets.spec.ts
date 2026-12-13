@@ -34,6 +34,34 @@ for (const width of [320, 360]) {
   });
 }
 
+test('all five orientation definitions open their exact glossary terms without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const guide = page.getByRole('region', { name: 'مصطلحات بتشوفها في المسار' });
+    await expect(guide.getByRole('link')).toHaveCount(5);
+    for (const [label, heading, anchor] of [
+      ['Agent', 'AI Agent', 'term-ai-agent'], ['Skill', 'Skill', 'term-skill'], ['MCP', 'MCP', 'mcp'],
+      ['PRD', 'PRD', 'prd'], ['Spec Kit', 'Spec Kit', 'spec-kit'],
+    ]) {
+      const link = guide.getByRole('link', { name: `تعريف ${label} في القاموس`, exact: true });
+      await expectTouchTarget(link);
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/glossary#${anchor}`);
+      const definition = page.getByRole('article', { name: heading, exact: true });
+      await expect(definition.getByRole('heading')).toBeFocused();
+      await expect(definition.getByRole('heading')).toBeInViewport();
+      await expect(definition.getByRole('link', { name: /اقرأ الموضوع/ })).toHaveAttribute('href', /^\/learn\//);
+      await page.goBack();
+      await expect(page).toHaveURL('/start');
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('start route choices without scripts', () => {
   test.use({ javaScriptEnabled: false });
 
