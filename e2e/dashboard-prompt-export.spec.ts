@@ -1291,6 +1291,11 @@ test.describe('dashboard exports without JavaScript', () => {
     const status = page.getByTestId('archive-readiness');
     await expect(status).toContainText('تنزيل الحزم يحتاج JavaScript');
     await expect(status).not.toContainText('جارٍ تحميل');
+    await expect(page.getByTestId('scriptless-record-notice')).toContainText('مش إنها صفر');
+    const bookmarks = page.getByTestId('metric-bookmarks');
+    await expect(bookmarks).toContainText('—');
+    await expect(bookmarks).toContainText('بحاجة إلى JavaScript');
+    await expect(page.getByText('جارٍ تحميل السجلات المحلية.', { exact: true })).toHaveCount(0);
     await status.getByRole('link', { name: 'تفتح فهرس الدروس' }).press('Enter');
     await expect(page).toHaveURL(/\/#topics$/);
     await expect(page.locator('#topics')).toBeVisible();
