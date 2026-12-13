@@ -34,16 +34,19 @@ for (const width of [320, 360]) {
   });
 }
 
-test('all five orientation definitions open their exact glossary terms without scripts', async ({ browser, baseURL }) => {
+test('the five starter terms open their definitions and worked examples without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     await page.goto('/start');
     const guide = page.getByRole('region', { name: 'مصطلحات بتشوفها في المسار' });
     await expect(guide.getByRole('link')).toHaveCount(5);
-    for (const [label, heading, anchor] of [
-      ['Agent', 'AI Agent', 'term-ai-agent'], ['Skill', 'Skill', 'term-skill'], ['MCP', 'MCP', 'mcp'],
-      ['PRD', 'PRD', 'prd'], ['Spec Kit', 'Spec Kit', 'spec-kit'],
+    for (const [label, heading, anchor, slug, exampleAnchor] of [
+      ['Agent', 'AI Agent', 'term-ai-agent', 'ai-coding-agent', 'agent-scope-exercise'],
+      ['Skill', 'Skill', 'term-skill', 'agent-skills', 'skill-prompt-rule-title'],
+      ['MCP', 'MCP', 'mcp', 'mcp-protocol', 'mcp-folder-scope-title'],
+      ['PRD', 'PRD', 'prd', 'prd-specification', 'prd-source-vs-evidence-title'],
+      ['Spec Kit', 'Spec Kit', 'spec-kit', 'spec-kit-workflow', 'spec-kit-analysis-example-title'],
     ]) {
       const link = guide.getByRole('link', { name: `تعريف ${label} في القاموس`, exact: true });
       await expectTouchTarget(link);
@@ -52,7 +55,15 @@ test('all five orientation definitions open their exact glossary terms without s
       const definition = page.getByRole('article', { name: heading, exact: true });
       await expect(definition.getByRole('heading')).toBeFocused();
       await expect(definition.getByRole('heading')).toBeInViewport();
-      await expect(definition.getByRole('link', { name: /اقرأ الموضوع/ })).toHaveAttribute('href', /^\/learn\//);
+      const topicPath = `/learn/${slug}`;
+      await expect(definition.getByRole('link', { name: /اقرأ الموضوع/ })).toHaveAttribute('href', topicPath);
+      const exampleLink = definition.locator(`a[href="${topicPath}#${exampleAnchor}"]`);
+      await expectTouchTarget(exampleLink);
+      await exampleLink.press('Enter');
+      await expect(page).toHaveURL(`${topicPath}#${exampleAnchor}`);
+      await expect(page.locator(`#${exampleAnchor}`)).toBeInViewport();
+      await page.goBack();
+      await expect(page).toHaveURL(`/glossary#${anchor}`);
       await page.goBack();
       await expect(page).toHaveURL('/start');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

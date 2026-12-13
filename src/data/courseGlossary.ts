@@ -13,7 +13,8 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "PRD",
     meaning: "لماذا وما المنتج الذي نبنيه ولمن.",
-    slug: "prd-specification"
+    slug: "prd-specification",
+    example: { anchor: "prd-source-vs-evidence-title", label: "شوف الفرق بين قرار المنتج ودليل اختباره" }
   },
   {
     term: "SRS",
@@ -160,22 +161,26 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "AI Agent",
     meaning: "مساعد يمكنه تنفيذ مهام باستخدام سياق وأدوات.",
-    slug: "ai-coding-agent"
+    slug: "ai-coding-agent",
+    example: { anchor: "agent-scope-exercise", label: "شوف متى يحتاج الوكيل إذن قبل الإجراء" }
   },
   {
     term: "Skill",
     meaning: "تعليمات تخصصية مضافة للـAgent.",
-    slug: "agent-skills"
+    slug: "agent-skills",
+    example: { anchor: "skill-prompt-rule-title", label: "قارن بين البرومبت وقاعدة المشروع والمهارة" }
   },
   {
     term: "MCP",
     meaning: "آلية وصل الـAgent بخدمة أو بيانات خارجية.",
-    slug: "mcp-protocol"
+    slug: "mcp-protocol",
+    example: { anchor: "mcp-folder-scope-title", label: "شوف ليش اختيار المجلد ما بمنع الكتابة" }
   },
   {
     term: "Spec Kit",
     meaning: "تنظيم التطوير بالاعتماد على المواصفات.",
-    slug: "spec-kit-workflow"
+    slug: "spec-kit-workflow",
+    example: { anchor: "spec-kit-analysis-example-title", label: "تتبّع زر إعادة المحاولة من المواصفة للمهام" }
   },
   {
     term: "Mock Data",
