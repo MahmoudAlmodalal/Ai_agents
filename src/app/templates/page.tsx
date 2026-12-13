@@ -34,7 +34,7 @@ export default function TemplatesPage() {
       </header>
 
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
-        <h2 id="reference-template-finder-title" className="text-lg font-black">بدك بطاقة مرجع معيّنة؟</h2>
+        <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">النتائج بتفتح البطاقة نفسها داخل الصفحة، مش ملف تنزيل. وتقدر تتصفّح القوالب حسب المرحلة أدناه.</p>
         <ReferenceTemplateFinder />
       </section>
@@ -135,6 +135,7 @@ export default function TemplatesPage() {
               <div className="mt-4 flex flex-wrap gap-2">
                 <CopyTextWithFallback text={`${template.name}\n${template.fields}`} kind="fields" />
                 <Link href={`/learn/${template.topic}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
+                <a href="#reference-template-finder-title" className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
                 {template.id === 'design-md' && <a href={`#${PROJECT_DESIGN_EVIDENCE_DRAFT.id}`} className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح مسودة أدلة التصميم</a>}
               </div>
             </article>)}

@@ -94,6 +94,16 @@ test('the template finder opens the exact reference by keyboard without hiding o
   await expect(page.getByRole('article')).toHaveCount(14);
   await expect(field).toHaveValue('جرد الشاشات');
 
+  await card.getByRole('link', { name: 'ارجع لفهرس القوالب' }).press('Enter');
+  await expect(page).toHaveURL('/templates#reference-template-finder-title');
+  const title = page.getByRole('heading', { name: 'بدك بطاقة مرجع معيّنة؟' });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('جرد الشاشات');
+  await expect(result).toBeVisible();
+
   await field.fill('غير موجود zzq');
   await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
   await field.press('Escape');
@@ -134,8 +144,15 @@ test('reference card bookmarks and all template stages remain usable without Jav
     const card = page.locator('#reference-sequence');
     await expect(card.getByRole('heading', { name: 'Sequence Template' })).toBeInViewport();
     await expect(page.getByRole('article')).toHaveCount(14);
-    const stage = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' }).getByRole('link', { name: /التنفيذ والمراجعة/ });
-    await stage.press('Enter');
+    await card.getByRole('link', { name: 'ارجع لفهرس القوالب' }).press('Enter');
+    await expect(page).toHaveURL('/templates#reference-template-finder-title');
+    const title = page.getByRole('heading', { name: 'بدك بطاقة مرجع معيّنة؟' });
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+    await page.keyboard.press('Tab');
+    const stages = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' });
+    await expect(stages.getByRole('link').first()).toBeFocused();
+    await stages.getByRole('link', { name: /التنفيذ والمراجعة/ }).press('Enter');
     await expect(page).toHaveURL('/templates#template-build');
     await expect(page.getByRole('heading', { name: 'التنفيذ والمراجعة', exact: true })).toBeInViewport();
   } finally {
