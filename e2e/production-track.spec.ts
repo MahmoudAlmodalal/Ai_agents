@@ -779,6 +779,38 @@ test('lecture 20 presents a three-minute flow, evidence and offline fallback', a
   await expect(page).toHaveURL(/\/learn\/production\/15$/);
 });
 
+test('lecture 17 distinguishes successful assisted startup from untested standalone instructions', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const summary = page.getByText('اشتغل بعد رسالة منك. هل التعليمات لحالها كفَت؟', { exact: true });
+    const example = summary.locator('..');
+    await expect(example.locator('dd').first()).toBeHidden();
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example).toContainText('تشغيل بمساعدة');
+    await expect(example).toContainText('مجلد تنفيذ الأمر');
+    await expect(example).toContainText('إعادة التشغيل من الدليل وحده: لم تُنفّذ');
+    const template = page.getByText('افتح قالب دليل التشغيل', { exact: true });
+    await template.press('Enter');
+    const section = template.locator('..');
+    const blank = section.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/المساعدة الإضافية، وأين وثّقتها/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      section.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
+    ]);
+    const body = readFileSync((await download.path())!, 'utf8');
+    expect(body).toBe(await blank.inputValue());
+    expect(body).not.toContain('web/');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('an older demo recording does not establish that the current version saved the task', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
