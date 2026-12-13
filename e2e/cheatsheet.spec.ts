@@ -289,6 +289,7 @@ test('the quick-copy prompt also opens its own editor without replacing the orig
   await library.press('Enter');
   await expect(page).toHaveURL(target);
   await expect(page.getByRole('heading', { level: 1, name: 'خطة Next.js للواجهة فقط' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'تخصيصي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
   const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
   await editor.fill(customText);
@@ -306,6 +307,7 @@ test('the quick-copy prompt also opens its own editor without replacing the orig
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await library.press('Enter');
   await expect(page).toHaveURL(target);
+  await expect(page.getByRole('button', { name: 'تخصيصي', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
   await expect(editor).toHaveValue(customText);
 });

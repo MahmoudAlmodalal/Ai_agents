@@ -58,6 +58,7 @@ export function PromptCopyPanel({
   const mountedRevision = useRef<object | null>(null);
 
   const sourceRevision = promptSourceRevision(body);
+  const ready = snapshot.status !== 'loading';
   const customization = snapshot.records[promptSlug];
   const staleCustomization = Boolean(customization && customization.sourceRevision !== sourceRevision);
   const hasDedicated = hasDedicatedVariableSchema(promptSlug);
@@ -120,7 +121,7 @@ export function PromptCopyPanel({
   }, [body, promptSlug, sourceRevision]);
 
   const copyPrompt = async () => {
-    if (!selectedText.length || activeCopy.current) return;
+    if (!ready || !selectedText.length || activeCopy.current) return;
     activeCopy.current = true;
     setCopyInProgress(true);
     setCopyFeedback(null);
@@ -247,8 +248,9 @@ export function PromptCopyPanel({
               setMode('original');
               setCopyFeedback(null);
             }}
+            disabled={!ready}
             aria-pressed={mode === 'original'}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             الأصل
           </button>
@@ -258,8 +260,9 @@ export function PromptCopyPanel({
               setMode('variables');
               setCopyFeedback(null);
             }}
+            disabled={!ready}
             aria-pressed={mode === 'variables'}
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:bg-emerald-950/40 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:bg-emerald-950/40 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Sparkles className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
             تخصيص بالمتغيرات
@@ -275,17 +278,18 @@ export function PromptCopyPanel({
               setMode('custom');
               setCopyFeedback(null);
             }}
+            disabled={!ready}
             aria-pressed={mode === 'custom'}
-            className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             تخصيصي
           </button>
           <button
             onClick={copyPrompt}
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:opacity-70"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
             aria-disabled={copyInProgress || undefined}
-            disabled={!selectedText.length}
+            disabled={!ready || !selectedText.length}
           >
             {copyStatus === 'success' ? (
               <Check className="h-4 w-4" aria-hidden="true" />
@@ -300,6 +304,10 @@ export function PromptCopyPanel({
           </button>
         </div>
       </div>
+
+      {!ready && <p className="border-b border-slate-800 px-4 py-3 text-sm leading-7 text-slate-300">
+        النص الأصلي متاح للقراءة والتحديد. أزرار التخصيص والنسخ تحتاج تحميل JavaScript.
+      </p>}
 
       {mode === 'variables' ? (
         <div className="p-4 sm:p-6">
@@ -468,7 +476,9 @@ export function PromptCopyPanel({
       ) : (
         <pre
           dir="auto"
-          className="max-h-[65vh] overflow-auto whitespace-pre-wrap p-5 font-mono text-sm leading-7 text-slate-100 sm:p-8"
+          tabIndex={0}
+          aria-label="نص البرومبت الأصلي"
+          className="max-h-[65vh] overflow-auto whitespace-pre-wrap p-5 font-mono text-sm leading-7 text-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-400 sm:p-8"
         >
           {body}
         </pre>
