@@ -399,3 +399,46 @@ test('failed visible-history clear leaves history intact and does not schedule d
   assert.equal(store.clearKnownRecentlyViewed().status, 'invalid');
   assert.equal(storage.getItem(history), '{not valid');
 });
+
+test('revisiting a topic changes its order even when recent-history storage is blocked', () => {
+  const history = 'engineering_guide_recently_viewed';
+  const storage = mockStorage();
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      if (key === history && blocked) throw new Error('Quota exceeded');
+      storage.setItem(key, value);
+    },
+  }));
+  const first = 'project-idea-mvp';
+  const second = 'discovery-grill-me';
+  store.writeRecentlyViewed([first]);
+  store.writeRecentlyViewed([second, first]);
+  store.writeRecentlyViewed([first, second]);
+
+  blocked = false;
+  store.refresh();
+  assert.deepEqual(store.readRecentlyViewed(), [first, second]);
+  assert.deepEqual(JSON.parse(storage.getItem(history)!), [first, second]);
+});
+
+test('visiting after a pending history clear does not restore previous entries', () => {
+  const history = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [history]: '["project-idea-mvp","topic-04"]' });
+  let blocked = true;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      if (key === history && blocked) throw new Error('Quota exceeded');
+      storage.setItem(key, value);
+    },
+  }));
+  store.writeRecentlyViewed([]);
+  store.writeRecentlyViewed(['discovery-grill-me']);
+
+  blocked = false;
+  store.refresh();
+  assert.deepEqual(store.readRecentlyViewed(), ['discovery-grill-me']);
+  assert.deepEqual(JSON.parse(storage.getItem(history)!), ['discovery-grill-me']);
+});

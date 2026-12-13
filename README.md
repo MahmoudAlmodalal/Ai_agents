@@ -1,5 +1,9 @@
 # Ai_agents: الدليل الهندسي الشامل لبناء المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي
 
+**Ai_agents** is an Arabic-first learning site for building software with AI assistance. The Next.js app guides learners from defining a product and mapping workflows to building, testing, and presenting a working project. It includes reusable templates, an interactive diagram lab, and optional learning records stored in the current browser.
+
+Run `npm ci` and `npm run dev`, then open `http://localhost:3000/start`. The guide includes both an introductory path and a production workshop. The active roadmap is described below; the older twelve-part outline is kept for reference.
+
 ## سلاح العصر: مسار الإنتاج (المحاضرات 14–20)
 
 على المسار `/learn/production` يطبّق الطالب على مشروعه من التكامل ومراجعة الكود إلى الاختبارات وميزة AI والنشر والمراقبة والعرض النهائي. لكل محاضرة سيناريو، مثال، تطبيق عملي ومخرج قابل للتحقق. هذا المسار مكمّل للموضوعات الأساسية الـ58 ولا يغيّر روابطها. تبدأ رحلة البرومبتات الموجّهة للمبتدئ من `/learn/production/start`. حفظ مسودة الورشة اختياري ويظل في ملف المتصفح الحالي. عند استئناف مسودة محفوظة، تقترح الورشة أول خطوة لم تُتحقّق بعد.

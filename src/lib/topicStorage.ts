@@ -124,10 +124,8 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       historyCleared = true;
       sessionViewedOrder = [];
     } else {
-      historyCleared = false;
-      // Prepend newest items
-      const newItems = canonicalSlugs.filter((id) => !sessionViewedOrder.includes(id));
-      sessionViewedOrder = [...newItems, ...sessionViewedOrder];
+      // The latest ordered write can revisit a topic already seen this session.
+      sessionViewedOrder = Array.from(new Set([...canonicalSlugs, ...sessionViewedOrder]));
     }
   }
 
@@ -160,16 +158,13 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
   function attemptRecentlyViewedPersist(storage: StorageAdapter, currentPersistedList: string[]): boolean {
     let toPersist: string[];
     if (hasPendingRecentlyViewed) {
-      if (historyCleared) {
-        toPersist = [];
-      } else {
-        // Session viewed items have top recency, followed by other items
-        const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...currentPersistedList]));
-        toPersist = [
-          ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
-          ...combined.filter((slug) => !hasTopicIdentity(slug)),
-        ];
-      }
+      // A pending clear discards the earlier persisted list, not visits made since.
+      const previous = historyCleared ? [] : currentPersistedList;
+      const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...previous]));
+      toPersist = [
+        ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
+        ...combined.filter((slug) => !hasTopicIdentity(slug)),
+      ];
     } else {
       toPersist = currentPersistedList;
     }
