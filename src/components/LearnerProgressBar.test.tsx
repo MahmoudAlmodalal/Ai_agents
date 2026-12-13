@@ -41,7 +41,9 @@ test('checklist summary waits for browser storage instead of rendering a fake ze
     createMockTopic({ slug: 'topic-f2', category: 'foundations' }),
   ];
   const html = renderToString(React.createElement(LearnerProgressBar, { topics, selectedCategory: 'all' }));
-  assert.ok(html.includes('جارٍ قراءة اختيارات القوائم'));
+  assert.ok(html.includes('ما قرأنا العدد بعد'));
+  assert.ok(html.includes('href="/learn"'));
+  assert.doesNotMatch(html, /جارٍ قراءة اختيارات القوائم|aria-pressed=/);
   assert.ok(html.includes('مش دليل على إكمال الدرس أو نجاح مشروعك'));
   assert.doesNotMatch(html, /role="progressbar"|قوائم محدّدة بالكامل: 0/);
 });

@@ -249,3 +249,40 @@ test('the workflow resets only the temporary task examples and keeps the current
   await expect(tab).toHaveAttribute('aria-selected', 'true');
   expect(await page.evaluate(() => localStorage.getItem('devfocus_tasks'))).toBeNull();
 });
+
+for (const mode of ['disabled', 'blocked files'] as const) {
+  test(`home checklist summary stays truthful before local code runs (${mode})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL, javaScriptEnabled: mode !== 'disabled', viewport: { width: 320, height: 800 },
+    });
+    try {
+      const page = await context.newPage();
+      if (mode === 'blocked files') {
+        await page.route('**/_next/**', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
+      }
+      await page.goto('/');
+      const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+      await expect(summary.getByRole('status')).toContainText('ما قرأنا العدد بعد');
+      await expect(summary.getByRole('status')).not.toContainText('جارٍ');
+      await expect(summary.getByRole('progressbar')).toHaveCount(0);
+      await expect(summary.getByRole('group', { name: 'نطاق قوائم التحقق' })).toHaveCount(0);
+      const index = summary.getByRole('link', { name: 'تصفّح فهرس المواضيع' });
+      expect((await index.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+      if (mode === 'blocked files') {
+        await page.unroute('**/_next/**');
+        await page.reload();
+        await expect(summary.getByRole('status')).toContainText('قوائم محدّدة بالكامل: 0 من 6');
+        await expect(summary.getByRole('group', { name: 'نطاق قوائم التحقق' })).toBeVisible();
+        await expect(summary.getByRole('link', { name: 'لوحة تعلّمي التفصيلية' })).toHaveAttribute('href', '/dashboard');
+      } else {
+        await index.press('Enter');
+        await expect(page).toHaveURL('/learn');
+        await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

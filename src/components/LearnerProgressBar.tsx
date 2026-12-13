@@ -51,12 +51,15 @@ export function LearnerProgressBar({
   }, [readSummary]);
 
   const summary = snapshot?.category === effectiveCategory ? snapshot.result : null;
+  const hasRead = snapshot !== null;
   const status = summary?.storageStatus ?? 'loading';
   const scopeLabel = CATEGORY_NAMES[effectiveCategory];
   const ready = summary && status === 'available' && summary.checklistTopics > 0;
   const hasProblem = status === 'read-error' || status === 'invalid' || status === 'write-error';
-  const measurement = status === 'loading'
-    ? 'جارٍ قراءة اختيارات القوائم من هذا المتصفح…'
+  const measurement = !hasRead
+    ? 'قراءة اختيارات القوائم تحتاج JavaScript. ما قرأنا العدد بعد، وهذا مش معناه إنه صفر.'
+    : status === 'loading'
+      ? 'جارٍ قراءة اختيارات القوائم من هذا المتصفح…'
     : status === 'write-error'
       ? 'في اختيارات من هذه الجلسة ما تأكّد حفظها، لذلك العدد مش مؤكد.'
       : hasProblem
@@ -78,13 +81,13 @@ export function LearnerProgressBar({
         <h3 className="inline-flex items-center gap-2 text-base font-black text-[var(--text-main)]">
           <BarChart3 className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />اختيارات قوائم التحقق
         </h3>
-        <div role="group" aria-label="نطاق قوائم التحقق" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-1 text-xs">
+        {hasRead && <div role="group" aria-label="نطاق قوائم التحقق" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-1 text-xs">
           {options.map(([value, label]) => <button key={value} type="button"
             aria-pressed={activeScope === value} onClick={() => setScope(value)}
             className={`min-h-11 rounded-lg px-2.5 font-bold ${focus} ${activeScope === value ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-sm' : 'text-[var(--text-muted)]'}`}>
             {label}
           </button>)}
-        </div>
+        </div>}
       </div>
 
       <p ref={statusText} role="status" tabIndex={-1} className={`mt-3 text-sm font-bold leading-6 text-[var(--text-main)] ${focus}`}>{measurement}</p>
@@ -105,9 +108,9 @@ export function LearnerProgressBar({
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
           <span>هذه اختياراتك في هذا المتصفح، مش دليل على إكمال الدرس أو نجاح مشروعك.</span>
         </p>
-        <Link href="/dashboard" className={`inline-flex min-h-11 items-center gap-1 rounded text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focus}`}>
+        {hasRead ? <Link href="/dashboard" className={`inline-flex min-h-11 items-center gap-1 rounded text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focus}`}>
           لوحة تعلّمي التفصيلية <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link>
+        </Link> : <a href="/learn" className={`inline-flex min-h-[44px] items-center rounded text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>تصفّح فهرس المواضيع</a>}
       </div>
     </section>
   );
