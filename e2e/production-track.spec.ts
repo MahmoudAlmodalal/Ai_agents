@@ -760,3 +760,33 @@ test.describe('the curriculum number distinction without scripts', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('يوم العرض');
   });
 });
+
+test('a lost save response stays unresolved until a matching follow-up read without sending again', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/14');
+  const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+  const feedback = exercise.getByRole('status');
+  const labels = exercise.locator('dd');
+  const writes: string[] = [];
+  page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
+  await exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' }).press('Enter');
+  await exercise.getByRole('button', { name: 'حاكِ انقطاع الرد' }).press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(feedback).toContainText('فما منعرف إذا السجل انحفظ');
+  await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · الحفظ غير مؤكّد', 'لا يوجد تأكيد']);
+  await exercise.getByRole('button', { name: 'حاكِ قراءة ما لقت السجل' }).press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(feedback).toContainText('هذا مش رفض صريح');
+  await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · ما زال الحفظ غير مؤكّد', 'لا يوجد تأكيد']);
+  await expect(exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  const verifiedRead = exercise.getByRole('button', { name: 'حاكِ قراءة لقت السجل المطابق' });
+  await expect(verifiedRead).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(feedback).toContainText('تأكّد الحفظ من القراءة، من غير إرسال الطلب مرة ثانية');
+  await expect(labels).toHaveText(['أُغلقت بعد التأكيد', 'واجب البرمجة · مؤكّد بقراءة المتابعة', 'واجب واحد']);
+  await expect(exercise.getByRole('button', { name: 'ارجع لبداية المحاكاة' })).toBeVisible();
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
