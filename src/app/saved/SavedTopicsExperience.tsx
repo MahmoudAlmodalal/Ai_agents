@@ -115,6 +115,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       ? normalizeTopicNumber(item.number) === queryNumber
       : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
+  const readableMatches = matchedTopics.filter(item => !unverifiedSlugs.includes(item.slug));
 
   const clearSearch = () => {
     setQuery('');
@@ -400,7 +401,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       event.preventDefault();
                       clearSearch();
                     } else if (event.key === 'Enter' && searchTerm && !loading) {
-                      const firstReadable = matchedTopics.find((item) => !unverifiedSlugs.includes(item.slug));
+                      const firstReadable = readableMatches[0];
                       if (!firstReadable) return;
                       const card = document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
                       const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
@@ -426,7 +427,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
-              {!loading && `المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
+              {!loading && <>
+                {`المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
+                {searchTerm && readableMatches.length < matchedTopics.length &&
+                  <span className="mt-1 block leading-6">{readableMatches.length === 0
+                    ? 'في نتائج مطابقة، بس ما في منها نسخة جاهزة للقراءة. اختَر «أعد فحص المحفوظات» عشان تتأكد.'
+                    : `الجاهز للقراءة من النتائج: ${readableMatches.length} من ${matchedTopics.length}.`}</span>}
+              </>}
             </p>
           </div>
         )}

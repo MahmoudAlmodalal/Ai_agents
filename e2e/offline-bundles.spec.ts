@@ -1939,6 +1939,46 @@ test.describe('production offline bundles', () => {
     expect(recovered?.pointer.bundleId).toBe(original!.pointer.bundleId);
   });
 
+  test('saved search explains a matching but unverified bundle and keeps the query through retry', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      const open = CacheStorage.prototype.open;
+      CacheStorage.prototype.open = function (name: string) {
+        if (location.pathname === '/saved' && sessionStorage.getItem('test-one-bundle-denied') === name) {
+          return Promise.reject(new DOMException('Blocked bundle read in test', 'SecurityError'));
+        }
+        return open.call(this, name);
+      };
+    });
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const original = await activeBundle(page);
+    expect(original).not.toBeNull();
+    await page.evaluate(cacheName => sessionStorage.setItem('test-one-bundle-denied', cacheName), original!.pointer.cacheName);
+    await disableHttpCache(context, page);
+    await context.setOffline(true);
+    expect((await page.goto('/saved'))?.fromServiceWorker()).toBe(true);
+    const finder = page.getByRole('search', { name: 'المحفوظات' });
+    const search = finder.getByRole('searchbox');
+    const result = finder.getByRole('status');
+    await search.fill(TOPIC_SLUG);
+    await expect(result).toContainText('ما في منها نسخة جاهزة للقراءة');
+    await expect(page.getByText('لم تُتحقّق هذه النسخة بعد')).toBeVisible();
+    await search.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(page.getByRole('link', { name: 'قراءة الدرس', exact: true })).toHaveCount(0);
+    await page.evaluate(() => sessionStorage.removeItem('test-one-bundle-denied'));
+    await page.getByRole('button', { name: 'أعد فحص المحفوظات' }).press('Enter');
+    await expect(search).toHaveValue(TOPIC_SLUG);
+    await expect(result).toHaveText('المعروض: 1 من 1');
+    await search.press('Enter');
+    const read = page.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    await expect(read).toBeFocused();
+    expect((await activeBundle(page))?.pointer.bundleId).toBe(original!.pointer.bundleId);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('adjacent lesson cards label verified offline copies and keep navigation working', async ({ page, context }) => {
     const previous = '/learn/mermaid-syntax';
     await page.goto(previous);
