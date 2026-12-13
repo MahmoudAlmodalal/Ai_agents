@@ -730,3 +730,29 @@ test('the tool search clears just the phrase on a 320px phone and retains both f
     await expect(agent).toHaveAttribute('aria-pressed', 'true');
   }
 });
+
+test('one tools search jumps by keyboard to either result list without putting the phrase in the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/tools');
+  const input = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const quickLinks = page.getByRole('navigation', { name: 'انتقل لنتائج البحث' });
+  await expect(quickLinks).toHaveCount(0);
+  const query = 'no-tool-match-zz';
+  await input.fill(query);
+  for (const [label, fragment, empty] of [
+    ['نتائج أدوات المسار', 'course-tool-results-heading', 'لا توجد أدوات تطابق البحث الحالي'],
+    ['نتائج دليل الوكلاء', 'agent-directory-results-heading', 'لا يوجد وكلاء يطابقون'],
+  ] as const) {
+    const link = quickLinks.getByRole('link', { name: label });
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const target = page.getByRole('heading', { name: label, exact: true });
+    await expect(target).toHaveId(fragment);
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    await expect(page).toHaveURL(new RegExp('/tools#' + fragment + '$'));
+    await expect(page.getByText(empty, { exact: false })).toBeVisible();
+    await expect(input).toHaveValue(query);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

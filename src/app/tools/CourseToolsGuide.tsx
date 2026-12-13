@@ -140,6 +140,13 @@ export default function CourseToolsGuide({
         </div>
       </div>
 
+      {queryWords.length > 0 && (
+        <nav aria-label="انتقل لنتائج البحث" className="mt-3 flex flex-wrap gap-2">
+          <a href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
+          <a href="#agent-directory-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</a>
+        </nav>
+      )}
+
       {/* جدول قرار الأداة — أي أداة في أي مرحلة */}
       <section aria-label="جدول قرار الأداة — أي أداة في أي مرحلة" className="mt-8">
         <div className="mb-3">
@@ -265,6 +272,7 @@ export default function CourseToolsGuide({
           })}
         </div>
 
+        <h2 id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
           <span aria-live="polite">
             عدّاد الأدوات المعروضة: {filteredTools.length} من {COURSE_TOOL_GUIDE.length} أداة

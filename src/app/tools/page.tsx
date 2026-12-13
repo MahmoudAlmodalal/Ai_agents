@@ -137,6 +137,7 @@ export default function ToolsPage() {
             ))}
           </div>
 
+          <h2 id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
             <span aria-live="polite">
               عدّاد وكلاء البرمجة المعروضين: {shown.length} من {AGENTS.length} وكيل
