@@ -1,0 +1,214 @@
+import { expect, test } from '@playwright/test';
+
+test('starter drafts contain their Markdown and lead to the next lesson without a fake download', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/templates');
+  const shortcut = page.getByRole('link', { name: /ابدأ بمسودة قابلة للنسخ/ });
+  await shortcut.focus();
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL(/#template-starters$/);
+  const starters = page.getByRole('region', { name: 'مسودات لبدء مشروعك' });
+  await expect(starters).toBeFocused();
+  await expect(starters).toContainText('مش ملفات القوالب المرجعية');
+  await expect(starters.locator('details')).toHaveCount(3);
+
+  for (const [file, lesson, markers] of [
+    ['docs/PROJECT_CONTEXT.md', '/learn/project-idea-mvp', ['ما نعرفه وما نفترضه', 'النتيجة التي يمكن ملاحظتها']],
+    ['docs/DECISIONS_LOG.md', '/learn/discovery-grill-me', ['مصدر الموافقة', '## سؤال مفتوح', 'docs/PROJECT_CONTEXT.md']],
+    ['docs/PRD_REVIEW.md', '/learn/prd-specification', ['التصحيح المقترح', 'أو لم يُحسم', 'أو لم يُفحص', 'ليست دليلًا على أن الميزة تعمل']],
+  ] as const) {
+    const draft = starters.locator('details').filter({ has: page.locator('summary code', { hasText: file }) });
+    const summary = draft.locator('summary');
+    await summary.focus();
+    await summary.press('Enter');
+    const markdown = draft.locator('pre');
+    for (const marker of markers) await expect(markdown).toContainText(marker);
+    await draft.getByRole('button', { name: 'نسخ المسودة' }).click();
+    await expect(draft.getByRole('status')).toHaveText('تم نسخ المسودة.');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await markdown.textContent());
+    await expect(draft.getByRole('link', { name: /^افتح درس/ })).toHaveAttribute('href', lesson);
+  }
+  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('blocked copy allows manual selection of the exact complete draft without reporting success', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Blocked')) } });
+  });
+  await page.goto('/templates#template-starters');
+  const starters = page.getByRole('region', { name: 'مسودات لبدء مشروعك' });
+  const draft = starters.locator('details').filter({ has: page.locator('summary code', { hasText: 'docs/DECISIONS_LOG.md' }) });
+  await draft.locator('summary').click();
+  const copy = draft.getByRole('button', { name: 'نسخ المسودة' });
+  await copy.focus();
+  await page.keyboard.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(draft.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  await expect(draft.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
+
+  const select = draft.getByRole('button', { name: 'تحديد نص المسودة' });
+  await select.focus();
+  await page.keyboard.press('Enter');
+  const manual = draft.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي' });
+  await expect(manual).toBeFocused();
+  await expect(manual).toHaveAttribute('readonly', '');
+  expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd)))
+    .toBe(await draft.locator('pre').textContent());
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('start leads directly to the context draft and its next draft by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/start');
+  const contextLink = page.getByRole('link', { name: 'افتح مسودة سياق المشروع' });
+  await contextLink.focus();
+  await contextLink.press('Enter');
+
+  await expect(page).toHaveURL(/\/templates#starter-project-context$/);
+  const contextSummary = page.locator('#starter-project-context');
+  const decisionsSummary = page.locator('#starter-decisions-log');
+  await expect(contextSummary).toBeFocused();
+  await expect(contextSummary.locator('..')).toHaveAttribute('open', '');
+  await expect(decisionsSummary.locator('..')).not.toHaveAttribute('open', '');
+
+  const next = contextSummary.locator('..').getByRole('link', { name: /بعد كتابة السياق/ });
+  await next.focus();
+  await next.press('Enter');
+  await expect(page).toHaveURL(/#starter-decisions-log$/);
+  await expect(decisionsSummary).toBeFocused();
+  await expect(decisionsSummary).toBeInViewport();
+  await expect(decisionsSummary.locator('..')).toHaveAttribute('open', '');
+  await expect(decisionsSummary.locator('..').locator('pre')).toContainText('## سؤال مفتوح');
+
+  const reviewLink = decisionsSummary.locator('..').getByRole('link', { name: /بعد كتابة PRD/ });
+  await reviewLink.focus();
+  await reviewLink.press('Enter');
+  await expect(page).toHaveURL(/#starter-prd-review$/);
+  const reviewSummary = page.locator('#starter-prd-review');
+  await expect(reviewSummary).toBeFocused();
+  await expect(reviewSummary).toBeInViewport();
+  await expect(reviewSummary.locator('..').locator('pre')).toContainText('## إعادة المراجعة');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('a standalone draft link can still find and expand its native summary without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-decisions-log');
+    const summary = page.locator('#starter-decisions-log');
+    await expect(summary).toBeInViewport();
+    await summary.click();
+    await expect(summary.locator('..').locator('pre')).toContainText('## سؤال مفتوح');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the handoff lesson points to a separate copyable evidence draft', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/project-handoff-package');
+  await page.getByRole('link', { name: /افتح مسودة تسليم المشروع/ }).press('Enter');
+  await expect(page).toHaveURL('/templates#starter-handoff');
+  const section = page.getByRole('region', { name: 'مسودة للتسليم' });
+  const summary = section.locator('summary');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  const draft = section.locator('pre');
+  await expect(draft).toContainText('فحص الاستلام من نسخة نظيفة');
+  await expect(draft).toContainText('النتيجة الفعلية أو لم يُفحص + السبب');
+  await expect(draft).toContainText('معرّف commit أو وسم الإصدار');
+  await expect(draft).toContainText('## افصل أدلة الاستلام');
+  await expect(draft).toContainText('النشر التالي: [المسؤول، بيئة الاختبار المصرّح بها');
+  expect((await draft.textContent())?.match(/الحالة: لم يُفحص/g)).toHaveLength(3);
+  await section.getByRole('button', { name: 'نسخ المسودة' }).press('Enter');
+  await expect(section.getByRole('status')).toHaveText('تم نسخ المسودة.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await draft.textContent());
+  await expect(section.getByRole('link', { name: 'افتح درس تسليم المشروع' })).toHaveAttribute('href', '/learn/project-handoff-package');
+  await expect(section.getByRole('link', { name: 'شوف مثال فرق الكود والموقع وصلاحية النشر' })).toHaveAttribute('href', '/learn/project-handoff-package#handoff-three-deliverables');
+  await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details')).toHaveCount(3);
+  await expect(page.locator('a[download]')).toHaveCount(0);
+});
+
+test('the handoff draft exposes its complete text when copying is blocked', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Blocked')) } });
+  });
+  await page.goto('/templates#starter-handoff');
+  const section = page.getByRole('region', { name: 'مسودة للتسليم' });
+  const copy = section.getByRole('button', { name: 'نسخ المسودة' });
+  await copy.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(section.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  await expect(section.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
+  await section.getByRole('button', { name: 'تحديد نص المسودة' }).press('Enter');
+  const manual = section.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي' });
+  await expect(manual).toBeFocused();
+  expect(await manual.evaluate((field: HTMLTextAreaElement) => field.value.slice(field.selectionStart, field.selectionEnd)))
+    .toBe(await section.locator('pre').textContent());
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('testing lesson opens a copyable draft with evidence scoped to each test', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/full-stack-journey-testing');
+  const example = page.getByRole('region', { name: 'مثال: العملية انرفضت، هل الاختبار فشل؟' });
+  await expect(example).toContainText('مش نتيجة تشغيل');
+  await expect(example.getByRole('listitem')).toHaveCount(3);
+  await expect(example).toContainText('رجع الرفض المتوقع، بس انضاف سجل');
+  await expect(example).toContainText('اكتب نتيجة الواجهة في بطاقة ثانية');
+  await example.getByRole('link', { name: /افتح مسودة نتائج الاختبارات/ }).press('Enter');
+  await expect(page).toHaveURL('/templates#starter-test-results');
+  const section = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
+  const summary = section.locator('summary');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  await expect(summary).toContainText('docs/TEST_RESULTS.md');
+  const draft = section.locator('pre');
+  await expect(draft).toContainText('المشاهَد فعليًا');
+  await expect(draft).toContainText('الدليل أو سبب عدم التشغيل');
+  await expect(draft).toContainText('ما الذي لا تثبته هذه النتيجة؟');
+  await section.getByRole('button', { name: 'نسخ المسودة' }).press('Enter');
+  await expect(section.getByRole('status')).toHaveText('تم نسخ المسودة.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await draft.textContent());
+  await expect(section.getByRole('link', { name: /افتح درس نتائج الاختبارات/ })).toHaveAttribute('href', '/learn/full-stack-journey-testing');
+  await expect(section.locator('pre')).toContainText('معيار القبول ونسخته');
+  const traceLink = section.getByRole('link', { name: 'شوف كيف تربط معيار القبول بنتيجة الاختبار' });
+  await expect(traceLink).toHaveAttribute('href', '/learn/srs#srs-trace-evidence-title');
+  await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details')).toHaveCount(3);
+  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await traceLink.press('Enter');
+  await expect(page).toHaveURL('/learn/srs#srs-trace-evidence-title');
+  await expect(page.locator('#srs-trace-evidence-title')).toBeFocused();
+});
+
+test('handoff links to the testing draft and provides manual selection when copying is blocked', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Blocked')) } });
+  });
+  await page.goto('/templates#starter-handoff');
+  await page.getByRole('region', { name: 'مسودة للتسليم' })
+    .getByRole('link', { name: /بدك تسجّل تفاصيل الفحص/ }).press('Enter');
+  await expect(page).toHaveURL('/templates#starter-test-results');
+  await expect(page.locator('#starter-test-results')).toBeFocused();
+  const section = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
+  const copy = section.getByRole('button', { name: 'نسخ المسودة' });
+  await copy.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(section.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  await section.getByRole('button', { name: 'تحديد نص المسودة' }).press('Enter');
+  const manual = section.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي' });
+  await expect(manual).toBeFocused();
+  expect(await manual.evaluate((field: HTMLTextAreaElement) => field.value.slice(field.selectionStart, field.selectionEnd)))
+    .toBe(await section.locator('pre').textContent());
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});

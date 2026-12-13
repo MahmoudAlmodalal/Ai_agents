@@ -378,9 +378,11 @@ Suggest precise fixes; do not silently expand features.</code></pre></div>
         <span><strong>السياق:</strong> الملفات والمراجع المذكورة داخل البرومبت.</span>
         <span><strong>الأداة:</strong> Coding Agent أو Stitch حسب النص.</span>
       </div>
-      <div class="code-container" dir="ltr"><div class="code-header"><span class="code-lang">PROMPT 22</span><button class="copy-btn" type="button" aria-label="نسخ PROMPT 22">نسخ</button></div><pre class="code-content"><code>Use the connected Stitch MCP server.
-List my Stitch projects and screen identifiers. Verify the intended project
-and its approved screens. Do not create, update or delete anything.
+      <div class="code-container" dir="ltr"><div class="code-header"><span class="code-lang">PROMPT 22</span><button class="copy-btn" type="button" aria-label="نسخ PROMPT 22">نسخ</button></div><pre class="code-content"><code>Use the connected Stitch MCP server for this check only.
+Ask for the exact authorized project ID and approved screen IDs if missing.
+Read only those screens in that project. Do not enumerate other projects.
+Report which requested screens were actually read and which could not be verified.
+Do not create, update or delete anything.
 If access is unavailable, report the missing connection or permissions.
 Never output or expose API keys.</code></pre></div>
       <p class="prompt-warning"><strong>تنبيه:</strong> لا تُعلن اكتمال الناتج قبل مراجعته مقابل المستندات المعتمدة، ولا تعرض ملفًا غير موجود على أنه قابل للتنزيل.</p>
@@ -393,14 +395,17 @@ Never output or expose API keys.</code></pre></div>
         <span><strong>الأداة:</strong> Coding Agent أو Stitch حسب النص.</span>
       </div>
       <div class="code-container" dir="ltr"><div class="code-header"><span class="code-lang">PROMPT 23</span><button class="copy-btn" type="button" aria-label="نسخ PROMPT 23">نسخ</button></div><pre class="code-content"><code>Act as a Design System Engineer.
-Use the connected Stitch MCP, or explicitly provided exports if MCP is unavailable.
-Read the approved project and its screens. Extract REAL confirmed hex values,
-fonts, typography, spacing, radii, components, interaction patterns,
-responsive rules and accessibility notes.
-Create DESIGN.md using optional YAML tokens and Markdown design rationale,
-consistent with Google&#x27;s DESIGN.md format. Do not invent values.
-Create docs/STITCH_SCREEN_REFERENCES.md with screen identifiers and links.
-Report inaccessible properties. Do not modify Stitch screens.</code></pre></div>
+Use only the approved project and screen IDs explicitly provided by the user,
+or the design exports they provided. If no approved source is available, ask.
+Do not enumerate other projects or modify anything in Stitch.
+For each proposed token, record the screen and source. A sampled pixel is only
+a visual observation; do not promote it to a confirmed token. Mark its source
+value UNKNOWN unless you have approved design data that confirms it.
+A static export cannot verify keyboard, hover, or responsive behavior; record
+what you did not test. Do not invent values or claim checks that did not run.
+Create DESIGN.md in the target tool's documented format. The course YAML is
+a teaching example, not guaranteed compatible or automatically imported.
+Create docs/STITCH_SCREEN_REFERENCES.md with known identifiers, sources, and gaps.</code></pre></div>
       <p class="prompt-warning"><strong>تنبيه:</strong> لا تُعلن اكتمال الناتج قبل مراجعته مقابل المستندات المعتمدة، ولا تعرض ملفًا غير موجود على أنه قابل للتنزيل.</p>
     </section>
     <section class="prompt-section" id="prompt-24">

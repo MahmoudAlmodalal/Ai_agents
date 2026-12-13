@@ -60,6 +60,40 @@ test.describe('Sequential Project Path — Ticket 19: Operations and delivery', 
     });
   }
 
+  test('distinguishes restore drill timing from data loss and production guarantees', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/learn/project-operations-runbook');
+    const drill = page.getByRole('region', { name: 'مثال محلول: هل تنجح الاستعادة ضمن الهدف؟' });
+    await expect(drill).toBeVisible();
+    await expect(drill.locator('dt')).toHaveText([
+      '09:00 · آخر نقطة أمكن استعادتها',
+      '10:30 · بداية الانقطاع المحاكى',
+      '10:35 · بدء الاستعادة',
+      '11:03 · نجاح فحوص الاستعادة',
+    ]);
+    await expect(drill).toContainText('فجوة فقد البيانات المحتملة: ٩٠ دقيقة');
+    await expect(drill).toContainText('أكبر من هدف ٦٠ دقيقة');
+    await expect(drill).toContainText('زمن التعافي في المحاكاة: ٣٣ دقيقة');
+    await expect(drill).toContainText('ليس ضمانًا لزمن تعافي الإنتاج');
+    await expect(drill).toContainText('Not Run');
+    expect(await drill.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+
+  test('keeps portfolio benchmark claims within the measured environment', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/learn/project-portfolio-entry');
+    const benchmark = page.getByRole('region', { name: 'مثال محلول: قياس تقني لا يثبت أثرًا على المستخدم' });
+    await expect(benchmark).toBeVisible();
+    await expect(benchmark).toContainText('ليس نتيجة قياس حقيقية');
+    await expect(benchmark).toContainText('٢٠٠ ملّي ثانية');
+    await expect(benchmark).toContainText('١٢٠ ملّي ثانية');
+    await expect(benchmark).toContainText('٣٠ طلبًا متتاليًا لكل نسخة');
+    await expect(benchmark).toContainText('(200 − 120) ÷ 200 × 100 = 40%');
+    await expect(benchmark).toContainText('لم أقس سرعة النظام في الإنتاج');
+    await expect(benchmark).toContainText('إذا لم تُجرِ قياسًا');
+    expect(await benchmark.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  });
+
   test('follows the handoff, Demo Day, and Portfolio sequence', async ({ page }) => {
     await page.goto('/learn/project-operations-runbook');
     const operationsNavigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
@@ -102,4 +136,20 @@ test.describe('Sequential Project Path — Ticket 19: Operations and delivery', 
     await expect(page.locator('article').first().getByRole('link', { name: 'مكتبة البرومبتات' })).toHaveAttribute('href', '/prompts');
     await expect(page.locator('article').first().getByRole('link', { name: 'الملفات والقوالب' })).toHaveAttribute('href', '/templates');
   });
+});
+
+
+test('handoff opens the same test report draft and keeps old verification scoped to its version', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/project-handoff-package');
+  const report = page.getByRole('region', { name: 'من الاختبار للتسليم: اربط نفس التقرير' });
+  await expect(report).toContainText('docs/TEST_RESULTS.md');
+  await expect(report).toContainText('اربط مساره الموجود');
+  await expect(report).toContainText('احتفظ بالنتيجة القديمة مع نسختها');
+  await expect(report).toContainText('Not Run للنسخة الحالية مع السبب');
+  await report.getByRole('link', { name: 'افتح مسودة نتائج الاختبارات' }).press('Enter');
+  await expect(page).toHaveURL('/templates#starter-test-results');
+  await expect(page.locator('#starter-test-results')).toBeFocused();
+  await expect(page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' }).locator('pre')).toContainText('لا تنسخ نتيجة من نسخة قديمة على أنها لهذه النسخة');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

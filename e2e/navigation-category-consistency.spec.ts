@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { FAQ_QUESTION_COUNT } from '../src/app/faq/faqContent';
 
 test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
   test('Navbar tagline displays Full-Stack scope and does not end at frontend', async ({ page }) => {
@@ -62,14 +63,62 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     await expect(page.locator('#project-path')).toBeInViewport();
   });
 
+  test('Desktop More closes on Escape and returns focus without trapping Tab', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.goto('/');
+    const banner = page.getByRole('banner');
+    const more = banner.getByRole('button', { name: 'عرض المزيد من أقسام Ai_agents' });
+    await expect(more).toBeEnabled();
+    await more.press('Enter');
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    const first = banner.getByRole('link', { name: /مسار الإنتاج/ });
+    await page.keyboard.press('Tab');
+    await expect(first).toBeFocused();
+    await first.press('Escape');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(more).toBeFocused();
+    await expect(first).toBeHidden();
+    await expect(more).toHaveAttribute('aria-controls', 'desktop-more-navigation');
+    await expect(more).not.toHaveAttribute('aria-haspopup');
+
+    await more.press('Enter');
+    const last = banner.locator('#desktop-more-navigation').getByRole('link').last();
+    await last.focus();
+    await last.press('Tab');
+    await expect(banner.getByRole('link', { name: 'ابدأ الآن', exact: true })).toBeFocused();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('desktop and phone navigation show the same live FAQ count as the destination', async ({ page }) => {
+    for (const [width, opener] of [
+      [1366, 'عرض المزيد من أقسام Ai_agents'],
+      [360, 'فتح قائمة التنقل الرئيسية'],
+    ] as const) {
+      await page.setViewportSize({ width, height: 820 });
+      await page.goto('/');
+      const trigger = page.getByRole('button', { name: opener, exact: true });
+      await expect(trigger).toBeEnabled();
+      await trigger.press('Enter');
+      const navigation = width <= 360 ? page.getByRole('dialog', { name: 'قائمة التنقل الجانبية' }) : page.getByRole('banner');
+      const faq = navigation.getByRole('link', { name: /الأسئلة الشائعة/ });
+      await expect(faq).toContainText(`${FAQ_QUESTION_COUNT} سؤالًا`);
+      await faq.press('Enter');
+      await expect(page).toHaveURL('/faq');
+      await expect(page.getByRole('search', { name: 'الأسئلة الشائعة' }).getByRole('status')).toContainText(`${FAQ_QUESTION_COUNT} سؤالًا`);
+    }
+  });
+
   test('Filter chips derive counts dynamically from current registry and filtering semantics', async ({ page }) => {
     await page.goto('/');
 
     const topicCards = page.locator('article.topic-card');
     await expect(topicCards.first()).toBeVisible();
+    const previewCount = await topicCards.count();
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
+    await expect.poll(() => topicCards.count()).toBeGreaterThan(previewCount);
     const initialCardCount = await topicCards.count();
 
-    // Verify chips do not show the old hardcoded 12/3 counts and match rendered cards
+    // Compare chip totals to the expanded list, not the initial preview slice.
     expect(initialCardCount).toBeGreaterThan(12);
     const allChip = page.getByRole('button', { name: new RegExp(`^كافة الأقسام\\s*${initialCardCount}$`) });
     await expect(allChip).toBeVisible();
@@ -133,8 +182,12 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     await page.goto('/');
 
     // Search for a term that exists in topic HTML body but not in metadata
-    const searchInput = page.locator('input[placeholder*="ابحث"]').first();
+    const searchInput = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
     const topicCards = page.locator('article.topic-card');
+    await expect(topicCards.first()).toBeVisible();
+    const previewCount = await topicCards.count();
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
+    await expect.poll(() => topicCards.count()).toBeGreaterThan(previewCount);
     const initialCardCount = await topicCards.count();
     await searchInput.fill('uuid');
 
@@ -182,4 +235,77 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     const updatedAllChipFav = page.getByRole('button', { name: /^كافة الأقسام\s*1$/ });
     await expect(updatedAllChipFav).toBeVisible();
   });
+});
+
+for (const [width, name] of [[1280, 'عرض المزيد من أقسام Ai_agents'], [360, 'فتح قائمة التنقل الرئيسية']] as const) {
+test(`the navigation control at ${width}px waits until its scripts load`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  let releaseScripts = () => {};
+  const blockedScripts = new Promise<void>(resolve => { releaseScripts = resolve; });
+  await page.route(url => url.pathname.includes('/_next/static/chunks/') && url.pathname.endsWith('.js'), async route => {
+    await blockedScripts;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const more = page.getByRole('banner').getByRole('button', { name, exact: true });
+  try {
+    await expect(more).toBeVisible();
+    await expect(more).toBeDisabled();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+  } finally {
+    releaseScripts();
+  }
+  await expect(more).toBeEnabled();
+  await more.press('Enter');
+  if (width === 360) await expect(page.getByRole('dialog', { name: 'قائمة التنقل الجانبية' })).toBeVisible();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(more).toBeFocused();
+});
+}
+
+test('native sections below the header can be opened when scripting is disabled', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 360, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/');
+    const heading = page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true });
+    await heading.press('Enter');
+    await expect(heading).toBeFocused();
+    const destinations = page.getByRole('navigation', { name: 'أقسام الموقع دون JavaScript' });
+    const tools = destinations.getByRole('link', { name: 'الأدوات والتثبيت', exact: true });
+    await expect(tools).toBeVisible();
+    expect((await tools.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await tools.press('Enter');
+    await expect(page).toHaveURL('/tools');
+  } finally {
+    await context.close();
+  }
+});
+
+test('model and template navigation labels match what the student can actually do', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.goto('/');
+  const banner = page.getByRole('banner');
+  await banner.getByRole('button', { name: 'عرض المزيد من أقسام Ai_agents' }).click();
+  const more = page.locator('#desktop-more-navigation');
+  const models = more.getByRole('link', { name: /مؤشر الموديلات/ });
+  await expect(models).toContainText('حسب المهمة');
+  await expect(models).toHaveAttribute('href', '/models');
+  const templates = more.getByRole('link', { name: /الملفات والقوالب/ });
+  await expect(templates).toContainText('مسودات Markdown قابلة للنسخ');
+  await expect(templates).toHaveAttribute('href', '/templates');
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('link', { name: /مؤشر الموديلات حسب المهمة/ })).toHaveAttribute('href', '/models');
+  await expect(footer.getByRole('link', { name: /القوالب المرجعية ومسودات للنسخ/ })).toHaveAttribute('href', '/templates');
+
+  await page.setViewportSize({ width: 360, height: 844 });
+  await banner.getByRole('button', { name: 'فتح قائمة التنقل الرئيسية' }).click();
+  const drawer = page.getByRole('dialog');
+  await expect(drawer.getByRole('link', { name: /مؤشر الموديلات/ })).toContainText('حسب المهمة');
+  await expect(drawer.getByRole('link', { name: /الملفات والقوالب/ })).toContainText('مراجع ومسودات');
+  await expect(drawer).not.toContainText('الأفضل الآن');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

@@ -11,10 +11,10 @@ export const TOPIC_DRAFTS_GROUP_A_03: TopicDraft[] = [
     sections: [
         { heading: 'المدخل: ملفات المشروع قبل أول حفظ', body: 'راجع `docs/` و`README.md` وحالة العمل. أنشئ `.gitignore` قبل إضافة ملفات البيئة والمفاتيح.' },
         { heading: 'من مساحة العمل إلى commit', body: '`git status` يبين الملفات المتغيرة، و`git diff` يراجع التغييرات، و`git add` يختارها للمرحلة، و`git commit` يحفظ لقطة محلية. commit لا يعني أن الملفات وصلت إلى GitHub.' },
-        { heading: 'نطاق السر', body: 'لا تضف سرّاً حقيقياً إلى Git. `.gitignore` يمنع تتبع الملفات غير المضافة مستقبلاً، ولا يمحو سراً سبق أن حُفظ في تاريخ Git؛ تعامل مع ذلك كتسريب يحتاج إزالة/تدوير السر.' },
+        { heading: 'نطاق السر', body: 'لا تضف سرّاً حقيقياً إلى Git. `.gitignore` يمنع تتبع الملفات غير المضافة مستقبلاً، ولا يوقف تتبّع ما أضيف من قبل ولا يمحو السجل. افحص المسارات بأمر git ls-files قبل حفظ الوثائق؛ إذا سُجّل سر أو انكشف، أبطله أو دوّره أولًا.' },
     ],
     practicalSteps: [
-        { instruction: 'هيئ المستودع وأضف قواعد تجاهل ملفات البيئة والمخرجات المؤقتة قبل إضافة الوثائق.', expectedOutput: 'مستودع محلي مع `.gitignore` يجتاز `git status` دون إظهار ملفات الأسرار.' },
+        { instruction: 'هيئ المستودع وأضف قواعد تجاهل ملفات البيئة والمخرجات المؤقتة قبل إضافة الوثائق.', expectedOutput: 'مستودع محلي مع `.gitignore` تتحقق قواعده للأسماء المتوقعة ولا يظهر أي ملف سري عند فحص الأسماء المتتبّعة.' },
         { instruction: 'افحص الفرق والمرحلة، ثم احفظ الوثائق في commit باسم يوضح المحتوى وأنشئ فرع الوثائق المقترح.', expectedOutput: 'commit أولي يضم الملفات المقصودة فقط، وفارق يمكن مراجعته على فرع عمل.' },
     ],
     workedExample: { title: 'حفظ وثائق MVP', context: 'ملف `docs/PROJECT_CONTEXT.md` جاهز، ويحتوي المشروع أيضاً على `.env.local` محلي.', result: 'تضاف قاعدة تجاهل `.env.local` قبل stage؛ يفحص المتعلم `git status` و`git diff --cached` ثم يحفظ ملف السياق. لا يرفع المفتاح إلى commit ولا يظن أن تجاهله لاحقاً يمحو تاريخاً سابقاً.', caseStudy: 'learner-project' },
@@ -27,7 +27,7 @@ export const TOPIC_DRAFTS_GROUP_A_03: TopicDraft[] = [
         { id: 'gitdocs-q-commit', objectiveId: 'gitdocs-objective-history', prompt: 'أين تتحقق من الملفات التي ستدخل في commit قبل حفظه؟', options: ['`git diff --cached` مع `git status`', '`git log` فقط قبل أي تعديل', 'إعدادات محرر النصوص', '`git remote -v`'], correct: 0, explanation: 'مراجعة المرحلة والحالة تكشف بالضبط ما سيحفظ محلياً، وتساعد على استبعاد ملفات غير مقصودة.' },
     ],
     criteria: [
-        { id: 'gitdocs-r-ignore', outputId: "local-repository", name: 'فحص الأسرار قبل الحفظ', description: 'قواعد التجاهل موجودة ومرحلة Git لا تحتوي ملفات سرية.', evidencePrompt: 'أظهر `.gitignore` ونتيجة `git status` أو `git diff --cached` دون طباعة أسرار.' },
+        { id: 'gitdocs-r-ignore', outputId: "local-repository", name: 'فحص الأسرار قبل الحفظ', description: 'قواعد التجاهل موجودة ومرحلة Git لا تحتوي ملفات سرية.', evidencePrompt: 'أظهر القاعدة وفحص أسماء ملفات البيئة عبر `git ls-files`، وراجع المرحلة دون طباعة أسرار.' },
         { id: 'gitdocs-r-history', outputId: "tracked-docs", name: 'تاريخ قابل للمراجعة', description: 'الـcommit يحفظ وثائق مقصودة برسالة واضحة وفارق مفهوم.', evidencePrompt: 'أشر إلى commit وفارقه والملفات التي تم تضمينها.' }
     ],
 },

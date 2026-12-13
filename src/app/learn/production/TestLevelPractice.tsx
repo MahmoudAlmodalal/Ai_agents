@@ -1,0 +1,104 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import styles from './production.module.css';
+
+const choices = {
+  unit: 'اختبار وحدة',
+  integration: 'اختبار تكامل',
+  e2e: 'اختبار من طرف لطرف',
+} as const;
+
+type Level = keyof typeof choices;
+
+const scenarios = [
+  {
+    id: 'rule',
+    title: 'قاعدة الاسم',
+    goal: 'بدك تتأكد إن دالّة التحقّق ترفض اسم واجب مكوّن من مسافات فقط، بدون قاعدة بيانات أو واجهة.',
+    level: 'unit',
+    why: 'اختبار الوحدة بيعزل الدالّة. مرّر لها اسمًا من مسافات وتحقّق إنها ترجع نتيجة «الاسم مطلوب».',
+  },
+  {
+    id: 'save',
+    title: 'الحفظ الفعلي',
+    goal: 'بدك تتأكد إن خدمة الحفظ توصل لقاعدة بيانات الاختبار، وإنك بتقدر تقرأ الواجب بالمعرّف اللي رجّعته الخدمة.',
+    level: 'integration',
+    why: 'اختبار التكامل بيفحص شغل الخدمة وقاعدة البيانات مع بعض. استرجاع الاسم والموعد من قاعدة الاختبار دليل أقوى من قراءة الرد وحده.',
+  },
+  {
+    id: 'journey',
+    title: 'النتيجة في المتصفح',
+    goal: 'بدك تمنع رجوع مشكلة المحاضرة ١٤: الطالب يضغط «حفظ»، ولازم يشوف الواجب بالقائمة بدون تحديث الصفحة.',
+    level: 'e2e',
+    why: 'اختبار من طرف لطرف بيكرّر خطوات الطالب في المتصفح. نجاح الحفظ لوحده ما بيثبت إن القائمة تحدّثت قدّامه.',
+  },
+] as const satisfies ReadonlyArray<{ id: string; title: string; goal: string; level: Level; why: string }>;
+
+function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
+  const [selected, setSelected] = useState<Level | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  return (
+    <form className={styles.practiceCard} onSubmit={event => { event.preventDefault(); if (selected) setChecked(true); }}>
+      <fieldset>
+        <legend>{scenario.title}</legend>
+        <p id={`test-level-${scenario.id}-goal`}>{scenario.goal}</p>
+        <div role="radiogroup" aria-label="نوع الاختبار" aria-describedby={`test-level-${scenario.id}-goal`} className={styles.practiceChoices}>
+          {(Object.keys(choices) as Level[]).map(level => <label key={level}>
+            <input type="radio" name={`test-level-${scenario.id}`} value={level} checked={selected === level}
+              onChange={() => { setSelected(level); setChecked(false); }} />
+            {choices[level]}
+          </label>)}
+        </div>
+      </fieldset>
+      <button type="submit" className={styles.secondary} disabled={!selected}>تحقّق من اختياري</button>
+      <p className={styles.practiceFeedback} role="status">{checked && <>
+        <strong>{selected === scenario.level ? 'اختيار مناسب. ' : `الأنسب لهدف الحالة: ${choices[scenario.level]}. `}</strong>
+        {scenario.why}
+      </>}</p>
+    </form>
+  );
+}
+
+export function TestLevelPractice() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+
+  return (
+    <section className={styles.workedTrace} aria-labelledby="test-level-title">
+      <p className={styles.eyebrow}>تمرين قصير</p>
+      <h2 id="test-level-title">أي اختبار يعطيك الدليل اللي بدك إياه؟</h2>
+      <p>نفس ميزة الواجبات، لكن كل حالة بدها تثبت إشي مختلف. اختَر أقل مستوى يكفي لإثبات المطلوب، واقرأ السبب. التمرين للتعلّم وما بحفظ إجاباتك.</p>
+      {ready && <div className={styles.practiceCards}>
+        {scenarios.map(scenario => <Scenario key={scenario.id} scenario={scenario} />)}
+      </div>}
+      <noscript>
+        <p className="mt-3"><strong>وضع القراءة:</strong> توقّع نوع الاختبار، ثم افتح السبب. ما في تصحيح تفاعلي دون JavaScript.</p>
+        <div className={styles.practiceCards}>
+          {scenarios.map(scenario => <article key={scenario.id} className={styles.practiceCard}>
+            <h3 className="font-bold">{scenario.title}</h3>
+            <p>{scenario.goal}</p>
+            <details className={styles.releaseAnswer}>
+              <summary>اقرأ نوع الاختبار المناسب</summary>
+              <p><strong>{choices[scenario.level]}.</strong> {scenario.why}</p>
+            </details>
+          </article>)}
+        </div>
+      </noscript>
+      {/* The cards change the disclosure's offset as the exercise becomes ready. */}
+      {ready && <OpenDetailsFragment prefix="qa-proof-" />}
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-stubbed-response" className={styles.jumpTarget}>لو اختبار المتصفح نجح بردّ تمثيلي، شو أثبت؟</summary>
+        <p>في مثال الواجبات، استبدل اختبار المتصفح ردّ خدمة الحفظ بردّ تمثيلي ناجح. ظهر الواجب في القائمة من غير تحديث الصفحة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الدليل المتاح</dt><dd>الواجهة استقبلت الردّ التمثيلي وحدثّت القائمة. اكتب إن الاختبار استخدم ردًا تمثيليًا، وما تسمّيه إثباتًا للرحلة الكاملة.</dd></div>
+          <div><dt>اللي لسه ما ثبت</dt><dd>خدمة الحفظ الحقيقية وقاعدة البيانات ما انجرّبوا بهذا الفحص. لحتى تثبت الحفظ، اختبر الخدمة مع قاعدة اختبار معزولة واقرأ نفس الواجب بمعرّفه؛ ولإثبات الرحلة كاملة اختبر المسار المتصل من المتصفح أيضًا.</dd></div>
+        </dl>
+        <div className={styles.traceTakeaways}><p><Link href="/learn/production/14#save-preview-title" className="underline">ارجع لمحاكاة الصف المؤقت والتأكيد</Link> لتشوف سلوك الواجهة نفسه. المحاكاة ما بتتصل بقاعدة بيانات.</p></div>
+      </details>
+    </section>
+  );
+}

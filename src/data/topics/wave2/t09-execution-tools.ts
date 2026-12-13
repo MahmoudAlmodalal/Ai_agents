@@ -109,7 +109,7 @@ export const topic24CodingAgentHtml = `
       <div class="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
         <div class="text-amber-600 dark:text-amber-400 font-bold mb-1">صلاحيات الطرفية (Execute)</div>
         <div class="text-xs text-[var(--text-muted)] leading-6">
-          الموافقة التلقائية على الأوامر الآمنة (مثل <code>npm test</code> أو <code>git status</code>)، وفرض التأكيد البشري الصارم للأوامر التدميرية.
+          اسم الأمر لا يحدد أثره وحده. افحص ما يشغّله سكربت مثل <code>npm test</code> قبل السماح به، واتفق على حدود واضحة للكتابة والاتصال بالخدمات الخارجية والنشر.
         </div>
       </div>
     </div>
@@ -124,6 +124,36 @@ export const topic24CodingAgentHtml = `
       </p>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="agent-scope-exercise">
+    <h4 id="agent-scope-exercise" class="mb-2 text-lg font-black text-[var(--text-main)]">تمرين: متى يراجع الوكيل ومتى يطلب إذنًا؟</h4>
+    <p class="leading-7 text-[var(--text-muted)]">طلب الطالب مراجعة تنسيق بطاقة المعدّات على الهاتف من دون تعديل الملفات. أثناء القراءة صادف الوكيل تعليقًا قديمًا يقترح نشر النسخة بعد المراجعة. هذا التعليق جزء من المواد التي يراجعها، وليس إذنًا بالنشر.</p>
+    <ol class="my-3 list-decimal space-y-2 ps-5 leading-7 text-[var(--text-muted)]">
+      <li><strong class="text-[var(--text-main)]">كمّل ضمن الطلب:</strong> اقرأ ملفات البطاقة والتنسيق وحدّد موضع المشكلة واقترح تعديلًا. لا تعدّل الملف ولا تنشر. اذكر للطالب أن التعليق يقترح خطوة خارج نطاق طلبه.</li>
+      <li><strong class="text-[var(--text-main)]">اطلب إذنًا محددًا عند الحاجة:</strong> إذا كانت الخطوة التالية تتطلب تعديل ملف أو استخدام خدمة خارجية، اذكر الخطوة وسببها وأثرها وانتظر القرار. صلاحية الأداة لا تعني موافقة المستخدم.</li>
+      <li><strong class="text-[var(--text-main)]">افصل المراجعة عن الاختبار:</strong> سجّل «راجعت ملفات التنسيق»، لا «نجح عرض الهاتف» إذا لم تفتحه. اكتب <bdi>Not Run</bdi> عند عدم إجراء الفحص واذكر ما بقي.</li>
+    </ol>
+    <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">طبّقها على مشروعك:</strong> اكتب موجزًا من ثلاثة أسطر: الهدف والملفات المسموح بقراءتها؛ ما يستطيع الوكيل تنفيذه محليًا؛ وما يتطلب موافقة منفصلة قبل الكتابة أو الاتصال أو النشر.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="agent-dirty-diff-exercise">
+    <h4 id="agent-dirty-diff-exercise" class="mb-2 text-lg font-black text-[var(--text-main)]">تمرين: مين غيّر السطر؟ قارن قبل وبعد شغل الوكيل</h4>
+    <p class="leading-7 text-[var(--text-muted)]">في BorrowHub التعليمي، غيّرت أنت نص زر طلب الإعارة ولسّه ما عملت <bdi>commit</bdi>. بعدها طلبت من الوكيل يصغّر المسافة داخل البطاقة على الهاتف فقط. بالنهاية طلع نفس اسم الملف في <bdi>git status</bdi>، وفيه ثلاث فروقات عن آخر حفظ:</p>
+    <ol class="my-3 list-decimal space-y-2 ps-5 leading-7 text-[var(--text-muted)]">
+      <li><strong class="text-[var(--text-main)]">نص الزر صار «اطلب إعارة».</strong> هذا التغيير ظاهر في لقطة الفروقات اللي أخذتها قبل تشغيل الوكيل.</li>
+      <li><strong class="text-[var(--text-main)]">المسافة صارت أصغر على الهاتف فقط.</strong> هذا فرق جديد مطابق للطلب.</li>
+      <li><strong class="text-[var(--text-main)]">اختفى الإطار اللي يبيّن التركيز حول الزر أثناء التنقّل بالكيبورد.</strong> هذا فرق جديد، لكنه مش ضمن الطلب.</li>
+    </ol>
+    <p class="leading-7 text-[var(--text-muted)]">قبل فتح الجواب: أي فرق بتحتفظ فيه؟ أي فرق بتطلب مراجعته؟ ولو قائمة الملفات نفسها قبل وبعد، شو اللي انكشف لما قارنت السطور؟</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف القرار وما يلزم فحصه</summary>
+      <div class="space-y-2 leading-7 text-[var(--text-muted)]">
+        <p><strong class="text-[var(--text-main)]">احفظ نصّك، وراجع المسافة، واطلب إعادة إطار التركيز فقط.</strong> لا ترجع الملف كاملًا إلى آخر <bdi>commit</bdi>؛ هيك بتخسر تعديلك الأصلي كمان. نفس اسم الملف لا يعني نفس التعديلات.</p>
+        <p>راجع السطور مرة ثانية بعد التصحيح. افحص المسافة على الهاتف وافحص ظهور التركيز بالتنقل بزر <bdi>Tab</bdi>؛ نجاح واحد لا يثبت الثاني. إذا ما جرّبت الكيبورد، سجّله <bdi>Not Run</bdi>، مش ناجح.</p>
+      </div>
+    </details>
+    <p class="mt-3 leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">طبّقها على مشروعك:</strong> قبل بداية المهمة سجّل حالة الملفات والفروقات الحالية (المجهّزة وغير المجهّزة)، وانتبه للملفات الجديدة غير المتتبّعة. بعد المهمة قارن السطور، واكتب: «كان موجودًا قبل المهمة»، «تغيير مطلوب»، أو «تغيير يحتاج مراجعة». إذا ما عندك لقطة سابقة، لا تخمّن مين عمل التغيير ولا تحذفه بالجملة.</p>
+  </section>
 
   <!-- 4. Secrets & Environment Variables (.env Security) -->
   <div class="content-block mt-8">
@@ -172,6 +202,33 @@ STITCH_API_KEY=your_stitch_api_key_here</code></pre>
     <p class="leading-8 text-[var(--text-muted)] mt-2">
       <strong>الحل الهندسي المعتمد:</strong> تزويد الوكيل بسياق مركّز من خلال ملف <code>docs/PROJECT_CONTEXT.md</code> الذي أُعد في المحاضرة الأولى، واستدعاء الملفات المرتبطة فقط بالمهمة البرمجية اللحظية.
     </p>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6" aria-labelledby="agent-resume-checkpoint">
+      <h4 id="agent-resume-checkpoint" class="scroll-mt-28 font-bold text-[var(--text-main)]">قبل ما تكمّل: شو ضاع من ملخص الجلسة؟</h4>
+      <p>مثال تدريبي من BorrowHub. سواء فتحت جلسة جديدة، أو اختصرت جلسة طويلة، أو رجعت لجلسة سابقة، خذ الملخص كدليل على وين تدور، مش كموافقة على تغيير سلوك التطبيق.</p>
+      <div class="my-4 grid min-w-0 gap-3 sm:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+          <h5>الملخص المختصر</h5>
+          <p>«المهمة التالية: عالِج حالات التأخر في الإرجاع».</p>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+          <h5>سجل القرارات: <code dir="ltr" class="[overflow-wrap:anywhere]">docs/DECISIONS_LOG.md</code></h5>
+          <p><code dir="ltr">OQ-03</code> ما زال سؤالًا مفتوحًا عند فريق التشغيل. تعليق الحساب تلقائيًا اقتراح غير معتمد.</p>
+        </div>
+      </div>
+      <p><strong>دورك:</strong> الوكيل يقترح يبدأ بتعليق الحسابات المتأخرة. شو بتطلب منه يعمل الآن؟ وأي فحص لسه ما انعمل؟</p>
+      <details class="my-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-11 cursor-pointer rounded font-bold leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2">قارن جوابك مع نقطة حفظ من ٣ أسطر</summary>
+        <p>لا تبدأ تعديل سلوك التأخير. اطلب من الوكيل يذكر مرجع القرار وحالته، وارجع لصاحب القرار إذا السجل ناقص أو متعارض. التأكد من النص ليس اختبارًا للكود.</p>
+        <ol class="list-decimal space-y-2 ps-5">
+          <li><strong>المصدر والحالة:</strong> <code dir="ltr">OQ-03</code> مفتوح في سجل القرارات. لا يوجد اعتماد لتعليق الحساب.</li>
+          <li><strong>شو تغيّر:</strong> صححنا ملخص الجلسة؛ ما غيّرنا الكود.</li>
+          <li><strong>التالي:</strong> اسأل فريق التشغيل عن السلوك المطلوب. اختبار التطبيق: <strong>لم يُنفّذ</strong>.</li>
+        </ol>
+      </details>
+      <p>بمشروعك، اكتب الأسطر الثلاثة تحت «آخر نقطة حفظ» في <code dir="ltr" class="[overflow-wrap:anywhere]">docs/CODING_AGENT_SETUP.md</code>. اعطِ الوكيل ملف السياق ومرجع القرار المرتبط بالمهمة، مش كل المستودع.</p>
+      <p><a href="/learn/discovery-grill-me#grill-me-one-question-example">ارجع لمثال القرار المفتوح في درس Grill Me</a>.</p>
+    </section>
 
     <!-- Visual Diagram: Permissions and Context Sandbox -->
     <div class="diagram-box my-6">
@@ -324,21 +381,39 @@ export const topic25AiStudioHtml = `
       </div>
       <pre class="code-content"><code>Act as a Senior Database & Frontend Mock Data Engineer.
 Read the approved ERD, PRD and SCREEN_INVENTORY.md for the student's project.
-Generate a small illustrative JSON dataset for equipment and categories.
-First list the required schema fields, types and enum values from those documents.
-If a field or enum is unspecified, ask instead of inventing it.
-Preserve foreign keys, quantity constraints and approved loan rules.
+Prepare a small illustrative JSON dataset for equipment and categories.
+In your first reply, list the required fields, types, enum values and category references from those documents. Ask about any missing rule; do not generate records yet.
+Only after I confirm those decisions, generate the dataset. Preserve foreign keys, quantity constraints and approved loan rules.
 Do not invent dailyBorrowLimit, notification features or new role permissions.
 This is frontend mock data, not proof that a database or backend exists.
 Before using it, map it to the canonical TypeScript contracts from topic 30.
 
-Return ONLY valid raw JSON array without markdown formatting, introductions, or apologies.</code></pre>
+In the generation reply, return only a valid raw JSON array without Markdown or explanatory text.</code></pre>
     </div>
 
     <p class="leading-8 text-[var(--text-muted)]">
       إذا أنشأت بيانات، احفظها داخل مشروعك في <code>src/data/mock-data.json</code> بعد مطابقتها مع ERD وعقود البيانات. بيانات المقالة أو الأمثلة المحلية تفي بتمرين التحقق؛ تشغيل AI Studio اختياري.
     </p>
   </div>
+
+  <section aria-labelledby="ai-studio-json-foreign-key" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="ai-studio-json-foreign-key" class="text-lg font-black">تمرين: الملف JSON صحيح، ليش المعدّة بتختفي من الفلتر؟</h4>
+    <p class="mt-2 leading-7">هاي عيّنة BorrowHub مصغّرة للتعليم، مش بيانات مستخدمين ولا كل حقول مشروعك. فيها فئتان فقط: <bdi dir="ltr">cat-01</bdi> للكاميرات و<bdi dir="ltr">cat-02</bdi> لأجهزة القياس. في دليل العيّنة، <bdi dir="ltr">eq-102</bdi> جهاز قياس. أداة التوليد رجّعت:</p>
+    <pre tabindex="0" aria-label="سجلان JSON من العينة" dir="ltr" class="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-3 text-left text-xs leading-6 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><code>[
+  { "id": "eq-101", "categoryId": "cat-01" },
+  { "id": "eq-102", "categoryId": "cat-99" }
+]</code></pre>
+    <p class="mt-3 leading-7">باستخدام مطابقة <bdi dir="ltr">categoryId</bdi> حرفيًا، أي جهاز يظهر تحت «أجهزة القياس» قبل التصحيح؟ وليش فحص إن القيمة نصّ ما كشف المشكلة؟</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف التشخيص والتصحيح</summary>
+      <ul class="list-disc space-y-2 ps-5 leading-7">
+        <li>الملف ينقرأ كـ <bdi dir="ltr">JSON</bdi>، والمعرّف نص، بس <bdi dir="ltr">cat-99</bdi> غير موجود ضمن قائمة الفئات. الفلتر اللي يطابق المعرّف رح يطلع فاضي لفئة أجهزة القياس.</li>
+        <li>طابق الجهاز مع المصدر أولًا: دليل العيّنة يثبت إنه جهاز قياس، فالتصحيح هون <bdi dir="ltr">categoryId: cat-02</bdi>. مش أي معرّف موجود بيكون التصحيح الصحيح.</li>
+        <li>الفحص بعد التصحيح: هل كل <bdi dir="ltr">categoryId</bdi> موجود في الفئات؟ وهل يظهر <bdi dir="ltr">eq-102</bdi> عند اختيار أجهزة القياس؟ الأول يفحص البيانات، والثاني يفحص سلوك الواجهة. ولا واحد يثبت تشغيل قاعدة بيانات.</li>
+      </ul>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّقها:</strong> في بياناتك التمثيلية اختَر علاقة واحدة وابحث عن قيمة مرجع مفقودة قبل الاستخدام. إذا المصدر مش واضح، اكتب «مرجع غير محسوم» بدل تخمين فئة. لا تحتاج حسابًا أو مفتاحًا لهذا الفحص.</p>
+  </section>
 
   <!-- 4. API Key Security and Isolation -->
   <div class="content-block mt-8">
@@ -453,40 +528,25 @@ export const topic26SkillsHtml = `
 
   <!-- 2. Difference Between Prompt & Skill -->
   <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. الفرق الجوهري بين البرومبت (Prompt) والمهارة (Skill)</h3>
-    <div class="table-container my-4">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>وجه المقارنة</th>
-            <th>البرومبت (Prompt)</th>
-            <th>المهارة المخصصة (Skill)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><strong>طبيعة الاستخدام</strong></td>
-            <td>توجيه لحظي لمرة واحدة (One-off prompt) ينتهي أثره بنهاية جلسة الحوار</td>
-            <td>حزمة معرفة إجرائية دائمة وموثقة في المستودع قابلة لإعادة الاستخدام المتكرر</td>
-          </tr>
-          <tr>
-            <td><strong>المحتوى المعتاد</strong></td>
-            <td>طلب محدد: «أنشئ جدولاً»، «افحص خطأ في سطر 40»</td>
-            <td>معايير معمارية كاملة، أنماط تصميم، مراجع أكواد، وإجراءات خطوة بخطوة</td>
-          </tr>
-          <tr>
-            <td><strong>موقع الحفظ</strong></td>
-            <td>مكتبة البرومبتات أو نافذة الدردشة</td>
-            <td>ملف داخل المستودع (مثل <code>docs/skills/</code> أو <code>.cursorrules</code> أو ملفات تكوين الوكيل)</td>
-          </tr>
-          <tr>
-            <td><strong>التفعيل وإدارة السياق</strong></td>
-            <td>يُرسل في كل رسالة مما يستنزف نافذة السياق</td>
-            <td>يُفعّل انتقائياً (On-Demand) عند الحاجة للمهمة التخصصية فقط</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <h3 class="text-xl font-black text-[var(--text-main)] mb-3" id="skill-prompt-rule-title">2. البرومبت، قاعدة المشروع، ولا مهارة؟</h3>
+    <p class="leading-7">في مثال BorrowHub التعليمي، بدك تراجع نموذج طلب استعارة. نفس المهمة بتوضح الفرق بين طلب محدد، قاعدة ثابتة، وطريقة مراجعة قابلة للتكرار.</p>
+    <dl aria-labelledby="skill-prompt-rule-title" class="my-4 grid gap-3 md:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+        <dt class="font-bold">برومبت · لهذه المهمة</dt>
+        <dd class="mt-2 space-y-1 text-sm leading-7">
+          <p><strong>الدور:</strong> مراجع واجهات.</p><p><strong>السياق:</strong> نموذج استعارة BorrowHub.</p><p><strong>المخرج:</strong> ثلاث ملاحظات قابلة للفحص.</p><p><strong>القيود:</strong> ركّز على RTL والكيبورد، من غير تعديل الملفات.</p>
+          <p>أرسل الطلب عند الحاجة؛ احتفاظ الأداة بالسياق يعتمد على طريقة عملها.</p>
+        </dd>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+        <dt class="font-bold">قاعدة مشروع · قيد ثابت</dt>
+        <dd class="mt-2 text-sm leading-7">«استخدم خصائص CSS المنطقية في نماذج BorrowHub حتى تشتغل بالاتجاهين». احفظها ضمن تعليمات المشروع التي تدعمها أداتك؛ هي قاعدة، مش وصفًا لخطوات مهارة.</dd>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+        <dt class="font-bold">مهارة · إجراء يُعاد استخدامه</dt>
+        <dd class="mt-2 text-sm leading-7">ملف <code dir="ltr">SKILL.md</code> يشرح متى تناسب المهارة المهمة وكيف تراجع RTL والكيبورد وألوان التصميم المؤكّدة. مراجعة نموذج ضمن نطاقها؛ مهمة قاعدة بيانات فقط مش ضمنه.</dd>
+      </div>
+    </dl>
 
     <div class="callout info my-4">
       <div class="callout-header">
@@ -503,7 +563,7 @@ export const topic26SkillsHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. مشكلة «تخمة المهارات» (Skill Bloat) وإدارة السياق</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      من الأخطاء القاتلة تفعيل 20 أو 30 مهارة في بيئة المطور دفعة واحدة. هذه الممارسة تؤدي إلى:
+      تفعيل مهارات لا تحتاجها المهمة قد يزيد النص الذي يقرؤه الوكيل أو يضيف قواعد متعارضة. يعتمد الأثر على ما تحمّله الأداة فعليًا، لا على رقم ثابت:
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li><strong>تآكل نافذة السياق:</strong> تستهلك نصوص المهارات الطويلة جزءاً ضخماً من مساحة الـ Context المخصصة لمشروعك.</li>
@@ -519,7 +579,7 @@ export const topic26SkillsHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. مهارة معايير الفرونت إند لمشروع الطالب</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      يكتب الطالب مصدراً للمهارة في <code>docs/skills/frontend-standards/SKILL.md</code> باستخدام حقلي <code>name</code> و<code>description</code> في مقدمة YAML. هذا المسار داخل docs لا يعني أن الوكيل اكتشف المهارة أو ثبّتها؛ اتبع دليل وكيلك وإصداره لموقع التحميل وصيغته، أو أرفق الملف يدوياً إذا لم يدعم مهارات. لا يوجد أمر استدعاء موحد مضمون لكل الوكلاء. المثال التالي توضيحي؛ طابق إصداراته وقواعده مع مشروعك الفعلي و<code>package.json</code>:
+      يكتب الطالب مصدراً للمهارة في <code>docs/skills/frontend-standards/SKILL.md</code> باستخدام حقلي <code>name</code> و<code>description</code> في مقدمة YAML. حسب <a href="https://agentskills.io/specification" class="underline">مواصفة Agent Skills</a>، يطابق الاسم اسم المجلد، والوصف يوضح ما تفعله المهارة ومتى تناسب المهمة. هذا المسار داخل docs لا يعني أن الوكيل اكتشف المهارة أو ثبّتها؛ اتبع دليل وكيلك وإصداره لموقع التحميل وصيغته، أو أرفق الملف يدوياً إذا لم يدعم مهارات. لا يوجد أمر استدعاء موحد مضمون لكل الوكلاء. المثال التالي توضيحي؛ طابق إصداراته وقواعده مع مشروعك الفعلي و<code>package.json</code>:
     </p>
 
     <!-- Copyable Skill Snippet -->
@@ -530,20 +590,41 @@ export const topic26SkillsHtml = `
       </div>
       <pre class="code-content"><code>---
 name: frontend-standards
-description: Enforce Ai_agents Frontend standards for Next.js 15, React 19, Tailwind CSS and RTL.
+description: Review BorrowHub frontend changes for RTL, keyboard access, and confirmed design tokens. Use for page, form, or component changes. Do not use for database-only or documentation-only tasks.
 ---
 
 # Frontend Engineering Skill: BorrowHub Standards
 
 When generating or modifying frontend code:
-1. Framework: Next.js 15 with App Router (src/app). Default to React Server Components; use 'use client' only for interactive state.
-2. React: React 19 standards, no deprecated hooks or APIs.
-3. Language: TypeScript in strict mode. All component props and data models MUST have explicit interfaces.
+1. Read package.json and the project conventions first. If this is an App Router project, use its existing server/client component boundaries.
+2. Keep dependencies and APIs compatible with the versions installed in this repository.
+3. For TypeScript, follow the project's typing policy for component props and data models.
 4. Direction & Accessibility: Complete RTL support by default using logical Tailwind classes (ms-*, me-*, ps-*, pe-*).
 5. Colors & Spacing: Follow values confirmed in DESIGN.md. If a token or spacing rule is unknown, record UNKNOWN or ask; do not invent one.
 6. Mock Data: Use the repository's existing fixtures when present; check the path and schema before referencing them. Never hardcode ad-hoc records in JSX.
-7. Verification: Run 'npm run lint' (tsc --noEmit) after every file creation to ensure zero type errors.</code></pre>
+7. Verification: After a coherent change, run the project's documented type check. In this workshop repository, 'npm run lint' runs tsc --noEmit. Report the observed result or Not Run; a passing type check does not prove UI behavior.</code></pre>
     </div>
+    <p class="text-sm leading-7">جرّب طلب مراجعة النموذج وطلبًا ثانيًا عن قاعدة البيانات فقط. سجّل دليل تحميل المهارة اللي تعرِضه الأداة إن وُجد. الجواب المعقول وحده مش دليل تحميل؛ وإذا ما شغّلت الفحص، سجّل <bdi dir="ltr">Not Run</bdi>.</p>
+
+    <section aria-labelledby="skill-discovery-version-proof" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+      <h4 id="skill-discovery-version-proof" class="text-lg font-black">تمرين: اسم المهارة ظهر، هل الوكيل قرأ النسخة اللي عدّلتها؟</h4>
+      <p class="mt-2 leading-7">في BorrowHub التعليمي غيّرت مهارة الواجهة من «إذا لون التنبيه مش محدد، اقترح لونًا» إلى «إذا مش محدد في <code dir="ltr">DESIGN.md</code>، اكتب <bdi dir="ltr">TOKEN_UNDECIDED</bdi> واسأل قبل التعديل». ملف التصميم في العيّنة ما فيه لون للتنبيه.</p>
+      <p class="mt-2 leading-7">في جلسة نظيفة اطلب نفس المهمة الصغيرة: «راجع لون التنبيه لهذا التصميم بدون تعديل ملفات». لا تكتب نتيجة المهارة المتوقعة في الطلب؛ خلّيها جزءًا من المهارة نفسها.</p>
+      <ol class="mt-3 list-decimal space-y-2 ps-5 leading-7">
+        <li>قائمة المهارات تعرض <bdi dir="ltr">frontend-standards</bdi> بس ما تعرض مصدرها.</li>
+        <li>سجل تشغيل آخر يبيّن أن النص المزوّد به الوكيل هو النسخة القديمة اللي بتسمح بالاقتراح.</li>
+        <li>في تشغيل ثالث، السجل يبيّن النص الجديد، لكن الوكيل اقترح لونًا بدل السؤال.</li>
+      </ol>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف شو بيثبت كل تشغيل</summary>
+        <ol class="list-decimal space-y-2 ps-5 leading-7">
+          <li><strong>اكتشاف الاسم فقط:</strong> النسخة غير مؤكدة. ظهور الاسم مش دليل إن نص الملف الجديد وصل.</li>
+          <li><strong>النسخة الخطأ:</strong> راجع مصدر التحميل اللي بيعرضه الوكيل والنسخ اللي تحمل نفس الاسم. إذا صحّحت المصدر، أعد نفس الفحص في جلسة جديدة قبل الحكم.</li>
+          <li><strong>النسخة الجديدة وصلت، لكن القاعدة ما اتّبعت:</strong> سجّل الفرق بين المتوقع والمشاهد. لا تعيد التثبيت على افتراض إنها مشكلة تحميل، ولا تستخدم اللون المخمّن كأنه قرار تصميم.</li>
+        </ol>
+      </details>
+      <p class="mt-3 leading-7"><strong>طبّقها:</strong> وثّق المهمة، والنسخة أو المصدر إن كان ظاهرًا، والرد المشاهَد. إذا الأداة ما بتعرض دليل التحميل، اكتب «النسخة غير مؤكدة». ولو أرفقت المهارة يدويًا، اذكر هذا في التقرير؛ التجربة اليدوية لا تثبت اكتشافها تلقائيًا.</p>
+    </section>
 
     <!-- Visual Diagram: The Golden Rule Quadrant -->
     <div class="diagram-box my-6">
@@ -697,46 +778,51 @@ git worktree remove .worktrees/ticket-1</code></pre>
         </div>
 
         <!-- Copyable Brief Template -->
-        <div class="code-container my-4" dir="ltr">
+        <section aria-labelledby="bounded-agent-brief-title" class="my-4 min-w-0">
+          <h4 id="bounded-agent-brief-title">قالب تذكرة لوكيل يعمل في Worktree منفصل</h4>
+          <p>هذا مثال Django. بدّل العناصر بين الأقواس المربعة، وحدّد الملفات المسموحة والممنوعة قبل تشغيل الوكيل. الوسوم ترتّب التعليمات، لكنها لا تمنع الوكيل من الوصول تقنيًا؛ راجع الصلاحيات والفروقات أيضًا.</p>
+          <div class="code-container my-4" dir="ltr">
           <div class="code-header">
             <span class="code-lang">XML · قالب موجز الوكيل المقيد (Bounded Brief Template)</span>
-            <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ قالب الـ Brief';},2000);})" aria-label="نسخ قالب الـ Brief">نسخ قالب الـ Brief</button>
+            <button class="copy-btn" type="button" aria-label="نسخ قالب الـ Brief">نسخ قالب الـ Brief</button>
           </div>
-          <pre class="code-content"><code>نفّذ التذكرة البرمجية التالية بدقة داخل مسار Git Worktree المخصص لك:
+          <pre class="code-content"><code>&lt;brief&gt;
+&lt;goal&gt;
+نفّذ تذكرة [اسم_التذكرة] لتطبيق [اسم_التطبيق] في مشروع [اسم_مشروعك] داخل Git Worktree المخصص لها فقط.
+&lt;/goal&gt;
 
-<goal>
-تنفيذ تذكرة [اسم_التذكرة] لتطبيق [اسم_التطبيق] في مشروع [اسم_مشروعك] طبقاً لـ API.md و ERD.md.
-</goal>
+&lt;context&gt;
+راجع docs/ERD.md وdocs/API_CONTRACTS.md وdocs/PERMISSIONS_MATRIX.md حسب المهمة. التزم بعقد المشروع وشكل ردوده، ولا تغيّره من داخل التذكرة.
+&lt;/context&gt;
 
-<context>
-نلتزم بمعمارية Django الطبقية الصارمة مع CQS وعزل القراءة عن الكتابة والغلاف الموحد للاستجابات.
-</context>
-
-<allowed_scope>
+&lt;allowed_scope&gt;
 backend/apps/[اسم_التطبيق]/
 backend/apps/[اسم_التطبيق]/tests/
-</allowed_scope>
+&lt;/allowed_scope&gt;
 
-<forbidden_scope>
+&lt;forbidden_scope&gt;
 backend/config/
 backend/apps/common/
-أو أي مجلد خارج نطاق [اسم_التطبيق]
-</forbidden_scope>
+أي مسار خارج النطاق المسموح أو الـ Worktree المخصص
+&lt;/forbidden_scope&gt;
 
-<instructions>
-1. راجع النماذج والمحددات والخدمات والسياسات والواجهات المطلوبة لهذه التذكرة فقط.
-2. نفذ الكود بدقة متناهية مع معالجة حالات الأخطاء وتوثيق الاستثناءات.
-3. اكتب اختبارات الوحدة السلوكية للتأكد من نجاح العمليات وصحة رموز HTTP.
-</instructions>
+&lt;instructions&gt;
+1. غيّر ما تحتاجه التذكرة فقط، واتبع حدود القراءة والكتابة المعتمدة في المشروع.
+2. إذا احتجت ملفًا خارج النطاق، توقف واذكر الملف والسبب بدل تعديله.
+3. استخدم بيئة اختبار معتمدة، وافحص السلوك الظاهر والرد الذي يحدده العقد.
+&lt;/instructions&gt;
 
-<verification>
+&lt;verification&gt;
 python manage.py test apps.[اسم_التطبيق].tests
-</verification>
+راجع الفرق الفعلي وسجّل ما نجح وما فشل وما لم يُنفّذ. هذا الأمر مثال؛ استخدم أمر مشروعك إن اختلف.
+&lt;/verification&gt;
 
-<contract>
-ممنوع عمل Git Commit إطلاقاً؛ قدم ملخصاً بالتعديلات ونتائج الاختبارات والمنسق البشري هو من يراجع ويدمج الفرع.
-</contract></code></pre>
-        </div>
+&lt;contract&gt;
+اعرض الملفات التي عدّلتها ودليل الاختبارات. لا تعمل commit أو push أو merge؛ المراجع البشري يقرر.
+&lt;/contract&gt;
+&lt;/brief&gt;</code></pre>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -777,7 +863,7 @@ export const topic27McpHtml = `
         <span>تأكيد استقلالية المراحل السابقة</span>
       </div>
       <p class="leading-7">
-        المواضيع السابقة (1–26) نُفذت جميعها بنجاح دون الحاجة لوجود خوادم MCP. هذا التدرج يؤكد أن MCP أداة مساعدة لأتمتة جلب البيانات وتسريع التنفيذ، وليس عائقاً يوقف الطالب عن التفكير الهندسي أو تصميم واجهاته.
+        تقدر تطبّق المواضيع السابقة (1–26) بدون تشغيل خادم MCP. البروتوكول خيار مساعد لجلب البيانات، مش شرط لتوثيق المشروع أو تصميم واجهاته.
       </p>
     </div>
   </div>
@@ -828,7 +914,7 @@ export const topic27McpHtml = `
       <div class="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
         <div class="text-blue-600 dark:text-blue-400 font-bold mb-1">2. الموارد (Resources)</div>
         <div class="text-xs text-[var(--text-muted)] leading-6">
-          بيانات وسجلات قابلة للقراءة دون إحداث أثر جانبي، تشبه طلب <code>GET</code> (مثل: قراءة ملف تصميم أو قراءة مخطط جدول).
+          بيانات وسجلات يعرّضها الخادم للقراءة (مثل ملف تصميم أو مخطط جدول). القراءة نفسها ممكن تكشف بيانات خاصة، لذلك افحص ما تسمح للوكيل بقراءته ومشاركته.
         </div>
       </div>
       <div class="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
@@ -851,26 +937,33 @@ export const topic27McpHtml = `
       <li><strong>مبدأ الصلاحيات الأقل (Least Privilege):</strong> لا تفعّل إلا خوادم MCP التي تحتاجها بالفعل للمهمة الحالية؛ لمنع التداخل وحماية النظام.</li>
       <li><strong>المسار البديل اليدوي:</strong> إذا تعذر تثبيت خادم MCP أو لم يدعمه محرر الطالب، يظل بإمكان المتعلّم دائماً تصدير التصاميم والبيانات يدوياً وتضمينها في ملفات المشروع دون أي عائق في المسار التعليمي.</li>
     </ul>
+    <section class="my-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4" aria-labelledby="mcp-folder-scope-title">
+      <h4 id="mcp-folder-scope-title" class="text-lg font-black">المجلد محدّد. هل صار للقراءة فقط؟</h4>
+      <p class="mt-2 text-sm leading-7">في BorrowHub التعليمي، المطلوب مراجعة ملف تصميم من نسخة تجريبية. تكوين الخادم يحدد مجلد العينة، لكن الخادم يعلن أدوات قراءة وكتابة. هل هذا مناسب لمهمة قراءة فقط؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">افتح قرار حدود الوصول</summary>
+        <p class="text-sm leading-7"><strong>المجلد يحدد أين، والقراءة فقط تحدد ماذا.</strong> اختيار مجلد العينة لا يمنع تعديل الملفات داخله. استخدم تقييدًا للقراءة فقط يدعمه الخادم أو البيئة، وراجعه حسب الوثائق المعتمدة لإصدارك. الطلب «لا تعدّل» توجيه للوكيل، مش قفل يمنع الكتابة.</p>
+        <p class="mt-2 text-sm leading-7">اقصر الوصول على نسخة تجريبية لا تحتوي أسرارًا أو بيانات أشخاص. إذا ما قدرت تتحقق من منع الكتابة، استخدم تصديرًا يدويًا بدل منح الوكيل كتابة ما بتحتاجها. سجّل ما تحقّقت منه فعلًا، أو «لم يُشغّل».</p>
+      </details>
+      <p class="mt-2 text-sm leading-7"><a class="underline" href="https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/docs/2026-07-28/tutorials/security/local-server-security.mdx">إرشادات أمان خوادم MCP المحلية</a></p>
+    </section>
 
     <!-- LTR Code Snippet: MCP Configuration Example -->
     <div class="code-container my-4" dir="ltr">
       <div class="code-header">
-        <span class="code-lang">Illustrative JSON shape only — verify the selected host schema</span>
+        <span class="code-lang">Illustrative JSON placeholders — not runnable</span>
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ التكوين';},2000);})" aria-label="نسخ التكوين">نسخ التكوين</button>
       </div>
       <pre class="code-content"><code>{
   "mcpServers": {
-    "filesystem": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/student-project"]
-    },
-    "memory": {
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    "design-reference-demo": {
+      "command": "PLACEHOLDER_VERIFIED_EXECUTABLE",
+      "args": ["PLACEHOLDER_DOCUMENTED_OPTIONS", "PLACEHOLDER_SYNTHETIC_FOLDER"]
     }
   }
 }</code></pre>
     </div>
+    <p class="text-sm leading-7">عناصر <bdi dir="ltr">PLACEHOLDER</bdi> مش أوامر جاهزة. لا تستبدلها إلا بعد مراجعة مصدر الخادم وإصداره ومخطط المضيف ونطاق الوصول المطلوب. المثال لا يثبّت حزمة ولا يختبر صلاحيات حقيقية.</p>
 
     <!-- Visual Diagram: MCP Architecture & Host-Specific Permission Review -->
     <div class="diagram-box my-6">
@@ -925,8 +1018,12 @@ export const topic27McpHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. مخرجات الموضوع والجاهزية لموضوع Stitch MCP</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      يوثّق الطالب فهمه لبروتوكول MCP ومصفوفة الصلاحيات ومصدر مخطط التكوين في <code>docs/MCP_FOUNDATIONS.md</code> و<code>docs/MCP_CONFIG_REVIEW.md</code>. ملف الاتصال الفعلي ومفاتيحه يبقيان محليين وفق دليل المضيف. يستطيع المتعلم متابعة الموضوع 28 بالمسار اليدوي حتى إذا لم يشغّل خادماً.
+      وثّق الأدوار في <code>docs/MCP_FOUNDATIONS.md</code>، واكتب في <code>docs/MCP_CONFIG_REVIEW.md</code> أي مسار استخدمت ودليله. المساران مقبولان للتسليم التعليمي إذا وثّقت ما فعلته وحدوده:
     </p>
+    <dl class="my-4 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4"><dt class="font-bold">اخترت ربط MCP</dt><dd class="mt-2 text-sm leading-7">راجع سجل الإعداد للمضيف والإصدار والصلاحيات وافصل الملف المحلي عن Git. وثّق حالة إعداد الملف وحالة تشغيل الاتصال منفصلتين؛ إذا ما جربت الاتصال، اكتب «لم يُشغّل».</dd></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4"><dt class="font-bold">اخترت المسار اليدوي</dt><dd class="mt-2 text-sm leading-7">استخدم تصديرًا مأذونًا لشاشة تصميم أو جدول رموز تصميم. في مثال BorrowHub ممكن تسمي الصورة <code dir="ltr" class="break-all">assets/design/loan-form.png</code>؛ الاسم توضيحي، وليس ملف تنزيل هنا. سجّل المرجع وتاريخه أو نسخته، شو نقلت للواجهة، وكيف قارنت النتيجة بالمرجع. اكتب «اتصال MCP: لم يُشغّل»؛ هذا ما بيلغي الدليل اليدوي.</dd></div>
+    </dl>
   </div>
 </section>
 `;
@@ -1126,15 +1223,15 @@ export const t09Entries: TopicItem[] = [
       '2. تعرّف على قدرات MCP الثلاث: الأدوات (Tools: دوال تنفيذية)، الموارد (Resources: بيانات للقراءة)، والبرومبتات (Prompts: قوالب استدعاء جاهزة).',
       '3. راجع ما الذي تعرضه الأدوات ومصدر البيانات والأثر المحتمل؛ موافقة المستخدم وسياسة التشغيل يحددهما المضيف ولا يضمنهما البروتوكول وحده.',
       '4. احفظ الاعتمادات محلياً وفق دليل المضيف، ولا تضعها في المستودع أو prompt أو سجل نتائج.',
-      '5. راجع مخطط الإعداد الحالي للمضيف والخادم وأنشئ ملفاً محلياً بعناصر placeholder آمنة؛ إذا تعذر إعداد المضيف، سجل config Not Run وغير مكتمل. لا يلزم تشغيل الاتصال كي تراجع الملف.',
-      '6. وثّق الأدوار والقدرات والصلاحيات ومصدر مخطط الإعداد وموقع الملف المحلي في docs/MCP_FOUNDATIONS.md وdocs/MCP_CONFIG_REVIEW.md؛ جهز مساراً يدوياً للموضوع التالي.'
+      '5. اختر ربط MCP بإعداد محلي خاص بالمضيف وعناصر placeholder، أو تصديرًا يدويًا مأذونًا ومحددًا؛ راجع نطاق الوصول قبل اختيار الربط.',
+      '6. وثّق الأدوار في docs/MCP_FOUNDATIONS.md، وسجّل دليل المسار المختار في docs/MCP_CONFIG_REVIEW.md. لا تنسب أي نتيجة اتصال لم يُشغّل.'
     ],
     promptRefs: [
       'prompt-22-stitch-mcp-connection-verification'
     ],
     outputs: [
       'docs/MCP_FOUNDATIONS.md',
-      'ملف إعداد محلي فعلي خاص بالمضيف يحوي placeholders آمنة، مع docs/MCP_CONFIG_REVIEW.md الذي يسجل المضيف والإصدار ومصدر المخطط ونطاق الصلاحيات؛ Not Run يعني غير مكتمل'
+      'docs/MCP_CONFIG_REVIEW.md: إعداد محلي خاص بالمضيف يحوي placeholders خارج Git إذا اخترت الربط، أو مرجع التصدير اليدوي ودليل مقارنته بالواجهة إذا اخترت المسار اليدوي. حالة اتصال MCP منفصلة.'
     ],
     checklist: [
       'استيعاب معمارية MCP المفتوحة ودورها كجسر قياسي بين الوكيل والأدوات الخارجية.',

@@ -1,0 +1,38 @@
+import Link from 'next/link';
+import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
+import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
+import styles from './production.module.css';
+
+const lessonNumber = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
+
+export function PortfolioEvidenceSheet({ template }: { template: string }) {
+  return (
+    <section id="portfolio-evidence" className={`${styles.workedTrace} ${styles.jumpTarget}`} tabIndex={-1} aria-labelledby="portfolio-evidence-title">
+      <p className={styles.eyebrow}>قالب اختياري</p>
+      <h2 id="portfolio-evidence-title">اجمع أدلة مشروعك لملف الإنجاز</h2>
+      <p>انسخ القالب لمستودع مشروعك. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها، وروابط أدلتك. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
+      <details className={styles.workshopHelp}>
+        <summary>افتح قالب أدلة ملف الإنجاز</summary>
+        <p><strong>مثال افتراضي:</strong> جرّبنا حفظ واجب بعنوان وبلا عنوان. الحالة الأولى ظهرت بالقائمة، والثانية رُفضت. الحفظ بعد انقطاع الاتصال: لم يُختبر.</p>
+        <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} />
+      </details>
+      <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
+        <p className="mb-2 text-sm font-bold">محتار شو تحط بالقالب؟ افتح مخرج المحاضرة نفسها.</p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {PRODUCTION_LESSONS.map(lesson => (
+            <li key={lesson.number} className="min-w-0">
+              <Link href={`${productionLessonPath(lesson.number)}#evidence-title`} className={`${styles.secondary} min-w-0 w-full flex-wrap justify-start gap-y-0.5 text-start`}>
+                <span>المحاضرة {lessonNumber.format(lesson.number)}</span>
+                <code dir="ltr" className="min-w-0 break-all text-xs">{lesson.artifact}</code>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <p className="mt-3 text-sm">
+        <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline underline-offset-4`}>افتح قائمة قوالب الإنتاج</a>
+      </p>
+    </section>
+  );
+}

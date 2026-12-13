@@ -1,14 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import {
   FileText,
   Layout,
   Code2,
   CheckCircle2,
   Circle,
-  Copy,
   Check,
   ArrowRight,
   ArrowLeft,
@@ -27,12 +27,12 @@ interface Task {
 
 const INITIAL_TASKS: Task[] = [
   { id: '1', title: 'إعداد هيكل المشروع مع Next.js 15 و Tailwind', priority: 'urgent', priorityLabel: 'عاجل', done: true },
-  { id: '2', title: 'بناء نموذج المهام وربطه بالتخزين المحلي (LocalStorage)', priority: 'important', priorityLabel: 'مهم', done: true },
+  { id: '2', title: 'بناء نموذج المهام وتحديث حالة كل مهمة', priority: 'important', priorityLabel: 'مهم', done: true },
   { id: '3', title: 'إضافة تصفية المهام وتأثيرات الإنجاز الحركية', priority: 'normal', priorityLabel: 'عادي', done: false },
 ];
 
 const CODE_SNIPPET = `// src/hooks/useTasks.ts
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 export interface Task {
   id: string;
@@ -40,42 +40,73 @@ export interface Task {
   done: boolean;
 }
 
-export function useTasks() {
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    if (typeof window === 'undefined') return [];
-    try {
-      const saved = localStorage.getItem('devfocus_tasks');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('devfocus_tasks', JSON.stringify(tasks));
-    } catch (e) {
-      console.warn('Failed to save tasks', e);
-    }
-  }, [tasks]);
+// Page-state example only. This hook does not persist tasks.
+export function useTasks(initialTasks: Task[]) {
+  const [tasks, setTasks] = useState(initialTasks);
 
   const toggleTask = (id: string) => {
+    setTasksReset(false);
     setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
+      prev.map((task) => (task.id === id ? { ...task, done: !task.done } : task))
     );
   };
 
   return { tasks, toggleTask };
 }`;
 
+const steps = [
+  { id: 1, title: '1. الفكرة ووثيقة الـ PRD', caption: 'المواصفات ونطاق MVP', icon: FileText,
+    selected: 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-400 dark:border-blue-700 text-blue-950 dark:text-blue-100 shadow-xs', badge: 'bg-blue-600 text-white' },
+  { id: 2, title: '2. شاشة التصميم (UI)', caption: 'محاكاة لتغيير حالة المهمة', icon: Layout,
+    selected: 'bg-purple-50/80 dark:bg-purple-950/40 border-purple-400 dark:border-purple-700 text-purple-950 dark:text-purple-100 shadow-xs', badge: 'bg-purple-600 text-white' },
+  { id: 3, title: '3. مثال كود React', caption: 'خطّاف يوضّح منطق التبديل', icon: Code2,
+    selected: 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100 shadow-xs', badge: 'bg-emerald-600 text-white' },
+] as const;
+type Step = typeof steps[number]['id'];
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
 export interface InteractiveWorkflowExampleProps {
   className?: string;
 }
 
 export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkflowExampleProps) {
-  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
+  const [activeStep, setActiveStep] = useState<Step>(1);
+  const [tabStop, setTabStop] = useState<Step>(1);
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [copied, setCopied] = useState(false);
+  const [tasksReset, setTasksReset] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [wide, setWide] = useState(false);
+  const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    setReady(true);
+    const query = window.matchMedia('(min-width: 40rem)');
+    const sync = () => setWide(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  function chooseStep(step: Step, focusTab = false) {
+    setActiveStep(step);
+    setTabStop(step);
+    if (focusTab) tabs.current[step]?.focus();
+  }
+
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, step: Step) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const index = steps.findIndex(({ id }) => id === step);
+    let next = index;
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = steps.length - 1;
+    else if (event.key === (wide ? 'ArrowLeft' : 'ArrowDown')) next = (index + 1) % steps.length;
+    else if (event.key === (wide ? 'ArrowRight' : 'ArrowUp')) next = (index + steps.length - 1) % steps.length;
+    else return;
+    event.preventDefault();
+    const id = steps[next].id;
+    setTabStop(id);
+    tabs.current[id]?.focus();
+  }
 
   const toggleTask = (id: string) => {
     setTasks((prev) =>
@@ -83,21 +114,19 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
     );
   };
 
-  const handleCopyCode = async () => {
-    try {
-      await navigator.clipboard.writeText(CODE_SNIPPET);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard API unavailable in non-HTTPS or test environments
-    }
-  };
-
   const completedCount = tasks.filter((t) => t.done).length;
+  const tasksChanged = tasks.some((task, index) => task.done !== INITIAL_TASKS[index].done);
+
+  function resetTasks() {
+    if (!tasksChanged) return;
+    setTasks(INITIAL_TASKS);
+    setTasksReset(true);
+  }
 
   return (
     <section
       aria-label="مثال تفاعلي مصغر"
+      dir="rtl"
       className={`w-full rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 lg:p-7 shadow-xs ${className}`}
     >
       {/* Header */}
@@ -105,13 +134,13 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100/80 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold mb-2">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>تجربة تفاعلية حية</span>
+            <span>محاكاة تعليمية داخل الصفحة</span>
           </div>
           <h2 className="text-lg sm:text-xl font-bold text-[var(--text-main)]">
-            شاهد كيف تتحول فكرة بسيطة إلى مشروع حقيقي في 3 خطوات
+            جرّب رحلة مبسطة من فكرة إلى واجهة وكود
           </h2>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-            من فكرة تطبيق مهام سريعة إلى مواصفات واضحة وتصميم واجهة وكود نهائي نظيف يعمل فعلياً.
+            مثال لتطبيق مهام: اقرأ مسودة المواصفات، جرّب تغيير حالة مهمة، ثم شوف منطقها في React. هاي المحاكاة ما بتحفظ تغييراتك بعد إعادة التحميل.
           </p>
         </div>
 
@@ -123,115 +152,62 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         </div>
       </div>
 
-      {/* Step Tabs Navigation */}
-      <div
-        role="tablist"
-        aria-label="خطوات تحويل الفكرة إلى مشروع"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mt-5"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="step-tab-1"
-          aria-selected={activeStep === 1}
-          aria-controls="step-panel-1"
-          onClick={() => setActiveStep(1)}
-          className={`cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border text-right transition-all ${
-            activeStep === 1
-              ? 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-400 dark:border-blue-700 text-blue-950 dark:text-blue-100 shadow-xs'
-              : 'bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-surface)] border-[var(--border-color)] text-[var(--text-muted)]'
-          }`}
-        >
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
-              activeStep === 1
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-[var(--border-color)] text-[var(--text-muted)]'
-            }`}
-          >
-            1
-          </div>
-          <div className="overflow-hidden">
-            <div className="font-bold text-sm truncate flex items-center gap-1.5">
-              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>1. الفكرة ووثيقة الـ PRD</span>
-            </div>
-            <div className="text-xs opacity-80 truncate">المواصفات ونطاق MVP</div>
-          </div>
-        </button>
+      <noscript>
+        <section aria-labelledby="workflow-reading-mode" className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+          <h3 id="workflow-reading-mode" className="text-base font-black">تابع المثال بدون JavaScript</h3>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">تبديل المهام داخل المعاينة يحتاج JavaScript. تقدَر تقرأ المثال وتفتح دروس المراحل، والكود أدناه للنسخ اليدوي فقط.</p>
+          <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {[
+              ['/learn/prd-specification', 'اقرأ صياغة المواصفات'],
+              ['/learn/stitch-reference-screen', 'اقرأ تصميم الشاشة المرجعية'],
+              ['/learn/react-components-state', 'اقرأ شرح حالة React'],
+            ].map(([href, label]) => <li key={href}><Link href={href}
+              className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>{label}</Link></li>)}
+          </ul>
+          <label htmlFor="workflow-plain-code" className="mt-2 block text-sm font-bold">كود تبديل الحالة للنسخ اليدوي</label>
+          <textarea id="workflow-plain-code" dir="ltr" rows={8} readOnly defaultValue={CODE_SNIPPET}
+            className={`mt-2 block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-left font-mono text-xs leading-6 ${focusRing}`} />
+        </section>
+      </noscript>
 
-        <button
-          type="button"
-          role="tab"
-          id="step-tab-2"
-          aria-selected={activeStep === 2}
-          aria-controls="step-panel-2"
-          onClick={() => setActiveStep(2)}
-          className={`cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border text-right transition-all ${
-            activeStep === 2
-              ? 'bg-purple-50/80 dark:bg-purple-950/40 border-purple-400 dark:border-purple-700 text-purple-950 dark:text-purple-100 shadow-xs'
-              : 'bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-surface)] border-[var(--border-color)] text-[var(--text-muted)]'
-          }`}
-        >
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
-              activeStep === 2
-                ? 'bg-purple-600 text-white shadow-xs'
-                : 'bg-[var(--border-color)] text-[var(--text-muted)]'
-            }`}
-          >
-            2
-          </div>
-          <div className="overflow-hidden">
-            <div className="font-bold text-sm truncate flex items-center gap-1.5">
-              <Layout className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>2. شاشة التصميم (UI)</span>
-            </div>
-            <div className="text-xs opacity-80 truncate">تجربة تطبيق حية وتفاعلية</div>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          id="step-tab-3"
-          aria-selected={activeStep === 3}
-          aria-controls="step-panel-3"
-          onClick={() => setActiveStep(3)}
-          className={`cursor-pointer flex items-center gap-3 p-3.5 rounded-xl border text-right transition-all ${
-            activeStep === 3
-              ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100 shadow-xs'
-              : 'bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-surface)] border-[var(--border-color)] text-[var(--text-muted)]'
-          }`}
-        >
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-bold text-sm ${
-              activeStep === 3
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-[var(--border-color)] text-[var(--text-muted)]'
-            }`}
-          >
-            3
-          </div>
-          <div className="overflow-hidden">
-            <div className="font-bold text-sm truncate flex items-center gap-1.5">
-              <Code2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>3. الكود النهائي النظيف</span>
-            </div>
-            <div className="text-xs opacity-80 truncate">React + Hook محلي حقيقي</div>
-          </div>
-        </button>
+      <div role="tablist" aria-label="خطوات تحويل الفكرة إلى مشروع" aria-orientation={wide ? 'horizontal' : 'vertical'}
+        className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        {steps.map(({ id, title, caption, icon: Icon, selected, badge }) => (
+          <button type="button" role="tab" key={id} id={`step-tab-${id}`}
+            ref={(element) => { tabs.current[id] = element; }}
+            aria-selected={activeStep === id} aria-controls={`step-panel-${id}`}
+            tabIndex={tabStop === id ? 0 : -1} disabled={!ready}
+            onClick={() => chooseStep(id)} onKeyDown={(event) => moveTab(event, id)}
+            className={`flex min-h-[44px] min-w-0 items-center gap-3 rounded-xl border p-3 text-start transition-all disabled:opacity-60 ${focusRing} ${
+              activeStep === id ? selected : 'border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:bg-[var(--bg-surface)]'
+            }`}>
+            <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+              activeStep === id ? badge : 'bg-[var(--border-color)] text-[var(--text-muted)]'
+            }`}>{id}</span>
+            <span className="min-w-0">
+              <span className="flex items-center gap-1.5 text-sm font-bold">
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="min-w-0 break-words">{title}</span>
+              </span>
+              <span className="block text-xs opacity-80">{caption}</span>
+            </span>
+          </button>
+        ))}
       </div>
 
       {/* Step Panels Content */}
       <div className="mt-5">
+        {steps.filter(({ id }) => id !== activeStep).map(({ id }) => (
+          <div hidden key={id} role="tabpanel" id={`step-panel-${id}`} aria-labelledby={`step-tab-${id}`} />
+        ))}
         {/* Step 1: PRD */}
         {activeStep === 1 && (
           <div
             role="tabpanel"
             id="step-panel-1"
             aria-labelledby="step-tab-1"
-            className="space-y-4"
+            tabIndex={0}
+            className={`space-y-4 rounded-md ${focusRing}`}
           >
             <div className="p-3.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)] text-xs sm:text-sm">
               <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1 flex items-center gap-1">
@@ -249,7 +225,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                   <span>مخرج وثيقة المواصفات (<bdi dir="ltr">PRD</bdi>)</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200 text-[11px] font-bold">
-                  جاهز للتنفيذ
+                  مسودة مثال تعليمي
                 </span>
               </div>
 
@@ -275,7 +251,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                   <ul className="text-xs text-[var(--text-muted)] space-y-1 list-disc list-inside">
                     <li>فتح فوري دون انتظار خادم</li>
                     <li>لا يتطلب أي مصادقة أو حساب</li>
-                    <li>حفظ الحالة تلقائياً عند أي تعديل</li>
+                    <li>حفظ الحالة تلقائياً في المنتج المقترح؛ لم يُختبر هنا.</li>
                   </ul>
                 </div>
               </div>
@@ -312,7 +288,8 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
             role="tabpanel"
             id="step-panel-2"
             aria-labelledby="step-tab-2"
-            className="space-y-4"
+            tabIndex={0}
+            className={`space-y-4 rounded-md ${focusRing}`}
           >
             <div className="p-3.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)] text-xs sm:text-sm">
               <div className="text-xs font-semibold text-purple-600 dark:text-purple-400 mb-1 flex items-center gap-1">
@@ -327,10 +304,16 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[var(--border-color)] pb-3">
                 <div className="flex items-center gap-2 font-bold text-sm text-[var(--text-main)]">
                   <Laptop className="w-4 h-4 text-purple-600 dark:text-purple-400" aria-hidden="true" />
-                  <span>محاكاة تفاعلية حية لشاشة التطبيق (جرّب النقر على المهام):</span>
+                  <span>محاكاة لشاشة المهام: جرّب تغيّر حالة مهمة</span>
                 </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 text-xs font-bold">
-                  <span>{`تم إنجاز ${completedCount} من أصل ${tasks.length} مهام`}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span role="status" className="rounded-full bg-purple-100 px-3 py-1 text-xs font-bold text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+                    {tasksReset ? 'رجعت مهام المثال لحالة البداية. ' : ''}{`تم إنجاز ${completedCount} من أصل ${tasks.length} مهام`}
+                  </span>
+                  <button type="button" onClick={resetTasks} disabled={!ready} aria-disabled={!tasksChanged}
+                    className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-xs font-bold text-[var(--text-main)] aria-disabled:opacity-60 ${focusRing}`}>
+                    أعد حالة المهام
+                  </button>
                 </div>
               </div>
 
@@ -339,9 +322,10 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                   <button
                     key={task.id}
                     type="button"
+                    disabled={!ready}
                     onClick={() => toggleTask(task.id)}
                     aria-pressed={task.done}
-                    className={`w-full text-right cursor-pointer flex items-center justify-between p-3 rounded-xl border transition-all ${
+                    className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border p-3 text-start transition-all ${focusRing} ${
                       task.done
                         ? 'bg-[var(--bg-card-subtle)] border-[var(--border-color)] text-[var(--text-muted)] line-through'
                         : 'bg-[var(--bg-surface)] hover:border-purple-300 dark:hover:border-purple-700 border-[var(--border-color)] text-[var(--text-main)] shadow-2xs'
@@ -403,43 +387,28 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
             role="tabpanel"
             id="step-panel-3"
             aria-labelledby="step-tab-3"
-            className="space-y-4"
+            tabIndex={0}
+            className={`space-y-4 rounded-md ${focusRing}`}
           >
             <div className="p-3.5 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)] text-xs sm:text-sm">
               <div className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-1 flex items-center gap-1">
                 <span>💬 أمر توليد الكود النظيف (<bdi dir="ltr">Clean Code Prompt</bdi>):</span>
               </div>
               <p className="text-xs sm:text-sm text-[var(--text-main)] leading-relaxed select-all">
-                &quot;اكتب كود <bdi dir="ltr" className="font-mono">React 19 + TypeScript</bdi> نظيف مع خطاف مخصص (<bdi dir="ltr" className="font-mono">Custom Hook</bdi>) لحفظ المهام في <bdi dir="ltr" className="font-mono">localStorage</bdi> بدون تعقيدات زائدة.&quot;
+                &quot;اكتب كود <bdi dir="ltr" className="font-mono">React 19 + TypeScript</bdi> نظيف مع خطاف مخصص (<bdi dir="ltr" className="font-mono">Custom Hook</bdi>) لتبديل حالة المهام داخل الصفحة. خليك على حالة React في هذا المثال من دون تخزين دائم.&quot;
               </p>
             </div>
 
             <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-gray-950 text-gray-100 overflow-hidden shadow-xs">
-              <div className="flex items-center justify-between px-4 py-2.5 bg-gray-900 border-b border-gray-800 text-xs">
-                <div className="flex items-center gap-2 font-mono text-gray-300" dir="ltr">
-                  <Code2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                  <span>src/hooks/useTasks.ts</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-main)]">
+                <div className="flex min-w-0 items-center gap-2 font-mono" dir="ltr">
+                  <Code2 className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                  <span className="[overflow-wrap:anywhere]">src/hooks/useTasks.ts</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopyCode}
-                  className="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-800 hover:bg-gray-700 text-gray-200 text-xs font-semibold transition-all"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                      <span className="text-emerald-400">تم النسخ!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>نسخ الكود</span>
-                    </>
-                  )}
-                </button>
+                <CopyTextWithFallback text={CODE_SNIPPET} kind="code" />
               </div>
 
-              <pre className="p-4 text-xs font-mono overflow-x-auto leading-relaxed text-emerald-300/90" dir="ltr">
+              <pre tabIndex={0} aria-label="كود تبديل حالة المهام" className={`overflow-x-auto p-4 font-mono text-xs leading-relaxed text-emerald-300/90 ${focusRing}`} dir="ltr">
                 <code>{CODE_SNIPPET}</code>
               </pre>
 
@@ -454,7 +423,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                  <span>معالجة آمنة لبيئة <bdi dir="ltr">SSR</bdi> والتخزين المحلي</span>
+                  <span>الحالة مؤقتة؛ حفظها بعد الإغلاق خطوة منفصلة لم نختبرها هنا</span>
                 </div>
               </div>
             </div>
@@ -489,9 +458,9 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
       <div className="flex items-center justify-between pt-5 mt-5 border-t border-[var(--border-color)]">
         <button
           type="button"
-          disabled={activeStep === 1}
-          onClick={() => setActiveStep((prev) => Math.max(1, prev - 1) as 1 | 2 | 3)}
-          className={`cursor-pointer inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
+          disabled={!ready || activeStep === 1}
+          onClick={() => chooseStep(Math.max(1, activeStep - 1) as Step, true)}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-all ${focusRing} ${
             activeStep === 1
               ? 'opacity-40 cursor-not-allowed border-[var(--border-color)] text-[var(--text-muted)]'
               : 'border-[var(--border-color)] hover:bg-[var(--bg-card-subtle)] text-[var(--text-main)]'
@@ -501,27 +470,13 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
           <span>الخطوة السابقة</span>
         </button>
 
-        <div className="flex items-center gap-1.5">
-          {[1, 2, 3].map((step) => (
-            <button
-              key={step}
-              type="button"
-              onClick={() => setActiveStep(step as 1 | 2 | 3)}
-              aria-label={`الانتقال إلى خطوة ${step}`}
-              className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                activeStep === step
-                  ? 'bg-blue-600 w-6'
-                  : 'w-2.5 bg-[var(--border-color)] hover:bg-gray-400'
-              }`}
-            />
-          ))}
-        </div>
+        <span aria-hidden="true" className="text-xs font-bold text-[var(--text-muted)]">{activeStep}/3</span>
 
         <button
           type="button"
-          disabled={activeStep === 3}
-          onClick={() => setActiveStep((prev) => Math.min(3, prev + 1) as 1 | 2 | 3)}
-          className={`cursor-pointer inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border text-xs font-semibold transition-all ${
+          disabled={!ready || activeStep === 3}
+          onClick={() => chooseStep(Math.min(3, activeStep + 1) as Step, true)}
+          className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-all ${focusRing} ${
             activeStep === 3
               ? 'opacity-40 cursor-not-allowed border-[var(--border-color)] text-[var(--text-muted)]'
               : 'bg-blue-600 hover:bg-blue-700 text-white border-transparent shadow-2xs'

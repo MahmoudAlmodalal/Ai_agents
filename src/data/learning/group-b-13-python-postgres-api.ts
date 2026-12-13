@@ -45,6 +45,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'نسخة Python وحدود الإعداد', body: 'ابدأ بسياق الشريحة والمخرجات في الموضوع 37 ui-slice وslice-evidence لتحدد الحاجة إلى Backend، ثم اختر إطار Backend وراجع نسخة Python المدعومة. أنشئ venv وسجل التبعيات بقفل يناسب الأداة. .env محلي مستبعد من Git و.env.example يحوي أسماء متغيرات بلا قيم حساسة.' },
       { id: 'example', heading: 'مثال محلول: هيكل مفاهيمي محايد للإطار', body: 'قبل اختيار Django أو FastAPI، وثق مسؤوليات الإعداد والمنطق والاختبارات من دون إنشاء ملفات إطار بعينه. هذا رسم مفاهيمي؛ لا تنشئ app/config.py أو main.py أو مسارات framework حتى يسجل قرار الإطار في الموضوع 41 أو 42. Type hints توضح التواقيع لكنها لا تتحقق وحدها من كل طلب خارجي.' },
+      { id: 'phase-plan', heading: 'خطّة قبل التنفيذ', body: 'إذا اخترت Django، وحّد ترتيب المراحل بين مراجعة الدرس والبرومبت المولّد. قبل تنفيذ الرحلات، وثّق عقود API المطلوبة للواجهة وحدد المسار والطلب والاستجابة والخطأ والصلاحية، وسجّل أي عقد غير معلوم كسؤال. لا تكتب كود المرحلة قبل اعتماد الخطة.' },
       { id: 'exercise', heading: 'برومبت تأسيس وتسليم', body: 'برومبت: «افحص نسخة Python وملفات المشروع، وجهز هيكلاً صغيراً وإعداداً يتحقق من المتغيرات. لا تعرض الأسرار ولا تختَر إطاراً خارج القرار». الناتج يهيئ PostgreSQL.' },
     ],
     practicalSteps: [
@@ -68,12 +69,12 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     slug: 'postgresql-database-setup',
     objectives: ['جهز قاعدة PostgreSQL تطويرية بحساب تطبيق محدود وإعداد اتصال لا يكشف الأسرار.', 'سجل فحص الاتصال ببيئة محددة، وافصل استراتيجية الترحيل عن تطبيقها حتى اختيار ORM في الموضوع 41 أو 42.'],
     sections: [
-      { id: 'inputs', heading: 'حدد البيئة والاتصال', body: 'المدخل ERD ومخرجا الموضوع 38 python-env وconfig-template (نسخة Python وvenv و.env.example مع تجاهل .env في Git)، إضافة إلى إطار Backend الذي سيُختار. سجل إصدار PostgreSQL وطريقة تشغيله محلياً أو لدى المزود؛ أسماء الخدمات والمنافذ تختلف. افصل دور التطبيق عن superuser واحفظ كلمة المرور خارج Git. لا تفترض أن ORM أو models أو migrations موجودة بعد.' },
-      { id: 'example', heading: 'مثال محلول: سجل اتصال غير منفذ', body: 'قالب الدليل يطلب SELECT 1 ويسجل البيئة والتاريخ بعد تنفيذه؛ هنا النتيجة Not Run إلى أن ينفذ المتعلم الاستعلام ويحفظ مخرجه. استراتيجية migration توثق فقط؛ تطبيق schema مؤجل حتى اختيار ORM وإعداد models في الموضوع 41 أو 42. نجاح استعلام لاحق يثبت الاتصال بتلك البيئة فقط، ولا يثبت الإنتاج أو النسخة الاحتياطية.' },
+      { id: 'inputs', heading: 'حدد البيئة والاتصال', body: 'المدخل ERD ومخرجا الموضوع 38 python-env وconfig-template (نسخة Python وvenv و.env.example مع تجاهل .env في Git)، إضافة إلى إطار Backend الذي سيُختار. سجل إصدار PostgreSQL وطريقة تشغيله محلياً أو لدى المزود؛ أسماء الخدمات والمنافذ تختلف. إذا كانت قاعدة التطوير مستضافة، راجع إعداد تشفير الاتصال والتحقّق من اسم المضيف بدل اختيار الإعداد من اسم البيئة. افصل دور التطبيق عن superuser واحفظ كلمة المرور خارج Git. لا تفترض أن ORM أو models أو migrations موجودة بعد.' },
+      { id: 'example', heading: 'مثال محلول: سجل اتصال غير منفذ', body: 'قالب الدليل يطلب SELECT 1 ويسجل البيئة والتاريخ بعد تنفيذه؛ هنا النتيجة Not Run إلى أن ينفذ المتعلم الاستعلام ويحفظ مخرجه. سجل هوية خدمة التطوير أيضًا: قد يتطابق اسم القاعدة والدور في بيئتين مختلفتين. استراتيجية migration توثق فقط؛ تطبيق schema مؤجل حتى اختيار ORM وإعداد models في الموضوع 41 أو 42. نجاح استعلام لاحق يثبت الاتصال بتلك البيئة فقط، ولا يثبت المخطط أو صلاحية النسخة الاحتياطية.' },
       { id: 'exercise', heading: 'برومبت ومخرج التسليم', body: 'برومبت: «طابق تهيئة PostgreSQL مع ERD، وافصل حساب الإدارة عن التطبيق. استخدم أسماء متغيرات دون قيم، وسجل أمر SELECT 1 ونتيجته الفعلية أو Not Run. وثق استراتيجية migration بلا تطبيقها قبل اختيار ORM وبناء models. لا تنفذ إسقاطاً أو ترحيلاً إنتاجياً». سلّم سجل الاتصال إلى موضوع API.' },
     ],
     practicalSteps: [
-      { id: 'dev-db', instruction: 'وثق طريقة تشغيل قاعدة تطوير وإصدارها ومتطلبات الاتصال.', expectedOutput: 'docs/POSTGRES_SETUP.md يصف البيئة والمتغيرات بالاسم فقط.' },
+      { id: 'dev-db', instruction: 'وثق طريقة تشغيل قاعدة تطوير وإصدارها ومتطلبات الاتصال. إذا كانت مستضافة، افصل اختيار اتصال التشغيل عن الاتصال الموثّق للترحيل.', expectedOutput: 'docs/POSTGRES_SETUP.md يصف البيئة والمتغيرات بالاسم فقط.' },
       { id: 'least-privilege', instruction: 'حدد دور تطبيق بالامتيازات اللازمة واترك الإدارة منفصلة.', expectedOutput: 'جدول دور/امتيازات بلا كلمة مرور محفوظة في Git.' },
       { id: 'verify-schema', instruction: 'سجل حالة SELECT 1 في بيئة التطوير وطابق حدود التخطيط مع التنفيذ. هذا يفحص الاتصال فقط، ولا يثبت وجود المخطط أو مطابقته. لا تطبق migration هنا؛ أجّلها حتى اختيار Django/FastAPI وإعداد ORM في الموضوع 41 أو 42.', expectedOutput: 'نتيجة SELECT 1 الفعلية أو Not Run؛ migration=Deferred حتى اختيار الإطار/ORM ووجود models، لا migration=applied.' },
     ],
@@ -99,7 +100,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     ],
     practicalSteps: [
       { id: 'map-journey', instruction: 'اختر رحلة واربط فعل المستخدم بالطلب والنتيجة التي تحتاجها الواجهة.', expectedOutput: 'جدول journey → endpoint → متطلب مصدر.' },
-      { id: 'write-contract', instruction: 'اكتب عقد OpenAPI أو docs/API_CONTRACTS.md مع نجاح وفشل.', expectedOutput: 'العقد يوضح الحقول ورموز الحالات والتحقق والمصادقة إن لزمت.' },
+      { id: 'write-contract', instruction: 'اكتب عقد OpenAPI أو docs/API_CONTRACTS.md مع نجاح وفشل. إذا كان العقد مستخدمًا بالفعل، جرّب عميلًا من كل نسخة تدعمها قبل تغيير اسم حقل أو نوعه.', expectedOutput: 'العقد يوضح الحقول ورموز الحالات والتحقق والمصادقة إن لزمت. سجّل دليل التوافق أو لم يُنفّذ؛ رمز 200 ليس نتيجة فحص الواجهة.' },
       { id: 'layers', instruction: 'ارسم route/controller → service → persistence وسم ما لم ينفذ.', expectedOutput: 'مخطط طلب لا يخفي قواعد عمل داخل طبقة HTTP.' },
     ],
     workedExample: { id: 'create-item-api', title: 'عقد إنشاء توضيحي', context: 'مثال تعليمي لعميل مصرح يضيف عنصراً إلى مشروعه؛ الحالة الفعلية يحددها عقد المشروع.', result: 'Request {name, categoryId}; success 201 {id,name} only if the project contract specifies 201; validation uses the contract-defined status and body. التنفيذ الفعلي لاحق.', caseStudy: 'learner-project' },
@@ -119,5 +120,6 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_13, QUESTION_IDS_GROUP_B_13, VIDEO_CANDIDATES_GROUP_B_13);
 
-LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 5;

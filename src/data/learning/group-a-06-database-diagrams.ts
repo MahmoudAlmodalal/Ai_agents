@@ -126,3 +126,6 @@ export const LEARNING_CONTENT_GROUP_A_06: Record<string, TopicLearningContent> =
   ...groupA06Content,
   'dbml-dbdiagram-io': { ...groupA06Content['dbml-dbdiagram-io'], contentVersion: 2 },
 };
+
+// Refresh the saved sequence lesson to include the acceptance versus completion example.
+LEARNING_CONTENT_GROUP_A_06['sequence-diagram-modeling'].contentVersion = 2;

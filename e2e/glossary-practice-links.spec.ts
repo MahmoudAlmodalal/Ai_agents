@@ -1,0 +1,132 @@
+import { expect, test } from '@playwright/test';
+
+test('Arabic and English aliases route to the precise React and Tailwind practices', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  for (const example of [
+    { query: 'سباق الردود', id: 'term-race-condition', label: 'جرّب توصل الردود بنفسك', href: '/learn/react-components-state#react-search-practice', heading: 'جرّب توصل ردود البحث بترتيب مختلف' },
+    { query: 'design tokens', id: 'term-design-token', label: 'شوف الفرق بين لون الثيم وقيمة التصميم', href: '/learn/tailwind-css-responsive#tailwind-token-value-title', heading: 'نفس اسم اللون تقريبًا، هل القيمة نفسها؟' },
+  ]) {
+    await page.goto('/glossary');
+    await expect(page.getByRole('status')).toContainText('35 من 35 مصطلحًا');
+    await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill(example.query);
+    const definition = page.getByRole('complementary').filter({ has: page.locator(`#${example.id}`) });
+    const link = definition.getByRole('link', { name: example.label });
+    await expect(link).toHaveAttribute('href', example.href);
+    await link.press('Enter');
+    await expect(page).toHaveURL(example.href);
+    const heading = page.getByRole('heading', { name: example.heading });
+    await expect(heading).toBeInViewport();
+    await expect(heading).toBeFocused();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  }
+});
+
+test('Back restores the exact glossary result and query without putting it in the URL or storage', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  for (const example of [
+    { from: '/glossary', query: 'سباق الردود', result: 'term-race-condition', destination: '/learn/react-components-state#react-search-practice' },
+    { from: '/glossary#term-prd', query: 'User Story', result: 'term-user-story', destination: '/learn/prd-specification' },
+  ]) {
+    // A direct fragment entry is a new document, not a hash change in a prior case.
+    await page.goto('about:blank');
+    await page.goto(example.from);
+    const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+    await search.fill(example.query);
+    const result = page.locator(`a[data-glossary-result=${example.result}]`);
+    await result.press('Enter');
+    await expect(page).toHaveURL(example.destination);
+    await page.goBack();
+    await expect(page).toHaveURL(example.from);
+    await expect(search).toHaveValue(example.query);
+    await expect(result).toBeFocused();
+
+    const stored = await page.evaluate(() => JSON.stringify([window.history.state, { ...localStorage }, { ...sessionStorage }]));
+    expect(stored).not.toContain(example.query);
+    await page.reload();
+    await expect(search).toHaveValue('');
+  }
+});
+
+test('glossary no-result suggestions run a real search and Escape returns to all terms', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('مصطلح غير موجود ذذذ');
+  const suggestions = page.getByRole('group', { name: 'جرّب بحثًا جاهزًا' });
+  await expect(suggestions).toBeVisible();
+  await suggestions.getByRole('button', { name: 'توكن التصميم' }).press('Enter');
+  await expect(search).toHaveValue('توكن التصميم');
+  await expect(search).toBeFocused();
+  await expect(page.getByRole('heading', { name: /قيمة التصميم المسمّاة/ })).toBeVisible();
+  await expect(suggestions).toHaveCount(0);
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('35 من 35 مصطلحًا');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('original glossary terms retain their lesson link and open exact practice examples', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  for (const example of [
+    { term: 'Acceptance Criteria', label: 'شوف كيف تربط المعيار بالاختبار', lesson: '/learn/srs', anchor: 'srs-trace-evidence-title' },
+    { term: 'Git', label: 'جرّب فحص أسماء الملفات المتتبّعة', lesson: '/learn/git-project-docs', anchor: 'git-ignore-tracked-title' },
+  ]) {
+    await page.goto('/glossary');
+    const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+    await search.fill(example.term);
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: example.term, exact: true }) });
+    await expect(card.getByRole('link', { name: 'اقرأ الموضوع' })).toHaveAttribute('href', example.lesson);
+    const link = card.getByRole('link', { name: example.label });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL(example.lesson + '#' + example.anchor);
+    await expect(page.locator('#' + example.anchor)).toBeFocused();
+    await page.goBack();
+    await expect(search).toHaveValue(example.term);
+    await expect(link).toBeFocused();
+  }
+});
+
+test('compatibility aliases find the supported older interface example without changing the 35 core terms', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  await expect(page.getByRole('status')).toContainText('35 من 35 مصطلحًا');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  const definition = page.locator('#term-backward-compatibility');
+  for (const alias of ['توافق الإصدارات', 'backwards compatibility']) {
+    await search.fill(alias);
+    await expect(definition).toBeVisible();
+  }
+  await search.press('Enter');
+  await expect(definition).toBeFocused();
+  const link = page.locator('a[data-glossary-result="term-backward-compatibility"]');
+  await link.press('Enter');
+  const path = '/learn/backend-architecture-api-contracts#api-old-client-example';
+  await expect(page).toHaveURL(path);
+  await expect(page.locator('#api-old-client-example')).toBeFocused();
+  await expect(page.locator('#api-old-client-example')).toBeInViewport();
+  await page.goBack();
+  await expect(search).toHaveValue('backwards compatibility');
+  await expect(link).toBeFocused();
+});
+
+test('the non-applicable status opens the exact release decision and shows why an unrun required check is different', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('غير منطبق');
+  const definition = page.locator('#term-not-applicable');
+  await expect(definition).toBeVisible();
+  const destination = page.getByRole('link', { name: 'شوف متى تكتب «لا ينطبق» في فحص الترحيل' });
+  await destination.press('Enter');
+  await expect(page).toHaveURL('/learn/production/18#release-compatibility-status');
+  const summary = page.locator('#release-compatibility-status');
+  await expect(summary).toBeFocused();
+  await expect(summary.locator('..')).toHaveAttribute('open', '');
+  await expect(summary.locator('..')).toContainText('هذا الإصدار لا يتضمن ترحيلًا');
+  await expect(summary.locator('..')).toContainText('لكن ما جرّبته، اكتب «لم يُفحص»');
+  await page.goBack();
+  await expect(search).toHaveValue('غير منطبق');
+  await expect(destination).toBeFocused();
+});

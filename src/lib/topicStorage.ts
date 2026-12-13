@@ -1,4 +1,4 @@
-import { resolveCanonicalSlug, getTopicBySlug } from './topicRegistry';
+import { hasTopicIdentity, resolveCanonicalSlug } from './topicIdentity';
 
 export const BOOKMARKS_KEY = 'engineering_guide_bookmarks';
 export const RECENTLY_VIEWED_KEY = 'engineering_guide_recently_viewed';
@@ -166,8 +166,8 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         // Session viewed items have top recency, followed by other items
         const combined = Array.from(new Set([...sessionViewedOrder, ...recentlyViewedSnapshot, ...currentPersistedList]));
         toPersist = [
-          ...combined.filter((slug) => getTopicBySlug(slug)).slice(0, 5),
-          ...combined.filter((slug) => !getTopicBySlug(slug)),
+          ...combined.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
+          ...combined.filter((slug) => !hasTopicIdentity(slug)),
         ];
       }
     } else {
@@ -288,10 +288,42 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       ensureRecentlyViewedRead();
       const saved = Array.from(new Set(slugs.map(resolveCanonicalSlug).filter(Boolean)));
       const canonicalSlugs = [
-        ...saved.filter((slug) => getTopicBySlug(slug)).slice(0, 5),
-        ...saved.filter((slug) => !getTopicBySlug(slug)),
+        ...saved.filter((slug) => hasTopicIdentity(slug)).slice(0, 5),
+        ...saved.filter((slug) => !hasTopicIdentity(slug)),
       ];
       return writeRecentlyViewedInternal(canonicalSlugs);
+    },
+    clearKnownRecentlyViewed(): StorageResult {
+      ensureRecentlyViewedRead();
+      const result = readRaw(RECENTLY_VIEWED_KEY);
+      if ('error' in result) {
+        recentlyViewedStatus = result.error;
+        notify();
+        return { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
+      }
+      const parsed = parseStoredList(result.raw);
+      if ('error' in parsed) {
+        recentlyViewedStatus = parsed.error;
+        notify();
+        return { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
+      }
+
+      // Clear only the visible history. Keep historical identifiers that still
+      // need a migration choice, including those written by another tab.
+      const remaining = parsed.list.filter((slug) => !hasTopicIdentity(slug));
+      try {
+        result.storage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(remaining));
+        recentlyViewedSnapshot = remaining;
+        recentlyViewedStatus = 'available';
+        sessionViewedOrder = [];
+        historyCleared = false;
+        hasPendingRecentlyViewed = false;
+      } catch {
+        // Do not hide the current history or queue an unexpected later deletion.
+        recentlyViewedStatus = 'write-error';
+      }
+      notify();
+      return { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -326,4 +358,49 @@ export function getBrowserTopicStorage() {
     }
   }
   return browserTopicStorage;
+}
+
+export function readSavedBookmarks(): string[] {
+  if (typeof window === 'undefined') return [];
+  return getBrowserTopicStorage().readBookmarks();
+}
+
+export function writeSavedBookmarks(slugs: string[]): string[] {
+  if (typeof window === 'undefined') {
+    return Array.from(new Set(slugs.map((s) => resolveCanonicalSlug(s)).filter(Boolean)));
+  }
+  return getBrowserTopicStorage().writeBookmarks(slugs);
+}
+
+export function readSavedRecentlyViewed(): string[] {
+  if (typeof window === 'undefined') return [];
+  return getBrowserTopicStorage().readRecentlyViewed();
+}
+
+export function writeSavedRecentlyViewed(slugs: string[]): string[] {
+  if (typeof window === 'undefined') {
+    const saved = Array.from(new Set(slugs.map(resolveCanonicalSlug).filter(Boolean)));
+    return [...saved.filter((slug) => hasTopicIdentity(slug)).slice(0, 5), ...saved.filter((slug) => !hasTopicIdentity(slug))];
+  }
+  return getBrowserTopicStorage().writeRecentlyViewed(slugs);
+}
+
+export function clearKnownRecentlyViewed() {
+  if (typeof window === 'undefined') return { list: [], status: 'read-error' as const };
+  return getBrowserTopicStorage().clearKnownRecentlyViewed();
+}
+
+export function getSavedBookmarksStatus(): TopicStorageStatus {
+  if (typeof window === 'undefined') return 'available';
+  return getBrowserTopicStorage().getBookmarksStatus();
+}
+
+export function getSavedRecentlyViewedStatus(): TopicStorageStatus {
+  if (typeof window === 'undefined') return 'available';
+  return getBrowserTopicStorage().getRecentlyViewedStatus();
+}
+
+export function subscribeTopicStorage(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  return getBrowserTopicStorage().subscribe(listener);
 }

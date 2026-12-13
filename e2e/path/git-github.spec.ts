@@ -121,7 +121,7 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
     const stepsSection = page.getByRole('region', { name: 'خطوات التطبيق ومخرجاتها' });
     await expect(stepsSection).toBeVisible();
     await expect(stepsSection).toContainText('هيئ المستودع وأضف قواعد تجاهل ملفات البيئة');
-    await expect(stepsSection).toContainText('دون إظهار ملفات الأسرار');
+    await expect(stepsSection).toContainText('فحص الأسماء المتتبّعة');
     await expect(stepsSection).toContainText('افحص الفرق والمرحلة، ثم احفظ الوثائق في commit');
     await expect(stepsSection).toContainText('commit أولي يضم الملفات المقصودة فقط');
 
@@ -321,8 +321,9 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
 
     // Title and metadata
     const header = page.locator('header.rounded-3xl');
-    await expect(header.locator('h1')).toContainText('GitHub Documentation Setup');
-    await expect(header.getByText('04', { exact: true })).toBeVisible();
+    await expect(header.getByRole('heading', { level: 1, name: 'إعداد توثيق GitHub' })).toBeVisible();
+    await expect(header.getByText('GitHub Documentation Setup', { exact: true })).toBeVisible();
+    await expect(header.getByText(/الخطوة 4 من/)).toBeVisible();
     await expect(header.getByText(/المصدر:.*PROMPT 04/)).toBeVisible();
 
     // Click copy button
@@ -337,5 +338,39 @@ test.describe('Sequential Project Path - Ticket 03 (Git & GitHub)', () => {
     const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipboardText).toContain('Git and GitHub documentation mentor');
     expect(clipboardText).toContain('Do not run destructive commands or publish secrets');
+    expect(clipboardText).toContain('Ask before changing the remote repository.');
   });
+});
+
+test('the Git lesson distinguishes ignored names from tracked files and presents only names in the check', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/learn/git-project-docs#git-ignore-tracked-title');
+  const demo = page.getByRole('region', { name: /هل الملف صار خارج Git/ });
+  const code = await demo.locator('pre code').innerText();
+  expect(code.split('\n')).toEqual([
+    'git ls-files -- .env.local .env.production',
+    'git status --short --ignored -- .env.local .env.production',
+  ]);
+  await expect(page.locator('article pre code').filter({ hasText: '# Ignore local environment variants' }))
+    .toContainText('!.env.example');
+  const summary = demo.locator('summary');
+  await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  await expect(demo).toContainText('هذا الملف غير المتتبَّع متجاهَل');
+  await expect(demo).toContainText('لا تطبع المفتاح');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('the GitHub README starter leaves review evidence blank and links to the names-only Git check', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/learn/github-docs-collaboration');
+  const starter = page.locator('article pre code').filter({ hasText: 'الفرع والوجهة التي شملها الفحص' });
+  await expect(starter).toContainText('المرجع الذي راجعناه، أو لم يُفحص');
+  await expect(starter).toContainText('النتيجة وما لم يُفحص');
+  await expect(starter).not.toContainText('مستبعدة تماماً');
+  await expect(page.locator('article').first()).toContainText('أسماء الملفات بداية وليست فحصاً للمحتوى');
+  const proof = page.getByRole('link', { name: 'راجع الفرق بين قاعدة التجاهل والتتبّع' });
+  await proof.press('Enter');
+  await expect(page).toHaveURL('/learn/git-project-docs#git-ignore-tracked-title');
+  await expect(page.getByRole('heading', { name: /هل الملف صار خارج Git/ })).toBeFocused();
 });

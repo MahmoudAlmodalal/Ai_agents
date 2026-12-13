@@ -98,3 +98,61 @@ test.describe('Sequential Project Path - Ticket 15: Frontend/API Integration and
     await checkResponsiveWidths(page);
   });
 });
+
+test('uncertain writes distinguish a lost reply from a failed database write', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/learn/frontend-backend-integration');
+  const example = page.getByRole('region', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' });
+  await expect(example).toBeVisible();
+  await expect(example).toContainText('انتهاء المهلة لا يثبت أن الحفظ فشل');
+  await expect(example.getByRole('listitem')).toHaveCount(3);
+  await expect(example).toContainText('غيابه من قائمة قديمة أو غير كاملة لا يثبت أن الحفظ فشل');
+  await expect(example).toContainText('مفتاح منع التكرار نفسه والحمولة نفسها');
+  await expect(example.getByRole('link', { name: 'مرجع HTTP حول إعادة المحاولة' })).toHaveAttribute('href', 'https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2');
+  expect(await example.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+});
+
+
+test.describe('proof practice without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+
+  test('native disclosures reveal independent frontend and backend evidence by keyboard', async ({ page }) => {
+    await page.goto('/learn/full-stack-journey-testing');
+    const exercise = page.getByRole('region', { name: 'تمرين قصير: ماذا يثبت هذا الفحص؟' });
+    await expect(exercise).toBeVisible();
+    const mock = exercise.locator('summary').filter({ hasText: 'الحالة أ' });
+    const real = exercise.locator('summary').filter({ hasText: 'الحالة ب' });
+    const mockAnswer = exercise.getByText('الدليل: سلوك الواجهة مع محاكاة.', { exact: true });
+    const realAnswer = exercise.getByText('دليل هذه الرحلة فقط:', { exact: true });
+    await expect(mockAnswer).toBeHidden();
+    await expect(realAnswer).toBeHidden();
+
+    await mock.press('Enter');
+    await expect(mockAnswer).toBeVisible();
+    await expect(realAnswer).toBeHidden();
+    await real.press('Space');
+    await expect(realAnswer).toBeVisible();
+    await expect(exercise).toContainText('بقاء سجل تجريبي واحد وعدم إرسال طلب كتابة ثانٍ');
+    await expect(exercise.getByRole('link', { name: 'مثال فقدان الرد بعد طلب الإعارة' })).toHaveAttribute('href', '/learn/frontend-backend-integration');
+    expect(await exercise.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  });
+});
+
+test('a field validation error and a state conflict get distinct accessible guidance', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/learn/frontend-backend-integration#api-field-vs-conflict-title');
+  const sample = page.getByRole('region', { name: 'وين تحط رسالة الخطأ: عند الحقل ولا فوق الطلب؟' });
+  await expect(sample.getByRole('article', { name: /422/ })).toContainText('اختَر تاريخ إرجاع بعد تاريخ الاستلام');
+  await expect(sample.getByRole('article', { name: /409/ })).toContainText('حدّث التوفر واختر موعدًا آخر');
+  const summary = sample.locator('summary');
+  await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  await expect(sample).toContainText('aria-describedby');
+  await expect(sample).toContainText('aria-invalid');
+  await expect(sample).toContainText('لا تمسح حقلاً صالحاً');
+  const uncertainLink = sample.getByRole('link', { name: 'شوف حالة انقطاع الاتصال بعد الإرسال' });
+  await uncertainLink.press('Enter');
+  await expect(page).toHaveURL(/#uncertain-write-title$/);
+  await expect(page.getByRole('heading', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' })).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});

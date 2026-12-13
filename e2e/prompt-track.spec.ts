@@ -103,3 +103,174 @@ test.describe('Prompt Track (Build from Scratch) Journey', () => {
     await expect(page.getByText(/الخطوة \d+ من 34/)).not.toBeVisible();
   });
 });
+
+test('generator section links are bookmarkable without including local project details', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/prompts');
+  const navigation = page.getByRole('navigation', { name: 'أقسام مكتبة البرومبتات' });
+  const link = navigation.getByRole('link', { name: /السقالات التفاعلية ومولّد الباك إند/ });
+  const catalog = navigation.getByRole('link', { name: /كتالوج برومبتات المسار/ });
+  await expect(catalog).toHaveAttribute('aria-current', 'location');
+  await expect(link).toHaveAttribute('href', '#backend-generator');
+  await link.press('Enter');
+  await expect(page).toHaveURL(/\/prompts#backend-generator$/);
+  await expect(link).toHaveAttribute('aria-current', 'location');
+  await expect(page.locator('#backend-generator')).toBeFocused();
+  const title = page.getByRole('heading', { name: 'مولّد برومبتات الباك إند المخصصة لمشروعك' });
+  await expect(title).toBeInViewport();
+  const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+  const domain = page.getByRole('textbox', { name: 'فكرة المشروع والمجال', exact: true });
+  await name.fill('');
+  await domain.fill('A local-only classroom example');
+  const publicUrl = page.url();
+  expect(new URL(publicUrl).search).toBe('');
+  expect(publicUrl).not.toContain('classroom');
+
+  await page.goBack();
+  await expect(catalog).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByRole('searchbox', { name: 'ابحث في البرومبتات' })).toBeVisible();
+  await page.goForward();
+  await expect(name).toHaveValue('');
+  await expect(domain).toHaveValue('A local-only classroom example');
+  await page.reload();
+  await expect(title).toBeInViewport();
+  await expect(name).toHaveValue('');
+
+  const visitor = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  try {
+    await visitor.goto(publicUrl);
+    await expect(visitor.getByRole('heading', { name: 'مولّد برومبتات الباك إند المخصصة لمشروعك' })).toBeInViewport();
+    await expect(visitor.getByRole('textbox', { name: 'اسم المشروع', exact: true })).toHaveValue('BorrowHub');
+    await expect(visitor.getByRole('textbox', { name: 'فكرة المشروع والمجال', exact: true })).not.toHaveValue('A local-only classroom example');
+  } finally {
+    await visitor.close();
+  }
+});
+
+test('the generator link offers a manually copyable starter when JavaScript is disabled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/python-backend-foundation');
+    await page.getByRole('link', { name: 'افتح مولّد برومبتات الباك إند', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/prompts#backend-generator');
+    const fallback = page.getByRole('region', { name: 'قالب تخطيط الباك إند بدون JavaScript' });
+    await expect(fallback).toBeInViewport();
+    await expect(fallback).toContainText('إذا كنت اخترت Django');
+    const source = fallback.getByRole('textbox', { name: 'نص برومبت التخطيط للنسخ اليدوي' });
+    await expect(source).toHaveValue(/\[PROJECT_NAME\].*\[DOMAIN_SUMMARY\].*\[TARGET_USERS\]/);
+    await expect(source).toHaveValue(/في 7 مراحل/);
+    await expect(source).toHaveValue(/لا تكتب أي كود تنفيذي الآن/);
+    await expect(source).not.toHaveValue(/BorrowHub/);
+    await source.press('Control+a');
+    expect(await source.evaluate((field: HTMLTextAreaElement) => field.selectionEnd - field.selectionStart)).toBe((await source.inputValue()).length);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  } finally {
+    await context.close();
+  }
+});
+
+test('existing catalog fragments still open their original sections from the generator', async ({ page }) => {
+  await page.goto('/prompts#backend-generator');
+  await expect(page.locator('#backend-generator')).toBeVisible();
+  await page.evaluate(() => { window.location.hash = 'prompt-templates'; });
+  await expect(page.getByRole('link', { name: /كتالوج برومبتات المسار/ })).toHaveAttribute('aria-current', 'location');
+  await expect(page.getByRole('heading', { name: 'قوالب مساعدة تتكرر مع كل خطوة' })).toBeInViewport();
+  await expect(page.locator('#backend-generator')).toHaveCount(0);
+});
+
+test('catalog search handles Arabic spelling, exact step and source numbers, and slug lookup', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const entries = page.locator('#prompt-catalog a[href^="/prompts/"]');
+  const stitch = '/prompts/prompt-22-stitch-mcp-connection-verification';
+  await expect(search).toHaveAccessibleDescription(/رقم النص في المصدر/);
+
+  await search.fill('إسْتِكْشَاف الْمُنْتَج');
+  await expect(entries.filter({ hasText: 'Grill Me' }).first()).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
+
+  await search.fill('٢٢');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toHaveAttribute('href', stitch);
+  await expect(entries.first()).toContainText('اختياري');
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  await operation.selectOption('توليد مخطط');
+  await expect(page.getByRole('heading', { name: 'لا توجد نتائج مطابقة' })).toBeVisible();
+  await operation.selectOption('all');
+  await expect(entries).toHaveCount(1);
+
+  await search.fill('۲۶');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toHaveAttribute('href', '/prompts/prompt-31-frontend-phased-implementation-plan');
+  await search.fill('برومبت ٢٦');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toHaveAttribute('href', '/prompts/prompt-26-select-next-implementation-phase');
+
+  await search.fill('prompt-22-stitch-mcp-connection-verification');
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toHaveAttribute('href', stitch);
+  await search.fill('');
+  await expect(page.locator('ol[aria-label="مسار البرومبتات لبناء المشروع خطوة بخطوة"] a')).toHaveCount(34);
+});
+
+test('step, source number and optional status are labelled consistently across library views', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/prompts');
+  const step = page.locator('#prompt-catalog a[href="/prompts/prompt-31-frontend-phased-implementation-plan"]');
+  const optional = page.locator('#prompt-catalog a[href="/prompts/prompt-22-stitch-mcp-connection-verification"]');
+  const template = page.locator('#prompt-catalog a[href="/prompts/cheatsheet-a-prepare-and-execute"]');
+
+  for (const view of ['قائمة مرقّمة', 'شبكة']) {
+    await page.getByRole('button', { name: view, exact: true }).click();
+    await expect(step.getByText('الخطوة 26', { exact: true })).toBeVisible();
+    await expect(step.getByText('رقم البرومبت في المصدر: 31', { exact: true })).toBeVisible();
+    await expect(step).toHaveAccessibleName(/الخطوة 26.*رقم البرومبت في المصدر: 31/);
+    await expect(optional.getByText('الخطوة 22', { exact: true })).toBeVisible();
+    await expect(optional.getByText('خطوة اختيارية', { exact: true })).toBeVisible();
+    await expect(template.getByText('القالب A', { exact: true })).toBeVisible();
+    await expect(template).not.toContainText(/الخطوة[ ]+[0-9]+/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+
+  await step.click();
+  const header = page.locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
+  await expect(header.getByText('الخطوة 26 من 34', { exact: true })).toBeVisible();
+  await expect(header.getByText('رقم البرومبت في المصدر: 31', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /الخطوة التالية في المسار/ })).toHaveAttribute('href', '/prompts/prompt-26-select-next-implementation-phase');
+});
+
+test('returns to the same prompt result, search, filters and view without storing them in the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  const grid = page.getByRole('button', { name: 'شبكة', exact: true });
+  const result = page.locator('a[href="/prompts/prompt-22-stitch-mcp-connection-verification"]');
+
+  await search.fill('برومبت ٢٢');
+  await operation.selectOption('تحليل فقط');
+  await grid.click();
+  await expect(result).toHaveCount(1);
+  await result.press('Enter');
+  await expect(page).toHaveURL(/\/prompts\/prompt-22-stitch-mcp-connection-verification$/);
+  await page.getByRole('link', { name: 'العودة إلى مكتبة البرومبتات', exact: true }).click();
+  await expect(page).toHaveURL(/\/prompts$/);
+  await expect(search).toHaveValue('برومبت ٢٢');
+  await expect(operation).toHaveValue('تحليل فقط');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await expect(result).toBeFocused();
+  await expect(result).toBeInViewport();
+
+  await result.press('Enter');
+  await expect(page).toHaveURL(/\/prompts\/prompt-22-stitch-mcp-connection-verification$/);
+  await page.goBack();
+  await expect(search).toHaveValue('برومبت ٢٢');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await expect(result).toBeFocused();
+  expect(await page.evaluate(() => location.search)).toBe('');
+  expect(await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]))).not.toContain('برومبت ٢٢');
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await expect(grid).toHaveAttribute('aria-pressed', 'false');
+});

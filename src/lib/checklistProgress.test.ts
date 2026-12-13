@@ -45,6 +45,7 @@ test('calculateChecklistProgress calculates zero completion on empty checklists'
   const result = calculateChecklistProgress(topics, 'foundations');
   assert.equal(result.totalTopics, 2);
   assert.equal(result.completedTopics, 0);
+  assert.equal(result.checklistTopics, 2);
   assert.equal(result.totalChecklistItems, 4);
   assert.equal(result.completedChecklistItems, 0);
   assert.equal(result.percentage, 0);
@@ -86,4 +87,18 @@ test('store.subscribeAll notifies on toggle across any topic', () => {
   unsubscribe();
   testStore.toggle('topic-y', 'بند ثان', true);
   assert.equal(notifyCount, beforeCount, 'Should not notify after unsubscribe');
+});
+
+
+test('topics without checklists do not inflate the checklist count', () => {
+  const topics = [
+    createMockTopic({ slug: 'with', category: 'foundations', checklist: ['بند'] }),
+    createMockTopic({ slug: 'without', category: 'foundations', checklist: [] }),
+  ];
+  const result = calculateChecklistProgress(topics, 'foundations');
+  assert.equal(result.totalTopics, 2);
+  assert.equal(result.checklistTopics, 1);
+  assert.equal(result.totalChecklistItems, 1);
+  // This Node test has no browser storage, not an observed empty learner profile.
+  assert.equal(result.storageStatus, 'read-error');
 });

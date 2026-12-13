@@ -1,5 +1,87 @@
 import { test, expect } from '@playwright/test';
 
+test('the full reader links to its exact roadmap group rather than the start of the map', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    for (const [slug, number] of [
+      ['project-idea-mvp', '01'],
+      ['react-components-state', '11'],
+      ['project-portfolio-entry', '19'],
+    ]) {
+      await page.goto(`/learn/${slug}`);
+      const map = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
+      const link = map.getByRole('link', { name: `افتح المجموعة ${number} في الخارطة`, exact: true });
+      await expect(link).toHaveAttribute('href', `/start#project-group-${number}`);
+      await expect(map).toContainText('يحتاج اتصالًا بالإنترنت');
+
+      await link.focus();
+      await link.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`/start#project-group-${number}$`));
+      const heading = page.locator(`#project-group-${number}`);
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect(heading.locator('xpath=ancestor::article').locator(`a[href="/learn/${slug}"]`).first()).toBeVisible();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('the project map index jumps to real groups and returns by keyboard without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start#project-path');
+    const summary = page.locator('#project-group-index');
+    const index = page.getByRole('navigation', { name: 'فهرس مجموعات خارطة المشروع' });
+    const groupTargets = page.locator('#project-path article header h3[id]');
+    await expect(summary).toContainText('انتقل إلى مجموعة');
+    await expect(index).toBeHidden();
+    expect(await groupTargets.count()).toBeGreaterThan(1);
+
+    await summary.focus();
+    await summary.press('Enter');
+    await expect(index).toBeVisible();
+    await expect(index.getByRole('searchbox')).toHaveCount(0);
+    const links = index.getByRole('link');
+    await expect(links).toHaveCount(await groupTargets.count());
+    for (const link of await links.all()) {
+      const href = await link.getAttribute('href');
+      await expect(page.locator(href!)).toHaveCount(1);
+    }
+
+    const deepLink = links.last();
+    const anchor = (await deepLink.getAttribute('href'))!;
+    await deepLink.focus();
+    await deepLink.press('Enter');
+    expect(new URL(page.url()).hash).toBe(anchor);
+    const target = page.locator(anchor);
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    await expect.poll(() => target.evaluate(el => el.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+    )).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    const back = page.getByRole('link', { name: 'الرجوع إلى فهرس المجموعات' });
+    await back.focus();
+    await back.press('Enter');
+    await expect(page).toHaveURL(/#project-group-index$/);
+    await expect(summary).toBeFocused();
+    await summary.press('Enter');
+    await expect(index).toBeHidden();
+    await expect(target).toBeVisible();
+
+    await page.emulateMedia({ media: 'print' });
+    await expect(summary).toBeHidden();
+    await expect(back).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('Open Educational Roadmap Journey (Issue #41)', () => {
   test('clean profile opens an arbitrary late topic directly without progress locks or prerequisite blocking', async ({ page }) => {
     // This late topic belongs to Group 15 with accepted boundaries and remains directly readable.
@@ -146,4 +228,58 @@ test.describe('Open Educational Roadmap Journey (Issue #41)', () => {
     const noOverflowReader = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(noOverflowReader).toBe(true);
   });
+});
+
+test('project map search finds the group containing a lesson without hiding deep links', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/start#project-path');
+  const opener = page.locator('#project-group-index');
+  const index = page.getByRole('navigation', { name: 'فهرس مجموعات خارطة المشروع' });
+  const groupTargets = page.locator('#project-path article header h3[id]');
+  const count = await groupTargets.count();
+  expect(count).toBe(19);
+  await opener.press('Enter');
+  const query = index.getByRole('searchbox', { name: 'ابحث عن مجموعة في المسار' });
+  const links = index.getByRole('link');
+  await expect(query).toBeVisible();
+  await expect(links).toHaveCount(count);
+  await query.fill('درس ۰۳۱');
+  await expect(links).toHaveCount(1);
+  expect((await links.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  const anchor = (await links.first().getAttribute('href'))!;
+  const target = page.locator(anchor);
+  await query.press('Enter');
+  await expect(links.first()).toBeFocused();
+  await expect(page).toHaveURL('/start#project-path');
+  await links.first().press('Escape');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('درس ۰۳۱');
+  await query.press('Enter');
+  await links.first().press('Enter');
+  await expect(page).toHaveURL(new RegExp(anchor + '$'));
+  await expect(target).toBeFocused();
+  await expect(target.locator('xpath=ancestor::article').getByRole('link', { name: /^31\./ })).toHaveAttribute('href', '/learn/react-components-state');
+  await expect(groupTargets).toHaveCount(count);
+
+  await page.getByRole('link', { name: 'الرجوع إلى فهرس المجموعات' }).press('Enter');
+  await expect(query).toHaveValue('درس ۰۳۱');
+  await query.fill('مجموعة ٠١');
+  await expect(links).toHaveCount(1);
+  await expect(links.first()).toHaveAttribute('href', '#project-group-01');
+  await query.fill('مجموعة 999');
+  await expect(index.getByRole('status')).toContainText('ما لقينا مجموعة مطابقة');
+  await expect(links).toHaveCount(0);
+  await query.press('Enter');
+  await expect(query).toBeFocused();
+  await expect(groupTargets).toHaveCount(count);
+  await index.getByRole('button', { name: 'مسح بحث المجموعات' }).press('Enter');
+  await expect(query).toBeFocused();
+  await expect(links).toHaveCount(count);
+  await query.fill('مجموعة ٠١');
+  await query.press('Escape');
+  await expect(query).toHaveValue('');
+  await expect(query).toBeFocused();
+  await expect(links).toHaveCount(count);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

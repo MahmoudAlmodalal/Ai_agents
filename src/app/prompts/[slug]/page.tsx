@@ -1,3 +1,4 @@
+import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
@@ -43,14 +44,10 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
       </Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-9">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="rounded-lg bg-emerald-600 px-3 py-1 font-mono font-bold text-white">
-            {prompt.buildOrder ? `الخطوة ${prompt.buildOrder} من ${PROMPT_BUILD_STEP_COUNT}` : 'برومبت مساند'}
-          </span>
-          <span className="rounded-md border border-[var(--border-color)] px-2 py-0.5 font-mono text-xs text-[var(--text-muted)]" dir="ltr">{prompt.number}</span>
+          <PromptIdentityBadges prompt={prompt} totalSteps={PROMPT_BUILD_STEP_COUNT} />
           <span className="text-sm text-[var(--text-muted)]">{prompt.category}</span>
           <span className="text-sm text-[var(--text-muted)]">{prompt.difficulty}</span>
           <span className="text-sm text-[var(--text-muted)]">{prompt.operation}</span>
-          {prompt.optional && <span className="rounded-full border border-[var(--border-color)] px-2 py-0.5 text-xs text-[var(--text-muted)]">خطوة اختيارية</span>}
         </div>
         <h1 className="mt-5 text-3xl font-black text-[var(--text-main)] sm:text-5xl">{prompt.titleAr}</h1>
         <p className="mt-2 font-mono text-sm text-[var(--text-muted)]" dir="ltr">{prompt.title}</p>

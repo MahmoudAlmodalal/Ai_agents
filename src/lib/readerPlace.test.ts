@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { getAllTopics } from './topicRegistry';
+import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
+
+const sections = [
+  ['reader-explanation', 'الشرح الكامل'],
+  ['reader-checklist', 'قائمة التحقق'],
+] as const satisfies readonly ReaderSection[];
+
+test('a reading place is limited to one topic, its current content version and actual section IDs', () => {
+  const records = new Map([[readerPlaceKey('project-idea-mvp'), JSON.stringify({ version: 3, anchor: 'reader-checklist' })]]);
+  const store = { getItem: (key: string) => records.get(key) ?? null };
+  assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 3, sections), { state: 'saved', anchor: 'reader-checklist' });
+  assert.deepEqual(readReaderPlace(store, 'discovery-grill-me', 3, sections), { state: 'empty' });
+  assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 4, sections), { state: 'stale' });
+  assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 3, sections.slice(0, 1)), { state: 'stale' });
+  assert.equal(records.size, 1);
+});
+
+test('invalid, unknown, and unreadable markers are distinguished without rewriting storage', () => {
+  for (const input of ['{', 'null', '{"version":"3","anchor":"reader-explanation"}', '{"version":1.2,"anchor":"reader-explanation"}']) {
+    assert.deepEqual(readReaderPlace({ getItem: () => input }, 'srs', 3, sections), { state: 'invalid' });
+  }
+  assert.deepEqual(readReaderPlace({ getItem: () => '{"version":3,"anchor":"unexpected"}' }, 'srs', 3, sections), { state: 'stale' });
+  assert.deepEqual(readReaderPlace({ getItem: () => { throw new Error('Storage denied'); } }, 'srs', 3, sections), { state: 'unavailable' });
+});
+
+
+test('authored reading places keep only stable unique headings and leave the ordinary reader anchors intact', () => {
+  const topic = getAllTopics()[0];
+  const custom = { ...topic, htmlContent: `<section id="dup"><h3 id="dup">Duplicate</h3></section>
+<h4 class="large" id="evidence-example">مثال <code dir="ltr">API</code> &amp; قاعدة</h4>
+<h3 id="reader-glossary-title">Reserved</h3><h4>Untitled for navigation</h4>` };
+  const result = readerPlacesForTopic(custom, true);
+  assert.ok(result.some(([id]) => id === 'reader-explanation'));
+  assert.deepEqual(result.filter(([id]) => !id.startsWith('reader-')), [['evidence-example', 'مثال API & قاعدة']]);
+  assert.ok(!result.some(([id]) => id === 'reader-glossary-title' || id === 'dup'));
+});
+
+test('the separately rendered React exercise is offered only for its own lesson', () => {
+  const topics = getAllTopics();
+  function sections(slug: string) {
+    const topic = topics.find(item => item.slug === slug);
+    assert.ok(topic);
+    return readerPlacesForTopic(topic, true);
+  }
+  const exercise = ['react-search-practice', 'جرّب توصل ردود البحث بترتيب مختلف'];
+  assert.deepEqual(sections('react-components-state').filter(([id]) => id === exercise[0]), [exercise]);
+  assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === exercise[0]));
+});

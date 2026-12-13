@@ -1,0 +1,23 @@
+export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
+export const TEST_EVIDENCE_WORKSHEET_ID = 'qa-evidence-worksheet';
+export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
+export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
+export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
+export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
+export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
+export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
+export const PRODUCTION_WORKSHEET_DIRECTORY_ID = 'production-worksheets';
+export const PRODUCTION_WORKSHEET_DIRECTORY_PATH = `/templates#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`;
+
+export const productionWorksheetPath = (lesson: number, id: string) => `/learn/production/${lesson}#${id}`;
+export const DEMO_CASE_STUDY_PATH = productionWorksheetPath(20, DEMO_CASE_STUDY_ID);
+
+export const PRODUCTION_WORKSHEETS = [
+  { lesson: 14, id: INTEGRATION_WORKSHEET_ID, title: 'مراجعة ربط الواجهة', artifact: 'integration-review.md', detail: 'قارن ما ظهر قبل رد الخدمة وبعده.' },
+  { lesson: 15, id: TEST_EVIDENCE_WORKSHEET_ID, title: 'توثيق أدلة الاختبار', artifact: 'qa-evidence.md', detail: 'اكتب ما أثبته الاختبار وما لم يُنفّذ.' },
+  { lesson: 16, id: AI_EVALUATION_WORKSHEET_ID, title: 'تقييم اقتراح الذكاء أو الحل الأبسط', artifact: 'ai-evaluation.md', detail: 'سجّل ما جرّبته، حتى لو اخترت عدم إضافة نموذج.' },
+  { lesson: 17, id: CLEAN_START_WORKSHEET_ID, title: 'تجربة التشغيل من نسخة نظيفة', artifact: 'local-deployment.md', detail: 'وثّق البيئة والخطوات والنتيجة التي رأيتها.' },
+  { lesson: 18, id: RELEASE_WORKSHEET_ID, title: 'قرار الإصدار والتراجع', artifact: 'release-checklist.md', detail: 'سجّل شروط النشر، ومتى تؤجّله أو تتراجع.' },
+  { lesson: 19, id: INCIDENT_WORKSHEET_ID, title: 'سجلّ ملاحظة الفشل', artifact: 'runbook.md', detail: 'افصل القياس عن السبب الذي لم تتأكد منه.' },
+  { lesson: 20, id: DEMO_CASE_STUDY_ID, title: 'عرض الثلاث دقائق', artifact: 'case-study.md', detail: 'افصل الخطة عن اللي عُرض فعلًا وطريقة عرضه.' },
+] as const;

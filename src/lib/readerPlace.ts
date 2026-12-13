@@ -1,0 +1,74 @@
+import type { TopicItem } from '@/src/types/topic';
+import { stripHtml } from '@/src/utils/searchUtils';
+import { REACT_SEARCH_PRACTICE, READER_ANCHORS } from '@/src/lib/readerAnchors';
+
+export type ReaderSection = readonly [id: string, label: string];
+
+export function readerSectionsForTopic(
+  topic: Pick<TopicItem, 'steps' | 'diagramCount' | 'checklist'>,
+  hasLearningActivities: boolean,
+): ReaderSection[] {
+  const sections: ReaderSection[] = [];
+  if (topic.steps?.length) sections.push(['reader-steps', 'خطوات التطبيق']);
+  if (topic.diagramCount > 0) sections.push([READER_ANCHORS.diagram, 'المخطط التفاعلي']);
+  sections.push(['reader-explanation', 'الشرح الكامل']);
+  if (hasLearningActivities) {
+    sections.push([READER_ANCHORS.quiz, 'فحص المفاهيم'], [READER_ANCHORS.rubric, 'تقييم التمرين']);
+  }
+  if (topic.checklist.length > 0) sections.push([READER_ANCHORS.checklist, 'قائمة التحقق']);
+  return sections;
+}
+
+export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
+  const sections = readerSectionsForTopic(topic, hasLearningActivities);
+  const idCounts = new Map<string, number>();
+  for (const match of topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi)) {
+    const id = match[2];
+    idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+  }
+  // Only authored h3/h4 IDs, never generated offsets or section titles that can drift.
+  for (const match of topic.htmlContent.matchAll(/<h([34])\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\2[^>]*>([\s\S]*?)<\/h\1\s*>/gi)) {
+    const [, , , id, content] = match;
+    const label = stripHtml(content);
+    if (label && idCounts.get(id) === 1 && !id.startsWith('reader-')) sections.push([id, label]);
+  }
+  if (topic.slug === 'react-components-state' && !idCounts.has(REACT_SEARCH_PRACTICE[0])) {
+    sections.push(REACT_SEARCH_PRACTICE);
+  }
+  return sections;
+}
+
+export function readerPlaceKey(slug: string) {
+  return `ai-agents-reader-place-v1:${slug}`;
+}
+
+export type ReaderPlace =
+  | { state: 'empty' | 'stale' | 'invalid' | 'unavailable' }
+  | { state: 'saved'; anchor: string };
+
+export function readReaderPlace(
+  storage: Pick<Storage, 'getItem'>,
+  slug: string,
+  contentVersion: number,
+  sections: readonly ReaderSection[],
+): ReaderPlace {
+  let raw: string | null;
+  try {
+    raw = storage.getItem(readerPlaceKey(slug));
+  } catch {
+    return { state: 'unavailable' };
+  }
+  if (raw === null) return { state: 'empty' };
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== 'object') return { state: 'invalid' };
+    const { anchor, version } = value as Record<string, unknown>;
+    if (typeof anchor !== 'string' || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) {
+      return { state: 'invalid' };
+    }
+    if (version !== contentVersion || !sections.some(([id]) => id === anchor)) return { state: 'stale' };
+    return { state: 'saved', anchor };
+  } catch {
+    return { state: 'invalid' };
+  }
+}

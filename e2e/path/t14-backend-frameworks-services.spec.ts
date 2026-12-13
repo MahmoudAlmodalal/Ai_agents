@@ -6,6 +6,29 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   });
 
+  test('seed prompt copies keep fixtures inside the verified test database', async ({ page }) => {
+    await page.goto('/learn/services-selectors');
+    const box = page.locator('.code-container').filter({ hasText: 'Prompt 7 · إعداد بيانات اصطناعية' });
+    await expect(box).toBeVisible();
+    await box.getByRole('button', { name: 'نسخ البرومبت' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('ارفض الإنتاج وأي هدف غير معلوم');
+    const lesson = await page.evaluate(() => navigator.clipboard.readText());
+
+    await page.goto('/prompts#backend-generator');
+    await page.getByRole('button', { name: 'نسخ البرومبت 7', exact: true }).click();
+    await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 7', exact: true })).toContainText('تم نسخ النص');
+    const generated = await page.evaluate(() => navigator.clipboard.readText());
+    expect(generated).toContain('BorrowHub');
+    expect(generated.split('\n').slice(2)).toEqual(lesson.split('\n').slice(2));
+    for (const copy of [lesson, generated]) {
+      expect(copy).toContain('قبل أي كتابة');
+      expect(copy).toContain('أوقف العملية ولا تعدّل السجل');
+      expect(copy).toContain('لا تحفظ كلمات المرور في الكود أو Git ولا تطبعها');
+      expect(copy).toContain('اختبار رفض هدف غير مصرح به دون أي كتابة');
+      expect(copy).not.toContain('بكلمة مرور موحدة');
+    }
+  });
+
   // -------------------------------------------------------------------------
   // TOPIC 41: DJANGO BACKEND & MIGRATIONS (Alternative 1)
   // -------------------------------------------------------------------------
@@ -73,6 +96,34 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/fastapi-backend');
+  });
+
+  test('Django and Services lessons distinguish constraints, queries, and where locks help', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/learn/django-backend');
+    const django = page.getByRole('region', { name: 'الشرح الكامل' });
+    const guide = django.getByRole('region', { name: 'اختيار الأداة حسب المشكلة' });
+    await expect(guide.getByRole('heading')).toHaveText('ابدأ بالمشكلة، لا بالطبقة');
+    await expect(guide).toContainText('قيدًا مركبًا');
+    await expect(guide).toContainText('لا تفترض أن المعاملة وحدها تفصل بينهما');
+    await expect(guide).toContainText('قارن عدد الاستعلامات');
+    await expect(guide.getByRole('link', { name: 'المعاملات' })).toHaveAttribute('href', /docs.djangoproject.com/);
+    await expect(django).not.toContainText('ضمان دقة الوكلاء بنسبة 100%');
+    await expect(django.locator('.code-content').filter({ hasText: 'إذا احتاج قرارك قفل سجل مشترك' })).toHaveCount(1);
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    await page.goto('/learn/services-selectors');
+    const services = page.getByRole('region', { name: 'الشرح الكامل' });
+    await expect(services).toContainText('لا تتراجع رسالة أُرسلت فعليًا عند تراجع قاعدة البيانات');
+    await expect(services).toContainText('transaction.on_commit()');
+    await expect(services).toContainText('قفل المعدة وحدها لا يحميه');
+    await expect(services).toContainText('نجاح اختبار SQLite ليس دليلاً على سلوك القفل');
+    await expect(services).toContainText('لنفس الطالب على وحدتين مختلفتين');
+    await expect(services.getByRole('link', { name: 'بناء خادم Django' })).toHaveAttribute('href', '/learn/django-backend');
+    await expect(services.locator('a[href^="file:"]')).toHaveCount(0);
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   // -------------------------------------------------------------------------
@@ -212,6 +263,22 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/services-selectors');
+  });
+
+  test('Topic 43 distinguishes readable claims from verification and permission at phone width', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/learn/auth-permissions');
+    const exercise = page.getByRole('region', { name: 'تمرين: قرأت حمولة الرمز، فهل أثبتّ الهوية؟' });
+    await expect(exercise).toContainText('ترميز وليس تشفيرًا');
+    await expect(exercise).toContainText('لا تضع كلمات المرور أو مفاتيح API في الحمولة');
+    await expect(exercise.getByText('student-demo', { exact: false })).toBeVisible();
+    const summary = exercise.locator('summary');
+    await expect(exercise.getByRole('list')).toBeHidden();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(exercise.getByRole('listitem')).toHaveCount(3);
+    await expect(exercise.getByRole('listitem').last()).toContainText('حتى رمز صالح لا يسمح تلقائيًا بفتح طلب زميل');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 
   // -------------------------------------------------------------------------

@@ -164,7 +164,7 @@ export const Footer: React.FC = () => {
                   href="/models"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
-                  <span className="text-slate-600">›</span> مؤشر الموديلات (الأفضل الآن)
+                  <span className="text-slate-600">›</span> مؤشر الموديلات حسب المهمة
                 </Link>
               </li>
               <li>
@@ -172,7 +172,7 @@ export const Footer: React.FC = () => {
                   href="/templates"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
-                  <span className="text-slate-600">›</span> القوالب والملفات الهندسية
+                  <span className="text-slate-600">›</span> القوالب المرجعية ومسودات للنسخ
                 </Link>
               </li>
             </ul>

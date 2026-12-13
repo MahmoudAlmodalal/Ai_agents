@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import type { RefObject } from 'react';
 import {
   COURSE_TOOL_GUIDE,
   STAGE_DECISION_TABLE,
@@ -36,22 +37,21 @@ function getStatusBadge(status: ToolVerificationStatus) {
 interface CourseToolsGuideProps {
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  searchRef: RefObject<HTMLInputElement | null>;
+  selectedStage: 'all' | ToolUsageStage;
+  onStageChange: (stage: 'all' | ToolUsageStage) => void;
 }
 
 export default function CourseToolsGuide({
   searchQuery = '',
   onSearchChange = () => {},
+  searchRef,
+  selectedStage,
+  onStageChange: setSelectedStage,
 }: CourseToolsGuideProps) {
-  const [status, setStatus] = useState('');
-  const [selectedStage, setSelectedStage] = useState<'all' | ToolUsageStage>('all');
-
-  async function copyCommand(command: string) {
-    try {
-      await navigator.clipboard.writeText(command);
-      setStatus('تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.');
-    } catch {
-      setStatus('تعذر النسخ؛ حدد الأمر وانسخه يدويًا.');
-    }
+  function clearSearch() {
+    onSearchChange('');
+    searchRef.current?.focus();
   }
 
   const normQuery = normalizeArabic(searchQuery.trim());
@@ -112,6 +112,7 @@ export default function CourseToolsGuide({
         </p>
         <div className="mt-3 relative flex items-center">
           <input
+            ref={searchRef}
             id="unified-tools-search"
             type="search"
             value={searchQuery}
@@ -123,7 +124,7 @@ export default function CourseToolsGuide({
           {searchQuery && (
             <button
               type="button"
-              onClick={() => onSearchChange('')}
+              onClick={clearSearch}
               className="absolute left-3 rounded-lg bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-main)]"
               aria-label="مسح كلمة البحث"
             >
@@ -228,7 +229,8 @@ export default function CourseToolsGuide({
           <button
             type="button"
             onClick={() => setSelectedStage('all')}
-            className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+            aria-pressed={selectedStage === 'all'}
+            className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
               selectedStage === 'all'
                 ? 'bg-[var(--primary)] text-white'
                 : 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]'
@@ -244,7 +246,8 @@ export default function CourseToolsGuide({
                 key={row.stage}
                 type="button"
                 onClick={() => setSelectedStage(row.stage)}
-                className={`rounded-full px-4 py-2 text-xs font-bold transition-colors ${
+                aria-pressed={isSelected}
+                className={`min-h-[44px] rounded-full px-4 py-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   isSelected
                     ? 'bg-[var(--primary)] text-white'
                     : 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]'
@@ -274,7 +277,7 @@ export default function CourseToolsGuide({
             {queryWords.length > 0 && (
               <button
                 type="button"
-                onClick={() => onSearchChange('')}
+                onClick={clearSearch}
                 className="text-xs font-bold text-[var(--primary)] hover:underline"
               >
                 إلغاء البحث
@@ -292,10 +295,6 @@ export default function CourseToolsGuide({
           </div>
         </div>
       </div>
-
-      <p role="status" aria-live="polite" className="my-4 min-h-7 text-sm text-[var(--primary)]">
-        {status}
-      </p>
 
       {/* قائمة بطاقات الأدوات أو رسالة الفراغ */}
       {filteredTools.length === 0 ? (
@@ -316,7 +315,7 @@ export default function CourseToolsGuide({
               <button
                 type="button"
                 onClick={() => {
-                  onSearchChange('');
+                  clearSearch();
                   setSelectedStage('all');
                 }}
                 className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
@@ -413,13 +412,9 @@ export default function CourseToolsGuide({
                     >
                       {tool.command}
                     </pre>
-                    <button
-                      type="button"
-                      className="mt-2 rounded-lg bg-[var(--primary)] px-4 py-2 text-sm font-bold text-white hover:opacity-90"
-                      onClick={() => copyCommand(tool.command!)}
-                    >
-                      نسخ الأمر
-                    </button>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <CopyTextWithFallback kind="command" text={tool.command} />
+                    </div>
                   </div>
                 )}
 

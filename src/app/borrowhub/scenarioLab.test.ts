@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { rules } from './caseStudy';
+import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
+
+test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
+  assert.equal(rules.length, 9);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8]]);
+  for (const scenario of ACCEPTANCE_SCENARIOS) {
+    assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
+    assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
+    assert.equal(scenario.choices.filter(({ id }) => id === scenario.expected).length, 1);
+    assert.equal(reviewScenario(scenario, undefined), null);
+    assert.equal(reviewScenario(scenario, 'missing'), null);
+    for (const { id, explanation } of scenario.choices) {
+      assert.deepEqual(reviewScenario(scenario, id), { matches: id === scenario.expected, explanation });
+    }
+  }
+});
+
+test('boundary scenarios distinguish submission from approval and return from availability', () => {
+  const [duration, active, damaged] = ACCEPTANCE_SCENARIOS;
+  assert.match(duration.testCase.then, /طلب 10 أيام إلى المراجعة.*11 يومًا/);
+  assert.match(active.testCase.then, /لا يُنشأ طلب نشط ثالث/);
+  assert.match(damaged.testCase.then, /تبقى الكمية المتاحة ثلاث وحدات/);
+});

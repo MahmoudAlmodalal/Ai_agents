@@ -55,11 +55,12 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'افحص البيئة المختارة', body: 'المدخل مخرجا الموضوع 54 backend-topology/backend-smoke-report، ومخرجا مضيف الواجهة المختار: الموضوع 52 vercel-config-record/vercel-preview-evidence أو الموضوع 53 netlify-compatibility-record/netlify-preview-report، ومخرجا الموضوع 51 linux-ownership/linux-change-plan عند انطباقه، ومخرجا الموضوع 49 qa-matrix/qa-gaps. تحقق من مصادر CI والسجلات والتنبيه والنسخ وحدود الاحتفاظ. اسم زر backup لا يثبت أن نسخة قابلة للاستعادة؛ لا تخترع RPO/RTO.' },
       { id: 'example', heading: 'مثال محلول: تراجع التطبيق', body: 'إذا فشل إصدار واجهة، أعد آخر إصدار محفوظاً، ثم اختبر landing والroute الحرجة وسجل version. تغيير قاعدة بيانات منفصل: راجع compatibility migration وخطة restore مجربة خارج الإنتاج. لا تعكس كتابة البيانات بمجرد الرجوع إلى code.' },
+      { id: 'recovery-objectives', heading: 'قارن هدف الاستعادة بنتيجة التمرين', body: 'في المثال الافتراضي، فقد بيانات محتمل لمدة ٩٠ دقيقة لا يحقق هدف RPO البالغ ٦٠ دقيقة. مرور ٣٣ دقيقة من الانقطاع المحاكى إلى نجاح الفحوص يحقق هدف RTO البالغ ٤٠ دقيقة في التمرين فقط. احسب الزمن من الانقطاع لا من بدء الاستعادة.' },
       { id: 'exercise', heading: 'برومبت تشغيل', body: 'برومبت: «استخدم إعدادات ووثائق المزود الفعلية. سجّل CI وlogs/alerts/backup/restore/deploy/rollback كـ verified أو available-not-tested أو unavailable أو unknown. احمِ الأسرار، ولا تغير production». سلّم الإجراءات إلى حزمة handoff في الموضوع 56.' },
     ],
     practicalSteps: [
       { id: 'capability-inventory', instruction: 'اجمع اسم الخطة والخدمة والرابط الرسمي أو إعداد الحساب لكل قدرة تشغيل.', expectedOutput: 'docs/OPERATIONS_RUNBOOK.md فيه capability/source/status/owner/next-check.' },
-      { id: 'restore-drill', instruction: 'صمم تمرين استعادة على test مع نسخة معروفة؛ إن لم تتوفر الصلاحية فاكتب إجراء تحقق مؤجلاً.', expectedOutput: 'docs/RESTORE_DRILL.md بنتيجة فعلية أو Not Run وسبب آمن.' },
+      { id: 'restore-drill', instruction: 'استعد نسخة تجريبية إلى قاعدة معزولة. طابق عدد السجلات المتوقعة وافحص قراءة سجل من التطبيق. إن لم تتوفر الصلاحية أو البيئة، أجّل الفحص.', expectedOutput: 'docs/RESTORE_DRILL.md بنقطة البيانات وأوقات الفحص ونتيجته، أو Not Run وسبب عدم التنفيذ.' },
       { id: 'rollback-check', instruction: 'افصل rollback application عن restore database وأضف smoke-check لكل عملية.', expectedOutput: 'نسخة/خطوة/مالك/شرط توقف لكل إجراء، دون أوامر إنتاج غير مراجعة.' },
     ],
     workedExample: { id: 'unknown-backup', title: 'قدرة نسخ غير معلومة', context: 'خطة الاستضافة لم تُراجع بعد ولم يجر اختبار استعادة.', result: 'Backup status=unknown, restore drill=Not Run. المالك يراجع صفحة الخطة، ثم ينفذ نسخة إلى بيئة test إذا سمح المزود. لا وعد بسلامة أو زمن استعادة.', caseStudy: 'learner-project' },
@@ -85,7 +86,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
     practicalSteps: [
       { id: 'readme-index', instruction: 'حدّث README بملخص المشروع والحالة وquick start وروابط نسبية موجودة.', expectedOutput: 'README يفتح مسارات حقيقية ويبين publish/local/prototype بلا ادعاء.' },
       { id: 'handoff-map', instruction: 'أنشئ فهرس متطلبات/مخطط/API/design/runbook/QA مع رقم أو تاريخ النسخة.', expectedOutput: 'docs/HANDOFF.md يذكر الموجود والمفقود والمسؤول والوصول.' },
-      { id: 'qa-claim', instruction: 'انقل نتيجة فحص واحدة مع commit/environment/command/date/status.', expectedOutput: 'docs/QA_RESULTS.md يسمح بإعادة الفحص ويحتفظ بـ Failed وNot Run كما هما.' },
+      { id: 'qa-claim', instruction: 'اربط من التسليم حالة واحدة في تقرير الاختبار الموجود مع commit/environment/command/date/status.', expectedOutput: 'docs/TEST_RESULTS.md أو التقرير الحالي يسمح بإعادة الفحص ويحتفظ بـ Failed وNot Run كما هما.' },
     ],
     workedExample: { id: 'handoff-status', title: 'حالة تكامل صادقة', context: 'تسليم مشروع يعرض fixtures بعد نجاح build.', result: 'README: واجهة نموذجية ببيانات محلية؛ QA: build Passed على commit placeholder، API integration Not Run. قبل الحفظ استبدل placeholder بأدلة حقيقية أو احذفه.', caseStudy: 'learner-project' },
     questions: [
@@ -130,6 +131,7 @@ export const TOPIC_DRAFTS_GROUP_B_19: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'اجمع الأثر قبل الصياغة', body: 'المدخل repo وREADME ومخرجا الموضوع 57 demo-script وdemo-readiness، وسجل مساهمات وQA ورابط/لقطة النسخة. استخدم حالة العرض والفجوات كما هي. تحقق من حقوق المشاركة ونظف البيانات والأسرار. فرّق بين prototype وlocal وpublished وبين ما صنعه الطالب وما شارك فيه.' },
       { id: 'example', heading: 'مثال محلول: مساهمة قابلة للتحديد', body: 'اكتب «نفذت نموذج الحجز في src/...، وراجعت سياسة الصلاحيات مع الفريق. العرض يستخدم fixtures؛ لم نقس الاستخدام بعد». لا تحول اجتياز اختبار محلي إلى ادعاء أثر تجاري أو نجاح مستخدم.' },
+      { id: 'benchmark-scope', heading: 'صف القياس في حدود بيئته', body: 'في مثال افتراضي، وسيط زمن استجابة قائمة المعدات انخفض من ٢٠٠ إلى ١٢٠ ملّي ثانية عبر ٣٠ طلبًا محليًا لكل نسخة. هذه نتيجة تقنية محلية، لا دليل على سرعة الإنتاج أو رضا المستخدمين. أرفق توقيت التشغيل ومعرّفي النسختين وطريقة القياس والنتائج الخام.' },
       { id: 'exercise', heading: 'مهمة كتابة ومراجعة', body: 'برومبت: «استخدم الأدلة المرفقة فقط. اكتب المشكلة ومساهمتي والقرار والنتائج والقيود. راجع كل رقم ورابط وادعاء عمل جماعي. إن لم يوجد قياس، اذكر ذلك. احذف أي بيانات خاصة». سلّم البطاقة وأدلة الروابط.' },
     ],
     practicalSteps: [
@@ -168,3 +170,7 @@ export const LEARNING_CONTENT_GROUP_B_19: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_19)) content.contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_19['project-operations-runbook'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_19['project-handoff-package'].contentVersion = 7;
+LEARNING_CONTENT_GROUP_B_19['project-demo-day'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_B_19['project-portfolio-entry'].contentVersion = 3;

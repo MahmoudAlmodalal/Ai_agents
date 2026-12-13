@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثمانية) E2E Journey', () => {
@@ -23,6 +24,41 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await expect(hero.locator('text=عائلات رسم').first()).toBeVisible();
     await expect(hero.locator('text=محررات حية معتمدة').first()).toBeVisible();
     await expect(hero.locator('text=مواضيع منشورة بالمسار').first()).toBeVisible();
+  });
+
+  test('practice distinguishes message order from state changes and opens the exact diagram', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/learn/diagram-lab');
+    const practice = page.getByRole('region', { name: 'لنفس رحلة الاستعارة: تختار Sequence ولا State؟' });
+    const messages = practice.getByRole('group', { name: 'مين يرسل النتيجة للطالب؟' });
+    const lifecycle = practice.getByRole('group', { name: 'متى يتحول الطلب إلى نشط؟' });
+    const sequence = messages.getByRole('button', { name: 'Sequence', exact: true });
+    await expect(messages.getByRole('status')).toBeEmpty();
+    await messages.getByRole('button', { name: 'State', exact: true }).press('Enter');
+    await expect(messages.getByRole('status')).toContainText('مين يرسل الرسالة لمين');
+    await expect(messages.getByRole('link')).toHaveCount(0);
+    await sequence.press('Enter');
+    await expect(sequence).toHaveAttribute('aria-pressed', 'true');
+    await expect(messages.getByRole('status')).toContainText('ترتيب إرسالها والرد عليها');
+    await expect(lifecycle.getByRole('status')).toBeEmpty();
+    await expect(messages.getByRole('link', { name: 'افتح بطاقة Sequence' })).toHaveAttribute('href', '#diagram-sequence');
+
+    await lifecycle.getByRole('button', { name: 'State', exact: true }).press('Enter');
+    await expect(lifecycle.getByRole('status')).toContainText('الموافقة وحدها ما بتخليه «نشط»');
+    const filters = page.getByRole('group', { name: 'تصفية المخططات حسب الصيغة' });
+    const dbml = filters.getByRole('button', { name: 'DBML (1)', exact: true });
+    await dbml.click();
+    await expect(dbml).toHaveAttribute('aria-pressed', 'true');
+    const target = page.getByRole('article', { name: /مخطط الحالات ودورة حياة الكيانات/ });
+    await expect(target).toHaveCount(0);
+    await lifecycle.getByRole('link', { name: 'افتح بطاقة State' }).press('Enter');
+    await expect(page).toHaveURL(/#diagram-state$/);
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    await expect(filters.getByRole('button', { name: 'الكل (8)' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await page.reload();
+    await expect(lifecycle.getByRole('status')).toBeEmpty();
   });
 
   test('All 8 diagram types are present with core questions, purposes and families', async ({ page }) => {
@@ -58,19 +94,59 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     const userFlowCard = page.locator('article#diagram-user-flow');
     await expect(userFlowCard).toBeVisible();
     const svg = userFlowCard.locator('svg[id^="mermaid-"]').first();
+    await userFlowCard.getByRole('tabpanel', { name: /المعاينة البصرية/ }).scrollIntoViewIfNeeded();
     await expect(svg).toBeVisible();
+
+    const activity = page.locator('article#diagram-activity');
+    const activitySvg = activity.locator('svg[id^="mermaid-"]').first();
+    await activity.getByRole('tabpanel', { name: /المعاينة البصرية/ }).scrollIntoViewIfNeeded();
+    await expect(activitySvg).toBeVisible();
+    await expect(activitySvg).toContainText('تسجيل التلف دون زيادة للمتاح');
+    await expect(activitySvg).toContainText('زيادة الكمية المتاحة');
+    await expect(activitySvg).toContainText('تسجيل الطلب كمُرجع');
+    await expect(activitySvg).not.toContainText('غرامة');
 
     // Sequence Diagram card (Mermaid sequenceDiagram)
     const seqCard = page.locator('article#diagram-sequence');
     await expect(seqCard).toBeVisible();
     const seqSvg = seqCard.locator('svg[id^="mermaid-"]').first();
+    await seqCard.getByRole('tabpanel', { name: /المعاينة البصرية/ }).scrollIntoViewIfNeeded();
     await expect(seqSvg).toBeVisible();
 
     // State Diagram card (Mermaid stateDiagram-v2)
     const stateCard = page.locator('article#diagram-state');
     await expect(stateCard).toBeVisible();
     const stateSvg = stateCard.locator('svg[id^="mermaid-"]').first();
+    await stateCard.getByRole('tabpanel', { name: /المعاينة البصرية/ }).scrollIntoViewIfNeeded();
     await expect(stateSvg).toBeVisible();
+    await expect(stateSvg).toContainText('لا تسليم مؤكد ضمن المهلة');
+    await expect(stateSvg).toContainText('تسجيل التلف إن وجد');
+    await expect(stateSvg).not.toContainText('تسوية');
+  });
+
+  test('Mermaid waits for the live preview to approach the mobile viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 600 });
+    await page.goto('/learn/diagram-lab');
+    const flow = page.locator('article#diagram-user-flow');
+    const preview = flow.getByRole('tabpanel', { name: /المعاينة البصرية/ });
+    const svg = preview.locator('svg[id^="mermaid-"]');
+    expect(await preview.evaluate(node => node.getBoundingClientRect().top - innerHeight)).toBeGreaterThan(120);
+    await expect(preview).toContainText('تُحمّل المعاينة عند الاقتراب من المخطط.');
+    await expect(svg).toHaveCount(0);
+
+    await preview.scrollIntoViewIfNeeded();
+    await expect(svg).toBeVisible();
+    const state = page.locator('article#diagram-state').getByRole('tabpanel', { name: /المعاينة البصرية/ });
+    await expect(state.locator('svg[id^="mermaid-"]')).toHaveCount(0);
+    await state.scrollIntoViewIfNeeded();
+    await expect(state.locator('svg[id^="mermaid-"]')).toBeVisible();
+  });
+
+  test('Mermaid still renders when the browser has no IntersectionObserver', async ({ page }) => {
+    await page.addInitScript(() => { Reflect.deleteProperty(window, 'IntersectionObserver'); });
+    await page.goto('/learn/diagram-lab');
+    const first = page.locator('article#diagram-user-flow').getByRole('tabpanel', { name: /المعاينة البصرية/ });
+    await expect(first.locator('svg[id^="mermaid-"]')).toBeVisible();
   });
 
   test('Non-Mermaid diagrams (PlantUML & DBML) show source and dedicated editor without executing in Mermaid', async ({ page }) => {
@@ -120,8 +196,149 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await expect(copyBtn).toBeVisible();
     await copyBtn.click();
 
-    // Feedback confirmation
     await expect(userFlowCard.locator('text=تم النسخ ✓').first()).toBeVisible();
+    const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+    await userFlowCard.getByRole('tab', { name: /كود المصدر/ }).click();
+    expect(clipboard).toBe(await userFlowCard.locator('pre code').textContent());
+  });
+
+  test('blocked clipboard offers the active source for manual selection without reporting success', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => { throw new DOMException('Blocked', 'NotAllowedError'); } },
+      });
+      document.execCommand = () => false;
+    });
+    await page.goto('/learn/diagram-lab');
+    const erd = page.locator('article#diagram-erd');
+    const copy = erd.getByRole('button', { name: /نسخ كود/ });
+    const manual = erd.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' });
+    await copy.click();
+    await expect(erd.getByRole('status', { name: 'حالة النسخ' })).toContainText('تعذّر النسخ التلقائي');
+    await expect(erd.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
+    await expect(erd.getByRole('tab', { name: 'المحرر المعتمد' })).toHaveAttribute('aria-selected', 'true');
+    await expect(manual).toHaveValue(/^Table /);
+    await expect(manual).toBeFocused();
+    expect(await manual.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, (await manual.inputValue()).length]);
+
+    const mermaid = erd.getByRole('button', { name: 'Mermaid', exact: true });
+    await mermaid.click();
+    await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
+    await expect(manual).toHaveCount(0);
+    await copy.click();
+    await expect(manual).toHaveValue(/^erDiagram/);
+    await expect(manual).toBeFocused();
+  });
+
+  test('a late clipboard result does not label the new diagram variant as copied', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => new Promise<void>(resolve => {
+          Reflect.set(window, '__finishOldDiagramCopy', resolve);
+        }) },
+      });
+    });
+    await page.goto('/learn/diagram-lab');
+    const erd = page.locator('article#diagram-erd');
+    await erd.getByRole('button', { name: /نسخ كود/ }).click();
+    await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, '__finishOldDiagramCopy'))).toBe('function');
+    const mermaid = erd.getByRole('button', { name: 'Mermaid', exact: true });
+    await mermaid.click();
+    await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(async () => {
+      Reflect.get(window, '__finishOldDiagramCopy')();
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    });
+    await expect(erd.getByRole('status', { name: 'حالة النسخ' })).toBeEmpty();
+    await expect(erd.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
+  });
+
+  test('direct ERD link keeps DBML independent, explains scope, and changes editor with the format', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/learn/diagram-lab#diagram-erd');
+    const erd = page.locator('article#diagram-erd');
+    const primaryEditor = erd.getByRole('link', { name: 'فتح الصيغة الحالية في dbdiagram.io Database Designer' });
+    await expect(primaryEditor).toHaveAttribute('href', 'https://dbdiagram.io/');
+    const guide = erd.getByRole('link', { name: 'افتح درس ١٥: نموذج BorrowHub الكامل وقيود المخزون' });
+    await expect(guide).toHaveAttribute('href', '/learn/dbml-dbdiagram-io');
+    const copy = erd.getByRole('button', { name: 'نسخ كود ERD', exact: true });
+    await expect(copy).toHaveAccessibleDescription(/لا يتضمن كل عدّادات المخزون/);
+    const codeTab = erd.getByRole('tab', { name: /كود المصدر/ });
+    await codeTab.click();
+    await expect(erd.locator('pre code')).toContainText('Table equipment');
+    await expect(erd.locator('svg[id^="mermaid-"]')).toHaveCount(0);
+    await copy.click();
+    await expect(erd.getByRole('status', { name: 'حالة النسخ' })).toContainText('تم نسخ');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Table users/);
+
+    await erd.getByRole('button', { name: 'Mermaid', exact: true }).click();
+    const alternativeEditor = erd.getByRole('link', { name: 'فتح الصيغة الحالية في Mermaid Live Editor', exact: true });
+    await expect(alternativeEditor).toHaveAttribute('href', 'https://mermaid.live/');
+    await expect(alternativeEditor).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(primaryEditor).toHaveCount(0);
+    await expect(erd.locator('pre code')).toContainText('erDiagram');
+    const preview = erd.getByRole('tab', { name: /المعاينة البصرية/ });
+    await preview.click();
+    const panel = erd.getByRole('tabpanel', { name: /المعاينة البصرية/ });
+    await panel.scrollIntoViewIfNeeded();
+    await expect(panel.locator('svg[id^="mermaid-"]')).toBeVisible();
+
+    await guide.click();
+    await expect(page).toHaveURL(/\/learn\/dbml-dbdiagram-io\/?$/);
+    await expect(page.getByRole('heading', { name: /كود DBML الكامل والجاهز للنسخ/ })).toBeVisible();
+  });
+
+  test('downloads the exact active diagram source as a local text file', async ({ page, context }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/learn/diagram-lab#diagram-erd');
+    const erd = page.locator('article#diagram-erd');
+    await erd.getByRole('tab', { name: /كود المصدر/ }).click();
+    await context.setOffline(true);
+
+    async function verify(article: typeof erd, family: string, filename: string, expected: RegExp) {
+      const link = article.getByRole('link', { name: new RegExp(`تنزيل مصدر .* بصيغة ${family}`) });
+      const code = await article.locator('pre code').textContent();
+      expect(code).toMatch(expected);
+      await expect(link).toHaveAttribute('download', filename);
+      await expect(link).toHaveAttribute('href', /^blob:/);
+      await link.focus();
+      const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(filename);
+      expect(await download.failure()).toBeNull();
+      expect(await readFile(await download.path(), 'utf8')).toBe(code);
+      await expect(link).toBeFocused();
+    }
+
+    await verify(erd, 'DBML', 'erd.dbml', /^Table users/);
+    await erd.getByRole('button', { name: 'Mermaid', exact: true }).press('Enter');
+    await expect(erd.getByRole('link', { name: /تنزيل مصدر .* بصيغة DBML/ })).toHaveCount(0);
+    await verify(erd, 'Mermaid', 'erd.mmd', /^erDiagram/);
+    await expect(erd.getByRole('status', { name: 'حالة النسخ' })).toBeEmpty();
+
+    const plantuml = page.locator('article#diagram-use-case');
+    await plantuml.getByRole('tab', { name: /كود المصدر/ }).click();
+    await verify(plantuml, 'PlantUML', 'use-case.puml', /^@startuml/);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('keeps real source copying available if the browser refuses local download URLs', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(URL, 'createObjectURL', {
+        value: () => { throw new DOMException('Blocked local URL', 'NotSupportedError'); },
+      });
+    });
+    await page.goto('/learn/diagram-lab#diagram-erd');
+    const erd = page.locator('article#diagram-erd');
+    await erd.getByRole('tab', { name: /كود المصدر/ }).click();
+    const source = await erd.locator('pre code').textContent();
+    expect(source).toMatch(/^Table users/);
+    await expect(erd.getByRole('link', { name: /تنزيل مصدر/ })).toHaveCount(0);
+    await erd.getByRole('button', { name: 'نسخ كود ERD', exact: true }).click();
+    await expect(erd.getByRole('status', { name: 'حالة النسخ' })).toContainText('تم نسخ');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
   });
 
   test('Diagram cards link directly to published topics in the path', async ({ page }) => {
@@ -198,6 +415,66 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await expect(table).toContainText('المحرر المعتمد');
   });
 
+  test('main lab tabs support RTL arrows, manual activation, and labelled panels', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/learn/diagram-lab');
+    const list = page.getByRole('tablist', { name: 'أقسام مختبر المخططات' });
+    const cards = list.getByRole('tab', { name: /بطاقات المخططات/ });
+    const matrix = list.getByRole('tab', { name: /جدول المقارنة الشاملة/ });
+    const side = list.getByRole('tab', { name: /المقارنة المزدوجة/ });
+    await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
+    await expect(cards).toHaveAttribute('aria-selected', 'true');
+    await cards.press('ArrowLeft');
+    await expect(matrix).toBeFocused();
+    await expect(matrix).toHaveAttribute('aria-selected', 'false');
+    await expect(cards).toHaveAttribute('aria-selected', 'true');
+    await matrix.press('End');
+    await expect(side).toBeFocused();
+    await side.press('Home');
+    await expect(cards).toBeFocused();
+    await cards.press('ArrowRight');
+    await expect(side).toBeFocused();
+    await side.press('ArrowRight');
+    await expect(matrix).toBeFocused();
+    await matrix.press('Space');
+    await expect(matrix).toHaveAttribute('aria-selected', 'true');
+    const panel = page.getByRole('tabpanel', { name: /جدول المقارنة الشاملة/ });
+    await expect(panel).toHaveId((await matrix.getAttribute('aria-controls'))!);
+    await expect(panel).toHaveAttribute('aria-labelledby', (await matrix.getAttribute('id'))!);
+    await expect(panel.getByRole('table')).toBeVisible();
+    await expect(page.locator('article#diagram-user-flow')).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(panel).toBeFocused();
+    await expect(list.locator('[tabindex="0"]')).toHaveCount(1);
+    await expect(matrix).toHaveAttribute('tabindex', '0');
+  });
+
+  test('each diagram keeps its own keyboard tab focus and source panel', async ({ page }) => {
+    await page.goto('/learn/diagram-lab');
+    const erd = page.locator('article#diagram-erd');
+    const list = erd.getByRole('tablist', { name: 'أوضاع عرض المخطط' });
+    const preview = list.getByRole('tab', { name: 'المحرر المعتمد' });
+    const code = list.getByRole('tab', { name: /كود المصدر/ });
+    const boundary = list.getByRole('tab', { name: /حدود المحرك/ });
+    await preview.press('End');
+    await expect(boundary).toBeFocused();
+    await expect(preview).toHaveAttribute('aria-selected', 'true');
+    await boundary.press('ArrowRight');
+    await expect(code).toBeFocused();
+    await code.press('Enter');
+    await expect(code).toHaveAttribute('aria-selected', 'true');
+    const panel = erd.getByRole('tabpanel', { name: /كود المصدر/ });
+    await expect(panel).toHaveId((await code.getAttribute('aria-controls'))!);
+    await expect(panel.locator('pre code')).toContainText('Table users');
+    const other = page.locator('article#diagram-user-flow').getByRole('tablist');
+    await expect(other.locator('[aria-selected="true"]')).toContainText('المعاينة البصرية');
+    await expect(other.locator('[aria-selected="true"]')).toHaveAttribute('tabindex', '0');
+    await preview.click();
+    await erd.getByRole('button', { name: 'معاينة كود المصدر' }).click();
+    await expect(code).toBeFocused();
+    await expect(panel).toBeVisible();
+  });
+
   test('Side-by-side comparator enables direct comparison of two diagrams', async ({ page }) => {
     await page.goto('/learn/diagram-lab');
 
@@ -219,4 +496,33 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await expect(page.locator('text=ما مفاهيم العمل وعلاقاتها؟').first()).toBeVisible();
     await expect(page.locator('text=كيف تنظم بيانات النظام وجداولها؟').first()).toBeVisible();
   });
+
+  test('the comparator explains its active pair and never leaves a previous explanation on a custom pair', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/learn/diagram-lab');
+    await page.getByRole('tab', { name: /المقارنة المزدوجة/ }).press('Enter');
+    const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+    const preset = panel.getByRole('button', { name: 'Sequence مقابل State', exact: true });
+    const first = panel.getByRole('combobox', { name: 'المخطط الأول:' });
+    const second = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
+    const takeaway = panel.getByRole('status');
+    await preset.press('Enter');
+    await expect(preset).toHaveAttribute('aria-pressed', 'true');
+    await expect(preset).toBeFocused();
+    await expect(first).toHaveValue('sequence');
+    await expect(second).toHaveValue('state');
+    await expect(takeaway).toContainText('الموافقة في رسالة لا تعني أن التسليم حصل');
+    await second.selectOption('sequence');
+    await expect(preset).toHaveAttribute('aria-pressed', 'false');
+    await expect(takeaway).toContainText('أنت تقارن المخطط نفسه');
+    await second.selectOption('class');
+    await expect(takeaway).toContainText('هذه مقارنة من اختيارك');
+    await expect(takeaway).not.toContainText('التسليم حصل');
+    await panel.getByRole('button', { name: 'ERD مقابل Class Diagram', exact: true }).press('Enter');
+    await expect(first).toHaveValue('erd');
+    await expect(second).toHaveValue('class');
+    await expect(takeaway).toContainText('لا يفرض أن كل جدول هو كلاس واحد');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
 });

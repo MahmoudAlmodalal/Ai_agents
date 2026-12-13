@@ -681,6 +681,44 @@ body {
   border-color: #10b981;
   color: #ffffff;
 }
+.topic-authored-html .code-header {
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+}
+.topic-authored-html .code-lang {
+  flex: 1 1 9rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.topic-authored-html :is(.copy-btn, .manual-code-select, .code-wrap-toggle) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  justify-content: center;
+  overflow-wrap: anywhere;
+}
+.topic-authored-html :is(.copy-btn, .code-wrap-toggle):focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: -3px;
+}
+.topic-authored-html .code-wrap-toggle {
+  border: 1px solid #64748b;
+  border-radius: 4px;
+  padding-inline: 0.65rem;
+  background: transparent;
+  color: #e2e8f0;
+  font: 600 0.75rem var(--font-sans);
+  cursor: pointer;
+}
+.topic-authored-html .code-wrap-toggle[aria-pressed="true"] {
+  border-color: #7dd3fc;
+  color: #7dd3fc;
+}
+.topic-authored-html pre.code-lines-wrapped,
+.topic-authored-html pre.code-lines-wrapped > code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 pre.code-content {
   padding: 1.25rem 1.25rem;
   overflow-x: auto;
@@ -701,6 +739,28 @@ pre.code-content code {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
+}
+/* Keep comparison columns readable rather than stacking words in slivers. */
+@media screen {
+  .topic-authored-html .table-container > table:has(> thead > tr > :nth-child(4)) {
+    min-inline-size: 36rem;
+  }
+  .topic-authored-html .table-container > table:has(> thead > tr > :nth-child(6)) {
+    min-inline-size: 44rem;
+  }
+}
+.authored-table-scroll-hint {
+  margin: 1.35rem 0 0.4rem;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+.table-container[data-overflow-x] {
+  margin-top: 0;
+}
+.table-container[data-overflow-x]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
 }
 table.data-table {
   width: 100%;
@@ -882,6 +942,9 @@ details.example-accordion > .example-body {
   .equalizer-bar-1, .equalizer-bar-2, .equalizer-bar-3 { animation: none; }
 }
 
+/* Match the live checkbox state without printing an interactive control. */
+.print-checklist-mark { display: none; }
+
 /* Professional Print / Export PDF Stylesheet */
 @media print {
   @page {
@@ -908,11 +971,49 @@ details.example-accordion > .example-body {
   .no-print,
   button,
   input,
+  .learning-activities label[for*="-rating-"],
+  .learning-activities select,
+  .learning-activities textarea,
   header.sticky,
   .audio-player-bar,
   [role="progressbar"],
   .backdrop-blur-xs,
   .modal-backdrop-clickable {
+    display: none !important;
+  }
+
+  .print-checklist-mark {
+    display: inline-grid !important;
+    place-items: center;
+    box-sizing: border-box;
+    flex: 0 0 0.95rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    margin-top: 0.15rem;
+    border: 1px solid #0f172a;
+    border-radius: 2px;
+    color: #0f172a;
+  }
+
+  input[type="checkbox"]:checked + .print-checklist-mark::after {
+    content: "";
+    width: 0.26rem;
+    height: 0.52rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-0.04rem) rotate(45deg);
+  }
+
+  /* Authored session checklists (and HTML without hydration) keep native boxes. */
+  .checklist-card .checklist-item input[type="checkbox"]:not(:has(+ .print-checklist-mark)) {
+    display: inline-block !important;
+    flex: 0 0 auto;
+    accent-color: #0f172a;
+  }
+
+  /* Print the opened topic, not the catalog behind it. The preview is portaled to body. */
+  body:has(> .modal-backdrop-root) > #main-content,
+  body:has(> .modal-backdrop-root) > footer {
     display: none !important;
   }
 
@@ -988,26 +1089,77 @@ details.example-accordion > .example-body {
     widows: 3;
   }
 
+  /* Keep short units together without making a whole lesson unbreakable. */
   .callout,
   .checklist-card,
-  .code-container,
-  pre,
-  article,
-  .topic-section {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    margin-top: 1rem !important;
-    margin-bottom: 1rem !important;
+  .checklist-item,
+  .application-checklist-row,
+  .learning-activities fieldset,
+  tr {
+    break-inside: avoid;
   }
 
-  /* High contrast code blocks */
+  .learning-activities fieldset {
+    min-inline-size: 0;
+    margin-block: 0.7rem;
+  }
+
+  article,
+  .topic-section,
+  .code-container,
+  pre {
+    break-inside: auto !important;
+  }
+
+  /* A code label follows the first lines of its block; the body may continue
+     on the next sheet. Screen scrollboxes must not clip a printed block. */
+  .code-container {
+    overflow: visible !important;
+    margin: 0.9rem 0 !important;
+    border-color: #cbd5e1 !important;
+    background-color: #ffffff !important;
+  }
+
+  .code-header {
+    display: block !important;
+    break-after: avoid;
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-bottom-color: #cbd5e1 !important;
+  }
+
+  .code-header .code-lang {
+    color: #0f172a !important;
+  }
+
+  .code-header + pre {
+    break-before: avoid;
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  pre {
+    overflow: visible !important;
+    max-height: none !important;
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* High contrast code, with no second box around the text inside a block. */
   pre, code {
     white-space: pre-wrap !important;
-    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
     background-color: #f8fafc !important;
     color: #0f172a !important;
     border: 1px solid #cbd5e1 !important;
     font-size: 9pt !important;
+  }
+
+  pre > code {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    font-size: inherit !important;
   }
 
   .copy-btn {
@@ -1049,3 +1201,6 @@ details.example-accordion > .example-body {
 .supplemental-label { display: inline-flex; margin-bottom: .5rem; color: #0f766e; font-size: .78rem; font-weight: 800; }
 [data-theme="dark"] .supplemental-label { color: #5eead4; }
 @media (max-width: 640px) { .prompt-section { padding: .75rem; margin: 1rem 0; } .prompt-meta { grid-template-columns: 1fr; } .prompt-heading h3 { min-width: 100%; } }
+
+/* Keep linked lesson examples below the sticky site header. */
+.topic-authored-html :is(section, h2, h3, h4)[id]:target { scroll-margin-top: 7rem; }

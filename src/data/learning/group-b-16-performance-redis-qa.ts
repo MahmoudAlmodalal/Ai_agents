@@ -131,8 +131,11 @@ recordIndependentTopicReview(TOPIC_DRAFTS_GROUP_B_16, INDEPENDENT_REVIEW_NOTES_G
 export const LEARNING_CONTENT_GROUP_B_16: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_16, QUESTION_IDS_GROUP_B_16, VIDEO_CANDIDATES_GROUP_B_16);
 
-// Topic 47's corrected worked-example environment requires fresh offline copies.
-
-
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_16)) content.contentVersion = 2;
+// Topic 47 includes a new N+1 worked example in the saved lesson.
+LEARNING_CONTENT_GROUP_B_16['database-performance-engineering'].contentVersion = 3;
+// Topic 48's saved lesson adds a stale-cache timeline.
+LEARNING_CONTENT_GROUP_B_16['redis-optional-infrastructure'].contentVersion = 3;
+// Topic 49 includes keyboard defect evidence and a worked example for a filtered-out test.
+LEARNING_CONTENT_GROUP_B_16['integrated-project-qa'].contentVersion = 4;

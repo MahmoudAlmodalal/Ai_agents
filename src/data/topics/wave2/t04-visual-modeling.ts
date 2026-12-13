@@ -1,3 +1,4 @@
+import { BORROW_HUB_PICKUP_WINDOW } from '@/src/data/borrowHubPickupWindow';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -269,11 +270,18 @@ export const topic08Html = `
     PendingReview --&gt; AdminDecision{"قرار مسؤول المستودع"}
     AdminDecision -- رفض --&gt; NotifyRejection["إشعار الطالب بسبب الرفض وإغلاق الطلب"] --&gt; ExitReject(["نهاية: طلب مرفوض"])
     
-    AdminDecision -- موافقة --&gt; ApprovedReady["اعتماد الطلب؛ مهلة الاستلام 48 ساعة من تاريخ بداية الطلب وفق التعريف الموثق"]
+    AdminDecision -- موافقة --&gt; ApprovedReady["اعتماد الطلب؛ ${BORROW_HUB_PICKUP_WINDOW}"]
     ApprovedReady --&gt; Handover["حضور الطالب ومسؤول المستودع وتأكيد التسليم"]
     Handover --&gt; ActiveLoan(["المعدة بحوزة الطالب: إعارة نشطة بنجاح ✓"])</code></pre>
     </div>
   </div>
+
+  <section class="callout note" aria-labelledby="user-flow-pickup-clock">
+    <h4 id="user-flow-pickup-clock">تمرين: أي لحظة تبدأ منها مهلة الاستلام؟</h4>
+    <p>في مثال BorrowHub، تقديم الطلب والموافقة عليه وتاريخ بداية الطلب ثلاثة أشياء مختلفة. القاعدة الموثقة تربط مهلة الاستلام بتاريخ بداية الطلب؛ مش بمتى ضغط الطالب «إرسال» أو بمتى وافق المسؤول.</p>
+    <p><strong>جرّب حالتين:</strong> إذا وافق المسؤول قبل تاريخ البداية، لا تبدأ المهلة مبكرًا بسبب الموافقة. وإذا سُجّلت الموافقة بعد بداية الطلب، لا تفترض أنها تعيد العدّ من جديد. لو ما وضّحت المواصفات كيف تتعامل مع اعتمادٍ بعد انتهاء المهلة، اتركها سؤالًا بدل اختراع انتهاء أو تمديد جديد.</p>
+    <p>ارسم نقطة تأكيد التسليم منفصلة: الطلب المعتمد يظل مختلفًا عن استعارة بدأت بتسليم فعلي. سجّل في <code dir="ltr">docs/user-flow.md</code> ما الذي يبدأ المهلة وما الإجراء الذي يغيّر الحالة.</p>
+  </section>
 
   <!-- 4. Official PROMPT 05 -->
   <div class="content-block mt-8">
@@ -416,31 +424,38 @@ export const topic09Html = `
       </div>
       <pre class="code-content"><code>flowchart LR
     subgraph Users_Domain["مجال المستفيدين والإدارة"]
-        Student["الطالب (Student)<br/>المستعير المعتمد في المنظومة"]
-        Staff["مسؤول المستودع (Staff)<br/>إدارة العهدة والاعتماد والتسليم"]
+        Student["الطالب (Student)&lt;br/&gt;المستعير المعتمد في المنظومة"]
+        Staff["مسؤول المستودع (Staff)&lt;br/&gt;إدارة العهدة والاعتماد والتسليم"]
     end
 
     subgraph Inventory_Domain["مجال الأجهزة والعهد"]
-        Category["تصنيف المعدات (Equipment Category)<br/>القواعد والتعليمات العامة للنوع"]
-        Equipment["المعدة المعملية (Equipment)<br/>الأصل الفيزيائي المتاح للإعارة"]
+        Category["تصنيف المعدات (Equipment Category)&lt;br/&gt;القواعد والتعليمات العامة للنوع"]
+        Equipment["المعدة المعملية (Equipment)&lt;br/&gt;الأصل الفيزيائي المتاح للإعارة"]
     end
 
     subgraph Loan_Domain["مجال عمليات الاستعارة والتسليم"]
-        LoanRequest["طلب الاستعارة (Loan Request)<br/>فترة الحجز، الغرض، وحالة الاعتماد"]
-        Handover["محضر التسليم (Handover Record)<br/>توثيق الاستلام الفعلي وبدء الإعارة"]
-        Inspection["فحص الإرجاع (Inspection & Return)<br/>معاينة سلامة المعدة ورصد التلفيات"]
+        LoanRequest["طلب الاستعارة (Loan Request)&lt;br/&gt;فترة الحجز، الغرض، وحالة الاعتماد"]
+        Handover["محضر التسليم (Handover Record)&lt;br/&gt;توثيق الاستلام الفعلي وبدء الإعارة"]
+        Inspection["فحص الإرجاع (Inspection &amp; Return)&lt;br/&gt;معاينة سلامة المعدة ورصد التلفيات"]
     end
 
     Category -- "يصنّف ويحدد معايير" --&gt; Equipment
     Student -- "يطلب استعارة" --&gt; LoanRequest
     LoanRequest -- "يحدد الجهاز المطلوب" --&gt; Equipment
     Staff -- "يعتمد أو يرفض" --&gt; LoanRequest
-    LoanRequest -- "ينتج عنه عند الموافقة" --&gt; Handover
+    LoanRequest -- "يُوثّق بمحضر عند التسليم الفعلي" --&gt; Handover
     Staff -- "يشرف على تسليم" --&gt; Handover
     Handover -- "يُختتم بإجراء" --&gt; Inspection
     Inspection -- "يحدّث حالة التوفر لـ" --&gt; Equipment</code></pre>
     </div>
   </div>
+
+  <section class="callout note" aria-labelledby="domain-handover-example">
+    <h4 id="domain-handover-example">مثال: اعتماد الطلب ما يعني إن المعدّة تسلّمت</h4>
+    <p>في BorrowHub التعليمي، إذا اعتمد المسؤول طلب كاميرا والطالب لسه ما حضر، عندك <strong>طلب معتمد</strong> لكن ما عندك <strong>محضر تسليم</strong>. المحضر يوثّق الشيء اللي حصل فعلاً لما يسلّم المسؤول المعدّة. ولو بقيت الكاميرا في المستودع، ما بنسجل إرجاعًا أو فحصًا كأنها خرجت.</p>
+    <p><strong>اسأل صاحب المشروع:</strong> هل المهم عدّ كاميرتين من نفس النوع، أم معرفة أي واحدة خرجت وأي واحدة رجعت تالفة؟ إذا كانت متابعة قطعة بعينها مطلوبة، ميّز بين نوع المعدّة والقطعة نفسها في النموذج. إذا ما انحسم ذلك، سجّله سؤالًا بدل افتراض نظام أرقام تسلسلية.</p>
+    <p><strong>دليل التطبيق:</strong> اكتب وصفًا من جملة واحدة لكل مفهوم، ثم اشرح لصاحب المشروع ماذا نعرف عن الطلب قبل التسليم وبعده. المطلوب هنا مفاهيم وعلاقات، مش جداول أو حقول تقنية.</p>
+  </section>
 
   <!-- 4. Official PROMPT 06 -->
   <div class="content-block mt-8">

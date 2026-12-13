@@ -30,7 +30,8 @@ test('the track fits a 390px screen and exposes working lesson links', async ({ 
   await expect(page).toHaveURL(/\/learn\/production\/20$/);
   expect(await fits()).toBe(true);
   await page.getByRole('link', { name: 'العودة إلى المحاضرات' }).click();
-  await expect(page).toHaveURL(/\/learn\/production$/);
+  await expect(page).toHaveURL('/learn/production#production-lecture-20');
+  await expect(page.locator('#production-lecture-20')).toBeFocused();
 });
 
 test('a beginner can personalize, copy, and advance through the guided prompts on mobile', async ({ page, context }) => {
@@ -82,4 +83,652 @@ test('beginners can opt in to local progress, resume after reload, and turn off 
   await expect(storage).not.toBeChecked();
   await expect(workshop.getByRole('textbox', { name: 'فكرة المشروع' })).toHaveValue('');
   await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '0');
+});
+
+test('turning off workshop saving does not imply that a blocked deletion succeeded', async ({ page }) => {
+  await page.addInitScript(() => {
+    const remove = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function (key: string) {
+      if (this === window.localStorage && key === 'ai-agents:beginner-workshop:v1' && sessionStorage.getItem('test-workshop-remove-blocked')) {
+        throw new DOMException('Removal blocked in this test', 'SecurityError');
+      }
+      return remove.call(this, key);
+    };
+  });
+  await page.goto('/learn/production/start');
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  const idea = workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+  const remember = workshop.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' });
+  const stored = () => page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'));
+  await idea.fill('فكرة اختبار محفوظة');
+  await remember.check();
+  await expect.poll(stored).toContain('فكرة اختبار محفوظة');
+  await page.evaluate(() => sessionStorage.setItem('test-workshop-remove-blocked', '1'));
+  await remember.uncheck();
+  await expect(workshop.getByRole('alert')).toContainText('ما قدرنا نمسح النسخة القديمة');
+  await expect(workshop.getByRole('alert')).toContainText('الحفظ الجديد متوقّف في هذه الجلسة');
+  await idea.fill('فكرة اختبار لهذه الجلسة فقط');
+  expect(await stored()).toContain('فكرة اختبار محفوظة');
+
+  await page.evaluate(() => sessionStorage.removeItem('test-workshop-remove-blocked'));
+  await workshop.getByRole('button', { name: 'أعد محاولة مسح النسخة المحفوظة' }).press('Enter');
+  await expect.poll(stored).toBeNull();
+  await expect(workshop.getByText('انمسحت النسخة المحفوظة. اللي كتبته في هالجلسة لسه ظاهر.', { exact: true })).toBeVisible();
+  await expect(remember).not.toBeChecked();
+  await expect(remember).toBeFocused();
+  await expect(idea).toHaveValue('فكرة اختبار لهذه الجلسة فقط');
+});
+
+test('an open workshop in another tab does not rewrite a deleted saved draft', async ({ page, context }) => {
+  const route = '/learn/production/start';
+  const label = 'احفظ تقدّمي وفكرتي على هذا المتصفح';
+  await page.goto(route);
+  await page.getByRole('textbox', { name: 'فكرة المشروع', exact: true }).fill('فكرة تجريبية مشتركة');
+  await page.getByRole('checkbox', { name: label }).check();
+  const stored = () => page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'));
+  await expect.poll(stored).toContain('فكرة تجريبية مشتركة');
+
+  const other = await context.newPage();
+  await other.goto(route);
+  const otherRemember = other.getByRole('checkbox', { name: label });
+  const otherIdea = other.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+  await expect(otherRemember).toBeChecked();
+  await expect(otherIdea).toHaveValue('فكرة تجريبية مشتركة');
+
+  await page.getByRole('checkbox', { name: label }).uncheck();
+  await expect(otherRemember).not.toBeChecked();
+  await expect(other.getByText('انمسحت النسخة المحفوظة بتبويب ثاني. اللي كتبته هنا ما تغيّر، والحفظ متوقّف.', { exact: true })).toBeVisible();
+  await expect(otherIdea).toHaveValue('فكرة تجريبية مشتركة');
+  await otherIdea.fill('تعديل غير محفوظ');
+  await expect.poll(stored).toBeNull();
+  await otherRemember.check();
+  await expect.poll(stored).toContain('تعديل غير محفوظ');
+});
+
+test('the beginner example explains scope and verification before the workshop', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/production/start');
+
+  const example = page.getByRole('region', { name: 'كيف تحوّل فكرة عامة لأول ميزة؟' });
+  const cards = example.getByRole('listitem');
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toContainText('ينسى موعد التسليم');
+  await expect(cards.nth(1)).toContainText('أجّل تسجيل الدخول والإشعارات');
+  await expect(cards.nth(2)).toContainText('الإضافة بدون اسم');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole('link', { name: 'افتح ورشة المشروع' }).click();
+  await expect(page).toHaveURL(/#project-prompts$/);
+  await expect(page.getByRole('textbox', { name: 'فكرة المشروع' })).toHaveValue('');
+});
+
+test('the workshop recommends the earliest unverified step even after exploring a later one', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/production/start');
+
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  const recommended = workshop.getByRole('button', { name: 'افتح الخطوة المقترحة' });
+  const idea = workshop.locator('#step-idea');
+  const scope = workshop.locator('#step-scope');
+  await expect(recommended).toHaveAttribute('aria-controls', 'step-idea-content');
+  await scope.click();
+  await expect(scope.locator('xpath=..')).toHaveAttribute('open', '');
+
+  await recommended.focus();
+  await recommended.press('Enter');
+  await expect(idea).toBeFocused();
+  await expect(scope.locator('xpath=..')).not.toHaveAttribute('open', '');
+  await workshop.getByRole('button', { name: 'تحققت من النتيجة، كمّل' }).click();
+
+  await expect(recommended).toHaveAttribute('aria-controls', 'step-scope-content');
+  await expect(scope).toBeFocused();
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '1');
+});
+
+test('lecture 14 compares expected and observed behavior without crowding a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/14');
+
+  const trace = page.getByRole('region', { name: 'تتبّع زر «حفظ الواجب»' });
+  await expect(trace).toBeVisible();
+  await expect(trace.getByText('الملاحظ في المثال', { exact: true })).toHaveCount(2);
+  await expect(trace.getByText('أعاد الخادم معرّف الواجب', { exact: false })).toBeVisible();
+  await expect(trace.getByText('وبقيت القائمة كما هي.', { exact: false })).toBeVisible();
+  await expect(trace.getByText('افحص كيف تستقبل الواجهة نتيجة الحفظ', { exact: false })).toBeVisible();
+  await expect(trace.getByText('ونتيجة إعادة التجربة بعد الإصلاح.', { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.getByRole('link', { name: /المحاضرة التالية/ }).click();
+  await expect(page).toHaveURL(/\/learn\/production\/15$/);
+  await expect(trace).toHaveCount(0);
+});
+
+test('lecture 14 never counts a temporary row as saved and preserves the draft on explicit rejection', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/14');
+  const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+  const feedback = exercise.getByRole('status');
+  const labels = exercise.locator('dd');
+  const start = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
+  const writes: string[] = [];
+  page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
+  await expect(start).toBeEnabled();
+  await start.press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · بانتظار التأكيد', 'لا يوجد']);
+  await exercise.getByRole('button', { name: 'حاكِ رفض الخادم' }).press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(labels).toHaveText(['واجب البرمجة', 'ما في صف بالقائمة', 'لا يوجد']);
+  await expect(feedback).toContainText('رفض الحفظ صراحةً');
+  await exercise.getByRole('button', { name: 'ارجع لبداية المحاكاة' }).press('Enter');
+  await start.press('Enter');
+  await expect(feedback).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(exercise.getByRole('button', { name: 'حاكِ قبول الخادم' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(labels).toHaveText(['أُغلقت بعد التأكيد', 'واجب البرمجة · حُفظ بتأكيد الخادم', 'واجب واحد']);
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await exercise.getByRole('link', { name: 'مثال الحفظ مع انقطاع الاتصال' }).press('Enter');
+  await expect(page).toHaveURL('/learn/frontend-backend-integration#uncertain-write-title');
+  await expect(page.getByRole('heading', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' })).toBeInViewport();
+});
+
+test('lecture 14 copies a blank integration review template with before-and-after observations', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/14');
+  const disclosure = page.getByText('افتح قالب توثيق رحلة الحفظ', { exact: true });
+  const panel = disclosure.locator('..');
+  const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(template).toBeHidden();
+  const artifactLink = page.getByRole('link', { name: 'افتح قالب مراجعة الربط' });
+  await artifactLink.press('Enter');
+  await expect(page).toHaveURL(/#integration-review-worksheet$/);
+  await expect(disclosure).toBeFocused();
+  await disclosure.press('Enter');
+  await expect(template).toBeHidden();
+  await artifactLink.press('Enter');
+  await expect(disclosure).toBeFocused();
+  await expect(disclosure).toBeInViewport();
+  await expect(template).toHaveValue(/بعد الرد وقبل إعادة التحميل/);
+  await expect(template).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+  await expect(panel).toContainText('محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك');
+  const copy = panel.getByRole('button', { name: 'نسخ القالب' });
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  await expect(panel.getByRole('status')).toContainText('تم نسخ القالب');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('lecture 15 explains which level proves each scenario and lets learners retry', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/15');
+
+  const practice = page.getByRole('region', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' });
+  const rule = practice.getByRole('group', { name: 'قاعدة الاسم', exact: true });
+  const ruleCard = rule.locator('xpath=..');
+  const checkRule = ruleCard.getByRole('button', { name: 'تحقّق من اختياري' });
+  await expect(checkRule).toBeDisabled();
+  const incorrect = rule.getByRole('radio', { name: 'اختبار تكامل', exact: true });
+  await incorrect.focus();
+  await incorrect.press('Space');
+  await expect(incorrect).toBeChecked();
+  await checkRule.click();
+  await expect(ruleCard.getByRole('status')).toContainText('الأنسب لهدف الحالة: اختبار وحدة');
+  await rule.getByRole('radio', { name: 'اختبار وحدة', exact: true }).check();
+  await expect(ruleCard.getByRole('status')).toBeEmpty();
+  await checkRule.click();
+  await expect(ruleCard.getByRole('status')).toContainText('اختيار مناسب');
+
+  const save = practice.getByRole('group', { name: 'الحفظ الفعلي', exact: true });
+  await save.getByRole('radio', { name: 'اختبار تكامل', exact: true }).check();
+  await save.locator('xpath=..').getByRole('button').click();
+  await expect(save.locator('xpath=..').getByRole('status')).toContainText('الخدمة وقاعدة البيانات مع بعض');
+  const journey = practice.getByRole('group', { name: 'النتيجة في المتصفح', exact: true });
+  await journey.getByRole('radio', { name: 'اختبار من طرف لطرف', exact: true }).check();
+  await journey.locator('xpath=..').getByRole('button').click();
+  await expect(journey.locator('xpath=..').getByRole('status')).toContainText('ما بيثبت إن القائمة تحدّثت');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.reload();
+  await expect(checkRule).toBeDisabled();
+  await expect(ruleCard.getByRole('status')).toBeEmpty();
+});
+
+test('lecture 15 labels a browser mock honestly and links to the exact simulation without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const question = page.getByText('لو اختبار المتصفح نجح بردّ تمثيلي، شو أثبت؟', { exact: true });
+    const answer = question.locator('..');
+    const link = answer.getByRole('link', { name: 'ارجع لمحاكاة الصف المؤقت والتأكيد' });
+    await expect(link).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(answer).toContainText('الواجهة استقبلت الردّ التمثيلي وحدثّت القائمة');
+    await expect(answer).toContainText('خدمة الحفظ الحقيقية وقاعدة البيانات ما انجرّبوا');
+    await expect(answer).toContainText('اقرأ نفس الواجب بمعرّفه');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await link.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production\/14#save-preview-title$/);
+    const target = page.locator('#save-preview-title');
+    await expect(target).toBeInViewport();
+    expect(await target.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(70);
+  } finally {
+    await context.close();
+  }
+});
+
+test('lecture 16 explains approval, unsupported details, and manual fallback', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/16');
+  const example = page.getByRole('region', { name: 'من اقتراح إلى واجب يختار الطالب حفظه' });
+  await expect(example.getByRole('heading', { level: 3 })).toHaveCount(3);
+  const caseCard = (title: string) => example.getByRole('heading', { name: title }).locator('xpath=..');
+  await expect(caseCard('مسودة مطابقة للنص')).toContainText('بعد الحفظ الصريح');
+  await expect(caseCard('موعد غير موجود في النص')).toContainText('اترك الحقل فارغًا');
+  await expect(caseCard('خدمة الاقتراح غير متاحة')).toContainText('أبقِ النص المدخَل');
+  await expect(example.getByText('ai-evaluation.md', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const tops = await example.getByRole('heading', { level: 3 }).evaluateAll(headings =>
+    headings.map(heading => Math.round(heading.getBoundingClientRect().top))
+  );
+  expect(new Set(tops).size).toBe(1);
+});
+
+test('lecture 16 separates structurally valid JSON from unsupported dates in a draft', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const decision = page.getByText('JSON صحيح، بس هل الموعد صحيح؟', { exact: true });
+    const answer = decision.locator('..');
+    await expect(answer.locator('pre')).toBeHidden();
+    await decision.press('Enter');
+    await expect(decision).toBeFocused();
+    const sample = JSON.parse((await answer.locator('pre').textContent()) ?? 'null');
+    expect(sample.dueDate).toBe('2026-12-17');
+    await expect(answer).toContainText('الموعد غير مدعوم بالنص');
+    await expect(answer).toContainText('اطلب من الطالب اختياره قبل الحفظ');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  } finally {
+    await context.close();
+  }
+});
+
+test('lecture 17 distinguishes clean-start proof and exposes a usable evidence template', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/17');
+  const example = page.getByRole('region', { name: 'هل يشتغل المشروع على جهاز زميلك؟' });
+  await expect(example.getByRole('listitem')).toHaveCount(3);
+  await expect(example.getByText('لا تسجّل تجربة على جهاز آخر', { exact: false })).toBeVisible();
+  const retention = example.getByText('شو الفرق بين حفظ المتصفح وحفظ الخادم؟', { exact: true });
+  const retest = example.getByText('في بيئة الاختبار، افتح ملف متصفح جديد', { exact: false });
+  await expect(retest).toBeHidden();
+  await retention.press('Enter');
+  await expect(retention).toBeFocused();
+  await expect(retest).toContainText('بنفس الحساب التجريبي');
+  await expect(retest).toContainText('ما بيثبت تعافيه بعد إعادة تشغيل قاعدة البيانات');
+  await expect(example.getByText('السلوك المطلوب مختلف:', { exact: false })).toContainText('بدل ما توعده بالمزامنة');
+  const disclosure = example.getByText('افتح قالب دليل التشغيل', { exact: true });
+  const template = example.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(template).toBeHidden();
+  await disclosure.focus();
+  await disclosure.press('Enter');
+  await expect(disclosure).toBeFocused();
+  await expect(template).toBeVisible();
+  await expect(template).toHaveValue(/النتيجة الفعلية قبل إعادة التشغيل وبعدها: لم تُنفّذ التجربة/);
+  await expect(template).toHaveValue(/والخدمة التي أعدت تشغيلها فعليًا/);
+  await expect(example.getByText('local-deployment.md', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('lecture 18 reveals a separate decision for each staging scenario', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/18');
+  const practice = page.getByRole('region', { name: 'ننشر النسخة ولا نوقف؟' });
+  const cards = practice.getByRole('listitem');
+  await expect(cards).toHaveCount(4);
+  const failure = cards.nth(1).getByText('لا تنقل النسخة إلى الإنتاج.', { exact: true });
+  await expect(failure).toBeHidden();
+  const answer = cards.nth(1).getByText('راجع القرار', { exact: true });
+  await answer.focus();
+  await answer.press('Enter');
+  await expect(answer).toBeFocused();
+  await expect(failure).toBeVisible();
+  await expect(cards.nth(0).getByText('أوقف الإصدار قبل النشر.', { exact: true })).toBeHidden();
+  await cards.nth(2).getByText('راجع القرار', { exact: true }).click();
+  await expect(cards.nth(2).getByText('النسخة جاهزة لمراجعة قرار النشر.', { exact: true })).toBeVisible();
+  const skipped = cards.filter({ hasText: 'التشغيل أخضر لكن اختبار الرحلة ما انشغّل' });
+  await expect(skipped).toContainText('على نسخة أقدم');
+  const waiting = skipped.getByText('خلّي قرار النشر معلّقًا.', { exact: true });
+  await expect(waiting).toBeHidden();
+  await skipped.getByText('راجع القرار', { exact: true }).press('Enter');
+  await expect(waiting).toBeVisible();
+  await expect(skipped).toContainText('«لم يُفحص»، مش «ناجح» ولا «فشل»');
+  await expect(skipped).toContainText('نفس النسخة المرشّحة في بيئة التجربة');
+  await expect(practice.getByText('release-checklist.md', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const rows = () => cards.evaluateAll(items => {
+    const tops = items.map(item => Math.round(item.getBoundingClientRect().top));
+    return [...new Set(tops)].map(top => tops.filter(value => value === top).length);
+  });
+  expect(await rows()).toEqual([1, 1, 1, 1]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(rows).toEqual([2, 2]);
+  await expect(waiting).toBeVisible();
+});
+
+test('lecture 18 copies a blank release checklist and links to the exact compatibility example', async ({ page, context }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/learn/production/18');
+  const practice = page.getByRole('region', { name: 'ننشر النسخة ولا نوقف؟' });
+  const template = practice.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(template).toBeHidden();
+  await practice.getByText('افتح قالب دليل قرار الإصدار').press('Enter');
+  await expect(template).toHaveValue(/ما لم يُفحص ولماذا/);
+  await expect(template).toHaveValue(/ما انشغّل فعلًا \/ ما استُبعد \/ السبب/);
+  await expect(template).toHaveValue(/نسخ الواجهة المدعومة \/ نسخة API \/ النتيجة التي ظهرت بكل واجهة/);
+  await expect(template).toHaveValue(/ما الذي لا يعيده رجوع الكود/);
+  expect(await template.inputValue()).not.toContain('Passed');
+  await practice.getByRole('button', { name: 'نسخ القالب' }).click();
+  await expect(practice.getByRole('status')).toHaveText('تم نسخ القالب.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await template.inputValue());
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  await practice.getByRole('link', { name: /تغيير اسم عمود بدون كسر النسخة القديمة/ }).click();
+  await expect(page).toHaveURL(/\/backend-database-deployment#compatible-column-rename$/);
+  const heading = page.getByRole('heading', { name: /غيّر اسم العمود من غير ما تكسر النسخة القديمة/ });
+  await expect(heading).toBeInViewport();
+  await expect.poll(() => heading.evaluate(node => Math.round(node.getBoundingClientRect().top - (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)))).toBeGreaterThanOrEqual(8);
+});
+
+test('lecture 18 distinguishes old-browser API compatibility from a database migration', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/18');
+  const practice = page.getByRole('region', { name: 'ننشر النسخة ولا نوقف؟' });
+  const answer = practice.getByText('إذا اشتغلت النسخة الجديدة، هل نتجاهل التبويب القديم؟', { exact: true });
+  const solution = answer.locator('..');
+  await expect(practice).toContainText('ما في ترحيل قاعدة بيانات في هاي الحالة');
+  await expect(solution.getByText('لا. فحص التوافق فشل.', { exact: true })).toBeHidden();
+  await answer.press('Enter');
+  await expect(answer).toBeFocused();
+  await expect(solution).toContainText('أعد نفس الفحص على النسختين');
+  await expect(solution).toContainText('«لا ينطبق» مع السبب: هذا الإصدار لا يتضمن ترحيلًا');
+  await expect(solution).toContainText('لو فيه ترحيل مطلوب لكن ما جرّبته، اكتب «لم يُفحص»');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await solution.getByRole('link', { name: 'شوف كيف تغيير اسم حقل JSON يكسر واجهة أقدم' }).press('Enter');
+  await expect(page).toHaveURL(/\/backend-architecture-api-contracts#api-old-client-example$/);
+  await expect(page.getByRole('heading', { name: 'ردّ 200، ليش اختفى العدد من الواجهة القديمة؟' })).toBeInViewport();
+});
+
+test('lecture 19 visualizes failure rates instead of counts at narrow width', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/19');
+  const example = page.getByRole('region', { name: 'أخطاء أقل، بس نسبة الفشل أعلى؟' });
+  const chart = example.getByRole('figure', { name: 'نسبة فشل الحفظ لكل فترة' });
+  await expect(chart).toContainText('٢٠ محاولة فاشلة من ٢٬٠٠٠ محاولة');
+  await expect(chart).toContainText('١٢ محاولة فاشلة من ٤٠٠ محاولة');
+  const bars = chart.locator('[style*="inline-size"]');
+  await expect(bars.nth(0)).toHaveCSS('inline-size', /^[0-9.]+px$/);
+  const widths = await bars.evaluateAll(items => items.map(item => item.getBoundingClientRect().width));
+  expect(widths).toHaveLength(2);
+  expect(widths[1] / widths[0]).toBeCloseTo(3, 2);
+  const zero = example.getByText('شو معنى ما ظهر ولا خطأ؟', { exact: true });
+  const signals = zero.locator('..');
+  await expect(signals.getByText('٠ فشل من ١٠٠ محاولة', { exact: true })).toBeHidden();
+  await zero.press('Enter');
+  await expect(zero).toBeFocused();
+  const readings = signals.locator('dd');
+  await expect(readings).toHaveCount(3);
+  await expect(readings.nth(0)).toContainText('نسبة الفشل المرصودة ٠٪');
+  await expect(readings.nth(1)).toContainText('النسبة غير قابلة للحساب');
+  await expect(readings.nth(2)).toContainText('لا توجد بيانات');
+  await expect(example.getByText('التوقيت ما بثبت السبب', { exact: false })).toBeVisible();
+  await expect(example.getByText('runbook.md', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('lecture 20 presents a three-minute flow, evidence and offline fallback', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/20');
+  const plan = page.getByRole('region', { name: 'اعرض مشروعك في ثلاث دقائق' });
+  await expect(plan.getByRole('listitem')).toHaveCount(4);
+  await expect(plan.locator('bdi')).toHaveText(['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00']);
+  await expect(plan.getByText('وقل إنها مسجّلة', { exact: false })).toBeVisible();
+  await expect(plan.getByText('case-study.md', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await plan.getByRole('link', { name: 'تمرين اختيار نوع الاختبار' }).click();
+  await expect(page).toHaveURL(/\/learn\/production\/15$/);
+});
+
+test('storage, release, incident and demo evidence remain readable with JavaScript disabled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14');
+    const savePreview = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+    await expect(savePreview.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toBeDisabled();
+    await expect(savePreview).toContainText('عند قبول صريح، ثبّت الصف؛ وعند رفض صريح، أزل الصف المؤقت واترك المدخلات.');
+    const review = page.getByText('افتح قالب توثيق رحلة الحفظ', { exact: true });
+    await review.press('Enter');
+    await expect(review.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+    await expect(review.locator('..').getByRole('button', { name: 'نسخ القالب' })).toBeDisabled();
+    await expect(review.locator('..')).toContainText('يمكن تحديد نص القالب ونسخه يدويًا');
+
+    await page.goto('/learn/production/17');
+    const storageAnswer = page.getByText('شو الفرق بين حفظ المتصفح وحفظ الخادم؟', { exact: true });
+    await storageAnswer.press('Enter');
+    await expect(storageAnswer.locator('..')).toContainText('تبويب ثاني على نفس الملف الشخصي مش تجربة مستقلة');
+
+    await page.goto('/learn/production/18');
+    const releaseAnswer = page.getByLabel('راجع القرار: التشغيل أخضر لكن اختبار الرحلة ما انشغّل', { exact: true });
+    await releaseAnswer.press('Enter');
+    await expect(page.getByText('خلّي قرار النشر معلّقًا.', { exact: true })).toBeVisible();
+    const rollback = page.getByText('شو بيصير لو رجّعنا الكود لحاله؟', { exact: true });
+    await rollback.press('Enter');
+    await expect(rollback).toBeFocused();
+    await expect(rollback.locator('..')).toContainText('رجوع الكود ما بيرجّع العمود');
+    await expect(rollback.locator('..')).toContainText('أجّل النشر إذا كانت خطة الرجوع شرطًا وما ثبتت');
+    const compatibility = page.getByText('إذا اشتغلت النسخة الجديدة، هل نتجاهل التبويب القديم؟', { exact: true });
+    const answer = compatibility.locator('..').getByText('لا. فحص التوافق فشل.', { exact: true });
+    await expect(answer).toBeHidden();
+    await compatibility.press('Enter');
+    await expect(compatibility).toBeFocused();
+    await expect(answer).toBeVisible();
+    await expect(compatibility.locator('..')).toContainText('مش في خانة ترحيل القاعدة');
+    await expect(compatibility.locator('..')).toContainText('ولا وحدة تعني إن الفحص نجح');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+    await page.goto('/learn/production/19');
+    const zero = page.getByText('شو معنى ما ظهر ولا خطأ؟', { exact: true });
+    await zero.press('Enter');
+    await expect(zero.locator('..')).toContainText('النسبة غير قابلة للحساب');
+    await expect(zero.locator('..')).toContainText('لا توجد بيانات');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+    await page.goto('/learn/production/20');
+    const sharing = page.getByText('جاهز تشارك التسجيل؟ جرّب قرارًا قبل النشر', { exact: true });
+    const recording = page.getByText('لا تشارك هذا التسجيل.', { exact: false });
+    await expect(recording).toBeHidden();
+    await sharing.press('Enter');
+    await expect(sharing).toBeFocused();
+    await expect(recording).toContainText('بحساب وبيانات اصطناعية');
+    await expect(sharing.locator('..').getByText('لا تفتح المستودع أو سجل التشغيل الأصلي للجميع.', { exact: false })).toBeVisible();
+    await expect(sharing.locator('..').getByText('من حساب بصلاحيات المشاهد', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the track cards show each learner deliverable and match the linked lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production');
+  const list = page.getByRole('region', { name: 'سبع خطوات لتسليم منتج' });
+  const files = ['integration-review.md', 'qa-evidence.md', 'ai-evaluation.md', 'local-deployment.md', 'release-checklist.md', 'runbook.md', 'case-study.md'];
+  await expect(list.locator('code')).toHaveText(files);
+  await expect(list.getByRole('link')).toHaveCount(7);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  const release = list.getByRole('link').filter({ hasText: 'release-checklist.md' });
+  await expect(release).toContainText('نتيجة فحص رحلة أساسية في بيئة التجربة');
+  await release.focus();
+  await release.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/production\/18$/);
+  const evidence = page.getByRole('region', { name: /مخرج المحاضرة/ });
+  await expect(evidence).toContainText('release-checklist.md');
+  await expect(evidence).toContainText('نتيجة فحص رحلة أساسية في بيئة التجربة');
+});
+
+test('the lesson contents link works by keyboard and keeps the target below the sticky header', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/15');
+
+  const contents = page.getByRole('navigation', { name: 'داخل المحاضرة' });
+  await expect(contents.getByRole('link')).toHaveCount(5);
+  for (const link of await contents.getByRole('link').all()) {
+    const href = await link.getAttribute('href');
+    expect(href).toMatch(/^#/);
+    await expect(page.locator(href!)).toHaveCount(1);
+  }
+
+  const prompts = contents.getByRole('link', { name: 'البرومبتات' });
+  await prompts.focus();
+  await prompts.press('Enter');
+  await expect(page).toHaveURL(/#project-prompts-title$/);
+  const heading = page.locator('#project-prompts-title');
+  await expect(heading).toBeFocused();
+  await expect.poll(() => heading.evaluate(h => {
+    const header = document.querySelector('.site-header-main');
+    return h.getBoundingClientRect().top >= (header?.getBoundingClientRect().bottom ?? 0);
+  })).toBe(true);
+  await expect(page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('lecture 16 supports a documented choice not to add AI', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/16');
+  const example = page.getByRole('complementary', { name: 'مثال توثيق قرار بدون نموذج' });
+  await expect(example).toContainText('ما بيستخرج موعدًا من نص حر');
+  await expect(example).toContainText('فحوص النموذج اللغوي: لم تُختبر');
+  await expect(page.getByRole('region', { name: 'قبل أن تسلّم' })).toContainText('إذا اخترت الحل الأبسط');
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  const prompt = workshop.getByText('وثّق اختيارك أو صمّم اقتراحًا قابلًا للمراجعة', { exact: true });
+  await prompt.click();
+  await expect(prompt.locator('xpath=..').getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/إذا لم أستخدم نموذجًا/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('the portfolio sheet copies the seven deliverables from the demo page', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/production/20');
+  await page.getByRole('link', { name: 'افتح قالب أدلة ملف الإنجاز' }).click();
+  await expect(page).toHaveURL(/\/learn\/production#portfolio-evidence$/);
+  const sheet = page.getByRole('region', { name: 'اجمع أدلة مشروعك لملف الإنجاز' });
+  await sheet.getByText('افتح قالب أدلة ملف الإنجاز', { exact: true }).click();
+  await expect(sheet.getByRole('textbox', { name: 'قالب Markdown' })).toBeVisible();
+  await sheet.getByRole('button', { name: 'نسخ القالب' }).click();
+  await expect(sheet.getByRole('status')).toContainText('تم نسخ القالب');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('integration-review.md');
+  expect(copied).toContain('case-study.md');
+  expect(copied.match(/: لم يُشغّل/g)).toHaveLength(7);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('the evidence sheet links straight to the seven deliverables at phone width without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-evidence');
+    const links = page.getByRole('navigation', { name: 'ارجع إلى مخرجات المحاضرات' }).getByRole('link');
+    await expect(links).toHaveCount(7);
+    expect(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))).toEqual(
+      [14, 15, 16, 17, 18, 19, 20].map(number => `/learn/production/${number}#evidence-title`),
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await links.filter({ hasText: 'qa-evidence.md' }).press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production\/15#evidence-title$/);
+    const target = page.getByRole('heading', { name: /مخرج المحاضرة: qa-evidence\.md/ });
+    await expect(target).toBeInViewport();
+    expect(await target.evaluate(node => node.getBoundingClientRect().top)).toBeGreaterThanOrEqual(70);
+  } finally {
+    await context.close();
+  }
+});
+
+test('if the browser refuses clipboard access, the evidence sheet selects the template', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new DOMException('Blocked in test', 'NotAllowedError')) },
+    });
+  });
+  await page.goto('/learn/production');
+  const sheet = page.getByRole('region', { name: 'اجمع أدلة مشروعك لملف الإنجاز' });
+  await sheet.getByText('افتح قالب أدلة ملف الإنجاز', { exact: true }).click();
+  await sheet.getByRole('button', { name: 'نسخ القالب' }).click();
+  await expect(sheet.getByRole('status')).toContainText('تنسخه يدويًا');
+  const template = sheet.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(template).toBeFocused();
+  expect(await template.evaluate(node => {
+    const field = node as HTMLTextAreaElement;
+    return field.selectionStart === 0 && field.selectionEnd === field.value.length;
+  })).toBe(true);
+});
+
+test('the start page offers distinct paths for an idea, a reviewed design and a working feature', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/start');
+
+  const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+  await expect(choices.getByRole('article')).toHaveCount(3);
+  const newIdea = choices.getByRole('link', { name: 'ابدأ بالموضوع الأول' });
+  const approvedDesign = choices.getByRole('link', { name: 'خطّط أول مهمة للواجهة' });
+  const existing = choices.getByRole('link', { name: 'افتح مسار الإنتاج' });
+  await expect(newIdea).toHaveAttribute('href', '/learn/project-idea-mvp');
+  await expect(approvedDesign).toHaveAttribute('href', '/learn/frontend-architecture-planning');
+  await expect(choices.getByRole('link', { name: 'افتح قسم التخطيط في الجلسة التطبيقية' })).toHaveAttribute('href', '/learn/stitch-to-frontend#plan');
+  await expect(existing).toHaveAttribute('href', '/learn/production');
+  await expect(choices.getByRole('link', { name: 'خارطة المشروع' })).toHaveAttribute('href', '/start#project-path');
+  await expect(page.getByRole('region', { name: 'مسار مشروعك' }).getByRole('listitem')).toHaveCount(58);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await approvedDesign.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/frontend-architecture-planning$/);
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toContainText('تخطيط واجهة المستخدم وهندسة الفرونت إند');
+  await page.goBack();
+  await expect(page).toHaveURL('/start');
+
+  await existing.focus();
+  await existing.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/production$/);
+  await expect(page.getByRole('link', { name: 'ابدأ بالمحاضرة ١٤' })).toBeVisible();
+});
+
+test('a learner with a reviewed design can jump to the planning section without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+    const design = choices.getByRole('article').filter({ hasText: 'الشاشات معتمدة ولسه ما بلّشت التنفيذ؟' });
+    await expect(design).toContainText('لقطة الشاشة وحدها');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await design.getByRole('link', { name: 'افتح قسم التخطيط في الجلسة التطبيقية' }).press('Enter');
+    await expect(page).toHaveURL('/learn/stitch-to-frontend#plan');
+    await expect(page.locator('#plan').getByRole('heading', { name: 'إعداد خطة Frontend كاملة', exact: true })).toBeInViewport();
+  } finally {
+    await context.close();
+  }
 });

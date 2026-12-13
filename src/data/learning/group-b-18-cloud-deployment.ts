@@ -133,3 +133,5 @@ export const LEARNING_CONTENT_GROUP_B_18: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_18)) content.contentVersion = 2;
+
+LEARNING_CONTENT_GROUP_B_18['backend-database-deployment'].contentVersion = 5;

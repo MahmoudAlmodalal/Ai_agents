@@ -128,3 +128,103 @@ test('prototype-like unknown persisted strings in bookmarks and history do not c
   await expect(page.locator('article.topic-card').first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'محفوظات تحتاج اختيارًا' })).toContainText('toString');
 });
+
+test('topic search accepts copied slugs and punctuation variants without losing the canonical links', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 850 });
+  await page.goto('/');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const userFlow = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/user-flow-modeling"]') });
+  const erd = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/relational-erd-design"]') });
+
+  await search.fill('E.R.D.');
+  await expect(erd).toBeVisible();
+  await search.fill('user-flow-modeling');
+  await expect(userFlow).toBeVisible();
+  await search.fill('user-flow');
+  await expect(userFlow).toBeVisible();
+  const link = userFlow.locator('h3').getByRole('link');
+  await link.focus();
+  await link.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/user-flow-modeling$/);
+});
+
+test('Alt+/ focuses desktop search, typing stays put, and Enter jumps to matching results', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await expect(input).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await expect(page.locator('.site-header-sub kbd')).toHaveText('Alt+/');
+  await page.keyboard.press('Alt+/');
+  await expect(input).toBeFocused();
+  await input.fill('user-flow');
+  await expect(input).toBeFocused();
+  await expect(input).toBeInViewport();
+  await input.press('Enter');
+  const results = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await expect(results).toBeFocused();
+  await expect(results).toContainText('user-flow');
+});
+
+test('mobile Escape closes search, returns focus, and retains the search text', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'البحث', exact: true });
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await toggle.click();
+  await expect(search).toBeFocused();
+  await search.pressSequentially('PK/FK');
+  await expect(search).toHaveValue('PK/FK');
+  await search.press('Escape');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await toggle.press('Enter');
+  await expect(search).toHaveValue('PK/FK');
+  await page.getByRole('button', { name: 'اعرض النتائج' }).click();
+  await expect(page.getByRole('group', { name: 'نتائج تصفية المواضيع' })).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+});
+
+
+test('the server-rendered catalog does not advertise an unavailable search shortcut', async ({ browser }) => {
+  const staticContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  try {
+    const page = await staticContext.newPage();
+    await page.goto('/');
+    const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    await expect(search).toBeVisible();
+    await expect(search).not.toHaveAttribute('aria-keyshortcuts');
+    await expect(page.locator('.site-header-sub kbd')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /اختيار فكرة المشروع/ }).first()).toBeVisible();
+  } finally {
+    await staticContext.close();
+  }
+});
+
+test('the introductory answer marks the chosen option and offers a concrete next action', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/start');
+  const question = page.getByRole('region', { name: 'سؤال الانطلاق: ما أول خطوة لبناء مشروعك؟' });
+  await expect(question.getByRole('link')).toHaveCount(0);
+  const setup = question.getByRole('button', { name: 'أثبت وكيل البرمجة وSkills وMCP أولًا', exact: true });
+  await expect(setup).toBeEnabled();
+  await setup.press('Enter');
+  await expect(setup).toBeFocused();
+  await expect(setup.getByText('✓ اختيارك')).toBeVisible();
+  await expect(question.getByRole('link')).toHaveAttribute('href', '/start#project-path');
+
+  const code = question.getByRole('button', { name: 'أطلب من AI بناء التطبيق كاملًا', exact: true });
+  await code.press('Enter');
+  await expect(setup).toHaveAttribute('aria-pressed', 'false');
+  await expect(code).toHaveAttribute('aria-pressed', 'true');
+  await expect(question.getByRole('link')).toHaveAttribute('href', '/learn/project-idea-mvp#borrowhub-example-title');
+
+  await question.getByRole('button', { name: 'أفهم المشكلة والمستخدم وأحدد نطاق النسخة الأولى', exact: true }).press('Enter');
+  const next = question.getByRole('link', { name: 'اكتب أول مسودة لسياق مشروعك' });
+  await expect(next).toHaveAttribute('href', '/templates#starter-project-context');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await next.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-project-context');
+  const draft = page.locator('#starter-project-context');
+  await expect(draft).toBeFocused();
+  await expect(draft.locator('..')).toHaveAttribute('open', '');
+});

@@ -32,8 +32,16 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
 
     // Content: Verbatim PROMPT 22 with safety rules
     await expect(content).toContainText('برومبت التحقق من الاتصال وقراءة الشاشات (PROMPT 22)');
-    await expect(content).toContainText('Use the connected Stitch MCP server.');
-    await expect(content).toContainText('List my Stitch projects and screen identifiers.');
+    await expect(content).toContainText('Use the connected Stitch MCP server for this check only.');
+    await expect(content).toContainText('Ask for the exact authorized project ID and approved screen IDs if missing.');
+    await expect(content).toContainText('Do not enumerate other projects.');
+    const config = await content.locator('pre code').filter({ hasText: 'https://stitch.googleapis.com/mcp' }).innerText();
+    expect(JSON.parse(config)).toEqual({
+      mcpServers: { stitch: {
+        serverUrl: 'https://stitch.googleapis.com/mcp',
+        headers: { 'X-Goog-Api-Key': '<YOUR_STITCH_API_KEY>' },
+      } },
+    });
     await expect(content).toContainText('Do not create, update or delete anything.');
     await expect(content).toContainText('Never output or expose API keys.');
 
@@ -49,7 +57,7 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     await expect(content).toContainText('Google Stitch');
     await expect(content).toContainText('Google Codelab: Design to Code');
     await expect(content).toContainText('متاح رسميًا من Google');
-    await expect(content).toContainText('مسار بديل متاح دائمًا');
+    await expect(content).toContainText('مسار بديل عند وجود مرجع معتمد');
 
     // Deliverable output template
     await expect(content).toContainText('STITCH_SCREEN_REFERENCES.md');
@@ -69,6 +77,7 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     await expect(copyButton).toBeVisible();
     await copyButton.click();
     await expect(copyButton).toContainText('تم النسخ');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(config);
 
     // Zero broken anchor links in article
     const brokenLinks = await page.locator('article').first().locator('a[href="#"]').count();
@@ -122,10 +131,19 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     // Content: Verbatim PROMPT 23
     await expect(content).toContainText('برومبت استخراج DESIGN.md من Stitch (PROMPT 23)');
     await expect(content).toContainText('Act as a Design System Engineer.');
-    await expect(content).toContainText('Use the connected Stitch MCP, or explicitly provided exports if MCP is unavailable.');
-    await expect(content).toContainText('Extract REAL confirmed hex values');
-    await expect(content).toContainText('Do not invent values.');
-    await expect(content).toContainText('Do not modify Stitch screens.');
+    await expect(content).toContainText('Use only the approved project and screen IDs explicitly provided by the user');
+    await expect(content).toContainText('A sampled pixel is only a visual observation');
+    await expect(content).toContainText('Do not enumerate other projects or modify anything in Stitch.');
+    const evidence = page.getByRole('region', { name: 'معك لقطة للزر، شو بتقدر تثبت منها؟' });
+    const summary = evidence.locator('summary');
+    await expect(summary).toBeVisible();
+    await expect(evidence.getByText('قيمة التوكن:')).not.toBeVisible();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(evidence.getByText('قيمة التوكن:')).toBeVisible();
+    await expect(evidence).toContainText('لم يُختبر');
+    await expect(content.getByRole('link', { name: 'مسوّدة Google Labs' })).toHaveAttribute('href',
+      'https://github.com/google-labs-code/design.md/blob/main/docs/spec.md#schema');
 
     // Content: Concrete DESIGN.md template with YAML tokens
     await expect(content).toContainText('نموذج تعليمي لملف DESIGN.md');
@@ -188,11 +206,13 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
 
     // 5. Student opens Prompt 22 directly in prompt library
     await page.goto('/prompts/prompt-22-stitch-mcp-connection-verification');
-    await expect(page.locator('h1')).toContainText('Stitch MCP Connection Verification');
+    await expect(page.locator('h1')).toContainText('التحقق من اتصال Stitch MCP');
+    await expect(page.locator('main pre')).toContainText('Do not enumerate other projects.');
 
     // 6. Student opens Prompt 23 directly in prompt library
     await page.goto('/prompts/prompt-23-extract-design-md-from-stitch');
-    await expect(page.locator('h1')).toContainText('Extract DESIGN.md from Stitch');
+    await expect(page.locator('h1')).toContainText('استخراج DESIGN.md من Stitch');
+    await expect(page.locator('main pre')).toContainText('A sampled pixel is only a visual observation');
   });
 
   test('Responsive viewport accessibility (390px, 768px, 1024px, 1440px)', async ({ page }) => {
@@ -350,7 +370,7 @@ test.describe('Sequential Project Path - Ticket 10: Stitch MCP & DESIGN.md (Topi
     const q2_28 = quiz28.getByRole('group', { name: /ما الذي تسجله عندما لا تستطيع فحص لون في المرجع؟/ });
 
     // Answer Q1 correctly, Q2 incorrectly
-    await q1_28.getByRole('radio', { name: 'قراءة المشاريع ومعرفات الشاشات المقصودة دون تعديل أو كشف أسرار', exact: true }).check();
+    await q1_28.getByRole('radio', { name: 'قراءة الشاشات المحددة في مشروع مصرح به دون تعديل أو كشف أسرار', exact: true }).check();
     await q2_28.getByRole('radio', { name: 'قيمة متوقعة من صورة مشابهة', exact: true }).check();
 
     await quiz28.getByRole('button', { name: 'إرسال الإجابات', exact: true }).click();

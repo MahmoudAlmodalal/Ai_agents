@@ -50,7 +50,7 @@ export const topic34FrontendPlanningHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. شجرة المسارات وهيكلية Next.js App Router</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      نعتمد هيكلية Next.js App Router المعيارية، حيث يتحول كل مجلد داخل <code>app/</code> إلى مسار (Route) حقيقي في الموقع، بينما تُعرّف ملفات النظام الخاصة سلوك كل مسار:
+      في خريطة الواجهة، افصل عنوان الشاشة عن مكان ملفها. المجلد العادي قد يضيف جزءًا إلى الرابط، لكن الصفحة تحتاج <code>page.tsx</code>، ومجموعات الأقواس مثل <code dir="ltr">(dashboard)</code> لا تظهر في الرابط. <a href="/learn/nextjs-app-router#next-route-group-url">راجع مثال رابط الطلبات وتعارض مجموعتين</a> قبل كتابة خريطة المسارات.
     </p>
 
     <div class="table-container my-4">
@@ -432,7 +432,7 @@ export const topic35UiUxProMaxHtml = `
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li><strong>المصدر الرسمي المعتمد:</strong> <a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener noreferrer" class="text-blue-500 underline font-mono">https://github.com/nextlevelbuilder/ui-ux-pro-max-skill</a></li>
-      <li><strong>حالة التحقق:</strong> <span class="rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 text-xs font-bold">مُراجع ومطابق للمستودع الرسمي (Verified against official repo)</span></li>
+      <li><strong>حالة التحقق:</strong> <span class="rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 text-xs font-bold">رُوجعت الوثائق الرسمية؛ لم نُشغّل التثبيت في هذا الدرس</span></li>
       <li><strong>طرق التثبيت والتشغيل الرسمية:</strong></li>
     </ul>
 
@@ -640,7 +640,7 @@ export const topic36SpecKitHtml = `
         <span>ما هو دستور المشروع (Constitution)؟</span>
       </div>
       <p class="leading-7">
-        دستور المشروع هو وثيقة قواعد هندسية صارمة تُحقن في بداية الجلسة عبر أمر <code>/speckit-constitution</code> وتُحفظ في <code>docs/rules/frontend.md</code>. يلزم هذا الدستور الوكيل البرمجي بعدم استخدام <code>any</code>، والالتزام الصارم بتوكنز <code>DESIGN.md</code>، وتغطية حالات التحميل والخطأ والفراغ في كل مكون، وعدم التطرق لأي كود خادم خارج النطاق.
+        دستور المشروع هو وثيقة قواعد هندسية صارمة يُنشئها أو يحدّثها أمر <code>/speckit-constitution</code> في مسار Spec Kit الافتراضي <code dir="ltr">.specify/memory/constitution.md</code>. ملف <code dir="ltr">docs/rules/frontend.md</code> مرجع خاص بالمشروع إن أنشأته، وليس مسار الدستور الافتراضي. يلزم هذا الدستور الوكيل البرمجي بعدم استخدام <code>any</code>، والالتزام الصارم بتوكنز <code>DESIGN.md</code>، وتغطية حالات التحميل والخطأ والفراغ في كل مكون، وعدم التطرق لأي كود خادم خارج النطاق.
       </p>
     </div>
   </div>
@@ -654,8 +654,8 @@ export const topic36SpecKitHtml = `
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li><strong>المصدر الرسمي المعتمد:</strong> <a href="https://github.com/github/spec-kit" target="_blank" rel="noopener noreferrer" class="text-blue-500 underline font-mono">https://github.com/github/spec-kit</a></li>
       <li><strong>الأداة الرسمية:</strong> <code>specify-cli</code> المطورة من GitHub.</li>
-      <li><strong>المتطلبات التقنية:</strong> Python وبيئة إدارة الحزم السريعة <code>uv</code> وفق الدليل الرسمي لـ GitHub.</li>
-      <li><strong>حالة التحقق:</strong> <span class="rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 text-xs font-bold">مُراجع ومطابق للمستودع الرسمي (Verified against official repo)</span></li>
+      <li><strong>المتطلبات التقنية:</strong> Python وأداة <code>uv</code> في المثال. راجع الحد الأدنى للإصدار في <a href="https://github.github.io/spec-kit/installation.html" class="underline">دليل التثبيت الرسمي</a>.</li>
+      <li><strong>حالة التحقق:</strong> <span class="rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 text-xs font-bold">رُوجعت الوثائق الرسمية؛ لم نُشغّل التثبيت في هذا الدرس</span></li>
     </ul>
 
     <!-- Warning about Pre-init commit -->
@@ -665,7 +665,7 @@ export const topic36SpecKitHtml = `
         <span>تحذير إلزامي: احفظ عملك بنسخة Git Commit قبل التهيئة!</span>
       </div>
       <p class="leading-7">
-        قبل تشغيل أمر تهيئة <code>specify init</code> في مشروعك القائم، يجب عليك إجراء <code>git commit</code> نظيف لحفظ كافة ملفات المشروع. هذا يضمن حماية ملفاتك القائمة من الكتابة غير المقصودة فوقها، ويتيح لك مراجعة أي ملفات جديدة تضيفها أداة التهيئة عبر <code>git status</code>.
+        قبل التهيئة في مشروع قائم، راجع <code>git status</code> واحفظ الملفات المقصودة في <code>git commit</code> أو خذ نسخة احتياطية. الـ commit يمكّنك من مراجعة التغييرات بعد التهيئة، لكنه لا يمنع الاستبدال ولا يحفظ الملفات غير المتتبعة. أبقِ الأسرار خارج Git. إذا ظهرت رسالة دمج لملفات موجودة، اقرأها قبل الموافقة.
       </p>
     </div>
 
@@ -712,7 +712,7 @@ specify init --here --integration agy
             <td><code>/speckit-constitution</code></td>
             <td>دستور المشروع</td>
             <td>تثبيت قواعد الفرونت إند الصارمة (TypeScript, Tailwind, A11y, Mock Data)</td>
-            <td><code>docs/rules/frontend.md</code></td>
+            <td><code dir="ltr">.specify/memory/constitution.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-specify</code></td>
@@ -741,8 +741,8 @@ specify init --here --integration agy
           <tr>
             <td><code>/speckit-analyze</code></td>
             <td>تحليل الاتساق</td>
-            <td>مقارنة المواصفة مع الخطة والمهام ورصد أي تعارض وإصلاحه قبل الكود</td>
-            <td>تقرير اتساق الوثائق واعتماد البدء</td>
+            <td>قراءة المواصفة والخطة والمهام ورصد التعارضات دون تعديل الملفات</td>
+            <td>تقرير اتساق واقتراحات تحتاج مراجعة قبل البدء</td>
           </tr>
           <tr>
             <td><code>/speckit-implement</code></td>
@@ -753,12 +753,26 @@ specify init --here --integration agy
           <tr>
             <td><code>/speckit-converge</code></td>
             <td>مطابقة الإغلاق</td>
-            <td>مقارنة المنجز النهائي بالمواصفة ورصد أي فجوات دون تزييف النتائج</td>
-            <td>تقرير الإغلاق النهائي للميزة</td>
+            <td>بعد التنفيذ: قارن الكود بالمواصفة والخطة والمهام، وأضف مهام للفجوات دون تعديل الكود</td>
+            <td>تقرير الفحص، وإضافة مهام إلى tasks.md عند اكتشاف فجوات</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <section id="spec-kit-analysis-example" aria-labelledby="spec-kit-analysis-example-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+      <h4 id="spec-kit-analysis-example-title" class="text-lg font-black">مثال: المواصفة طلبت زر إعادة المحاولة، وين راح من المهام؟</h4>
+      <p class="mt-2 leading-7">مثال افتراضي لفهرس BorrowHub: في <code dir="ltr">spec.md</code> لازم يظهر زر إعادة المحاولة إذا فشل تحميل المعدات. <code dir="ltr">plan.md</code> يصف واجهة الخطأ، لكن <code dir="ltr">tasks.md</code> يغطي التحميل والنجاح فقط.</p>
+      <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+        <li><strong>قبل الكود:</strong> <code dir="ltr">Analyze</code> يبلغ عن المهمة المفقودة ولا يحرّر الملفات. راجع المتطلب المعتمد ثم حدّث المهام في خطوة منفصلة وأعد الفحص.</li>
+        <li><strong>بعد الكود:</strong> إذا كُتبت المهمة ولم يظهر الزر، <code dir="ltr">Converge</code> قد يسجل مهمة متبقية في <code dir="ltr">tasks.md</code>، لكنه لا يضيف الزر للكود.</li>
+      </ol>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold">متى نسجّل إن الشرط تحقق؟</summary>
+        <p class="text-sm leading-7">جرّب حالة فشل التحميل، شغّل الزر بالكيبورد، وتحقق أن الواجهة تحاول التحميل مرة ثانية. تقرير الاتساق لا يُغني عن اختبار السلوك. وإذا استخدمت بيانات تمثيلية، سجّل أن الفحص واجهة فقط.</p>
+      </details>
+      <p class="mt-3 text-xs leading-6"><a href="https://github.github.io/spec-kit/reference/agentic-sdd.html" class="underline">مرجع مراحل Spec Kit الرسمي</a> · <a href="https://github.github.com/spec-kit/integrations/agy.html" class="underline">طريقة الاستدعاء مع Antigravity</a>. الشرطة في الأوامر المعروضة تناسب تركيب Antigravity الموثق؛ تحقق من الصيغة المدعومة في وكيلك.</p>
+    </section>
 
     <!-- Visual Diagram: Spec Kit Lifecycle Flow -->
     <div class="diagram-box my-6">
@@ -878,7 +892,8 @@ Reference acceptance criteria and existing shared components.
 # الخطوة 5: تحليل الاتساق
 /speckit-analyze
 Check consistency between specification, implementation plan and tasks.
-Report and fix documentation conflicts before starting code.</code></pre>
+Report documentation conflicts and suggest fixes without editing files.
+Wait for approval before making corrections in a separate step.</code></pre>
     </div>
   </div>
 </section>
@@ -1045,6 +1060,23 @@ export const MOCK_EQUIPMENT: Equipment[] = [
       </div>
     </div>
   </div>
+
+  <section class="callout note" aria-labelledby="frontend-empty-vs-failure">
+    <h4 id="frontend-empty-vs-failure">تمرين: القائمة فاضية، ولا التحميل فشل؟</h4>
+    <p>في كتالوج BorrowHub التدريبي، الشاشة فاضية في الحالات الثلاث. قبل ما تفتح الإجابة، قرّر شو الرسالة المناسبة، وشو الإجراء اللي بتعطيه للطالب.</p>
+    <ol class="list-decimal space-y-3 ps-5">
+      <li><strong>فتح الكتالوج دون أي فلتر:</strong> الرد ناجح وفيه قائمة <code dir="ltr">[]</code>.
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الأولى</summary><p class="pb-3">«ما في معدات معروضة حاليًا». الرسالة تصف الكتالوج لهذا المستخدم، مش قاعدة البيانات كلها. لا تعرض زر مسح فلتر مش موجود.</p></details>
+      </li>
+      <li><strong>بحث عن «كاميرا»:</strong> الرد ناجح وفيه قائمة <code dir="ltr">[]</code> للبحث الحالي.
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثانية</summary><p class="pb-3">«ما في نتائج تطابق بحثك». اترك كلمة البحث والفلاتر ظاهرة واعرض «مسح الفلاتر» حتى يرجع للكتالوج. عدم التطابق لا يعني أن الكتالوج فاضي.</p></details>
+      </li>
+      <li><strong>بحث عن «كاميرا» والخدمة لم تُجب:</strong> الطلب فشل قبل وصول قائمة صالحة.
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثالثة</summary><p class="pb-3">«ما قدرنا نحمّل النتائج». اعرض إعادة المحاولة على نفس البحث والفلاتر. لا تحوّل فشل الطلب إلى قائمة فارغة؛ حتى لو الشاشة ما فيها عناصر، ما عندك دليل أن نتائج البحث صفر.</p></details>
+      </li>
+    </ol>
+    <p><strong>دليل التطبيق:</strong> سجّل لكل حالة الاستجابة الممثّلة، النص الظاهر، والإجراء الذي يمكن للطالب استخدامه في <code dir="ltr">docs/FRONTEND_SLICE_REVIEW.md</code>. في حالة الفشل، تأكد أن «إعادة المحاولة» تحتفظ بالبحث السابق. فحص بيانات تمثيلية لا يثبت ربط API الحقيقي.</p>
+  </section>
 
   <!-- 4. The Strict Execution Loop -->
   <div class="content-block mt-8">
@@ -1311,9 +1343,9 @@ export const t12Entries: TopicItem[] = [
     ],
     steps: [
       '1. راجع الأداة مقابل المصدر الرسمي: تحقق من مستودع github.com/github/spec-kit وأدلة specify-cli ومتطلبات Python/uv.',
-      '2. احفظ العمل الحالي: أنشئ Git commit نظيفاً للمستودع قبل تشغيل أي أمر تهيئة تجنباً للكتابة فوق ملفاتك.',
+      '2. احفظ العمل الحالي: أنشئ Git commit نظيفاً للمستودع قبل تشغيل أي أمر تهيئة حتى تقدر تراجع التغييرات بعد التهيئة.',
       '3. ثبّت الأداة وهيئ المشروع: شغّل uv tool install specify-cli ثم specify version ثم specify init --here --integration agy (أو إضافة --script ps لـ PowerShell).',
-      '4. أنشئ دستور الفرونت إند (Constitution): صغ ملف قواعد المشروع (docs/rules/frontend.md) مانعاً استخدام any، وملزماً بتوكنز DESIGN.md، وموجهاً لمعالجة حالات Loading/Empty/Error.',
+      '4. أنشئ دستور الفرونت إند (Constitution): صغ دستور المشروع في مسار Spec Kit الافتراضي (.specify/memory/constitution.md) مانعاً استخدام any، وملزماً بتوكنز DESIGN.md، وموجهاً لمعالجة حالات Loading/Empty/Error.',
       '5. طبق دورة الميزة المحددة (Feature Loop): نفذ مرحلة التخصيص (/speckit-specify) لعزل ميزة واحدة، ثم التوضيح (/speckit-clarify) لإغلاق الفجوات دون هلوسة.',
       '6. فكك الميزة فنياً وحلل الاتساق: نفذ /speckit-plan و/speckit-tasks ثم /speckit-analyze لضمان تطابق المهام مع المواصفة قبل الانتقال للتنفيذ.'
     ],
@@ -1322,7 +1354,7 @@ export const t12Entries: TopicItem[] = [
       'prompt-28-spec-kit-per-feature'
     ],
     outputs: [
-      'docs/rules/frontend.md',
+      '.specify/memory/constitution.md',
       'specs/001-equipment-browsing/spec.md',
       'specs/001-equipment-browsing/plan.md',
       'specs/001-equipment-browsing/tasks.md'
@@ -1330,7 +1362,7 @@ export const t12Entries: TopicItem[] = [
     checklist: [
       'مراجعة أوامر Spec Kit مقابل المستودع الرسمي (github.com/github/spec-kit) وتأكيد متطلبات uv/python.',
       'أخذ Commit نظيف قبل التهيئة لحماية ملفات المشروع من الكتابة غير المقصودة.',
-      'صياغة دستور الفرونت إند الملزم (docs/rules/frontend.md) وفق قيود TypeScript ونظام التصميم.',
+      'صياغة دستور الفرونت إند في .specify/memory/constitution.md وفق قيود TypeScript ونظام التصميم.',
       'تشغيل خطوات Spec Kit منفصلة خطوة بخطوة وعدم دمج أوامر Slash في أمر طرفية واحد.',
       'تطبيق مرحلة Clarify لمنع التخمين وحسم الأسئلة المفتوحة بالمصادر المعتمدة.',
       'إجراء مرحلة Analyze لفحص اتساق المواصفة مع الخطة والمهام قبل بدء الكود.'

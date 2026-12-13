@@ -29,6 +29,38 @@ test.describe('Topic Navigation Journey', () => {
       .toHaveAttribute('href', '/learn/project-idea-mvp');
   });
 
+  test('lesson links open only its real prompt references, even without JavaScript', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/srs');
+      const related = page.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
+      await expect(related).toHaveCount(0);
+      await expect(page.getByRole('complementary').getByRole('link', { name: 'مكتبة البرومبتات' })).toHaveAttribute('href', '/prompts');
+
+      await page.goto('/learn/prd-specification');
+      await expect(related.getByRole('link')).toHaveCount(2);
+      await expect(related.getByRole('link').first()).toHaveAttribute('href', '/prompts/prompt-02-generate-prd-after-grill-me');
+      await expect(related.getByRole('link').last()).toHaveAttribute('href', '/prompts/prompt-03-prd-review');
+
+      await page.goto('/learn/discovery-grill-me');
+      const link = related.getByRole('link', { name: 'Grill Me: استكشاف المنتج' });
+      await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
+      await expect(link).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+      await page.emulateMedia({ media: 'print' });
+      await expect(related).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+
+      await link.focus();
+      await link.press('Enter');
+      await expect(page).toHaveURL(/prompt-01-grill-me-product-discovery$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Grill Me: استكشاف المنتج' })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
   test('last available topic has a previous link and no invented next topic', async ({ page }) => {
     await page.goto('/learn/project-portfolio-entry');
     const navigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
@@ -60,6 +92,104 @@ test.describe('Topic Navigation Journey', () => {
     await expect(previewButton).toBeFocused();
   });
 
+  test('mobile preview uses only dialog controls and restores the exact keyboard opener', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const card = page.locator('article.topic-card').first();
+    const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+    await expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
+    await opener.focus();
+    await opener.press('Enter');
+
+    const dialog = page.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP' });
+    const close = dialog.getByRole('button', { name: 'إغلاق', exact: true });
+    await expect(close).toBeFocused();
+    await expect(page.locator('#main-content')).toHaveAttribute('inert', '');
+    const cdp = await page.context().newCDPSession(page);
+    const tree = await cdp.send('Accessibility.getFullAXTree');
+    expect(tree.nodes.filter((node) => !node.ignored && ['main', 'banner', 'contentinfo'].includes(node.role?.value))).toHaveLength(0);
+    await cdp.detach();
+    await expect(dialog.getByRole('progressbar')).toHaveAccessibleName('نسبة التمرير داخل المعاينة');
+    await expect.poll(() => dialog.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
+    await page.locator('#main-content input').first().evaluate((element: HTMLElement) => element.focus());
+    await expect(close).toBeFocused();
+
+    await dialog.getByRole('button', { name: /التالي/ }).click();
+    const next = page.getByRole('dialog', { name: /Grill Me/ });
+    await expect(next).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(next).toHaveCount(0);
+    await expect(page.locator('#main-content')).not.toHaveAttribute('inert', '');
+    await expect(opener).toBeFocused();
+    await expect(page.getByRole('main')).toHaveCount(1);
+  });
+
+  test('desktop backdrop dismisses preview and leaves the opener focused', async ({ page }) => {
+    await page.goto('/');
+    const opener = page.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' });
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP' });
+    await expect(dialog).toBeVisible();
+    await page.locator('.modal-backdrop-clickable').click({ position: { x: 5, y: 5 } });
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
+  test('printing a preview shows the selected lesson without the catalog behind it', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' }).click();
+    const dialog = page.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP' });
+    await expect(dialog).toBeVisible();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#main-content')).toBeHidden();
+    await expect(dialog.getByRole('heading', { level: 1, name: 'اختيار فكرة المشروع وتحديد MVP' })).toBeVisible();
+    await expect(dialog.locator('.modal-content-area')).toBeVisible();
+  });
+
+  test('copies the canonical lesson URL without the current search or fragment', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/learn/project-idea-mvp?testMarker=private#reader-quiz');
+    const copy = page.getByRole('button', { name: 'نسخ رابط الدرس' });
+    await copy.click();
+    await expect(page.getByRole('status').filter({ hasText: 'تم نسخ رابط الدرس.' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText()))
+      .toBe(new URL('/learn/project-idea-mvp', page.url()).href);
+    await expect(page).toHaveURL(/\?testMarker=private#reader-quiz$/);
+    await expect(page.getByRole('textbox', { name: 'رابط الدرس للنسخ اليدوي' })).toHaveCount(0);
+  });
+
+  test('blocked lesson URL copying exposes a selectable field without a success claim', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => { throw new DOMException('Clipboard blocked', 'NotAllowedError'); } },
+      });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/learn/project-idea-mvp?testMarker=private#reader-quiz');
+
+    const copy = page.getByRole('button', { name: 'نسخ رابط الدرس' });
+    await copy.focus();
+    await copy.press('Enter');
+    await expect(copy).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'تعذّر النسخ التلقائي' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'تم نسخ رابط الدرس.' })).toHaveCount(0);
+    const field = page.getByRole('textbox', { name: 'رابط الدرس للنسخ اليدوي' });
+    const url = new URL('/learn/project-idea-mvp', page.url()).href;
+    await expect(field).toHaveValue(url);
+    await expect(field).toHaveAttribute('readonly');
+    await expect(field).toHaveAttribute('dir', 'ltr');
+
+    await page.getByRole('button', { name: 'تحديد الرابط', exact: true }).press('Enter');
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0))).toBe(url);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await page.emulateMedia({ media: 'print' });
+    await expect(field).toBeHidden();
+    await expect(copy).toBeHidden();
+  });
+
   test('copy buttons work in the full reader and optional preview', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -79,6 +209,67 @@ test.describe('Topic Navigation Journey', () => {
     const previewText = await previewCopyButton.locator('xpath=ancestor::*[contains(@class,"code-container")]').locator('code').textContent();
     await previewCopyButton.click();
     await expect.poll(() => page.evaluate(() => (window as any).__copiedTopicText)).toBe(previewText);
+  });
+
+  test('blocked lesson copies offer manual selection in the full reader and preview', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async () => { throw new DOMException('Clipboard blocked', 'NotAllowedError'); } },
+      });
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/learn/project-idea-mvp');
+
+    const verifyFallback = async (block: import('@playwright/test').Locator) => {
+      const copy = block.locator('.copy-btn');
+      const label = await copy.textContent();
+      const source = await block.locator('code').textContent();
+      expect(source?.length).toBeGreaterThan(0);
+      await copy.click();
+
+      const select = block.getByRole('button', { name: 'تحديد الكود للنسخ' });
+      await expect(select).toBeVisible();
+      await expect(copy).toHaveText(label!);
+      await expect(page.getByText('تم نسخ المحتوى إلى الحافظة بنجاح')).toHaveCount(0);
+      await select.focus();
+      await select.press('Enter');
+      await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe(source);
+      await expect(page.getByText('تم تحديد الكود فقط. استخدم أمر النسخ على جهازك.')).toBeVisible();
+
+      await page.emulateMedia({ media: 'print' });
+      await expect(select).toBeHidden();
+      await expect(block.locator('code')).toBeVisible();
+      await page.emulateMedia({ media: 'screen' });
+    };
+
+    await verifyFallback(page.locator('article .code-container').first());
+    await page.goto('/');
+    await page.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' }).click();
+    await verifyFallback(page.getByRole('dialog').locator('.code-container').first());
+  });
+
+  test('a delayed rejection does not reopen feedback after a preview closes', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => new Promise((_, reject) => {
+          const deny = () => reject(new DOMException('Clipboard blocked', 'NotAllowedError'));
+          window.addEventListener('test-deny-clipboard', deny, { once: true });
+        }) },
+      });
+    });
+    await page.goto('/');
+    const opener = page.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' });
+    await opener.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('.copy-btn').first().click();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await page.evaluate(() => window.dispatchEvent(new Event('test-deny-clipboard')));
+    await expect(page.getByText('تعذّر النسخ التلقائي. خيار تحديد الكود موجود أسفل المثال.')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'تحديد الكود للنسخ' })).toHaveCount(0);
   });
 
   test('retired composite routes reach the active index without a conflicting reader', async ({ page }) => {

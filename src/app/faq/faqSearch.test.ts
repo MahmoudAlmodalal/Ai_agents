@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FAQ_QUESTION_COUNT } from './faqContent';
+import { faqMatches } from './faqSearch';
+
+test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and punctuation without guessing results', () => {
+  const expected = [
+    ['كيف أرجع للمثال؟', 'reading-place'],
+    ['وقفْت وين', 'reading-place'],
+    ['MCP–STITCH', 'without-mcp'],
+    ['مفتاح api-key', 'secrets'],
+    ['فشل تنزيل الدرس', 'offline-recovery'],
+    ['تصدير SVG', 'diagram-source-file'],
+    ['اختبار متخطى', 'verify'],
+    ['من وين أبدا', 'first-step'],
+    ['Model vs Agent', 'model-vs-agent'],
+    ['المودل والايجنت', 'model-vs-agent'],
+    ['Mocked API', 'stubbed-proof'],
+    ['اختبار ببيانات وهمية', 'stubbed-proof'],
+    ['repo transfer', 'repo-site-handoff'],
+    ['نقل ملكية المستودع', 'repo-site-handoff'],
+  ];
+  for (const [phrase, id] of expected) assert.ok(faqMatches(phrase).has(id), phrase);
+  assert.equal(faqMatches('').size, FAQ_QUESTION_COUNT);
+  assert.equal(faqMatches('رمز غير موجود في الفهرس zzxq').size, 0);
+});

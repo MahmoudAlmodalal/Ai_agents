@@ -1,3 +1,6 @@
+import { BACKEND_API_CONTRACT_STEPS } from '@/src/lib/backendApiContractPrompt';
+import { BACKEND_GENERATOR_PATH } from '@/src/lib/promptLibrarySections';
+import { BACKEND_PLAN_PHASE_LINES, BACKEND_PLAN_PHASES } from '@/src/lib/backendPlanPhases';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -60,18 +63,11 @@ export const topic38PythonHtml = `
         <span>توجيه الوكيل: التخطيط المعماري وتقسيم فيزات الباك إند (Phased Plan)</span>
       </div>
       <p class="text-sm leading-7 text-[var(--text-main)] mb-3">
-        الخطأ الأكبر الذي يقع فيه المبتدئون هو قول: «ابنِ لي الواجهة الخلفية كاملاً». يؤدي ذلك لتوليد ملفات عملاقة متضاربة وانهيار نافذة السياق. نلزم الوكيل بقراءة <code>PRD.md</code> والفرونت إند وتقسيم العمل إلى <strong>7 مراحل تنفيذية مستقلة</strong>:
+        بدل «ابنِ لي الواجهة الخلفية كاملة»، اطلب خريطة عمل قابلة للمراجعة أولًا. إذا اخترت Django لمشروعك، استخدم البرومبت أدناه. تقسيم المراحل لا يعني بدء التنفيذ أو اختيار Django نيابة عنك.
       </p>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-xs font-semibold mb-4 text-center">
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">1. التأسيس والمشتركات (apps/common)</div>
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">2. الحسابات والمصادقة (JWT)</div>
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">3. الكتالوج والكيانات</div>
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">4. المناطق والتوصيل</div>
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">5. الطلبات وآلة الحالات</div>
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">6. التغذية التجريبية (seed_data)</div>
-        <div class="p-2 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">7. الاختبارات والتحقق الآلي</div>
-        <div class="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">التنفيذ المعزول لكل مرحلة</div>
-      </div>
+      <ol aria-label="مراحل خطة الباك إند" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-sm mb-4">
+        ${BACKEND_PLAN_PHASES.map(({ label, goal }, index) => `<li class="p-3 rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)]"><strong>${index + 1}. ${label}</strong><p class="mt-1 text-xs leading-6">${goal}</p></li>`).join('')}
+      </ol>
 
       <!-- Copyable Prompt 1 Box -->
       <div class="code-container my-4" dir="ltr">
@@ -84,20 +80,18 @@ export const topic38PythonHtml = `
 اقرأ وثائق مشروعي المتاحة في المستودع (خاصة PRD.md وعقود الواجهة الأمامية إن وُجدت).
 
 المطلوب:
-1. صياغة خطة تنفيذية شاملة للباك إند backend_plan.md مقسمة إلى مراحل متسلسلة (Phases):
-   - التأسيس والمشتركات (Common Infrastructure).
-   - المستخدمين والمصادقة والصلاحيات (Authentication & RBAC).
-   - الكيانات الأساسية للمشروع (Core Domain Entities).
-   - العمليات والمعاملات وآلة الحالات (Workflows & State Machines).
-   - التغذية التجريبية (Data Seeding).
-   - حزمة التحقق والاختبارات الآلية (Verification & QA).
+1. اكتب خطة الباك إند backend_plan.md في ${BACKEND_PLAN_PHASES.length} مراحل:
+${BACKEND_PLAN_PHASE_LINES}
 2. الالتزام الصارم بمعمارية Django الطبقية:
    Models → Policies → Permissions → Selectors → Services → Views → Serializers → URLs
-3. حدد في كل مرحلة: مسؤوليات النماذج، السياسات، استعلامات القراءة (Selectors)، الخدمات الذرية (Services)، والمسارات.
+3. لكل مرحلة سجّل مدخلاتها ومخرجها ودليل قبولها. اذكر مكونات الخادم ذات الصلة فقط، وما تعتمد عليه المرحلة وما بقي سؤالًا مفتوحًا.
 4. لا تكتب أي كود تنفيذي الآن؛ فقط وثق الخطة المعمارية وتوقف لانتظار مراجعتي واعتمادي.</code></pre>
       </div>
       <p class="text-xs text-[var(--text-muted)]">
         💡 <strong>نصيحة للطالب:</strong> استبدل الكلمات بين الأقواس المربعة <code>[اسم_مشروعك]</code> ببيانات مشروعك، ولا تدع الوكيل يكتب كوداً حتى تعتمد ملف <code>backend_plan.md</code>.
+      </p>
+      <p class="mt-3 text-sm leading-7">
+        <a class="font-bold underline" href="${BACKEND_GENERATOR_PATH}">افتح مولّد برومبتات الباك إند</a> إذا أردت تعبئة حقول المشروع مرة واحدة وتطبيقها على الخطة.
       </p>
     </div>
   </div>
@@ -448,6 +442,23 @@ export const topic39PostgreSqlHtml = `
       <code>postgresql://[user]:[password]@[host]:[port]/[database]?sslmode=[mode]</code>
     </div>
 
+    <section class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-tls-mode">
+      <h4 id="postgres-tls-mode" class="scroll-mt-28 text-lg font-black">تشفير الاتصال غير التحقّق من هوية الخادم</h4>
+      <p class="mt-2 leading-8 text-[var(--text-muted)]">بيئة <bdi dir="ltr">dev</bdi> ممكن تتّصل بقاعدة مستضافة عن بُعد. لا تطفئ التشفير لمجرد إن اسم البيئة تطوير. الخيارات أدناه تخص <bdi dir="ltr">sslmode</bdi> مع <bdi dir="ltr">libpq</bdi> على اتصال TCP؛ اتبع توثيق مشغّل الاتصال والمزوّد لو كانت الإعدادات مختلفة.</p>
+      <dl class="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">require</bdi></dt><dd class="mt-1 text-sm leading-7">يفرض اتصالًا مشفّرًا؛ لا يفحص تطابق اسم الخادم كما يفعل <bdi dir="ltr">verify-full</bdi>.</dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">verify-full</bdi></dt><dd class="mt-1 text-sm leading-7">يتحقّق من الشهادة واسم الخادم. استخدم اسم المضيف والشهادة الموثوقة من المزوّد عند الاتصال البعيد إذا كان يدعم هذا الوضع.</dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">disable</bdi></dt><dd class="mt-1 text-sm leading-7">يعطّل TLS. لا تجعله افتراضيًا للتطوير؛ إن احتجته لمختبر محلي معزول فليكن اختيارًا مقصودًا ومحدودًا.</dd>
+        </div>
+      </dl>
+      <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا فشل فحص الشهادة، راجع اسم المضيف وشهادة المزوّد بدل تعطيل التحقّق. وحتى بعد نجاح TLS تأكّد من <a class="underline" href="#postgres-target-check">هوية قاعدة التطوير قبل الترحيل</a>. <a class="underline" href="https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNECT-SSLMODE">خيارات الاتصال في توثيق PostgreSQL</a>.</p>
+    </section>
+
     <div class="callout tip my-6">
       <div class="callout-header">
         <span class="callout-icon">💡</span>
@@ -482,9 +493,8 @@ class DatabaseConfig:
     POOL_MAX_SIZE: int = 20      # الحد الأقصى للقنوات في فترات ذروة الاستخدام
     POOL_TIMEOUT_SECONDS: int = 30 # مهلة انتظار الحصول على قناة من الحوض
     
-    # معايير تشفير النقل (TLS/SSL)
-    # في بيئات الاستضافة السحابية يُفرض 'require'، وفي التطوير المحلي 'disable'
-    SSL_MODE: str = "require" if settings.ENVIRONMENT == "production" else "disable"
+    # اضبط TLS في إعداد الاتصال حسب المشغّل والمزوّد، لا حسب اسم البيئة.
+    # في اتصال libpq بعيد يدعمه المزوّد: sslmode=verify-full.
 
     @classmethod
     def get_connection_summary(cls) -> dict:
@@ -495,7 +505,6 @@ class DatabaseConfig:
             "port": settings.DB_PORT,
             "database": settings.DB_NAME,
             "user": settings.DB_USER,
-            "ssl_mode": cls.SSL_MODE,
             "pool_size": f"{cls.POOL_MIN_SIZE}-{cls.POOL_MAX_SIZE}"
         }
 </code></pre>
@@ -552,10 +561,9 @@ class DatabaseConfig:
           الأنظمة التجارية والمالية وحجوزات المستخدمين تشترط خصائص <strong>ACID</strong> التامة، وقيود المفاتيح الأجنبية لمنع تيتّم السجلات (Orphaned Records)، والأقفال الذرية (Row-Level Locking عبر <code>select_for_update</code>) لمنع بيع نفس السلعة أو المقعد مرتين في نفس اللحظة.
         </div>
         <div class="p-3 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">
-          <strong class="text-[var(--text-main)]">2. استخدام Supabase كـ Managed PostgreSQL سحابي فقط:</strong>
+          <strong class="text-[var(--text-main)]">2. لو اخترت Supabase كـ PostgreSQL مُدار:</strong>
           <br />
-          نستفيد من Supabase كخادم Postgres سحابي مُدار بالكامل ومجاني، ونربطه بـ Django عبر المتغير البيئي <code>DATABASE_URL</code> ومكتبة <code>dj-database-url</code>. 
-          <span class="text-rose-400 font-bold">تحذير أمني:</span> لا تجعل الواجهة الأمامية تستدعي Supabase مباشرة كـ BaaS؛ بل خادم Django هو المالك الحصري لقاعدة البيانات والمسؤول عن التهجيرات وقواعد الصلاحيات.
+          في هذا المسار يتصل خادم مشروعك بالقاعدة، سواء اخترت Django أو FastAPI، من خلال إعداد اتصال محفوظ على الخادم مثل <code dir="ltr">DATABASE_URL</code>. قواعد الصلاحيات والترحيلات مسؤولية الخادم، ولا تُرسل كلمة مرور القاعدة إلى الواجهة. يمكن استخدام PostgreSQL محليًا أو عند مزوّد آخر؛ Supabase خيار وليس شرطًا.
         </div>
         <div class="p-3 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">
           <strong class="text-[var(--text-main)]">3. المعرفات البادئة وآلة الحالات (State Machine):</strong>
@@ -581,6 +589,23 @@ class DatabaseConfig:
         💡 <strong>نصيحة للطالب:</strong> راجع ملف <code>ERD.md</code> الناتج وتأكد من أن الكيان الرئيسي له حالات واضحة (مثال: طلب قيد الانتظار -> مدفوع -> مكتمل) قبل البدء ببرمجة أي تطبيق.
       </p>
     </div>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-provider-choice">
+      <h4 id="postgres-provider-choice" class="scroll-mt-28 text-lg font-black">كيف تختار اتصال التشغيل أو الترحيل في Supabase؟</h4>
+      <p class="mt-2 leading-8 text-[var(--text-muted)]">مثال توضيحي: عندك خادم BorrowHub شغال، وبدك لاحقًا تطبّق ترحيلًا بعد مراجعته. قبل النسخ من لوحة المزوّد، حدّد هدف الاتصال (تشغيل أم ترحيل)، وتأكد إنه لنفس قاعدة التطوير اللي راجعتها، لا قاعدة الإنتاج.</p>
+      <dl class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold">الترحيل وأوامر الصيانة</dt>
+          <dd class="mt-1 text-sm leading-7">في Supabase، الاتصال المباشر هو الخيار الموصى به للترحيل. إذا شبكتك لا توصل للعنوان المباشر، راجع خيار <bdi dir="ltr">Session pooler</bdi> وتوافقه مع أداة الترحيل قبل استخدامه؛ لا تستبدله تلقائيًا بعنوان <bdi dir="ltr">Transaction pooler</bdi>.</dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold">طلبات التطبيق</dt>
+          <dd class="mt-1 text-sm leading-7">ملاءمة الاتصال تعتمد على نوع الخادم وشروط المشغّل. تجميع المعاملات قد يلائم الطلبات القصيرة والمتقطعة، لكنه لا يدعم العبارات المحضّرة في هذا الوضع عند Supabase. راجع الإعداد قبل اعتماده.</dd>
+        </div>
+      </dl>
+      <p class="mt-3 text-sm leading-7 text-[var(--text-muted)]">الخطة المجانية لها حدود وقد يتوقّف مشروع غير نشط مؤقتًا؛ افحص حالة المشروع قبل ما تعتبر توقف الاتصال خطأ بالكود. لا تفترض أن الخطة مناسبة تلقائيًا لإنتاج يحتاج توفرًا دائمًا.</p>
+      <p class="mt-1 text-sm leading-7 text-[var(--text-muted)]">مراجع المزوّد: <a class="underline" href="https://supabase.com/docs/guides/database/connecting-to-postgres">خيارات الاتصال بقاعدة PostgreSQL</a>، <a class="underline" href="https://supabase.com/docs/guides/platform/free-project-pausing">إيقاف المشاريع غير النشطة</a>.</p>
+    </section>
 
     <!-- SVG Diagram: Schema Planning vs Schema Applying Workflow -->
     <div class="diagram-box my-8">
@@ -626,35 +651,49 @@ class DatabaseConfig:
       </div>
     </div>
 
-    <p class="leading-8 text-[var(--text-muted)]">
-      عند وصولك إلى خطوة اختيار إطار العمل في الموضوعين 41 و42، ستستخدم <strong>آلية الترحيل المعتمدة في بديل الإطار الذي تختاره</strong>:
-    </p>
-
-    <!-- Code Block: Migration Commands Comparison -->
-    <div class="code-container my-6" dir="ltr">
-      <div class="code-header">
-        <span class="code-lang">Bash · Migration Mechanisms by Framework Alternative</span>
-        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ الكود';},2000);})" aria-label="نسخ أوامر الترحيل">نسخ الكود</button>
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-target-check">
+      <h4 id="postgres-target-check" class="scroll-mt-28 text-lg font-black">قبل أي ترحيل: تأكّد إنك على القاعدة الصح</h4>
+      <p class="mt-2 leading-8 text-[var(--text-muted)]"><strong>المطلوب الآن: فحص اتصال التطوير فقط، دون تعديل المخطط.</strong> الاستعلام التالي يقرأ اسم القاعدة ودور الاتصال، لكنه ما بيثبت وحده إن القاعدة معزولة أو إنها التطوير.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">SQL · Read-only connection check</span><button class="copy-btn" type="button" aria-label="نسخ استعلام فحص الاتصال">نسخ الكود</button></div>
+        <pre class="code-content"><code>SELECT
+  1 AS reachable,
+  current_database() AS database_name,
+  current_user AS database_role;</code></pre>
       </div>
-      <pre class="code-content"><code># =============================================================================
-# تطبيق المخطط عبر آلية الترحيل المعتمدة في "بديل الإطار الذي تختاره":
-# =============================================================================
+      <p class="leading-8 text-[var(--text-muted)]"><strong>مثال تمثيلي:</strong> في BorrowHub اسم القاعدة <bdi dir="ltr">borrowhub</bdi> والدور <bdi dir="ltr">borrowhub_migrator</bdi> متطابقان في الاختبار والإنتاج، لكن حساب الاستضافة أو معرّف مشروع قاعدة البيانات مختلف. رجع الاستعلام بالأسماء المتوقعة، ولسّه ما تحققت من المشروع الفعلي. هل تكمل؟</p>
+      <details class="group mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكشف القرار وسببَه <span aria-hidden="true" class="group-open:rotate-180">▾</span></summary>
+        <p class="border-t border-[var(--border-color)] p-3 leading-8"><strong>لا تشغّل ترحيل.</strong> طابق هوية الهدف الفعلي في إعدادات الأمر مع خدمة التطوير المعتمدة: اسم الخدمة المحلية أو معرّف المشروع عند المزود، واسم القاعدة والدور. اسم ملف <bdi dir="ltr">.env</bdi> أو نجاح الاتصال مش دليل كافٍ. سجّل البيئة المتحقّقة والنتيجة في <bdi dir="ltr">docs/MIGRATION_STRATEGY.md</bdi> دون كلمات مرور أو رابط الاتصال الكامل. إن ما قدرت تتحقق، سجّل <bdi dir="ltr">Not Run</bdi> وتوقّف.</p>
+      </details>
+    </section>
 
-# البديل الأول: إذا اخترت إطار Django (الموضوع 41)
-# 1. فحص نماذج الكود وتوليد ملف الترحيل الجديد
+    <p class="leading-8 text-[var(--text-muted)]"><strong>لاحقًا فقط:</strong> بعد اختيار الإطار وتجهيز النماذج، افتح بديلًا واحدًا للرجوع لأوامره. توليد ملف ترحيل ليس تطبيقه؛ اقرأ الملف الناتج وتحقق من بيئة التطوير قبل أمر التطبيق. هذا ليس مسار نشر للإنتاج.</p>
+
+    <div class="my-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+      <details class="group min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لاحقًا: بديل Django (الموضوع 41) <span aria-hidden="true" class="group-open:rotate-180">▾</span></summary>
+        <div class="code-container m-3" dir="ltr">
+          <div class="code-header"><span class="code-lang">Bash · Django</span><button class="copy-btn" type="button" aria-label="نسخ أوامر Django فقط">نسخ الكود</button></div>
+          <pre class="code-content"><code># Generate and review the migration before continuing.
 python manage.py makemigrations
-# 2. تطبيق ملفات الترحيل على قاعدة بيانات PostgreSQL الفعلية
-python manage.py migrate
-
-# -----------------------------------------------------------------------------
-
-# البديل الثاني: إذا اخترت إطار FastAPI مع Alembic و SQLAlchemy (الموضوع 42)
-# 1. توليد ترحيل تلقائي بناءً على نماذج Pydantic/SQLAlchemy
+# Later: only on the verified development target.
+python manage.py migrate</code></pre>
+        </div>
+      </details>
+      <details class="group min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لاحقًا: بديل FastAPI وAlembic (الموضوع 42) <span aria-hidden="true" class="group-open:rotate-180">▾</span></summary>
+        <div class="code-container m-3" dir="ltr">
+          <div class="code-header"><span class="code-lang">Bash · Alembic</span><button class="copy-btn" type="button" aria-label="نسخ أوامر Alembic فقط">نسخ الكود</button></div>
+          <pre class="code-content"><code># Use the verified development database for comparison.
+# Autogenerate proposes a file; review it before applying.
 alembic revision --autogenerate -m "create borrowhub initial tables"
-# 2. ترقية قاعدة البيانات وتطبيق المخطط
-alembic upgrade head
-</code></pre>
+# Later: only on that verified development target.
+alembic upgrade head</code></pre>
+        </div>
+      </details>
     </div>
+    <p class="text-sm leading-7 text-[var(--text-muted)]">مراجع: <a class="underline" href="https://www.postgresql.org/docs/current/functions-info.html">دوال معلومات الاتصال في PostgreSQL</a>، <a class="underline" href="https://alembic.sqlalchemy.org/en/latest/autogenerate.html">مراجعة الترحيل المولّد في Alembic</a>.</p>
   </div>
 </section>
 `;
@@ -753,7 +792,7 @@ export const topic40ApiArchitectureHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. معايير الطلبات والاستجابات الموحدة (Standardized Envelopes)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      لضمان قابلية توقع سلوك الـ API وسهولة استهلاكه من قبل الواجهة الأمامية، يجب أن تخضع كافة الاستجابات لغلاف موحد (Uniform Response Envelope):
+      إذا اختار مشروعك غلافًا موحّدًا لردود JSON، وثّق شكله لكل مسار واستعمله باتساق. بعض الردود الناجحة بلا محتوى حسب العقد، فلا تفرض عليها غلافًا أو تحليل JSON:
     </p>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-6">
@@ -816,6 +855,59 @@ export const topic40ApiArchitectureHtml = `
       </div>
     </div>
 
+    <section class="callout note" aria-labelledby="api-no-content-example">
+      <h4 id="api-no-content-example">مثال: ردّ 204 نجح، بس ما في JSON</h4>
+      <p>نفترض مسارًا تدريبيًا لحفظ تفضيل عرض القائمة. العقد يحدد <code dir="ltr">204 No Content</code> إذا تأكد الحفظ دون ردّ ببيانات، أو <code dir="ltr">200</code> مع <code dir="ltr">{ "success": true }</code> في الحالة التي تُرجع تأكيدًا. المثال لا يغيّر مسارات BorrowHub أو عقودها.</p>
+      <ul class="list-disc space-y-2 ps-5">
+        <li><strong>204:</strong> العملية نجحت ولا يوجد جسم للاستجابة. لا تستدعِ <code dir="ltr">response.json()</code> هنا؛ فشل تحليل نص فارغ لا يعني أن الحفظ فشل.</li>
+        <li><strong>200 مع JSON حسب العقد:</strong> اقرأ التأكيد وتحقّق من شكله. ليس هو نفسه ردّ قائمة بيانات فارغة <code dir="ltr">[]</code>.</li>
+        <li><strong>503 مثلًا:</strong> هذا رد فشل HTTP. لا تعرض نجاحًا، ولا تفترض أن الخادم أرجع JSON؛ اعرض رسالة مناسبة للعقد.</li>
+      </ul>
+      <div class="code-container" dir="ltr">
+        <div class="code-header">
+          <span class="code-lang">JS — تفسير ردود هذا المسار التدريبي فقط</span>
+          <button class="copy-btn" type="button" aria-label="نسخ مثال استجابة API دون محتوى">نسخ</button>
+        </div>
+        <pre class="code-content"><code>async function readPreferenceSave(response) {
+  if (!response.ok) {
+    return { kind: 'http-error', status: response.status };
+  }
+  if (response.status === 204) return { kind: 'saved-no-body' };
+  if (response.status !== 200) return { kind: 'contract-error' };
+
+  try {
+    const body = await response.json();
+    if (body?.success === true) return { kind: 'saved-with-confirmation' };
+  } catch {
+    // A 200 on this route promises JSON. Missing or malformed data is a mismatch.
+  }
+  return { kind: 'contract-error' };
+}</code></pre>
+      </div>
+      <p><strong>دليل التطبيق:</strong> جرّب <code dir="ltr">204</code> بدون جسم، و<code dir="ltr">200</code> بتأكيد صحيح ثم بجسم غير صالح، ورد فشل بدون JSON. وثّق رمز الحالة والجسم المتوقع في <code dir="ltr">docs/API_CONTRACTS.md</code>. هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي.</p>
+      <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" target="_blank" rel="noopener noreferrer">مرجع HTTP لمعنى 204 No Content</a>
+    </section>
+
+    <section class="callout note" aria-labelledby="api-pagination-insert-example">
+      <h4 id="api-pagination-insert-example">مثال: ليش شفت نفس المعدّة في صفحتين؟</h4>
+      <p>قائمة تدريبية من BorrowHub تعرض عنصرين في كل صفحة، مرتّبة حسب رقم فريد تنازليًا. هذا مثال مبسّط لا يغيّر عقد <code dir="ltr">page</code> في الغلاف أعلاه.</p>
+      <ol class="list-decimal space-y-2 ps-5">
+        <li><strong>أول طلب:</strong> القائمة تبدأ بـ <code dir="ltr">105, 104, 103, 102, 101</code>، فتظهر <code dir="ltr">105, 104</code>.</li>
+        <li><strong>قبل الصفحة الثانية:</strong> انضافت المعدّة <code dir="ltr">106</code> إلى أول القائمة. إذا تخطّيت أول صفّين بـ <code dir="ltr">OFFSET 2</code>، ترجع <code dir="ltr">104, 103</code> ويظهر <code dir="ltr">104</code> مرة ثانية.</li>
+        <li><strong>بديل إذا احتاجه العقد:</strong> استأنف من آخر عنصر شفته بدل عدّ الصفوف من جديد. هنا <code dir="ltr">104</code> هو الحدّ؛ أول عنصرين بعده في نفس الترتيب هما <code dir="ltr">103, 102</code>.</li>
+      </ol>
+      <div class="code-container" dir="ltr">
+        <div class="code-header">
+          <span class="code-lang">SQL — طريقتان بعد إضافة 106، على بيانات المثال</span>
+          <button class="copy-btn" type="button" aria-label="نسخ استعلامي ترقيم الصفحات">نسخ</button>
+        </div>
+        <pre class="code-content"><code>SELECT id FROM equipment ORDER BY id DESC LIMIT 2 OFFSET 2;
+SELECT id FROM equipment WHERE id &lt; 104 ORDER BY id DESC LIMIT 2;</code></pre>
+      </div>
+      <p><strong>شو توثّق؟</strong> حدّد ترتيبًا ثابتًا يكسر التعادل، وطريقة الصفحة في العقد. إذا اخترت المؤشر، لا تعِد استخدامه مع فلاتر أو ترتيب مختلف. المؤشر لا يجمّد البيانات: الحذف أو تغيّر قيمة الترتيب ممكن يغيّر النتيجة. سجّل في <code dir="ltr">docs/API_CONTRACTS.md</code> ما الذي تضمنه الصفحة التالية، واختبر طلبين وبينهما إضافة سجل.</p>
+      <a href="https://www.postgresql.org/docs/current/queries-limit.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL للترتيب مع LIMIT وOFFSET</a>
+    </section>
+
     <!-- Deep API Contracts, camelCase & Prompt 3 Section -->
     <div class="p-5 my-6 rounded-2xl border-2 border-[var(--accent)] bg-[var(--bg-card)]">
       <div class="flex items-center gap-2 mb-2 text-[var(--accent)] font-bold text-base">
@@ -823,19 +915,19 @@ export const topic40ApiArchitectureHtml = `
         <span>صياغة عقود الـ API ومطابقة واجهة Next.js وغلاف الاستجابة الموحد</span>
       </div>
       <p class="text-sm leading-7 text-[var(--text-main)] mb-3">
-        عند ربط فرونت إند مبني بـ Next.js و TypeScript مع باك إند بايثون، تظهر مشكلتان شهيرتان تحلهما عقود <code>API.md</code> الصارمة:
+        عند ربط الواجهة والخادم، وثّق في <code dir="ltr">docs/API_CONTRACTS.md</code> اسم كل حقل وشكل الرد الذي تتفق عليه الجهتان:
       </p>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 text-xs sm:text-sm text-[var(--text-muted)] leading-6">
         <div class="p-3 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">
           <strong class="text-[var(--text-main)]">1. أزمة تسمية الحقول (camelCase مقابل snake_case):</strong>
           <br />
-          جافاسكريبت والفرونت تستخدم <code>camelCase</code> (مثل <code>totalPrice</code> و <code>createdAt</code>)، بينما بايثون تستخدم <code>snake_case</code>. بدلاً من التحويل اليدوي العقيم، نلزم الوكيل بتفعيل <code>CamelCaseJSONRenderer</code> و <code>CamelCaseJSONParser</code> ليتولى التحويل التلقائي في كافة المسارات.
+          قد يختلف اسم الحقل داخل الخادم عن اسمه في JSON. مثلاً، ممكن يبقى <code dir="ltr">available_quantity</code> داخل Python ويظهر <code dir="ltr">availableQuantity</code> في العقد. نفّذ التحويل عند حدود API بالطريقة التي يدعمها إطارك، وافحص الرد الفعلي بدل فرض مكتبة بعينها.
         </div>
         <div class="p-3 rounded-xl bg-[var(--bg-card-subtle)] border border-[var(--border-color)]">
           <strong class="text-[var(--text-main)]">2. غلاف الاستجابة الموحد (Unified Envelope):</strong>
           <br />
-          لا تدع كل دالة تعيد شكلاً مختلفاً؛ في حالة النجاح نلتزم بـ <code>{ success: true, data: ..., meta: ... }</code> وفي الخطأ <code>{ success: false, error: { code, message, details } }</code> ليتعامل الفرونت إند مع الأخطاء بيسر.
+          إذا اعتمدت غلاف JSON، سمِّ حقوله وأنواعه لكل مسار وحالة. إذا نص العقد على رد بلا جسم مثل <code dir="ltr">204</code>، لا تفرض عليه غلاف JSON.
         </div>
       </div>
 
@@ -847,17 +939,29 @@ export const topic40ApiArchitectureHtml = `
         </div>
         <pre class="code-content"><code>أنت Backend API Designer لمشروع [اسم_مشروعك].
 بناءً على وثيقة ERD.md ومتطلبات النظام:
-1. أنشئ ملف API.md يوثق مسارات RESTful لجميع المستخدمين [أدوار_المستخدمين].
-2. اعتمد غلاف الاستجابة الموحد (Unified Response Envelope):
-   - في حالة النجاح: { "success": true, "data": ..., "meta": ... }
-   - في حالة الخطأ: { "success": false, "error": { "code": "...", "message": "...", "details": [...] } }
-3. الزم جميع المدخلات والمخرجات بصيغة camelCase لمطابقة واجهة المستخدم مع الحفاظ على كود استجابة HTTP دقيق لكل عملية.
-4. وثق مصفوفة الصلاحيات (RBAC Matrix): من يملك حق استدعاء كل Endpoint بحسب أدواره.</code></pre>
+${BACKEND_API_CONTRACT_STEPS}</code></pre>
       </div>
       <p class="text-xs text-[var(--text-muted)]">
-        💡 <strong>نصيحة للطالب:</strong> احفظ المخرجات في ملف <code>docs/API.md</code> واستخدمه كمرجع دائم للتحقق قبل كتابة أي كود في الفرونت أو الباك.
+        💡 <strong>نصيحة للطالب:</strong> احفظ عقد الواجهة والخادم في <code dir="ltr">docs/API_CONTRACTS.md</code> وراجعه مع أول طلب تجريبي حقيقي.
       </p>
     </div>
+
+    <section class="my-6 min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6" aria-labelledby="api-old-client-example">
+      <h4 id="api-old-client-example" class="scroll-mt-28 font-bold text-[var(--text-main)]">ردّ 200، ليش اختفى العدد من الواجهة القديمة؟</h4>
+      <p>مثال BorrowHub تدريبي: نعرض حقولًا من عنصر واحد فقط، مش الرد الكامل ولا تغييرًا لعقد المسار. صفحة الكتالوج المفتوحة قبل النشر تقرأ <code dir="ltr">availableQuantity</code>؛ النسخة الجديدة تريد قراءة <code dir="ltr">stockAvailable</code>. في الحالات الثلاث وصلت استجابة <code dir="ltr">200</code>.</p>
+      <div class="my-4 grid min-w-0 gap-3 lg:grid-cols-3">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5>الرد الأصلي</h5><code dir="ltr" class="block text-left [overflow-wrap:anywhere]">{"availableQuantity":3}</code></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5>استبدال الاسم فورًا</h5><code dir="ltr" class="block text-left [overflow-wrap:anywhere]">{"stockAvailable":3}</code></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] p-3"><h5>إضافة الاسم مع إبقاء القديم</h5><code dir="ltr" class="block text-left [overflow-wrap:anywhere]">{"availableQuantity":3,"stockAvailable":3}</code></div>
+      </div>
+      <p><strong>دورك:</strong> بأي ردّ النسخة القديمة ما بتلاقي العدد؟ وهل وجود الاسمين يكفي حتى تعتبر الإصدار جاهزًا؟</p>
+      <details class="my-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-[44px] cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">شوف النتيجة والفحص قبل النشر</summary>
+        <p>الرد الثاني ما فيه <code dir="ltr">availableQuantity</code>، فالواجهة القديمة ما بتلاقي القيمة رغم نجاح طلب HTTP. في الرد الثالث النسخة القديمة التي تتجاهل الحقول الإضافية ما زالت تقرأ <code dir="ltr">3</code>، وكذلك الجديدة. إذا المدقّق القديم يرفض حقولًا غير معروفة، قد يفشل حتى الرد الثالث. شغّل النسختين قبل اعتماد الانتقال.</p>
+        <p><strong>دليل مشروعك:</strong> افتح عميلًا قديمًا وآخر جديدًا على خادم الاختبار. سجّل في <code dir="ltr" class="[overflow-wrap:anywhere]">docs/API_CONTRACTS.md</code> النسختين، حالة HTTP، القيمة التي ظهرت في كل واجهة، ومتى يمكن إزالة الحقل القديم أو نقله لعقد جديد. إذا لم تجربهما، سجّل «لم يُنفّذ».</p>
+      </details>
+      <p><a href="https://google.aip.dev/180#removing-or-renaming-components">دليل Google للتوافق عند إزالة الحقول أو إعادة تسميتها</a></p>
+    </section>
   </div>
 
   <!-- SVG Diagram: API Architecture & Request-Response Lifecycle -->
@@ -1080,7 +1184,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic39PostgreSqlHtml),
     htmlContent: topic39PostgreSqlHtml,
@@ -1093,7 +1197,7 @@ export const t13Entries: TopicItem[] = [
     ],
     steps: [
       '1. أنشئ قاعدة بيانات فارغة ومستخدماً مخصصاً بصلاحيات محدودة على مستوى بيئة التطوير المحلية أو السحابية.',
-      '2. كوّن سلسلة الاتصال الموحدة بصيغة URI: postgresql://user:password@host:port/dbname مع دعم تشفير SSL عند الحاجة.',
+      '2. كوّن سلسلة الاتصال بصيغة URI، واضبط TLS للاتصال البعيد حسب مواصفات مشغّل الاتصال والمزوّد، لا حسب اسم بيئة التطبيق.',
       '3. احفظ مكونات الاتصال في ملف .env كمتغيرات مفردة (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT) أو في DATABASE_URL.',
       '4. افصل فصلاً تاماً بين التخطيط الورقي للمخطط (المنجز في ERD) وبين تطبيقه؛ لا تنفّذ أوامر DDL اليدوية (CREATE TABLE) في بيئة الإنتاج.',
       '5. تعرّف على آلية الترحيل (Migrations) المعتمدة في "بديل الإطار الذي تختاره": ملفات ترحيل تسلسلية قابلة للتراجع والتطبيق الآلي.',
@@ -1127,7 +1231,7 @@ export const t13Entries: TopicItem[] = [
     category: 'architecture',
     categoryName: 'تأسيس الخادم وقاعدة البيانات',
     stageTag: 'المرحلة التطبيقية · تأسيس الخادم',
-    summary: 'بناء معمارية الخادم وصياغة وثيقة عقود API الرسمية (API Contracts) قبل كتابة كود التنفيذ. اشتقاق الموارد من PRD وجداول ERD وعقود الفرونت إند في TypeScript، وتحديد هياكل الطلبات والاستجابات وحالات الخطأ الموحدة ومصفوفة الصلاحيات (RBAC). يضمن هذا العقد تكاملاً خالياً من المفاجآت بين الواجهة والخادم دون إنشاء أي Backend للموقع التعليمي.',
+    summary: 'بناء معمارية الخادم وصياغة عقد API قبل التنفيذ. يحدد العقد الموارد والطلبات والردود والأخطاء والصلاحيات من PRD وERD وعقود الواجهة. العقد يوضح ما يجب اختباره، لكن توثيقه لا يثبت توافق الإصدارات أو نجاح التكامل.',
     tags: ['API Contracts', 'RESTful API', 'HTTP Status Codes', 'Error Handling', 'RBAC', 'Permissions', 'OpenAPI/Swagger', 'BorrowHub'],
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
@@ -1147,10 +1251,10 @@ export const t13Entries: TopicItem[] = [
     steps: [
       '1. استخرج الموارد الأساسية (Resources) من جداول ERD وشاشات الكتالوج والطلبات (مثل /api/v1/equipment و/api/v1/loans).',
       '2. طابق أسماء الحقول والأنواع في عقود API تماماً مع واجهات TypeScript المعتمدة في الفرونت إند (الموضوع 30) لمنع الاختلافات.',
-      '3. وحّد هيكل الاستجابة الناجحة (Success Envelope) متضمناً مؤشرات الفهرسة (Pagination) والبيانات التعريفية (Meta).',
+      '3. حدّد شكل رد النجاح، ومتى يرجع JSON أو لا يرجع جسمًا. وثّق معلومات الترقيم فقط للمسارات التي تستخدمه.',
       '4. صمم غلاف الأخطاء القياسي (Standardized Error Envelope) متضمناً code, message, details ورموز حالات HTTP المناسبة (400, 401, 403, 404, 422, 500).',
       '5. ابنِ مصفوفة الصلاحيات (Permissions Matrix / RBAC) التي تحدد بدقة العمليات المسموحة لكل دور مستخدم (طالب، موظف، مسؤول).',
-      '6. وثق العقد الكامل في docs/API_CONTRACTS.md وصمّم مواصفة OpenAPI 3.0 ليسترشد بها وكيل الذكاء الاصطناعي وبديل الإطار الذي تختاره لاحقاً.'
+      '6. وثّق العقد في docs/API_CONTRACTS.md أو مواصفة OpenAPI؛ إذا غيّرت عقدًا مستخدمًا، سجّل فحص الواجهة القديمة والجديدة قبل اعتماد الانتقال.'
     ],
     promptRefs: [
       'prompt-09-sequence-diagram',

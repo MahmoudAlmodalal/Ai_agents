@@ -8,6 +8,37 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
   // -------------------------------------------------------------------------
   // TOPIC 38: PYTHON BACKEND FOUNDATION
   // -------------------------------------------------------------------------
+  test('the Python lesson and generator copy the same seven phases', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/learn/python-backend-foundation');
+    const plan = page.getByRole('list', { name: 'مراحل خطة الباك إند' });
+    await expect(plan.getByRole('listitem')).toHaveCount(7);
+    await expect(plan.getByRole('listitem').nth(3)).toContainText('عقود API مع الواجهة');
+    await expect(plan.getByRole('listitem').nth(3)).toContainText('سؤال مفتوح بدل اختراعه');
+    const prompt = page.locator('.code-container').filter({ hasText: 'Prompt 1 · برومبت استكشاف الباك إند' });
+    await prompt.getByRole('button', { name: 'نسخ البرومبت' }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('عقود API مع الواجهة');
+    const lessonText = await page.evaluate(() => navigator.clipboard.readText());
+    const labels = await plan.locator('strong').allTextContents();
+
+    const generator = page.getByRole('link', { name: 'افتح مولّد برومبتات الباك إند', exact: true });
+    await expect(generator).toHaveAttribute('href', '/prompts#backend-generator');
+    await generator.click();
+    await expect(page).toHaveURL(/\/prompts#backend-generator$/);
+    await page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).click();
+    await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ النص');
+    const generatedText = await page.evaluate(() => navigator.clipboard.readText());
+
+    const phaseLines = (text: string) => text.split('\n').filter(line => /^\s+- /u.test(line));
+    expect(phaseLines(generatedText)).toEqual(phaseLines(lessonText));
+    expect(phaseLines(lessonText)).toHaveLength(7);
+    for (const [index, label] of labels.entries()) {
+      expect(phaseLines(generatedText)[index]).toContain(label.replace(/^\d+\. /, ''));
+    }
+    expect(generatedText).toContain('BorrowHub');
+    expect(generatedText).toContain('توقف لانتظار مراجعتي واعتمادي');
+  });
+
   test('Topic 38 (Python): Environment isolation, secrets management (.env), and boundary callout', async ({ page }) => {
     await page.goto('/learn/python-backend-foundation');
 
@@ -93,6 +124,17 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
     await expect(content).toContainText('إعداد الاتصال وسلسلة URI وحوض الاتصالات (Connection Pooling)');
     await expect(content).toContainText('postgresql://');
     await expect(content).toContainText('Connection Pool');
+    const tls = page.getByRole('region', { name: 'تشفير الاتصال غير التحقّق من هوية الخادم' });
+    await expect(tls).toContainText('لا تطفئ التشفير لمجرد إن اسم البيئة تطوير');
+    await expect(tls.getByRole('definition').nth(0)).toContainText('لا يفحص تطابق اسم الخادم');
+    await expect(tls.getByRole('definition').nth(1)).toContainText('يتحقّق من الشهادة واسم الخادم');
+    await expect(tls.getByRole('link', { name: 'هوية قاعدة التطوير قبل الترحيل' })).toHaveAttribute('href', '#postgres-target-check');
+    await expect(content.locator('.code-container').first()).not.toContainText('settings.ENVIRONMENT == "production" else "disable"');
+    const provider = page.getByRole('region', { name: 'كيف تختار اتصال التشغيل أو الترحيل في Supabase؟' });
+    await expect(provider.getByRole('definition').first()).toContainText('الاتصال المباشر هو الخيار الموصى به للترحيل');
+    await expect(provider.getByRole('definition').last()).toContainText('لا يدعم العبارات المحضّرة');
+    await expect(provider).toContainText('قد يتوقّف مشروع غير نشط مؤقتًا');
+    await expect(provider.getByRole('link', { name: 'خيارات الاتصال بقاعدة PostgreSQL' })).toHaveAttribute('href', 'https://supabase.com/docs/guides/database/connecting-to-postgres');
 
     // Acceptance criteria: DB schema planning separated from applying schema via framework migrations
     await expect(content).toContainText('الفصل الجذري بين تخطيط قاعدة البيانات وتطبيق مخططها (Planning vs. Applying Schema)');
@@ -128,6 +170,43 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
     const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/backend-architecture-api-contracts');
+  });
+
+  test('Topic 39 copies only the chosen framework and keeps the immediate database check read-only', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto('/learn/postgresql-database-setup');
+    const check = page.getByRole('region', { name: 'قبل أي ترحيل: تأكّد إنك على القاعدة الصح' });
+    await expect(check).toContainText('المطلوب الآن: فحص اتصال التطوير فقط');
+    await expect(check).toContainText('اسم القاعدة');
+    await check.getByRole('button', { name: 'نسخ استعلام فحص الاتصال' }).press('Enter');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
+      'SELECT\n  1 AS reachable,\n  current_database() AS database_name,\n  current_user AS database_role;'
+    );
+    const decision = check.locator('summary');
+    await expect(check.getByText('لا تشغّل ترحيل.', { exact: true })).toBeHidden();
+    await decision.press('Enter');
+    await expect(decision).toBeFocused();
+    await expect(check.getByText('لا تشغّل ترحيل.', { exact: true })).toBeVisible();
+    await expect(check).toContainText('معرّف المشروع عند المزود');
+    await expect(check).toContainText('دون كلمات مرور أو رابط الاتصال الكامل');
+
+    const django = page.locator('summary').filter({ hasText: 'بديل Django' });
+    const alembic = page.locator('summary').filter({ hasText: 'بديل FastAPI' });
+    const djangoCopy = page.getByRole('button', { name: 'نسخ أوامر Django فقط', includeHidden: true });
+    const alembicCopy = page.getByRole('button', { name: 'نسخ أوامر Alembic فقط', includeHidden: true });
+    await expect(djangoCopy).toBeHidden();
+    await expect(alembicCopy).toBeHidden();
+    await django.press('Enter');
+    await djangoCopy.press('Enter');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('python manage.py migrate');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain('alembic');
+    await expect(alembicCopy).toBeHidden();
+    await django.press('Enter');
+    await alembic.press('Enter');
+    await alembicCopy.press('Enter');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('alembic upgrade head');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain('manage.py');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
   // -------------------------------------------------------------------------

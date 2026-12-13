@@ -1,21 +1,23 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, Clock3, Layers3, ShieldCheck, Sparkles, Container, GitBranch, Activity, Presentation } from 'lucide-react';
-import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, productionLessonPath } from '@/src/data/productionTrack';
+import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfolioEvidenceSheet, productionLessonCardId, productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
+import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
+import { coursePageMetadata } from '@/src/app/metadata';
+import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 
-export const metadata: Metadata = {
-  title: 'سلاح العصر: من الكود إلى الإنتاج',
-  description: 'المحاضرات ١٤–٢٠ من سلاح العصر: راجع واختبر وانشر مشروعك، ثم اعرضه بأدلة من عملك.',
-};
+export const metadata = coursePageMetadata(
+  'سلاح العصر: من الكود إلى الإنتاج',
+  'المحاضرات ١٤–٢٠ من سلاح العصر: راجع واختبر وانشر مشروعك، ثم اعرضه بأدلة من عملك.',
+);
 
 const icons = [Layers3, ShieldCheck, Sparkles, Container, GitBranch, Activity, Presentation];
 const arc = [
-  ['اربط واختبر', '١٤–١٥'],
-  ['أضف قيمة', '١٦'],
-  ['انشر وشغّل', '١٧–١٩'],
-  ['اعرض ما أنجزت', '٢٠'],
-];
+  ['اربط واختبر', '١٤–١٥', 14],
+  ['أضف قيمة', '١٦', 16],
+  ['انشر وشغّل', '١٧–١٩', 17],
+  ['اعرض ما أنجزت', '٢٠', 20],
+] as const;
 
 export default function ProductionTrackPage() {
   return (
@@ -33,15 +35,21 @@ export default function ProductionTrackPage() {
           <div className={styles.actions}>
             <Link className={styles.primary} href={productionLessonPath(14)}>ابدأ بالمحاضرة ١٤ <ArrowLeft size={17} aria-hidden="true" /></Link>
             <Link className={styles.secondary} href="/learn/production/start">ابدأ مشروعك من الصفر</Link>
+            <a className={styles.secondary} href={PRODUCTION_WORKSHEET_DIRECTORY_PATH}>تصفّح قوالب المحاضرات</a>
           </div>
           <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
         </div>
 
         <div className={styles.board}>
-          <div className={styles.boardBar}><span>خريطة الرحلة</span><span>مشروعك أنت</span></div>
-          <ol className={styles.arc}>
-            {arc.map(([title, numbers]) => <li key={numbers}><i aria-hidden="true" /><span>{title}</span><bdi dir="ltr">{numbers}</bdi></li>)}
-          </ol>
+          <nav aria-labelledby="production-map-title">
+            <div className={styles.boardBar}><span id="production-map-title">خريطة الرحلة</span><span>مشروعك أنت</span></div>
+            <p className={styles.arcHint}>أول مرة؟ امشِ بالترتيب. للمراجعة، اختَر مرحلة لتشوف أول محاضرة فيها والملف اللي رح تكتبه.</p>
+            <ol className={styles.arc}>
+              {arc.map(([title, numbers, first]) => <li key={first}>
+                <a href={`#${productionLessonCardId(first)}`}><i aria-hidden="true" /><span>{title}</span><bdi dir="ltr">{numbers}</bdi></a>
+              </li>)}
+            </ol>
+          </nav>
           <ul className={styles.stack} aria-label="مكوّنات المشروع">
             {PRODUCTION_LAYERS.map(tech => <li key={tech}>{tech}</li>)}
           </ul>
@@ -57,14 +65,14 @@ export default function ProductionTrackPage() {
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
-          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي.</p>
+          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك.</p>
         </div>
         <ol className={styles.lessonList}>
           {PRODUCTION_LESSONS.map((lesson, index) => {
             const Icon = icons[index];
             return (
               <li key={lesson.number}>
-                <Link href={productionLessonPath(lesson.number)} className={styles.lessonCard}>
+                <Link id={productionLessonCardId(lesson.number)} href={productionLessonPath(lesson.number)} className={styles.lessonCard}>
                   <div className={styles.cardTop}>
                     <Icon size={20} aria-hidden="true" />
                     <span>محاضرة <bdi dir="ltr">{lesson.number}</bdi></span>
@@ -72,6 +80,11 @@ export default function ProductionTrackPage() {
                   <h3>{lesson.title}</h3>
                   <p className={styles.english} lang="en" dir="ltr">{lesson.english}</p>
                   <p>{lesson.question}</p>
+                  <div className={styles.cardArtifact}>
+                    <span>شو رح تسلّم؟</span>
+                    <code dir="ltr">{lesson.artifact}</code>
+                    <p>{lesson.artifactSummary}</p>
+                  </div>
                   <div className={styles.cardBottom}>
                     <span><Clock3 size={14} aria-hidden="true" /> ١٢٠ دقيقة</span>
                     <span className={styles.cardLink}>افتح المحاضرة <ArrowLeft size={15} aria-hidden="true" /></span>
@@ -82,6 +95,8 @@ export default function ProductionTrackPage() {
           })}
         </ol>
       </section>
+
+      <PortfolioEvidenceSheet template={formatPortfolioEvidenceSheet()} />
     </div>
   );
 }

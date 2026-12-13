@@ -161,7 +161,11 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(content).toContainText('Agent ينفّذ، Skill يرشده، MCP يوصله بالأدوات، وPRD يحدد المطلوب');
 
     // Content: Difference between Prompt and Skill
-    await expect(content).toContainText('الفرق الجوهري بين البرومبت (Prompt) والمهارة (Skill)');
+    await expect(content).toContainText('البرومبت، قاعدة المشروع، ولا مهارة؟');
+    await expect(content).toContainText('المخرج: ثلاث ملاحظات قابلة للفحص');
+    await expect(content).toContainText('هي قاعدة، مش وصفًا لخطوات مهارة');
+    await expect(content).not.toContainText('يُرسل في كل رسالة');
+    await expect(content).not.toContainText('.cursorrules');
 
     // Content: Clarification that earlier stages (Grill Me) were not technical installation blockers
     await expect(content).toContainText('توضيح مرحلي: مهارات المراحل المبكرة');
@@ -172,6 +176,8 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     // Content: Frontend standards skill snippet
     await expect(content).toContainText('مهارة معايير الفرونت إند لمشروع الطالب');
     await expect(content).toContainText('docs/skills/frontend-standards/SKILL.md');
+    await expect(content.locator('.code-container').filter({ hasText: 'name: frontend-standards' })).toContainText('Do not use for database-only or documentation-only tasks');
+    await expect(content.getByRole('link', { name: 'مواصفة Agent Skills' })).toHaveAttribute('href', 'https://agentskills.io/specification');
 
     // SVG Golden Rule Quadrant diagram
     const skillSvg = page.locator('.diagram-box svg');
@@ -250,6 +256,10 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('docs/MCP_FOUNDATIONS.md');
     await expect(activities).toContainText('docs/MCP_CONFIG_REVIEW.md');
     await expect(activities).toContainText('ملف إعداد فعلي خاص بالمضيف يحوي placeholders فقط وخارج Git');
+    await expect(activities).toContainText('Not Run لا يلغي المخرج اليدوي');
+    await expect(content).toContainText('اتصال MCP: لم يُشغّل');
+    await expect(content).toContainText('الاسم توضيحي، وليس ملف تنزيل هنا');
+    await expect(content.locator('a[href*="loan-form.png"]')).toHaveCount(0);
     await expect(activities).toContainText('أمثلة محلولة');
     await expect(activities).toContainText('قراءة شاشة تصميم');
     await expect(activities).toContainText('موارد فيديو خارجية');
@@ -260,8 +270,32 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(prevLink).toHaveAttribute('href', '/learn/agent-skills');
   });
 
+  test('Topic 27 separates folder scope from read-only access and displays a non-runnable configuration', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/mcp-protocol');
+      const exercise = page.getByRole('region', { name: 'المجلد محدّد. هل صار للقراءة فقط؟' });
+      const decision = exercise.getByText('افتح قرار حدود الوصول', { exact: true });
+      const rule = exercise.getByText('المجلد يحدد أين، والقراءة فقط تحدد ماذا.', { exact: true });
+      await expect(rule).toBeHidden();
+      await decision.press('Enter');
+      await expect(rule).toBeVisible();
+      await expect(decision).toBeFocused();
+      await expect(exercise).toContainText('استخدم تصديرًا يدويًا بدل منح الوكيل كتابة ما بتحتاجها');
+      const code = page.locator('.code-container').filter({ hasText: 'Illustrative JSON placeholders — not runnable' }).locator('code');
+      const source = await code.textContent();
+      expect(JSON.parse(source ?? 'null').mcpServers['design-reference-demo'].command).toBe('PLACEHOLDER_VERIFIED_EXECUTABLE');
+      expect(source).not.toContain('npx');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    } finally {
+      await context.close();
+    }
+  });
+
   test('Homepage displays topics 24, 25, 26, 27 with detail modal and Escape close', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: 'عرض باقي المواضيع' }).click();
 
     const cards = page.locator('article.topic-card');
     const topic24Card = cards.filter({ hasText: 'وكيل البرمجة بالذكاء الاصطناعي (AI Coding Agent)' });

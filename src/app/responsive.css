@@ -49,6 +49,39 @@ button {
   }
 }
 
+/* Keep the catalog controls fully visible on small RTL phones. */
+@media (max-width: 359px) {
+  .catalog-heading > span {
+    display: none;
+  }
+
+  .catalog-heading-title {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .site-header-sub .header-actions {
+    gap: 0.25rem;
+  }
+
+  .site-header-sub .header-actions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 639px) {
+  .filter-toolbar[data-options-expanded="true"] {
+    position: static;
+  }
+
+  .filter-toolbar[data-options-expanded="true"] :is(#topic-category-options, #topic-content-type-options) {
+    flex-wrap: wrap;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+}
+
 /* Mobile & Tablet Compact (<768px) */
 @media (max-width: 767px) {
   .site-header-main,

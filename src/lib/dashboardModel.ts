@@ -3,6 +3,13 @@ import type { BadgeAwardRule, BadgeEvidenceType, BadgePolicy } from '@/src/lib/b
 import type { LearningRecordStorageStatus } from '@/src/types/learning';
 import type { TopicStorageStatus } from '@/src/lib/topicStorage';
 
+/** Count topics with a recorded self-rating, not saved shells or archived judgments. */
+export function countTopicsWithSelfRatings(records: readonly PracticalAssessmentRecord[]): number {
+  return new Set(records
+    .filter((record) => record.selfAssessment && record.ratings.length > 0)
+    .map((record) => record.topicSlug)).size;
+}
+
 export const BADGE_RULES: BadgeAwardRule[] = [
   {
     id: 'explore-topics',

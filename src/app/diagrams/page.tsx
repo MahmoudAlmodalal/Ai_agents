@@ -10,7 +10,7 @@ export default function DiagramsPage() {
   const diagrams = getAllDiagramLabItems();
 
   return (
-    <main className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
+    <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
       <div className="mx-auto max-w-6xl">
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:underline">
           → الرئيسية
@@ -143,6 +143,6 @@ export default function DiagramsPage() {
           })}
         </div>
       </div>
-    </main>
+    </div>
   );
 }

@@ -1,0 +1,66 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PRODUCTION_LESSONS } from '../src/data/productionTrack';
+import { getTopicBySlug } from '../src/lib/topicRegistry';
+
+async function expectLessonShare(page: Page, title: string, summary: string) {
+  for (const selector of ['property="og:title"', 'name="twitter:title"']) {
+    await expect(page.locator(`head meta[${selector}]`)).toHaveAttribute('content', `${title} | Ai_agents`);
+  }
+  for (const selector of ['property="og:description"', 'name="twitter:description"']) {
+    await expect(page.locator(`head meta[${selector}]`)).toHaveAttribute('content', summary);
+  }
+  await expect(page.locator('head meta[property="og:site_name"]')).toHaveAttribute('content', 'Ai_agents');
+  await expect(page.locator('head meta[property="og:locale"]')).toHaveAttribute('content', 'ar_SA');
+  await expect(page.locator('head meta[property="og:type"]')).toHaveAttribute('content', 'website');
+  await expect(page.locator('head meta[name="twitter:card"]')).toHaveAttribute('content', 'summary');
+  await expect(page.locator('head meta[property="og:image"], head meta[name="twitter:image"]')).toHaveCount(0);
+}
+
+test.describe('server-rendered course sharing metadata', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the home page keeps its existing share metadata', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('head meta[property="og:title"]')).toHaveAttribute('content', 'Ai_agents — هندسة البرمجيات بالذكاء الاصطناعي');
+    await expect(page.locator('head meta[property="og:description"]')).toHaveAttribute('content', 'حوّل فكرة مشروعك إلى متطلبات واضحة وتصميم وبرمجية يمكنك اختبارها وشرح قراراتها.');
+    await expect(page.locator('head meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+  });
+
+  test('different canonical lessons share their own authored details without URL state', async ({ page }) => {
+    for (const slug of ['project-idea-mvp', 'auth-permissions']) {
+      const topic = getTopicBySlug(slug)!;
+      await page.goto(`/learn/${slug}?example=not-part-of-preview#reader-explanation`);
+      await expectLessonShare(page, topic.title, topic.summary);
+      await expect(page).toHaveTitle(`${topic.title} — ${topic.categoryName} | Ai_agents`);
+      const metadata = await page.locator('head meta').evaluateAll(elements => elements.map(node => node.getAttribute('content')).join('\n'));
+      expect(metadata).not.toContain('not-part-of-preview');
+      expect(metadata).not.toContain('reader-explanation');
+    }
+  });
+
+  test('the production track shares its own heading and an old URL resolves to the new metadata', async ({ page }) => {
+    const lesson = PRODUCTION_LESSONS.find(item => item.number === 18)!;
+    await page.goto('/learn/production/18');
+    await expectLessonShare(page, `المحاضرة 18: ${lesson.title}`, lesson.scenario);
+    await page.goto('/learn/lecture-04-pending');
+    await expect(page).toHaveURL('/learn/git-project-docs');
+    const topic = getTopicBySlug('git-project-docs')!;
+    await expectLessonShare(page, topic.title, topic.summary);
+  });
+
+  test('the course map, beginner workshop, and production index each have a distinct preview', async ({ page }) => {
+    const entries = [
+      { path: '/start', tab: 'ابدأ هنا', heading: 'ابدأ هنا: خريطة التعلّم خطوة بخطوة', summary: 'اختر نقطة البداية المناسبة لمشروعك واتبع خريطة التعلّم من المتطلبات إلى الواجهات والخادم والاختبار والنشر.' },
+      { path: '/learn/production/start', tab: 'ابدأ مشروعك من الصفر', heading: 'ورشة البداية: من الفكرة إلى أول ميزة شغّالة', summary: 'ورشة البداية: سبعة برومبتات موجّهة للمبتدئين، من اختيار فكرة إلى تشغيل أول ميزة واختبارها وتوثيقها.' },
+      { path: '/learn/production', tab: 'سلاح العصر: من الكود إلى الإنتاج', heading: 'سلاح العصر: من الكود إلى الإنتاج', summary: 'المحاضرات ١٤–٢٠ من سلاح العصر: راجع واختبر وانشر مشروعك، ثم اعرضه بأدلة من عملك.' },
+    ];
+    for (const { path, tab, heading, summary } of entries) {
+      await page.goto(`${path}?reference=not-share-content#project-prompts`);
+      await expect(page).toHaveTitle(`${tab} | Ai_agents`);
+      await expectLessonShare(page, heading, summary);
+      const meta = await page.locator('head meta[property^="og:"], head meta[name^="twitter:"]').evaluateAll(tags => tags.map(tag => tag.getAttribute('content')).join('\n'));
+      expect(meta).not.toContain('not-share-content');
+      expect(meta).not.toContain('project-prompts');
+    }
+  });
+});

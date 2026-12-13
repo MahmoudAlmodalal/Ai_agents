@@ -2,14 +2,35 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileText, Workflow } from 'lucide-react';
-import { PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
+import { ASSIGNMENT_SAVE_EXAMPLE, PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, productionLessonCardPath, productionLessonPath } from '@/src/data/productionTrack';
 import styles from '../production.module.css';
 import { LECTURE_PROMPTS } from '@/src/data/projectPrompts';
 import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
+import { TestLevelPractice } from '../TestLevelPractice';
+import { TestEvidenceTemplate } from '../TestEvidenceTemplate';
+import { DraftReviewExample } from '../DraftReviewExample';
+import { AiEvaluationTemplate } from '../AiEvaluationTemplate';
+import { CleanStartExample } from '../CleanStartExample';
+import { ReleaseDecisionPractice } from '../ReleaseDecisionPractice';
+import { IncidentRateExample } from '../IncidentRateExample';
+import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
+import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
+import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { coursePageMetadata } from '@/src/app/metadata';
+import { SavePreviewPractice } from '../SavePreviewPractice';
+import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
 
 type Props = { params: Promise<{ lecture: string }> };
 
 const indexFor = (lecture: string) => PRODUCTION_LESSONS.findIndex(item => String(item.number) === lecture);
+const lessonSections = [
+  ['lesson-concepts', 'المفاهيم'],
+  ['lesson-example', 'المثال والتمرين'],
+  ['lab-title', 'التطبيق'],
+  ['evidence-title', 'مخرج المحاضرة'],
+  ['project-prompts-title', 'البرومبتات'],
+] as const;
 export const dynamicParams = false;
 export function generateStaticParams() {
   return PRODUCTION_LESSONS.map(lesson => ({ lecture: String(lesson.number) }));
@@ -18,7 +39,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lesson = PRODUCTION_LESSONS[indexFor((await params).lecture)];
   if (!lesson) return {};
-  return { title: `المحاضرة ${lesson.number}: ${lesson.title}`, description: lesson.scenario };
+  return coursePageMetadata(`المحاضرة ${lesson.number}: ${lesson.title}`, lesson.scenario);
 }
 
 export default async function ProductionLessonPage({ params }: Props) {
@@ -32,7 +53,7 @@ export default async function ProductionLessonPage({ params }: Props) {
   return (
     <article className={styles.shell}>
       <nav aria-label="مسار التنقل" className={styles.breadcrumb}>
-        <Link href="/learn/production">مسار الإنتاج</Link><span aria-hidden="true">/</span><span aria-current="page">المحاضرة <bdi dir="ltr">{lesson.number}</bdi></span>
+        <Link href={productionLessonCardPath(lesson.number)}>مسار الإنتاج</Link><span aria-hidden="true">/</span><span aria-current="page">المحاضرة <bdi dir="ltr">{lesson.number}</bdi></span>
       </nav>
 
       <header className={styles.lessonHero}>
@@ -44,24 +65,59 @@ export default async function ProductionLessonPage({ params }: Props) {
         <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
       </header>
 
+      <nav aria-label="داخل المحاضرة" className={styles.lessonContents}>
+        <p>انتقل إلى</p>
+        <ul>{lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>
+
       <section className={styles.detailSection} aria-labelledby="lesson-concepts">
-        <h2 id="lesson-concepts"><Workflow size={21} aria-hidden="true" /> ما الذي نتعلّمه؟</h2>
+        <h2 id="lesson-concepts" tabIndex={-1} className={styles.jumpTarget}><Workflow size={21} aria-hidden="true" /> ما الذي نتعلّمه؟</h2>
         <dl className={styles.concepts}>
           {lesson.concepts.map(([title, detail]) => <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}
         </dl>
       </section>
 
-      <figure className={styles.example}>
-        <figcaption>{example.title}</figcaption>
-        <ol aria-label="تسلسل المثال" dir="ltr">
-          {example.flow.map(step => <li key={step}>{step}</li>)}
-        </ol>
-        <p>{example.evidence}</p>
-      </figure>
+      <section id="lesson-example" tabIndex={-1} className={styles.jumpTarget} aria-label="مثال المحاضرة والتمرين">
+        <figure className={styles.example}>
+          <figcaption>{example.title}</figcaption>
+          <ol aria-label="تسلسل المثال" dir="ltr">
+            {example.flow.map(step => <li key={step}>{step}</li>)}
+          </ol>
+          <p>{example.evidence}</p>
+        </figure>
+
+        {lesson.number === 14 && <section className={styles.workedTrace} aria-labelledby="worked-trace-title">
+          <p className={styles.eyebrow}>مثال محلول</p>
+          <h2 id="worked-trace-title">{ASSIGNMENT_SAVE_EXAMPLE.title}</h2>
+          <p>{ASSIGNMENT_SAVE_EXAMPLE.intro}</p>
+          <div className={styles.traceCases}>
+            {ASSIGNMENT_SAVE_EXAMPLE.cases.map(item => <div key={item.title}>
+              <h3>{item.title}</h3>
+              <dl>
+                <div><dt>المدخل</dt><dd>{item.input}</dd></div>
+                <div><dt>المتوقّع</dt><dd>{item.expected}</dd></div>
+                <div><dt>الملاحظ في المثال</dt><dd>{item.observed}</dd></div>
+              </dl>
+            </div>)}
+          </div>
+          <div className={styles.traceTakeaways}>
+            <p><strong>وين تبدأ؟</strong> {ASSIGNMENT_SAVE_EXAMPLE.diagnosis}</p>
+            <p><strong>شو توثّق؟</strong> {ASSIGNMENT_SAVE_EXAMPLE.evidence}</p>
+          </div>
+        </section>}
+
+        {lesson.number === 14 && <><SavePreviewPractice /><IntegrationReviewTemplate /></>}
+        {lesson.number === 15 && <><TestLevelPractice /><TestEvidenceTemplate /></>}
+        {lesson.number === 16 && <><DraftReviewExample /><AiEvaluationTemplate /></>}
+        {lesson.number === 17 && <CleanStartExample />}
+        {lesson.number === 18 && <ReleaseDecisionPractice />}
+        {lesson.number === 19 && <><IncidentRateExample /><IncidentRunbookTemplate /></>}
+        {lesson.number === 20 && <><ThreeMinuteDemo /><DemoCaseStudyTemplate /></>}
+      </section>
 
       <div className={styles.detailGrid}>
         <section className={styles.panel} aria-labelledby="lab-title">
-          <h2 id="lab-title"><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
+          <h2 id="lab-title" tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
         </section>
         <section className={styles.panel} aria-labelledby="gate-title">
@@ -73,8 +129,16 @@ export default async function ProductionLessonPage({ params }: Props) {
       <section className={styles.evidence} aria-labelledby="evidence-title">
         <FileText size={23} aria-hidden="true" />
         <div>
-          <h2 id="evidence-title">مخرج المحاضرة: <code dir="ltr">{lesson.artifact}</code></h2>
+          <h2 id="evidence-title" tabIndex={-1} className={styles.jumpTarget}>مخرج المحاضرة: <code dir="ltr">{lesson.artifact}</code></h2>
+          <p className={styles.artifactSummary}>{lesson.artifactSummary}</p>
           <p>اكتب ما نفّذته، وكيف تحققت منه، وما بقي غير مؤكد. لو استخدمت <bdi dir="ltr">AI Agent</bdi>، اطلب منه مراجعة الدليل فقط وتحديد ما ينقصه. راجع ملاحظاته بنفسك قبل تغيير مشروعك أو نسب أي نتيجة للاختبار.</p>
+          {lesson.number === 14 && <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب مراجعة الربط</a>}
+          {lesson.number === 15 && <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب أدلة الاختبار</a>}
+          {lesson.number === 16 && <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب تقييم الميزة</a>}
+          {lesson.number === 17 && <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب تجربة التشغيل</a>}
+          {lesson.number === 18 && <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب قرار الإصدار</a>}
+          {lesson.number === 19 && <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب سجلّ الملاحظة</a>}
+          {lesson.number === 20 && <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح مسودة عرض مشروعك</a>}
         </div>
       </section>
 
@@ -84,7 +148,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         <p>{lesson.next}</p>
         <div className={styles.actions}>
           <Link className={styles.secondary} href={previous ? productionLessonPath(previous.number) : '/learn/production'}><ArrowRight size={16} aria-hidden="true" />{previous ? `المحاضرة السابقة · ${previous.number}` : 'خريطة مسار الإنتاج'}</Link>
-          <Link className={styles.primary} href={next ? productionLessonPath(next.number) : '/learn/production'}>{next ? `المحاضرة التالية · ${next.number}` : 'العودة إلى المحاضرات'} <ArrowLeft size={16} aria-hidden="true" /></Link>
+          <Link className={styles.primary} href={next ? productionLessonPath(next.number) : productionLessonCardPath(lesson.number)}>{next ? `المحاضرة التالية · ${next.number}` : 'العودة إلى المحاضرات'} <ArrowLeft size={16} aria-hidden="true" /></Link>
         </div>
       </nav>
     </article>

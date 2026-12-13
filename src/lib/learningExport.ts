@@ -1,3 +1,7 @@
+import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
+import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
+import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
+import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
 import type { PromptCustomizationRecord, PromptCustomizationStorageStatus } from '@/src/lib/promptCustomization';
@@ -54,11 +58,43 @@ function escapeHtmlText(text: string) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-function standaloneLesson(topic: TopicItem) {
-  const content = topic.htmlContent
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title></head>\n<body><main><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p><article>${content}</article></main></body>\n</html>\n`;
+const draftReaderPath = 'resources/project-drafts/read.html';
+
+function routeArchivedLessonLinks(html: string, included: ReadonlyMap<string, TopicItem>) {
+  return html.replace(/(<a\b[^>]*\shref=)(["'])(\/(?!\/)[^"'<>]*)\2([^>]*>)([\s\S]*?)<\/a>/gi,
+    (_link, opening, quote, path: string, attrs, label) => {
+      const match = path.match(/^\/learn\/([a-z0-9-]+)\/?(?:#([a-z0-9_-]+))?$/i);
+      if (match) {
+        const [, slug, fragment] = match;
+        const target = included.get(slug);
+        const targetHasFragment = !fragment || Array.from(target?.htmlContent.matchAll(/\sid=(["'])([^"'<>]+)\1/gi) ?? [])
+          .some((entry) => entry[2] === fragment);
+        if (target && targetHasFragment) {
+          const href = `../${encodeURIComponent(slug)}/lesson.html${fragment ? `#${encodeURIComponent(fragment)}` : ''}`;
+          return `${opening}${quote}${href}${quote}${attrs}${label}</a>`;
+        }
+      }
+      return `<span class="archive-online-reference">${label} <small>على الموقع: <bdi dir="ltr">${escapeHtmlText(path)}</bdi></small></span>`;
+    });
+}
+
+function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, previous?: TopicItem, next?: TopicItem) {
+  const adjacent = [
+    previous && { item: previous, label: 'الدرس السابق' },
+    next && { item: next, label: 'الدرس التالي' },
+  ].filter(entry => entry !== undefined);
+  const navigation = adjacent.length ? `<nav class="archive-adjacent" aria-label="التنقل بين الدروس المرفقة">${adjacent.map(({ item, label }) =>
+    `<a href="../${encodeURIComponent(item.slug)}/lesson.html"><span>${label}</span><strong>${escapeHtmlText(item.title)}</strong></a>`).join('')}</nav>` : '';
+  const localDraftLink = (id: string) => `../../../${draftReaderPath}#${encodeURIComponent(id)}`;
+  const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(topic.htmlContent)
+    .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,
+      (original, lead, start, id, tail) => projectDraftResources.some(draft => draft.id === id)
+        ? `${lead ? 'افتح ' : ''}${start}${localDraftLink(id)}${tail}`
+        : original), included);
+  const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
+  const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
+    `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${drafts}<article>${content}</article>${navigation}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {
@@ -284,47 +320,56 @@ function activityCount(count: number, status: string) {
   return `${count} في اللقطة الحالية؛ غير مؤكدة (${status})`;
 }
 
-export function buildLearningExportFiles(
-  snapshot: LearningExportSnapshot,
+const projectDraftResources = AUTHORED_PROJECT_DRAFTS.map(draft => ({
+  ...draft,
+  archivePath: `resources/project-drafts/${draft.path.split('/').at(-1)}`,
+}));
+
+function standaloneDraftReader(topics: TopicItem[]) {
+  const includedTopics = new Set(topics.map(topic => topic.slug));
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>قراءة مسودات Markdown</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1rem/1.8 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  main { margin: auto; max-width: 48rem; }
+  section { border-block-start: 1px solid GrayText; margin-block-start: 2rem; }
+  h2:target { outline: 2px solid currentColor; outline-offset: .2rem; }
+  pre, code { overflow-wrap: anywhere; }
+  pre { white-space: pre-wrap; padding: .75rem; border: 1px solid GrayText; border-radius: .6rem; }
+</style>
+</head>
+<body><main><h1>قراءة مسودات Markdown</h1>
+<p>هذه نصوص تعليمية قابلة للتحديد والنسخ من الحزمة، وليست ملفات قادمة من مشروعك.</p>
+${projectDraftResources.map(draft => `<section aria-labelledby="${draft.id}">
+  <h2 id="${draft.id}" tabindex="-1">${escapeHtmlText(draft.title)}</h2>
+  <p>${escapeHtmlText(draft.guidance)}</p>
+  <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
+  <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
+  ${includedTopics.has(draft.topic) ? `<p><a href="../../course/topics/${encodeURIComponent(draft.topic)}/lesson.html">الدرس المرتبط</a></p>` : ''}
+</section>`).join('\n')}
+</main></body></html>
+`;
+}
+
+/** Shared authored resources. No learner snapshot or browser storage enters this path. */
+function buildCourseMaterialContents(
   topics: TopicItem[],
   learningContents: TopicLearningContent[],
   prompts: PromptLibraryRecord[],
   referenceTemplates: readonly ExportReferenceTemplate[],
-): ZipArchiveFile[] {
+) {
   const files: ZipArchiveFile[] = [];
-  const currentPromptSlugs = new Set(prompts.map((prompt) => prompt.slug));
-  const statuses = Object.values(snapshot.storageStatus);
-  const hasUnavailableStorage = statuses.some((status) => status !== 'available');
-  const promptCustomizations = Object.entries(snapshot.promptCustomizations).map(([slug, record]) => ({
-    ...record,
-    sourcePromptAvailable: currentPromptSlugs.has(slug),
-    sourceRevisionMatches: currentPromptSlugs.has(slug)
-      ? record.sourceRevision === promptSourceRevision(prompts.find((prompt) => prompt.slug === slug)!.body)
-      : false,
-  }));
-
-  files.push({
-    path: 'README.md',
-    contents: [
-      '# حزمة التعلم المحلية',
-      '',
-      `أُنشئت في ${snapshot.generatedAt} من سجلات هذا المتصفح على هذا الجهاز.`,
-      '',
-      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، والنصوص الأصلية للبرومبتات والتخصيصات المحفوظة.',
-      'راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
-      `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,
-      '',
-      'هذه لقطة قابلة للقراءة وليست أداة استيراد أو استعادة أو مزامنة. لا تحتوي على ملفات Learner Project المخزنة خارج التطبيق أو مقاطع الفيديو الخارجية.',
-      'نتائج الاختبار والتقييم العملي ظاهرة كما سجلها المتعلم؛ لا تعني شهادة أو تحققًا مستقلًا أو إتقانًا.',
-      '',
-    ].join('\n'),
-  });
-  files.push({ path: 'learner-data/records.json', contents: JSON.stringify(snapshot, null, 2) });
-  files.push({ path: 'learner-data/activity-summary.md', contents: summarizeLearningExport(snapshot) });
-  files.push({ path: 'prompts/customizations.json', contents: JSON.stringify({ storageStatus: snapshot.storageStatus.promptCustomizations, records: promptCustomizations }, null, 2) });
-
-  for (const topic of topics) {
-    files.push({ path: `course/topics/${topic.slug}/lesson.html`, contents: standaloneLesson(topic) });
+  const includedTopics = new Map(topics.map(topic => [topic.slug, topic]));
+  for (const [index, topic] of topics.entries()) {
+    files.push({
+      path: `course/topics/${topic.slug}/lesson.html`,
+      contents: standaloneLesson(topic, includedTopics, topics[index - 1], topics[index + 1]),
+    });
     const content = learningContents.find((item) => item.topicSlug === topic.slug);
     files.push({ path: `course/topics/${topic.slug}/learning-summary.md`, contents: summarizeTopicLearning(topic, content) });
     if (topic.diagramCount > 0) {
@@ -340,6 +385,10 @@ export function buildLearningExportFiles(
     files.push({ path: `course/learning-content/${content.topicSlug}.json`, contents: JSON.stringify(content, null, 2) });
   }
 
+  files.push({ path: draftReaderPath, contents: standaloneDraftReader(topics) });
+  for (const draft of projectDraftResources) {
+    files.push({ path: draft.archivePath, contents: draft.markdown });
+  }
   for (const template of referenceTemplates) {
     const path = `resources/reference-guides/${safeFileSlug(template.name)}.md`;
     files.push({
@@ -383,15 +432,6 @@ export function buildLearningExportFiles(
         sourceRevision: promptSourceRevision(prompt.body),
       }, null, 2),
     });
-    const customized = snapshot.promptCustomizations[prompt.slug];
-    if (customized) files.push({ path: `prompts/customized/${prompt.slug}.txt`, contents: customized.text });
-  }
-
-  const unmatchedCustomizations = Object.entries(snapshot.promptCustomizations).filter(([slug]) => !currentPromptSlugs.has(slug));
-  for (const [slug, customization] of unmatchedCustomizations) {
-    const safeSlug = safeFileSlug(slug);
-    files.push({ path: `prompts/customized/${safeSlug}.txt`, contents: customization.text });
-    files.push({ path: `prompts/customized/${safeSlug}.json`, contents: JSON.stringify({ ...customization, sourcePromptAvailable: false }, null, 2) });
   }
 
   const templateAvailability = referenceTemplates.map((template) => ({
@@ -411,35 +451,232 @@ export function buildLearningExportFiles(
     included: false,
     reason: 'External video content is not embedded in the application export.',
   })));
+  const availability = {
+    includedCourseLessons: topics.map((topic) => ({ topicSlug: topic.slug, path: `course/topics/${topic.slug}/lesson.html` })),
+    includedTopicSummaries: topics.map((topic) => ({ topicSlug: topic.slug, path: `course/topics/${topic.slug}/learning-summary.md` })),
+    includedDiagramSources: topics.flatMap((topic) => topic.diagramCount > 0 ? DIAGRAM_PERSPECTIVES.map((perspective) => ({
+      topicSlug: topic.slug,
+      perspective: perspective.id,
+      path: `course/topics/${topic.slug}/diagrams/${perspective.id}.mmd`,
+    })) : []),
+    renderedDiagramFilesIncluded: false,
+    renderedDiagramAvailabilityNote: 'Mermaid source is included for each perspective exposed by the application; SVG rendering is not generated by the ZIP exporter.',
+    topicsWithoutApplicationDiagram: topics.filter((topic) => topic.diagramCount <= 0).map((topic) => ({
+      topicSlug: topic.slug,
+      status: 'not-rendered-by-topic-page',
+      reason: 'The current topic does not expose the Mermaid viewer in its page data.',
+    })),
+    includedLearningContent: learningContents.map((content) => ({ topicSlug: content.topicSlug, path: `course/learning-content/${content.topicSlug}.json` })),
+    projectDraftReaderPath: draftReaderPath,
+    includedProjectDrafts: projectDraftResources.map(draft => ({
+      title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
+    })),
+    referenceTemplates: templateAvailability,
+    learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
+    externalVideosNotDownloaded: externalVideos,
+    learnerProjectFilesNotAccessible: true,
+  };
+  return { files, availability };
+}
+
+function courseArchiveIndex(topics: TopicItem[], includePracticeSheet: boolean) {
+  const remaining = new Map(topics.map(topic => [topic.slug, topic]));
+  const groups = getAllProposedGroups().flatMap(group => {
+    const included = group.topicSlugs.flatMap(slug => {
+      const topic = remaining.get(slug);
+      remaining.delete(slug);
+      return topic ? [topic] : [];
+    });
+    return included.length ? [{ id: group.id, number: group.number, title: group.titleAr, topics: included }] : [];
+  });
+  if (remaining.size) {
+    groups.push({ id: 'other-topics', number: '', title: 'دروس إضافية مرفقة', topics: [...remaining.values()] });
+  }
+  const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
+  const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
+  const sections = groups.map(group => `<section class="archive-group" aria-labelledby="${escapeHtmlAttribute(group.id)}">
+<h3 tabindex="-1" id="${escapeHtmlAttribute(group.id)}">${label(group)}</h3>
+<ul>${group.topics.map(topic => `<li><span dir="ltr" aria-hidden="true">${escapeHtmlText(topic.number)}</span> <a href="course/topics/${encodeURIComponent(topic.slug)}/lesson.html">${escapeHtmlText(topic.title)}</a></li>`).join('\n')}</ul>
+<a class="back-link" href="#lessons">ارجع لفهرس المجموعات ↑</a>
+</section>`).join('\n');
+  const drafts = projectDraftResources.map(draft => `
+<details>
+  <summary>${escapeHtmlText(draft.title)} <code dir="ltr">${escapeHtmlText(draft.path)}</code></summary>
+  <p>${escapeHtmlText(draft.guidance)}</p>
+  <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
+  <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
+</details>`).join('\n');
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فهرس مواد المسار</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1rem/1.8 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  main { margin: auto; max-width: 48rem; }
+  a { overflow-wrap: anywhere; }
+  li { margin: .25rem 0; }
+  .group-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .5rem; padding: 0; list-style: none; }
+  .group-links a, .back-link { display: flex; align-items: center; min-block-size: 44px; padding: .25rem .65rem; }
+  .group-links a { display: block; border: 1px solid GrayText; border-radius: .5rem; }
+  .archive-group { margin-block: 1.25rem; padding: .25rem .75rem; border: 1px solid GrayText; border-radius: .6rem; overflow-wrap: anywhere; }
+  .archive-group ul { padding-inline-start: 1.25rem; }
+  :target { scroll-margin-block-start: .5rem; }
+  :focus-visible, h3:target { outline: 2px solid currentColor; outline-offset: .2rem; }
+  details { border: 1px solid GrayText; border-radius: .6rem; padding-inline: .75rem; margin-block: .5rem; }
+  summary { cursor: pointer; min-block-size: 44px; padding-block: .45rem; }
+  code, pre { overflow-wrap: anywhere; }
+  pre { white-space: pre-wrap; max-block-size: 18rem; overflow: auto; padding: .5rem; border: 1px solid GrayText; }
+</style>
+</head>
+<body><main><h1>فهرس مواد المسار</h1>
+<p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
+${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
+<nav aria-label="أقسام الحزمة"><a href="#drafts">مسودات Markdown</a> · <a href="#lessons">الدروس</a></nav>
+<section aria-labelledby="drafts">
+<h2 id="drafts">مسودات Markdown</h2>
+<p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. افتح المسودة وحدّد نصها للنسخ، أو افتح ملفها الموجود داخل المجلد المذكور.</p>
+${drafts}
+</section>
+<section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
+<nav aria-label="اقفز إلى مجموعة دروس"><ul class="group-links">${groupLinks}</ul></nav>
+${sections}
+</section>
+</main></body></html>
+`;
+}
+
+export function buildCourseMaterialsExportFiles(
+  generatedAt: string,
+  topics: TopicItem[],
+  learningContents: TopicLearningContent[],
+  prompts: PromptLibraryRecord[],
+  referenceTemplates: readonly ExportReferenceTemplate[],
+): ZipArchiveFile[] {
+  const { files: materials, availability } = buildCourseMaterialContents(topics, learningContents, prompts, referenceTemplates);
+  // Include an entry point only if both its exact local resources shipped.
+  const practiceTopic = topics.find(topic => topic.slug === archivePracticeSheet.topicSlug);
+  const includePracticeSheet = Boolean(
+    practiceTopic?.htmlContent.includes(`id="${archivePracticeSheet.topicAnchor}"`)
+      && projectDraftResources.some(draft => draft.id === archivePracticeSheet.draftId)
+      && materials.some(file => file.path === draftReaderPath),
+  );
+  const files: ZipArchiveFile[] = [
+    {
+      path: 'README.md',
+      contents: [
+        '# مواد المسار فقط',
+        '',
+        `تاريخ إنشاء الحزمة: ${generatedAt}`,
+        '',
+        'تتضمن مواد الدروس والبرومبتات الأصلية ومصادر المخططات والحقول المرجعية ومسودات Markdown التعليمية.',
+        'لا تتضمن سجلات التعلّم أو المفضلة أو المحاولات أو تخصيصات البرومبت أو ملفات مشروعك.',
+        'ليست نسخة لاستيراد التقدّم أو مزامنته.',
+        '',
+        '## من وين تبدأ؟',
+        '',
+        '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
+        ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
+        '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
+        '- افتح النصوص في `prompts/original/` كما وردت في المقرر، من غير تعديلات المتعلّم.',
+        '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
+        '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
+        '',
+      ].join('\n'),
+    },
+    { path: 'index.html', contents: courseArchiveIndex(topics, includePracticeSheet) },
+    ...(includePracticeSheet ? [{ path: archivePracticeSheet.path, contents: renderArchivePracticeSheet(draftReaderPath) }] : []),
+    ...materials,
+    { path: 'resources/availability-manifest.json', contents: JSON.stringify({ generatedAt, ...availability }, null, 2) },
+  ];
+  return [...files, {
+    path: 'manifest.json',
+    contents: JSON.stringify({
+      packageSchemaVersion: 1,
+      generatedAt,
+      scope: 'course-materials-only',
+      fileCount: files.length + 1,
+      files: [...files.map(file => file.path), 'manifest.json'],
+    }, null, 2),
+  }];
+}
+
+export function createCourseMaterialsExportArchive(
+  generatedAt: string,
+  topics: TopicItem[],
+  learningContents: TopicLearningContent[],
+  prompts: PromptLibraryRecord[],
+  referenceTemplates: readonly ExportReferenceTemplate[],
+) {
+  return createStoredZip(buildCourseMaterialsExportFiles(generatedAt, topics, learningContents, prompts, referenceTemplates), new Date(generatedAt));
+}
+
+export function buildLearningExportFiles(
+  snapshot: LearningExportSnapshot,
+  topics: TopicItem[],
+  learningContents: TopicLearningContent[],
+  prompts: PromptLibraryRecord[],
+  referenceTemplates: readonly ExportReferenceTemplate[],
+): ZipArchiveFile[] {
+  const files: ZipArchiveFile[] = [];
+  const currentPromptSlugs = new Set(prompts.map((prompt) => prompt.slug));
+  const statuses = Object.values(snapshot.storageStatus);
+  const hasUnavailableStorage = statuses.some((status) => status !== 'available');
+  const promptCustomizations = Object.entries(snapshot.promptCustomizations).map(([slug, record]) => ({
+    ...record,
+    sourcePromptAvailable: currentPromptSlugs.has(slug),
+    sourceRevisionMatches: currentPromptSlugs.has(slug)
+      ? record.sourceRevision === promptSourceRevision(prompts.find((prompt) => prompt.slug === slug)!.body)
+      : false,
+  }));
+
+  files.push({
+    path: 'README.md',
+    contents: [
+      '# حزمة التعلم المحلية',
+      '',
+      `أُنشئت في ${snapshot.generatedAt} من سجلات هذا المتصفح على هذا الجهاز.`,
+      '',
+      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/`، والنصوص الأصلية للبرومبتات والتخصيصات المحفوظة.',
+      'راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
+      `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,
+      '',
+      'هذه لقطة قابلة للقراءة وليست أداة استيراد أو استعادة أو مزامنة. لا تحتوي على ملفات Learner Project المخزنة خارج التطبيق أو مقاطع الفيديو الخارجية.',
+      'نتائج الاختبار والتقييم العملي ظاهرة كما سجلها المتعلم؛ لا تعني شهادة أو تحققًا مستقلًا أو إتقانًا.',
+      '',
+    ].join('\n'),
+  });
+  files.push({ path: 'learner-data/records.json', contents: JSON.stringify(snapshot, null, 2) });
+  files.push({ path: 'learner-data/activity-summary.md', contents: summarizeLearningExport(snapshot) });
+  files.push({ path: 'prompts/customizations.json', contents: JSON.stringify({ storageStatus: snapshot.storageStatus.promptCustomizations, records: promptCustomizations }, null, 2) });
+
+  const { files: materials, availability } = buildCourseMaterialContents(topics, learningContents, prompts, referenceTemplates);
+  files.push(...materials);
+  for (const prompt of prompts) {
+    const customized = snapshot.promptCustomizations[prompt.slug];
+    if (customized) files.push({ path: `prompts/customized/${prompt.slug}.txt`, contents: customized.text });
+  }
+
+  const unmatchedCustomizations = Object.entries(snapshot.promptCustomizations).filter(([slug]) => !currentPromptSlugs.has(slug));
+  for (const [slug, customization] of unmatchedCustomizations) {
+    const safeSlug = safeFileSlug(slug);
+    files.push({ path: `prompts/customized/${safeSlug}.txt`, contents: customization.text });
+    files.push({ path: `prompts/customized/${safeSlug}.json`, contents: JSON.stringify({ ...customization, sourcePromptAvailable: false }, null, 2) });
+  }
+
   files.push({
     path: 'resources/availability-manifest.json',
     contents: JSON.stringify({
       generatedAt: snapshot.generatedAt,
-      includedCourseLessons: topics.map((topic) => ({ topicSlug: topic.slug, path: `course/topics/${topic.slug}/lesson.html` })),
-      includedTopicSummaries: topics.map((topic) => ({ topicSlug: topic.slug, path: `course/topics/${topic.slug}/learning-summary.md` })),
-      includedDiagramSources: topics.flatMap((topic) => topic.diagramCount > 0 ? DIAGRAM_PERSPECTIVES.map((perspective) => ({
-        topicSlug: topic.slug,
-        perspective: perspective.id,
-        path: `course/topics/${topic.slug}/diagrams/${perspective.id}.mmd`,
-      })) : []),
-      renderedDiagramFilesIncluded: false,
-      renderedDiagramAvailabilityNote: 'Mermaid source is included for each perspective exposed by the application; SVG rendering is not generated by the ZIP exporter.',
-      topicsWithoutApplicationDiagram: topics.filter((topic) => topic.diagramCount <= 0).map((topic) => ({
-        topicSlug: topic.slug,
-        status: 'not-rendered-by-topic-page',
-        reason: 'The current topic does not expose the Mermaid viewer in its page data.',
-      })),
-      includedLearningContent: learningContents.map((content) => ({ topicSlug: content.topicSlug, path: `course/learning-content/${content.topicSlug}.json` })),
-      referenceTemplates: templateAvailability,
-      learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
+      ...availability,
       savedCustomizationsWithUnavailableSource: unmatchedCustomizations.map(([slug, customization]) => ({
         promptSlug: slug,
         sourceRevision: customization.sourceRevision,
         includedTextPath: `prompts/customized/${safeFileSlug(slug)}.txt`,
         reason: 'تم الاحتفاظ بنص التخصيص، لكن لم يعد النص الأصلي بهذا المعرّف موجودًا في المكتبة الحالية.',
       })),
-      externalVideosNotDownloaded: externalVideos,
-      learnerProjectFilesNotAccessible: true,
     }, null, 2),
   });
 

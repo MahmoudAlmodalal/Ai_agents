@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import {
   OFFLINE_CACHE_NAMES,
   OFFLINE_STORAGE_KEYS,
+  getSavedTopicOfflinePayload,
+  getTopicRollbackCandidate,
   getTopicOfflineStatus,
   listSavedTopicsOffline,
+  readSavedTopicsOffline,
   readOfflineManifest,
   isOfflineStorageSupported,
   removeTopicOffline,
@@ -352,6 +355,11 @@ test('orphaned legacy localStorage entries without Cache Storage return unsaved 
       topic: { slug: 'project-idea-mvp' },
     }));
 
+    // A passive neighbor indicator checks availability without altering learner storage.
+    assert.equal(await getTopicOfflineStatus('project-idea-mvp', { repairCopies: false }), 'unsaved');
+    assert.ok(readOfflineManifest()['project-idea-mvp']);
+    assert.ok(browser.localValues.has(OFFLINE_STORAGE_KEYS.TOPIC_PREFIX + 'project-idea-mvp'));
+
     // Without cached HTML/assets in ai-agents-topics-v1, status must validate real cache and be unsaved
     assert.equal(await getTopicOfflineStatus('project-idea-mvp'), 'unsaved');
     assert.deepEqual(await listSavedTopicsOffline(), []);
@@ -477,8 +485,36 @@ test('transient storage error does not purge index pointer or localStorage mirro
     assert.equal(list.length, 1);
     assert.equal(list[0].slug, fixture.slug);
 
+    const partial = await readSavedTopicsOffline();
+    assert.equal(partial.status, 'partial');
+    assert.deepEqual(partial.unverifiedSlugs, [fixture.slug]);
+
     // Pointer is still there
     assert.ok(await index.match(pointerUrl), 'Index pointer still intact after listSavedTopicsOffline');
+  } finally {
+    browser.cleanup();
+  }
+});
+
+test('a background index check never removes a stale pointer or legacy record', async () => {
+  const browser = setupBrowser();
+  try {
+    const { slug, cacheName } = await seedCompleteBundle(browser.storage);
+    const index = await browser.storage.open(OFFLINE_CACHE_NAMES.TOPICS);
+    const address = `/__ai_agents_offline_v2__/topics/${slug}`;
+    const pointer = await (await index.match(address))!.json();
+    browser.localValues.set(OFFLINE_STORAGE_KEYS.MANIFEST, JSON.stringify({ [slug]: pointer.metadata }));
+    await browser.storage.delete(cacheName);
+
+    assert.deepEqual(await readSavedTopicsOffline({ repairCopies: false }), { status: 'ready', topics: [], unverifiedSlugs: [] });
+    assert.equal(await getTopicRollbackCandidate(slug, { repairCopies: false }), null);
+    assert.equal(await getSavedTopicOfflinePayload(slug, undefined, { repairCopies: false }), null);
+    assert.ok(await index.match(address));
+    assert.ok(readOfflineManifest()[slug]);
+
+    await readSavedTopicsOffline();
+    assert.equal(await index.match(address), undefined);
+    assert.equal(readOfflineManifest()[slug], undefined);
   } finally {
     browser.cleanup();
   }
@@ -537,6 +573,27 @@ test('getTopicRollbackCandidate identifies complete historical bundles and exclu
     const candidate = await getTopicRollbackCandidate(fixture1.slug);
     assert.ok(candidate);
     assert.equal(candidate.bundleId, fixture1.bundleId);
+  } finally {
+    browser.cleanup();
+  }
+});
+
+test('a blocked topic index read is not reported as empty and recovers without purging', async () => {
+  const browser = setupBrowser();
+  try {
+    const fixture = await seedCompleteBundle(browser.storage);
+    const originalOpen = browser.storage.open.bind(browser.storage);
+    browser.storage.open = async name => {
+      if (name === OFFLINE_CACHE_NAMES.TOPICS) throw new DOMException('Index read denied', 'SecurityError');
+      return originalOpen(name);
+    };
+    assert.deepEqual(await readSavedTopicsOffline(), { status: 'unavailable', topics: [], unverifiedSlugs: [] });
+    const index = await originalOpen(OFFLINE_CACHE_NAMES.TOPICS);
+    assert.equal((await index.keys()).length, 1);
+    browser.storage.open = originalOpen;
+    const recovered = await readSavedTopicsOffline();
+    assert.equal(recovered.status, 'ready');
+    assert.deepEqual(recovered.topics.map(item => item.slug), [fixture.slug]);
   } finally {
     browser.cleanup();
   }

@@ -1,0 +1,101 @@
+'use client';
+
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import { Search } from 'lucide-react';
+import { buildCheatsheetTopicIndex, findCheatsheetTopics, type CheatsheetTopicSearchEntry } from '@/src/lib/cheatsheetTopicSearch';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+
+type Entry = CheatsheetTopicSearchEntry & { content: ReactNode };
+type ReturnTarget = { topic: string; reference: string };
+const cheatsheetReturn = createLocalNavigationReturn<ReturnTarget & { query: string }>();
+const subscribe = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }) {
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const directory = useRef<HTMLDivElement>(null);
+  const [returnTarget, setReturnTarget] = useState<ReturnTarget | null>(null);
+  const interactive = useSyncExternalStore(subscribe, onClient, onServer);
+  const [query, setQuery] = useState('');
+  const index = useMemo(() => buildCheatsheetTopicIndex(entries), [entries]);
+  const hits = useMemo(() => new Set(findCheatsheetTopics(query, index)), [index, query]);
+
+  function clear() {
+    setQuery('');
+    input.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!interactive) return;
+    const previous = cheatsheetReturn.take(window.location.href);
+    if (!previous) return;
+    setQuery(previous.query);
+    setReturnTarget({ topic: previous.topic, reference: previous.reference });
+  }, [interactive]);
+
+  useEffect(() => {
+    if (!returnTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const card = Array.from(directory.current?.querySelectorAll<HTMLDetailsElement>('details[data-cheatsheet-topic]') ?? [])
+        .find(item => item.dataset.cheatsheetTopic === returnTarget.topic);
+      const link = Array.from(card?.querySelectorAll<HTMLAnchorElement>('a[data-cheatsheet-reference]') ?? [])
+        .find(item => item.dataset.cheatsheetReference === returnTarget.reference);
+      if (card && link && hits.has(returnTarget.topic)) {
+        card.open = true;
+        // On fragment history traversal Next can focus the directory heading.
+        const restoredHeading = window.location.hash === '#cheatsheet-topics' ? document.getElementById('cheatsheet-topics') : null;
+        restoreResultFocus(link, restoredHeading);
+      }
+      setReturnTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [returnTarget, hits]);
+
+  function rememberReference(event: MouseEvent<HTMLDivElement>) {
+    const link = internalSameTabLink(event);
+    const reference = link?.dataset.cheatsheetReference;
+    const topic = link?.closest<HTMLElement>('details[data-cheatsheet-topic]')?.dataset.cheatsheetTopic;
+    if (reference && topic) cheatsheetReturn.remember(window.location.href, { topic, reference, query });
+  }
+
+  return (
+    <div ref={directory} onClickCapture={rememberReference} className="mt-5 space-y-3">
+      {interactive && (
+        <div role="search" aria-label="البحث في مخرجات الدروس" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <label htmlFor={id} className="flex items-center gap-2 text-sm font-bold text-[var(--text-main)]">
+            <Search className="h-4 w-4 text-[var(--primary)]" aria-hidden="true" />
+            ابحث عن مخرج درس
+          </label>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <input
+              id={id}
+              ref={input}
+              type="search"
+              dir="auto"
+              value={query}
+              placeholder="مثل: ٠٤، SRS، أو docs/SRS.md"
+              aria-describedby={`${id}-hint`}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && query && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  clear();
+                }
+              }}
+              className={`min-h-11 min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] ${focusRing}`}
+            />
+            {query && <button type="button" onClick={clear} className={`min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
+          </div>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو البرومبت المرتبط.</p>
+          <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
+            {hits.size === 0 ? 'ما لقينا درس مطابق. جرّب رقم الدرس أو امسح البحث.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
+          </p>
+        </div>
+      )}
+      {entries.map(({ slug, content }) => <div key={slug} hidden={!hits.has(slug)}>{content}</div>)}
+    </div>
+  );
+}

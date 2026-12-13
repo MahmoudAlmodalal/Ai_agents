@@ -212,10 +212,10 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
         <span>توجيه الوكيل: ربط PostgreSQL المُدارة (مثل Supabase) وعزل الأسرار</span>
       </div>
       <p class="text-xs sm:text-sm leading-6 text-[var(--text-muted)] mb-2">
-        استخدم متغيراً بيئياً موحداً <code>DATABASE_URL</code> لربط خادم Django بقاعدة بيانات Supabase المدارة، مع حظر رفع ملفات الأسرار نهائياً عبر <code>.gitignore</code> محكم.
+        مرّر <code>DATABASE_URL</code> إلى إطار الخادم وفق إعدادات مشروعك. اسم المتغير يوضّح المطلوب في التوثيق، أما قيمته فتحفظ في إعدادات وقت التشغيل لكل بيئة. استثناء <code>.env</code> من Git لا يعالج سرًا سُجّل سابقًا؛ اتبع إجراءات تدويره إذا ظهر في السجل أو المستودع.
       </p>
       <div class="text-xs text-[var(--accent)] font-semibold">
-        راجع البرومبت العام 8.4 في <a href="file:///home/mahmoud/Desktop/كورس/Ai_agents/docs/BACKEND_PARALLEL_EXECUTION_GUIDE.md#84-برومبت-4-تجهيز-بيئة-التشغيل-السحابية-والمحلية-والأسرار-docker--supabase--env" class="underline font-bold">دليل مسار الباك إند docs/BACKEND_PARALLEL_EXECUTION_GUIDE.md</a>
+        ابدأ بـ <a href="/prompts/stage-example-deployment" class="underline font-bold">برومبت خطة النشر في المكتبة</a> لتوثيق أسماء المتغيرات والفحوص وخطة الرجوع، لا قيم الأسرار.
       </div>
     </div>
   </div>
@@ -230,6 +230,20 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
     </ul>
   </div>
 
+  <section id="expected-api-environment" aria-labelledby="expected-api-environment-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="expected-api-environment-title" class="text-lg font-black">مثال: رجع 200، بس من بيئة ثانية</h3>
+    <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub. فتحت معاينة الإصدار وظهرت قائمة المعدات. افحص طلب القراءة نفسه في تبويب Network، مش عنوان صفحة الواجهة ولا لون الحالة بس. الأسماء هون توضيحية، ما في خدمات حقيقية تتصل بها.</p>
+    <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">المتوقع من المعاينة</dt><dd class="mt-1 break-words text-sm leading-7"><bdi dir="ltr">staging-api.example.invalid</bdi><br>بيئة اختبار مع بيانات تدريب.</dd></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">المشاهَد في Network</dt><dd class="mt-1 break-words text-sm leading-7"><bdi dir="ltr">production-api.example.invalid · 200</bdi><br>الطلب وصل لعنوان مختلف عن الخطة.</dd></div>
+    </dl>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">هل نسجّل نجاح المعاينة ونجرّب الحفظ؟</summary>
+      <p class="mt-1">لا. سجّل فحص عنوان API للمعاينة <bdi dir="ltr">Failed</bdi>، ورحلة البيانات على البيئة المقصودة <bdi dir="ltr">Not Run</bdi>. لا تجرّب الحفظ على العنوان الخطأ. راجع إعدادات رابط API للمعاينة، حدّث البناء إذا احتاجت المنصة، ثم أعد طلب قراءة وتأكد من العنوان قبل أي خطوة كتابة مصرّح بها.</p>
+      <p class="mt-1">في <code dir="ltr">docs/TEST_RESULTS.md</code> اكتب معرّف البناء والبيئة والمضيف المتوقع والمشاهَد وحالة الرد. لا تنسخ Cookies أو رموز وصول أو قيمًا من عنوان الطلب. صحة عنوان API لا تثبت أنه متصل بقاعدة الاختبار الصحيحة؛ سجّل فحص القاعدة مستقلًا.</p>
+    </details>
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. التهجيرات، التحقق والرجوع الآمن</h3>
     <p class="leading-8 text-[var(--text-muted)]">قبل تغيير مخطط PostgreSQL، راجع ملفات migrations في Git وجرّبها على بيانات اختبار. خذ نسخة قابلة للاستعادة وفق ميزات وخطة المزود، وحدد كيف ستوقف أو ترجع إصدار التطبيق إذا فشلت التهجيرة. شغّل التهجيرات في خطوة إصدار مضبوطة مرة واحدة وفق آلية المزود وإطارك؛ لا تجعل كل عامل تطبيق يعيد تشغيلها عند الإقلاع. لا تفترض أن التراجع عن كود الخدمة يعكس تغييرات قاعدة البيانات تلقائياً.</p>
@@ -237,13 +251,43 @@ CORS_ALLOWED_ORIGINS=https://&lt;frontend-production-domain&gt;</code></pre>
     <p class="leading-8 text-[var(--text-muted)]">بعد النشر، راجع سجل البناء لتشخيص التبعيات أو فشل الأمر، وسجل التشغيل لخطأ التطبيق أو اتصال PostgreSQL. ابحث عن أخطاء الحالة والاتصالات، مع حجب كلمات المرور والرموز والبيانات الشخصية. اتبع وصفة إصلاح واضحة، ثم أعد الاختبار. لا تُعد رفع سجل يحتوي أسراراً إلى تذكرة عامة.</p>
   </div>
 
+  <section id="compatible-column-rename" aria-labelledby="compatible-column-rename-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="compatible-column-rename-title" class="text-lg font-black text-[var(--text-main)]">مثال: غيّر اسم العمود من غير ما تكسر النسخة القديمة</h3>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">سيناريو BorrowHub توضيحي على بيانات اختبار. النسخة القديمة تقرأ وتكتب <code dir="ltr">pickup_note</code>، ونريد أن يصبح الاسم <code dir="ltr">handover_note</code>. تغيير الاسم مباشرة يترك الطلبات التي ما زالت تصل إلى النسخة القديمة تبحث عن عمود غير موجود.</p>
+    <ol class="mt-3 grid gap-3 sm:grid-cols-3">
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">١. أضف ثم انسخ</h4><p class="mt-1 text-sm leading-7">أضف العمود الجديد واترك القديم. اجعل الكتابة على العمود القديم تحدّث الجديد في المعاملة نفسها، حتى من النسخة القديمة. انسخ القيم السابقة بطريقة لا تستبدل تعديلًا أحدث. لا تبدّل القراءة بعد.</p></li>
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">٢. جرّب النسختين معًا</h4><p class="mt-1 text-sm leading-7">بعد التحقق من تطابق القيم، جرّب نسخة تقرأ العمود الجديد. أثناء التداخل، النسختان تكتبان في القديم، والمزامنة تحدّث الجديد. جرّب إضافة ملاحظة وتعديلها ومسحها من كل نسخة، واقرأ النتيجة من النسختين.</p></li>
+      <li class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">٣. بدّل الكتابة ثم نظّف</h4><p class="mt-1 text-sm leading-7">أبقِ القديم محدثًا ما دمت تحتاج الرجوع للنسخة التي تقرأ منه. بعد انتهاء فترة الرجوع والتأكد أن التطبيق والمهام الخلفية لا تحتاجه، نسّق تبديل الكتابة وإيقاف المزامنة من غير فجوة تفقد التعديلات. احذف القديم في ترحيل لاحق بخطة استعادة متفق عليها.</p></li>
+    </ol>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold text-[var(--text-main)]">السجل ما زال موجودًا، بس الملاحظة اختلفت. هل نكمّل النشر؟</summary>
+      <p class="mt-1 text-[var(--text-muted)]">لا. إذا عدّلت النسخة القديمة السجل رقم <bdi dir="ltr">104</bdi> إلى «عند الباب الجانبي»، لازم تقرأ النسختان «عند الباب الجانبي»، لا أن تُظهر الجديدة «عند الاستقبال». تساوي عدد الصفوف ونجاح فحص الصحة لا يكشفان اختلاف القيمة. افحص القيم سجلًا بسجل، بما فيها <code dir="ltr">NULL</code>، وسجّل النتيجة في تقرير بيئة التجربة.</p>
+      <p class="mt-1 text-[var(--text-muted)]">الرجوع لإصدار سابق يبدّل الكود، ولا يعيد العمود المحذوف أو قيمه. هذا مثال تخطيط وفحص، وليس تنفيذًا لترحيل على قاعدة إنتاج.</p>
+    </details>
+  </section>
+
+  <section aria-label="قرار النشر حسب البيئة" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 class="text-lg font-black text-[var(--text-main)]">أي بيئة؟ وأي دليل؟</h3>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">نجاح التشغيل المحلي لا يثبت نجاح النشر. اربط كل فحص ببيئته، واكتب النتيجة التي شاهدتها بدل نسخ نتيجة من بيئة ثانية.</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-3">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">محليًا</h4><p class="mt-1 text-sm leading-7">شغّل الخدمة ببيانات تطوير. وثّق أسماء المتغيرات ومن يضبطها، دون نسخ قيمها.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">بيئة التجربة <bdi dir="ltr">Staging</bdi></h4><p class="mt-1 text-sm leading-7">استخدم قاعدة منفصلة وأسرارًا منفصلة وبيانات اختبار. جرّب الترحيل ثم طلبًا يقبل المصادقة وآخر يرفضها وفحصًا يصل إلى القاعدة فعلًا.</p></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><h4 class="font-bold">الإنتاج <bdi dir="ltr">Production</bdi></h4><p class="mt-1 text-sm leading-7">لا تنتقل قبل نجاح الفحوص الضرورية ووضوح الرجوع. افحص المسارات الآمنة للقراءة أولًا؛ الكتابة فقط بحساب اختبار مصرح وخطة تنظيف معتمدة.</p></div>
+    </div>
+    <div class="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+      <strong>مثال: فحص الصحة ناجح، لكن قاعدة البيانات لم تُختبر.</strong>
+      <p class="mt-1 text-[var(--text-muted)]">سجّل <bdi dir="ltr">Health: Passed</bdi> و<bdi dir="ltr">DB: Not Run</bdi>، وأجّل رفع النسخة. افحص رحلة بيانات في بيئة التجربة ثم أعد اتخاذ القرار. رجوع إصدار التطبيق لا يعيد بيانات القاعدة تلقائيًا.</p>
+    </div>
+    <a href="/learn/production/18#lesson-example" class="mt-2 inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4">جرّب حالات قرار الإطلاق ↗</a>
+  </section>
+
   <div class="callout info my-6">
-    <div class="callout-header"><span class="callout-icon">🔎</span><span>خطة smoke test بعد نشر المنتج</span></div>
+    <div class="callout-header"><span class="callout-icon">🔎</span><span>خطة فحص الرحلة بعد النشر التجريبي</span></div>
     <ol class="list-decimal list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
       <li>افتح رابط الواجهة ورابط API عبر HTTPS، وتأكد من الشهادة والتحويل من HTTP إن توفر نطاق مخصص.</li>
       <li>افحص نقطة الصحة من خارج بيئة الخادم وتحقق أنها ترد بالحالة المتوقعة، وأنها لا تعرض أسراراً أو تفاصيل داخلية.</li>
-      <li>من واجهة الإنتاج، نفذ تدفقاً آمناً بحساب وبيانات اختبار: إنشاء سجل ثم قراءته وتعديله وفق صلاحية صحيحة، وتحقق من وصوله في PostgreSQL من خلال أدوات Backend المصرح بها.</li>
-      <li>جرّب طلباً دون مصادقة أو بصلاحية غير مناسبة، وتأكد من الرفض بالحالة المحددة في عقد API؛ تحقق أن Origin غير المصرح به لا يتجاوز CORS.</li>
+      <li>من واجهة بيئة التجربة، أنشئ سجل اختبار ثم اقرأه وعدّله بصلاحية صحيحة، وتحقق من وصوله في PostgreSQL من خلال أدوات Backend المصرح بها. لا تكرر الكتابة على بيانات الإنتاج الحقيقية.</li>
+      <li>جرّب طلباً دون مصادقة أو بصلاحية غير مناسبة وتأكد من الرفض بحسب عقد API. اختبر CORS من أصل غير مسموح في المتصفح، لكن لا تعتبره بديلًا عن فحص المصادقة والصلاحيات على الخادم.</li>
       <li>راجع سجلات البناء والتشغيل، وتأكد أنها لا تكشف سلسلة DATABASE_URL أو SECRET_KEY أو رمز دخول أو بيانات شخصية غير لازمة.</li>
       <li>دوّن لكل بند Passed أو Failed أو Not Run، واحفظ طريقة الرجوع إلى إصدار الخدمة وخطة استعادة قاعدة البيانات قبل إعلان اكتمال المنتج.</li>
     </ol>

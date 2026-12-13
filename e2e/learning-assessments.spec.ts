@@ -17,6 +17,67 @@ function practicalSection(page: import('@playwright/test').Page) {
 test.describe('objective quiz and practical self-assessment', () => {
   test.describe.configure({ timeout: 90_000 });
 
+  test('keyboard submission focuses the new result and offers the first question that needs review', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/learn/${topicSlug}`);
+    const quiz = quizSection(page);
+    const evidence = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+    const journey = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ });
+    const selected = evidence.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله' });
+    await selected.check();
+    const send = quiz.getByRole('button', { name: 'إرسال الإجابات' });
+    await send.focus();
+    await page.keyboard.press('Enter');
+
+    const result = quiz.getByRole('status', { name: /نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/ });
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport();
+    await expect(result).toContainText('بلا إجابة: 1');
+    await page.keyboard.press('Tab');
+    const review = quiz.getByRole('button', { name: 'راجع السؤال 2' });
+    await expect(review).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(journey).toBeFocused();
+    await expect(journey.getByRole('status')).toContainText('لم تُجب عن هذا السؤال');
+    await expect(selected).toBeChecked();
+
+    await page.reload();
+    await expect(result).toBeVisible();
+    await expect(result).not.toBeFocused();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('keyboard can leave one selected answer blank without losing the other answers', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(`/learn/${topicSlug}`);
+    const quiz = quizSection(page);
+    const progress = quiz.getByText(/اخترت إجابة لـ/);
+    await expect(progress).toContainText('0 من 2');
+
+    const evidence = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+    const first = evidence.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله' });
+    await first.check();
+    const journey = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ });
+    const second = journey.getByRole('radio', { name: /رحلة حجز واحدة من اختيار وقت إلى تأكيد واضح/ });
+    await second.check();
+    await expect(progress).toContainText('2 من 2');
+
+    const clear = journey.getByRole('button', { name: 'مسح إجابة السؤال 2' });
+    expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await clear.focus();
+    await page.keyboard.press('Enter');
+    await expect(clear).toHaveCount(0);
+    await expect(second).toBeFocused();
+    await expect(second).not.toBeChecked();
+    await expect(first).toBeChecked();
+    await expect(progress).toContainText('1 من 2');
+
+    await quiz.getByRole('button', { name: 'إرسال الإجابات' }).click();
+    await expect(quiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
+    await expect(journey.getByRole('status')).toContainText('لم تُجب عن هذا السؤال');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
   test('grades answers, keeps retries and restores the latest attempt and rubric choices', async ({ page }) => {
     await page.goto(`/learn/${topicSlug}`);
     const activity = page.locator(activitySelector);
@@ -84,6 +145,7 @@ test.describe('objective quiz and practical self-assessment', () => {
     await topicCard.getByRole('button', { name: 'معاينة سريعة', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator(activitySelector)).toHaveAttribute('data-offline-content-version', '2');
+    await expect(dialog.locator('#reader-quiz, #reader-rubric')).toHaveCount(0);
     const previewQuiz = quizSection(page);
     await expect(previewQuiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
     await expect(previewQuiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
@@ -629,6 +691,40 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(assessmentSection.getByTestId('practical-assessment-row')).toBeVisible();
     await expect(assessmentSection).toContainText('صياغة المشكلة ودليلها');
     await expect(assessmentSection).toContainText('جاهز للمراجعة');
+  });
+
+  test('dashboard counts visits, attempts and rated topics separately after clearing a judgment', async ({ page }) => {
+    await page.goto(`/learn/${topicSlug}`);
+    const quiz = quizSection(page);
+    const answer = quiz.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true });
+    for (let i = 0; i < 2; i++) {
+      await answer.check();
+      await quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true }).click();
+      if (i === 0) await quiz.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
+    }
+
+    const rating = practicalSection(page).getByLabel('اختيارك للتقييم الذاتي').first();
+    await rating.selectOption('in-progress');
+
+    const visits = page.getByTestId('metric-recent-views');
+    const quizzes = page.getByTestId('metric-quizzes');
+    const assessments = page.getByTestId('metric-assessments');
+    await page.goto('/dashboard');
+    await expect(visits.locator('strong')).toHaveText('1');
+    await expect(quizzes.locator('strong')).toHaveText('2');
+    await expect(assessments.locator('strong')).toHaveText('1');
+
+    await page.goto(`/learn/${topicSlug}`);
+    await expect(rating).toHaveValue('in-progress');
+    await rating.selectOption('');
+    await expect(rating).toHaveValue('');
+
+    await page.goto('/dashboard');
+    await expect(visits.locator('strong')).toHaveText('1');
+    await expect(quizzes.locator('strong')).toHaveText('2');
+    await expect(assessments.locator('strong')).toHaveText('0');
+    await expect(page.getByTestId('practical-assessment-row')).toContainText('لا توجد أحكام حالية على المعايير');
+    await expect(page.getByTestId('empty-dashboard-notice')).toHaveCount(0);
   });
 
   test('Dashboard describes accepted quiz and rubric policies and affirms self-assessment limits with no completion inferred', async ({ page }) => {

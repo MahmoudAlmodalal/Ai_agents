@@ -83,9 +83,17 @@ async function waitForController(page: Page) {
 
 async function saveCurrentTopic(page: Page) {
   const saveButton = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
-  if (await saveButton.isVisible().catch(() => false)) await saveButton.click();
+  const saved = page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true });
+  const failed = page.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })
+    .or(page.getByRole('button', { name: 'أعد تحميل الدرس', exact: true }));
   try {
-    await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 90000 });
+    await expect(saveButton.or(saved).or(failed)).toBeVisible({ timeout: 20000 });
+    if (await saveButton.isVisible()) await saveButton.click();
+    await expect(saved.or(failed)).toBeVisible({ timeout: 90000 });
+    if (await failed.isVisible()) {
+      const alert = page.locator('[aria-label="أدوات قراءة الموضوع"]').getByRole('alert');
+      throw new Error(`Offline save was refused: ${await alert.innerText()}`);
+    }
   } catch (error) {
     const ui = await page.evaluate(() => ({
       buttons: Array.from(document.querySelectorAll('button')).map((button) => ({
@@ -97,7 +105,7 @@ async function saveCurrentTopic(page: Page) {
   }
 }
 
-async function activeBundle(page: Page) {
+async function activeBundle(page: Page, topicSlug = TOPIC_SLUG) {
   return page.evaluate(async (slug) => {
     const index = await caches.open('ai-agents-topic-index-v2');
     const pointerResponse = await index.match(new URL('/__ai_agents_offline_v2__/topics/' + encodeURIComponent(slug), location.origin).href);
@@ -119,12 +127,14 @@ async function activeBundle(page: Page) {
       payload: payloadResponse ? await payloadResponse.json() : null,
       missingAssets,
     };
-  }, TOPIC_SLUG);
+  }, topicSlug);
 }
 
 async function expectFailedSaveStatus(page: Page, timeout: number) {
   try {
-    await expect(page.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })).toBeVisible({ timeout });
+    const retry = page.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true });
+    const reload = page.getByRole('button', { name: 'أعد تحميل الدرس', exact: true });
+    await expect(retry.or(reload)).toBeVisible({ timeout });
   } catch (error) {
     const state = await page.evaluate(() => ({
       url: location.href,
@@ -181,12 +191,1866 @@ test.describe('production offline bundles', () => {
     await expect(page.locator('.learning-activities').getByRole('heading', { name: 'فحص ذاتي للمفاهيم' })).toBeVisible();
     await expect(page.getByText('الحفظ غير متاح في هذا المتصفح')).toBeVisible();
     await expect(page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toHaveCount(0);
+    await page.goto('/saved');
+    await expect(page.getByRole('heading', { name: 'الحفظ غير متاح في هذا المتصفح' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
+  });
+
+  test('reopens the updated Services lesson and its concurrency caveat offline', async ({ page, context }) => {
+    const slug = 'services-selectors';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const saved = await activeBundle(page, slug);
+    expect(saved?.manifest.complete).toBe(true);
+    expect(saved?.hasHtml).toBe(true);
+    expect(saved?.missingAssets).toEqual([]);
+
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    const response = await fresh.goto(route);
+    expect(response?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('قفل المعدة وحدها لا يحميه');
+    await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('ارفض الإنتاج وأي هدف غير معلوم');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+  });
+
+  test('a saved Docker lesson teaches the volume restart decision without a network', async ({ page, context }) => {
+    const slug = 'docker-container-workflow';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const saved = await activeBundle(page, slug);
+    expect(saved?.manifest.complete).toBe(true);
+    expect(saved?.missingAssets).toEqual([]);
+
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    const response = await fresh.goto(`${route}#docker-volume-restart`);
+    expect(response?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    const example = fresh.locator('#docker-volume-restart');
+    await example.getByText('راجع قرار إعادة التشغيل', { exact: true }).press('Enter');
+    await expect(example.getByText('لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.', { exact: true })).toBeVisible();
+    await expect(example).toContainText('مع الإبقاء على نفس وحدة التخزين');
+  });
+
+  test('opens the full-stack proof practice without an internet connection', async ({ page, context }) => {
+    const slug = 'full-stack-journey-testing';
+    const route = `/learn/${slug}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const exercise = fresh.getByRole('region', { name: 'تمرين قصير: ماذا يثبت هذا الفحص؟' });
+    const answer = exercise.getByText('الدليل: سلوك الواجهة مع محاكاة.', { exact: true });
+    await expect(answer).toBeHidden();
+    await exercise.locator('summary').filter({ hasText: 'الحالة أ' }).press('Enter');
+    await expect(answer).toBeVisible();
+    const decision = fresh.getByRole('region', { name: 'مثال: العملية انرفضت، هل الاختبار فشل؟' });
+    await expect(decision).toContainText('رجع الرفض المتوقع وما انضاف سجل');
+    await expect(decision).toContainText('رجع الرفض المتوقع، بس انضاف سجل');
+    await expect(decision).toContainText('عند الاتصال');
+    await expect(decision.getByRole('link', { name: /افتح مسودة نتائج الاختبارات/ })).toHaveAttribute('href', '/templates#starter-test-results');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('offers a reading place in a saved lesson without guessing completion', async ({ page, context }) => {
+    const slug = 'full-stack-journey-testing';
+    const route = `/learn/${slug}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    await picker.getByRole('combobox').selectOption('reader-checklist');
+    await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(picker.getByRole('status')).toHaveText('انحفظ موضعك: قائمة التحقق.');
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const offlinePicker = fresh.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await offlinePicker.getByRole('link', { name: 'تابع من: قائمة التحقق' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#reader-checklist');
+    await expect(fresh.locator('#reader-checklist')).toBeFocused();
+    await expect(fresh.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    const saved = await context.newPage();
+    await saved.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, saved);
+    expect((await saved.goto('/saved'))?.fromServiceWorker()).toBe(true);
+    const card = saved.getByRole('article').filter({ has: saved.locator(`#saved-lesson-${slug}`) });
+    const savedResume = card.getByRole('link', { name: /تابع من: قائمة التحقق/ });
+    await expect(savedResume).toHaveAttribute('href', route + '#reader-checklist');
+    await savedResume.press('Enter');
+    await expect(saved).toHaveURL(route + '#reader-checklist');
+    await expect(saved.locator('#reader-checklist')).toBeFocused();
+    await expect.poll(() => saved.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await saved.evaluate(slug => {
+      localStorage.setItem(`ai-agents-reader-place-v1:${slug}`, '{"version":999,"anchor":"reader-checklist"}');
+    }, slug);
+    await saved.goto('/saved');
+    await expect(card.getByRole('link', { name: 'قراءة الدرس' })).toBeVisible();
+    await expect(savedResume).toHaveCount(0);
+  });
+
+  test('reopens field errors, conflicts and uncertain writes offline', async ({ page, context }) => {
+    const slug = 'frontend-backend-integration';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'انقطع الاتصال بعد الإرسال: هل سجّل الخادم الطلب؟' });
+    await expect(example).toContainText('انتهاء المهلة لا يثبت أن الحفظ فشل');
+    await expect(example).toContainText('لا تعِد الإرسال فورًا');
+    const types = fresh.getByRole('region', { name: 'وين تحط رسالة الخطأ: عند الحقل ولا فوق الطلب؟' });
+    await expect(types.getByRole('article', { name: /422/ })).toContainText('رسالة قرب الحقل');
+    await expect(types.getByRole('article', { name: /409/ })).toContainText('رسالة على مستوى الطلب');
+    const disclosure = types.locator('summary');
+    await disclosure.press('Enter');
+    await expect(disclosure).toBeFocused();
+    await expect(types).toContainText('لا تمسح حقلاً صالحاً');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+  });
+
+  test('reopens the aligned backend plan offline', async ({ page, context }) => {
+    const slug = 'python-backend-foundation';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const plan = fresh.getByRole('list', { name: 'مراحل خطة الباك إند' });
+    await expect(plan.getByRole('listitem')).toHaveCount(7);
+    await expect(plan.getByRole('listitem').nth(3)).toContainText('عقود API مع الواجهة');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+  });
+
+  test('reopens the portfolio benchmark example offline', async ({ page, context }) => {
+    const slug = 'project-portfolio-entry';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const benchmark = fresh.getByRole('region', { name: 'مثال محلول: قياس تقني لا يثبت أثرًا على المستخدم' });
+    await expect(benchmark).toContainText('ليس نتيجة قياس حقيقية');
+    await expect(benchmark).toContainText('لم أقس سرعة النظام في الإنتاج');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+  });
+
+  test('the saved handoff lesson distinguishes a file on your machine from a file in the delivered commit', async ({ page, context }) => {
+    const slug = 'project-handoff-package';
+    const route = `/learn/${slug}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: الرابط بيشتغل عندي، بس الملف مش عند المراجع' });
+    await expect(example).toContainText('التقرير لم يدخل في الـ commit');
+    await expect(example).toContainText('إذا الملف غير جاهز أو لا يمكن مشاركته، سجّل ذلك');
+    const question = example.locator('summary');
+    await expect(example.locator('details p')).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.locator('details p')).toBeVisible();
+    await expect(example.locator('details p')).toContainText('ولا أن المراجع عنده صلاحية الوصول على GitHub');
+    await expect(fresh.getByRole('link', { name: /افتح مسودة تسليم المشروع/ })).toHaveAttribute('href', '/templates#starter-handoff');
+    const share = fresh.getByRole('region', { name: 'بدك تشارك مرجعًا ولا تسلّم مشروعك؟' });
+    await expect(share).toContainText('تنزيل مواد المسار فقط');
+    await expect(share).toContainText('ليست دليلًا على عمل مشروعك');
+    await expect(share.getByRole('link', { name: 'لوحة تعلّمي' })).toHaveAttribute('href', '/dashboard');
+    const report = fresh.getByRole('region', { name: 'من الاختبار للتسليم: اربط نفس التقرير' });
+    await expect(report).toContainText('احتفظ بالنتيجة القديمة مع نسختها');
+    await expect(report).toContainText('Not Run للنسخة الحالية');
+    await expect(report.getByRole('link', { name: 'افتح مسودة نتائج الاختبارات' })).toHaveAttribute('href', '/templates#starter-test-results');
+    const outcomes = fresh.getByRole('region', { name: 'استلم الكود، بس هل استلم الموقع والنشر؟' });
+    await expect(outcomes).toContainText('معرّف الـ commit مطابق');
+    await expect(outcomes).toContainText('الرابط القديم لم يفتح في المثال');
+    await expect(outcomes).toContainText('لم يُفحص في المثال');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved Demo Day example identifies the version and fixture limits of the recording', async ({ page, context }) => {
+    const slug = 'project-demo-day';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: العرض الحي تعطل، والتسجيل من نسخة أقدم' });
+    await expect(example).toContainText('هذا تسجيل سابق من v1 ببيانات تمثيلية');
+    await expect(example).toContainText('التسجيل لا يثبت أن v2 يعمل');
+    const summary = example.locator('summary');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example.getByText('لا تستخدم التسجيل لإثبات الشرط.', { exact: false })).toBeVisible();
+    await expect(example.getByRole('link', { name: 'مسودة تسليم المشروع' })).toHaveAttribute('href', '/templates#starter-handoff');
+    await expect(example.getByRole('link', { name: 'افتح مسودة عرض الثلاث دقائق' })).toHaveAttribute('href', '/learn/production/20#demo-case-study-worksheet');
+    await expect(example).toContainText('لا تغيّر حالة العرض من مجرّد وجود خطة');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('reopens the recovery objectives and request-ID log trace offline', async ({ page, context }) => {
+    const slug = 'project-operations-runbook';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const drill = fresh.getByRole('region', { name: 'مثال محلول: هل تنجح الاستعادة ضمن الهدف؟' });
+    await expect(drill).toContainText('فجوة فقد البيانات المحتملة: ٩٠ دقيقة');
+    await expect(drill).toContainText('زمن التعافي في المحاكاة: ٣٣ دقيقة');
+    const trace = fresh.getByRole('region', { name: 'مثال: طلبان بنفس الدقيقة، مين اللي فشل؟' });
+    const rows = trace.getByRole('listitem');
+    await expect(rows.nth(0)).toContainText('r-104 · HTTP 503');
+    await expect(rows.nth(1)).toContainText('r-104 · storage timeout');
+    await expect(rows.nth(2)).toContainText('r-105 · HTTP 200');
+    const summary = trace.locator('summary');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(trace.getByText(/لا يحدّد السبب الجذري/)).toBeVisible();
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('saves the deployment decision and compatible column rename example offline', async ({ page, context }) => {
+    const slug = 'backend-database-deployment';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('region', { name: 'قرار النشر حسب البيئة' })).toContainText('أجّل رفع النسخة');
+    const rename = fresh.getByRole('region', { name: 'مثال: غيّر اسم العمود من غير ما تكسر النسخة القديمة' });
+    await expect(rename.locator('li h4')).toHaveText(['١. أضف ثم انسخ', '٢. جرّب النسختين معًا', '٣. بدّل الكتابة ثم نظّف']);
+    await expect(rename).toContainText('النسختان تكتبان في القديم');
+    const question = rename.locator('summary');
+    const answer = rename.locator('details p').first();
+    await expect(answer).toBeHidden();
+    await question.focus();
+    await fresh.keyboard.press('Enter');
+    await expect(answer).toBeVisible();
+    await expect(question).toBeFocused();
+    await expect(answer).toContainText('تساوي عدد الصفوف ونجاح فحص الصحة لا يكشفان اختلاف القيمة');
+    await expect(rename.locator('details')).toContainText('لا يعيد العمود المحذوف أو قيمه');
+    const environment = fresh.getByRole('region', { name: 'مثال: رجع 200، بس من بيئة ثانية' });
+    await expect(environment).toContainText('العنوان الخطأ');
+    await environment.locator('summary').press('Enter');
+    const environmentAnswer = environment.locator('details p').first();
+    await expect(environmentAnswer).toBeVisible();
+    await expect(environmentAnswer).toContainText('رحلة البيانات على البيئة المقصودة Not Run');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved Docker example separates the built image from the running container offline', async ({ page, context }) => {
+    const slug = 'docker-container-workflow';
+    const route = `/learn/${slug}`;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: الصورة الجديدة انبنت، ليش الحاوية بتعرض القديم؟' });
+    const question = example.locator('summary');
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.locator('details p').first()).toBeVisible();
+    await expect(example).toContainText('New runtime: Not Run');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved Tailwind lesson shows isolated reference codes, clipped controls and manual copy offline', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const slug = 'tailwind-css-responsive';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+
+    const example = fresh.getByRole('region', { name: 'شاهد الفرق: بداية النص ليست دائمًا اليسار' });
+    await expect(example).toBeVisible();
+    const padding = (demo: string) => example.locator(`[data-direction-demo="${demo}"]`).evaluate(el => {
+      const css = getComputedStyle(el);
+      return [parseFloat(css.paddingLeft), parseFloat(css.paddingRight)];
+    });
+    const rtl = await padding('rtl-logical');
+    expect(rtl[0]).toBe(0);
+    expect(rtl[1]).toBeGreaterThan(0);
+    expect(await padding('ltr-logical')).toEqual([rtl[1], 0]);
+    expect(await padding('rtl-fixed')).toEqual([rtl[1], 0]);
+    await expect(example.locator('[data-direction-demo="ltr-logical"]')).toHaveAttribute('lang', 'en');
+    const proof = fresh.getByRole('region', { name: 'تمرين: الصفحة ما بتتمرّر أفقيًا، بس الزر مقصوص' });
+    const bounds = (mode: string) => proof.locator(`[data-toolbar-demo="${mode}"]`).evaluate(container => {
+      const frame = container.getBoundingClientRect();
+      const last = container.querySelector('[data-example-chip]')!.getBoundingClientRect();
+      const first = container.firstElementChild!.getBoundingClientRect();
+      return { outsideLeft: last.left < frame.left, outsideRight: last.right > frame.right, wrapped: last.top > first.top };
+    });
+    expect(await bounds('clipped')).toMatchObject({ outsideLeft: true, wrapped: false });
+    expect(await bounds('wrapped')).toEqual({ outsideLeft: false, outsideRight: false, wrapped: true });
+    const answer = proof.locator('details');
+    await answer.locator('summary').press('Enter');
+    await expect(answer.locator('summary')).toBeFocused();
+    await expect(answer).toContainText('قارن حدود الزر الفعلي');
+    const references = fresh.getByRole('region', { name: 'تمرين: الواجهة عربية، ليش رمزا الإعارة والرف تبدّلوا بصريًا؟' });
+    const line = (example: string) => references.locator(`[data-reference-example="${example}"]`);
+    const order = async (example: string) => line(example).evaluate(el => {
+      const loan = el.querySelector('[data-reference=loan]')!.getBoundingClientRect();
+      const shelf = el.querySelector('[data-reference=shelf]')!.getBoundingClientRect();
+      return { direction: getComputedStyle(el).direction, loanFirstInRtl: loan.left > shelf.left };
+    });
+    expect(await order('plain')).toEqual({ direction: 'rtl', loanFirstInRtl: false });
+    expect(await order('isolated')).toEqual({ direction: 'rtl', loanFirstInRtl: true });
+    await expect(line('isolated').locator('bdi[dir=ltr]')).toHaveText(['BH-041', 'LAB-A12']);
+    const selected = await line('isolated').evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    });
+    expect(selected).toBe('مرجع: BH-041 / LAB-A12');
+    await fresh.keyboard.press('Control+c');
+    await expect.poll(() => fresh.evaluate(() => navigator.clipboard.readText())).toBe(selected);
+    const why = references.locator('summary');
+    await why.press('Enter');
+    await expect(why).toBeFocused();
+    await expect(references.locator('details')).toContainText('لا تعكس الحروف ولا تبدّل القيم');
+    const token = fresh.getByRole('region', { name: 'نفس اسم اللون تقريبًا، هل القيمة نفسها؟' });
+    await expect(token.locator('[data-token-swatch=mapped]')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
+    await expect(token.locator('[data-token-swatch=default]')).not.toHaveCSS('background-color', 'rgb(5, 150, 105)');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await fresh.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    });
+    const codeBlock = fresh.locator('article .code-container').filter({ has: fresh.locator('.copy-btn') }).first();
+    const source = await codeBlock.locator('code').textContent();
+    await expect(codeBlock.locator('.copy-btn')).toBeVisible();
+    await codeBlock.locator('.copy-btn').click();
+    await expect(codeBlock.getByRole('button', { name: 'تحديد الكود للنسخ' })).toBeVisible();
+    await codeBlock.getByRole('button', { name: 'تحديد الكود للنسخ' }).click();
+    await expect.poll(() => fresh.evaluate(() => window.getSelection()?.toString())).toBe(source);
+    await expect(fresh.getByText('تم نسخ المحتوى إلى الحافظة بنجاح')).toHaveCount(0);
+
+    await fresh.getByRole('button', { name: 'نسخ رابط الدرس' }).click();
+    const manualLink = fresh.getByRole('textbox', { name: 'رابط الدرس للنسخ اليدوي' });
+    await expect(manualLink).toHaveValue(new URL(route, fresh.url()).href);
+  });
+
+  test('the saved class lesson distinguishes association multiplicity from simultaneous availability', async ({ page, context }) => {
+    const slug = 'class-diagram-design';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: اقرأ عدد الطلبات من الطرفين' });
+    await expect(example.locator('pre')).toContainText('Equipment "1" --> "*" LoanRequest');
+    await expect(example).toContainText('صفر أو أكثر');
+    await expect(example).toContainText('كل طلب يرتبط بمعدة واحدة');
+    await expect(example.getByRole('link', { name: 'افتح بطاقة الكلاسات في المختبر' })).toHaveAttribute('href', '/learn/diagram-lab#diagram-class');
+    const question = example.locator('summary');
+    await expect(example.locator('details p')).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.locator('details p')).toBeVisible();
+    await expect(example.locator('details p')).toContainText('لا توقيت الاستعارة ولا توفر القطع');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved state lesson distinguishes handover, damaged returns, and manual overdue follow-up', async ({ page, context }) => {
+    const slug = 'state-diagram';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(version).toMatch(/^\d+$/);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(Number(version));
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'جرّب المخطط: الطالب حضر، هل صار الطلب نشطًا؟' });
+    const arrival = example.getByText('حضر الطالب بدون تسليم', { exact: true });
+    const confirmed = example.getByText('المسؤول سجّل التسليم بعد التحقق', { exact: true });
+    await arrival.press('Enter');
+    await expect(arrival).toBeFocused();
+    await expect(example.getByText(/يبقى الطلب Approved/)).toBeVisible();
+    await expect(example.getByText(/ينتقل الطلب إلى Active/)).toBeHidden();
+    await confirmed.press('Enter');
+    await expect(example.getByText(/ينتقل الطلب إلى Active/)).toBeVisible();
+    await expect(example.getByRole('link', { name: 'بطاقة State في المختبر' })).toHaveAttribute('href', '/learn/diagram-lab#diagram-state');
+    const returned = fresh.getByRole('region', { name: 'تمرين: الطلب «مُرجع»، هل القطعة صارت متاحة؟' });
+    const answer = returned.locator('details');
+    await expect(answer).not.toHaveAttribute('open', '');
+    await answer.locator('summary').press('Enter');
+    await expect(answer.locator('summary')).toBeFocused();
+    await expect(answer).toContainText('القطعة التالفة يُسجَّل تلفها ولا تزيد المتاح');
+    await expect(answer).toContainText('التأخّر متابعة يدوية');
+    const overdue = fresh.getByRole('row').filter({ hasText: 'تسجيل التأخّر للمتابعة اليدوية دون حظر تلقائي' });
+    await expect(overdue).toContainText('Overdue');
+    const expiry = fresh.getByRole('row').filter({ hasText: 'لم يتأكد التسليم الفعلي ضمن مهلة الاستلام' });
+    await expect(expiry).toContainText('Cancelled');
+    await expect(fresh.locator('#topic-13-state')).not.toContainText('إرسال تنبيه تأخير وفرض حظر إعارة');
+    const rejected = fresh.getByRole('region', { name: 'ظهر رفض التسليم، هل ظلّ الطلب والمخزون زي ما كانوا؟' });
+    await rejected.getByText('اكشف شو لازم نعيد قراءته بعد الرفض', { exact: true }).press('Enter');
+    await expect(rejected).toContainText('أعد قراءة الكمية وسجل الحركات المرتبط');
+    await expect(rejected).toContainText('النتيجة الفعلية: لم يُنفّذ');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved screen inventory distinguishes a product rule from a proposed photo field', async ({ page, context }) => {
+    const slug = 'screen-inventory';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(version).toMatch(/^\d+$/);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(Number(version));
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route + '#screen-inventory-rule-or-ui'))?.fromServiceWorker()).toBe(true);
+    const panel = fresh.getByRole('region', { name: 'جرّب التتبّع: هل حقل الصور قاعدة عمل؟' });
+    const answer = panel.locator('details');
+    await expect(answer).not.toHaveAttribute('open', '');
+    await answer.locator('summary').press('Enter');
+    await expect(answer.locator('summary')).toBeFocused();
+    await expect(answer).toContainText('إلزام الصورة قرار مفتوح');
+    const request = fresh.locator('tr').filter({ has: fresh.locator('strong:text-is("SCR-03")') });
+    await expect(request).toContainText('الطلب أُرسل للمراجعة، وليس أنه اعتُمد');
+    const inspection = fresh.locator('tr').filter({ has: fresh.locator('strong:text-is("SCR-06")') });
+    await expect(inspection).toContainText('لا تعود الوحدة التالفة للكمية المتاحة');
+    const reference = fresh.getByRole('region', { name: 'باللقطة في قلب. هل اعتمدنا ميزة المفضّلة؟' });
+    await reference.getByText('شو بكتب في الجرد قبل ما أطلب التنفيذ؟', { exact: true }).press('Enter');
+    await expect(reference).toContainText('دوّن ملاحظة، مش ميزة معتمدة');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('a saved sequence lesson distinguishes accepting work from producing a usable result', async ({ page, context }) => {
+    const slug = 'sequence-diagram-modeling';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: قبول الطلب لا يعني اكتمال تنفيذه' });
+    await expect(example).toContainText('تظهر «قيد التجهيز»، لا «التقرير جاهز»');
+    await expect(example).toContainText('تعذّر التجهيز» دون رابط تحميل وهمي');
+    await expect(example).toContainText('اربط الحالتين بنفس الطلب');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved activity diagram lesson distinguishes alternate and parallel branches and keeps damaged items unavailable', async ({ page, context }) => {
+    const slug = 'activity-diagram';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: هل ينتظر المخطط مسارًا واحدًا أم المسارين؟' });
+    await expect(example).toContainText('ولا ينتظر المسار الذي لم يُنفّذ');
+    await expect(example).toContainText('المزامنة تنتظر الفرعين المطلوبين');
+    await expect(example).toContainText('هذه ليست سياسة إضافية');
+    const lesson = fresh.locator('#topic-12-activity');
+    const code = lesson.locator('pre code').filter({ hasText: 'ReturnPhysically' });
+    await expect(code).toContainText('لا والمهلة مفتوحة');
+    await expect(code).toContainText('تسجيل المسؤول التلف دون زيادة الكمية المتاحة');
+    await expect(code).toContainText('إعادة القطعة السليمة إلى الكمية المتاحة');
+    await expect(lesson).toContainText('وين ندمج فرعي الفحص؟');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved coding agent lesson keeps approval and review of existing edits readable offline', async ({ page, context }) => {
+    const slug = 'ai-coding-agent';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(version).toMatch(/^\d+$/);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(Number(version));
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const exercise = fresh.getByRole('region', { name: 'تمرين: متى يراجع الوكيل ومتى يطلب إذنًا؟' });
+    await expect(exercise).toContainText('وليس إذنًا بالنشر');
+    await expect(exercise).toContainText('صلاحية الأداة لا تعني موافقة المستخدم');
+    await expect(exercise).toContainText('Not Run');
+    const review = fresh.getByRole('region', { name: 'تمرين: مين غيّر السطر؟ قارن قبل وبعد شغل الوكيل' });
+    await expect(review).toContainText('هذا التغيير ظاهر في لقطة الفروقات');
+    const solution = review.locator('details');
+    const summary = solution.locator('summary');
+    await expect(solution).not.toHaveAttribute('open', '');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(solution).toHaveAttribute('open', '');
+    await expect(solution).toContainText('لا ترجع الملف كاملًا');
+    await expect(solution).toContainText('Not Run');
+    const checkpoint = fresh.getByRole('region', { name: 'قبل ما تكمّل: شو ضاع من ملخص الجلسة؟' });
+    await expect(checkpoint).toContainText('اقتراح غير معتمد');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('a saved authentication lesson distinguishes reading, verification, and authorization without a network', async ({ page, context }) => {
+    const route = '/learn/auth-permissions';
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const exercise = fresh.getByRole('region', { name: 'تمرين: قرأت حمولة الرمز، فهل أثبتّ الهوية؟' });
+    const details = exercise.locator('details');
+    await details.locator('summary').press('Enter');
+    await expect(details).toHaveAttribute('open', '');
+    await expect(details.locator('summary')).toBeFocused();
+    await expect(details).toContainText('يفحص الخادم التوقيع');
+    await expect(details).toContainText('حتى رمز صالح لا يسمح تلقائيًا بفتح طلب زميل');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+  });
+
+  test('a saved PostgreSQL lesson still explains how to confirm the database target without applying migrations', async ({ page, context }) => {
+    const route = '/learn/postgresql-database-setup';
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const check = fresh.getByRole('region', { name: 'قبل أي ترحيل: تأكّد إنك على القاعدة الصح' });
+    await expect(check.locator('code')).toContainText('current_database()');
+    const decision = check.locator('summary');
+    await decision.press('Enter');
+    await expect(decision).toBeFocused();
+    await expect(check.getByText('لا تشغّل ترحيل.', { exact: true })).toBeVisible();
+    await expect(check).toContainText('Not Run');
+    const tls = fresh.getByRole('region', { name: 'تشفير الاتصال غير التحقّق من هوية الخادم' });
+    await expect(tls).toContainText('يتحقّق من الشهادة واسم الخادم');
+    const provider = fresh.getByRole('region', { name: 'كيف تختار اتصال التشغيل أو الترحيل في Supabase؟' });
+    await expect(provider).toContainText('Session pooler');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('saving a lesson reuses immutable shell chunks but leaves an independent offline bundle', async ({ page, context }) => {
+    await page.goto('/learn/project-idea-mvp');
+    await waitForController(page);
+    const shell = await page.evaluate(async () => {
+      const index = await caches.open('ai-agents-shell-index-v2');
+      const pointer = await (await index.match('/__ai_agents_offline_v2__/shell-active'))!.json();
+      const cache = await caches.open(pointer.cacheName);
+      const manifest = await (await cache.match('/__ai_agents_offline_v2__/shell/' + pointer.bundleId + '/manifest.json'))!.json();
+      return { cacheName: pointer.cacheName as string, runtime: (manifest.assets as string[]).find(url => /webpack-[a-f0-9]+\.js$/.test(url)) };
+    });
+    expect(shell.runtime).toBeTruthy();
+    const requested = new Set<string>();
+    context.on('request', request => {
+      if (request.serviceWorker()) requested.add(request.url());
+    });
+    await saveCurrentTopic(page);
+    expect(requested.has(shell.runtime!)).toBe(false);
+    const saved = await activeBundle(page, 'project-idea-mvp');
+    expect(saved?.missingAssets).toEqual([]);
+    expect(saved?.manifest.assets).toContain(shell.runtime);
+    await page.evaluate(cacheName => caches.delete(cacheName), shell.cacheName);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto('/learn/project-idea-mvp'))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+    await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
+  });
+
+  test('an already-open reader reflects a save or removal from the same lesson in another tab', async ({ page, context }) => {
+    const route = '/learn/project-idea-mvp';
+    await page.goto(route + '#reader-explanation');
+    await waitForController(page);
+    const save = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
+    await expect(save).toBeVisible();
+    const other = await context.newPage();
+    await other.goto(route);
+    await saveCurrentTopic(other);
+    const remove = { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true };
+    await expect(page.getByRole('button', remove)).toBeVisible();
+    await expect(page.getByText('تم حفظ الموضوع بنجاح للمطالعة بدون إنترنت', { exact: true })).toHaveCount(0);
+    await other.getByRole('button', remove).click();
+    await expect(save).toBeVisible();
+    await expect(page).toHaveURL(route + '#reader-explanation');
+  });
+
+  test('an already-open saved page reflects a lesson saved or removed in another tab', async ({ page, context }) => {
+    await page.goto('/saved');
+    const empty = page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' });
+    await expect(empty).toBeVisible();
+    const lesson = await context.newPage();
+    await lesson.goto('/learn/project-idea-mvp');
+    await waitForController(lesson);
+    await saveCurrentTopic(lesson);
+
+    const saved = page.locator('#saved-lesson-project-idea-mvp');
+    await expect(saved).toBeVisible();
+    await expect(empty).toBeHidden();
+
+    const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await search.fill('project-idea-mvp');
+    const otherLesson = await context.newPage();
+    await otherLesson.goto(TOPIC);
+    await saveCurrentTopic(otherLesson);
+    await expect(page.getByText('المعروض: 1 من 2', { exact: true })).toBeVisible();
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('project-idea-mvp');
+    await expect(page.locator('#saved-lesson-user-flow-modeling')).toBeHidden();
+
+    await lesson.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true }).click();
+    await expect(saved).toBeHidden();
+    await expect(search).toHaveValue('project-idea-mvp');
+    await expect(page.getByText('المعروض: 0 من 1', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'مسح البحث' }).click();
+    await expect(page.locator('#saved-lesson-user-flow-modeling')).toBeVisible();
+
+    await otherLesson.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true }).click();
+    await expect(empty).toBeVisible();
+    await expect(page).toHaveURL('/saved');
+  });
+
+  test('the offline home shell opens a lazy preview and searches full lesson text without an HTTP-cache copy', async ({ page, context }) => {
+    await page.goto('/');
+    await waitForController(page);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await fresh.addInitScript(() => {
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+        cancel() {},
+        speak(utterance: SpeechSynthesisUtterance) { document.documentElement.dataset.testUtterance = utterance.text; },
+      } });
+    });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto('/'))?.fromServiceWorker()).toBe(true);
+    const preview = fresh.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' });
+    await expect(fresh.locator('.site-header-sub button[aria-label="البحث"]')).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    await preview.press('Enter');
+    const dialog = fresh.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP' });
+    await expect(dialog.getByRole('button', { name: 'إغلاق', exact: true })).toBeFocused();
+    await fresh.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(preview).toBeFocused();
+    const search = fresh.locator('.site-header-sub button[aria-label="البحث"]');
+    await search.press('Enter');
+    await fresh.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('TOKEN_UNDECIDED');
+    const result = fresh.locator('#topics article').filter({ has: fresh.locator('h3 a[href="/learn/agent-skills"]') });
+    await expect(result).toHaveCount(1);
+    await expect(result.locator('h3 a')).toHaveAttribute('href', '/learn/agent-skills');
+    await result.getByRole('button', { name: 'الاستماع الصوتي للموضوع 26' }).click();
+    await expect(fresh.locator('html')).toHaveAttribute('data-test-utterance', /توجيه وكيل البرمجة/);
+    await expect.poll(() => fresh.evaluate(() => (document.documentElement.dataset.testUtterance ?? '').length)).toBeGreaterThan(1100);
+    await fresh.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('#٣١');
+    const numbered = fresh.locator('#topics article.topic-card h3 a');
+    await expect(numbered).toHaveCount(1);
+    await expect(numbered).toHaveAttribute('href', '/learn/react-components-state');
+  });
+
+  test('the saved AI Studio lesson separates JSON syntax from missing category references', async ({ page, context }) => {
+    const slug = 'google-ai-studio';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 360, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route + '#ai-studio-json-foreign-key'))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'تمرين: الملف JSON صحيح، ليش المعدّة بتختفي من الفلتر؟' });
+    const sample = JSON.parse((await example.locator('pre code').textContent())!) as Array<{ id: string; categoryId: string }>;
+    const categoryIds = new Set(['cat-01', 'cat-02']);
+    expect(sample.every(record => typeof record.categoryId === 'string')).toBe(true);
+    expect(sample.filter(record => !categoryIds.has(record.categoryId)).map(record => record.id)).toEqual(['eq-102']);
+    expect(sample.filter(record => record.categoryId === 'cat-02')).toEqual([]);
+    const solution = example.locator('details');
+    await expect(solution).not.toHaveAttribute('open', '');
+    await solution.locator('summary').press('Enter');
+    await expect(solution.locator('summary')).toBeFocused();
+    await expect(solution).toHaveAttribute('open', '');
+    await expect(solution).toContainText('categoryId: cat-02');
+    await expect(solution).toContainText('مش أي معرّف موجود بيكون التصحيح الصحيح');
+    await expect(solution).toContainText('ولا واحد يثبت تشغيل قاعدة بيانات');
+    const prompt = fresh.locator('article pre').filter({ hasText: 'In your first reply' });
+    await expect(prompt).toContainText('do not generate records yet');
+    await expect(prompt).toContainText('Only after I confirm those decisions');
+    await expect(prompt).toContainText('In the generation reply, return only a valid raw JSON array');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('the saved skills lesson distinguishes discovery, stale source and rule adherence', async ({ page, context }) => {
+    const slug = 'agent-skills';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw Error('Clipboard denied'); } }, configurable: true });
+    });
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 360, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route + '#skill-discovery-version-proof'))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'تمرين: اسم المهارة ظهر، هل الوكيل قرأ النسخة اللي عدّلتها؟' });
+    await expect(example).toContainText('TOKEN_UNDECIDED');
+    await expect(example).toContainText('بدون تعديل ملفات');
+    const solution = example.locator('details');
+    await expect(solution).not.toHaveAttribute('open', '');
+    await solution.locator('summary').press('Enter');
+    await expect(solution.locator('summary')).toBeFocused();
+    await expect(solution).toHaveAttribute('open', '');
+    await expect(solution.locator('li')).toHaveCount(3);
+    await expect(solution.locator('li').nth(0)).toContainText('النسخة غير مؤكدة');
+    await expect(solution.locator('li').nth(1)).toContainText('النسخة الخطأ');
+    await expect(solution.locator('li').nth(2)).toContainText('النسخة الجديدة وصلت');
+    await expect(example).toContainText('التجربة اليدوية لا تثبت اكتشافها تلقائيًا');
+    await expect(fresh.getByRole('heading', { name: '2. البرومبت، قاعدة المشروع، ولا مهارة؟', exact: true })).toBeVisible();
+    const skill = fresh.locator('.code-container').filter({ hasText: 'name: frontend-standards' });
+    await skill.getByRole('button', { name: 'نسخ المهارة' }).click();
+    await skill.getByRole('button', { name: 'تحديد الكود للنسخ' }).click();
+    const selected = await fresh.evaluate(() => window.getSelection()?.toString());
+    expect(selected).toBe(await skill.locator('code').textContent());
+    expect(selected).toContain('Do not use for database-only or documentation-only tasks');
+    const brief = fresh.getByRole('region', { name: 'قالب تذكرة لوكيل يعمل في Worktree منفصل' });
+    const wrapBrief = brief.getByRole('button', { name: /^لفّ السطور:/ });
+    await wrapBrief.press('Enter');
+    await expect(wrapBrief).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => brief.locator('pre').evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    const copyBrief = brief.getByRole('button', { name: 'نسخ قالب الـ Brief', exact: true });
+    await copyBrief.press('Enter');
+    await expect(copyBrief).not.toHaveClass(/copied/);
+    await brief.getByRole('button', { name: 'تحديد الكود للنسخ' }).press('Enter');
+    const selectedBrief = await fresh.evaluate(() => window.getSelection()?.toString());
+    expect(selectedBrief).toBe(await brief.locator('pre code').textContent());
+    expect(selectedBrief).toContain('<forbidden_scope>');
+    expect(selectedBrief).toContain('</brief>');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('the saved MCP lesson keeps the read-only distinction and non-runnable configuration offline', async ({ page, context }) => {
+    const slug = 'mcp-protocol';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 360, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(`${route}#mcp-folder-scope-title`))?.fromServiceWorker()).toBe(true);
+    const scope = fresh.getByRole('region', { name: 'المجلد محدّد. هل صار للقراءة فقط؟' });
+    await scope.getByText('افتح قرار حدود الوصول', { exact: true }).press('Enter');
+    await expect(scope.getByText('المجلد يحدد أين، والقراءة فقط تحدد ماذا.', { exact: true })).toBeVisible();
+    await expect(fresh.locator('.code-container').filter({ hasText: 'Illustrative JSON placeholders — not runnable' })).toContainText('PLACEHOLDER_VERIFIED_EXECUTABLE');
+    await expect(fresh.getByText('اخترت المسار اليدوي', { exact: true })).toBeVisible();
+    await expect(fresh.locator('.learning-activities')).toContainText('Not Run لا يلغي المخرج اليدوي');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+  });
+
+  test('the saved Stitch lesson shows scoped, non-live connection configuration', async ({ page, context }) => {
+    const slug = 'stitch-mcp-integration';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 360, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const article = fresh.locator('article').first();
+    const code = article.locator('pre code').filter({ hasText: 'https://stitch.googleapis.com/mcp' });
+    expect(JSON.parse(await code.innerText()).mcpServers.stitch.headers).toEqual({
+      'X-Goog-Api-Key': '<YOUR_STITCH_API_KEY>',
+    });
+    await expect(article).toContainText('Do not enumerate other projects.');
+    await expect(article).toContainText('ليس دليلًا على نجاح الاتصال');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+  });
+
+  test('the saved design lesson checks text contrast separately for default and hover', async ({ page, context }) => {
+    const slug = 'design-md-spec';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 360, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route + '#design-md-contrast-state'))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: لون الزر من الوثيقة، بس هل النص مقروء بالحالتين؟' });
+    const adjust = (byte: number) => {
+      const n = byte / 255;
+      return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+    };
+    const weights = [0.2126, 0.7152, 0.0722];
+    const ratio = (rgb: string) => 1.05 / (
+      rgb.match(/\d+/g)!.slice(0, 3).map(Number).map(adjust).reduce((sum, value, i) => sum + value * weights[i], 0) + 0.05
+    );
+    const normal = example.locator('[data-contrast-state=default]');
+    const hover = example.locator('[data-contrast-state=hover]');
+    const normalRatio = ratio(await normal.locator('[aria-hidden=true]').evaluate(el => getComputedStyle(el).backgroundColor));
+    const hoverRatio = ratio(await hover.locator('[aria-hidden=true]').evaluate(el => getComputedStyle(el).backgroundColor));
+    expect(normalRatio).toBeLessThan(4.5);
+    expect(hoverRatio).toBeGreaterThan(4.5);
+    await expect(normal).toContainText(normalRatio.toFixed(2) + ':1');
+    await expect(hover).toContainText(hoverRatio.toFixed(2) + ':1');
+    const answer = example.locator('details');
+    await answer.locator('summary').press('Enter');
+    await expect(answer.locator('summary')).toBeFocused();
+    await expect(answer).toContainText('مش إثباتًا لظهور مؤشر التركيز');
+    await expect(example.getByRole('link', { name: /مرجع W3C/ })).toHaveAttribute('href', 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const evidence = fresh.getByRole('region', { name: 'معك لقطة للزر، شو بتقدر تثبت منها؟' });
+    const summary = evidence.locator('summary');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(evidence.getByText('قيمة التوكن:')).toBeVisible();
+    await expect(evidence).toContainText('UNKNOWN');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('the saved Next.js lesson keeps missing-record and failed-load states distinct', async ({ page, context }) => {
+    const slug = 'nextjs-app-router';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: المعدّة غير موجودة أم تعذّر تحميلها؟' });
+    await expect(example).toContainText('المصدر أكد غياب المعدّة');
+    await expect(example).toContainText('انقطاع الاتصال لا يثبت أن المعدّة غير موجودة');
+    await expect(example).toContainText('إعادة المحاولة لنفس الرابط');
+    const group = fresh.getByRole('region', { name: 'مثال: اسم المجلد مش دايمًا جزء من الرابط' });
+    await group.getByText('شوف الرابط وكيف تكتشف التعارض', { exact: true }).press('Enter');
+    await expect(group).toContainText('الملفان يعرّفان الرابط نفسه');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved TypeScript lesson shows a runtime data check without requiring an API', async ({ page, context }) => {
+    const slug = 'typescript-types';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: كتبت النوع، فهل فحصت البيانات فعلًا؟' });
+    await expect(example).toContainText('افتراض النوع فقط');
+    await expect(example.locator('pre code')).toContainText('availableQuantity < 0');
+    await expect(example).toContainText('بدل التخمين أن المخزون صفر');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved React lesson simulates stale replies and explains keyboard hydration', async ({ page, context }) => {
+    const slug = 'react-components-state';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    await picker.getByRole('combobox').selectOption('react-search-practice');
+    await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: ماذا لو وصل رد البحث القديم بعد الرد الجديد؟' });
+    await expect(example).toContainText('الرد الذي يحمل آخر رقم');
+    await expect(example).toContainText('بخطأ قديم بدل الرد');
+    await expect(example).toContainText('لا يلغي عملية كتابة نفّذها الخادم');
+    const firstHtml = fresh.getByRole('region', { name: 'مثال: فلتر ظاهر قبل ما يصير تفاعلي' });
+    await expect(firstHtml).toContainText('ضمن HTML الأولي');
+    const question = firstHtml.locator('summary');
+    await expect(firstHtml.locator('details p')).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(firstHtml.locator('details p')).toBeVisible();
+    await expect(firstHtml.locator('details p')).toContainText('مش أثناء توليد العرض الأول');
+    const shortcut = fresh.getByRole('region', { name: 'تمرين: متى نقدر نوعد الطالب إن اختصار الكيبورد شغّال؟' });
+    await expect(shortcut).toContainText('معالج الاختصار');
+    const shortcutAnswer = shortcut.locator('details');
+    await expect(shortcutAnswer).not.toHaveAttribute('open', '');
+    await shortcutAnswer.locator('summary').press('Enter');
+    await expect(shortcutAnswer.locator('summary')).toBeFocused();
+    await expect(shortcutAnswer).toContainText('aria-keyshortcuts');
+    await expect(shortcutAnswer).toContainText('انتقال التركيز فعلًا إلى البحث');
+    const offlinePicker = fresh.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    const resume = offlinePicker.getByRole('link', { name: 'تابع من: جرّب توصل ردود البحث بترتيب مختلف' });
+    await resume.press('Enter');
+    await expect(fresh).toHaveURL(/#react-search-practice$/);
+    const practice = fresh.getByRole('region', { name: 'جرّب توصل ردود البحث بترتيب مختلف' });
+    const start = practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true });
+    await expect(start).toBeEnabled();
+    await start.press('Enter');
+    await practice.getByRole('button', { name: 'امسح البحث' }).press('Enter');
+    await practice.getByRole('button', { name: 'وصّل الخطأ للطلب 1' }).press('Enter');
+    await expect(practice.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('لا يوجد بحث نشط');
+    await expect(practice.getByRole('group', { name: 'بدون فحص رقم الطلب' })).toContainText('تعذّر تحميل نتائج «كام»');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('mobile save ignores unrelated CSS preloads but rejects an applied stylesheet mismatch', async ({ page, context, request }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openTopic(page);
+    await waitForController(page);
+
+    // Use a real stylesheet from another route, like Next's route prefetcher.
+    const current = await (await request.get(TOPIC)).text();
+    const other = await (await request.get('/learn/production')).text();
+    const cssURLs = (html: string) => [...html.matchAll(/href="(\/_next\/static\/css\/[^"]+)"/g)].map((match) => match[1]);
+    const prefetched = cssURLs(other).find((path) => !cssURLs(current).includes(path));
+    expect(prefetched).toBeTruthy();
+    await page.evaluate((path) => {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'style';
+      link.href = path;
+      document.head.append(link);
+    }, prefetched!);
+
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, TOPIC_SLUG);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.manifest.assets.map((asset) => new URL(asset, TEST_ORIGIN).pathname)).not.toContain(prefetched);
+
+    // The same URL becomes part of the active document once applied. Treat it
+    // as a coherence mismatch rather than quietly replacing the saved copy.
+    await page.evaluate((path) => new Promise<void>((resolve, reject) => {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = path;
+      link.onload = () => resolve();
+      link.onerror = () => reject(new Error('Failed to apply test stylesheet'));
+      document.head.append(link);
+    }), prefetched!);
+    await page.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).click();
+    await expectFailedSaveStatus(page, 30000);
+    const retained = await activeBundle(page, TOPIC_SLUG);
+    expect(retained?.pointer.bundleId).toBe(bundle?.pointer.bundleId);
+    expect(retained?.missingAssets).toEqual([]);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(TOPIC))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
+  });
+
+  test('the saved Spec Kit lesson separates analysis from fixing code', async ({ page, context }) => {
+    const slug = 'spec-kit-workflow';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: المواصفة طلبت زر إعادة المحاولة، وين راح من المهام؟' });
+    await expect(example).toContainText('يبلغ عن المهمة المفقودة ولا يحرّر الملفات');
+    await expect(example).toContainText('لكنه لا يضيف الزر للكود');
+    const question = example.locator('summary');
+    await expect(example.locator('details p')).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.locator('details p')).toBeVisible();
+    await expect(example.locator('details p')).toContainText('تقرير الاتساق لا يُغني عن اختبار السلوك');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved frontend exercise differentiates empty, no-match and failed requests', async ({ page, context }) => {
+    const slug = 'frontend-incremental-implementation';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'تمرين: القائمة فاضية، ولا التحميل فشل؟' });
+    const phrases = ['مش قاعدة البيانات كلها', 'اعرض «مسح الفلاتر»', 'إعادة المحاولة على نفس البحث والفلاتر'];
+    for (const [index, summary] of (await example.locator('summary').all()).entries()) {
+      const solution = summary.locator('..').locator('p');
+      await expect(solution).toBeHidden();
+      await summary.focus();
+      await summary.press('Enter');
+      await expect(solution).toBeVisible();
+      await expect(solution).toContainText(phrases[index]);
+    }
+    await expect(example.locator('details')).toHaveCount(3);
+    await expect(example).toContainText('فحص بيانات تمثيلية لا يثبت ربط API الحقيقي');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved user flow keeps the same pickup clock across authored and rendered diagrams', async ({ page, context }) => {
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page);
+    expect(bundle?.manifest.complete).toBe(true);
+    for (const diagram of ['flow', 'sequence']) {
+      const svg = bundle?.payload.diagramSnapshots[diagram];
+      expect(svg).toContain('48 ساعة من تاريخ بداية الطلب');
+      expect(svg).not.toContain('اعتماد الطلب وبدء مهلة التسليم');
+    }
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(TOPIC))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'تمرين: أي لحظة تبدأ منها مهلة الاستلام؟' });
+    await expect(example).toContainText('لا تبدأ المهلة مبكرًا بسبب الموافقة');
+    await expect(example).toContainText('لا تفترض أنها تعيد العدّ من جديد');
+    await expect(example).toContainText('اتركها سؤالًا');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved domain model distinguishes approval from a physical handover', async ({ page, context }) => {
+    const slug = 'conceptual-domain-model';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    const expected = 'يُوثّق بمحضر عند التسليم الفعلي';
+    expect(bundle?.payload.diagramSnapshots.architecture).toContain(expected);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: اعتماد الطلب ما يعني إن المعدّة تسلّمت' });
+    await expect(example).toContainText('ما عندك محضر تسليم');
+    await expect(example).toContainText('أي واحدة خرجت وأي واحدة رجعت تالفة');
+    const authoredDiagram = fresh.locator('.code-container').filter({ has: fresh.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي' }) });
+    await expect(authoredDiagram.locator('pre')).toContainText(expected);
+    await expect(authoredDiagram.locator('pre code')).toContainText('(Student)<br/>المستعير');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved ERD example distinguishes zero, unknown and negative quantities', async ({ page, context }) => {
+    const slug = 'relational-erd-design';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: الكمية صفر غير الكمية المجهولة' });
+    await expect(example).toContainText('لا نعرضها للطالب كأنها صفر');
+    await expect(example).toContainText('يسمح بـ NULL في PostgreSQL');
+    await expect(example.locator('pre')).toContainText('INTEGER NOT NULL CHECK (available_count >= 0)');
+    await expect(example).toContainText('لا تعبّيه بصفر');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved API contracts lesson explains overlap between mutable offset pages', async ({ page, context }) => {
+    const slug = 'backend-architecture-api-contracts';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: ليش شفت نفس المعدّة في صفحتين؟' });
+    await expect(example).toContainText('104, 103');
+    await expect(example).toContainText('103, 102');
+    await expect(example.locator('pre')).toContainText('WHERE id < 104');
+    await expect(example).toContainText('لا يغيّر عقد page');
+    await expect(example).toContainText('المؤشر لا يجمّد البيانات');
+    const noBody = fresh.getByRole('region', { name: 'مثال: ردّ 204 نجح، بس ما في JSON' });
+    await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
+    await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');
+    await expect(noBody.locator('pre')).toContainText("if (response.status === 204) return { kind: 'saved-no-body' };");
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the UX blueprint reopens the field versus service error example offline', async ({ page, context }) => {
+    const slug = 'ux-blueprint';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: بيّن الخطأ من غير ما تضيّع اللي كتبه المستخدم' });
+    await expect(example).toContainText('دون إعادة كتابة السبب');
+    await expect(example).toContainText('لا تعلّم المدة بأنها خاطئة');
+    await expect(example).toContainText('لم تستطع التأكد من التسجيل');
+    await expect(example).toContainText('لا يثبت وحده سلوك قارئ الشاشة');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    const snippet = await example.locator('pre code').textContent();
+    const fixture = await context.newPage();
+    await fixture.setContent(`<html lang="ar" dir="rtl"><body>${snippet}</body></html>`);
+    const duration = fixture.getByRole('spinbutton', { name: 'مدة الاستعارة (أيام)' });
+    await expect(duration).toHaveAttribute('aria-invalid', 'true');
+    await expect(duration).toHaveAccessibleDescription('اختَر مدة من يوم واحد إلى ١٠ أيام.');
+    await expect(duration).toHaveValue('12');
+  });
+
+  test('the saved Grill Me example asks one question per turn and marks proposals', async ({ page, context }) => {
+    const slug = 'discovery-grill-me';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: '3. مثال BorrowHub: سؤال واحد في كل دور' });
+    const turns = await example.locator('ol li').allTextContents();
+    expect(turns).toHaveLength(4);
+    expect(turns.map((turn) => turn.match(/؟/g)?.length)).toEqual([1, 1, 1, 1]);
+    await expect(example).toContainText('كلمة «ممكن» ليست موافقة');
+    await expect(example).toContainText('لا تضِف التوقيف إلى PRD كمتطلب مؤكد');
+    await expect(fresh.getByRole('link', { name: 'مسودة سجل القرارات في صفحة القوالب' })).toHaveAttribute('href', '/templates#template-starters');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved PRD example counts failures as well as fast searches', async ({ page, context }) => {
+    const slug = 'prd-specification';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: كيف تراجع جملة «البحث لازم يكون سريع»؟' });
+    await expect(example).toContainText('٩٥ محاولة على الأقل من أصل ١٠٠');
+    await expect(example).toContainText('لا تحذف المحاولات الفاشلة من المقام');
+    await expect(example).toContainText('السرعة تحقق الشرط لكن الأخطاء تتجاوز الحد');
+    await expect(example).toContainText('يمر في هذه التجربة فقط');
+    await expect(example).toContainText('بوصفه مقترحًا');
+    await expect(fresh.getByRole('link', { name: 'مسودة تقرير مراجعة PRD' })).toHaveAttribute('href', '/templates#starter-prd-review');
+    const sources = fresh.getByRole('region', { name: 'أي ملف يجاوب على أي سؤال؟' });
+    await expect(sources).toContainText('وجود الشرط في الوثيقة مش دليل إنه انختبر');
+    const question = sources.locator('summary');
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(sources.getByText(/سجّل الفارق مقابل المعيار المعتمد/)).toBeVisible();
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved SRS distinguishes a stale page from overlapping requests', async ({ page, context }) => {
+    const slug = 'srs';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: هل المشكلة صفحة قديمة أم طلبان متزامنان؟' });
+    const scenarios = example.getByRole('listitem');
+    await expect(scenarios).toHaveCount(2);
+    await expect(scenarios.first()).toContainText('يعتمد النظام على التوفّر الحالي');
+    await expect(scenarios.last()).toContainText('يتداخل تنفيذ الطلبين');
+    await expect(scenarios.last()).toContainText('ينجح طلب واحد فقط');
+    await expect(scenarios.last()).toContainText('لا يشترط الاختبار فوز طالب بعينه');
+    await expect(example).toContainText('لا يثبت سلامة التزامن');
+    const trace = fresh.getByRole('region', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه' });
+    await expect(trace.getByRole('listitem').last()).toContainText('لم يُشغّل');
+    const summary = trace.locator('summary');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(trace.getByText(/سجّله كسؤال مفتوح/)).toBeVisible();
+    await expect(trace.locator('pre code')).toContainText('[ID أو لم يُكتب]');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved GitHub lesson compares PR bases and separates resolved markup from approved content', async ({ page, context }) => {
+    const slug = 'github-docs-collaboration';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: ليش ظهر ملف PRD وأنا عدّلت SRS بس؟' });
+    await expect(example).toContainText('يظهر SRS فقط');
+    await expect(example).toContainText('يظهر PRD وSRS');
+    await expect(example.locator('pre')).toContainText('git diff --name-only main...docs/srs-specification');
+    await expect(example).toContainText('راجع محتوى Files changed');
+    await expect(example.getByRole('link', { name: 'مرجع المقارنة في GitHub' })).toHaveAttribute('href', /docs\.github\.com/);
+    const conflict = fresh.getByRole('region', { name: 'مثال: شلت علامات التعارض، بس هل حُلّ الخلاف؟' });
+    await expect(conflict.locator('pre')).toContainText('<<<<<<< HEAD');
+    await expect(conflict).toContainText('git diff --cached --check');
+    await expect(conflict).toContainText('لا يختبر صحة القاعدة');
+    const question = conflict.locator('summary');
+    await expect(conflict.locator('details p')).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(conflict.locator('details p')).toBeVisible();
+    await expect(conflict.locator('details p')).toContainText('يتوقع إشعارًا واحدًا لا أكثر');
+    const readme = fresh.locator('article pre code').filter({ hasText: 'الفرع والوجهة التي شملها الفحص' });
+    await expect(readme).toContainText('المرجع الذي راجعناه، أو لم يُفحص');
+    await expect(fresh.getByRole('link', { name: 'راجع الفرق بين قاعدة التجاهل والتتبّع' }))
+      .toHaveAttribute('href', '/learn/git-project-docs#git-ignore-tracked-title');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved Git lesson distinguishes staged edits and checks ignored files by name', async ({ page, context }) => {
+    const slug = 'git-project-docs';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: عدّلت نفس الملف بعد git add. شو اللي بينحفظ؟' });
+    await expect(example).toContainText('MM docs/SRS.md');
+    await expect(example).toContainText('يعرض B فقط');
+    await expect(example).toContainText('يعرض A فقط');
+    await expect(example).toContainText('يدخل A في السجل المحلي ويبقى B');
+    await expect(example.getByRole('button', { name: 'نسخ أوامر مقارنة التعديلين' })).toBeVisible();
+    const ignore = fresh.getByRole('region', { name: /هل الملف صار خارج Git/ });
+    await expect(ignore.locator('pre code')).toContainText('git ls-files -- .env.local .env.production');
+    const summary = ignore.locator('summary');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(ignore).toContainText('Git يتتبّع الملف');
+    await expect(ignore).toContainText('أبطله أو دوّره أولًا');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the saved QA lesson retains its keyboard defect report and retest limits on mobile', async ({ page, context }) => {
+    const slug = 'integrated-project-qa';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: زر التأكيد يعمل باللمس لكن لوحة المفاتيح تتجاوزه' });
+    await expect(example).toContainText('بلاغ افتراضي');
+    await expect(example).toContainText('المتوقع والفعلي');
+    await expect(example).toContainText('لا يثبت حفظ الطلب في قاعدة البيانات');
+    const filteredRun = fresh.getByRole('region', { name: 'مثال: ١٢ اختبار نجحوا، بس الحالة المطلوبة ما انشغّلت' });
+    await expect(filteredRun.locator('dd').first()).toContainText('12 passed');
+    await filteredRun.locator('summary').press('Enter');
+    await expect(filteredRun.locator('details p').first()).toBeVisible();
+    await expect(filteredRun.locator('details')).toContainText('QA-07: Not Run');
+    const terms = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+    await expect(terms).toContainText('الحالة المستبعَدة بفلتر ممكن ما تظهر في القائمة أصلًا');
+    await expect(terms).toContainText('فتح صفحة القاموس يحتاج اتصالًا بالإنترنت');
+    await expect(terms.getByRole('link', { name: 'Skipped', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('the Redis stale-cache timeline remains readable on a saved lesson without a connection', async ({ page, context }) => {
+    const slug = 'redis-optional-infrastructure';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: متى يظهر اسم الفئة القديم رغم تحديث قاعدة البيانات؟' });
+    await expect(example.getByRole('listitem')).toHaveCount(3);
+    await expect(example).toContainText('قد ترجع الزيارة «معدات التصوير» رغم نجاح الحفظ');
+    await expect(example).toContainText('لا تضمن أن كل قراءة تعكس آخر تعديل');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('reopens the N+1 query-count example offline with the original limitations', async ({ page, context }) => {
+    const slug = 'database-performance-engineering';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'مثال: لماذا تتحول ٢٠ معدّة إلى ٢١ استعلامًا؟' });
+    await expect(example).toContainText('عند عرض ٥ معدات يصبح العدد ٦، وعند عرض ٢٠ يصبح ٢١');
+    await expect(example).toContainText("select_related('category')");
+    await expect(example).toContainText('عدد أقل لا يثبت زمنًا أقل');
+    await expect(fresh.locator('.learning-reader-header time')).toHaveAttribute('datetime', /^PT[1-9]\d*M$/);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+  });
+
+  test('reopens the neutral prototype usability test example on mobile offline', async ({ page, context }) => {
+    const slug = 'interactive-prototype';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.getByRole('region', { name: 'تمرين إرشادي: هل يجد المستخدم طريقه بعد بحث بلا نتائج؟' });
+    await expect(example).toContainText('أعطِ الهدف، لا خطوات الحل');
+    await expect(example).toContainText('أكمل بمساعدة');
+    await expect(example).toContainText('لا تثبت أن البحث الفعلي يعمل');
+    const matrix = fresh.getByRole('region', { name: /^جدول: .*مصفوفة فحص الرحلات/ });
+    await expect(matrix).toHaveAccessibleDescription(/أعمدة إضافية/);
+    await matrix.focus();
+    await matrix.press('ArrowLeft');
+    await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeLessThan(0);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
+  test('searches local lesson titles, slugs and exact numbers without an internet connection', async ({ page, context }) => {
+    const firstLesson = '/learn/project-idea-mvp';
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await page.goto(firstLesson);
+    await saveCurrentTopic(page);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 375, height: 780 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto('/saved'))?.fromServiceWorker()).toBe(true);
+
+    const search = fresh.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    const results = fresh.getByRole('search', { name: 'المحفوظات' }).getByRole('status');
+    const links = fresh.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    await expect(search).toHaveAccessibleDescription(/Enter.*Escape/);
+    await expect(search).toBeInViewport();
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+    await expect(links).toHaveCount(2);
+    await expect(results).toHaveText('المعروض: 2 من 2');
+
+    for (const term of ['نَمْذَجَة', 'user flow model', '٨', '۰۸', 'درس ۰۸', '#٨']) {
+      await search.fill(term);
+      await expect(results).toHaveText('المعروض: 1 من 2');
+      await expect(links).toHaveAttribute('href', TOPIC);
+    }
+
+    for (const term of ['٠', 'ما في كلمة زي هيك']) {
+      await search.fill(term);
+      await expect(fresh.getByRole('heading', { name: 'ما في درس محفوظ مطابق' })).toBeVisible();
+      await expect(results).toHaveText('المعروض: 0 من 2');
+      await expect(links).toHaveCount(0);
+      await search.press('Enter');
+      await expect(search).toBeFocused();
+    }
+    await expect(fresh.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
+
+    await search.press('Escape');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('');
+    await expect(links).toHaveCount(2);
+
+    await search.fill('user flow model');
+    await fresh.getByRole('button', { name: 'مسح البحث' }).press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('');
+    await expect(links).toHaveCount(2);
+
+    await search.fill('project-idea-mvp');
+    await expect(links).toHaveAttribute('href', firstLesson);
+    await search.press('Enter');
+    await expect(links).toBeFocused();
+    await expect(fresh).toHaveURL(/\/saved$/);
+    await links.press('Enter');
+    await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
+    await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+  });
+
+  test('a direct saved-lesson link explains when no matching copy exists', async ({ page }) => {
+    await page.goto('/saved#saved-lesson-user-flow-modeling');
+    await expect(page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toBeVisible();
+    await expect(page.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toBeVisible();
+  });
+
+  test('a saved-lesson link points back to its original browser profile without claiming to move the copy', async ({ page, browser, baseURL }) => {
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const route = '/saved#saved-lesson-user-flow-modeling';
+    await page.goto(route);
+    await expect(page.locator('#saved-lesson-user-flow-modeling')).toBeVisible();
+
+    const separateProfile = await browser.newContext({ baseURL, viewport: { width: 360, height: 800 } });
+    try {
+      const other = await separateProfile.newPage();
+      await other.goto(route);
+      await expect(other.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
+      await expect(other.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toContainText('ملف المتصفح الحالي');
+      await expect(other.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toContainText('الرابط بحدّ ذاته ما بينقل النسخة');
+      await expect(page.locator('#saved-lesson-user-flow-modeling')).toBeVisible();
+    } finally {
+      await separateProfile.close();
+    }
+  });
+
+  test('saved list distinguishes a blocked index from empty and retries without deleting a bundle', async ({ page }) => {
+    await page.addInitScript(() => {
+      const open = CacheStorage.prototype.open;
+      CacheStorage.prototype.open = function (name: string) {
+        if (location.pathname === '/saved' && name === 'ai-agents-topic-index-v2' &&
+            sessionStorage.getItem('test-offline-read-denied') === 'yes') {
+          return Promise.reject(new DOMException('Blocked index in test', 'SecurityError'));
+        }
+        return open.call(this, name);
+      };
+    });
+
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const original = await activeBundle(page);
+    expect(original).not.toBeNull();
+    await page.evaluate(() => sessionStorage.setItem('test-offline-read-denied', 'yes'));
+    await page.goto('/saved');
+    await expect(page.getByRole('heading', { name: 'تعذّر عرض المحفوظات المحلية' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
+    await expect(page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'إفراغ كل المحفوظات' })).toHaveCount(0);
+    await page.evaluate(() => sessionStorage.removeItem('test-offline-read-denied'));
+    await page.getByRole('button', { name: 'أعد فحص المحفوظات' }).click();
+    await expect(page.locator('article').getByRole('link', { name: 'قراءة الدرس' })).toHaveAttribute('href', TOPIC);
+    await expect(page.getByRole('heading', { name: 'تعذّر عرض المحفوظات المحلية' })).toHaveCount(0);
+    const recovered = await activeBundle(page);
+    expect(recovered?.pointer.bundleId).toBe(original!.pointer.bundleId);
+  });
+
+  test('adjacent lesson cards label verified offline copies and keep navigation working', async ({ page, context }) => {
+    const previous = '/learn/mermaid-syntax';
+    await page.goto(previous);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await openTopic(page);
+    await saveCurrentTopic(page);
+    const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+    await expect(nav.getByText('محفوظ بدون إنترنت', { exact: true })).toHaveCount(0);
+    await page.close();
+
+    // Network interception alone in this Chromium build can leave navigator.onLine true.
+    // Drive its connection signal explicitly while the Service Worker uses genuinely offline transport.
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    });
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    observeWorker(context, fresh);
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(TOPIC))?.fromServiceWorker()).toBe(true);
+    await expect.poll(() => fresh.evaluate(() => navigator.onLine)).toBe(false);
+    const offlineNav = fresh.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+    const prev = offlineNav.getByRole('link', { name: /الموضوع السابق/ });
+    const next = offlineNav.getByRole('link', { name: /الموضوع التالي/ });
+    await expect(prev).toHaveAttribute('href', previous);
+    await expect(prev).toContainText('محفوظ بدون إنترنت');
+    await expect(next).toHaveAttribute('href', '/learn/conceptual-domain-model');
+    await expect(next).toContainText('لا توجد نسخة محلية متاحة');
+    await expect(offlineNav.getByRole('link', { name: 'عرض الدروس المحفوظة' })).toHaveAttribute('href', '/saved');
+
+    const blocked = await context.newPage();
+    await blocked.addInitScript(() => {
+      const open = CacheStorage.prototype.open;
+      CacheStorage.prototype.open = function (name: string) {
+        if (name === 'ai-agents-topic-index-v2') return Promise.reject(new DOMException('Blocked index in test', 'SecurityError'));
+        return open.call(this, name);
+      };
+    });
+    await disableHttpCache(context, blocked);
+    await blocked.goto(TOPIC);
+    const blockedPrevious = blocked.getByRole('navigation', { name: 'التنقل بين المواضيع' })
+      .getByRole('link', { name: /الموضوع السابق/ });
+    await expect(blockedPrevious).toContainText('لم يتم التحقّق من النسخة المحلية');
+    await blocked.close();
+
+    await context.setOffline(false);
+    await fresh.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+      window.dispatchEvent(new Event('online'));
+    });
+    await expect(offlineNav.getByText('محفوظ بدون إنترنت', { exact: true })).toHaveCount(0);
+    await expect(offlineNav.getByRole('link', { name: 'عرض الدروس المحفوظة' })).toHaveCount(0);
+    await context.setOffline(true);
+    await fresh.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
+    await expect(prev).toContainText('محفوظ بدون إنترنت');
+    await prev.press('Enter');
+    await expect(fresh).toHaveURL(/\/learn\/mermaid-syntax$/);
+    await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+  });
+
+  test('an offline neighbor link stops claiming a copy after another tab removes it', async ({ page, context }) => {
+    const previous = '/learn/mermaid-syntax';
+    await page.goto(previous);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await openTopic(page);
+    await saveCurrentTopic(page);
+    const other = await context.newPage();
+    await other.goto(previous);
+    const remove = other.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true });
+    await expect(remove).toBeVisible();
+    await context.setOffline(true);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    const prev = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
+    await expect(prev).toContainText('محفوظ بدون إنترنت');
+    await prev.focus();
+    await remove.click();
+    await expect(prev).toContainText('لا توجد نسخة محلية متاحة');
+    await expect(prev).toBeFocused();
+    await expect(prev).toHaveAttribute('href', previous);
+  });
+
+  test('offline fallback distinguishes a general page, an unsaved lesson, and the unavailable saved list', async ({ page, context }) => {
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await page.close();
+
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    const unavailablePage = fresh.getByRole('heading', { name: 'هذه الصفحة غير متاحة بدون إنترنت' });
+    const unsavedLesson = fresh.getByRole('heading', { name: 'هذا الموضوع غير محفوظ للمطالعة بدون إنترنت' });
+    const savedLink = fresh.getByRole('link', { name: 'استعراض المواضيع المحفوظة محلياً' });
+    const prompts = await fresh.goto('/prompts');
+    expect(prompts?.fromServiceWorker()).toBe(true);
+    expect(prompts?.headers()['x-ai-agents-offline']).toBe('unavailable');
+    await expect(unavailablePage).toBeVisible();
+    await expect(unsavedLesson).toHaveCount(0);
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    await savedLink.focus();
+    await expect(savedLink).toBeFocused();
+    await savedLink.press('Enter');
+    await expect(fresh).toHaveURL(/\/saved$/);
+    await expect(fresh.getByRole('link', { name: 'قراءة الدرس', exact: true })).toHaveAttribute('href', TOPIC);
+
+    await fresh.goto('/learn/production/start');
+    await expect(unavailablePage).toBeVisible();
+    await fresh.goto('/learn/discovery-grill-me');
+    await expect(unsavedLesson).toBeVisible();
+
+    await fresh.evaluate(async () => {
+      const shells = (await caches.keys()).filter((key) => key.startsWith('ai-agents-shell-bundle-v2-'));
+      for (const key of shells) await (await caches.open(key)).delete('/saved');
+    });
+    const savedResponse = await fresh.goto('/saved');
+    expect(savedResponse?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('heading', { name: 'تعذّر فتح صفحة المحفوظات بدون إنترنت' })).toBeVisible();
+    await expect(fresh.getByText(/لا يعني أن الدروس المحفوظة اختفت/)).toBeVisible();
+    await expect(fresh.locator('a[href="/saved"]')).toHaveCount(0);
+
+    await fresh.goto(TOPIC);
+    await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
   });
 
   test('reopens /saved and its diagram with HTTP cache disabled, rejects unsaved content, and removes only the bundle', async ({ page, context }) => {
     await openTopic(page);
     await waitForController(page);
+    await page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' }).locator('.mermaid-viewport').scrollIntoViewIfNeeded();
     await expect(page.locator('[aria-label="المخطط الهندسي التفاعلي"] .mermaid-zoombox svg')).toBeVisible();
+    const onlineViewer = page.locator('[aria-label="المخطط الهندسي التفاعلي"]');
+    await onlineViewer.getByRole('button', { name: '⚡ تسلسل التفاعلات', exact: true }).press('Enter');
+    const onlineCode = onlineViewer.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' });
+    await onlineCode.press('Enter');
+    const onlineSource = onlineViewer.locator('pre').filter({ hasText: 'sequenceDiagram' });
+    await expect(onlineSource).toBeVisible();
+    const sequenceSource = await onlineSource.textContent();
+    expect(sequenceSource).toBeTruthy();
+    await onlineCode.press('Enter');
     await page.evaluate(() => {
       localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['user-flow-modeling']));
       localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify(['user-flow-modeling']));
@@ -229,6 +2093,16 @@ test.describe('production offline bundles', () => {
     console.log(`Fresh offline /saved hydrated in ${Date.now() - offlineOpenStarted} ms with ${saved!.manifest.assets.length} verified topic assets.`);
     await savedLesson.click();
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
+    const related = fresh.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
+    await expect(related.getByRole('link')).toHaveAttribute('href', '/prompts/prompt-05-user-flow');
+    await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
+    const glossary = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+    await expect(glossary.getByRole('link', { name: 'User Flow', exact: true })).toHaveAttribute('href', '/glossary#user-flow');
+    await expect(glossary.locator('dd').first()).not.toHaveText('');
+    const contents = fresh.getByRole('navigation', { name: 'داخل الموضوع' });
+    await contents.getByRole('link', { name: 'المخطط التفاعلي', exact: true }).click();
+    await expect(fresh.locator('#reader-diagram')).toBeFocused();
+    await expect(fresh).toHaveURL(/#reader-diagram$/);
     const renderedDiagram = fresh.locator('[aria-label="المخطط الهندسي التفاعلي"] .mermaid-zoombox svg');
     await expect(renderedDiagram).toBeVisible();
     const diagramText = () => renderedDiagram.evaluate((svg) => (svg.textContent ?? '').replace(/\s+/g, ' ').trim());
@@ -248,6 +2122,11 @@ test.describe('production offline bundles', () => {
       perspectiveContents.add(previousDiagramText);
     }
     expect(perspectiveContents.size).toBe(3);
+    const offlineViewer = fresh.locator('[aria-label="المخطط الهندسي التفاعلي"]');
+    await offlineViewer.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+    const offlineSource = offlineViewer.locator('pre').filter({ hasText: 'sequenceDiagram' });
+    await expect(offlineSource).toBeVisible();
+    expect(await offlineSource.textContent()).toBe(sequenceSource);
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
     expect(diagnostics.pageErrors).toEqual([]);
     const serviceWorkerStaticResponses = new Set(diagnostics.serviceWorkerResponses
@@ -261,8 +2140,11 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('heading', { name: 'هذا الموضوع غير محفوظ للمطالعة بدون إنترنت' })).toBeVisible();
 
     await fresh.goto('/saved');
-    await fresh.locator('article').getByRole('button', { name: /إزالة موضوع/ }).click();
+    const remove = fresh.locator('article').getByRole('button', { name: /إزالة موضوع/ });
+    await remove.press('Enter');
     await expect(fresh.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
+    await expect(fresh.getByRole('heading', { name: 'المواضيع المحفوظة بدون إنترنت' })).toBeFocused();
+    await expect(fresh.getByText('إذا كنت بدون إنترنت، أعد الاتصال أولًا', { exact: false })).toBeVisible();
     const learnerRecords = await fresh.evaluate(() => ({
       bookmarks: localStorage.getItem('engineering_guide_bookmarks'),
       recent: localStorage.getItem('engineering_guide_recently_viewed'),
@@ -273,6 +2155,33 @@ test.describe('production offline bundles', () => {
       recent: JSON.stringify([TOPIC_SLUG]),
       checklist: JSON.stringify({ [TOPIC_SLUG]: ['saved-checklist-record'] }),
     });
+  });
+
+  test('a first-time save with an older view explains reload in Arabic without claiming an old copy exists', async ({ page }) => {
+    await openTopic(page, '?offline-test-source-version=999');
+    await waitForController(page);
+    await page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).click();
+    await expectFailedSaveStatus(page, 30000);
+    const tools = page.locator('[aria-label="أدوات قراءة الموضوع"]');
+    await expect(tools.getByRole('alert')).toContainText('أعد تحميل الصفحة وأنت متصل');
+    await expect(tools.getByRole('alert')).not.toContainText('The loaded lesson');
+    await expect(tools.getByRole('button', { name: 'أعد تحميل الدرس' })).toHaveAccessibleDescription(/أعد تحميل الصفحة وأنت متصل/);
+    await expect(tools.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })).toHaveCount(0);
+    await expect(tools.getByRole('link', { name: 'عرض النسخة في المحفوظات' })).toHaveCount(0);
+    expect(await activeBundle(page)).toBeNull();
+
+    await Promise.all([
+      page.waitForEvent('load'),
+      tools.getByRole('button', { name: 'أعد تحميل الدرس' }).click(),
+    ]);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('the offline test harness reports a rejected save without waiting for a success button', async ({ page }) => {
+    await openTopic(page, '?offline-test-source-version=999');
+    await waitForController(page);
+    await expect(saveCurrentTopic(page)).rejects.toThrow(/Offline save was refused: .*نسخة الدرس المفتوحة تختلف/);
+    expect(await activeBundle(page)).toBeNull();
   });
 
   test('quota, source mismatch, and interrupted updates preserve the previous complete bundle', async ({ page }) => {
@@ -297,6 +2206,16 @@ test.describe('production offline bundles', () => {
       expect(current?.pointer.bundleId).toBe(original!.pointer.bundleId);
       expect(current?.manifest.complete).toBe(true);
       expect(current?.missingAssets).toEqual([]);
+      const tools = page.locator('[aria-label="أدوات قراءة الموضوع"]');
+      await expect(tools.getByRole('alert')).toContainText('ما زالت في نسخة محفوظة يمكنك فتحها');
+      if (search.includes('quota')) {
+        await expect(tools.getByRole('link', { name: 'إدارة النسخ المحفوظة' })).toHaveAttribute('href', '/saved');
+        await expect(tools.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })).toBeVisible();
+      } else {
+        await expect(tools.getByRole('button', { name: 'أعد تحميل الدرس' })).toBeVisible();
+        await expect(tools.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })).toHaveCount(0);
+        await expect(tools.getByRole('link', { name: 'عرض النسخة في المحفوظات' })).toHaveAttribute('href', '/saved#saved-lesson-user-flow-modeling');
+      }
     }
 
     // The active-pointer write is the transaction boundary. If the browser
@@ -372,7 +2291,7 @@ test.describe('production offline bundles', () => {
   test('saves a quiz with its lesson, grades offline attempts, retries, and restores them after reload and reconnect', async ({ page, context }) => {
     observeWorker(context);
     await openTopic(page);
-    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '1');
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
     await waitForController(page);
     await expect(page.locator('.learning-activities').getByText('معاينة فحص ذاتي — لا تمثل إتقانًا')).toBeVisible();
     await saveCurrentTopic(page);
@@ -387,19 +2306,42 @@ test.describe('production offline bundles', () => {
     const fresh = await context.newPage();
     observeWorker(context, fresh);
     await disableHttpCache(context, fresh);
-    await fresh.goto('/saved');
-    await expect(fresh.getByRole('heading', { name: 'المواضيع المحفوظة بدون إنترنت' })).toBeVisible();
-    await fresh.locator(`a[href="${TOPIC}"]`).filter({ hasText: 'قراءة الدرس' }).click();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    expect((await fresh.goto('/saved#saved-lesson-user-flow-modeling'))?.fromServiceWorker()).toBe(true);
+    const linkedLesson = fresh.locator('#saved-lesson-user-flow-modeling');
+    await expect(linkedLesson).toBeFocused();
+    await expect(linkedLesson).toBeInViewport();
+    await expect.poll(() => linkedLesson.evaluate((element) => element.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+    )).toBe(true);
+    await linkedLesson.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'قراءة الدرس' }).click();
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
     const activity = fresh.locator('.learning-activities');
-    await expect(activity).toHaveAttribute('data-offline-content-version', '1');
+    await expect(activity).toHaveAttribute('data-offline-content-version', '2');
     await expect(activity.getByText('معاينة فحص ذاتي — لا تمثل إتقانًا')).toBeVisible();
     const quizSection = activity.getByRole('heading', { name: 'فحص ذاتي للمفاهيم' }).locator('xpath=ancestor::section[1]');
     const actorQuestion = quizSection.getByRole('group', { name: /في رحلة طلب يوافق عليه مسؤول/ });
     await actorQuestion.getByRole('radio', { name: 'الطالب يغير الحالة بنفسه دائماً', exact: true }).check();
+    const sourceQuestion = quizSection.getByRole('group', { name: /إلغاء تلقائي بعد يومين/ });
+    const extra = sourceQuestion.getByRole('radio', { name: 'تحذفها أو تسجلها سؤالاً حتى يعتمدها صاحب المنتج', exact: true });
+    await extra.check();
+    await expect(quizSection.getByText(/اخترت إجابة لـ/)).toContainText('2 من 2');
+    const clear = sourceQuestion.getByRole('button', { name: 'مسح إجابة السؤال 2' });
+    await clear.focus();
+    await fresh.keyboard.press('Enter');
+    await expect(extra).toBeFocused();
+    await expect(extra).not.toBeChecked();
+    await expect(quizSection.getByText(/اخترت إجابة لـ/)).toContainText('1 من 2');
     await quizSection.getByRole('button', { name: 'إرسال الإجابات', exact: true }).click();
     await expect(quizSection.getByText(/صحيح: 0 · غير صحيح: 1 · بلا إجابة: 1/)).toBeVisible();
     await expect(quizSection.getByText('نتيجة معاينة فحص ذاتي')).toBeVisible();
+    const result = quizSection.getByRole('status', { name: /نتيجة معاينة فحص ذاتي/ });
+    await expect(result).toBeFocused();
+    await fresh.keyboard.press('Tab');
+    const review = quizSection.getByRole('button', { name: 'راجع السؤال 1' });
+    await expect(review).toBeFocused();
+    await fresh.keyboard.press('Enter');
+    await expect(actorQuestion).toBeFocused();
 
     await quizSection.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
     await actorQuestion.getByRole('radio', { name: 'المسؤول يسجل التسليم؛ وتظهر النتيجة للطالب', exact: true }).check();
@@ -412,11 +2354,12 @@ test.describe('production offline bundles', () => {
     const restoredQuiz = restored.getByRole('heading', { name: 'فحص ذاتي للمفاهيم' }).locator('xpath=ancestor::section[1]');
     await expect(restoredQuiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
     await expect(restoredQuiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
+    await expect(restoredQuiz.getByRole('status', { name: /نتيجة معاينة فحص ذاتي/ })).not.toBeFocused();
     await expect(restoredQuiz.getByText(/عرض سجل المحاولات \(2\)/)).toBeVisible();
 
     await context.setOffline(false);
     await fresh.reload();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '1');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
     await expect(fresh.locator('.learning-activities').getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
 
     // Matching counts and HTML cannot make a bundle ready if its offline answer
@@ -563,10 +2506,72 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
   });
 
-  test('clearing all offline topics from /saved frees bundle storage while leaving learner records intact', async ({ page }) => {
+  test('clear-all reports storage failure instead of success and offers a safe exit', async ({ page }) => {
     await openTopic(page);
     await waitForController(page);
     await saveCurrentTopic(page);
+    await page.evaluate(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['user-flow-modeling'])));
+    await page.goto('/saved');
+
+    const trigger = page.getByRole('button', { name: 'إفراغ كل المحفوظات' });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'إفراغ كل الدروس المحفوظة بدون إنترنت؟' });
+    await page.evaluate(() => {
+      // Stop the synthetic worker purge and make the window Cache Storage cleanup reject.
+      const originalPost = ServiceWorker.prototype.postMessage;
+      ServiceWorker.prototype.postMessage = function (message, ...args: unknown[]) {
+        if (message?.type !== 'PURGE_ALL_TOPICS') return Reflect.apply(originalPost, this, [message, ...args]);
+        // Arm the Cache Storage fault at the action's worker request, not
+        // during preflight or the asynchronous saved-list load.
+        ServiceWorker.prototype.postMessage = originalPost;
+        caches.keys = async () => {
+          Reflect.deleteProperty(caches, 'keys');
+          throw new Error('injected cache enumeration failure');
+        };
+        throw new Error('injected purge failure');
+      };
+    });
+    await dialog.getByRole('button', { name: 'إفراغ النسخ فقط' }).click();
+    await expect(dialog.getByRole('alert')).toContainText('تعذّر إكمال الإفراغ');
+    await expect(page.getByText(/تم إفراغ .*موضوعاً/)).toHaveCount(0);
+    const cancel = dialog.getByRole('button', { name: 'إلغاء' });
+    await expect(cancel).toBeFocused();
+    await cancel.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["user-flow-modeling"]');
+    expect((await activeBundle(page))?.manifest.complete).toBe(true);
+  });
+
+  test('removing one saved lesson focuses the next card without touching its offline copy', async ({ page, context }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await page.goto('/learn/project-idea-mvp');
+    await saveCurrentTopic(page);
+    await page.goto('/saved');
+    const cards = page.locator('article');
+    await expect(cards).toHaveCount(2);
+
+    const remainingHeading = cards.nth(1).getByRole('heading');
+    const remainingTitle = await remainingHeading.innerText();
+    const remainingSlug = (await cards.nth(1).getByRole('link', { name: 'قراءة الدرس' }).getAttribute('href'))?.split('/').at(-1);
+    expect(remainingSlug).toBeTruthy();
+    await context.setOffline(true);
+    await cards.first().getByRole('button', { name: /إزالة موضوع/ }).press('Enter');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.getByRole('heading', { name: remainingTitle, exact: true })).toBeFocused();
+    expect((await activeBundle(page, remainingSlug!))?.manifest.complete).toBe(true);
+  });
+
+  test('clear-all keyboard dialog cancels or removes only offline copies, regardless of the filter', async ({ page, context }) => {
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    await page.goto('/learn/project-idea-mvp');
+    await saveCurrentTopic(page);
+    await page.setViewportSize({ width: 390, height: 844 });
 
     await page.evaluate(() => {
       localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['user-flow-modeling', 'project-idea-mvp']));
@@ -576,10 +2581,33 @@ test.describe('production offline bundles', () => {
 
     await page.goto('/saved');
     await expect(page.locator(`a[href="${TOPIC}"]`).filter({ hasText: 'قراءة الدرس' })).toBeVisible();
+    await page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' }).fill('درس غير موجود');
+    await expect(page.getByRole('heading', { name: 'ما في درس محفوظ مطابق' })).toBeVisible();
 
-    page.on('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'إفراغ المحفوظات' }).click();
+    await context.setOffline(true);
+    const trigger = page.getByRole('button', { name: 'إفراغ كل المحفوظات' });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'إفراغ كل الدروس المحفوظة بدون إنترنت؟' });
+    await expect(dialog.getByRole('button', { name: 'إلغاء' })).toBeFocused();
+    await expect(dialog).toContainText('عدد الدروس المحفوظة: 2');
+    await expect(dialog).toContainText('حتى النسخ اللي مش ظاهرة بسبب البحث');
+    await expect(dialog).toContainText('المفضلة وسجل القراءة وإجاباتك واختياراتك تبقى كما هي');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect((await activeBundle(page, TOPIC_SLUG))?.manifest.complete).toBe(true);
+    expect((await activeBundle(page, 'project-idea-mvp'))?.manifest.complete).toBe(true);
+
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('button', { name: 'إلغاء' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(dialog.getByRole('button', { name: 'إفراغ النسخ فقط' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(page.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
 
     const remainingTopicCaches = await page.evaluate(async () => {

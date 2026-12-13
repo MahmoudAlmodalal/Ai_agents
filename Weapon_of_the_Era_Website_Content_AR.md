@@ -1110,9 +1110,11 @@ Suggest precise fixes; do not silently expand features.
 ## PROMPT 22 — Stitch MCP Connection Verification
 
 ```text
-Use the connected Stitch MCP server.
-List my Stitch projects and screen identifiers. Verify the intended project
-and its approved screens. Do not create, update or delete anything.
+Use the connected Stitch MCP server for this check only.
+Ask for the exact authorized project ID and approved screen IDs if missing.
+Read only those screens in that project. Do not enumerate other projects.
+Report which requested screens were actually read and which could not be verified.
+Do not create, update or delete anything.
 If access is unavailable, report the missing connection or permissions.
 Never output or expose API keys.
 ```
@@ -1121,14 +1123,17 @@ Never output or expose API keys.
 
 ```text
 Act as a Design System Engineer.
-Use the connected Stitch MCP, or explicitly provided exports if MCP is unavailable.
-Read the approved project and its screens. Extract REAL confirmed hex values,
-fonts, typography, spacing, radii, components, interaction patterns,
-responsive rules and accessibility notes.
-Create DESIGN.md using optional YAML tokens and Markdown design rationale,
-consistent with Google's DESIGN.md format. Do not invent values.
-Create docs/STITCH_SCREEN_REFERENCES.md with screen identifiers and links.
-Report inaccessible properties. Do not modify Stitch screens.
+Use only the approved project and screen IDs explicitly provided by the user,
+or the design exports they provided. If no approved source is available, ask.
+Do not enumerate other projects or modify anything in Stitch.
+For each proposed token, record the screen and source. A sampled pixel is only
+a visual observation; do not promote it to a confirmed token. Mark its source
+value UNKNOWN unless you have approved design data that confirms it.
+A static export cannot verify keyboard, hover, or responsive behavior; record
+what you did not test. Do not invent values or claim checks that did not run.
+Create DESIGN.md in the target tool's documented format. The course YAML is
+a teaching example, not guaranteed compatible or automatically imported.
+Create docs/STITCH_SCREEN_REFERENCES.md with known identifiers, sources, and gaps.
 ```
 
 ## PROMPT 24 — Frontend-Only Next.js Plan
@@ -1218,7 +1223,8 @@ Reference acceptance criteria and existing shared components.
 ```text
 /speckit-analyze
 Check consistency between specification, implementation plan and tasks.
-Report and fix documentation conflicts before starting code.
+Report documentation conflicts and suggest fixes without editing files.
+Wait for approval before making corrections in a separate step.
 ```
 
 ```text
@@ -1232,8 +1238,8 @@ list changed files, verify acceptance criteria, and STOP.
 ```text
 /speckit-converge
 If this skill is installed: compare the completed feature with spec, plan
-and tasks; report gaps and create any follow-up tasks without pretending
-that unexecuted checks have passed.
+and tasks. Record any remaining work in tasks.md without editing code.
+Do not mark unexecuted checks as passed.
 ```
 
 ## PROMPT 29 — Final Frontend QA
@@ -1551,16 +1557,16 @@ Table equipment {
 ### 9. Stitch MCP
 - **مرحلة الاستخدام:** نقل التصميم إلى الكود
 - **حالة التحقق:** «لم يُختبر التثبيت»
-- **تاريخ مراجعة المصدر:** 2026-10-21
+- **تاريخ مراجعة المصدر:** 2026-12-13
 - **الوظيفة:** نقل بيانات التصميم من Stitch إلى وكيل التنفيذ مباشرة عبر بروتوكول MCP.
 - **متى تستخدمها:** وقت ربط التصميم بكود الفرونت، إذا اختار المتدرّب تفعيل الاتصال الآلي.
-- **المدخلات:** مشروع Stitch ومفتاح API في إعدادات آمنة داخل بيئة الوكيل
-- **المخرجات:** Design Metadata وقائمة الشاشات ومكونات التصميم المسترجعة
-- **دورة الحياة:** تحقق بطلب List my Stitch projects؛ راجع البيانات قبل توليد DESIGN.md ولا تحفظ المفتاح في Git.
+- **المدخلات:** معرّفات مشروع وشاشات مصرح بها، ومصادقة متوافقة مع المضيف
+- **المخرجات:** نتيجة فحص الشاشات المحددة وما أتاحه المصدر من بيانات التصميم
+- **دورة الحياة:** تحقق بقراءة الشاشات المعتمدة في مشروع محدد ومصرّح به؛ راجع البيانات قبل توليد DESIGN.md ولا تحفظ المفتاح في Git.
 - **أشهر عقبة عملية:** تخزين API Key في ملفات التوثيق docs أو رفعه إلى المستودع بدلاً من ضبطه في إعدادات البيئة الآمنة.
-- **مثال تطبيقي:** `استدعاء قائمة المشاريع من داخل الوكيل عبر MCP للتأكد من الاتصال واسترجاع معرف المشروع المطلوب.`
-- **المصدر الرسمي:** https://codelabs.developers.google.com/design-to-code-with-antigravity-stitch?hl=ar
-- **نص التحقق:** مراجعة المصدر: راجعنا دليل Google: API Key ثم MCP Store داخل IDE. لم نشغّل الاتصال؛ الواجهة والسياسة قد تتغيران.
+- **مثال تطبيقي:** `طلب قراءة شاشة تصفّح المعدات المعتمدة في BorrowHub بعد تحديد معرّفي المشروع والشاشة؛ سجّل ما عاد فعلياً.`
+- **المصدر الرسمي:** https://github.com/google-labs-code/stitch-skills/blob/main/README.md#prerequisites
+- **نص التحقق:** مراجعة المصدر: وثّق Google Labs الخادم البعيد وتكوينات لمضيفين مختلفين. لم نختبر اتصالاً فعلياً.
 
 ---
 

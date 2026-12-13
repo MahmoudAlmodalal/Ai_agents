@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', () => {
   test('Home page displays topics 10, 11, 12, 13 with correct numbers, titles, and stage tags', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: 'عرض باقي المواضيع' }).click();
 
     const t10Card = page.locator('article.topic-card').filter({ hasText: 'أداة ومحرر PlantUML' }).first();
     const t11Card = page.locator('article.topic-card').filter({ hasText: 'مخطط حالات الاستخدام' }).first();
@@ -169,13 +170,11 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     // Invented notify-when-available suggestion removed
     await expect(page.locator('text=ويُقترح إشعاره عند التوفر')).toHaveCount(0);
 
-    // Rule 8: Damaged branch must NOT flow into Restock or unconditional CloseReturn that restocks
-    expect(diagram).not.toMatch(/RecordDamage[^\n]*-->\s*CloseReturn\b/);
+    // The common finish records Returned only. Availability is handled separately.
     expect(diagram).not.toMatch(/RecordDamage[^\n]*-->\s*Restock\b/);
-
-    // Damaged branch must have explicit staff confirmation and explicit finish without restock
-    expect(diagram).toMatch(/RecordDamage.*-->.*CloseDamaged.*-->.*EndDamaged|RecordDamage.*-->.*EndDamaged/);
-    expect(diagram).toContain('تأكيد المسؤول');
+    expect(diagram).toMatch(/RecordDamage[^\n]*-->\s*CloseReturn\["تأكيد المسؤول الإرجاع بحالة Returned"\]/);
+    expect(diagram).toMatch(/CloseReturn --> EndSuccess/);
+    expect(diagram).not.toMatch(/غرامة/);
 
     // Only undamaged path restores available stock
     expect(diagram).toMatch(/InspectItem -- لا -->.*Restock/);
@@ -229,37 +228,33 @@ test.describe('Ticket 05: PlantUML, Use Case, Activity & State Diagrams E2E', ()
     await expect(prevLink).toBeVisible();
   });
 
-  test('TopicDetailModal opens for topics 10 to 13 and navigates sequentially with contract agreement', async ({ page }) => {
+  test('the quick preview closes and the full reader follows the four modeling topics in order', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: 'عرض باقي المواضيع' }).click();
 
-    // Open Topic 10 in modal
-    const t10Card = page.locator('article.topic-card').filter({ hasText: 'أداة ومحرر PlantUML' }).first();
-    await t10Card.getByRole('button', { name: 'معاينة سريعة' }).click();
+    const card = page.locator('article.topic-card').filter({ hasText: 'أداة ومحرر PlantUML' }).first();
+    const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+    await opener.click();
 
-    const modal = page.locator('.modal-container-box');
+    const modal = page.getByRole('dialog');
     await expect(modal).toBeVisible();
-    await expect(modal).toContainText('أداة ومحرر PlantUML للنمذجة الهندسية ككود');
     await expect(modal).toContainText('docs/diagrams/README-plantuml.md');
-
-    // Navigate to next topic (11) via modal next button
-    const nextBtn = modal.locator('footer button').filter({ hasText: 'التالي' }).first();
-    await nextBtn.click();
-    await expect(modal).toContainText('مخطط حالات الاستخدام (Use Case Diagram)');
-    await expect(modal).toContainText('docs/diagrams/use-case.puml');
-
-    // Navigate to next topic (12)
-    await nextBtn.click();
-    await expect(modal).toContainText('مخطط النشاط وسير العمليات (Activity Diagram)');
-    await expect(modal).toContainText('docs/diagrams/activity-diagram.md');
-
-    // Navigate to next topic (13)
-    await nextBtn.click();
-    await expect(modal).toContainText('مخطط الحالات ودورة حياة الكيانات (State Diagram)');
-    await expect(modal).toContainText('docs/diagrams/state-diagrams.md');
-
-    // Close modal via Escape
     await page.keyboard.press('Escape');
-    await expect(modal).not.toBeVisible();
+    await expect(modal).toHaveCount(0);
+    await expect(opener).toBeFocused();
+
+    await card.getByRole('link', { name: 'قراءة الموضوع كاملاً' }).click();
+    const neighbor = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
+    for (const [slug, title, output] of [
+      ['use-case-diagram', 'مخطط حالات الاستخدام (Use Case Diagram)', 'docs/diagrams/use-case.puml'],
+      ['activity-diagram', 'مخطط النشاط وسير العمليات (Activity Diagram)', 'docs/diagrams/activity-diagram.md'],
+      ['state-diagram', 'مخطط الحالات ودورة حياة الكيانات (State Diagram)', 'docs/diagrams/state-diagrams.md'],
+    ]) {
+      await expect(neighbor).toHaveAttribute('href', `/learn/${slug}`);
+      await neighbor.click();
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(title);
+      await expect(page.locator('.learning-reader-header')).toContainText(output);
+    }
   });
 
   test('Group 05 topics render learning activities: objectives, sections, worked examples, and video candidates', async ({ page }) => {

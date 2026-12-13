@@ -1,11 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
-import mermaid from 'mermaid';
-import {
-  DiagramLabItem,
-  DiagramAlternativeSource,
-} from '@/src/data/diagram-lab.ts';
+import { useManualTabs } from './useManualTabs';
+import type { DiagramFamily, DiagramLabItem } from '@/src/data/diagram-lab.ts';
 import {
   ExternalLink,
   AlertTriangle,
@@ -14,42 +12,82 @@ import {
   RotateCcw,
   Check,
   Copy,
+  Download,
   Eye,
   Code2,
   Terminal,
 } from 'lucide-react';
-import { useToast } from '@/src/components/Toast.tsx';
+
+// Mermaid's configuration is shared. Keep initialization and rendering of
+// distinct cards (or a theme change) together in one queued operation.
+let renderQueue: Promise<void> = Promise.resolve();
+let renderSerial = 0;
+
+const sourceExtensions: Record<DiagramFamily, string> = {
+  Mermaid: 'mmd',
+  PlantUML: 'puml',
+  DBML: 'dbml',
+};
+
+type RenderResult = { key: string; svg: string } | { key: string; error: string };
 
 interface DiagramRendererProps {
   item: DiagramLabItem;
 }
 
 export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
-  const { showToast } = useToast();
   const [selectedVariant, setSelectedVariant] = useState<'primary' | 'alternative'>('primary');
   const [activeTab, setActiveTab] = useState<'preview' | 'code' | 'boundary'>('preview');
-  const [svgContent, setSvgContent] = useState<string>('');
-  const [isRendering, setIsRendering] = useState<boolean>(false);
-  const [renderError, setRenderError] = useState<string | null>(null);
+  const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
+  const [renderResult, setRenderResult] = useState<RenderResult | null>(null);
+  const [hasApproachedPreview, setHasApproachedPreview] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [copyStatus, setCopyStatus] = useState<{ outcome: 'copied' | 'manual'; id: number } | null>(null);
+  const [download, setDownload] = useState<{ name: string; source: string; href: string } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
   const [showSimulatedError, setShowSimulatedError] = useState<boolean>(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
+  const previewPanel = useRef<HTMLDivElement>(null);
+  const manualSource = useRef<HTMLTextAreaElement>(null);
+  const copyAttempt = useRef(0);
+  const sourceGuideId = React.useId();
+  const copied = copyStatus?.outcome === 'copied';
+  const manualCopy = copyStatus?.outcome === 'manual';
 
-  // Active code depending on whether primary or alternative variant is selected
-  const activeCode =
-    selectedVariant === 'alternative' && item.alternativeSource
-      ? item.alternativeSource.sourceCode
-      : item.sourceCode;
+  const activeSource = selectedVariant === 'alternative' && item.alternativeSource
+    ? item.alternativeSource
+    : item;
+  const activeCode = activeSource.sourceCode;
+  const activeEditor = activeSource.editor;
+  const extension = sourceExtensions[activeSource.family];
+  const filename = `${item.id}.${extension}`;
+  const downloadHref = download?.name === filename && download.source === activeCode ? download.href : null;
+  const isCurrentMermaid = activeSource.family === 'Mermaid';
+  const isMermaidPreview = isCurrentMermaid && activeTab === 'preview';
+  const diagramKey = `${item.id}-${selectedVariant}-${isDark ? 'dark' : 'light'}`;
+  const result = diagramKey === renderResult?.key ? renderResult : null;
+  const renderError = result && 'error' in result ? result.error : null;
+  const svgContent = result && 'svg' in result ? result.svg : '';
 
-  const activeFamily =
-    selectedVariant === 'alternative' && item.alternativeSource
-      ? item.alternativeSource.family
-      : item.family;
+  useEffect(() => () => { copyAttempt.current += 1; }, []);
 
-  const isCurrentMermaid = activeFamily === 'Mermaid';
+  useEffect(() => {
+    // Create a local text file without invoking a diagram engine or editor.
+    try {
+      const href = URL.createObjectURL(new Blob([activeCode], { type: 'text/plain;charset=utf-8' }));
+      setDownload({ name: filename, source: activeCode, href });
+      return () => URL.revokeObjectURL(href);
+    } catch {
+      setDownload(null);
+    }
+  }, [activeCode, filename]);
+
+
+  useEffect(() => {
+    if (copyStatus?.outcome !== 'manual') return;
+    manualSource.current?.focus();
+    manualSource.current?.select();
+  }, [copyStatus]);
 
   // Detect dark mode
   useEffect(() => {
@@ -65,90 +103,71 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
     return () => observer.disconnect();
   }, []);
 
-  // Initialize mermaid
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: 'loose',
-        theme: isDark ? 'dark' : 'neutral',
-        fontFamily: 'inherit, system-ui, -apple-system, sans-serif',
-        fontSize: 13,
-        flowchart: {
-          useMaxWidth: false,
-          htmlLabels: true,
-          curve: 'basis',
-        },
-        sequence: {
-          useMaxWidth: false,
-          showSequenceNumbers: true,
-        },
-        er: {
-          useMaxWidth: false,
-        },
-      });
-    } catch (e) {
-      console.error('Mermaid initialization failed:', e);
-    }
-  }, [isDark]);
-
-  // Render diagram when code, variant, or dark mode changes
-  useEffect(() => {
-    if (!isCurrentMermaid) {
-      setSvgContent('');
-      setIsRendering(false);
-      setRenderError(null);
+    if (!isMermaidPreview || hasApproachedPreview) return;
+    const panel = previewPanel.current;
+    if (!panel) return;
+    if (typeof IntersectionObserver !== 'function') {
+      setHasApproachedPreview(true);
       return;
     }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) {
+        observer.disconnect();
+        setHasApproachedPreview(true);
+      }
+    }, { rootMargin: '120px 0px' });
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [isMermaidPreview, hasApproachedPreview]);
 
-    let isCancelled = false;
-    setIsRendering(true);
-    setRenderError(null);
-
+  useEffect(() => {
+    if (!isMermaidPreview || !hasApproachedPreview || result) return;
+    let cancelled = false;
     const render = async () => {
+      if (cancelled) return;
       try {
-        const uniqueId = `mermaid-lab-${item.id}-${selectedVariant}-${Date.now()}`;
+        const { default: mermaid } = await import('mermaid');
+        if (cancelled) return;
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: 'loose',
+          theme: isDark ? 'dark' : 'neutral',
+          fontFamily: 'inherit, system-ui, -apple-system, sans-serif',
+          fontSize: 13,
+          flowchart: { useMaxWidth: false, htmlLabels: true, curve: 'basis' },
+          sequence: { useMaxWidth: false, showSequenceNumbers: true },
+          er: { useMaxWidth: false },
+        });
+        const uniqueId = `mermaid-lab-${item.id}-${++renderSerial}`;
         const { svg } = await mermaid.render(uniqueId, activeCode);
-        if (!isCancelled) {
-          setSvgContent(svg);
-          setIsRendering(false);
-        }
-      } catch (err: unknown) {
-        if (!isCancelled) {
-          console.error('Mermaid render error for', item.id, err);
-          setRenderError(err instanceof Error ? err.message : 'تعذر تصيير المخطط');
-          setIsRendering(false);
+        if (!cancelled) setRenderResult({ key: diagramKey, svg });
+      } catch (error: unknown) {
+        if (!cancelled) {
+          setRenderResult({ key: diagramKey, error: error instanceof Error ? error.message : 'تعذر تصيير المخطط' });
         }
       }
     };
+    renderQueue = renderQueue.then(render);
+    return () => { cancelled = true; };
+  }, [activeCode, diagramKey, hasApproachedPreview, isDark, isMermaidPreview, item.id, result]);
 
-    render();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [item.id, activeCode, isCurrentMermaid, selectedVariant, isDark]);
-
-  // Copy code handler
   const handleCopy = async () => {
+    const id = ++copyAttempt.current;
+    setCopyStatus(null);
     try {
       await navigator.clipboard.writeText(activeCode);
-      setCopied(true);
-      showToast('تم النسخ ✓ — تم نسخ كود المخطط إلى الحافظة', 'success');
-      setTimeout(() => setCopied(false), 2000);
+      if (id === copyAttempt.current) setCopyStatus({ outcome: 'copied', id });
     } catch {
-      // Fallback
-      const textArea = document.createElement('textarea');
-      textArea.value = activeCode;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
-      setCopied(true);
-      showToast('تم النسخ ✓', 'success');
-      setTimeout(() => setCopied(false), 2000);
+      if (id === copyAttempt.current) setCopyStatus({ outcome: 'manual', id });
     }
+  };
+
+  const changeVariant = (next: 'primary' | 'alternative') => {
+    if (next === selectedVariant) return;
+    copyAttempt.current += 1;
+    setCopyStatus(null);
+    setSelectedVariant(next);
   };
 
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.2, 2.5));
@@ -160,12 +179,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
       {/* Renderer Header Toolbar */}
       <div className="p-3 bg-[var(--bg-surface)] border-b border-[var(--border-color)] flex flex-wrap items-center justify-between gap-3">
         {/* View Mode Toggle: Preview / Code / Boundary (if non-mermaid) */}
-        <div className="flex items-center gap-1.5 flex-wrap" role="tablist" aria-label="أوضاع عرض المخطط">
+        <div className="flex items-center gap-1.5 flex-wrap" {...tabs.list} aria-label="أوضاع عرض المخطط">
           <button
-            onClick={() => setActiveTab('preview')}
-            role="tab"
-            aria-selected={activeTab === 'preview'}
-            className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            {...tabs.tab('preview')}
+            className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
               activeTab === 'preview'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-2xs'
                 : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -176,10 +193,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           </button>
 
           <button
-            onClick={() => setActiveTab('code')}
-            role="tab"
-            aria-selected={activeTab === 'code'}
-            className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            {...tabs.tab('code')}
+            className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
               activeTab === 'code'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-2xs'
                 : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -191,10 +206,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
           {item.engineBoundaryNotice && (
             <button
-              onClick={() => setActiveTab('boundary')}
-              role="tab"
-              aria-selected={activeTab === 'boundary'}
-              className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+              {...tabs.tab('boundary')}
+              className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
                 activeTab === 'boundary'
                   ? 'bg-amber-600 dark:bg-amber-800 text-white border-amber-600 shadow-2xs'
                   : 'bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800 hover:bg-amber-100'
@@ -206,14 +219,16 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           )}
         </div>
 
-        {/* Action Controls: Copy & Editor Link */}
-        <div className="flex items-center gap-2 mr-auto">
+        {/* Action Controls: Copy, download, and editor */}
+        <div className="flex flex-wrap items-center gap-2 mr-auto">
           {/* Variant Selector (e.g. for ERD: DBML vs Mermaid) */}
           {item.alternativeSource && (
             <div className="flex items-center gap-1 bg-[var(--bg-card-subtle)] p-1 rounded-xl border border-[var(--border-color)] text-xs font-bold">
               <button
-                onClick={() => setSelectedVariant('primary')}
-                className={`px-2 py-0.5 rounded-lg transition-colors cursor-pointer ${
+                type="button"
+                aria-pressed={selectedVariant === 'primary'}
+                onClick={() => changeVariant('primary')}
+                className={`min-h-11 px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   selectedVariant === 'primary'
                     ? 'bg-emerald-600 dark:bg-emerald-800 text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -223,8 +238,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                 DBML
               </button>
               <button
-                onClick={() => setSelectedVariant('alternative')}
-                className={`px-2 py-0.5 rounded-lg transition-colors cursor-pointer ${
+                type="button"
+                aria-pressed={selectedVariant === 'alternative'}
+                onClick={() => changeVariant('alternative')}
+                className={`min-h-11 px-2 rounded-lg transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                   selectedVariant === 'alternative'
                     ? 'bg-blue-600 dark:bg-blue-800 text-white'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
@@ -238,8 +255,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
           {/* Copy Button */}
           <button
+            type="button"
+            aria-describedby={item.sourceGuide ? sourceGuideId : undefined}
             onClick={handleCopy}
-            className={`min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
               copied
                 ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'
                 : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)]'
@@ -250,227 +269,283 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
             <span>{copied ? 'تم النسخ ✓' : 'نسخ الكود'}</span>
           </button>
 
+          {downloadHref && (
+            <a
+              href={downloadHref}
+              download={filename}
+              aria-label={`تنزيل مصدر ${item.name} بصيغة ${activeSource.family}`}
+              aria-describedby={item.sourceGuide ? sourceGuideId : undefined}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>تنزيل المصدر <bdi dir="ltr">.{extension}</bdi></span>
+            </a>
+          )}
+
           {/* Direct Editor Link */}
           <a
-            href={item.editor.url}
+            href={activeEditor.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[34px] px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 hover:border-blue-400"
-            title={`فتح في ${item.editor.name}`}
+            className="min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border border-blue-300 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 hover:border-blue-400"
+            title={`فتح في ${activeEditor.name}`}
+            aria-label={`فتح الصيغة الحالية في ${activeEditor.name}`}
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">فتح المحرر</span>
+            <span>فتح في <bdi dir="ltr">{activeEditor.name}</bdi></span>
           </a>
         </div>
       </div>
 
+      {item.sourceGuide && (
+        <aside className="mx-3 mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+          <p id={sourceGuideId}>{item.sourceGuide.note}</p>
+          <Link href={`/learn/${item.sourceGuide.lessonSlug}`} className="font-bold text-[var(--brand-primary)] underline">
+            {item.sourceGuide.linkLabel}
+          </Link>
+        </aside>
+      )}
+
+      <p role="status" aria-label="حالة النسخ" className={manualCopy ? 'px-4 pt-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
+        {manualCopy ? 'تعذّر النسخ التلقائي. الكود محدّد ويمكنك نسخه يدويًا.' : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
+      </p>
+      {manualCopy && (
+        <div className="px-4 pb-3 pt-2">
+          <textarea
+            ref={manualSource}
+            value={activeCode}
+            dir="ltr"
+            readOnly
+            rows={6}
+            spellCheck={false}
+            aria-label="كود المخطط للنسخ اليدوي"
+            className="w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 font-mono text-xs"
+          />
+        </div>
+      )}
+
       {/* Main View Area */}
       <div className="relative min-h-[320px] bg-[var(--bg-body)] flex flex-col justify-center">
         {/* 1. PREVIEW TAB */}
-        {activeTab === 'preview' && (
-          <>
-            {isCurrentMermaid ? (
-              <div className="relative w-full h-full flex flex-col">
-                {/* Zoom Controls Overlay for Mermaid */}
-                <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-[var(--bg-surface)]/90 backdrop-blur-xs p-1 rounded-xl border border-[var(--border-color)] shadow-2xs">
-                  <button
-                    onClick={handleZoomIn}
-                    className="w-7 h-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-xs cursor-pointer"
-                    title="تكبير"
-                    aria-label="تكبير المخطط"
-                  >
-                    <ZoomIn className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={handleResetZoom}
-                    className="h-7 px-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-mono text-xs cursor-pointer"
-                    title="إعادة ضبط 100%"
-                    aria-label="إعادة ضبط المقياس"
-                  >
-                    {Math.round(zoomLevel * 100)}%
-                  </button>
-                  <button
-                    onClick={handleZoomOut}
-                    className="w-7 h-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-xs cursor-pointer"
-                    title="تصغير"
-                    aria-label="تصغير المخطط"
-                  >
-                    <ZoomOut className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                {/* Canvas Area */}
-                <div
-                  ref={containerRef}
-                  className="w-full min-h-[320px] max-h-[500px] overflow-auto p-6 flex items-center justify-center select-none"
-                  dir="ltr"
-                >
-                  {isRendering ? (
-                    <div className="flex flex-col items-center justify-center py-10 gap-3 text-center">
-                      <div className="w-8 h-8 border-3 border-[var(--brand-primary)] border-t-transparent rounded-full animate-spin" />
-                      <span className="text-xs font-bold text-[var(--text-muted)]">
-                        جاري تصيير المخطط عبر محرك Mermaid المحلي...
-                      </span>
-                    </div>
-                  ) : renderError ? (
-                    <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs max-w-md text-center">
-                      <p className="font-bold mb-1">تعذر تصيير مخطط Mermaid:</p>
-                      <p className="font-mono text-xs opacity-80">{renderError}</p>
-                    </div>
-                  ) : (
-                    <div
-                      className="transition-transform duration-150 ease-out origin-center flex items-center justify-center w-full"
-                      style={{
-                        transform: `scale(${zoomLevel})`,
-                        transformOrigin: 'center center',
-                      }}
-                      dangerouslySetInnerHTML={{ __html: svgContent }}
-                    />
-                  )}
-                </div>
-              </div>
-            ) : (
-              /* NON-MERMAID DEDICATED PREVIEW: PlantUML or DBML */
-              <div className="p-6 sm:p-8 flex flex-col items-center justify-center text-center max-w-2xl mx-auto space-y-4">
-                <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-300 text-2xl shadow-xs">
-                  {item.family === 'PlantUML' ? '📐' : '🗄️'}
-                </div>
-
-                <div>
-                  <span className="inline-block px-3 py-1 rounded-full text-xs font-bold border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 mb-2">
-                    عائلة {item.family} — محرك خارجي متخصص
-                  </span>
-                  <h4 className="text-lg font-black text-[var(--text-main)]">
-                    {item.family === 'PlantUML'
-                      ? 'مخطط PlantUML الرسمي (معيار OMG UML)'
-                      : 'مخطط DBML لقواعد البيانات العلائقية'}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-6 mt-1">
-                    {item.engineBoundaryNotice?.unsupportedReason}
-                  </p>
-                </div>
-
-                <div className="w-full rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-right space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)]">
-                    <span>بيئة العمل المعتمدة:</span>
-                    <span className="font-mono text-[var(--text-main)]">{item.editor.name}</span>
-                  </div>
-                  <p className="text-xs text-[var(--text-muted)] leading-5">
-                    {item.editor.description}
-                  </p>
-
-                  <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-color)]">
+        <div ref={previewPanel} {...tabs.panel('preview')}>
+          {activeTab === 'preview' && (
+            <>
+              {isCurrentMermaid ? (
+                <div className="relative w-full h-full flex flex-col">
+                  {/* Zoom Controls Overlay for Mermaid */}
+                  <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-[var(--bg-surface)]/90 backdrop-blur-xs p-1 rounded-xl border border-[var(--border-color)] shadow-2xs">
                     <button
-                      onClick={() => setActiveTab('code')}
-                      className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)] cursor-pointer"
+                      onClick={handleZoomIn}
+                      className="w-7 h-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-xs cursor-pointer"
+                      title="تكبير"
+                      aria-label="تكبير المخطط"
                     >
-                      معاينة كود المصدر
+                      <ZoomIn className="w-3.5 h-3.5" />
                     </button>
-                    <a
-                      href={item.editor.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 dark:bg-emerald-800 text-white hover:bg-emerald-500 transition-colors shadow-2xs"
+                    <button
+                      onClick={handleResetZoom}
+                      className="h-7 px-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-mono text-xs cursor-pointer"
+                      title="إعادة ضبط 100%"
+                      aria-label="إعادة ضبط المقياس"
                     >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      <span>فتح في {item.editor.name} ↗</span>
-                    </a>
+                      {Math.round(zoomLevel * 100)}%
+                    </button>
+                    <button
+                      onClick={handleZoomOut}
+                      className="w-7 h-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-xs cursor-pointer"
+                      title="تصغير"
+                      aria-label="تصغير المخطط"
+                    >
+                      <ZoomOut className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-900">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>
-                    محرك Mermaid المدمج يتعامل بصرامة ولا يشغّل هذا الكود لتفادي حدوث خطأ صياغة.
-                  </span>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* 2. SOURCE CODE TAB */}
-        {activeTab === 'code' && (
-          <div className="p-4 sm:p-6 w-full" dir="ltr">
-            <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-700 text-xs text-slate-400 font-mono">
-              <span className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                <span>{item.syntaxLabel}</span>
-              </span>
-              <button
-                onClick={handleCopy}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-sans transition-colors cursor-pointer flex items-center gap-1"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copied ? 'Copied!' : 'Copy Code'}</span>
-              </button>
-            </div>
-            <pre className="font-mono text-xs sm:text-sm text-emerald-300 bg-slate-950 p-4 rounded-xl overflow-x-auto max-h-[380px] border border-slate-800 leading-6 selection:bg-emerald-800 selection:text-white">
-              <code>{activeCode}</code>
-            </pre>
-            {item.alternativeSource && selectedVariant === 'alternative' && (
-              <p className="mt-2 text-xs text-[var(--text-muted)] text-right" dir="rtl">
-                💡 {item.alternativeSource.notes}
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* 3. ENGINE BOUNDARY TAB (Grounded Error State) */}
-        {activeTab === 'boundary' && item.engineBoundaryNotice && (
-          <div className="p-5 sm:p-7 max-w-3xl mx-auto space-y-4" dir="rtl">
-            <div className="rounded-2xl border border-rose-300 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/20 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300 font-black text-sm">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <span>الحد الهندسي الفاصل: لماذا لا يدعم محرك Mermaid هذه الصيغة؟</span>
-              </div>
-              <p className="text-xs sm:text-sm text-rose-900 dark:text-rose-200 leading-6">
-                {item.engineBoundaryNotice.unsupportedReason}
-              </p>
-              <div className="p-3 bg-rose-100/70 dark:bg-rose-900/30 rounded-xl text-xs font-semibold text-rose-950 dark:text-rose-100">
-                <strong>نوع الخطأ المتوقع:</strong> {item.engineBoundaryNotice.expectedErrorType}
-              </div>
-            </div>
-
-            {/* Interactive Simulation of Error State */}
-            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h5 className="text-xs sm:text-sm font-black text-[var(--text-main)] flex items-center gap-1.5">
-                  <Terminal className="w-4 h-4 text-slate-500" />
-                  <span>محاكاة خطأ المحرك عند محاولة تشغيل {item.family} داخل Mermaid:</span>
-                </h5>
-                <button
-                  onClick={() => setShowSimulatedError((prev) => !prev)}
-                  className="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-[var(--bg-card-subtle)] hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  {showSimulatedError ? 'إخفاء رسالة الخطأ' : 'عرض الخطأ الصياغي'}
-                </button>
-              </div>
-
-              {showSimulatedError ? (
-                <div className="p-4 rounded-xl bg-slate-950 border border-rose-800 text-left font-mono text-xs space-y-2" dir="ltr">
-                  <div className="text-rose-400 font-bold flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-rose-500" />
-                    <span>Uncaught Error: Mermaid SyntaxError</span>
+                  {/* Canvas Area */}
+                  <div
+                    className="w-full min-h-[320px] max-h-[500px] overflow-auto p-6 flex items-center justify-center select-none"
+                    dir="ltr"
+                  >
+                    {!hasApproachedPreview ? (
+                      <p className="px-3 text-center text-xs font-bold text-[var(--text-muted)]" dir="rtl">
+                        تُحمّل المعاينة عند الاقتراب من المخطط.
+                      </p>
+                    ) : !result ? (
+                      <div role="status" aria-label="حالة المعاينة" className="flex flex-col items-center justify-center py-10 gap-3 text-center" dir="rtl">
+                        <div aria-hidden="true" className="w-8 h-8 border-3 border-[var(--brand-primary)] border-t-transparent rounded-full motion-safe:animate-spin" />
+                        <span className="text-xs font-bold text-[var(--text-muted)]">
+                          جارٍ تجهيز معاينة المخطط…
+                        </span>
+                      </div>
+                    ) : renderError ? (
+                      <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs max-w-md text-center">
+                        <p className="font-bold mb-1">تعذر تصيير مخطط Mermaid:</p>
+                        <p className="font-mono text-xs opacity-80">{renderError}</p>
+                      </div>
+                    ) : (
+                      <div
+                        className="transition-transform duration-150 ease-out origin-center flex items-center justify-center w-full"
+                        style={{
+                          transform: `scale(${zoomLevel})`,
+                          transformOrigin: 'center center',
+                        }}
+                        dangerouslySetInnerHTML={{ __html: svgContent }}
+                      />
+                    )}
                   </div>
-                  <pre className="text-rose-300 text-xs overflow-x-auto whitespace-pre-wrap leading-5">
-                    {item.engineBoundaryNotice.simulatedMermaidError}
-                  </pre>
-                  <p className="text-xs text-slate-400 pt-1 border-t border-slate-800">
-                    Engine State: Parse aborted gracefully to prevent host DOM crash.
-                  </p>
                 </div>
               ) : (
-                <p className="text-xs text-[var(--text-muted)] leading-5">
-                  انقر على الزر أعلاه لمعاينة رسالة الخطأ الصياغي (Syntax Parse Error) التي يطلقها محرك Mermaid إذا تم تزويده بهذا الكود.
+                /* NON-MERMAID DEDICATED PREVIEW: PlantUML or DBML */
+                <div className="p-6 sm:p-8 flex flex-col items-center justify-center text-center max-w-2xl mx-auto space-y-4">
+                  <div className="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 flex items-center justify-center text-amber-700 dark:text-amber-300 text-2xl shadow-xs">
+                    {item.family === 'PlantUML' ? '📐' : '🗄️'}
+                  </div>
+
+                  <div>
+                    <span className="inline-block px-3 py-1 rounded-full text-xs font-bold border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 mb-2">
+                      عائلة {item.family} — محرك خارجي متخصص
+                    </span>
+                    <h4 className="text-lg font-black text-[var(--text-main)]">
+                      {item.family === 'PlantUML'
+                        ? 'مخطط PlantUML الرسمي (معيار OMG UML)'
+                        : 'مخطط DBML لقواعد البيانات العلائقية'}
+                    </h4>
+                    <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-6 mt-1">
+                      {item.engineBoundaryNotice?.unsupportedReason}
+                    </p>
+                  </div>
+
+                  <div className="w-full rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-right space-y-3">
+                    <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)]">
+                      <span>بيئة العمل المعتمدة:</span>
+                      <span className="font-mono text-[var(--text-main)]">{activeEditor.name}</span>
+                    </div>
+                    <p className="text-xs text-[var(--text-muted)] leading-5">
+                      {activeEditor.description}
+                    </p>
+
+                    <div className="pt-2 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--border-color)]">
+                      <button
+                        onClick={() => {
+                          setActiveTab('code');
+                          tabs.focusTab('code');
+                        }}
+                        className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] border border-[var(--border-color)] cursor-pointer"
+                      >
+                        معاينة كود المصدر
+                      </button>
+                      <a
+                        href={activeEditor.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 dark:bg-emerald-800 text-white hover:bg-emerald-500 transition-colors shadow-2xs"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>فتح في {activeEditor.name} ↗</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-900">
+                    <AlertTriangle className="w-4 h-4 shrink-0" />
+                    <span>
+                      محرك Mermaid المدمج يتعامل بصرامة ولا يشغّل هذا الكود لتفادي حدوث خطأ صياغة.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* 2. SOURCE CODE TAB */}
+        <div {...tabs.panel('code')}>
+          {activeTab === 'code' && (
+            <div className="p-4 sm:p-6 w-full" dir="ltr">
+              <div className="flex items-center justify-between pb-2 mb-3 border-b border-slate-700 text-xs text-slate-400 font-mono">
+                <span className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                  <span>{activeSource.syntaxLabel}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-sans transition-colors cursor-pointer flex items-center gap-1"
+                >
+                  {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copied ? 'Copied!' : 'Copy Code'}</span>
+                </button>
+              </div>
+              <pre className="font-mono text-xs sm:text-sm text-emerald-300 bg-slate-950 p-4 rounded-xl overflow-x-auto max-h-[380px] border border-slate-800 leading-6 selection:bg-emerald-800 selection:text-white">
+                <code>{activeCode}</code>
+              </pre>
+              {item.alternativeSource && selectedVariant === 'alternative' && (
+                <p className="mt-2 text-xs text-[var(--text-muted)] text-right" dir="rtl">
+                  💡 {item.alternativeSource.notes}
                 </p>
               )}
-
-              <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-200 leading-6">
-                <strong>التصرف الهندسي السليم: </strong>
-                {item.engineBoundaryNotice.guidance}
-              </div>
             </div>
+          )}
+        </div>
+
+        {/* 3. ENGINE BOUNDARY TAB (Grounded Error State) */}
+        {item.engineBoundaryNotice && (
+          <div {...tabs.panel('boundary')}>
+            {activeTab === 'boundary' && (
+              <div className="p-5 sm:p-7 max-w-3xl mx-auto space-y-4" dir="rtl">
+                <div className="rounded-2xl border border-rose-300 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/20 p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-rose-800 dark:text-rose-300 font-black text-sm">
+                    <AlertTriangle className="w-5 h-5 shrink-0" />
+                    <span>الحد الهندسي الفاصل: لماذا لا يدعم محرك Mermaid هذه الصيغة؟</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-rose-900 dark:text-rose-200 leading-6">
+                    {item.engineBoundaryNotice.unsupportedReason}
+                  </p>
+                  <div className="p-3 bg-rose-100/70 dark:bg-rose-900/30 rounded-xl text-xs font-semibold text-rose-950 dark:text-rose-100">
+                    <strong>نوع الخطأ المتوقع:</strong> {item.engineBoundaryNotice.expectedErrorType}
+                  </div>
+                </div>
+
+                {/* Interactive Simulation of Error State */}
+                <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h5 className="text-xs sm:text-sm font-black text-[var(--text-main)] flex items-center gap-1.5">
+                      <Terminal className="w-4 h-4 text-slate-500" />
+                      <span>محاكاة خطأ المحرك عند محاولة تشغيل {item.family} داخل Mermaid:</span>
+                    </h5>
+                    <button
+                      onClick={() => setShowSimulatedError((prev) => !prev)}
+                      className="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 bg-[var(--bg-card-subtle)] hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    >
+                      {showSimulatedError ? 'إخفاء رسالة الخطأ' : 'عرض الخطأ الصياغي'}
+                    </button>
+                  </div>
+
+                  {showSimulatedError ? (
+                    <div className="p-4 rounded-xl bg-slate-950 border border-rose-800 text-left font-mono text-xs space-y-2" dir="ltr">
+                      <div className="text-rose-400 font-bold flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-rose-500" />
+                        <span>Uncaught Error: Mermaid SyntaxError</span>
+                      </div>
+                      <pre className="text-rose-300 text-xs overflow-x-auto whitespace-pre-wrap leading-5">
+                        {item.engineBoundaryNotice.simulatedMermaidError}
+                      </pre>
+                      <p className="text-xs text-slate-400 pt-1 border-t border-slate-800">
+                        Engine State: Parse aborted gracefully to prevent host DOM crash.
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)] leading-5">
+                      انقر على الزر أعلاه لمعاينة رسالة الخطأ الصياغي (Syntax Parse Error) التي يطلقها محرك Mermaid إذا تم تزويده بهذا الكود.
+                    </p>
+                  )}
+
+                  <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-950 dark:text-emerald-200 leading-6">
+                    <strong>التصرف الهندسي السليم: </strong>
+                    {item.engineBoundaryNotice.guidance}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -486,11 +561,11 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           <span>
             {isCurrentMermaid
               ? 'تصيير شعاعي محلي 100% داخل المتصفح (Mermaid.js SVG)'
-              : `محرك خارجي معتمد (${item.family}) — محرر ${item.editor.name}`}
+              : `محرك خارجي معتمد (${item.family}) — محرر ${activeEditor.name}`}
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <span>الصيغة: <code className="font-mono font-bold" dir="ltr">{item.syntaxLabel}</code></span>
+          <span>الصيغة: <code className="font-mono font-bold" dir="ltr">{activeSource.syntaxLabel}</code></span>
         </div>
       </div>
     </div>

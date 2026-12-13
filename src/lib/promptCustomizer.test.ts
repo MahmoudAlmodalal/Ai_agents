@@ -86,3 +86,42 @@ test('renderPrompt replaces Arabic alias tokens alongside English tokens', () =>
   assert.equal(result.unreplacedTokens.length, 0);
   assert.equal(result.rendered, 'مشروع مشروعي_الرائع في تطبيق core_app و مشروعي_الرائع');
 });
+
+test('template tokens are replaced only once and literal field text stays exact', () => {
+  const custom = {
+    ...STUDENT_BACKEND_PROMPTS[0],
+    requiredVariables: ['projectName', 'appName'] as const,
+    rawTemplate: '[PROJECT_NAME] | [اسم_مشروعك] | [APP_NAME] | [اسم_التطبيق] | [UNKNOWN]',
+  };
+  const projectName = 'Lab [APP_NAME] $& \\repo';
+  const appName = 'service [اسم_مشروعك] $1';
+  const result = renderPrompt({ ...custom, requiredVariables: [...custom.requiredVariables] }, { projectName: '  ' + projectName + '  ', appName });
+  assert.equal(result.rendered, [projectName, projectName, appName, appName, '[UNKNOWN]'].join(' | '));
+  assert.deepEqual(result.unreplacedTokens, []);
+  assert.deepEqual(result.missingVariables, []);
+});
+
+test('only missing tokens present in the original template are reported, once per alias', () => {
+  const custom = {
+    ...STUDENT_BACKEND_PROMPTS[0],
+    rawTemplate: '[PROJECT_NAME] [APP_NAME] [APP_NAME] [اسم_التطبيق] [UNKNOWN]',
+  };
+  const result = renderPrompt(custom, {
+    projectName: '[CORE_ENTITIES]',
+    domainSummary: 'Demo',
+    targetUsers: 'Learners',
+    appName: ' ',
+  });
+  assert.equal(result.rendered, '[CORE_ENTITIES] [APP_NAME] [APP_NAME] [اسم_التطبيق] [UNKNOWN]');
+  assert.deepEqual(result.unreplacedTokens, ['[APP_NAME]', '[اسم_التطبيق]']);
+  assert.deepEqual(result.missingVariables, []);
+});
+
+test('non-string variable values at runtime are treated as missing text', () => {
+  const result = renderPrompt(STUDENT_BACKEND_PROMPTS[0], {
+    ...BORROWHUB_PRESET,
+    projectName: 42 as unknown as string,
+  });
+  assert.deepEqual(result.missingVariables, ['projectName']);
+  assert.deepEqual(result.unreplacedTokens, ['[PROJECT_NAME]']);
+});

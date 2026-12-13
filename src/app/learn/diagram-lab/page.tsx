@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getAllDiagramLabItems, DiagramFamily } from '@/src/data/diagram-lab.ts';
+import { useManualTabs } from './components/useManualTabs';
 import { DiagramCard } from './components/DiagramCard.tsx';
 import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx';
 import { DiagramSideBySide } from './components/DiagramSideBySide.tsx';
+import { DiagramChoicePractice } from './components/DiagramChoicePractice';
 import {
   Workflow,
   Layers,
@@ -24,7 +26,29 @@ import {
 export default function DiagramLabPage() {
   const allItems = getAllDiagramLabItems();
   const [activeTab, setActiveTab] = useState<'cards' | 'matrix' | 'side-by-side'>('cards');
+  const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
   const [familyFilter, setFamilyFilter] = useState<'ALL' | DiagramFamily>('ALL');
+  const [requestedCard, setRequestedCard] = useState<{ id: string } | null>(null);
+
+  useEffect(() => {
+    if (!requestedCard) return;
+    const card = document.getElementById(requestedCard.id);
+    if (!card) return;
+    const hash = `#${requestedCard.id}`;
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'start' });
+    setRequestedCard(null);
+  }, [activeTab, familyFilter, requestedCard]);
+
+  function openPracticeDiagram(event: React.MouseEvent<HTMLAnchorElement>, diagram: 'sequence' | 'state') {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    setActiveTab('cards');
+    setFamilyFilter('ALL');
+    setRequestedCard({ id: `diagram-${diagram}` });
+  }
+
 
   const filteredItems = allItems.filter((item) => {
     if (familyFilter === 'ALL') return true;
@@ -87,6 +111,9 @@ export default function DiagramLabPage() {
             <p>
               نعتمد كود <strong>Mermaid.js</strong> للتصيير المباشر داخل المتصفح للمخططات المدعومة؛ بينما تُعرض صيغ <strong>PlantUML</strong> و<strong>DBML</strong> بمصدرها الصافي ومحرراتها المخصصة (PlantText و dbdiagram.io) دون محاولة تشغيلها داخل Mermaid تجنباً لتعطيل العارض.
             </p>
+            <p>
+              «تنزيل المصدر» يحفظ الصيغة اللي اخترتها كملف نصي، مش صورة للمخطط. إذا بدك تعدّله لاحقًا، افتح الملف بمحرر الصيغة أو ضعه ضمن ملفات مشروعك في Git.
+            </p>
           </div>
 
           {/* Quick Metrics Strip */}
@@ -111,15 +138,15 @@ export default function DiagramLabPage() {
         </div>
       </header>
 
+      <DiagramChoicePractice openDiagram={openPracticeDiagram} />
+
       {/* View Switcher Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3">
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 flex-wrap" role="tablist" aria-label="أقسام مختبر المخططات">
+        <div className="flex items-center gap-2 flex-wrap" {...tabs.list} aria-label="أقسام مختبر المخططات">
           <button
-            onClick={() => setActiveTab('cards')}
-            role="tab"
-            aria-selected={activeTab === 'cards'}
-            className={`min-h-[40px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+            {...tabs.tab('cards')}
+            className={`min-h-11 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
               activeTab === 'cards'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-xs'
                 : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -130,10 +157,8 @@ export default function DiagramLabPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('matrix')}
-            role="tab"
-            aria-selected={activeTab === 'matrix'}
-            className={`min-h-[40px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+            {...tabs.tab('matrix')}
+            className={`min-h-11 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
               activeTab === 'matrix'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-xs'
                 : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -144,10 +169,8 @@ export default function DiagramLabPage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('side-by-side')}
-            role="tab"
-            aria-selected={activeTab === 'side-by-side'}
-            className={`min-h-[40px] px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+            {...tabs.tab('side-by-side')}
+            className={`min-h-11 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
               activeTab === 'side-by-side'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-xs'
                 : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -160,13 +183,14 @@ export default function DiagramLabPage() {
 
         {/* Filter Chips when in cards view */}
         {activeTab === 'cards' && (
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="تصفية المخططات حسب الصيغة">
             <span className="text-xs font-bold text-[var(--text-muted)] ml-1 flex items-center gap-1">
               <Filter className="w-3.5 h-3.5" />
               <span>تصفية:</span>
             </span>
             <button
               onClick={() => setFamilyFilter('ALL')}
+              aria-pressed={familyFilter === 'ALL'}
               className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'ALL'
                   ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46]'
@@ -177,6 +201,7 @@ export default function DiagramLabPage() {
             </button>
             <button
               onClick={() => setFamilyFilter('Mermaid')}
+              aria-pressed={familyFilter === 'Mermaid'}
               className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'Mermaid'
                   ? 'bg-blue-600 dark:bg-blue-800 text-white border-blue-600 dark:border-blue-800'
@@ -187,6 +212,7 @@ export default function DiagramLabPage() {
             </button>
             <button
               onClick={() => setFamilyFilter('PlantUML')}
+              aria-pressed={familyFilter === 'PlantUML'}
               className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'PlantUML'
                   ? 'bg-purple-600 dark:bg-purple-800 text-white border-purple-600 dark:border-purple-800'
@@ -197,6 +223,7 @@ export default function DiagramLabPage() {
             </button>
             <button
               onClick={() => setFamilyFilter('DBML')}
+              aria-pressed={familyFilter === 'DBML'}
               className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'DBML'
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'
@@ -209,30 +236,23 @@ export default function DiagramLabPage() {
         )}
       </div>
 
-      {/* TAB CONTENT 1: CARDS VIEW */}
-      {activeTab === 'cards' && (
-        <section aria-label="بطاقات المخططات الثمانية" className="space-y-6">
-          <div className="grid grid-cols-1 gap-6">
-            {filteredItems.map((item) => (
-              <DiagramCard key={item.id} item={item} />
-            ))}
-          </div>
+      <div className="diagram-lab-panels">
+        <section {...tabs.panel('cards')} className="space-y-6">
+          {activeTab === 'cards' && (
+            <div className="grid grid-cols-1 gap-6">
+              {filteredItems.map((item) => <DiagramCard key={item.id} item={item} />)}
+            </div>
+          )}
         </section>
-      )}
 
-      {/* TAB CONTENT 2: COMPARISON MATRIX TABLE */}
-      {activeTab === 'matrix' && (
-        <section aria-label="جدول المقارنة الشاملة للمخططات">
-          <DiagramComparisonTable items={allItems} />
+        <section {...tabs.panel('matrix')}>
+          {activeTab === 'matrix' && <DiagramComparisonTable items={allItems} />}
         </section>
-      )}
 
-      {/* TAB CONTENT 3: SIDE-BY-SIDE COMPARATOR */}
-      {activeTab === 'side-by-side' && (
-        <section aria-label="المقارنة الثنائية المباشرة بين مخططين">
-          <DiagramSideBySide items={allItems} />
+        <section {...tabs.panel('side-by-side')}>
+          {activeTab === 'side-by-side' && <DiagramSideBySide items={allItems} />}
         </section>
-      )}
+      </div>
 
       {/* Bottom Educational Guidance Card */}
       <footer className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8 space-y-4 shadow-xs">

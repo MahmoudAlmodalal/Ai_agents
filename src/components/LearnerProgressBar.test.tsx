@@ -35,15 +35,13 @@ function createMockTopic(partial: Partial<TopicItem>): TopicItem {
   };
 }
 
-test('LearnerProgressBar renders headline and privacy reassurance notice', () => {
+test('checklist summary waits for browser storage instead of rendering a fake zero on the server', () => {
   const topics = [
     createMockTopic({ slug: 'topic-f1', category: 'foundations' }),
     createMockTopic({ slug: 'topic-f2', category: 'foundations' }),
   ];
-
   const html = renderToString(React.createElement(LearnerProgressBar, { topics, selectedCategory: 'all' }));
-
-  assert.ok(html.includes('أنجزت 0 من 2 في المرحلة التأسيسية'), 'Contains progress headline');
-  assert.ok(html.includes('تقدمك وقوائم التحقق تُحفظ تلقائياً في متصفحك على هذا الجهاز فقط، دون الحاجة لإنشاء حساب أو تسجيل دخول'), 'Contains calm reassurance notice');
-  assert.ok(html.includes('role="progressbar"'), 'Contains progressbar role');
+  assert.ok(html.includes('جارٍ قراءة اختيارات القوائم'));
+  assert.ok(html.includes('مش دليل على إكمال الدرس أو نجاح مشروعك'));
+  assert.doesNotMatch(html, /role="progressbar"|قوائم محدّدة بالكامل: 0/);
 });

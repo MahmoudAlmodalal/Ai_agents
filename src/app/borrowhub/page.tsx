@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BorrowHubScenarioLab from './BorrowHubScenarioLab';
 import CaseStudyTools from './CaseStudyTools';
 import { caseFiles, rules } from './caseStudy';
 export const metadata = { title: 'ورشة BorrowHub | Ai_agents', description: 'دراسة حالة استعارة المعدات: القصة والأدوار والقواعد التسع ومسار الطالب.' };
@@ -24,12 +25,14 @@ export default function BorrowHubPage() {
       <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">مثال تعليمي — ليس مشروعًا إلزاميًا</span>
       <h1 className="mt-4 text-3xl font-black sm:text-5xl">BorrowHub — من الفكرة إلى تصميم قابل للتنفيذ</h1>
       <p className="mt-4 leading-8 text-[var(--text-muted)]">نظام استعارة معدات جامعية. يبحث الطالب عن المعدات ويقدم طلبًا عند تحقق شروط الأهلية؛ يراجع مسؤول المعمل أو المستودع الطلبات ويسجل التسليم والإرجاع المادي ويتابع المخزون والتلف. استخدمه لمقارنة المنهج مع مشروعك الخاص.</p>
+      <a href="#borrowhub-scenario-lab" className="mt-4 inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">جرّب مختبر الحالات</a>
     </header>
     <aside role="note" className="mt-6 rounded-2xl border border-amber-400 bg-amber-50 p-5 leading-8 text-amber-950">
       <strong>تنبيه مراجعة PRD:</strong> قواعد المصدر الأحدث أدناه خاصة بالمثال. إذا ظهر تعارض مع PRD المعتمد، وثّق النصين وسؤال القرار واطلب مراجعة المالك؛ لا تحسمه بصمت ولا تغيّر PRD تلقائيًا. نسخة PRD للحالة غير مرفوعة هنا، لذلك لا ندّعي مطابقة مكتملة. الغرامات والحظر التلقائي والتوقيع الإلزامي ليست قرارات في هذه القواعد التسع.
     </aside>
     <section aria-label="الأدوار والصلاحيات" className={panel}><h2 className="text-xl font-black">الأدوار والصلاحيات</h2><dl className="mt-4 grid gap-4 md:grid-cols-2"><div><dt className="font-bold" dir="ltr">Student</dt><dd className="mt-2 leading-8 text-[var(--text-muted)]">التسجيل ومتابعة حالة الحساب والتصفح وتقديم الطلب ومتابعة طلباته وإلغاء الطلب المعلّق ضمن الشروط.</dd></div><div><dt className="font-bold" dir="ltr">Administrator / Staff</dt><dd className="mt-2 leading-8 text-[var(--text-muted)]">مراجعة الحسابات وإدارة الكتالوج والموافقة أو الرفض وتأكيد التسليم والإرجاع ورصد التلف ومتابعة التأخر.</dd></div></dl></section>
     <section aria-label="قواعد العمل الموثقة" className={panel}><h2 className="text-xl font-black">قواعد العمل الموثقة (9)</h2><ol className="mt-4 list-decimal space-y-3 pr-6 text-sm leading-7 text-[var(--text-muted)]">{rules.map(rule => <li key={rule}>{rule}</li>)}</ol><p className="mt-4 leading-7 text-[var(--text-muted)]">هذه قواعد BorrowHub وليست قالبًا عامًا؛ حدد حدود مشروعك أنت بناءً على متطلباته.</p></section>
+    <BorrowHubScenarioLab />
     <CaseStudyTools />
     <section aria-label="جداول المثال الخمسة" className={panel}><h2 className="text-xl font-black">جداول المثال الخمسة</h2><ul className="mt-4 space-y-3">{tables.map(([name, purpose]) => <li key={name}><code dir="ltr" className="font-bold text-[var(--primary)]">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose}</p></li>)}</ul><p className="mt-4 leading-8 text-[var(--text-muted)]">العلاقات: الطالب يقدم طلبات، والمعدة ترتبط بطلبات وتنتمي لفئة، وكل طلب له سجل إجراءات ينفذها مسؤول. تحدي المراجعة: كيف تضمن اتساق available/reserved/borrowed/damaged مع الإجمالي عند طلبين متزامنين؟ دوّن القيود والتحديثات الذرية وأسئلتك في docs/database-review.md؛ لا تفترض أن الرسم وحده يضمن سلامة المخزون.</p></section>
     <section className={panel}><h2 className="text-xl font-black">اربط المثال بمرحلة مشروعك</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">{stages.map(([title, text, href, label]) => <article key={title} className="rounded-xl border border-[var(--border-color)] p-4"><h3 className="font-bold">{title}</h3><p className="my-3 text-sm leading-7 text-[var(--text-muted)]">{text}</p><Link href={href} className="font-bold text-[var(--primary)]">{label}</Link></article>)}</div></section>

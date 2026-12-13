@@ -1,0 +1,169 @@
+import { expect, test } from '@playwright/test';
+
+const route = '/learn/project-idea-mvp';
+const key = 'ai-agents-reader-place-v1:project-idea-mvp';
+test.use({ viewport: { width: 360, height: 800 } });
+
+test('explicitly saves one section, resumes by keyboard after reload, and clears just the reading marker', async ({ page }) => {
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  const open = picker.locator('summary');
+  const field = picker.getByRole('combobox', { name: 'القسم اللي بدك ترجع له' });
+  await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+  await open.press('Enter');
+  await expect(field).toBeVisible();
+  await expect(picker).toContainText('ولا يحسبه مكتمل');
+  await field.selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toHaveText('انحفظ موضعك: قائمة التحقق.');
+  const record = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
+  expect(record.anchor).toBe('reader-checklist');
+  expect(Number.isSafeInteger(record.version)).toBe(true);
+
+  await page.goto(route + '#reader-explanation');
+  await expect(page).toHaveURL(route + '#reader-explanation');
+  await expect(page.locator('#reader-explanation')).toBeInViewport();
+  const resume = picker.getByRole('link', { name: 'تابع من: قائمة التحقق' });
+  await resume.press('Enter');
+  await expect(page).toHaveURL(route + '#reader-checklist');
+  await expect(page.locator('#reader-checklist')).toBeFocused();
+  await expect(page.locator('#reader-checklist')).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+
+  await page.goto('/learn/discovery-grill-me');
+  await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+  await page.goto(route);
+  await expect(resume).toBeVisible();
+  const check = page.getByRole('complementary').getByRole('checkbox').first();
+  await check.check();
+  await open.press('Enter');
+  await picker.getByRole('button', { name: 'امسح الموضع' }).press('Enter');
+  await expect(open).toBeFocused();
+  await expect(picker.getByRole('status')).toHaveText('انمسح موضع الرجوع فقط.');
+  await expect(resume).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+  await page.reload();
+  await expect(check).toBeChecked();
+});
+
+test('bad or stale positions never auto-jump and a suggested place is not saved without confirmation', async ({ page }) => {
+  const original = '{"version":999,"anchor":"reader-diagram"}';
+  await page.addInitScript(({ key, original }) => localStorage.setItem(key, original), { key, original });
+  await page.goto(route + '#reader-explanation');
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await expect(picker).toContainText('الموضع المحفوظ من نسخة ثانية');
+  await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+  await expect(page).toHaveURL(route + '#reader-explanation');
+  await picker.locator('summary').press('Enter');
+  await expect(picker.getByRole('combobox')).toHaveValue('reader-explanation');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(original);
+});
+
+test('a failed save keeps the last working place and never announces success', async ({ page }) => {
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox');
+  await field.selectOption('reader-checklist');
+  const save = picker.getByRole('button', { name: 'احفظ الموضع' });
+  await save.press('Enter');
+  const marker = await page.evaluate(key => localStorage.getItem(key), key);
+  await page.evaluate(key => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, value) {
+      if (k === key) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      return original.call(this, k, value);
+    };
+  }, key);
+  await field.selectOption('reader-explanation');
+  await save.press('Enter');
+  await expect(picker.getByRole('status')).toHaveText('تعذّر حفظ الموضع. ما تغيّر الموضع المحفوظ.');
+  await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(marker);
+});
+
+test('a blocked read can retry without blocking ordinary lesson links', async ({ page }) => {
+  await page.addInitScript(key => {
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) {
+      if (k === key && !document.documentElement.hasAttribute('data-test-read-ok')) throw new DOMException('Blocked', 'SecurityError');
+      return original.call(this, k);
+    };
+  }, key);
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  const retry = picker.getByRole('button', { name: 'أعد فحص موضع الرجوع' });
+  await expect(retry).toBeVisible();
+  await page.getByRole('navigation', { name: 'داخل الموضوع' }).getByRole('link', { name: 'قائمة التحقق', exact: true }).press('Enter');
+  await expect(page).toHaveURL(route + '#reader-checklist');
+  await page.evaluate(() => document.documentElement.setAttribute('data-test-read-ok', ''));
+  await retry.press('Enter');
+  await expect(retry).toHaveCount(0);
+  await expect(picker.locator('summary')).toBeFocused();
+});
+
+test('another tab can update the same marker without moving the first tab or overwriting its in-progress choice', async ({ page, context }) => {
+  await page.goto(route + '#reader-explanation');
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox');
+  await field.selectOption('reader-quiz');
+
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const otherPicker = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await otherPicker.locator('summary').press('Enter');
+    await otherPicker.getByRole('combobox').selectOption('reader-checklist');
+    await otherPicker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+    await expect(page).toHaveURL(route + '#reader-explanation');
+    await expect(field).toHaveValue('reader-quiz');
+  } finally {
+    await other.close();
+  }
+});
+
+
+test('an authored example can be saved and reopened at its precise heading', async ({ page }) => {
+  const lesson = '/learn/backend-database-deployment';
+  await page.goto(lesson);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox', { name: 'القسم اللي بدك ترجع له' });
+  await expect(field.locator('optgroup[label="أمثلة محددة في الشرح"]')).toHaveCount(1);
+  await field.selectOption('expected-api-environment-title');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await page.reload();
+  await picker.getByRole('link', { name: 'تابع من: مثال: رجع 200، بس من بيئة ثانية' }).press('Enter');
+  await expect(page).toHaveURL(lesson + '#expected-api-environment-title');
+  const heading = page.getByRole('heading', { name: 'مثال: رجع 200، بس من بيئة ثانية' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+});
+
+test('the React practice can be bookmarked and reopened from recent visits without saving the exercise state', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  const slug = 'react-components-state';
+  const route = `/learn/${slug}`;
+  await page.goto(route);
+
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('react-search-practice');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  const simulator = page.getByRole('region', { name: 'جرّب توصل ردود البحث بترتيب مختلف' });
+  await simulator.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true }).click();
+  await expect(simulator.getByRole('status')).toContainText('أُرسل الطلب');
+
+  await page.goto('/dashboard');
+  const recent = page.getByRole('region', { name: 'زيارات المواضيع الأخيرة' });
+  const resume = recent.getByRole('link', { name: /تابع من: جرّب توصل ردود البحث بترتيب مختلف/ });
+  await expect(resume).toHaveAttribute('href', route + '#react-search-practice');
+  await resume.press('Enter');
+  await expect(page).toHaveURL(route + '#react-search-practice');
+  await expect(simulator.getByRole('heading', { name: 'جرّب توصل ردود البحث بترتيب مختلف' })).toBeFocused();
+  await expect(simulator.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
+});

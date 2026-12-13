@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test';
+
+const route = '/learn/srs';
+const section = 'srs-trace-evidence-title';
+
+test('a public section link includes its heading only, not the lesson query or a learner marker', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto(`${route}?view=preview&learner=private-marker#${section}`);
+  const tools = page.getByLabel('أدوات قراءة الموضوع');
+  const sectionButton = tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  await sectionButton.press('Enter');
+  const current = new URL(page.url());
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(current.origin + route + '#' + section);
+  await tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true }).press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(current.origin + route);
+
+  // Existing public links work when the section changes, but an arbitrary fragment is never shared.
+  const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+  await contents.getByRole('link', { name: 'الشرح الكامل', exact: true }).press('Enter');
+  await expect(page).toHaveURL(/#reader-explanation$/);
+  await sectionButton.press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(current.origin + route + '#reader-explanation');
+  await page.evaluate(() => { location.hash = 'private-marker'; });
+  await expect(sectionButton).toHaveCount(0);
+  await expect(tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('clipboard denial exposes the same exact public section for manual selection', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+    } });
+  });
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto(`${route}?learner=private-marker#${section}`);
+  const tools = page.getByLabel('أدوات قراءة الموضوع');
+  await tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true }).press('Enter');
+  const fallback = tools.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
+  await expect(fallback).toHaveValue(new URL(page.url()).origin + route + '#' + section);
+  await tools.getByRole('button', { name: 'تحديد الرابط' }).press('Enter');
+  await expect(fallback).toBeFocused();
+  expect(await fallback.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, (await fallback.inputValue()).length]);
+  await expect(tools.getByText('تم نسخ رابط القسم.')).toHaveCount(0);
+});
+
+test('a stored reading place alone does not cause a section link to appear or change the lesson link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(([slug, anchor]) => {
+    localStorage.setItem(`ai-agents-reader-place-v1:${slug}`, JSON.stringify({ version: 4, anchor }));
+  }, ['srs', section]);
+  await page.goto(route + '?learner=private-marker');
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await expect(picker.getByRole('link', { name: 'تابع من: من قرار المتطلبات إلى اختبار تقدر تراجعه' })).toBeVisible();
+  const tools = page.getByLabel('أدوات قراءة الموضوع');
+  await expect(tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true })).toHaveCount(0);
+  await tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true }).press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(page.url()).origin + route);
+});

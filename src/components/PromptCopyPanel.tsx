@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, FileText, Globe, RotateCcw, Save, Sparkles } from 'lucide-react';
 import {
   announcePromptCustomizationChange,
@@ -47,12 +47,15 @@ export function PromptCopyPanel({
   const [mode, setMode] = useState<'original' | 'variables' | 'custom'>('original');
   const [draft, setDraft] = useState(body);
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
-  const [copyStatus, setCopyStatus] = useState<'idle' | 'copying' | 'success' | 'error'>('idle');
+  const [copyInProgress, setCopyInProgress] = useState(false);
+  const [copyFeedback, setCopyFeedback] = useState<{ revision: object; outcome: 'success' | 'error'; notice: string } | null>(null);
   const [message, setMessage] = useState('');
 
   const storeRef = useRef<ReturnType<typeof getBrowserPromptCustomizationStore> | null>(null);
   const varsStoreRef = useRef<ReturnType<typeof getBrowserPromptVariablesStore> | null>(null);
   const initializedKey = useRef('');
+  const activeCopy = useRef(false);
+  const mountedRevision = useRef<object | null>(null);
 
   const sourceRevision = promptSourceRevision(body);
   const customization = snapshot.records[promptSlug];
@@ -62,6 +65,16 @@ export function PromptCopyPanel({
   const schema = getPromptVariableSchema(promptSlug, titleAr);
   const generatedPrompt = schema.interpolate(body, variableValues);
   const selectedText = mode === 'original' ? body : mode === 'variables' ? generatedPrompt : draft;
+  // Changing versions, even A → B → A during a copy, invalidates its feedback.
+  const copyRevision = useMemo(() => ({ promptSlug, mode, selectedText }), [mode, promptSlug, selectedText]);
+  const feedback = copyFeedback?.revision === copyRevision ? copyFeedback : null;
+  const copyStatus = copyInProgress ? 'copying' : feedback?.outcome ?? 'idle';
+
+  useLayoutEffect(() => {
+    mountedRevision.current = copyRevision;
+    return () => { mountedRevision.current = null; };
+  }, [copyRevision]);
+
 
   useEffect(() => {
     const varsStore = getBrowserPromptVariablesStore();
@@ -95,7 +108,7 @@ export function PromptCopyPanel({
         const saved = next.records[promptSlug];
         setDraft(saved?.text ?? body);
         setMode(saved ? 'custom' : 'original');
-        setCopyStatus('idle');
+        setCopyFeedback(null);
       }
     };
     const unsubscribe = store.subscribe(update);
@@ -107,28 +120,41 @@ export function PromptCopyPanel({
   }, [body, promptSlug, sourceRevision]);
 
   const copyPrompt = async () => {
-    setCopyStatus('copying');
+    if (!selectedText.length || activeCopy.current) return;
+    activeCopy.current = true;
+    setCopyInProgress(true);
+    setCopyFeedback(null);
     setMessage('');
+    const isCurrent = () => mountedRevision.current === copyRevision;
     try {
-      if (!selectedText.length) throw new Error('The selected prompt is empty.');
       if (!navigator.clipboard?.writeText) {
         if (!tryLegacyClipboardCopy(selectedText)) throw new Error('Clipboard API unavailable');
       } else {
         try {
           await navigator.clipboard.writeText(selectedText);
         } catch {
+          if (!isCurrent()) return;
           if (!tryLegacyClipboardCopy(selectedText)) throw new Error('Clipboard write failed');
         }
       }
-      setCopyStatus('success');
-      setMessage(
-        mode === 'variables'
+      if (!isCurrent()) return;
+      setCopyFeedback({
+        revision: copyRevision,
+        outcome: 'success',
+        notice: mode === 'variables'
           ? 'تم نسخ البرومبت المخصص لمشروعك بنجاح.'
           : 'تم نسخ النص الكامل للنسخة المحددة.',
-      );
+      });
     } catch {
-      setCopyStatus('error');
-      setMessage('تعذر النسخ من هذا المتصفح. النص الكامل ظاهر؛ حدده وانسخه يدويًا.');
+      if (!isCurrent()) return;
+      setCopyFeedback({
+        revision: copyRevision,
+        outcome: 'error',
+        notice: 'تعذر النسخ من هذا المتصفح. النص الكامل ظاهر؛ حدده وانسخه يدويًا.',
+      });
+    } finally {
+      activeCopy.current = false;
+      if (mountedRevision.current) setCopyInProgress(false);
     }
   };
 
@@ -136,7 +162,7 @@ export function PromptCopyPanel({
     if (!varsStoreRef.current) return;
     varsStoreRef.current.setVariable(promptSlug, titleAr, key, value);
     setVariableValues((prev) => ({ ...prev, [key]: value }));
-    setCopyStatus('idle');
+    setCopyFeedback(null);
   };
 
   const resetVariables = () => {
@@ -144,14 +170,14 @@ export function PromptCopyPanel({
     varsStoreRef.current.resetPromptOverrides(promptSlug);
     const { values } = varsStoreRef.current.getEffectiveVariables(promptSlug, titleAr);
     setVariableValues(values);
-    setCopyStatus('idle');
+    setCopyFeedback(null);
     setMessage('أُعيدت مدخلات هذا البرومبت إلى القيم المعتمدة لمشروعك.');
   };
 
   const transferToManualDraft = () => {
     setDraft(generatedPrompt);
     setMode('custom');
-    setCopyStatus('idle');
+    setCopyFeedback(null);
     setMessage('تم نقل النص المخصص إلى محرر التخصيص الحر. يمكنك تعديله وحفظه محليًا.');
   };
 
@@ -182,7 +208,7 @@ export function PromptCopyPanel({
     setSnapshot(result);
     setDraft(body);
     setMode('original');
-    setCopyStatus('idle');
+    setCopyFeedback(null);
     setMessage(
       result.status === 'available'
         ? 'عادت النسخة المحددة إلى النص الأصلي وحُذف تخصيص هذا البرومبت.'
@@ -219,7 +245,7 @@ export function PromptCopyPanel({
             type="button"
             onClick={() => {
               setMode('original');
-              setCopyStatus('idle');
+              setCopyFeedback(null);
             }}
             aria-pressed={mode === 'original'}
             className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -230,7 +256,7 @@ export function PromptCopyPanel({
             type="button"
             onClick={() => {
               setMode('variables');
-              setCopyStatus('idle');
+              setCopyFeedback(null);
             }}
             aria-pressed={mode === 'variables'}
             className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:bg-emerald-950/40 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -247,7 +273,7 @@ export function PromptCopyPanel({
             type="button"
             onClick={() => {
               setMode('custom');
-              setCopyStatus('idle');
+              setCopyFeedback(null);
             }}
             aria-pressed={mode === 'custom'}
             className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -256,9 +282,10 @@ export function PromptCopyPanel({
           </button>
           <button
             onClick={copyPrompt}
-            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 disabled:cursor-wait disabled:opacity-70"
+            className="inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:opacity-70"
             type="button"
-            disabled={copyStatus === 'copying' || !selectedText.length}
+            aria-disabled={copyInProgress || undefined}
+            disabled={!selectedText.length}
           >
             {copyStatus === 'success' ? (
               <Check className="h-4 w-4" aria-hidden="true" />
@@ -395,7 +422,7 @@ export function PromptCopyPanel({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
-              setCopyStatus('idle');
+              setCopyFeedback(null);
             }}
             dir="auto"
             spellCheck={false}
@@ -459,8 +486,7 @@ export function PromptCopyPanel({
             : 'text-emerald-300'
         }`}
       >
-        {message ||
-          (copyStatus === 'success' ? 'تم نسخ النص الكامل إلى الحافظة.' : '')}
+        {message || feedback?.notice || ''}
       </p>
       {storageStatusText && (
         <p

@@ -1,5 +1,39 @@
 import { expect, test } from '@playwright/test';
 
+test('About shows one example from problem to acceptance evidence without calling it a test result', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/about');
+  const overview = page.getByRole('region', { name: 'شو بتطلع بإيدك من المسار؟' });
+  await expect(overview.getByRole('listitem')).toHaveCount(3);
+  await expect(overview.locator('code')).toHaveText(['docs/PROJECT_CONTEXT.md', 'docs/SRS.md', 'qa-evidence.md']);
+  await expect(overview.getByText('المراجعة مش موافقة.', { exact: false })).toBeVisible();
+  await expect(overview.getByText('لم يُنفّذ', { exact: false })).toBeVisible();
+  const start = overview.getByRole('link', { name: 'ابدأ بتحديد أول ميزة' });
+  await expect(start).toHaveAttribute('href', '/learn/project-idea-mvp');
+  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(overview.getByRole('link', { name: 'تعلّم كتابة معيار القبول' })).toHaveAttribute('href', '/learn/srs');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await overview.getByRole('link', { name: 'شوف الحالة ومسودة الاختبار' }).press('Enter');
+  await expect(page).toHaveURL('/borrowhub#borrowhub-case-calendar-limit');
+  const caseHeading = page.getByRole('heading', { name: 'عند حدّ مدة الاستعارة', exact: true });
+  await expect(caseHeading).toBeInViewport();
+  await expect(caseHeading).toBeFocused();
+});
+
+test('onboarding separates local document history from optional GitHub sharing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/start');
+  await expect(page.getByText('وشارك فرعًا على GitHub فقط عند الحاجة وبعد الإذن.', { exact: false })).toBeVisible();
+  await page.goto('/about');
+  await expect(page.getByText('وليست شرطًا للحفظ.', { exact: false })).toBeVisible();
+  const local = page.getByRole('link', { name: 'حفظ الوثائق محليًا', exact: true });
+  await expect(local).toHaveAttribute('href', '/learn/git-project-docs');
+  await expect(page.getByRole('link', { name: 'مشاركة الفرع عند الحاجة', exact: true })).toHaveAttribute('href', '/learn/github-docs-collaboration');
+  await local.focus();
+  await local.press('Enter');
+  await expect(page).toHaveURL('/learn/git-project-docs');
+});
+
 test('reading remains usable when speech synthesis is unavailable', async ({ page }) => {
   await page.addInitScript(() => { Reflect.deleteProperty(window, 'speechSynthesis'); });
   await page.goto('/learn/project-idea-mvp');
@@ -64,6 +98,9 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
     await expect(page).toHaveURL(/\/learn\/project-idea-mvp\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع وتحديد MVP');
     await expect(page.locator('.learning-reader-header')).toBeVisible();
+    const reading = page.locator('.learning-reader-header').getByText('وقت قراءة الشرح:', { exact: true }).locator('..');
+    await expect(reading.locator('time')).toHaveAttribute('datetime', /^PT[1-9]\d*M$/);
+    await expect(reading).toContainText('غير وقت التطبيق أو الاختبار');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `reader overflow at ${width}`).toBe(true);
 
     // Preserved reader tools
@@ -122,4 +159,237 @@ test('theme toggle switches cleanly between warm porcelain light theme and deep 
   await themeBtn.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(245, 245, 240)'); // #f5f5f0
+});
+
+test('the topic reader jumps to its applicable sections without touching saved checklist choices', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/project-idea-mvp');
+  const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+  await expect(contents.getByRole('link')).toHaveCount(5);
+  for (const link of await contents.getByRole('link').all()) {
+    const href = await link.getAttribute('href');
+    expect(href).toMatch(/^#reader-/);
+    await expect(page.locator(href!)).toHaveCount(1);
+  }
+
+  for (const [label, id] of [['فحص المفاهيم', 'reader-quiz'], ['تقييم التمرين', 'reader-rubric']]) {
+    const link = contents.getByRole('link', { name: label, exact: true });
+    await link.focus();
+    await link.press('Enter');
+    await expect(page.locator(`#${id}`)).toBeFocused();
+    await expect(page.locator(`#${id}`)).toBeInViewport();
+  }
+
+  const checklist = contents.getByRole('link', { name: 'قائمة التحقق' });
+  await checklist.focus();
+  await checklist.press('Enter');
+  await expect(page).toHaveURL(/#reader-checklist$/);
+  const heading = page.locator('#reader-checklist');
+  await expect(heading).toBeFocused();
+  await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+    (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+  )).toBe(true);
+  const first = page.getByRole('group', { name: 'قائمة تحقق التطبيق' }).getByRole('checkbox').first();
+  await first.check();
+  await page.reload();
+  await expect(first).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('non-diagram topics remain readable and diagram topics render and switch perspectives on demand', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/project-idea-mvp');
+  await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' })).toHaveCount(0);
+
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  const svg = diagram.locator('.mermaid-zoombox svg');
+  await expect(diagram.getByRole('button', { name: 'اعرض المخطط الآن' })).toBeAttached();
+  await expect(svg).toHaveCount(0);
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
+  await expect(svg).toBeVisible({ timeout: 20000 });
+  const initial = await svg.textContent();
+  expect(initial?.trim()).toBeTruthy();
+
+  const perspective = diagram.getByRole('button', { name: /تسلسل التفاعلات/ });
+  await perspective.click();
+  await expect(perspective).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => svg.textContent(), { timeout: 15000 }).not.toBe(initial);
+});
+
+for (const nativeMenuOpen of [false, true]) {
+  test(`the mobile lesson can jump to its diagram and return to contents without JavaScript (section menu open: ${nativeMenuOpen})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/project-idea-mvp');
+      await expect(page.locator('.learning-reader-header time')).toBeVisible();
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      await expect(contents).toContainText('ابدأ بالشرح');
+      const diagramLink = contents.getByRole('link', { name: 'المخطط التفاعلي', exact: true });
+      await expect(diagramLink).toHaveCount(0);
+
+      await page.goto('/learn/user-flow-modeling');
+      if (nativeMenuOpen) {
+        const header = page.getByRole('banner');
+        const height = (await header.boundingBox())!.height;
+        await page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true }).press('Enter');
+        await expect(page.getByRole('navigation', { name: 'أقسام الموقع دون JavaScript' })).toBeVisible();
+        expect((await header.boundingBox())!.height).toBe(height);
+      }
+      await diagramLink.focus();
+      await diagramLink.press('Enter');
+      await expect(page).toHaveURL(/#reader-diagram$/);
+      const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+      const heading = diagram.getByRole('heading', { name: 'المخطط الهندسي التفاعلي (Mermaid.js)', exact: true });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+      )).toBe(true);
+
+      const back = diagram.getByRole('link', { name: 'الرجوع إلى فهرس الدرس' });
+      await back.focus();
+      await back.press('Enter');
+      await expect(page).toHaveURL(/#reader-contents$/);
+      await expect(contents).toBeFocused();
+      await expect(contents).toBeInViewport();
+      await expect.poll(() => contents.evaluate(el => el.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+      )).toBe(true);
+      await page.keyboard.press('Tab');
+      await expect(contents.getByRole('link').first()).toBeFocused();
+
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true })).toBeHidden();
+      await expect(contents).toBeHidden();
+      await expect(page.locator('.learning-reader-header time')).toBeHidden();
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test('wide lesson tables announce hidden columns and scroll by keyboard without overflowing the page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/interactive-prototype');
+  const table = page.getByRole('region', { name: /^جدول: .*مصفوفة فحص الرحلات/ });
+  const hint = page.getByText('أعمدة إضافية:', { exact: false }).first();
+  await expect(table).toBeVisible();
+  await expect(hint).toBeVisible();
+  await expect(table).toHaveAccessibleDescription(/استخدم سهمَي اليمين واليسار/);
+  await expect(table.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+  await table.focus();
+  await table.press('ArrowLeft');
+  await expect.poll(() => table.evaluate(el => el.scrollLeft)).toBeLessThan(0);
+  await expect(table).toBeFocused();
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(hint).toBeHidden();
+  await expect(page.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' })).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+
+  await page.setViewportSize({ width: 1600, height: 960 });
+  const matrix = page.locator('.table-container').filter({ has: page.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' }) });
+  await expect.poll(() => matrix.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(matrix).not.toHaveAttribute('tabindex');
+  await expect(hint).toBeHidden();
+});
+
+test('diagram copy confirms only a real clipboard write and keeps SVG download available', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
+  await expect(diagram.locator('.mermaid-zoombox svg')).toBeVisible({ timeout: 20000 });
+  await diagram.getByRole('button', { name: 'نسخ كود Mermaid' }).click();
+  await expect(diagram.getByRole('status')).toHaveText('تم نسخ كود المخطط.');
+  expect((await page.evaluate(() => navigator.clipboard.readText())).trim()).not.toBe('');
+  const pendingDownload = page.waitForEvent('download');
+  await diagram.getByRole('button', { name: 'تنزيل كصورة SVG' }).click();
+  expect((await pendingDownload).suggestedFilename()).toMatch(/architecture-diagram\.svg$/);
+});
+
+test('a blocked diagram clipboard exposes selected source without claiming success', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new DOMException('Blocked in test', 'NotAllowedError')) },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  const copy = diagram.getByRole('button', { name: 'نسخ كود Mermaid' });
+  await copy.focus();
+  await copy.press('Enter');
+  const status = diagram.getByRole('status');
+  await expect(status).toHaveText('تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.');
+  const source = diagram.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' });
+  await expect(source).toBeFocused();
+  expect(await source.evaluate(node => {
+    const field = node as HTMLTextAreaElement;
+    return field.value.length > 0 && field.selectionStart === 0 && field.selectionEnd === field.value.length;
+  })).toBe(true);
+  const toggle = diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(source).toHaveCount(0);
+});
+
+test('diagram perspective tools are touch-sized, explain the view, and copy its current source', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  const perspectives = diagram.getByRole('group', { name: 'مناظير المخطط' });
+  const tools = diagram.getByRole('group', { name: 'أدوات المخطط' });
+  await expect(perspectives.getByRole('button')).toHaveCount(3);
+  await expect(tools.getByRole('button')).toHaveCount(6);
+  for (const button of [...await perspectives.getByRole('button').all(), ...await tools.getByRole('button').all()]) {
+    const bounds = await button.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+
+  await expect(diagram).toContainText('الحدود البنيوية بين المكونات');
+  const toggle = tools.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' });
+  await toggle.click();
+  const source = diagram.locator('pre');
+  const original = await source.textContent();
+  await perspectives.getByRole('button', { name: /تسلسل التفاعلات/ }).click();
+  await expect(diagram).toContainText('تبادل الرسائل بين الفواعل والأنظمة');
+  await expect(source).not.toHaveText(original!);
+  await tools.getByRole('button', { name: 'نسخ كود Mermaid' }).click();
+  await expect(diagram.getByRole('status')).toHaveText('تم نسخ كود المخطط.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('saved page distinguishes bookmarks from downloaded lessons and guides the first save', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/saved');
+  await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toBeVisible();
+  await expect(page.getByText('إضافة الدرس إلى المفضلة ما بتحفظ نسخة بدون إنترنت', { exact: false })).toBeVisible();
+  await expect(page.getByText('وانتظر تأكيد اكتمال الحفظ', { exact: false })).toBeVisible();
+  await expect(page.getByText('في هذا المتصفح', { exact: false }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const firstLesson = page.getByRole('link', { name: 'ابدأ بالموضوع الأول' });
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(firstLesson).toHaveCount(0);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(navigator, 'onLine');
+    window.dispatchEvent(new Event('online'));
+  });
+  await firstLesson.click();
+  await expect(page).toHaveURL(/\/learn\/project-idea-mvp$/);
+  await expect(page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeVisible();
 });

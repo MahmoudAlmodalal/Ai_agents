@@ -1,0 +1,21 @@
+import { expect, test } from '@playwright/test';
+
+test('Enter focuses the first matching glossary definition, including supplemental terms', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await expect(search).toHaveAccessibleDescription(/أول تعريف/);
+  for (const [query, target] of [['E.R.D.', '#erd'], ['سباق الردود', '#term-race-condition']]) {
+    await search.fill(query);
+    await search.press('Enter');
+    const heading = page.locator(target);
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect(page).toHaveURL('/glossary');
+    await expect(search).toHaveValue(query);
+  }
+  await search.fill('غير موجود zzyxx');
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

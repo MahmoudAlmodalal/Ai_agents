@@ -1,30 +1,51 @@
 import Link from 'next/link';
+import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
+import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
+import { ReaderPlacePicker } from '@/src/components/ReaderPlacePicker';
 import { TopicReaderTools } from '@/src/components/TopicReaderTools';
+import { LessonNeighbors } from '@/src/components/LessonNeighbors';
+import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
 import { MermaidViewer } from '@/src/components/MermaidViewer';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft, ArrowRight, FileText, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Clock, FileText, Map, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
 import {
   getTopicBySlug,
   getAllTopics,
   getAllTopicSlugs,
   LEGACY_ROUTE_DESTINATIONS,
 } from '@/src/lib/topicRegistry';
-import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
+import { getGroupForTopic, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
+import { projectGroupAnchor } from '@/src/lib/learningStageMap';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
+import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { formatReadingTime } from '@/src/utils/searchUtils';
+import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { getGlossaryForLesson } from '@/src/data/courseGlossary';
+import { coursePageMetadata } from '@/src/app/metadata';
 
 export function generateStaticParams() {
   return getAllTopicSlugs().map((slug) => ({ slug }));
+}
+
+function BackToReaderContents() {
+  return (
+    <a href={`#${READER_ANCHORS.contents}`} className="no-print inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-[var(--text-main)] underline decoration-[var(--border-color)] underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+      <span>الرجوع إلى فهرس الدرس</span>
+    </a>
+  );
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (Object.hasOwn(LEGACY_ROUTE_DESTINATIONS, slug)) redirect(LEGACY_ROUTE_DESTINATIONS[slug]);
   const topic = getTopicBySlug(slug);
-  return topic ? { title: `${topic.title} — ${topic.categoryName}`, description: topic.summary } : {};
+  return topic ? coursePageMetadata(`${topic.title} — ${topic.categoryName}`, topic.summary, topic.title) : {};
 }
 
 export default async function LearningTopicPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -38,8 +59,19 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const previous = position > 0 ? allTopics[position - 1] : undefined;
   const next = position >= 0 && position < allTopics.length - 1 ? allTopics[position + 1] : undefined;
   const status = getTopicImprovementStatus(topic.slug);
+  const group = getGroupForTopic(topic.slug);
   const learningContent = getTopicLearningContent(topic.slug);
   const relatedSession = getSessionForTopic(topic.slug);
+  const linkedPrompts = [...new Set(topic.promptRefs ?? [])]
+    .map(getPromptLibraryRecord)
+    .filter((prompt) => prompt !== undefined);
+  const glossary = getGlossaryForLesson(topic.slug);
+  const diagramSources = topic.diagramCount > 0 ? getTopicDiagramSources(topic) : null;
+  const hasChecklist = topic.checklist.length > 0;
+  const jumpTarget = 'scroll-mt-24 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
+  const sections = readerSectionsForTopic(topic, Boolean(learningContent));
+  const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
+  const hasContents = sections.length > 1;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
@@ -75,6 +107,14 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl">{topic.title}</h1>
         <p className="mt-2 text-base font-semibold text-[var(--brand-primary)] sm:text-lg">{topic.subtitle}</p>
         <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-muted)]">{topic.summary}</p>
+        <p className="no-print mt-4 flex items-start gap-2.5 text-sm leading-6 text-[var(--text-muted)]">
+          <Clock className="mt-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+          <span>
+            <strong className="text-[var(--text-main)]">وقت قراءة الشرح: </strong>
+            <time className="font-bold text-[var(--text-main)]" dateTime={`PT${topic.readingTimeMinutes}M`}>{formatReadingTime(topic.readingTimeMinutes)}</time>
+            {' تقريبًا، غير وقت التطبيق أو الاختبار.'}
+          </span>
+        </p>
 
         {topic.goal && (
           <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">
@@ -93,16 +133,60 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             ))}
           </div>
         )}
-        <TopicReaderTools key={topic.slug} topic={topic} />
+        <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
       </header>
 
+      {group && (
+        <section aria-labelledby="reader-roadmap-heading" className="no-print mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3">
+          <h2 id="reader-roadmap-heading" className="text-base font-black text-[var(--text-main)]">موقع الدرس في خارطة المشروع</h2>
+          <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]"><BidiText text={group.titleAr} /></p>
+          <Link
+            href={`/start#${projectGroupAnchor(group.id)}`}
+            prefetch={false}
+            className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          >
+            <Map className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>افتح المجموعة <bdi dir="ltr">{group.number}</bdi> في الخارطة</span>
+          </Link>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">فتح الخارطة يحتاج اتصالًا بالإنترنت.</p>
+        </section>
+      )}
+
+      {hasContents && (
+        <nav
+          id={READER_ANCHORS.contents}
+          tabIndex={-1}
+          aria-label="داخل الموضوع"
+          className={`no-print mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4 ${jumpTarget}`}
+        >
+          <p className="mb-1 text-sm font-bold text-[var(--text-main)]">فهرس الدرس</p>
+          <p className="mb-3 text-sm leading-6 text-[var(--text-muted)]">
+            {learningContent
+              ? 'ابدأ بالشرح، وارجع للتمرين أو فحص المفاهيم وقت ما يناسبك.'
+              : 'ابدأ بالشرح أو افتح الجزء الذي تحتاجه مباشرةً.'}
+          </p>
+          <ul className="flex flex-wrap items-center gap-2">
+            {sections.map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          {learningContent && (
+            <ReaderPlacePicker key={`${topic.slug}:${learningContent.contentVersion}`} slug={topic.slug} contentVersion={learningContent.contentVersion} sections={publicSections} />
+          )}
+        </nav>
+      )}
+
       {/* Main Layout Grid */}
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article className="content-area rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <article className="content-area min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
           {/* Practical Steps for the Student's Project */}
           {topic.steps && topic.steps.length > 0 && (
             <section className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 sm:p-7">
-              <h2 className="mb-4 text-lg sm:text-xl font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-2">
+              <h2 id="reader-steps" tabIndex={-1} className={`mb-4 text-lg sm:text-xl font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-2 ${jumpTarget}`}>
                 <ListOrdered className="w-5 h-5 text-emerald-600" />
                 <span>خطوات التطبيق على مشروعك</span>
               </h2>
@@ -135,12 +219,12 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           )}
 
           {/* Interactive Mermaid Diagram Section */}
-          {topic.diagramCount > 0 && (
+          {diagramSources && (
             <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 shadow-xs space-y-3" aria-label="المخطط الهندسي التفاعلي">
               <div className="flex items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
                 <div className="flex items-center gap-2">
                   <BarChart3 className="w-5 h-5 text-[var(--brand-primary)]" />
-                  <h2 className="text-base sm:text-lg font-black text-[var(--text-main)]">
+                  <h2 id={READER_ANCHORS.diagram} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] sm:text-lg ${jumpTarget}`}>
                     المخطط الهندسي التفاعلي (Mermaid.js)
                   </h2>
                 </div>
@@ -148,19 +232,28 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   تصيير محلي
                 </span>
               </div>
-              <MermaidViewer topic={topic} />
+              <MermaidViewer key={topic.slug} topic={{ id: topic.id, slug: topic.slug }} sources={diagramSources} deferUntilVisible />
+              {hasContents && <BackToReaderContents />}
             </section>
           )}
 
           {/* Preserved HTML Content */}
-          <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
-          {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
+          <section id="reader-explanation" aria-label="الشرح الكامل" tabIndex={-1} className={jumpTarget}>
+            <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
+          </section>
+          {topic.slug === 'react-components-state' && <SearchReplyPractice />}
+          {learningContent && (
+            <div id={READER_ANCHORS.practice} tabIndex={-1} className={jumpTarget}>
+              <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} readerAnchors />
+            </div>
+          )}
+          {hasContents && <BackToReaderContents />}
         </article>
 
         {/* Aside Sidebar */}
-        <aside className="space-y-4">
-          {topic.checklist.length > 0 && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-            <h2 className="mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2">
+        <aside className="min-w-0 space-y-4">
+          {hasChecklist && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+            <h2 id={READER_ANCHORS.checklist} tabIndex={-1} className={`mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2 ${jumpTarget}`}>
               <CheckSquare className="w-4 h-4 text-emerald-600" />
               <span>قائمة تحقق التطبيق</span>
             </h2>
@@ -186,6 +279,27 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 text-base font-black text-[var(--text-main)]">روابط عملية</h2>
+            {linkedPrompts.length > 0 && (
+              <nav aria-label="برومبتات مرتبطة بالدرس" className="no-print mb-4 border-b border-[var(--border-color)] pb-4">
+                <h3 className="text-sm font-black text-[var(--text-main)]">برومبتات مرتبطة بالدرس</h3>
+                <ul className="mt-2 space-y-2">
+                  {linkedPrompts.map((prompt) => (
+                    <li key={prompt.slug} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5">
+                      <Link
+                        href={`/prompts/${prompt.slug}`}
+                        prefetch={false}
+                        className="flex min-h-11 items-center gap-2 rounded-lg py-1 text-sm font-bold leading-6 text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                      >
+                        <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
+                        <span dir="auto">{prompt.titleAr}</span>
+                      </Link>
+                      <p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">{prompt.purpose}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت.</p>
+              </nav>
+            )}
             <Link href="/prompts" className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
               <FileText className="h-4 w-4" /> مكتبة البرومبتات
             </Link>
@@ -194,47 +308,41 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             </Link>
           </section>
 
+          {glossary.length > 0 && (
+            <section aria-labelledby="reader-glossary-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+              <h2 id="reader-glossary-title" className="text-base font-black text-[var(--text-main)]">مصطلحات هذا الدرس</h2>
+              <dl className="mt-3 space-y-3">
+                {glossary.map(item => (
+                  <div key={item.anchor}>
+                    <dt>
+                      <Link
+                        href={`/glossary#${item.anchor}`}
+                        prefetch={false}
+                        dir="ltr"
+                        className="inline-flex min-h-11 items-center rounded-lg font-mono text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                      >
+                        {item.term}
+                      </Link>
+                    </dt>
+                    <dd className="text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت.</p>
+            </section>
+          )}
+
           <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">
-            راجع مخرجاتك للتقييم الذاتي، ويمكنك تصفح الموضوع التالي في أي وقت.
+            راجع مخرجاتك للتقييم الذاتي، وانتقل للموضوع التالي وقت ما يناسبك.
           </p>
         </aside>
       </div>
 
-      {/* Navigation Bounds: Prev and Next from Single Canonical Order */}
-      <nav className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بين المواضيع">
-        {previous ? (
-          <Link
-            href={`/learn/${previous.slug}`}
-            className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-emerald-400 transition-all shadow-xs"
-          >
-            <span className="text-xs text-[var(--text-muted)] flex items-center gap-1">
-              <ArrowRight className="h-3.5 w-3.5 text-emerald-600" />
-              <span>الموضوع السابق</span>
-            </span>
-            <strong className="mt-1 block text-[var(--text-main)] group-hover:text-emerald-600 transition-colors">
-              {previous.title}
-            </strong>
-          </Link>
-        ) : (
-          <p className="p-4 text-sm text-[var(--text-muted)]">هذا أول موضوع في المسار.</p>
-        )}
-
-        {next ? (
-          <Link
-            href={`/learn/${next.slug}`}
-            className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-left hover:border-emerald-400 transition-all shadow-xs"
-          >
-            <span className="text-xs text-[var(--text-muted)] flex items-center justify-end gap-1">
-              <span>الموضوع التالي</span>
-              <ArrowLeft className="h-3.5 w-3.5 text-emerald-600" />
-            </span>
-            <strong className="mt-1 block text-[var(--text-main)] group-hover:text-emerald-600 transition-colors">
-              {next.title}
-            </strong>
-            {next.publicationStatus === 'legacy-pending-migration' && <span className="mt-2 block text-xs leading-6 text-amber-700 dark:text-amber-300">القراءة متاحة؛ خطوات التطبيق والمخرجات قيد الاستكمال</span>}
-          </Link>
-        ) : <p className="p-4 text-sm text-[var(--text-muted)]">وصلت إلى آخر موضوع متاح. <Link href="/" className="font-bold text-[var(--brand-primary)] hover:underline">العودة إلى الفهرس</Link></p>}
-      </nav>
+      <LessonNeighbors
+        key={topic.slug}
+        previous={previous && { slug: previous.slug, title: previous.title }}
+        next={next && { slug: next.slug, title: next.title, legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
+      />
     </div>
   );
 }

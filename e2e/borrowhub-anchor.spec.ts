@@ -1,0 +1,134 @@
+import { expect, test } from '@playwright/test';
+import { ACCEPTANCE_SCENARIOS } from '../src/app/borrowhub/scenarioLab';
+import { scenarioAcceptanceDraft } from '../src/app/borrowhub/scenarioDraft';
+
+test('without JavaScript the three lab scenarios expose the same acceptance evidence by keyboard', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub#borrowhub-scenario-lab');
+    const lab = page.getByRole('region', { name: 'مختبر BorrowHub: من قاعدة إلى اختبار' });
+    await expect(lab.getByText('وضع القراءة:', { exact: true })).toBeVisible();
+    await expect(lab.getByRole('radio')).toHaveCount(0);
+    await expect(lab.getByRole('button', { name: 'راجع اختياري' })).toHaveCount(0);
+    for (const scenario of ACCEPTANCE_SCENARIOS) {
+      const card = lab.getByRole('article').filter({ has: page.getByRole('heading', { name: scenario.title }) });
+      const reading = card.getByText('اقرأ الحل واختبار القبول', { exact: true });
+      const solution = reading.locator('..');
+      expect((await reading.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(solution).not.toHaveAttribute('open', '');
+      await reading.press('Enter');
+      await expect(reading).toBeFocused();
+      await expect(solution.getByText(scenario.testCase.then, { exact: true })).toBeVisible();
+      await expect(solution.getByText('بفرض أن:', { exact: true })).toBeVisible();
+      await expect(solution.getByText('عندما:', { exact: true })).toBeVisible();
+      const openDraft = solution.getByText('افتح مسودة اختبار القبول', { exact: true });
+      expect((await openDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await openDraft.press('Enter');
+      const draft = solution.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+      await expect(draft).toHaveValue(scenarioAcceptanceDraft(scenario));
+      await expect(draft).toHaveAttribute('readonly', '');
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a reviewed BorrowHub choice copies its draft without claiming the test ran', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/borrowhub#borrowhub-scenario-lab');
+  const scenario = ACCEPTANCE_SCENARIOS[2];
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: scenario.title }) });
+  await card.getByRole('radio', { name: /تبقى 3/ }).check();
+  await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+  await expect(card.getByText('اختيارك يطابق القاعدة.', { exact: true })).toBeVisible();
+  await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const field = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  await expect(field).toHaveValue(scenarioAcceptanceDraft(scenario));
+  await card.getByRole('button', { name: 'نسخ المسودة' }).click();
+  await expect(card.getByRole('status')).toContainText('تم نسخ المسودة');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await field.inputValue());
+  expect(await field.inputValue()).toContain('الحالة: لم يُنفّذ');
+});
+
+test('blocked clipboard exposes and selects the exact BorrowHub diagram source without rendering it', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new Error('Clipboard disabled'); } },
+    });
+  });
+  await page.goto('/borrowhub');
+  const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
+  const code = diagram.locator('pre');
+  await expect(code).toBeHidden();
+  await diagram.getByRole('button', { name: 'نسخ كود مسار الطالب' }).press('Enter');
+  await expect(diagram.getByText(/تعذّر النسخ التلقائي/)).toBeVisible();
+  await expect(code).toBeVisible();
+  await diagram.getByRole('button', { name: 'تحديد كود Mermaid للنسخ' }).press('Enter');
+  const copyCode = diagram.getByRole('textbox', { name: 'كود Mermaid للنسخ اليدوي' });
+  await expect(copyCode).toBeFocused();
+  expect(await copyCode.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(await code.textContent());
+  await expect(diagram.getByRole('button', { name: 'عرض مخطط الاستعارة' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(diagram.getByRole('img', { name: 'مخطط مسار الاستعارة' })).toHaveCount(0);
+
+  const copyReview = page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
+  await copyReview.press('Enter');
+  await page.getByRole('button', { name: 'تحديد برومبت المراجعة للنسخ' }).press('Enter');
+  const review = page.locator('section').filter({ has: copyReview }).locator('pre');
+  const manualReview = page.getByRole('textbox', { name: 'برومبت المراجعة للنسخ اليدوي' });
+  await expect(manualReview).toBeFocused();
+  expect(await manualReview.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(await review.textContent());
+  await expect(page.getByRole('status')).not.toContainText('تم النسخ');
+});
+
+test('BorrowHub leaves its source usable when the optional preview cannot load', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/borrowhub');
+  const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
+  const show = diagram.getByRole('button', { name: 'عرض مخطط الاستعارة' });
+  await expect(show).toBeVisible();
+  await page.route('**/_next/**', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
+  await show.press('Enter');
+  const retry = diagram.getByRole('button', { name: 'إعادة محاولة عرض المخطط' });
+  await expect(retry).toBeFocused();
+  await expect(diagram.getByText('تعذر عرض الرسم. المسار النصي والكود متاحان للقراءة.')).toBeVisible();
+  await expect(diagram.getByRole('img', { name: 'مخطط مسار الاستعارة' })).toHaveCount(0);
+
+  await diagram.getByText('كود Mermaid القابل للمراجعة', { exact: true }).press('Enter');
+  await expect(diagram.locator('pre')).toContainText('تأكيد المسؤول التسليم المادي');
+  await page.unroute('**/_next/**');
+  await retry.press('Enter');
+  await expect(diagram.getByRole('img', { name: 'مخطط مسار الاستعارة' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('reloading a shared BorrowHub lab link restores its heading instead of a stale feedback scroll offset', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/borrowhub#borrowhub-scenario-lab');
+  const lab = page.getByRole('region', { name: 'مختبر BorrowHub: من قاعدة إلى اختبار' });
+  const heading = lab.getByRole('heading', { level: 2 });
+  const card = lab.getByRole('article').last();
+  await card.getByRole('radio').first().check();
+  await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+  await expect(card.getByRole('heading', { name: 'من القاعدة إلى اختبار قبول' })).toBeVisible();
+  await card.getByRole('heading', { name: 'من القاعدة إلى اختبار قبول' }).scrollIntoViewIfNeeded();
+  await expect(heading).not.toBeInViewport();
+  await page.reload();
+  await expect(page).toHaveURL('/borrowhub#borrowhub-scenario-lab');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(lab.locator('input:checked')).toHaveCount(0);
+});
+
+test('ordinary BorrowHub reload does not move focus to the optional lab', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/borrowhub');
+  await page.reload();
+  await expect(page).toHaveURL('/borrowhub');
+  await expect(page.locator('#borrowhub-scenario-lab')).not.toBeFocused();
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+});

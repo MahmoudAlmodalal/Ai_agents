@@ -37,6 +37,16 @@ export const topic47DatabasePerformanceHtml = `
   <div class="content-block mt-8">
     <h3>2. عالج N+1 حين يثبتها عدّ الاستعلامات</h3>
     <p>إذا كانت الصفحة تجلب قائمة ثم تصدر استعلامًا منفصلًا لعلاقة لكل صف، افحص ارتباط عدد الاستعلامات بعدد العناصر. قارن الأثر قبل التغيير وبعده مع إبقاء الحقول والصفحات والسلوك كما هو. عند ثبوت النمط، استخدم JOIN أو التحميل المسبق الملائم لعلاقة ORM؛ في Django مثلًا يختلف <code>select_related</code> للعلاقات المفردة عن <code>prefetch_related</code> للمجموعات. أعد تشغيل السيناريو وتأكد من أن العدد انخفض وأن البيانات ما زالت مطابقة.</p>
+    <section class="my-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4" aria-labelledby="db-n-plus-one-example">
+      <h4 id="db-n-plus-one-example" class="mb-2 font-black text-[var(--text-main)]">مثال: لماذا تتحول ٢٠ معدّة إلى ٢١ استعلامًا؟</h4>
+      <p>تعرض قائمة BorrowHub كل معدّة مع اسم فئتها. افترض أن الفئة مرتبطة بحقل مفتاح أجنبي اسمه <code dir="ltr">category</code>، وأن القراءة لا تستخدم تخزينًا مؤقتًا.</p>
+      <ul class="my-3 list-disc space-y-2 ps-5 leading-7">
+        <li><strong>قبل:</strong> استعلام للقائمة، ثم استعلام منفصل لاسم الفئة لكل معدّة. عند عرض ٥ معدات يصبح العدد ٦، وعند عرض ٢٠ يصبح ٢١. الزيادة مع عدد الصفوف هي علامة <bdi>N+1</bdi>.</li>
+        <li><strong>بعد:</strong> استخدم <code dir="ltr">select_related('category')</code> في استعلام القائمة ليقرأ المعدات وفئاتها معًا. في هذا المثال تصبح قراءة القائمة والفئات استعلامًا واحدًا في الحالتين؛ لا نحسب هنا استعلام عدّ النتائج أو الجلسة.</li>
+        <li><strong>التحقق:</strong> في قاعدة اختبار، شغّل الحالتين على البيانات نفسها. تأكد أن المعرّفات وأسماء الفئات وترتيب النتائج لم تتغيّر، ثم سجّل عدد الاستعلامات. إذا أردت القول إن الشاشة أصبحت أسرع، قِس زمن الرحلة أيضًا؛ عدد أقل لا يثبت زمنًا أقل.</li>
+      </ul>
+      <p class="text-sm text-[var(--text-muted)]">هذه أعداد توضيحية، وليست قياس أداء لمشروع بعينه.</p>
+    </section>
     <div class="callout tip my-4">
       <div class="callout-header"><span class="callout-icon">🔎</span><span>علامة الدليل</span></div>
       <p>وثّق عدد الاستعلامات والصفوف والزمن قبل الإصلاح وبعده. لا تكتب «تم حل N+1» لمجرد إضافة دالة eager loading؛ أحيانًا يبقى استعلام زائد أو يصبح الاستعلام الواحد أكبر وأبطأ.</p>
@@ -114,6 +124,17 @@ export const topic48RedisHtml = `
     <p>اختبر نسبة الإصابة والإخفاقات وزمن الاستجابة مع المخبأ وبدونه. تأكد أن حذف قيمة أو إعادة تشغيل Redis لا يفقد سجلًا أساسيًا. أوقف التجربة إن لم تتحسن نتيجة قابلة للقياس بما يبرر تكلفتها.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="redis-stale-example">
+    <h4 id="redis-stale-example" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: متى يظهر اسم الفئة القديم رغم تحديث قاعدة البيانات؟</h4>
+    <p class="leading-7 text-[var(--text-muted)]">في هذا المثال التوضيحي، نخزّن اسم فئة عامة من دليل BorrowHub لمدة ٦٠ ثانية لتخفيف القراءة المتكررة. قاعدة البيانات هي المصدر، وليس Redis.</p>
+    <ol class="my-3 list-decimal space-y-2 ps-5 leading-7 text-[var(--text-muted)]">
+      <li><strong class="text-[var(--text-main)]"><bdi dir="ltr">10:00:00</bdi> · قراءة أولى:</strong> لا توجد قيمة في المخبأ. يقرأ الخادم «معدات التصوير» من قاعدة البيانات، ثم يخزّنها بصلاحية تنتهي عند <bdi dir="ltr">10:01:00</bdi>.</li>
+      <li><strong class="text-[var(--text-main)]"><bdi dir="ltr">10:00:20</bdi> · تعديل الاسم:</strong> تحفظ قاعدة البيانات «الكاميرات والعدسات». بعد تأكيد الحفظ، يحذف التطبيق مفتاح الاسم من المخبأ حتى تقرأ الزيارة التالية القيمة الجديدة.</li>
+      <li><strong class="text-[var(--text-main)]"><bdi dir="ltr">10:00:25</bdi> · لو تعذّر حذف المفتاح:</strong> قد ترجع الزيارة «معدات التصوير» رغم نجاح الحفظ. في هذا التسلسل وبدون إعادة ملء متزامنة، تنتهي النسخة القديمة عند <bdi dir="ltr">10:01:00</bdi>؛ أول قراءة بعدها تجلب الاسم الجديد.</li>
+    </ol>
+    <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">جرّب الحالتين:</strong> في بيئة اختبار، تحقّق من الاسم الذي تعرضه الصفحة عند نجاح الإبطال وعند فشله. افحص أيضًا قراءة متزامنة قد تعيد تخزين الاسم القديم بعد الحذف. مدة الصلاحية تحدّ من عمر النسخة منذ تخزينها، ولا تضمن أن كل قراءة تعكس آخر تعديل. إذا تعذّر الاتصال بالمخبأ في هذا السيناريو، اقرأ من المصدر بمهلة وحدود حمل مناسبة؛ لا تتعامل مع بيانات الصلاحيات أو قرار الحجز كاسم فئة يمكن أن يتأخر.</p>
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>
@@ -167,6 +188,20 @@ export const topic49QaHtml = `
     <p class="leading-7"><strong>Passed</strong> يعني أن الحالة نُفذت على بيئة موصوفة واجتازت معيارها. <strong>Failed</strong> يعني أن فحصًا منفذًا كشف عيبًا موثقًا. <strong>Not Run</strong> يعني أن الحالة لم تُنفذ أو لم تتوفر بيئتها، مع تسجيل السبب والأثر. لا تحول عدم الفحص إلى نجاح لمجرد أن البناء اكتمل أو الواجهة بدت صحيحة.</p>
   </div>
 
+  <section aria-labelledby="qa-filtered-test-evidence" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="qa-filtered-test-evidence" class="text-lg font-black">مثال: ١٢ اختبار نجحوا، بس الحالة المطلوبة ما انشغّلت</h4>
+    <p class="mt-2 text-sm leading-7">مثال توضيحي من BorrowHub، مش نتيجة تشغيل. قبل التسليم بدك تتأكد من حالة <code dir="ltr">QA-07</code>: طلب استعارة بلا جلسة لازم يُرفض. نتيجة التشغيل خضراء، لكن أمر الفحص اختار اختبارات مكونات الواجهة فقط.</p>
+    <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">تقرير التشغيل</dt><dd class="mt-1 text-sm leading-7"><bdi dir="ltr">12 passed</bdi> لاختبارات مكونات الواجهة التي شُغّلت.</dd></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">معرّف الحالة في سجل التشغيل</dt><dd class="mt-1 text-sm leading-7"><bdi dir="ltr">QA-07</bdi> مش بالقائمة: فلتر التشغيل استبعد حالات المتصفح.</dd></div>
+    </dl>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو نكتب أمام QA-07 في تقرير التسليم؟</summary>
+      <p class="mt-1">سجّل <bdi dir="ltr">QA-07: Not Run</bdi> مع السبب: «التشغيل اقتصر على اختبارات المكونات». احتفظ بنجاح الـ١٢ في طبقتهم؛ لا تكتب <bdi dir="ltr">Failed</bdi> للحالة التي لم تتحقق منها.</p>
+      <p class="mt-1">شغّل الحالة المحددة على بيئة الاختبار المناسبة، وتأكد أن معرّفها موجود بين النتائج المنفّذة، ثم سجّل دليلها. لو كانت موجودة لكن حالتها <bdi dir="ltr">Skipped</bdi>، ابقها <bdi dir="ltr">Not Run</bdi> إلى أن تُنفّذ وسجّل سبب التخطي.</p>
+    </details>
+  </section>
+
   <div class="content-block">
     <h3>1. اربط الفحص بمتطلب ومعيار قبول</h3>
     <p>خذ معرّفات المتطلبات وسيناريوهات النجاح والرفض من PRD وSRS، وغطِّ الأدوار والحالات الحدية ومراحل التحميل والفراغ والخطأ. أضف لكل حالة طريقة تنفيذ ونتيجة متوقعة ودليلًا (رابط سجل أو لقطة أو أمر ونسخة بيئة). الاختبارات الآلية السابقة دليل مفيد، لكنها لا تغطي كل تجربة مستخدم ولا تُثبت وحدها صحة المتطلبات.</p>
@@ -196,6 +231,18 @@ export const topic49QaHtml = `
     <h3>6. افتح عيبًا قابلًا لإعادة الإنتاج وأعد فحصه</h3>
     <p>لكل Failed سجّل خطوات التكرار، والبيئة والنتيجة الفعلية والمتوقعة وشدة الأثر، ثم اربطه بمتطلب أو مرجع تصميم. بعد الإصلاح أعد الحالة نفسها واختبارًا قريبًا لمنع التراجع. احتفظ بحالات Not Run في التقرير مع مالك وخطوة لازمة لإغلاقها؛ لا تحذفها عند إعداد ملخص التسليم.</p>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="qa-keyboard-issue-example">
+    <h4 id="qa-keyboard-issue-example" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: زر التأكيد يعمل باللمس لكن لوحة المفاتيح تتجاوزه</h4>
+    <p class="leading-7 text-[var(--text-muted)]">هذا بلاغ افتراضي من BorrowHub لتعلّم كتابة بلاغ قابل للتكرار، وليس نتيجة اختبار على تطبيق منشور.</p>
+    <dl class="my-3 grid gap-3 text-sm leading-7 text-[var(--text-muted)] sm:grid-cols-2">
+      <div><dt class="font-black text-[var(--text-main)]">بيئة التكرار</dt><dd>واجهة اختبار ببيانات تمثيلية، عرض <bdi dir="ltr">390px</bdi> واتجاه عربي. سجّل نسخة التطبيق والمتصفح في بلاغك الفعلي.</dd></div>
+      <div><dt class="font-black text-[var(--text-main)]">خطوات التكرار</dt><dd>افتح طلب استعارة لمعدّة متاحة. بعد آخر حقل، اضغط <bdi>Tab</bdi> وتحرك عبر عناصر النموذج من دون لمس الشاشة.</dd></div>
+      <div><dt class="font-black text-[var(--text-main)]">المتوقع والفعلي</dt><dd>المتوقع: يصل التركيز المرئي إلى «تأكيد الطلب» ويعمل الزر بـ <bdi>Enter</bdi>. في المثال: يتجاوز التركيز العنصر ولا يمكن إرسال النموذج بالكيبورد.</dd></div>
+      <div><dt class="font-black text-[var(--text-main)]">الأثر وقرار الإصدار</dt><dd>الأثر: لا يستطيع من يعتمد على الكيبورد إكمال الاستعارة. اربط البلاغ بمعيار قبول الرحلة وشارك أثره في قرار الإصدار؛ كون الزر يعمل باللمس لا يغلق العيب.</dd></div>
+    </dl>
+    <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">بعد الإصلاح:</strong> أعد الخطوات نفسها بنفس بيانات الاختبار. افحص وصول التركيز ووضوحه والإرسال مرة واحدة، ثم أعد فحص حالة حقل ناقص ومسار اللمس لمنع التراجع. سجّل الإصدار الجديد والدليل لكل فحص؛ نجاح فحص الواجهة ببيانات تمثيلية لا يثبت حفظ الطلب في قاعدة البيانات.</p>
+  </section>
 
   <div class="content-block mt-8">
     <h3>المخرج: <code>docs/FINAL_QA_REPORT.md</code></h3>

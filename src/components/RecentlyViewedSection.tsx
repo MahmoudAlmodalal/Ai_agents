@@ -1,13 +1,15 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { History, Clock } from 'lucide-react';
+import { History, Clock, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 
+type RecentTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'number' | 'stageTag' | 'readingTimeMinutes'>;
+
 interface RecentlyViewedSectionProps {
-  topics: TopicItem[];
-  onClear: () => void;
+  topics: readonly RecentTopic[];
+  onClear: () => boolean;
   bookmarks: string[];
   onToggleBookmark: (topicId: string) => void;
 }
@@ -18,8 +20,38 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   bookmarks,
   onToggleBookmark,
 }) => {
-  if (!topics || topics.length === 0) {
-    return null;
+  const [clearState, setClearState] = React.useState<'idle' | 'confirm' | 'failed' | 'cleared'>('idle');
+  const clearButton = React.useRef<HTMLButtonElement>(null);
+  const cancelButton = React.useRef<HTMLButtonElement>(null);
+  const result = React.useRef<HTMLParagraphElement>(null);
+  const restoreFocus = React.useRef(false);
+  const confirmationId = React.useId();
+  const confirming = clearState === 'confirm' || clearState === 'failed';
+
+  React.useEffect(() => {
+    if (clearState === 'confirm') cancelButton.current?.focus();
+    if (clearState === 'cleared') result.current?.focus();
+    if (clearState === 'idle' && restoreFocus.current) {
+      restoreFocus.current = false;
+      clearButton.current?.focus();
+    }
+  }, [clearState]);
+
+  React.useEffect(() => {
+    if (topics.length && clearState === 'cleared') setClearState('idle');
+  }, [topics.length, clearState]);
+
+  const cancelClear = () => {
+    restoreFocus.current = true;
+    setClearState('idle');
+  };
+
+  if (topics.length === 0) {
+    return clearState === 'cleared' ? (
+      <p ref={result} tabIndex={-1} className="mb-5 rounded-xl border border-[var(--border-color)] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+        تم مسح القراءات الأخيرة. المفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.
+      </p>
+    ) : null;
   }
 
   return (
@@ -47,10 +79,12 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
           </div>
         </div>
 
-        <button
-          onClick={onClear}
+        {!confirming && <button
+          ref={clearButton}
+          type="button"
+          onClick={() => setClearState('confirm')}
           title="مسح سجل المشاهدات الأخيرة"
-          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0 font-medium border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50"
+          className="inline-flex min-h-11 items-center gap-1 px-2.5 py-1 text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0 font-medium border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50"
         >
           <svg
             className="w-3.5 h-3.5"
@@ -67,15 +101,47 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
             />
           </svg>
           <span className="text-xs">مسح السجل</span>
-        </button>
+        </button>}
       </div>
+
+      {confirming && (
+        <div
+          role="group"
+          aria-labelledby={confirmationId}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              cancelClear();
+            }
+          }}
+          className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
+        >
+          <p id={confirmationId} className="text-sm font-bold">تمسح القراءات الأخيرة؟</p>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+            المسح يخص المواضيع الظاهرة هنا فقط. المفضلة والمواضيع المحفوظة دون إنترنت بتضل زي ما هي.
+          </p>
+          {clearState === 'failed' && (
+            <p role="alert" className="mt-1 text-xs leading-6 text-rose-700 dark:text-rose-300">
+              تعذّر مسح السجل من تخزين المتصفح. السجل ما تغيّر؛ جرّب مرة ثانية.
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button ref={cancelButton} type="button" onClick={cancelClear} className="min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-semibold">
+              إلغاء
+            </button>
+            <button type="button" onClick={() => setClearState(onClear() ? 'cleared' : 'failed')} className="min-h-11 rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800">
+              تأكيد المسح
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {topics.map((topic, index) => {
           const isBookmarked = bookmarks.includes(topic.slug) || bookmarks.includes(topic.id);
 
           return (
-            <motion.div
+            <motion.article
               key={topic.id}
               initial={{ opacity: 0, x: -10 }}
               animate={{ opacity: 1, x: 0 }}
@@ -98,8 +164,9 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
                     onClick={() => onToggleBookmark(topic.slug || topic.id)}
                     type="button"
                     title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-                    aria-label={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-                    className={`min-w-9 min-h-9 w-9 h-9 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 relative z-10 ${
+                    aria-label={`المفضلة: ${topic.title}`}
+                    aria-pressed={isBookmarked}
+                    className={`h-11 w-11 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                       isBookmarked
                         ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
                         : 'text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -122,32 +189,20 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
                   </button>
                 </div>
 
-                {/* Title */}
-                <Link
-                  href={`/learn/${topic.slug}`}
-                  className="w-full text-right cursor-pointer"
-                >
-                  <h4 className="text-xs font-bold text-[var(--text-main)] group-hover:text-[var(--brand-primary)] transition-colors line-clamp-2 leading-snug mb-2">
-                    {topic.title}
-                  </h4>
-                </Link>
+                <h4 className="mb-2 text-xs font-bold leading-snug text-[var(--text-main)]">
+                  <Link href={`/learn/${topic.slug}`}
+                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-right hover:text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <span className="min-w-0 break-words">{topic.title}</span>
+                    <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+                  </Link>
+                </h4>
               </div>
 
-              {/* Footer info: Reading time & Open prompt */}
-              <div className="flex items-center justify-between text-[10px] text-[var(--text-muted)] pt-2 border-t border-[var(--border-color)]">
-                <span className="inline-flex items-center gap-1 font-medium">
-                  <Clock className="w-3 h-3" />
-                  <span>{formatReadingTime(topic.readingTimeMinutes)}</span>
-                </span>
-                <Link
-                  href={`/learn/${topic.slug}`}
-                  className="font-semibold text-[var(--brand-primary)] flex items-center gap-0.5 cursor-pointer min-h-9 px-2"
-                >
-                  <span>فتح</span>
-                  <span>←</span>
-                </Link>
+              <div className="flex items-center gap-1 border-t border-[var(--border-color)] pt-2 text-[10px] font-medium text-[var(--text-muted)]">
+                <Clock className="h-3 w-3" aria-hidden="true" />
+                <span>{formatReadingTime(topic.readingTimeMinutes)}</span>
               </div>
-            </motion.div>
+            </motion.article>
           );
         })}
       </div>

@@ -18,7 +18,7 @@ test('LEARNING_STAGES contains exactly 6 sequential stages covering the engineer
 
   for (const stage of LEARNING_STAGES) {
     assert.ok(stage.title.length > 5, `Stage ${stage.stageNumber} must have descriptive title`);
-    assert.ok(stage.badge.length > 0, `Stage ${stage.stageNumber} must have badge`);
+    assert.ok(stage.shortTitle.length > 0, `Stage ${stage.stageNumber} must have a short navigation title`);
     assert.ok(stage.goal.length > 20, `Stage ${stage.stageNumber} must have comprehensive goal`);
     assert.ok(stage.whatYouLearn.length >= 3, `Stage ${stage.stageNumber} must list what you learn`);
     assert.ok(stage.deliverables.length >= 2, `Stage ${stage.stageNumber} must list tangible deliverables`);

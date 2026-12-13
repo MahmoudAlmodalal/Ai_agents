@@ -51,26 +51,42 @@ export const NAV_ITEMS: NavItem[] = [
   { title: 'ورشة BorrowHub', href: '/borrowhub', icon: FolderGit2, badge: 'حالة عملية', isPrimary: false },
   { title: 'المحتوى المحفوظ', href: '/saved', icon: Download, badge: 'أوفلاين', isPrimary: false },
   { title: 'الأدوات والتثبيت', href: '/tools', icon: Wrench, badge: '13 وكيلا', isPrimary: false },
-  { title: 'مؤشر الموديلات', href: '/models', icon: Sparkles, badge: 'الأفضل الآن', isPrimary: false },
+  { title: 'مؤشر الموديلات', href: '/models', icon: Sparkles, badge: 'حسب المهمة', isPrimary: false, description: 'قارن على نفس الطلب قبل اختيار الموديل' },
   { title: 'لوحة التقدم', href: '/dashboard', icon: Gauge, badge: 'محلي', isPrimary: false, description: 'راجع نشاطك المحفوظ على هذا الجهاز' },
-  { title: 'الملفات والقوالب', href: '/templates', icon: Files, badge: '14 قالب', isPrimary: false, description: 'قوالب PRD و DESIGN.md ومخططات جاهزة' },
+  { title: 'الملفات والقوالب', href: '/templates', icon: Files, badge: 'مراجع ومسودات', isPrimary: false, description: 'أوصاف للقوالب ومسودات Markdown قابلة للنسخ' },
   { title: 'قاموس المصطلحات', href: '/glossary', icon: BookOpen, badge: '35 مصطلح', isPrimary: true, description: 'دليل المصطلحات الإنجليزية والعربية' },
-  { title: 'الأسئلة الشائعة', href: '/faq', icon: HelpCircle, badge: '12 سؤال', isPrimary: false, description: 'إجابات هندسية على استفسارات الطلاب' },
+  { title: 'الأسئلة الشائعة', href: '/faq', icon: HelpCircle, isPrimary: false, description: 'إجابات هندسية على استفسارات الطلاب' },
   { title: 'عن Ai_agents', href: '/about', icon: Info, isPrimary: false, description: 'مسار هندسة البرمجيات ووكلاء الذكاء الاصطناعي' },
 ];
 
-export const Navbar: React.FC = () => {
+export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCount }) => {
   const pathname = usePathname();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isMoreDropdownOpen, setIsMoreDropdownOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [navigationReady, setNavigationReady] = useState(false);
+  useEffect(() => setNavigationReady(true), []);
 
   const drawerRef = useRef<HTMLDivElement>(null);
   const drawerButtonRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const restoreDrawerFocus = useRef(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const dropdownButtonRef = useRef<HTMLButtonElement>(null);
 
-  const primaryItems = NAV_ITEMS.filter((item) => item.isPrimary);
-  const secondaryItems = NAV_ITEMS.filter((item) => !item.isPrimary);
+  const dismissDrawer = useCallback(() => {
+    restoreDrawerFocus.current = true;
+    setIsDrawerOpen(false);
+  }, []);
+
+  function followDrawerLink(href: string) {
+    if (href === window.location.pathname + window.location.hash) dismissDrawer();
+    else setIsDrawerOpen(false);
+  }
+
+  const navItems = NAV_ITEMS.map(item => item.href === '/faq' ? { ...item, badge: `${faqQuestionCount} سؤالًا` } : item);
+  const primaryItems = navItems.filter((item) => item.isPrimary);
+  const secondaryItems = navItems.filter((item) => !item.isPrimary);
 
   // Check active route
   const isRouteActive = useCallback(
@@ -129,33 +145,83 @@ export const Navbar: React.FC = () => {
     setIsMoreDropdownOpen(false);
   }, [pathname]);
 
-  // Handle escape key to close drawer/dropdown
+  // The desktop dropdown is not modal; the drawer owns its keyboard handling below.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isDrawerOpen) {
-          setIsDrawerOpen(false);
-          drawerButtonRef.current?.focus();
-        }
-        if (isMoreDropdownOpen) {
-          setIsMoreDropdownOpen(false);
-        }
+      if (e.key !== 'Escape' || !isMoreDropdownOpen || e.defaultPrevented || e.isComposing) return;
+      if (dropdownRef.current?.contains(document.activeElement)) {
+        e.preventDefault();
+        dropdownButtonRef.current?.focus({ preventScroll: true });
       }
+      setIsMoreDropdownOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDrawerOpen, isMoreDropdownOpen]);
+  }, [isMoreDropdownOpen]);
 
-  // Lock body scroll when mobile drawer is open
   useEffect(() => {
-    if (isDrawerOpen) {
-      const originalStyle = window.getComputedStyle(document.body).overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalStyle;
-      };
+    const drawer = drawerRef.current;
+    if (!isDrawerOpen || !drawer) return;
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    if (desktop.matches) {
+      setIsDrawerOpen(false);
+      return;
     }
-  }, [isDrawerOpen]);
+    const originalOverflow = document.body.style.overflow;
+    const background = Array.from(document.querySelectorAll<HTMLElement>(
+      '#main-content, body > [role="banner"], body > footer, body > a[href="#main-content"]',
+    )).map(element => ({ element, wasInert: element.inert }));
+
+    document.body.style.overflow = 'hidden';
+    for (const { element } of background) element.inert = true;
+    let focusFrame = 0;
+    const moveInitialFocus = (attempt = 0) => {
+      if (drawer.contains(document.activeElement)) return;
+      (drawerCloseRef.current ?? drawer).focus({ preventScroll: true });
+      // The visibility transition can make the first focus attempt a no-op.
+      if (!drawer.contains(document.activeElement) && attempt < 24) {
+        focusFrame = window.requestAnimationFrame(() => moveInitialFocus(attempt + 1));
+      }
+    };
+    focusFrame = window.requestAnimationFrame(() => moveInitialFocus());
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        dismissDrawer();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]'))
+        .filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (!first || !last) {
+        event.preventDefault();
+        drawer.focus();
+      } else if (event.shiftKey && (active === first || !drawer.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !drawer.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const closeOnDesktop = () => { if (desktop.matches) setIsDrawerOpen(false); };
+    window.addEventListener('keydown', handleKeyDown);
+    desktop.addEventListener('change', closeOnDesktop);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      window.removeEventListener('keydown', handleKeyDown);
+      desktop.removeEventListener('change', closeOnDesktop);
+      document.body.style.overflow = originalOverflow;
+      for (const { element, wasInert } of background) element.inert = wasInert;
+      if (restoreDrawerFocus.current && !desktop.matches) drawerButtonRef.current?.focus({ preventScroll: true });
+      restoreDrawerFocus.current = false;
+    };
+  }, [dismissDrawer, isDrawerOpen]);
 
   // Click outside to close dropdown
   useEffect(() => {
@@ -185,7 +251,7 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-3 shrink-0">
               <Link
                 href="/"
-                className="group flex min-h-11 items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg p-1 transition-transform active:scale-95"
+                className="group flex min-h-[44px] items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg p-1 transition-transform active:scale-95"
                 aria-label="Ai_agents — الصفحة الرئيسية"
               >
                 <Image src="/ai-agents-mark.svg" alt="" width={40} height={40} className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl shadow-sm transition-transform group-hover:scale-[1.03]" />
@@ -213,7 +279,7 @@ export const Navbar: React.FC = () => {
                     key={item.href}
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative min-h-11 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                    className={`relative min-h-[44px] px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                       active
                         ? 'bg-[var(--primary-light)] text-[var(--primary)]'
                         : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
@@ -228,15 +294,19 @@ export const Navbar: React.FC = () => {
                 );
               })}
 
-              {/* "More" Dropdown Menu */}
-              <div className="relative" ref={dropdownRef}>
+              {/* Non-modal navigation disclosure; the links use the normal tab order. */}
+              <div className="relative" ref={dropdownRef} onBlur={(event) => {
+                if (isMoreDropdownOpen && !event.currentTarget.contains(event.relatedTarget)) setIsMoreDropdownOpen(false);
+              }}>
                 <button
+                  ref={dropdownButtonRef}
                   type="button"
-                  onClick={() => setIsMoreDropdownOpen(!isMoreDropdownOpen)}
+                  disabled={!navigationReady}
+                  onClick={() => setIsMoreDropdownOpen(open => !open)}
                   aria-expanded={isMoreDropdownOpen}
-                  aria-haspopup="true"
+                  aria-controls="desktop-more-navigation"
                   aria-label="عرض المزيد من أقسام Ai_agents"
-                  className={`min-h-11 px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                  className={`min-h-[44px] px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1 cursor-pointer select-none disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                     isMoreActive || isMoreDropdownOpen
                       ? 'bg-[var(--primary-light)] text-[var(--primary)]'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
@@ -255,53 +325,52 @@ export const Navbar: React.FC = () => {
                 </button>
 
                 {/* Dropdown Content */}
-                {isMoreDropdownOpen && (
-                  <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xl p-2 z-[calc(var(--z-dropdown)+30)] max-h-[calc(100vh-5rem)] overflow-y-auto">
-                    <div className="text-xs font-extrabold text-[var(--text-muted)] px-3 py-1 border-b border-[var(--border-color)] mb-1">
-                      أقسام ومراجع إضافية
-                    </div>
-                    {secondaryItems.map((item) => {
-                      const active = isRouteActive(item.href);
-                      return (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          aria-current={active ? 'page' : undefined}
-                          className={`flex min-h-11 items-start gap-3 p-2.5 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                <div id="desktop-more-navigation" hidden={!isMoreDropdownOpen}
+                  className="absolute left-0 mt-2 w-72 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xl p-2 z-[calc(var(--z-dropdown)+30)] max-h-[calc(100vh-5rem)] overflow-y-auto">
+                  <div className="text-xs font-extrabold text-[var(--text-muted)] px-3 py-1 border-b border-[var(--border-color)] mb-1">
+                    أقسام ومراجع إضافية
+                  </div>
+                  {secondaryItems.map((item) => {
+                    const active = isRouteActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex min-h-[44px] items-start gap-3 p-2.5 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                          active
+                            ? 'bg-[var(--primary-light)] text-[var(--primary)]'
+                            : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
+                        }`}
+                      >
+                        <div
+                          className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${
                             active
-                              ? 'bg-[var(--primary-light)] text-[var(--primary)]'
-                              : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
+                              ? 'bg-[var(--action-bg)] text-[var(--action-text)]'
+                              : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)]'
                           }`}
                         >
-                          <div
-                            className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${
-                              active
-                                ? 'bg-[var(--action-bg)] text-[var(--action-text)]'
-                                : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)]'
-                            }`}
-                          >
-                            <item.icon className="w-4 h-4" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="text-xs font-bold leading-none">{item.title}</span>
-                              {item.badge && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[var(--text-muted)]">
-                                  {item.badge}
-                                </span>
-                              )}
-                            </div>
-                            {item.description && (
-                              <p className="text-xs text-[var(--text-muted)] truncate mt-1">
-                                {item.description}
-                              </p>
+                          <item.icon className="w-4 h-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-bold leading-none">{item.title}</span>
+                            {item.badge && (
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[var(--text-muted)]">
+                                {item.badge}
+                              </span>
                             )}
                           </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
+                          {item.description && (
+                            <p className="text-xs text-[var(--text-muted)] truncate mt-1">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             </nav>
 
@@ -310,7 +379,7 @@ export const Navbar: React.FC = () => {
               {/* Quick CTA Button (Desktop only) */}
               <Link
                 href="/start"
-                className="hidden sm:inline-flex min-h-11 items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <Rocket className="w-3.5 h-3.5" />
                 <span>ابدأ الآن</span>
@@ -322,7 +391,7 @@ export const Navbar: React.FC = () => {
                 onClick={toggleTheme}
                 aria-label={isDark ? 'التحويل إلى النمط النهاري' : 'التحويل إلى النمط الليلي'}
                 title={isDark ? 'التحويل إلى النمط النهاري' : 'التحويل إلى النمط الليلي'}
-                className="w-11 h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 {isDark ? (
                   <Sun className="w-4 h-4 text-amber-400" />
@@ -335,11 +404,13 @@ export const Navbar: React.FC = () => {
               <button
                 ref={drawerButtonRef}
                 type="button"
-                onClick={() => setIsDrawerOpen(true)}
+                disabled={!navigationReady}
+                onClick={() => { setIsMoreDropdownOpen(false); setIsDrawerOpen(true); }}
                 aria-expanded={isDrawerOpen}
                 aria-controls="mobile-nav-drawer"
+                aria-haspopup="dialog"
                 aria-label="فتح قائمة التنقل الرئيسية"
-                className="lg:hidden w-11 h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="lg:hidden size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center cursor-pointer disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <Menu className="w-5 h-5" />
               </button>
@@ -348,17 +419,31 @@ export const Navbar: React.FC = () => {
         </div>
       </header>
 
+      {/* Keep native navigation in the page flow so opening it never covers a lesson anchor. */}
+      <noscript>
+        <details className="no-print mx-auto w-full max-w-7xl border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-1">
+          <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الأقسام بدون JavaScript</summary>
+          <nav aria-label="أقسام الموقع دون JavaScript" className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
+            {['/start', '/learn', '/learn/production', '/prompts', '/tools', '/templates', '/glossary', '/faq'].map(href => {
+              const item = navItems.find(entry => entry.href === href);
+              return item ? <Link key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.title}</Link> : null;
+            })}
+          </nav>
+        </details>
+      </noscript>
+
       {/* 4. Mobile Navigation Drawer (Slide-in from Right in RTL) */}
       <div
         id="mobile-nav-drawer"
         aria-hidden={!isDrawerOpen}
+        inert={!isDrawerOpen}
         className={`fixed inset-0 z-[var(--z-drawer)] lg:hidden transition-visibility duration-300 ${
           isDrawerOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
         }`}
       >
         {/* Backdrop Overlay */}
         <div
-          onClick={() => setIsDrawerOpen(false)}
+          onClick={dismissDrawer}
           className={`absolute inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-300 ${
             isDrawerOpen ? 'opacity-100' : 'opacity-0'
           }`}
@@ -371,6 +456,7 @@ export const Navbar: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="قائمة التنقل الجانبية"
+          tabIndex={-1}
           dir="rtl"
           className={`absolute top-0 right-0 bottom-0 w-84 max-w-[85vw] bg-[var(--bg-surface)] border-l border-[var(--border-color)] shadow-2xl flex flex-col transition-transform duration-300 ease-out transform ${
             isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
@@ -387,10 +473,11 @@ export const Navbar: React.FC = () => {
             </div>
 
             <button
+              ref={drawerCloseRef}
               type="button"
-              onClick={() => setIsDrawerOpen(false)}
+              onClick={dismissDrawer}
               aria-label="إغلاق القائمة"
-              className="w-11 h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              className="size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -404,15 +491,15 @@ export const Navbar: React.FC = () => {
                 المسار الأساسي
               </div>
               <div className="space-y-1">
-                {NAV_ITEMS.slice(0, 3).map((item) => {
+                {navItems.slice(0, 3).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setIsDrawerOpen(false)}
+                      onClick={() => followDrawerLink(item.href)}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-11 items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
                           : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
@@ -443,15 +530,15 @@ export const Navbar: React.FC = () => {
                 المختبرات والمشاريع
               </div>
               <div className="space-y-1">
-                {NAV_ITEMS.slice(3, 7).map((item) => {
+                {navItems.slice(3, 7).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setIsDrawerOpen(false)}
+                      onClick={() => followDrawerLink(item.href)}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-11 items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
                           : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
@@ -482,15 +569,15 @@ export const Navbar: React.FC = () => {
                 المراجع والدعم
               </div>
               <div className="space-y-1">
-                {NAV_ITEMS.slice(7).map((item) => {
+                {navItems.slice(7).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
-                      onClick={() => setIsDrawerOpen(false)}
+                      onClick={() => followDrawerLink(item.href)}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-11 items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
+                      className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
                           : 'text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)]'
@@ -525,8 +612,8 @@ export const Navbar: React.FC = () => {
 
             <Link
               href="/start"
-              onClick={() => setIsDrawerOpen(false)}
-              className="w-full min-h-11 py-2.5 rounded-xl text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] flex items-center justify-center gap-2 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+              onClick={() => followDrawerLink('/start')}
+              className="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] flex items-center justify-center gap-2 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
             >
               <Rocket className="w-4 h-4" />
               <span>ابدأ رحلة التعلم</span>

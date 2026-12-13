@@ -52,7 +52,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     slug: 'django-backend',
     objectives: ['حوّل ERD إلى نماذج Django وترحيلات قابلة للمراجعة.', 'افحص أثر migration في تطوير قبل أي تطبيق ذي بيانات مهمة.'],
     sections: [
-      { id: 'inputs', heading: 'Django خيار مستقل', body: 'المدخل ERD ومخرجا الموضوع 38 python-env/config-template، مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا الموضوع 40 api-contract/api-layers. استخدم حالة قاعدة التطوير كما سُجلت، ولا تدّع أن migration منفذة قبل إعداد ORM. Django ORM وmigrations مدمجان؛ FastAPI مسار بديل ولا يلزم تنفيذ الإطارين. اختر واحداً وافحص إصدار المكتبات.' },
+      { id: 'inputs', heading: 'Django خيار مستقل', body: 'المدخل ERD ومخرجا الموضوع 38 python-env/config-template، مخرجا الموضوع 39 pg-setup/pg-check، ومخرجا الموضوع 40 api-contract/api-layers. استخدم حالة قاعدة التطوير كما سُجلت، ولا تدّع أن migration منفذة قبل إعداد ORM. عند تطبيق العقد، اترك أسماء الحقول والردود كما وثّقها الطرفان بدل استبدالها بشكل يفرضه قالب Django. Django ORM وmigrations مدمجان؛ FastAPI مسار بديل ولا يلزم تنفيذ الإطارين. اختر واحداً وافحص إصدار المكتبات.' },
       { id: 'example', heading: 'مثال محلول: قيد uniqueness', body: 'إذا كان الاسم فريداً داخل organization، فالقيد المركب يوضع عند قاعدة البيانات بعد التحقق من المتطلب. فحص الواجهة وحده لا يحمي كتابات متزامنة.' },
       { id: 'exercise', heading: 'برومبت مراجعة migration', body: 'برومبت: «طابق models مع ERD والقيود. أنشئ migration وافحص أثرها وrollback في dev؛ لا تطبقها على الإنتاج». الناتج يغذي المصادقة في الموضوع 43.' },
     ],
@@ -103,7 +103,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     objectives: ['فرّق authentication عن authorization وارسم الصلاحيات من SRS.', 'اختبر مستخدماً مجهولاً ومستخدماً بلا صلاحية ومالكاً مسموحاً عند API.'],
     sections: [
       { id: 'inputs', heading: 'المتطلب مصدر الإذن', body: 'المدخل مخرجا الموضوع 40 api-contract وapi-layers، وSRS وإطار Backend المختار، ومعه مخرجا الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، بحسب المسار المنفذ وحده. Authentication يثبت الهوية؛ authorization يقرر الفعل. سجل الدور وملكية المورد وفق النموذج المختار. طريقة JWT أو session تتبع التهديدات ومتطلبات المشروع.' },
-      { id: 'example', heading: 'مثال محلول: تعديل سجل', body: 'المستخدم authenticated لكن owner_id مختلف. المصادقة نجحت والتفويض يرفض؛ إخفاء زر الواجهة لا يحمي endpoint. اختَر 403 أو 404 حسب العقد وسياسة الخصوصية.' },
+      { id: 'example', heading: 'مثال محلول: تعديل سجل', body: 'قراءة حمولة JWT الموقّع ليست تحقّقًا من هويته أو إذنًا. حتى لو تحقّق الخادم من الرمز وأثبت الهوية، قد يختلف owner_id فيرفض التفويض؛ إخفاء زر الواجهة لا يحمي endpoint. اختَر 403 أو 404 حسب العقد وسياسة الخصوصية.' },
       { id: 'exercise', heading: 'برومبت ومخرج أمني', body: 'برومبت: «اشتق مصفوفة permission من SRS. اختبر anonymous وrole-missing وowner. لا تطبع token أو كلمة مرور». الناتج يضبط حدود طبقة الخدمة في الموضوع 44.' },
     ],
     practicalSteps: [
@@ -129,6 +129,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'وزع المسؤولية', body: 'المدخل مخرجا الموضوع 40 api-contract وapi-layers، ومخرجا المسار المختار: الموضوع 41 django-models/django-migration أو الموضوع 42 api-schemas/alembic-record، وقواعد PRD/SRS، إضافة إلى مخرجي الموضوع 43 permission-matrix وauth-tests في docs/AUTH_PERMISSIONS_SPEC.md وسجل الاختبارات. استخدم نتيجة الفحص كما هي، بما فيها Not Run. Controller يتعامل مع HTTP، service تنسق الكتابة والمعاملة، selector يقرأ دون أثر جانبي. النمط وسيلة تنظيم تتبع المشروع لا قاعدة مكتبية مطلقة.' },
       { id: 'example', heading: 'مثال محلول: حجز مورد', body: 'صادق على الهوية ثم نفذ فحص تفويض لا يكشف حالة المورد لمستخدم غير مصرح، وفق مصفوفة الموضوع 43. داخل transaction اقفل/اقرأ المورد المصرح به، وأعد فحص شرط التوفر الحساس للتنافس، ثم اكتب الطلب والتزم؛ عند التعارض rollback. selector يجلب القراءة؛ eager loading يستخدم إذا ظهر N+1 في القياس.' },
+      { id: 'seed-boundary', heading: 'افصل اختبار البيانات التجريبية عن بيانات المستخدمين', body: 'بيانات الاختبار اصطناعية. قبل الكتابة يرفض أمر التغذية أي قاعدة غير مثبتة كبيئة تطوير أو اختبار معزولة. اختبار تكرار الأمر لا يغني عن اختبار رفض الهدف الخاطئ أو بقاء الحسابات الأخرى دون تغيير.' },
       { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج قاعدة الكتابة من PRD. اقترح service وselector، واختبر التنافس وقس query count قبل/بعد. لا تعمم قاعدة BorrowHub». الناتج يهيئ تكامل الواجهة.' },
     ],
     practicalSteps: [
@@ -153,5 +154,7 @@ export const TOPIC_DRAFTS_GROUP_B_14: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_14: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_14, QUESTION_IDS_GROUP_B_14, VIDEO_CANDIDATES_GROUP_B_14);
 
-LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_14['django-backend'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_B_14['fastapi-backend'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_14['auth-permissions'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_14['services-selectors'].contentVersion = 3;

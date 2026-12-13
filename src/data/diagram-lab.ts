@@ -21,6 +21,7 @@ export interface DiagramAlternativeSource {
   syntaxLabel: string;
   sourceCode: string;
   notes: string;
+  editor: DiagramEditorInfo;
 }
 
 export interface DiagramLabItem {
@@ -38,6 +39,7 @@ export interface DiagramLabItem {
   whenToChoose: string[];
   sourceCode: string;
   alternativeSource?: DiagramAlternativeSource;
+  sourceGuide?: { note: string; lessonSlug: string; linkLabel: string };
   editor: DiagramEditorInfo;
   supportsMermaidRender: boolean;
   engineBoundaryNotice?: EngineBoundaryNotice;
@@ -192,7 +194,7 @@ Expecting 'SPACE', 'GRAPH', 'flowchart', 'sequenceDiagram', 'classDiagram', got 
     family: 'Mermaid',
     syntaxLabel: 'Mermaid (flowchart TD - Activity Style)',
     coreQuestion: 'ما سير العملية وقراراتها؟',
-    purpose: 'نمذجة المنطق الإجرائي المتسلسل لعملية تشغيلية دقيقة (مثل دورة استعارة أصل وفحصه)، وتوضيح بوابات القرار المتعددة، وشروط الحراسة، ومسارات النجاح والرفض وتحميل الغرامات.',
+    purpose: 'نمذجة المنطق الإجرائي المتسلسل لعملية تشغيلية دقيقة (مثل دورة استعارة أصل وفحصه)، وتوضيح بوابات القرار المتعددة، وشروط الحراسة، ومسارات النجاح والرفض وآثار كل نتيجة فحص على المخزون.',
     whenToChoose: [
       'هل تواجه عملية عمل معقدة تعتمد على قيود متعددة (مثل سقف إعارتين نشطتين والتحقق من التلف)؟',
       'هل تحتاج إلى رسم تفرعات القرار الإجرائي بدقة لتوجيه مطوري الـ Backend في كتابة الخدمات؟',
@@ -205,10 +207,13 @@ Expecting 'SPACE', 'GRAPH', 'flowchart', 'sequenceDiagram', 'classDiagram', got 
     CheckStock -- لا --> RejectStock["رفض: غير متوفرة"] --> End
     CheckStock -- نعم --> Approve{"موافقة المسؤول؟"}
     Approve -- لا --> RejectStaff["رفض مع بيان السبب"] --> End
-    Approve -- نعم --> Handover["تسليم المعدة وتفعيل الإعارة"]
-    Handover --> ReturnCheck{"فحص الإرجاع: سليمة؟"}
-    ReturnCheck -- لا --> Fine["تسجيل تلف وغرامة"] --> Restock["إعادة للمخزون"]
-    ReturnCheck -- نعم --> Restock --> Success(["تمت بنجاح"])`,
+    Approve -- نعم --> Pickup{"هل تسلّم الطالب المعدة فعليًا ضمن مهلة الاستلام؟"}
+    Pickup -- بانتظار التسليم والمهلة مفتوحة --> Wait["يبقى الطلب معتمدًا"] --> Pickup
+    Pickup -- انتهت المهلة بلا تسليم --> Expire["تحرير الحجز وفق القاعدة الموثقة"] --> End
+    Pickup -- نعم --> Handover["تأكيد المسؤول للتسليم وتفعيل الإعارة"]
+    Handover --> ReturnCheck{"بعد استلام المسؤول وفحصه: القطعة سليمة؟"}
+    ReturnCheck -- نعم --> Restock["زيادة الكمية المتاحة"] --> Closed(["تسجيل الطلب كمُرجع"])
+    ReturnCheck -- لا --> Damage["تسجيل التلف دون زيادة للمتاح"] --> Closed`,
     editor: {
       name: 'Mermaid Live Editor',
       url: 'https://mermaid.live/',
@@ -276,11 +281,11 @@ Expecting 'SPACE', 'GRAPH', 'flowchart', 'sequenceDiagram', 'classDiagram', got 
     family: 'Mermaid',
     syntaxLabel: 'Mermaid (stateDiagram-v2)',
     coreQuestion: 'ما حالات الكائن ومتى تتغير؟',
-    purpose: 'ضبط الحالات المسموحة للكيانات المحورية (مثل طلب الاستعارة)، وتحديد الأحداث المحفزة (Triggers) والشروط الحارسة [Guards]، ومنع اختراع حالات وهمية لا تنعكس في حقل status في قاعدة البيانات.',
+    purpose: 'ضبط الحالات المسموحة للكيانات المحورية (مثل طلب الاستعارة)، وتحديد الأحداث المحفزة (Triggers) والشروط الحارسة [Guards]، ومنع اختراع حالات بلا مصدر؛ تمثيل الحالة في قاعدة البيانات قرار تصميم لاحق.',
     whenToChoose: [
       'هل يمر الكيان البرمجي بحالات تشغيلية متتالية (مسودة، معتمد، نشط، متأخر، مرتجع)؟',
       'هل تحتاج لمنع الانتقالات غير القانونية (مثل تسليم معدة لطلب ملغى أو مرفوض)؟',
-      'هل تريد التأكد من مطابقة حالات المخطط لقيد CHECK الخاص بحقل status في جدول البيانات؟',
+      'هل تريد ربط كل انتقال بحدث وشرط موثّقين قبل اختيار طريقة التخزين؟',
     ],
     sourceCode: `stateDiagram-v2
     [*] --> Draft: إنشاء الطلب
@@ -288,11 +293,12 @@ Expecting 'SPACE', 'GRAPH', 'flowchart', 'sequenceDiagram', 'classDiagram', got 
     Draft --> Cancelled: إلغاء المسودة
     Submitted --> Approved: موافقة المشرف [المخزون متاح]
     Submitted --> Rejected: رفض المشرف [مع السبب]
-    Approved --> Active: تسليم المعدة [مهلة 48 ساعة]
-    Approved --> Cancelled: انقضاء المهلة دون استلام
-    Active --> Returned: إرجاع وفحص المعدة
+    Submitted --> Cancelled: إلغاء الطالب قبل المعالجة
+    Approved --> Active: تأكيد المسؤول التسليم الفعلي [ضمن المهلة من تاريخ بداية الطلب]
+    Approved --> Cancelled: انقضاء مهلة الاستلام [لا تسليم مؤكد ضمن المهلة]
+    Active --> Returned: تأكيد المسؤول الإرجاع والفحص وتسجيل التلف إن وجد
     Active --> Overdue: تجاوز تاريخ الاستحقاق
-    Overdue --> Returned: إرجاع متأخر مع تسوية
+    Overdue --> Returned: تأكيد المسؤول الإرجاع المتأخر والفحص وتسجيل التلف إن وجد
     Returned --> [*]
     Rejected --> [*]
     Cancelled --> [*]`,
@@ -361,17 +367,17 @@ Expecting 'SPACE', 'GRAPH', 'flowchart', 'sequenceDiagram', 'classDiagram', got 
     orderInLab: 8,
     name: 'ERD',
     title: 'مخطط العلاقات بين الكيانات (Relational ERD & DBML)',
-    subtitle: 'هندسة جداول قاعدة البيانات والمفاتيح الأساسية والأجنبية والقيود ومعادلة المخزون',
+    subtitle: 'مثال مصغّر على ثلاثة جداول ومفاتيحها وعلاقاتها بصيغتي DBML وMermaid',
     category: 'data',
     categoryLabel: 'هندسة ونمذجة قواعد البيانات',
     family: 'DBML',
     syntaxLabel: 'DBML (Database Markup Language)',
     coreQuestion: 'كيف تنظم بيانات النظام وجداولها؟',
-    purpose: 'تصميم الجداول وقواعد البيانات العلائقية، وتحديد المفاتيح الأساسية (PK) والخارجية (FK)، وتطبيق قواعد التطبيع (3NF)، والتأكد من سلامة المراجع ومعادلة المخزون الذرية، مع توفير صيغة DBML لمحرر dbdiagram.io وصيغة erDiagram لـ Mermaid.',
+    purpose: 'يوضح المثال كيف ترتبط طلبات الإعارة بالمستخدمين والمعدات، وكيف تُمثّل المفاتيح الأساسية والخارجية في DBML وMermaid. النموذج المصغّر لا يطبّق دورة المخزون كاملة.',
     whenToChoose: [
-      'هل تصمم الجداول الفعلية لحفظ السجلات في PostgreSQL أو MySQL؟',
-      'هل تحتاج لتوليد كود SQL DDL تفاعلياً ومشاركته بصرياً مع الفريق؟',
-      'هل ترغب بضبط القيود (Unique, Check, Not Null) ومعادلات الأرصدة الذرية؟',
+      'هل تريد تحديد الجداول والمفاتيح والعلاقات قبل تنفيذ قاعدة البيانات؟',
+      'هل تريد مقارنة صيغة DBML التي توثّق تصميم الجداول مع Mermaid التي ترسم العلاقات؟',
+      'هل تريد الانتقال من رسم العلاقات إلى نموذج المخزون الكامل وقيوده في الدرس التطبيقي؟',
     ],
     sourceCode: `Table users {
   id uuid [pk]
@@ -414,7 +420,18 @@ Table loan_requests {
         uuid equipment_id FK
         string status "NOT NULL"
     }`,
-      notes: 'صيغة Mermaid erDiagram المكافئة للتوثيق المباشر داخل ملفات Markdown في المستودع.',
+      notes: 'ترسم صيغة Mermaid erDiagram العلاقات للتوثيق داخل Markdown؛ لا تنفّذ قيود قاعدة البيانات.',
+      editor: {
+        name: 'Mermaid Live Editor',
+        url: 'https://mermaid.live/',
+        badge: 'محرر Mermaid erDiagram',
+        description: 'معاينة صيغة Mermaid وعلاقات الجداول، لا إنشاء مخطط قاعدة بيانات أو فرض قيودها.',
+      },
+    },
+    sourceGuide: {
+      note: 'المثال في الصيغتين يشرح العلاقات بين ثلاثة جداول. لا يتضمن كل عدّادات المخزون أو قيد منع الرصيد السالب أو معادلة المخزون كاملة.',
+      lessonSlug: 'dbml-dbdiagram-io',
+      linkLabel: 'افتح درس ١٥: نموذج BorrowHub الكامل وقيود المخزون',
     },
     editor: {
       name: 'dbdiagram.io Database Designer',

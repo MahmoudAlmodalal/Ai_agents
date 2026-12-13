@@ -1,0 +1,133 @@
+'use client';
+
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import { ChevronDown } from 'lucide-react';
+import { readReaderPlace, readerPlaceKey, type ReaderPlace, type ReaderSection } from '@/src/lib/readerPlace';
+
+const controlClass = 'inline-flex min-h-11 max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const quietNotice = 'text-sm leading-6 text-[var(--text-muted)]';
+
+export function ReaderPlacePicker({ slug, contentVersion, sections }: {
+  slug: string;
+  contentVersion: number;
+  sections: readonly ReaderSection[];
+}) {
+  const fieldId = useId();
+  const hintId = useId();
+  const summaryRef = useRef<HTMLElement>(null);
+  const [stored, setStored] = useState<ReaderPlace | null>(null);
+  const [selected, setSelected] = useState('');
+  const [message, setMessage] = useState('');
+  const getStored = useCallback(() => {
+    try {
+      const result = readReaderPlace(window.localStorage, slug, contentVersion, sections);
+      return result.state === 'saved' && !document.getElementById(result.anchor) ? { state: 'stale' } as const : result;
+    } catch {
+      return { state: 'unavailable' } as const;
+    }
+  }, [slug, contentVersion, sections]);
+
+  useEffect(() => {
+    const sync = () => setStored(getStored());
+    const selectCurrent = () => {
+      const hash = window.location.hash.slice(1);
+      if (sections.some(([id]) => id === hash)) setSelected(hash);
+    };
+    const syncOnOtherTab = (event: StorageEvent) => {
+      if (event.key === null || event.key === readerPlaceKey(slug)) {
+        sync();
+        setMessage('');
+      }
+    };
+    const initial = getStored();
+    setStored(initial);
+    if (initial.state === 'saved') setSelected(initial.anchor);
+    selectCurrent();
+    window.addEventListener('hashchange', selectCurrent);
+    window.addEventListener('storage', syncOnOtherTab);
+    return () => {
+      window.removeEventListener('hashchange', selectCurrent);
+      window.removeEventListener('storage', syncOnOtherTab);
+    };
+  }, [slug, sections, getStored]);
+
+  if (!stored) return null;
+  const saved = stored.state === 'saved' ? sections.find(([id]) => id === stored.anchor) : undefined;
+  const regularSections = sections.filter(([id]) => id.startsWith('reader-'));
+  const authoredPlaces = sections.filter(([id]) => !id.startsWith('reader-'));
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const section = sections.find(([id]) => id === selected);
+    if (!section || !document.getElementById(section[0])) {
+      setMessage('اختَر قسمًا موجودًا في هذا الدرس.');
+      return;
+    }
+    try {
+      window.localStorage.setItem(readerPlaceKey(slug), JSON.stringify({ anchor: section[0], version: contentVersion }));
+      setStored({ state: 'saved', anchor: section[0] });
+      setMessage(`انحفظ موضعك: ${section[1]}.`);
+    } catch {
+      setMessage('تعذّر حفظ الموضع. ما تغيّر الموضع المحفوظ.');
+    }
+  };
+  const clear = () => {
+    try {
+      window.localStorage.removeItem(readerPlaceKey(slug));
+      setStored({ state: 'empty' });
+      setMessage('انمسح موضع الرجوع فقط.');
+      summaryRef.current?.focus();
+    } catch {
+      setMessage('تعذّر مسح موضع الرجوع.');
+    }
+  };
+
+  return (
+    <section className="no-print mt-4 border-t border-[var(--border-color)] pt-3" aria-label="موضع الرجوع في هذا الدرس">
+      {saved && <a href={`#${saved[0]}`} className={`${controlClass} mb-2 text-[var(--primary)]`} onClick={() => {
+        const target = document.getElementById(saved[0]);
+        if (target?.matches('h3, h4') && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+      }}>
+        تابع من: {saved[1]}
+      </a>}
+      {stored.state === 'stale' && <p className={quietNotice}>الموضع المحفوظ من نسخة ثانية أو القسم لم يعد موجودًا. اختَر موضعًا جديدًا.</p>}
+      {stored.state === 'invalid' && <p className={quietNotice}>تعذّر قراءة الموضع المحفوظ. ما تغيّر شيء؛ يمكنك اختيار موضع جديد.</p>}
+      {stored.state === 'unavailable' && <>
+        <p className={quietNotice}>المتصفح منع الوصول لموضع الرجوع المحفوظ. تقدر تتنقّل من الفهرس عادي.</p>
+        <button type="button" className={`${controlClass} mt-2`} onClick={() => {
+          const result = getStored();
+          setStored(result);
+          setMessage(result.state === 'unavailable' ? 'لسه موضع الرجوع غير متاح.' : 'صار موضع الرجوع متاحًا.');
+          // Retry disappears when access comes back.
+          if (result.state !== 'unavailable') window.requestAnimationFrame(() => summaryRef.current?.focus());
+        }}>أعد فحص موضع الرجوع</button>
+      </>}
+      {stored.state !== 'unavailable' && (
+        <details className="group/reader-place">
+          <summary ref={summaryRef} className={`${controlClass} cursor-pointer gap-2`}>
+            احفظ قسم للرجوع إله <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/reader-place:rotate-180" />
+          </summary>
+          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل.</p>
+          <Link prefetch={false} href="/faq#faq-question-reading-place" className="mt-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            كيف يشتغل موضع الرجوع؟ (عند الاتصال)
+          </Link>
+          <form className="mt-2 space-y-2" onSubmit={save}>
+            <label htmlFor={fieldId} className="block text-sm font-bold">القسم اللي بدك ترجع له</label>
+            <div className="flex flex-wrap gap-2">
+              <select id={fieldId} aria-describedby={hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => setSelected(event.target.value)}>
+                <option value="">اختَر قسمًا</option>
+                <optgroup label="أقسام الدرس">{regularSections.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>
+                {authoredPlaces.length > 0 && <optgroup label="أمثلة محددة في الشرح">
+                  {authoredPlaces.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </optgroup>}
+              </select>
+              <button type="submit" className={controlClass}>احفظ الموضع</button>
+              {stored.state !== 'empty' && <button type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
+            </div>
+          </form>
+        </details>
+      )}
+      <p role="status" className={`mt-1 ${quietNotice}`}>{message}</p>
+    </section>
+  );
+}

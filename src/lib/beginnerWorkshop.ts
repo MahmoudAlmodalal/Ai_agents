@@ -8,7 +8,7 @@ export function readBeginnerWorkshop(raw: string | null, ids: readonly string[])
   if (!raw) return null;
   try {
     const saved = JSON.parse(raw);
-    if (!saved || typeof saved.context !== 'object' || !saved.context || !Array.isArray(saved.completed)) return null;
+    if (!saved || typeof saved.context !== 'object' || !saved.context || Array.isArray(saved.context) || !Array.isArray(saved.completed)) return null;
     const field = (key: keyof ProjectContext) => typeof saved.context[key] === 'string'
       ? saved.context[key].slice(0, PROJECT_FIELD_LIMITS[key]) : '';
     return {

@@ -67,6 +67,7 @@ test.describe('Cheatsheet Page E2E', () => {
     await copyButton.click();
     await expect(activityDetails.getByRole('button')).toHaveText('تم النسخ ✓');
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expectedActivityPrompt);
+    await expect(activityDetails.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' })).toHaveCount(0);
 
     // Canonical Redis topic (48 - redis-optional-infrastructure):
     // open details before testing enclosed link, verify no-prompt message and no actual button
@@ -81,4 +82,201 @@ test.describe('Cheatsheet Page E2E', () => {
     await expect(redisTopicDetails.getByRole('button', { name: 'نسخ البرومبت' })).toHaveCount(0);
     await expect(redisTopicDetails.locator('pre')).toHaveCount(0);
   });
+  test('review and local handoff are separate mobile jump targets, with no push in the commands', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/cheatsheet');
+    const jumps = page.getByRole('navigation', { name: 'داخل دليل البرومبتات' });
+    for (const [label, fragment] of [['فحص التغييرات', 'cheatsheet-verify'], ['الحفظ والتسليم', 'cheatsheet-handoff']]) {
+      const link = jumps.getByRole('link', { name: label, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.focus();
+      await link.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`#${fragment}$`));
+      await expect(page.locator(`#${fragment}`)).toBeFocused();
+      await expect(page.locator(`#${fragment}`)).toBeInViewport();
+    }
+
+    const verify = page.getByRole('region', { name: 'فحص التغييرات قبل التسليم' });
+    await expect(verify.locator('pre').first()).toHaveText(/git diff --cached/);
+    await expect(verify).not.toContainText(/git (?:add|commit|push)/);
+    const handoff = page.getByRole('region', { name: 'الحفظ المحلي والتسليم' });
+    await expect(handoff.locator('pre')).toContainText('git add -- path/to/reviewed-output');
+    await expect(handoff.locator('pre')).not.toContainText('git push');
+    const django = page.getByRole('region', { name: 'حالة خاصة: مراجعة معمارية Django' });
+    await expect(django.locator('pre')).toContainText('ابدأ بالقراءة فقط');
+    await expect(django.locator('pre')).toContainText('انتظر الموافقة قبل التنفيذ');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test('finds exact numbers and output paths on mobile without resetting expanded details', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/cheatsheet#cheatsheet-topics');
+    const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+    const search = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+    const visibleCards = directory.locator('details:visible');
+    const srs = directory.locator('details').filter({ hasText: 'مواصفات متطلبات النظام' });
+    await expect(visibleCards).toHaveCount(58);
+
+    await search.fill('۰۴');
+    await expect(visibleCards).toHaveCount(1);
+    await expect(directory.getByRole('status')).toHaveText('المعروض: 1 من 58 درسًا');
+    await expect(srs).toBeVisible();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    const summary = srs.locator('summary');
+    await expect(summary).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(srs).toHaveAttribute('open', '');
+    await expect(srs.locator('a[href="/learn/srs"]')).toBeVisible();
+
+    await search.fill('درس ٠٤');
+    await expect(visibleCards).toHaveCount(1);
+    await expect(srs).toHaveAttribute('open', '');
+    await search.fill('docs/SRS.md');
+    await expect(srs).toBeVisible();
+    await expect(srs).toHaveAttribute('open', '');
+    await search.fill('not-an-output-123.md');
+    await expect(visibleCards).toHaveCount(0);
+    await expect(directory.getByRole('status')).toContainText('ما لقينا درس مطابق');
+    await expect(search).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(directory.getByRole('button', { name: 'مسح البحث' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('');
+    await expect(visibleCards).toHaveCount(58);
+    await expect(srs).toHaveAttribute('open', '');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('lists all native topic details with JavaScript disabled', async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto('/cheatsheet#cheatsheet-topics');
+      const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+      await expect(directory.getByRole('searchbox')).toHaveCount(0);
+      await expect(directory.locator('details:visible')).toHaveCount(58);
+      const first = directory.locator('details').first();
+      await first.locator('summary').click();
+      await expect(first.locator('a[href="/learn/project-idea-mvp"]')).toBeVisible();
+      const plan = directory.locator('details[data-cheatsheet-topic="frontend-architecture-planning"]');
+      await plan.locator('summary').press('Enter');
+      await expect(plan.getByRole('link', { name: 'خطة تنفيذ الواجهة على مراحل' }))
+        .toHaveAttribute('href', '/prompts/prompt-31-frontend-phased-implementation-plan');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('denied clipboard allows keyboard selection of the exact prompt on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('blocked')) } });
+    });
+    await page.goto('/cheatsheet');
+    const django = page.getByRole('region', { name: 'حالة خاصة: مراجعة معمارية Django' });
+    const prompt = (await django.locator('pre').textContent())!;
+    expect(prompt).toContain('[ARCHITECTURE_DOC]');
+
+    const copy = django.getByRole('button', { name: 'نسخ البرومبت' });
+    await copy.focus();
+    await page.keyboard.press('Enter');
+    await expect(copy).toBeFocused();
+    await expect(django.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+    await expect(django.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
+
+    const select = django.getByRole('button', { name: 'تحديد نص البرومبت' });
+    await page.keyboard.press('Tab');
+    await expect(select).toBeFocused();
+    expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+
+    const manual = django.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' });
+    await expect(manual).toBeFocused();
+    await expect(manual).toHaveAttribute('readonly', '');
+    await expect(manual).toHaveValue(prompt);
+    await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(prompt);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+
+  test('missing Clipboard API leaves touch selection in the chosen topic only', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', { value: undefined });
+      });
+      await page.goto('/cheatsheet');
+      const activity = page.locator('details').filter({ hasText: 'مخطط النشاط وسير العمليات' });
+      await activity.locator('summary').tap();
+      const source = (await activity.locator('pre').textContent())!;
+      await activity.getByRole('button', { name: 'نسخ البرومبت' }).tap();
+      await activity.getByRole('button', { name: 'تحديد نص البرومبت' }).tap();
+      const manual = activity.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' });
+      await expect(manual).toBeFocused();
+      await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(source);
+      await expect(page.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' })).toHaveCount(1);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    } finally {
+      await context.close();
+    }
+  });
+});
+
+test('a multi-prompt topic offers its additional prompts without changing the quick copy', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 840 });
+  await page.goto('/cheatsheet#cheatsheet-topics');
+  const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+  const finder = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+  await finder.fill('خطة تنفيذ الواجهة على مراحل');
+  await expect(directory.locator('details:visible')).toHaveCount(2);
+  await finder.press('Escape');
+  await expect(finder).toHaveValue('');
+  await expect(finder).toBeFocused();
+  await finder.fill('درس ٣٤');
+  const card = directory.locator('details:visible');
+  await expect(card).toHaveCount(1);
+  const summary = card.locator('summary');
+  expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  const list = card.getByRole('list', { name: 'برومبتات مرتبطة في المكتبة' });
+  await expect(list.getByRole('link')).toHaveCount(2);
+  await expect(card).toContainText('للنسخ السريع: خطة Next.js للواجهة فقط');
+  await expect(list.getByRole('link', { name: 'اختيار مرحلة التنفيذ التالية' })).toHaveAttribute('href', '/prompts/prompt-26-select-next-implementation-phase');
+  const contents = await card.locator('pre').textContent();
+  await card.getByRole('button', { name: 'نسخ البرومبت' }).press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(contents);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await list.getByRole('link', { name: 'خطة تنفيذ الواجهة على مراحل' }).press('Enter');
+  await expect(page).toHaveURL('/prompts/prompt-31-frontend-phased-implementation-plan');
+  await expect(page.getByRole('heading', { name: 'خطة تنفيذ الواجهة على مراحل', exact: true })).toBeVisible();
+});
+
+test('returning from a linked prompt restores its searched topic card and exact link', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 844 });
+  const from = '/cheatsheet#cheatsheet-topics';
+  const prompt = '/prompts/prompt-31-frontend-phased-implementation-plan';
+  const query = 'درس ٣٤';
+  await page.goto(from);
+  const section = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+  const search = section.getByRole('searchbox');
+  await search.fill(query);
+  const card = section.locator('details:visible');
+  await card.locator('summary').press('Enter');
+  const reference = card.getByRole('link', { name: 'خطة تنفيذ الواجهة على مراحل' });
+  await reference.press('Enter');
+  await expect(page).toHaveURL(prompt);
+  await page.goBack();
+  await expect(page).toHaveURL(from);
+  await expect(search).toHaveValue(query);
+  await expect(card).toHaveAttribute('open', '');
+  await expect(reference).toBeFocused();
+  expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain(query);
+
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await expect(section.locator('details[open]')).toHaveCount(0);
 });

@@ -24,7 +24,7 @@ test('session page renders the consolidated lecture, contents and authored check
 
   const auditPrompt = page.locator('#prompt-repo-audit');
   await auditPrompt.getByRole('button', { name: 'نسخ' }).click();
-  await expect(auditPrompt.getByRole('button')).toContainText('تم النسخ');
+  await expect(auditPrompt.locator('button.copy-btn')).toContainText('تم النسخ');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Senior Next.js Architect');
 
   await expect(page.getByRole('heading', { name: /قائمة فحص قبل اعتماد المشروع/ })).toBeVisible();
@@ -86,4 +86,17 @@ test('session page has no horizontal page overflow on mobile', async ({ page }) 
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth
   );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('the authored session prints checked and blank marks from its live checklist', async ({ page }) => {
+  await page.goto('/learn/stitch-to-frontend');
+  const boxes = checklistBoxes(page);
+  await boxes.first().check();
+  await page.emulateMedia({ media: 'print' });
+  const marks = page.locator('.checklist-card .print-checklist-mark');
+  await expect(boxes.first()).toBeHidden();
+  await expect(marks.first()).toBeVisible();
+  await expect(marks.nth(1)).toBeVisible();
+  expect(await marks.first().evaluate(el => getComputedStyle(el, '::after').content)).toBe('""');
+  expect(await marks.nth(1).evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
 });

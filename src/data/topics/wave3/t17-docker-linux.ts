@@ -26,6 +26,21 @@ export const topic50DockerHtml = `
     </ul>
   </div>
 
+  <section aria-labelledby="docker-build-vs-running" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h3 id="docker-build-vs-running" class="text-lg font-black">مثال: الصورة الجديدة انبنت، ليش الحاوية بتعرض القديم؟</h3>
+    <p class="mt-2 text-sm leading-7">في مثال BorrowHub المحلي، بنيت صورة ثانية تحت وسم <code dir="ltr">learner-api:dev</code>. الوسم صار يشير للصورة الجديدة، لكن الحاوية اللي شغّلتها قبل البناء ما تبدّلت تلقائيًا. الأرقام الآتية للتوضيح، مش مخرجات تشغيل.</p>
+    <dl class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">الصورة التي يشير إليها الوسم الآن</dt><dd class="mt-1 text-sm"><bdi dir="ltr">sha256:b2…</bdi></dd></div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt class="font-bold">الصورة التي شُغّلت منها الحاوية الحالية</dt><dd class="mt-1 text-sm"><bdi dir="ltr">sha256:a1…</bdi></dd></div>
+    </dl>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold">البناء نجح. هل هذا دليل إن النسخة الجديدة اشتغلت؟</summary>
+      <p class="mt-1">لا. قارن معرّف الصورة المرتبطة بالوسم بمعرّف الصورة التي بدأت منها الحاوية، مش اسم الوسم وحده. سجّل <bdi dir="ltr">Build: Passed</bdi> و<bdi dir="ltr">New runtime: Not Run</bdi> إذا لم تشغّل الجديدة. بعد مراجعة التخزين والإعداد، جرّب الصورة المطلوبة في بيئة محلية منفصلة وافحص سلوكًا واحدًا يميّزها عن القديمة.</p>
+      <p class="mt-1">هذا فحص لهوية النسخة، وليس إذنًا لإيقاف حاوية مشتركة أو حذف وحدة تخزين. حتى تطابق المعرّف ما بيثبت نجاح التطبيق؛ افحص الرحلة نفسها.</p>
+    </details>
+    <p class="mt-2 text-sm leading-7"><a href="https://docs.docker.com/learn/content/what-is-a-container/" class="underline">مرجع Docker: الصورة والحاوية والوسم</a></p>
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. مثال خادم Python وفق اختيارك السابق</h3>
     <p class="leading-8 text-[var(--text-muted)]">يفترض المثال أن <code>backend/</code> هو build context وفيه <code>requirements.txt</code>. يطابق الهيكل FastAPI أو Django بعد اختيار إطار واحد فقط من الموضوعين 41–42. يحتاج FastAPI عادةً Uvicorn، ويحتاج Django هنا Gunicorn واسم حزمة WSGI الصحيح؛ خادم التطوير مع <code>--reload</code> ليس خادم إنتاج.</p>
@@ -114,6 +129,17 @@ docker run --rm -p 127.0.0.1:3000:3000 learner-web:dev</code></pre>
     </div>
     <p class="leading-7 text-[var(--text-muted)]">لا تُنشئ ملف الأسرار من المثال ولا تضع فيه سرًا حقيقيًا قبل فهم مكان تخزينه وصلاحيات Docker daemon. قيم البيئة داخل الحاوية متاحة للعملية وصاحب صلاحية Docker وقد تظهر في بيانات فحص الحاوية؛ لا تمرّر سرًا بسطر الأوامر. استخدم ملفًا محليًا مستثنى من Git بقيم تطوير قابلة للتدوير فقط، ولا تنسخ بيانات إنتاج. في الإنتاج، حقن الأسرار من مدير أسرار المنصة هو المسار المعتاد.</p>
     <p class="leading-7 text-[var(--text-muted)]">إذا احتجت API وقاعدة بيانات محلية معًا، يمكن أن يسهل <code>compose.yaml</code> تشغيل الخدمات على شبكة داخلية مع فحص جاهزية القاعدة. Compose وقاعدة بيانات داخل حاوية ليسا مطلوبين لكل مشروع. بيانات الحاوية المؤقتة ليست تخزينًا دائمًا؛ استخدم Volume أو تخزينًا خارجيًا عند وجود حاجة محددة.</p>
+    <section id="docker-volume-restart" aria-labelledby="docker-volume-restart-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+      <h4 id="docker-volume-restart-title" class="text-lg font-black">مثال: بدنا نعيد التشغيل، مش نمسح بيانات الاختبار</h4>
+      <p class="mt-2 text-sm leading-7">بمثال BorrowHub الافتراضي، قاعدة الاختبار تحفظ طلب إعارة مميز في وحدة تخزين Compose باسم <bdi dir="ltr">demo_db</bdi>. زميل اقترح خيار إزالة وحدات التخزين عشان يبدأ «من الصفر». هل هاي نفس تجربة إعادة التشغيل؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">راجع قرار إعادة التشغيل</summary>
+        <p class="text-sm leading-7"><strong>لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.</strong> خيار <code dir="ltr">--volumes</code> مع <code dir="ltr">docker compose down</code> يزيل وحدات التخزين المسماة المعلنة للمشروع والوحدات المجهولة المرتبطة بالحاويات، ولا يزيل الوحدات المعرّفة كخارجية. لا تضفه لفحص بقاء البيانات.</p>
+        <p class="mt-2 text-sm leading-7">في بيئة اختبار تملكها، أعد تشغيل الخدمة المقصودة مع الإبقاء على نفس وحدة التخزين. تحقّق من الطلب التجريبي نفسه وسجّل أي خدمة أعدت تشغيلها. إذا بقي السجل، هذا دليل على التجربة المحددة، مش دليل على إمكانية استعادته من نسخة احتياطية.</p>
+        <p class="mt-2 text-sm leading-7">إذا كان الهدف اختبار أول تشغيل من بيئة فاضية، خُذ بيئة اختبار منفصلة ببيانات اصطناعية بدل مسح وحدة موجودة. لا تستخدم تنظيف بيئة مشتركة أو إنتاجية لاختبار درس.</p>
+      </details>
+      <p class="mt-2 text-sm leading-7"><a href="https://docs.docker.com/reference/cli/docker/compose/down/" class="underline">مرجع Docker: ماذا يزيل Compose؟</a> · <a href="https://docs.docker.com/engine/storage/volumes/" class="underline">كيف تبقى البيانات بعد حذف الحاوية؟</a></p>
+    </section>
   </div>
 
   <div class="content-block mt-8">

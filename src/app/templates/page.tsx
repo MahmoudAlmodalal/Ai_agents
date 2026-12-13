@@ -1,43 +1,156 @@
-'use client';
-
 import Link from 'next/link';
-import { useState } from 'react';
-import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
+import { ArrowDownLeft, FileText } from 'lucide-react';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
+import { PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
+
+export const metadata = {
+  title: 'القوالب المرجعية ومسودات المشروع | Ai_agents',
+  description: 'اختَر مرجع المرحلة أو انسخ مسودة Markdown لسياق مشروعك وسجل القرارات وأدلة التصميم ونتائج الاختبارات والتسليم.',
+};
+
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
 export default function TemplatesPage() {
-  const [status, setStatus] = useState('');
-  async function copyFields(name: string, fields: string) {
-    try {
-      await navigator.clipboard.writeText(`${name}\n${fields}`);
-      setStatus(`تم نسخ الحقول المرجعية: ${name}`);
-    } catch {
-      setStatus('تعذر النسخ؛ حدد نص الحقول وانسخه يدويًا.');
-    }
-  }
   return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
     <div className="mx-auto max-w-6xl">
-      <Link href="/" className="mb-6 inline-flex text-sm font-bold text-[var(--primary)]">→ الرئيسية</Link>
+      <Link href="/" className={`mb-6 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] ${focusRing}`}>→ الرئيسية</Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
-        <h1 className="text-3xl font-black sm:text-5xl">القوالب المرجعية الأربعة عشر</h1>
-        <p className="mt-4 leading-8 text-[var(--text-muted)]">اختر المرجع الذي يخدم مخرج موضوعك. الحقول أدناه وصف مرجعي من مادة الدورة، وليست ملفات قوالب كاملة أو مخرجات مكتملة لمشروعك.</p>
-        <p className="mt-3 leading-8">الملفات الأربعة عشر غير مرفوعة حاليًا؛ لا يوجد تنزيل متاح. يمكنك نسخ الحقول وفتح موضوع الاستخدام لبناء ملفك ومراجعته.</p>
-        <Link href="/tools" className="mt-4 inline-block font-bold text-[var(--primary)]">دليل الأدوات ووقت استخدامها ←</Link>
-      </header>
-      <p role="status" aria-live="polite" className="my-4 min-h-7 break-words text-sm text-[var(--primary)]">{status}</p>
-      <div className="grid gap-4 md:grid-cols-2">{REFERENCE_TEMPLATES.map((template) => <article key={template.name} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-        <h2 className="break-words font-black" dir="auto">{template.name}</h2>
-        <p className="mt-2 text-sm font-bold text-[var(--text-muted)]">غير متاح للتنزيل</p>
-        <p className="mt-3 rounded-xl bg-[var(--bg-card-subtle)] p-3 text-sm leading-7" dir="auto">{template.fields}</p>
-        <dl className="mt-3 space-y-2 text-sm leading-7">
-          <div><dt className="inline font-bold">المدخلات: </dt><dd className="inline">{template.input}</dd></div>
-          <div><dt className="inline font-bold">المخرجات: </dt><dd className="inline">{template.output}</dd></div>
-          <div><dt className="inline font-bold">دورة الحياة: </dt><dd className="inline">{template.lifecycle}</dd></div>
-        </dl>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" onClick={() => copyFields(template.name, template.fields)} className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-bold text-white">نسخ الحقول المرجعية</button>
-          <Link href={`/learn/${template.topic}`} className="rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-bold">موضوع الاستخدام</Link>
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><FileText className="h-4 w-4" aria-hidden="true" /> مراجع لبناء مخرجات مشروعك</span>
+        <h1 className="mt-4 text-3xl font-black sm:text-5xl">القوالب المرجعية الأربعة عشر</h1>
+        <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر المرحلة التي تعمل عليها الآن، وليس كل القوالب دفعة واحدة. افتح موضوع الاستخدام لمعرفة الخطوات، وانسخ الحقول المرجعية لتبدأ ملفّك الخاص.</p>
+        <p className="mt-4 max-w-3xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">المتاح هنا أوصاف وحقول مرجعية، وليست ملفات قوالب كاملة. الملفات الأربعة عشر غير مرفوعة حاليًا؛ لا يوجد تنزيل متاح.</p>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+          <a href="#template-starters" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ابدأ بمسودة قابلة للنسخ ↓</a>
+          <a href="#starter-test-results" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة نتائج الاختبارات ↓</a>
+          <a href="#starter-handoff" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة تسليم المشروع ↓</a>
+          <a href={`#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`} className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>قوالب مسار الإنتاج ↓</a>
+          <Link href="/tools" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>دليل الأدوات ووقت استخدامها ←</Link>
         </div>
-      </article>)}</div>
+      </header>
+
+      <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+        <h2 id="reference-template-finder-title" className="text-lg font-black">بدك بطاقة مرجع معيّنة؟</h2>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">النتائج بتفتح البطاقة نفسها داخل الصفحة، مش ملف تنزيل. وتقدر تتصفّح القوالب حسب المرحلة أدناه.</p>
+        <ReferenceTemplateFinder />
+      </section>
+
+      <nav aria-labelledby="template-stages-heading" className="my-6">
+        <h2 id="template-stages-heading" className="text-lg font-black">بأي مرحلة أنت؟</h2>
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {REFERENCE_TEMPLATE_GROUPS.map((group, index) => <li key={group.id}>
+            <a href={`#${group.id}`} className={`flex h-full min-h-[44px] flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
+              <span className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--primary)]"><span>المرحلة {index + 1}</span><ArrowDownLeft className="h-4 w-4 shrink-0" aria-hidden="true" /></span>
+              <span className="text-sm font-black">{group.title} <span className="text-xs font-medium text-[var(--text-muted)]">({group.templates.length})</span></span>
+              <span className="text-xs leading-6 text-[var(--text-muted)]">{group.cue}</span>
+            </a>
+          </li>)}
+        </ul>
+      </nav>
+
+      <section id="template-starters" aria-labelledby="template-starters-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
+        <OpenDetailsFragment prefix="starter-" />
+        <h2 id="template-starters-title" className="text-xl font-black">مسودات لبدء مشروعك</h2>
+        <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">هاي مسودات Markdown للنسخ من الصفحة، مش ملفات القوالب المرجعية. انسخ المسودة، الصقها في الملف الموضّح عندك، وعبّي الأقواس بالمعلومات اللي عندك. اللي لسه ما بتعرفه، اتركه سؤالًا مفتوحًا.</p>
+        <div className="mt-4 space-y-3">
+          {PROJECT_STARTER_DRAFTS.map((draft, index) => <ProjectDraftDetails key={draft.path} draft={draft} number={index + 1} />)}
+        </div>
+      </section>
+
+      <section aria-labelledby="template-design-evidence-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+        <h2 id="template-design-evidence-title" className="text-xl font-black">مسودة لتوثيق أدلة التصميم</h2>
+        <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">قبل نقل القيم إلى DESIGN.md، دوّن شو بيّن المصدر وشو لسه مجهول. هاي مسودة للنسخ، مش ملف التصميم النهائي ولا دليل إن الفحوصات اشتغلت.</p>
+        <ProjectDraftDetails draft={PROJECT_DESIGN_EVIDENCE_DRAFT} />
+      </section>
+
+      <section aria-labelledby="template-test-results-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+        <h2 id="template-test-results-title" className="text-xl font-black">مسودة لتوثيق الاختبارات</h2>
+        <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
+        <ProjectDraftDetails draft={PROJECT_TEST_RESULTS_DRAFT} />
+      </section>
+
+      <section aria-labelledby="template-handoff-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+        <h2 id="template-handoff-title" className="text-xl font-black">مسودة للتسليم</h2>
+        <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">وقت يكون عندك نسخة بدك تسلّمها، انسخ المسودة واكتب أدلة الفحص وحدودها. هذه خطوة مختلفة عن مسودات البداية.</p>
+        <ProjectDraftDetails draft={PROJECT_HANDOFF_DRAFT} />
+      </section>
+
+      <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
+        <h2 id="production-worksheets-title" className="text-xl font-black">قوالب مسار الإنتاج داخل المحاضرات</h2>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. الرابط يفتح القالب داخل المحاضرة للنسخ والتعبئة، مش ملف تنزيل وما فيه نتيجة جاهزة.</p>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {PRODUCTION_WORKSHEETS.map(item => <li key={item.id} className="min-w-0">
+            <a href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] h-full flex-col gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 hover:border-[var(--primary)] ${focusRing}`}>
+              <span className="font-bold text-[var(--primary)]">{item.title}</span>
+              <span className="text-xs leading-6 text-[var(--text-muted)]">{item.detail}</span>
+              <span className="text-xs"><bdi dir="ltr"><code>{item.artifact}</code></bdi></span>
+            </a>
+          </li>)}
+        </ul>
+      </section>
+
+      <div className="space-y-8">
+        {REFERENCE_TEMPLATE_GROUPS.map((group, index) => <section id={group.id} key={group.id} tabIndex={-1} aria-labelledby={`${group.id}-title`} className={`scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 target:border-[var(--primary)] sm:p-6 ${focusRing}`}>
+          <div className="mb-4">
+            <span className="text-xs font-bold text-[var(--primary)]">المرحلة {index + 1}</span>
+            <h2 id={`${group.id}-title`} className="mt-1 text-xl font-black">{group.title}</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">خطوتك الأولى: </strong>{group.firstStep}</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {group.templates.map((template) => <article id={referenceCardId(template.id)} key={template.id} tabIndex={-1}
+              className={`flex min-w-0 scroll-mt-28 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 target:border-[var(--primary)] sm:p-5 ${focusRing}`}>
+              <h3 className="break-words font-black" dir="auto">{template.name}</h3>
+              <p className="mt-2 text-xs font-bold text-[var(--text-muted)]">غير متاح للتنزيل</p>
+              <p className="mt-3 rounded-xl bg-[var(--bg-card-subtle)] p-3 text-sm leading-7" dir="auto">{template.fields}</p>
+              <dl className="mt-3 flex-1 space-y-2 text-sm leading-7">
+                <div><dt className="inline font-bold">المدخلات: </dt><dd className="inline">{template.input}</dd></div>
+                <div><dt className="inline font-bold">المخرجات: </dt><dd className="inline">{template.output}</dd></div>
+                <div><dt className="inline font-bold">متى تستخدمه؟ </dt><dd className="inline">{template.lifecycle}</dd></div>
+              </dl>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <CopyTextWithFallback text={`${template.name}\n${template.fields}`} kind="fields" />
+                <Link href={`/learn/${template.topic}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
+                {template.id === 'design-md' && <a href={`#${PROJECT_DESIGN_EVIDENCE_DRAFT.id}`} className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح مسودة أدلة التصميم</a>}
+              </div>
+            </article>)}
+          </div>
+        </section>)}
+      </div>
     </div>
   </div>;
+}
+
+
+type Draft = {
+  id: string;
+  title: string;
+  path: string;
+  topic: string;
+  guidance: string;
+  markdown: string;
+  nextDraft?: { id: string; label: string } | null;
+  relatedExample?: { href: string; label: string };
+};
+
+function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number }) {
+  return (
+    <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
+      <summary id={draft.id} className={`min-h-11 scroll-mt-28 cursor-pointer rounded-2xl px-4 py-3 font-bold leading-7 ${focusRing}`}>
+        {number ? `${number}. ` : ''}{draft.title} <code dir="ltr" className="break-words text-xs text-[var(--primary)]">{draft.path}</code>
+      </summary>
+      <div className="space-y-3 border-t border-[var(--border-color)] p-3 sm:p-4">
+        <p className="text-sm leading-7 text-[var(--text-muted)]">{draft.guidance}</p>
+        <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
+        <div className="flex flex-wrap items-center gap-3">
+          <CopyTextWithFallback text={draft.markdown} kind="draft" />
+          <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
+          {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
+          {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
+        </div>
+      </div>
+    </details>
+  );
 }

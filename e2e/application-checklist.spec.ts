@@ -3,6 +3,85 @@ import { test, expect, type Page } from '@playwright/test';
 const checklist = (page: Page) => page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
 const storageKey = 'application-checklists-v1';
 
+test('shows checklist progress and lets a learner retry saving without leaving the lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(key => {
+    const original = Storage.prototype.setItem;
+    const state = window as Window & { checklistWritesBlocked?: boolean };
+    state.checklistWritesBlocked = true;
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === key && state.checklistWritesBlocked) throw new Error('Storage quota');
+      return original.call(this, name, value);
+    };
+  }, storageKey);
+  await page.goto('/learn/project-idea-mvp');
+  const group = checklist(page);
+  const choices = group.getByRole('checkbox');
+  const progress = group.getByText(/^البنود المحدّدة:/);
+  const total = (await choices.count()).toLocaleString('ar-PS');
+  await expect(progress).toHaveText(`البنود المحدّدة: ٠ من ${total}`);
+  await choices.first().check();
+  await choices.nth(1).check();
+  await expect(progress).toHaveText(`البنود المحدّدة: ٢ من ${total}`);
+  const retry = group.getByRole('button', { name: 'إعادة محاولة الحفظ' });
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await expect(retry).toBeFocused();
+  await expect(group.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
+  await page.evaluate(() => {
+    (window as Window & { checklistWritesBlocked?: boolean }).checklistWritesBlocked = false;
+  });
+  await page.keyboard.press('Enter');
+  await expect(retry).toHaveCount(0);
+  await expect(progress).toBeFocused();
+  await expect(group.getByRole('status')).toHaveCount(0);
+  const persisted = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)['project-idea-mvp'], storageKey);
+  expect(persisted).toHaveLength(2);
+  await expect(choices.first()).toBeChecked();
+  await expect(choices.nth(1)).toBeChecked();
+});
+
+test('can retry reading and restore saved choices without reloading', async ({ page }) => {
+  await page.goto('/learn/project-idea-mvp');
+  await checklist(page).getByRole('checkbox').first().check();
+  await page.addInitScript(key => {
+    const original = Storage.prototype.getItem;
+    const state = window as Window & { checklistReadsBlocked?: boolean };
+    state.checklistReadsBlocked = true;
+    Storage.prototype.getItem = function (name: string) {
+      if (name === key && state.checklistReadsBlocked) throw new Error('Storage read blocked');
+      return original.call(this, name);
+    };
+  }, storageKey);
+  await page.reload();
+  const group = checklist(page);
+  const retry = group.getByRole('button', { name: 'إعادة محاولة القراءة' });
+  await expect(retry).toBeVisible();
+  await group.getByRole('checkbox').nth(1).check();
+  await page.evaluate(() => {
+    (window as Window & { checklistReadsBlocked?: boolean }).checklistReadsBlocked = false;
+  });
+  await retry.click();
+  await expect(group.getByRole('status')).toHaveCount(0);
+  await expect(group.getByRole('checkbox').first()).toBeChecked();
+  await expect(group.getByRole('checkbox').nth(1)).toBeChecked();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)['project-idea-mvp'].length, storageKey)).toBe(2);
+});
+
+test('keeps checklist criteria readable without JavaScript without claiming progress', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/project-idea-mvp');
+    const group = checklist(page);
+    await expect(group.getByText('يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.')).toBeVisible();
+    await expect(group.getByText(/^البنود المحدّدة:/)).toBeHidden();
+    await expect(group.getByRole('checkbox').first()).toBeDisabled();
+  } finally {
+    await context.close();
+  }
+});
+
 test('checks and clearing persist across both readers, reload, browser back and an actual other topic', async ({ page }) => {
   await page.goto('/learn/project-idea-mvp');
   await expect(checklist(page).getByRole('checkbox').first()).toBeVisible();
@@ -101,4 +180,49 @@ test('mislabeled old route reaches User Flow and leaves unrelated historical che
   await expect(page.getByRole('heading', { level: 1 })).toContainText('User Flow');
   await expect(page.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('checklist_topic-03_0'))).toBe('true');
+});
+
+test('print keeps selected and blank checklist marks but not the controls', async ({ page }, testInfo) => {
+  await page.goto('/learn/project-idea-mvp');
+  const group = checklist(page);
+  const choices = group.getByRole('checkbox');
+  await choices.first().check();
+  await expect(choices.nth(1)).not.toBeChecked();
+  const marks = group.locator('.print-checklist-mark');
+  await expect(marks.first()).toBeHidden();
+
+  await page.emulateMedia({ media: 'print' });
+  const inputs = group.locator('input[type="checkbox"]');
+  await expect(inputs.first()).toBeHidden();
+  await expect(marks.first()).toBeVisible();
+  await expect(marks.nth(1)).toBeVisible();
+  const markContent = (index: number) => marks.nth(index).evaluate(el => getComputedStyle(el, '::after').content);
+  expect(await markContent(0)).toBe('""');
+  expect(await markContent(1)).toBe('none');
+  await expect(group.locator('label').first()).toContainText(/\S+/);
+  const rubricControl = page.locator('.learning-activities select').first();
+  await expect(rubricControl).toBeAttached();
+  await expect(rubricControl).toBeHidden();
+  await expect(page.locator('.learning-activities label[for*="-rating-"]').first()).toBeHidden();
+  expect(await page.locator('.learning-activities fieldset').first().evaluate(el => getComputedStyle(el).breakInside)).toBe('avoid');
+  await expect(page.getByRole('button', { name: 'طباعة كملف PDF' })).toHaveCount(0);
+  const code = page.locator('.code-container').filter({ hasText: 'BorrowHub — PROJECT_CONTEXT.md' }).first();
+  await expect(code).toBeVisible();
+  const pagination = await code.evaluate(el => {
+    const pre = el.querySelector('pre')!;
+    const label = el.querySelector('.code-header')!;
+    return [getComputedStyle(el).overflow, getComputedStyle(label).breakAfter, getComputedStyle(pre).overflow, getComputedStyle(pre).breakInside];
+  });
+  expect(pagination).toEqual(['visible', 'avoid', 'visible', 'auto']);
+  const pdf = await page.pdf({
+    path: testInfo.outputPath('checklist-a4.pdf'),
+    preferCSSPageSize: true,
+    printBackground: false,
+  });
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+
+  await page.emulateMedia({ media: 'screen' });
+  await expect(choices.first()).toBeChecked();
+  await expect(choices.nth(1)).not.toBeChecked();
+  await expect(marks.first()).toBeHidden();
 });

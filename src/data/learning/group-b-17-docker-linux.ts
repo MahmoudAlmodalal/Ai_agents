@@ -37,7 +37,7 @@ export const TOPIC_DRAFTS_GROUP_B_17: Record<string, TopicDraft> = {
     sections: [
       { id: 'inputs', heading: 'حدد من يبني الصورة', body: 'المدخل مستودع المشروع وإصدار Node أو Python ومزود النشر ومخرجا الموضوع 49 qa-matrix وqa-gaps لتحديد الرحلة والمخاطر التي يجب أن تبقى مرئية. بعض المنصات تبني من Git مباشرة؛ لا تضف Docker لمجرد أنه شائع. صورة الحاوية artifact قابل للنقل، والحاوية عملية تشغيل منها؛ Compose خيار تطوير لخدمات متعددة وليس شرطاً.' },
       { id: 'example', heading: 'مثال محلول: خادم يحتاج صورة', body: 'اختر Dockerfile يطابق lockfile ونسخة runtime، وانسخ ملفات التشغيل فقط، واجعل مجلد الأسرار خارج build context عبر .dockerignore. شغل العملية بمستخدم غير root، ومرر الإعداد عبر آلية أسرار runtime لا ARG أو طبقة صورة.' },
-      { id: 'exercise', heading: 'مهمة وبرومبت ومخرج', body: 'برومبت: «افحص المنصة وإعداد المشروع؛ قارن البناء المُدار وصورة OCI. إن اخترت Docker فسجل السياق والنسخ والأمر والمستخدم ومصدر الأسرار، ولا تبنِ أو تنشر صورة بإعداد إنتاجي». سلّم قرار التشغيل إلى فحص Linux أو سجّل سبب تجاوز إدارته.' },
+      { id: 'exercise', heading: 'مهمة وبرومبت ومخرج', body: 'برومبت: «افحص المنصة وإعداد المشروع؛ قارن البناء المُدار وصورة OCI. إن اخترت Docker فسجل السياق والنسخ والأمر والمستخدم ومصدر الأسرار، ولا تبنِ أو تنشر صورة بإعداد إنتاجي. إذا احتاجت الخدمة حفظ بيانات محلية، خطّط لفحص في بيئة اختبار مع نفس وحدة التخزين؛ لا تحذفها ضمن إعادة التشغيل». سلّم قرار التشغيل إلى فحص Linux أو سجّل سبب تجاوز إدارته.' },
     ],
     practicalSteps: [
       { id: 'runtime-decision', instruction: 'قارن متطلبات المنصة ببناء Git أو OCI image واكتب سبب الاختيار.', expectedOutput: 'docs/DOCKER_DECISION.md يذكر المنصة ومصدر معلوماتها وحالة التحقق أو سبب تأجيل القرار.' },
@@ -98,3 +98,5 @@ export const LEARNING_CONTENT_GROUP_B_17: Record<string, TopicLearningContent> =
 
 // Review evidence is part of the saved content snapshot; refresh older offline copies.
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_17)) content.contentVersion = 2;
+
+LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 4;

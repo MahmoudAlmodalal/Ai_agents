@@ -13,15 +13,17 @@ export interface ModelEntry {
   freeAccessAr: string;
   bestForAr: string;
   officialUrl: string;
+  retired?: boolean;
 }
 
-export interface BestPick {
+export interface ModelTaskGuide {
   title: string;
-  model: string;
-  reason: string;
+  action: string;
+  check: string;
 }
 
-export const LAST_VERIFIED_MODELS = '2026-10-18';
+export const MODEL_COMPARISON_BASELINE = '2026-10-18';
+export const MODEL_STATUS_LAST_REVIEWED = '2026-12-13';
 
 export const MODELS: ModelEntry[] = [
   {
@@ -33,10 +35,11 @@ export const MODELS: ModelEntry[] = [
     coding: 'ممتاز',
     arabic: 'جيد جدا',
     reasoning: 'ممتاز',
-    costAr: 'مدفوع (اشتراك أو API)',
-    freeAccessAr: 'تجربة محدودة فقط',
-    bestForAr: 'أفضل خيار عام للبرمجة الوكيلية متعددة الخطوات',
-    officialUrl: 'https://www.anthropic.com/claude',
+    costAr: 'تقاعد على منصات Anthropic في 30 نوفمبر 2026.',
+    freeAccessAr: 'لم يعد متاحًا عبر Claude API؛ تحقق من منصتك بشكل منفصل.',
+    bestForAr: 'فهم الشروحات القديمة. تصنّفه وثائق Anthropic في مرحلة إيقاف الدعم على Amazon Bedrock؛ افحص منصتك قبل الاختيار.',
+    officialUrl: 'https://platform.claude.com/docs/en/about-claude/model-deprecations',
+    retired: true,
   },
   {
     slug: 'claude-opus-4-1',
@@ -47,10 +50,11 @@ export const MODELS: ModelEntry[] = [
     coding: 'ممتاز',
     arabic: 'جيد جدا',
     reasoning: 'ممتاز',
-    costAr: 'الأعلى سعرا في عائلة Claude',
-    freeAccessAr: 'لا يوجد مجاني حقيقي',
-    bestForAr: 'المهام المعمارية الصعبة والمراجعة العميقة',
-    officialUrl: 'https://www.anthropic.com/claude',
+    costAr: 'تقاعد على Claude API في 5 أغسطس 2026.',
+    freeAccessAr: 'لا تعتمد عليه لاشتراك أو تكامل جديد مع Claude API.',
+    bestForAr: 'الرجوع إلى الشروحات القديمة فقط؛ راجع جدول الإصدارات المدعومة قبل اختيار بديل.',
+    officialUrl: 'https://platform.claude.com/docs/en/about-claude/model-deprecations',
+    retired: true,
   },
   {
     slug: 'gemini-2-5-pro',
@@ -61,10 +65,11 @@ export const MODELS: ModelEntry[] = [
     coding: 'ممتاز',
     arabic: 'ممتاز',
     reasoning: 'ممتاز',
-    costAr: 'طبقة مجانية سخية + مدفوع',
-    freeAccessAr: 'مجاني عبر AI Studio وGemini CLI بحدود',
-    bestForAr: 'الخيار الافتراضي للدورة: عربي ممتاز + مجاني',
-    officialUrl: 'https://aistudio.google.com/',
+    costAr: 'مرجع تاريخي؛ لا يُختار هذا الإصدار في AI Studio.',
+    freeAccessAr: 'غير متاح للاختيار في Google AI Studio.',
+    bestForAr: 'فهم أسماء الموديلات في المحاضرات القديمة. راجع وثائق Google لاختيار إصدار مدعوم.',
+    officialUrl: 'https://aistudio.google.com/docs/deprecations',
+    retired: true,
   },
   {
     slug: 'gpt-5',
@@ -75,8 +80,8 @@ export const MODELS: ModelEntry[] = [
     coding: 'ممتاز',
     arabic: 'جيد جدا',
     reasoning: 'ممتاز',
-    costAr: 'مدفوع (اشتراك أو API)',
-    freeAccessAr: 'طبقة مجانية محدودة في ChatGPT',
+    costAr: 'قارن سعر الاشتراك وسعر API كخدمتين منفصلتين.',
+    freeAccessAr: 'لا تفترض توفر إصدار بعينه في المحادثة أو وجود رصيد API في اشتراكك.',
     bestForAr: 'البرمجة العامة والتكامل مع منظومة Copilot/Codex',
     officialUrl: 'https://openai.com/',
   },
@@ -89,8 +94,8 @@ export const MODELS: ModelEntry[] = [
     coding: 'جيد جدا',
     arabic: 'جيد',
     reasoning: 'جيد جدا',
-    costAr: 'مدفوع + تجربة مجانية',
-    freeAccessAr: 'مجاني جزئيا عبر أدوات مختارة',
+    costAr: 'راجع أسعار المزوّد أو محرر الكود الذي يقدّم الإصدار.',
+    freeAccessAr: 'الحصص تختلف حسب الأداة والمزوّد.',
     bestForAr: 'الإكمال السريع داخل المحرر للمشتركين',
     officialUrl: 'https://x.ai/',
   },
@@ -103,9 +108,9 @@ export const MODELS: ModelEntry[] = [
     coding: 'ممتاز',
     arabic: 'جيد',
     reasoning: 'جيد جدا',
-    costAr: 'تجربة مجانية + API مدفوع رخيص نسبيا',
-    freeAccessAr: 'حصة مجانية للتجربة',
-    bestForAr: 'أقوى خيار مجاني/رخيص للبرمجة الوكيلية',
+    costAr: 'قارن تكلفة تجربة فعلية أو استدعاء API، لا سعرًا تقديريًا قديمًا.',
+    freeAccessAr: 'تحقق من الحصة في حسابك؛ الوصول للمحادثة لا يضمن حصة API.',
+    bestForAr: 'مثال من مادة البرمجة الوكيلية؛ أعد تقييم الإصدار المتاح لك على تعديل واختبار صغيرين.',
     officialUrl: 'https://www.moonshot.ai/',
   },
   {
@@ -117,10 +122,10 @@ export const MODELS: ModelEntry[] = [
     coding: 'ممتاز',
     arabic: 'جيد جدا',
     reasoning: 'جيد جدا',
-    costAr: 'من الأرخص + حصة مجانية',
-    freeAccessAr: 'مجاني عبر Qwen Chat وQwen Code بحدود',
-    bestForAr: 'أفضل مفتوح المصدر للربط مع Cline وAider',
-    officialUrl: 'https://chat.qwen.ai/',
+    costAr: 'خدمة مستضافة؛ راجع تكلفة الإصدار والحساب عند المزوّد.',
+    freeAccessAr: 'توفّر المحادثة لا يعني حصة API مجانية أو متاحة لكل حساب.',
+    bestForAr: 'مثال على موديل Qwen مستضاف. لا تخلط Qwen3 Max بالإصدارات الأخرى من Qwen3 ذات الأوزان المفتوحة.',
+    officialUrl: 'https://qwen.ai/blog?id=241398b9cd6353de490b0f82806c7848c5d2777d',
   },
   {
     slug: 'deepseek-v3-r1',
@@ -131,9 +136,9 @@ export const MODELS: ModelEntry[] = [
     coding: 'جيد جدا',
     arabic: 'جيد',
     reasoning: 'ممتاز',
-    costAr: 'ويب مجاني + API زهيد',
-    freeAccessAr: 'مجاني بالكامل على الموقع',
-    bestForAr: 'الاستدلال والمراجعة النقدية مجانا (PRD Review)',
+    costAr: 'افصل تكلفة استخدام الموقع عن تسعير API عند المزوّد.',
+    freeAccessAr: 'تحقق من التوفّر والحصة في الواجهة وحسابك.',
+    bestForAr: 'مثال لمراجعة PRD؛ افحص هل يسند ملاحظاته إلى نص المتطلبات الفعلي.',
     officialUrl: 'https://chat.deepseek.com/',
   },
   {
@@ -145,17 +150,15 @@ export const MODELS: ModelEntry[] = [
     coding: 'جيد',
     arabic: 'مقبول',
     reasoning: 'جيد',
-    costAr: 'مجاني ومفتوح الوزن',
-    freeAccessAr: 'مجاني عبر Meta AI ومزودين آخرين',
-    bestForAr: 'التشغيل المحلي والخصوصية الكاملة عبر Ollama',
+    costAr: 'أوزان متاحة بحسب ترخيص الإصدار؛ احسب كلفة عتاد التشغيل المحلي.',
+    freeAccessAr: 'توفّر الموديل المجاني المستضاف منفصل عن توفّر الأوزان.',
+    bestForAr: 'التجربة المحلية إذا كان الإصدار يناسب جهازك. تحقّق أن التشغيل محلي فعلًا؛ Ollama يدعم أيضًا موديلات سحابية.',
     officialUrl: 'https://www.llama.com/',
   },
 ];
 
-export const BEST_PICKS: BestPick[] = [
-  { title: 'أفضل برمجة وكيلية', model: 'Claude Sonnet 4.5', reason: 'الأكثر نضجا في حلقات القراءة والتعديل والتنفيذ متعددة الخطوات.' },
-  { title: 'الأفضل للطالب مجانا', model: 'Gemini 2.5 Pro', reason: 'عربي ممتاز وحصة مجانية سخية تكفي مسار الدورة.' },
-  { title: 'أفضل عربي', model: 'Gemini 2.5 Pro', reason: 'فهم وتوليد عربي متفوق مع سياق مليون رمز.' },
-  { title: 'أفضل استدلال مجاني', model: 'DeepSeek R1', reason: 'نموذج تفكير عميق مجاني مثالي لمراجعة PRD النقدية.' },
-  { title: 'أفضل مفتوح المصدر', model: 'Qwen3 Max', reason: 'قوة قريبة من الكبار مع إمكانية الربط بأي وكيل.' },
+export const MODEL_TASK_GUIDES: ModelTaskGuide[] = [
+  { title: 'تعديل كود بمساعدة وكيل', action: 'ابدأ بتعديل صغير واختبار واضح', check: 'جرّب نفس المهمة المحدودة على كل خيار، وراجع التغيير ونتيجة الاختبار بدل الاعتماد على اسم الموديل.' },
+  { title: 'مراجعة متطلبات مكتوبة بالعربية', action: 'اطلب ملاحظات مرتبطة بنص المتطلبات', check: 'أعطه فقرة تجريبية وراجع هل يفرّق بين المذكور والناقص، وهل يحافظ على المصطلحات بدل اختراع تفاصيل.' },
+  { title: 'تشغيل على جهازك', action: 'تحقّق من الترخيص ومسار البيانات', check: 'الأوزان المفتوحة ليست ضمانًا أن الأداة تعمل محليًا. راجع حجم الإصدار المناسب لجهازك وما إذا كانت الأداة ترسل المدخلات لخدمة سحابية.' },
 ];

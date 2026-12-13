@@ -33,7 +33,9 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
   return (
     <article
       id={`diagram-${item.id}`}
-      className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7 shadow-xs space-y-6 transition-all hover:border-[var(--brand-primary)]/40"
+      tabIndex={-1}
+      aria-labelledby={`diagram-title-${item.id}`}
+      className="scroll-mt-28 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-7 shadow-xs space-y-6 transition-all hover:border-[var(--brand-primary)]/40"
       dir="rtl"
     >
       {/* 1. Header Bar: Order, Title, Family Badge, Category */}
@@ -56,7 +58,7 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
             </span>
           </div>
 
-          <h3 className="text-xl sm:text-2xl font-black text-[var(--text-main)] pt-1">
+          <h3 id={`diagram-title-${item.id}`} className="text-xl sm:text-2xl font-black text-[var(--text-main)] pt-1">
             {item.title}
           </h3>
           <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-5">
@@ -160,7 +162,7 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
       {/* 6. Footer Navigation CTA */}
       <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] text-xs">
         <div className="flex items-center gap-2 text-[var(--text-muted)]">
-          <span>المحرر المعتمد:</span>
+          <span>{item.alternativeSource ? 'محرر الصيغة الأساسية:' : 'المحرر المعتمد:'}</span>
           <a
             href={item.editor.url}
             target="_blank"

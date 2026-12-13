@@ -1,10 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
+import { createPortal } from 'react-dom';
 import { Headphones, Volume2, X, BarChart3, ExternalLink, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { MermaidViewer } from '@/src/components/MermaidViewer.tsx';
+import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
@@ -20,6 +22,7 @@ interface TopicDetailModalProps {
   hasPrev: boolean;
   totalTopics: number;
   openDiagramInitially?: boolean;
+  opener?: HTMLElement | null;
   nextTopicPending?: boolean;
   onListen: (topic: TopicItem) => void;
   isCurrentlySpeaking: boolean;
@@ -35,12 +38,15 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   hasPrev,
   totalTopics,
   openDiagramInitially = false,
+  opener,
   nextTopicPending = false,
   onListen,
   isCurrentlySpeaking,
   isBookmarked,
   onToggleBookmark,
 }) => {
+  const reduceMotion = useReducedMotion();
+  const openerRef = React.useRef(opener);
   const contentContainerRef = React.useRef<HTMLDivElement>(null);
   const diagramSectionRef = React.useRef<HTMLDivElement>(null);
   const dialogRef = React.useRef<HTMLDivElement>(null);
@@ -67,6 +73,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   // Keyboard shortcut listener: Escape to close, ArrowLeft for Next topic, ArrowRight for Prev topic
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         keyActionRef.current.onClose();
@@ -94,8 +101,8 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
       }
 
       // Arrow keys retain their native behavior on form and diagram controls.
-      const target = e.target as HTMLElement;
-      if (target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"]') || e.altKey || e.ctrlKey || e.metaKey) return;
+      const target = e.target;
+      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"]') || e.altKey || e.ctrlKey || e.metaKey) return;
 
       if (e.key === 'ArrowLeft') {
         if (keyActionRef.current.hasNext) {
@@ -116,8 +123,12 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
   // Capture the opener once; changing the previewed topic keeps focus in the dialog.
   React.useEffect(() => {
-    const opener = document.activeElement as HTMLElement | null;
+    const returnTarget = openerRef.current ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const originalOverflow = document.body.style.overflow;
+    const background = Array.from(document.querySelectorAll<HTMLElement>(
+      '#main-content, body > [role="banner"], body > footer, body > a[href="#main-content"]',
+    )).map((element) => ({ element, wasInert: element.inert }));
+    for (const { element } of background) element.inert = true;
     document.body.style.overflow = 'hidden';
     closeButtonRef.current?.focus({ preventScroll: true });
     const keepFocusInside = (event: FocusEvent) => {
@@ -129,9 +140,22 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
     return () => {
       document.removeEventListener('focusin', keepFocusInside);
       document.body.style.overflow = originalOverflow;
-      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      for (const { element, wasInert } of background) element.inert = wasInert;
+      if (returnTarget?.isConnected && !returnTarget.closest('[inert]')) {
+        returnTarget.focus({ preventScroll: true });
+      } else {
+        document.getElementById('main-content')?.focus({ preventScroll: true });
+      }
     };
   }, []);
+
+  // Reaching the beginning or end can disable the navigation button that had focus.
+  React.useEffect(() => {
+    const active = document.activeElement;
+    if (!dialogRef.current?.contains(active) || active?.matches(':disabled')) {
+      closeButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [topic.slug]);
 
   // Calculate Reading Progress on scroll
   React.useEffect(() => {
@@ -157,12 +181,12 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
     return () => container.removeEventListener('scroll', handleScroll);
   }, [topic]);
 
-  return (
+  return createPortal(
     <motion.div
-      initial={{ opacity: 1 }}
+      initial={false}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.15 }}
+      transition={{ duration: reduceMotion ? 0 : 0.15 }}
       className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center sm:p-4 md:p-6 bg-slate-950/80 backdrop-blur-md modal-backdrop-root"
     >
       {/* Click outside backdrop for desktop */}
@@ -174,10 +198,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
       {/* Main Modal Container: Fullscreen on mobile, rounded card on tablet/desktop */}
       <motion.div
-        initial={{ opacity: 1, y: 20, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.98 }}
-        transition={{ type: "spring", stiffness: 400, damping: 30 }}
+        initial={reduceMotion ? false : { opacity: 1, y: 20, scale: 0.98 }}
+        animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+        exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.98 }}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 30 }}
         role="dialog"
         aria-modal="true"
         aria-label={topic.title}
@@ -187,7 +211,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         style={{ boxShadow: 'var(--shadow-modal, 0 25px 50px -12px rgba(0,0,0,0.25))' }}
       >
         {/* Sticky Modal Header (hidden during print) */}
-        <header className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2.5 shrink-0 no-print">
+        <div className="px-3 sm:px-6 py-2.5 sm:py-3.5 bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2.5 shrink-0 no-print">
           <div className="flex w-full sm:w-auto items-center gap-2 sm:gap-3 min-w-0 sm:flex-1">
             <span className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-linear-to-br from-blue-700 to-blue-500 text-white font-mono font-black text-xs sm:text-base flex items-center justify-center shadow-xs shrink-0">
               {topic.number}
@@ -204,7 +228,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                 </span>
                 <span aria-hidden="true" className="opacity-40 hidden sm:inline">·</span>
                 <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.2 rounded font-bold">
-                  {Math.round(readingProgress)}% مقروء
+                  {Math.round(readingProgress)}% تمرير
                 </span>
               </div>
               <h2 className="text-sm sm:text-base font-black text-[var(--text-main)] sm:truncate leading-snug">
@@ -221,7 +245,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                   const nextVal = !prev;
                   if (nextVal && diagramSectionRef.current) {
                     setTimeout(() => {
-                      diagramSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+                      diagramSectionRef.current?.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth' });
                     }, 50);
                   }
                   return nextVal;
@@ -324,7 +348,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               </kbd>
             </button>
           </div>
-        </header>
+        </div>
 
         {/* Formal Publication Header for PDF Print Only */}
         <div className="hidden print:block p-6 mb-2 border-b-2 border-slate-800 text-right bg-white text-slate-900">
@@ -355,7 +379,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
           aria-valuenow={Math.round(readingProgress)}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label="نسبة التقدم في القراءة"
+          aria-label="نسبة التمرير داخل المعاينة"
         >
           <div
             className="h-full reading-progress-bar transition-[width] duration-75 ease-out"
@@ -491,7 +515,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             </div>
 
             {showDiagram ? (
-              <MermaidViewer topic={topic} />
+              <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} />
             ) : (
               <button
                 type="button"
@@ -509,7 +533,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         </div>
 
         {/* Sticky Modal Footer with Next / Prev and Keyboard Hints */}
-        <footer className="px-3 sm:px-6 py-2.5 sm:py-3 bg-[var(--bg-surface)] border-t border-[var(--border-color)] flex items-center justify-between gap-2 shrink-0 no-print">
+        <div className="px-3 sm:px-6 py-2.5 sm:py-3 bg-[var(--bg-surface)] border-t border-[var(--border-color)] flex items-center justify-between gap-2 shrink-0 no-print">
           <button
             onClick={() => onNavigateTopic('prev')}
             disabled={!hasPrev}
@@ -549,9 +573,13 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             <span>التالي</span>
             <span>←</span>
           </button>
-        </footer>
+        </div>
       </motion.div>
 
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 };
+
+// Keep authored markup in the lazy preview, not in the catalog bundle.
+export { getTopicBySlug as getPreviewTopic } from '@/src/lib/topicRegistry';

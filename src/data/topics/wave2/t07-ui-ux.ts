@@ -365,6 +365,28 @@ export const topic19UxBlueprintHtml = `
     </div>
   </div>
 
+  <section class="callout note" aria-labelledby="ux-form-recovery-example">
+    <h4 id="ux-form-recovery-example">مثال: بيّن الخطأ من غير ما تضيّع اللي كتبه المستخدم</h4>
+    <p>في طلب استعارة BorrowHub التدريبي، الطالب كتب سبب الاستعارة واختار مدة ١٢ يومًا، بينما الحد في هذا المثال ١٠ أيام. بعد الإرسال، عبارة «حدث خطأ» أو تلوين الحقل وحده ما بتقول له شو يصلّح.</p>
+    <ol class="list-decimal space-y-3 ps-5">
+      <li><strong>خطأ في حقل معيّن:</strong> إذا رفض النظام المدة وأكد أن الطلب لم يُسجّل، اعرض بجانب الحقل «اختَر مدة من يوم واحد إلى ١٠ أيام». خلّي سبب الاستعارة والمدة اللي جرّبها ظاهرين حتى يصلحها دون إعادة كتابة السبب. في هذا النموذج القصير، انقل التركيز إلى حقل المدة بعد محاولة الإرسال المرفوضة.</li>
+      <li><strong>خطأ ما سببه المدخل:</strong> إذا أكدت الخدمة أنها رفضت الطلب لأنها غير متاحة، اعرض رسالة على مستوى النموذج، واحتفظ بالقيم. لا تعلّم المدة بأنها خاطئة، ولا تعرض تأكيدًا أو رقم طلب. إذا انقطع الاتصال والنتيجة غير معروفة، قل إنك لم تستطع التأكد من التسجيل؛ لا تعرض «لم يُحفظ» كحقيقة.</li>
+    </ol>
+    <p><strong>كيف تربط الحقل برسالة الخطأ؟</strong> المقطع يعرض الحالة بعد الرفض فقط. اربط التسمية بالحقل، واستخدم <code dir="ltr">aria-describedby</code> للإشارة إلى نص الخطأ الظاهر و<code dir="ltr">aria-invalid</code> ما دام الإدخال غير صالح. عند التصحيح، أزل حالة الخطأ والمرجع إلى رسالته، واحتفظ بأي تلميح مفيد.</p>
+    <div class="code-container" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">HTML — حالة حقل مدة الاستعارة بعد الرفض</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مثال ربط رسالة الخطأ بالحقل">نسخ</button>
+      </div>
+      <pre class="code-content"><code>&lt;label for="loan-days"&gt;مدة الاستعارة (أيام)&lt;/label&gt;
+&lt;input id="loan-days" name="loanDays" type="number" value="12"
+       aria-invalid="true" aria-describedby="loan-days-error"&gt;
+&lt;p id="loan-days-error"&gt;اختَر مدة من يوم واحد إلى ١٠ أيام.&lt;/p&gt;</code></pre>
+    </div>
+    <p><strong>دليل التطبيق:</strong> في نموذجك، جرّب من لوحة المفاتيح إرسال مدة ١٢، ثم تغييرها إلى ٨. سجّل في <code dir="ltr">docs/UX_BLUEPRINT.md</code> أين انتقل التركيز، أي نص ظهر، وهل بقي السبب كما كتبته. أعد المحاولة مع رفض على مستوى الخدمة وقارن ما ظهر. هذا الفحص لا يثبت وحده سلوك قارئ الشاشة أو الحفظ في قاعدة البيانات.</p>
+    <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA21.html" target="_blank" rel="noopener noreferrer">مرجع W3C لربط خطأ الحقل</a>
+  </section>
+
   <!-- 4. Official PROMPT 15 -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. برومبت توليد مخطط التجربة وجرد الشاشات (PROMPT 15 المعتمد)</h3>
@@ -454,7 +476,7 @@ export const topic20ScreenInventoryHtml = `
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">1. القاعدة الذهبية: حظر اختراع شاشات وهمية أو زائدة عن نطاق MVP</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       <strong>جرد الشاشات (Screen Inventory)</strong> ليس مجرد قائمة عشوائية لأسماء الصفحات، بل هو <strong>عقد هندسي ملزم</strong> يحدد بالضبط ما سيتم تصميمه وبرمجته لاحقاً.
-      أي شاشة تضاف إلى هذا الجرد ستكلفك وقتاً في كتابة البرومبت، وتصميماً في Stitch، وتكويفاً في Next.js، وفحوصات في QA.
+      أي شاشة تضاف إلى هذا الجرد تحتاج وقتًا في صياغة المتطلبات والتصميم والتنفيذ والتحقق.
     </p>
 
     <div class="callout warning">
@@ -467,6 +489,24 @@ export const topic20ScreenInventoryHtml = `
       </p>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="screen-reference-scope">
+    <h4 id="screen-reference-scope" class="scroll-mt-28 text-lg font-black text-[var(--text-main)]">باللقطة في قلب. هل اعتمدنا ميزة المفضّلة؟</h4>
+    <p>مثال تخيّلي من BorrowHub: وصلتك لقطة للكتالوج مأخوذة من قالب تصميم. فوق بطاقة الكاميرا في رمز قلب. جرد الشاشات وملف المتطلبات يذكران البحث وفتح تفاصيل المعدّة، لكن ما فيه قرار عن حفظها للمفضّلة.</p>
+    <div class="my-3 grid gap-3 sm:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5>اللي بنشوفه في اللقطة</h5><p><span aria-hidden="true">♡</span> رمز قلب ظاهر على البطاقة. اللقطة ما بتبيّن شو بيصير عند الضغط عليه.</p>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <h5>اللي بنعرفه من المتطلبات</h5><p>الكتالوج للبحث والوصول إلى التفاصيل. طريقة حفظ المعدّة، أو وجود شاشة مفضّلة، غير محسومين.</p>
+      </div>
+    </div>
+    <details class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">شو بكتب في الجرد قبل ما أطلب التنفيذ؟</summary>
+      <p><strong>دوّن ملاحظة، مش ميزة معتمدة:</strong> «القلب ظاهر بالتصميم؛ هل المقصود إجراء مفضّلة ضمن النسخة الأولى، أم عنصر من القالب؟» اربط السؤال باللقطة وبند المتطلبات في <code dir="ltr" class="[overflow-wrap:anywhere]">docs/SCREEN_INVENTORY.md</code>.</p>
+      <p><strong>لحد ما ينحسم:</strong> خلّي البحث وفتح التفاصيل ضمن المهمة. لا تضف صفحة مفضّلة ولا زرًا يوهم المستخدم إن الحفظ شغّال. إذا اعتُمد الإجراء لاحقًا، وثّق نتيجته وحالاته، وحدّد هل يحتاج شاشة جديدة أصلًا.</p>
+    </details>
+  </section>
 
   <!-- 2. Screen Prioritization Matrix -->
   <div class="content-block mt-8">
@@ -550,32 +590,32 @@ export const topic20ScreenInventoryHtml = `
             <td><code>/equipment/[id]</code><br />الطالب المعتمد</td>
             <td>عرض المواصفات الفنية للعتاد، حالة التوفر الفوري، وتقديم طلب استعارة محدد التاريخ والغرض.</td>
             <td>معرض صور العتاد، جدول المواصفات، نموذج حجز التاريخ والغرض، شارة حالة المخزون.</td>
-            <td>إدخال تاريخ البدء والنهاية، كتابة الغرض، تقديم الطلب.<br /><strong>تحقق:</strong> فحص القاعدة 3 (الحد الأقصى جهازان).</td>
-            <td><strong>خطأ:</strong> تنبيه "لقد تجاوزت حد الاستعارة المسموح".<br /><strong>نجاح:</strong> تأكيد الطلب مع مهلة 48 ساعة.</td>
+            <td>إدخال تاريخ البدء والنهاية، كتابة الغرض، تقديم الطلب.<br /><strong>تحقق:</strong> فحص القاعدة 3 (الحد الأقصى طلبان نشطان للطالب).</td>
+            <td><strong>خطأ:</strong> تنبيه "لقد تجاوزت حد الاستعارة المسموح".<br /><strong>نجاح:</strong> إشعار بأن الطلب أُرسل للمراجعة، وليس أنه اعتُمد. مهلة الاستلام تخص الطلب المعتمد فقط.</td>
           </tr>
           <tr>
             <td><strong>SCR-04</strong><br />لوحة إعارات الطالب<br /><code>Student Loans Dashboard</code></td>
             <td><code>/dashboard/loans</code><br />الطالب المسجل</td>
             <td>متابعة الأجهزة المستعارة حالياً، تواريخ الإرجاع الإلزامية، وسجل الطلبات السابقة وتفاصيلها.</td>
-            <td>بطاقات الإعارات النشطة، عداد الأيام المتبقية، جدول الأرشيف، أزرار طلب التمديد/الإرجاع.</td>
-            <td>تأكيد الحضور للتسليم، طلب إرجاع العتاد، مراجعة ملاحظات المشرف.</td>
+            <td>بطاقات الإعارات النشطة، تاريخ الإرجاع، جدول الأرشيف وحالة كل طلب.</td>
+            <td>عرض حالة الطلب وتعليمات الاستلام والإرجاع. الطالب لا يؤكد التسليم أو الإرجاع بدل المسؤول.</td>
             <td><strong>فراغ:</strong> "ليس لديك أي إعارات نشطة اليوم، ابدأ بطلب جهاز من الكتالوج".</td>
           </tr>
           <tr>
             <td><strong>SCR-05</strong><br />لوحة مراجعة وتسليم المشرف<br /><code>Staff Request Queue</code></td>
             <td><code>/staff/requests</code><br />مشرف المستودع</td>
             <td>مراجعة طلبات الطلاب المعلقة، التحقق من أهلية الحساب وتوفر الأصل، وتأكيد التسليم اليدوي (Handover).</td>
-            <td>جدول الطلبات الواردة، شارات الأولوية، نافذة تأكيد تسليم العتاد وإدخال الرمز التسلسلي (Asset Tag).</td>
+            <td>جدول الطلبات الواردة، تفاصيل الطلب، ونافذة تأكيد التسليم الفعلي للمسؤول.</td>
             <td>قبول الطلب، رفض الطلب مع كتابة السبب، تأكيد تسليم الجهاز وتفعيل الإعارة (القاعدة 7).</td>
-            <td><strong>تحقق:</strong> لا يتم التسليم إلا بإدخال المعرف التسلسلي للأصل وفحص صلاحية الطالب.</td>
+            <td><strong>تحقق:</strong> تأكيد المسؤول بعد التسليم الفعلي ضمن المهلة الموثقة. إلزام رمز تسلسلي أو توقيع يحتاج قرارًا منفصلًا.</td>
           </tr>
           <tr>
             <td><strong>SCR-06</strong><br />فحص الاسترجاع ورصد الأضرار<br /><code>Inspection & Damage Log</code></td>
             <td><code>/staff/inspections</code><br />مشرف المستودع</td>
             <td>توثيق حالة المعدة عند إرجاعها إلى المعمل، التأكد من سلامتها الفنية، أو تسجيل الأضرار والملاحظات.</td>
-            <td>بيانات الإعارة المنتهية، قائمة فحص السلامة (Checklist)، حقل رصد الأضرار ونوع العطل وصور الإثبات.</td>
-            <td>تأكيد الإرجاع السليم وإخلاء طرف الطالب، أو تسجيل تلف دون إعادة الوحدة للمتاح كسؤال PRD مفتوح للسياسات الإضافية (القاعدة 8).</td>
-            <td><strong>خطأ:</strong> حظر إغلاق الإعارة المتضررة دون كتابة تقرير فحص تفصيلي موثق.</td>
+            <td>بيانات الإعارة، نتيجة الفحص، وحقل تسجيل التلف عند وجوده.</td>
+            <td>يؤكد المسؤول الإرجاع بعد الاستلام والفحص. إذا ظهر تلف يُسجَّل ولا تعود الوحدة التالفة للكمية المتاحة (القاعدة 8).</td>
+            <td><strong>قرار مفتوح:</strong> هل نطلب صورًا أو تقريرًا مفصلًا؟ لا تجعلها شرطًا إلزاميًا دون اعتماد.</td>
           </tr>
         </tbody>
       </table>
@@ -585,6 +625,14 @@ export const topic20ScreenInventoryHtml = `
   <!-- 4. Traceability Matrix -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. مصفوفة تدقيق التغطية الهندسية (Requirements Traceability Matrix)</h3>
+    <section aria-labelledby="screen-inventory-rule-or-ui" class="my-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+      <h4 id="screen-inventory-rule-or-ui" class="font-black">جرّب التتبّع: هل حقل الصور قاعدة عمل؟</h4>
+      <p class="mt-2 leading-7">في <bdi dir="ltr">SCR-06</bdi> لازم نسجّل التلف وما نرجّع القطعة للمتاح. المصمم اقترح إرفاق صورة. هل وجود الحقل في التصميم بيخلّي الصورة شرطًا لإتمام الإرجاع؟</p>
+      <details class="mt-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف الفرق بين القاعدة وقرار الواجهة</summary>
+        <p class="leading-7">لا. امشِ من الشاشة للقاعدة: تسجيل التلف وأثره على الكمية موثّقان، لكن إلزام الصورة قرار مفتوح. اكتب في جرد الشاشات سؤالًا للمالك: هل الصور اختيارية، إلزامية، أو خارج النطاق؟ لا توقف الإرجاع على شرط غير معتمد.</p>
+      </details>
+    </section>
     <p class="leading-8 text-[var(--text-muted)]">
       لضمان عدم سقوط أي قاعدة عمل أو مسار معتمد، نقوم بإجراء تدقيق تغطية شامل بين متطلبات PRD ومسارات تدفق المستخدم وشاشات الجرد:
     </p>
@@ -601,22 +649,22 @@ export const topic20ScreenInventoryHtml = `
         </thead>
         <tbody>
           <tr>
-            <td><strong>القاعدة 3:</strong> الحد الأقصى لجهازين نشطين للطالب</td>
+            <td><strong>القاعدة 3:</strong> الحد الأقصى طلبان نشطان للطالب</td>
             <td>نقطة القرار <code>CheckActiveLoans</code></td>
             <td><code>SCR-03</code> تفاصيل المعدة والطلب</td>
-            <td>فحص عدد الأجهزة قبل فتح نموذج الطلب؛ عند وصول الحد يظهر تنبيه مانع ويتعطل زر الإرسال.</td>
+            <td>اعرض تنبيه الحد عند عدم الأهلية. فحص الواجهة يساعد الطالب؛ لا يحل محل التحقق المعتمد من القاعدة.</td>
           </tr>
           <tr>
             <td><strong>القاعدة 6:</strong> استلام الجهاز خلال 48 ساعة من تاريخ بداية الطلب وفق التعريف الموثق</td>
             <td>عقدة التسليم <code>ApprovedReady &rarr; Handover</code></td>
             <td><code>SCR-04</code> للوحة الطالب و <code>SCR-05</code> للمشرف</td>
-            <td>عرض مؤقت عد تنازلي لمهلة الـ 48 ساعة؛ يتم إلغاء الحجز تلقائياً في حال عدم الحضور.</td>
+            <td>اعرض مهلة الطلب المعتمد من تاريخ بداية الطلب. إذا لم يتأكد الاستلام في المهلة، يُحرر الحجز حسب التعريف الموثق. ظهور مؤقت في الواجهة ليس هو تنفيذ الإلغاء.</td>
           </tr>
           <tr>
             <td><strong>القاعدة 8:</strong> توثيق الأضرار والأعطال عند الإرجاع</td>
             <td>عقدة الفحص <code>Inspection &rarr; LogDamage</code></td>
             <td><code>SCR-06</code> فحص الاسترجاع والأضرار</td>
-            <td>إلزام المشرف بملء تقرير الفحص وتحديد درجة الضرر قبل تحديث حالة الجهاز في المخزن.</td>
+            <td>المسؤول يسجّل التلف، والوحدة التالفة لا تزيد الكمية المتاحة. نوع التقرير ودرجة الضرر قرارات منفصلة.</td>
           </tr>
         </tbody>
       </table>

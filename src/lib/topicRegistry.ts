@@ -1,3 +1,6 @@
+import { LEGACY_TOPIC_ID_MAP, TOPIC_SLUG_ALIASES, resolveCanonicalSlug } from './topicIdentity';
+export { LEGACY_TOPIC_ID_MAP, TOPIC_SLUG_ALIASES, resolveCanonicalSlug } from './topicIdentity';
+
 import { topic01Html } from '@/scripts/topics/topic01.ts';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
@@ -20,15 +23,6 @@ import { t17Entries } from '@/src/data/topics/wave3/t17-docker-linux.ts';
 import { t18Entries } from '@/src/data/topics/wave3/t18-cloud-deployment.ts';
 import { t19Entries } from '@/src/data/topics/wave3/t19-operations-delivery.ts';
 
-/** Only unambiguous historical source identities become active topic saves.
- * Composite source lessons remain preserved identifiers with explicit choices.
- */
-export const LEGACY_TOPIC_ID_MAP: Record<string, string> = {
-  'topic-01': 'project-idea-mvp',
-  'topic-03': 'user-flow-modeling',
-  'topic-07': 'git-project-docs',
-};
-
 export const HISTORICAL_TOPICS: Record<string, { title: string; choices: string[] }> = {
   'topic-02': { title: 'Grill Me وصياغة PRD ومراجعتها', choices: ['discovery-grill-me', 'prd-specification'] },
   'topic-04': { title: 'مخططات UML والنمذجة المعمارية', choices: ['conceptual-domain-model', 'use-case-diagram', 'activity-diagram', 'sequence-diagram-modeling', 'state-diagram', 'class-diagram-design'] },
@@ -39,29 +33,6 @@ export const HISTORICAL_TOPICS: Record<string, { title: string; choices: string[
   'topic-10': { title: 'Frontend وSpec Kit وUI/UX Pro Max', choices: ['frontend-architecture-planning', 'spec-kit-workflow', 'ui-ux-pro-max-review'] },
   'topic-11': { title: 'مكتبة البرومبتات', choices: [] },
   'topic-12': { title: 'الأسئلة الشائعة والقواعد والقاموس', choices: [] },
-};
-
-/** Intended route names keep their meaning; mismatched old card slugs follow source content. */
-export const TOPIC_SLUG_ALIASES: Record<string, string> = {
-  'fundamentals-ai-agents': 'project-idea-mvp',
-  'requirements-discovery': 'discovery-grill-me',
-  'grill-me': 'discovery-grill-me',
-  'prd': 'prd-specification',
-  'github': 'git-project-docs',
-  'user-flow': 'user-flow-modeling',
-  'requirements-prd': 'user-flow-modeling',
-  'database-analysis-erd': 'relational-erd-design',
-  'domain-model': 'conceptual-domain-model',
-  'ui-ux': 'ui-ux-roles-navigation',
-  'ui-ux-discovery': 'ui-ux-roles-navigation',
-  'google-stitch': 'stitch-reference-screen',
-  'google-ai-studio-stitch-workflow': 'google-ai-studio',
-  'design-md': 'design-md-spec',
-  'stitch-mcp': 'stitch-mcp-integration',
-  'frontend-planning': 'frontend-architecture-planning',
-  'ui-ux-pro-max': 'ui-ux-pro-max-review',
-  'spec-kit': 'spec-kit-workflow',
-  'incremental-implementation': 'frontend-incremental-implementation',
 };
 
 // Composite identifiers stay unresolved in storage, while their historical URLs
@@ -80,21 +51,6 @@ export const LEGACY_ROUTE_DESTINATIONS: Record<string, string> = {
   'testing-qa': '/prompts',
   'diagrams': '/diagrams',
   ...Object.fromEntries(Object.keys(HISTORICAL_TOPICS).map((id) => [id, id === 'topic-11' ? '/prompts' : id === 'topic-12' ? '/faq' : '/#topics'])),
-};
-
-// Old slug saves carry the identity of the original HTML, even when the card title was wrong.
-const HISTORICAL_SAVED_IDENTITIES: Record<string, string> = {
-  'requirements-grill-me': 'topic-02',
-  'git-github-user-flow': 'topic-04',
-  'database-erd': 'topic-05',
-  'diagrams-lab': 'topic-06',
-  'lecture-04-pending': 'git-project-docs',
-  'ux-discovery-stitch': 'topic-08',
-  'stitch-mcp-design-md': 'topic-09',
-  'frontend-planning-spec-kit': 'topic-10',
-  'prompt-library': 'topic-11',
-  'borrowhub-reference': 'topic-12',
-  'testing-qa': 'topic-11',
 };
 
 const LEGACY_TOPICS: TopicItem[] = [
@@ -197,25 +153,6 @@ export const UNIFIED_TOPICS: TopicItem[] = assembleTopics();
 export const TOPICS = UNIFIED_TOPICS;
 
 /**
- * Resolves any topic identifier (legacy ID, current topic ID, route alias, or canonical slug)
- * to its stable canonical slug.
- */
-export function resolveCanonicalSlug(identifier: string): string {
-  if (!identifier) return '';
-  const trimmed = identifier.trim();
-  if (Object.hasOwn(LEGACY_TOPIC_ID_MAP, trimmed)) {
-    return LEGACY_TOPIC_ID_MAP[trimmed];
-  }
-  if (Object.hasOwn(HISTORICAL_SAVED_IDENTITIES, trimmed)) {
-    return HISTORICAL_SAVED_IDENTITIES[trimmed];
-  }
-  if (Object.hasOwn(TOPIC_SLUG_ALIASES, trimmed)) {
-    return TOPIC_SLUG_ALIASES[trimmed];
-  }
-  return UNIFIED_TOPICS.find((topic) => topic.id === trimmed)?.slug ?? trimmed;
-}
-
-/**
  * Returns a topic by its canonical slug, legacy id (topic-NN), or alias.
  */
 export function getTopicBySlug(slugOrId: string): TopicItem | undefined {
@@ -241,56 +178,15 @@ export function getAllTopicSlugs(): string[] {
   return Array.from(new Set([...canonicalSlugs, ...legacyIds, ...aliasSlugs, ...Object.keys(LEGACY_ROUTE_DESTINATIONS)]));
 }
 
-/* =========================================================================
- * Saved Data Adapter (localStorage: bookmarks & recently-viewed)
- * Writes newly in canonical slugs; reads and translates legacy IDs through
- * the audited source identities, preserving ambiguous composites.
- * ========================================================================= */
-
-import {
-  getBrowserTopicStorage,
-  type TopicStorageStatus,
+// Compatibility exports: browser storage consumers can import the lighter module directly.
+export type { TopicStorageStatus } from './topicStorage';
+export {
+  readSavedBookmarks,
+  writeSavedBookmarks,
+  readSavedRecentlyViewed,
+  writeSavedRecentlyViewed,
+  clearKnownRecentlyViewed,
+  getSavedBookmarksStatus,
+  getSavedRecentlyViewedStatus,
+  subscribeTopicStorage,
 } from './topicStorage';
-
-export type { TopicStorageStatus };
-
-export function readSavedBookmarks(): string[] {
-  if (typeof window === 'undefined') return [];
-  return getBrowserTopicStorage().readBookmarks();
-}
-
-export function writeSavedBookmarks(slugs: string[]): string[] {
-  if (typeof window === 'undefined') {
-    return Array.from(new Set(slugs.map((s) => resolveCanonicalSlug(s)).filter(Boolean)));
-  }
-  return getBrowserTopicStorage().writeBookmarks(slugs);
-}
-
-export function readSavedRecentlyViewed(): string[] {
-  if (typeof window === 'undefined') return [];
-  return getBrowserTopicStorage().readRecentlyViewed();
-}
-
-export function writeSavedRecentlyViewed(slugs: string[]): string[] {
-  if (typeof window === 'undefined') {
-    const saved = Array.from(new Set(slugs.map(resolveCanonicalSlug).filter(Boolean)));
-    return [...saved.filter((slug) => getTopicBySlug(slug)).slice(0, 5), ...saved.filter((slug) => !getTopicBySlug(slug))];
-  }
-  return getBrowserTopicStorage().writeRecentlyViewed(slugs);
-}
-
-export function getSavedBookmarksStatus(): TopicStorageStatus {
-  if (typeof window === 'undefined') return 'available';
-  return getBrowserTopicStorage().getBookmarksStatus();
-}
-
-export function getSavedRecentlyViewedStatus(): TopicStorageStatus {
-  if (typeof window === 'undefined') return 'available';
-  return getBrowserTopicStorage().getRecentlyViewedStatus();
-}
-
-export function subscribeTopicStorage(listener: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  return getBrowserTopicStorage().subscribe(listener);
-}
-

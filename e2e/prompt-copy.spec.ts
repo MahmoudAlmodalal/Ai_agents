@@ -142,6 +142,57 @@ test.describe('Prompt Library Journey', () => {
     await expect(page.locator('pre').last()).toHaveText(originalText!);
   });
 
+  test('ignores delayed copy feedback after switching prompt versions and never falls back with stale text', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript(() => {
+      const requests: { text: string; resolve: () => void; reject: () => void }[] = [];
+      Object.assign(window, { promptCopyRequests: requests, legacyCopyCalls: 0 });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: (text: string) => new Promise<void>((resolve, reject) => {
+          requests.push({ text, resolve, reject: () => reject(new Error('Denied')) });
+        }) },
+      });
+      document.execCommand = () => {
+        const state = window as unknown as { legacyCopyCalls: number };
+        state.legacyCopyCalls += 1;
+        return true;
+      };
+    });
+    await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+    const copy = page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true });
+    const pending = page.getByRole('button', { name: 'جارٍ النسخ…' });
+    const success = page.getByRole('button', { name: 'تم النسخ', exact: true });
+    const custom = page.getByRole('button', { name: 'تخصيصي', exact: true });
+    const original = page.getByRole('button', { name: 'الأصل', exact: true });
+    const settle = (index: number, outcome: 'resolve' | 'reject') => page.evaluate(([i, method]) => {
+      (window as unknown as { promptCopyRequests: Record<'resolve' | 'reject', () => void>[] }).promptCopyRequests[i][method]();
+    }, [index, outcome] as const);
+
+    await copy.click();
+    await expect(pending).toBeDisabled();
+    await custom.click();
+    await original.click();
+    await settle(0, 'resolve');
+    await expect(copy).toBeEnabled();
+    await expect(success).toHaveCount(0);
+
+    await copy.click();
+    await custom.click();
+    const editor = page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت');
+    await editor.fill('مسودة حديثة');
+    await expect(pending).toBeDisabled();
+    await settle(1, 'reject');
+    await expect(copy).toBeEnabled();
+    await expect(editor).toBeFocused();
+    await expect(page.getByText('تعذر النسخ من هذا المتصفح.', { exact: false })).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { legacyCopyCalls: number }).legacyCopyCalls)).toBe(0);
+
+    await copy.click();
+    await settle(2, 'resolve');
+    await expect(success).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { promptCopyRequests: { text: string }[] }).promptCopyRequests[2].text)).toBe('مسودة حديثة');
+  });
+
   test('flags a stale source revision coherently while preserving the learner customization', async ({ page }) => {
     const promptSlug = 'prompt-01-grill-me-product-discovery';
     const staleCustomText = 'Custom text saved against older prompt revision';
@@ -251,4 +302,146 @@ test.describe('Prompt Library Journey', () => {
     await expect(customEditor).toBeVisible();
     await expect(customEditor).toContainText('منصة طبيبي الذكي للعيادات');
   });
+});
+
+test.describe('Backend prompt generator clipboard', () => {
+  test('copies exactly the customized prompt shown in the preview', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/prompts');
+    await page.getByRole('link', { name: /السقالات التفاعلية ومولّد الباك إند/ }).click();
+    await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill('Lab Shelf');
+    const preview = page.locator('pre code');
+    await expect(preview).toHaveCount(1);
+    await expect(preview).toContainText('Lab Shelf');
+    await page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).click();
+    await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ النص');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await preview.textContent());
+  });
+
+  test('missing clipboard expands only the selected prompt and exposes exact text for manual copy', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+      document.execCommand = () => false;
+    });
+    await page.goto('/prompts');
+    await page.getByRole('link', { name: /السقالات التفاعلية ومولّد الباك إند/ }).click();
+    const project = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    await project.fill('Inventory Lab');
+    await page.getByRole('button', { name: 'نسخ البرومبت 2', exact: true }).click();
+    const manual = page.getByRole('textbox', { name: 'نص البرومبت 2 للنسخ اليدوي', exact: true });
+    await expect(manual).toHaveValue(/Inventory Lab/);
+    await expect(manual).toBeFocused();
+    expect(await manual.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, (await manual.inputValue()).length]);
+    await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 2', exact: true })).toContainText('تعذّر النسخ التلقائي');
+    await expect(page.getByText('✓ تم النسخ!', { exact: true })).toHaveCount(0);
+    await project.fill('');
+    await expect(manual).toHaveCount(0);
+    await expect(page.getByText('مكتملة الحقول: 9 / 9')).toHaveCount(0);
+    await expect(page.getByText('هذا النص قابل للنسخ، لكن أكمل الحقول أو الرموز المتبقية قبل استخدامه.').first()).toBeVisible();
+  });
+
+  test('an older clipboard request never reports success after project fields change', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: () => new Promise<void>(resolve => { Reflect.set(window, '__finishCustomPromptCopy', resolve); }) },
+      });
+    });
+    await page.goto('/prompts');
+    await page.getByRole('link', { name: /السقالات التفاعلية ومولّد الباك إند/ }).click();
+    await page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, '__finishCustomPromptCopy'))).toBe('function');
+    await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill('New project');
+    await page.evaluate(async () => {
+      Reflect.get(window, '__finishCustomPromptCopy')();
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    });
+    await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toBeEmpty();
+    await expect(page.locator('pre code').first()).toContainText('New project');
+  });
+});
+
+test.describe('Backend prompt generator project storage', () => {
+  const key = 'ai-agents-student-backend-customizer-v1';
+  const panel = /السقالات التفاعلية ومولّد الباك إند/;
+
+  test('reload preserves a deliberate blank rather than inserting the sample project', async ({ page }) => {
+    await page.goto('/prompts');
+    await page.getByRole('link', { name: panel }).click();
+    const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    const domain = page.getByRole('textbox', { name: 'فكرة المشروع والمجال', exact: true });
+    await expect(name).toHaveValue('BorrowHub');
+    await domain.fill('Inventory for a student lab');
+    await name.fill('');
+    await page.reload();
+    await page.getByRole('link', { name: panel }).click();
+    await expect(name).toHaveValue('');
+    await expect(domain).toHaveValue('Inventory for a student lab');
+    await expect(page.locator('pre code').first()).toContainText('[PROJECT_NAME]');
+    await expect(page.getByText('مكتملة الحقول: 9 / 9')).toHaveCount(0);
+  });
+
+  test('corrupt local data is untouched by edits and removed only by deliberate reset', async ({ page }) => {
+    await page.goto('/prompts');
+    await page.evaluate(key => {
+      localStorage.setItem(key, '{malformed');
+      localStorage.setItem('other-feature-record', 'keep');
+    }, key);
+    await page.getByRole('link', { name: panel }).click();
+    const status = page.getByRole('status', { name: 'حالة حفظ بيانات المشروع' });
+    const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    await expect(status).toContainText('غير صالحة ولم تُستبدل');
+    await expect(name).toHaveValue('');
+    await name.fill('Temporary name');
+    await expect(name).toHaveValue('Temporary name');
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('{malformed');
+    await page.getByRole('button', { name: 'إعادة تعيين', exact: true }).click();
+    await expect(status).toContainText('مُسحت بيانات هذا المولّد');
+    await expect(name).toHaveValue('BorrowHub');
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('other-feature-record'))).toBe('keep');
+  });
+
+  test('failed write and failed reset are reported; reset keeps visible edits when removal is denied', async ({ page }) => {
+    await page.goto('/prompts');
+    await page.evaluate(key => localStorage.setItem(key, '{"projectName":"Stored name"}'), key);
+    await page.addInitScript((key) => {
+      const originalWrite = Storage.prototype.setItem;
+      const originalRemove = Storage.prototype.removeItem;
+      Storage.prototype.setItem = function (entry, value) {
+        if (entry === key) throw new DOMException('Quota', 'QuotaExceededError');
+        originalWrite.call(this, entry, value);
+      };
+      Storage.prototype.removeItem = function (entry) {
+        if (entry === key) throw new DOMException('Denied', 'SecurityError');
+        originalRemove.call(this, entry);
+      };
+    }, key);
+    await page.reload();
+    await page.getByRole('link', { name: panel }).click();
+    const status = page.getByRole('status', { name: 'حالة حفظ بيانات المشروع' });
+    const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    await expect(name).toHaveValue('Stored name');
+    await name.fill('Session name');
+    await expect(status).toContainText('تعذّر حفظ تعديلات المشروع');
+    await page.getByRole('button', { name: 'إعادة تعيين', exact: true }).click();
+    await expect(status).toContainText('تعذّر مسح بيانات المشروع');
+    await expect(name).toHaveValue('Session name');
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('{"projectName":"Stored name"}');
+  });
+});
+
+test('backend generator keeps token-like text in project values literally in preview and copy', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/prompts#backend-generator');
+  const value = 'Lab [APP_NAME] [اسم_التطبيق] $& \\repo';
+  await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill(value);
+  const preview = page.locator('#backend-generator pre code').first();
+  await expect(preview).toContainText(value);
+  await expect(page.getByText('مكتملة الحقول: 9 / 9', { exact: true })).toBeVisible();
+  await expect(page.getByText('هذا النص قابل للنسخ، لكن أكمل الحقول أو الرموز المتبقية قبل استخدامه.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).click();
+  await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ النص');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await preview.textContent());
 });

@@ -382,10 +382,10 @@ rectangle "حدود نظام BorrowHub (System Boundary)" {
   usecase "إلغاء الطلبات المتأخرة عن مهلة 48 ساعة" as UC_Expire
   usecase "رصد العهد المتأخرة عن موعد الإرجاع" as UC_MarkOverdue
 
-  ' علاقات التضمين الإلزامي <<include>>
+  ' علاقات التضمين الإلزامي &lt;&lt;include&gt;&gt;
   UC_Apply ..&gt; UC_Eligibility : &lt;&lt;include&gt;&gt;
 
-  ' علاقات التمديد الشرطي <<extend>>
+  ' علاقات التمديد الشرطي &lt;&lt;extend&gt;&gt;
   UC_DamageReport ..&gt; UC_Return : &lt;&lt;extend&gt;&gt;\\n(عند اكتشاف ضرر مادي)
 }
 
@@ -506,10 +506,26 @@ export const topic12Html = `
       <li><strong>بوابة سقف الإعارة النشطة (Active Loans Limit - Rule 3):</strong> هل يمتلك الطالب أقل من إعارتين نشطتين؟ إذا كان لديه جهازان، يُرفض الطلب فوراً.</li>
       <li><strong>بوابة توفر الأصل في المستودع (Stock Check):</strong> هل المعدة متوفرة في المخزون الفعلي؟ إذا نفدت، يُعتذر للطالب ويُرفض الطلب دون إضافة ميزات غير معتمدة.</li>
       <li><strong>بوابة مراجعة وتأكيد المسؤول (Staff Confirmation - Rule 7):</strong> يؤكد مسؤول المعمل التسليم المادي والإرجاع بعد الإجراء الواقعي؛ ولا يُعتبر إجراء الطالب بديلاً عن تأكيد المسؤول.</li>
-      <li><strong>بوابة مهلة الاستلام (48-Hour Deadline - Rule 6):</strong> هل حضر الطالب للاستلام خلال 48 ساعة من تاريخ بداية الطلب وفق التعريف الموثق؟ قد تنتهي المهلة آليًا ويُحرر الحجز وفق PRD؛ لا نفترض بدءها عند الموافقة.</li>
+      <li><strong>بوابة مهلة الاستلام (48-Hour Deadline - Rule 6):</strong> هل استلم الطالب المعدة فعليًا خلال 48 ساعة من تاريخ بداية الطلب وفق التعريف الموثق؟ قد تنتهي المهلة آليًا ويُحرر الحجز وفق PRD؛ لا نفترض بدءها عند الموافقة.</li>
       <li><strong>بوابة فحص السلامة عند الإرجاع (Return Inspection - Rule 8):</strong> هل المعدة سليمة؟ يسجل المسؤول التلف ولا يعيد الوحدة التالفة إلى الكمية المتاحة. لا تفرض قواعد المصدر غرامة؛ توثق أي سياسة إضافية كسؤال PRD.</li>
     </ol>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="activity-alternative-or-parallel">
+    <h4 id="activity-alternative-or-parallel" class="mb-2 text-lg font-black text-[var(--text-main)]">مثال: هل ينتظر المخطط مسارًا واحدًا أم المسارين؟</h4>
+    <p class="leading-7 text-[var(--text-muted)]">تدرّب على المعنيين بهذا المثال من معمل افتراضي. هذه ليست سياسة إضافية لـ BorrowHub.</p>
+    <div class="my-4 grid gap-3 sm:grid-cols-2">
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+        <h5 class="mb-2 font-black text-[var(--text-main)]">قرار ثم دمج: واحد من اثنين</h5>
+        <p class="text-sm leading-7 text-[var(--text-muted)]">هل الترميز مقروء؟ إذا نعم، اقرأه بالماسح. إذا لا، أدخله يدويًا. بعد <strong>أي مسار منهما</strong> اعرض المعرّف. الدمج يجمع طرق الوصول إلى الخطوة نفسها، ولا ينتظر المسار الذي لم يُنفّذ.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+        <h5 class="mb-2 font-black text-[var(--text-main)]">تفريع متوازٍ ثم مزامنة: كلاهما مطلوب</h5>
+        <p class="text-sm leading-7 text-[var(--text-muted)]">إذا نص الإجراء على أن فحص الجهاز وتجهيز بطاقة التسليم يمكن أن يتمّا دون ترتيب بينهما، فابدأ الفرعين. سلّم الجهاز <strong>بعد اكتمال العملين</strong>. المزامنة تنتظر الفرعين المطلوبين.</p>
+      </div>
+    </div>
+    <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">قبل اعتماد الرسم:</strong> اسأل «هل تستمر العملية لو اكتمل واحد فقط؟». لا تجعل مسارين بديلين ينتظر أحدهما الآخر، ولا تفترض التوازي إذا كان العمل الثاني يحتاج نتيجة الأول. الرسم يوضح اعتماد خطوات العمل، ولا يفرض أن البرنامج ينفذها على خيطين برمجيين.</p>
+  </section>
 
   <!-- 3. Copyable Mermaid Activity Diagram Code -->
   <div class="content-block mt-8">
@@ -539,18 +555,22 @@ export const topic12Html = `
     StaffReview -- رفض --&gt; RecordRejection["تسجيل سبب الرفض وإشعار الطالب"] --&gt; EndRejected
     StaffReview -- اعتماد --&gt; SetApproved["Approved؛ المهلة 48 ساعة من تاريخ بداية الطلب وفق التعريف الموثق"]
 
-    SetApproved --&gt; PickupCheck{"هل حضر الطالب ضمن المهلة الموثقة من تاريخ بداية الطلب؟"}
-    PickupCheck -- لا --&gt; AutoCancel["إلغاء الحجز آلياً وإعادة المعدة للمخزون"] --&gt; EndCancelled(["نهاية: إلغاء لتجاوز المهلة"])
+    SetApproved --&gt; PickupCheck{"هل حصل التسليم الفعلي ضمن المهلة الموثقة من تاريخ بداية الطلب؟"}
+    PickupCheck -- لا والمهلة مفتوحة --&gt; WaitPickup["يبقى الطلب Approved"] --&gt; PickupCheck
+    PickupCheck -- انتهت المهلة دون تسليم --&gt; AutoCancel["تحرير الحجز وفق قاعدة الانتهاء الموثقة"] --&gt; EndCancelled(["نهاية: إلغاء لتجاوز المهلة"])
     PickupCheck -- نعم --&gt; Handover["تأكيد المسؤول التسليم المادي وتغيير الحالة إلى Active (Rule 7)"]
 
     Handover --&gt; ActiveUsage["استخدام الطالب للمعدة حتى تاريخ الاستحقاق"]
     ActiveUsage --&gt; ReturnPhysically["حضور الطالب لإرجاع المعدة وتأكيد المسؤول الاستلام (Rule 7)"]
 
     ReturnPhysically --&gt; InspectItem{"فحص المعدة: هل بها تلف أو كسر؟ (Rule 8)"}
-    InspectItem -- نعم --&gt; RecordDamage["تسجيل المسؤول التلف دون إعادة الوحدة إلى المتاح (Rule 8)"] --&gt; CloseDamaged["تأكيد المسؤول إغلاق الإعارة مع قيد التلف وتحديث رصيد الطالب دون إعادة للمخزون"] --&gt; EndDamaged(["نهاية: إتمام الإرجاع مع إثبات التلف"])
-    InspectItem -- لا --&gt; Restock["إعادة المعدة للمخزون المتاح وتحديث رصيد الطالب"] --&gt; CloseReturn["تأكيد المسؤول إغلاق الإعارة بحالة Returned"] --&gt; EndSuccess(["نهاية: إتمام الإعارة بنجاح"])</code></pre>
+    InspectItem -- نعم --&gt; RecordDamage["تسجيل المسؤول التلف دون زيادة الكمية المتاحة (Rule 8)"] --&gt; CloseReturn["تأكيد المسؤول الإرجاع بحالة Returned"]
+    InspectItem -- لا --&gt; Restock["إعادة القطعة السليمة إلى الكمية المتاحة"] --&gt; CloseReturn
+    CloseReturn --&gt; EndSuccess(["نهاية: إتمام الإرجاع"])</code></pre>
     </div>
   </div>
+
+  <p class="my-3 rounded-xl border border-[var(--border-color)] p-3 leading-7"><strong>وين ندمج فرعي الفحص؟</strong> في هذا المثال ندمجهما عند تسجيل الطلب كمُرجع، مش عند زيادة الكمية المتاحة. الفرع السليم وحده يزيد المتاح، والفرع التالف يسجّل التلف. وجود خطوة مشتركة لاحقًا لا يعني أن أثر الفرعين صار نفسه.</p>
 
   <!-- 4. Approved Prompt 08 -->
   <div class="content-block mt-8">
@@ -601,7 +621,7 @@ export const topic13Html = `
     <p class="leading-8 text-[var(--text-muted)]">
       الكيانات الحيوية في أي نظام برمجي (مثل طلب الاستعارة، تذكرة الدعم، الفاتورة المالية) ليست كيانات ساكنة، بل تمر بسلسلة من <strong>الحالات (States)</strong> المتتالية خلال دورة حياتها.
       يجيب مخطط الحالات (State Diagram) عن سؤال حاسم: <strong>ما هي الحالات الممكنة لهذا الكائن، وما الأحداث والشروط التي تنقله من حالة لأخرى؟</strong>
-      يمنع هذا المخطط حدوث عمليات غير منطقية؛ مثل تسليم معدة لطلب مرفوض، أو إرجاع طلب لم يُستلم بعد.
+      يبيّن المخطّط العمليات غير المسموحة، مثل تسليم معدّة لطلب مرفوض. التحقّق داخل التطبيق هو اللي يمنع الانتقال فعليًا، والاختبار يثبت النتيجة.
     </p>
   </div>
 
@@ -671,8 +691,8 @@ export const topic13Html = `
           </tr>
           <tr>
             <td><code>Cancelled</code></td>
-            <td>ألغي الطلب بواسطة الطالب أو آلياً لتجاوز مهلة الـ 48 ساعة</td>
-            <td><code>Submitted</code>, <code>Approved</code></td>
+            <td>ألغي الطلب بواسطة الطالب قبل المعالجة، أو انتهت مهلة الاستلام المحددة دون تسليم مؤكد</td>
+            <td><code>Draft</code>, <code>Submitted</code>, <code>Approved</code></td>
             <td>النهاية <code>[*]</code></td>
           </tr>
           <tr>
@@ -722,7 +742,7 @@ export const topic13Html = `
             <td>النقر على «إرسال الطلب»</td>
             <td>[أهلية الطالب معتمدة وحصته &lt; 2]</td>
             <td><code>Submitted</code></td>
-            <td>إنشاء سجل طلب جديد وإشعار الإدارة</td>
+            <td>تسجيل الطلب بحالة مرسَل للمراجعة</td>
           </tr>
           <tr>
             <td><code>Submitted</code></td>
@@ -736,7 +756,7 @@ export const topic13Html = `
             <td>قرار المسؤول: رفض</td>
             <td>[تم تدوين سبب الرفض]</td>
             <td><code>Rejected</code></td>
-            <td>إرسال إشعار اعتذار للطالب</td>
+            <td>تسجيل سبب الرفض وإظهار القرار للطالب</td>
           </tr>
           <tr>
             <td><code>Submitted</code></td>
@@ -747,15 +767,15 @@ export const topic13Html = `
           </tr>
           <tr>
             <td><code>Approved</code></td>
-            <td>حضور الطالب وتأكيد الهوية</td>
-            <td>[ضمن مهلة الـ 48 ساعة]</td>
+            <td>تأكيد مسؤول المعمل التسليم الفعلي</td>
+            <td>[تحققت الهوية والتسليم ضمن المهلة الموثقة]</td>
             <td><code>Active</code></td>
             <td>تسجيل التسليم وبدء فترة الإعارة</td>
           </tr>
           <tr>
             <td><code>Approved</code></td>
-            <td>مضي 48 ساعة دون حضور</td>
-            <td>[انقضاء المهلة الزمنية]</td>
+            <td>انقضاء مهلة الاستلام من تاريخ بداية الطلب</td>
+            <td>[لم يتأكد التسليم الفعلي ضمن مهلة الاستلام]</td>
             <td><code>Cancelled</code></td>
             <td>إلغاء آلي وتحرير المعدة المحجوزة</td>
           </tr>
@@ -764,19 +784,61 @@ export const topic13Html = `
             <td>مرور تاريخ الاستحقاق دون تسليم</td>
             <td>[تاريخ اليوم &gt; تاريخ الإرجاع]</td>
             <td><code>Overdue</code></td>
-            <td>إرسال تنبيه تأخير وفرض حظر إعارة</td>
+            <td>تسجيل التأخّر للمتابعة اليدوية دون حظر تلقائي</td>
           </tr>
           <tr>
             <td><code>Active / Overdue</code></td>
             <td>إرجاع المعدة وفحصها من المشرف</td>
             <td>[تأكيد الفحص وتسجيل أي تلفيات]</td>
             <td><code>Returned</code></td>
-            <td>إعادة المعدة للمخزون وتحرير ذمة الطالب</td>
+            <td>توثيق الإرجاع والتلف؛ القطعة التالفة لا تزيد الكمية المتاحة</td>
           </tr>
         </tbody>
       </table>
     </div>
   </div>
+
+  <section id="state-guard-handover-example" aria-labelledby="state-guard-handover-title" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="state-guard-handover-title" class="text-lg font-black">جرّب المخطط: الطالب حضر، هل صار الطلب نشطًا؟</h4>
+    <p class="mt-2 text-sm leading-7">الطلب <code dir="ltr">Approved</code> والمهلة لسه مفتوحة. حضر الطالب، لكن المسؤول ما تحقّق من الهوية وما سلّم المعدة. قارن مع طلب معتمد حصل له تسليم فعلي بعد التحقق، ضمن المهلة.</p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <details class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">حضر الطالب بدون تسليم</summary>
+        <p class="text-sm leading-7">لا تنتقل الحالة بمجرد الحضور. يبقى الطلب <code dir="ltr">Approved</code> في هذا المثال؛ لا تسجّل إعارة نشطة ولا إلغاءً لمجرد أن التحقق لم يكتمل.</p>
+      </details>
+      <details class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold">المسؤول سجّل التسليم بعد التحقق</summary>
+        <p class="text-sm leading-7">ينتقل الطلب إلى <code dir="ltr">Active</code> بعد التسليم الفعلي ضمن المهلة. الحدث يحدد متى نفحص الانتقال، والشرط الحارس يحدد إذا كان الانتقال مسموحًا.</p>
+      </details>
+    </div>
+    <p class="mt-3 text-sm leading-7">في اختبارك سجّل الحالة قبل الإجراء وبعده. ارجع إلى <a href="/learn/diagram-lab#diagram-state" class="underline">بطاقة State في المختبر</a> عند الاتصال. المخطط يوضح السلوك المتوقع ولا يثبت أن التطبيق ينفّذه.</p>
+  </section>
+
+  <section aria-labelledby="state-return-inventory-proof" class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+    <h4 id="state-return-inventory-proof" class="text-lg font-black">تمرين: الطلب «مُرجع»، هل القطعة صارت متاحة؟</h4>
+    <p class="mt-2 leading-7">في مثال BorrowHub منرجّع طلبين متأخّرين. المسؤول استلم القطعتين فعليًا وفحصهما. الأولى سليمة، والثانية معها تلف سجّله المسؤول. لأي طلب نكتب <bdi dir="ltr">Returned</bdi>؟ وأي قطعة بترجع للكمية المتاحة؟</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اكشف حالة الطلب وأثر الفحص على المخزون</summary>
+      <p class="leading-7"><strong>الطلبان:</strong> انتقلا من <bdi dir="ltr">Overdue</bdi> إلى <bdi dir="ltr">Returned</bdi> بعد تأكيد المسؤول للإرجاع والفحص. التأخّر متابعة يدوية، مش حظر إعارة تلقائي.</p>
+      <p class="mt-2 leading-7"><strong>المخزون:</strong> القطعة السليمة هي التي تعود للمتاح وفق قاعدة المثال. القطعة التالفة يُسجَّل تلفها ولا تزيد المتاح. حالة الطلب لا تعني أن حالة القطعة نفسها صارت «متاحة».</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>في الاختبار:</strong> سجّل نتيجة الطلب وفرق الكمية المتاحة كل واحدة لحالها. لحالة القطعة التالفة، المتوقع أن تتغيّر حالة الطلب إلى <bdi dir="ltr">Returned</bdi> وأن يبقى المتاح دون زيادة بسبب هذه القطعة. هذا مثال لتوقعات الاختبار، وليس نتيجة تشغيل.</p>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="state-rejected-handover-proof">
+    <h4 id="state-rejected-handover-proof" class="scroll-mt-28 text-lg font-black">ظهر رفض التسليم، هل ظلّ الطلب والمخزون زي ما كانوا؟</h4>
+    <p class="mt-2 leading-7">هذا سيناريو اختبار تخيّلي من BorrowHub. جهّز طلبًا حالته <bdi dir="ltr">Rejected</bdi> وكمية متاحة ٣ في بيئة اختبار معزولة. جرّب إجراء التسليم من خلال اختبار الخدمة بحساب مسؤول مخوّل؛ المشكلة هنا في حالة الطلب، مش في صلاحية الحساب.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">اكشف شو لازم نعيد قراءته بعد الرفض</summary>
+      <ul class="mt-2 list-disc space-y-2 ps-5">
+        <li><strong>الرد:</strong> الخدمة ترفض التسليم بسبب حالة الطلب. ظهور رسالة الرفض وحدها ما يثبت بقاء البيانات كما كانت.</li>
+        <li><strong>الطلب:</strong> أعد قراءة السجل من المصدر؛ المتوقع أن يبقى <bdi dir="ltr">Rejected</bdi>، وما يصير <bdi dir="ltr">Active</bdi>.</li>
+        <li><strong>المخزون:</strong> أعد قراءة الكمية وسجل الحركات المرتبط؛ المتوقع أن تبقى ٣ وما تنضاف حركة تسليم. تدوين محاولة مرفوضة في سجل التدقيق مش حركة تسليم.</li>
+      </ul>
+      <p class="mt-2"><strong>النتيجة الفعلية:</strong> لم يُنفّذ. هاي توقعات المثال، مش نتيجة من خدمة حقيقية.</p>
+    </details>
+    <p class="mt-3"><a href="/learn/production/15#qa-evidence-worksheet" class="underline">وثّق المتوقع والمشاهد في قالب دليل الاختبار</a>.</p>
+  </section>
 
   <!-- 5. Copyable Mermaid State Diagram Code -->
   <div class="content-block mt-8">
@@ -801,12 +863,12 @@ export const topic13Html = `
     Submitted --&gt; Cancelled : إلغاء الطالب قبل المعالجة
     
     Approved --&gt; Active : تأكيد المسؤول التسليم المادي [ضمن المهلة من تاريخ بداية الطلب]
-    Approved --&gt; Cancelled : انقضاء المهلة من تاريخ بداية الطلب [وفق تعريف PRD وتحرير الحجز]
+    Approved --&gt; Cancelled : انقضاء المهلة من تاريخ بداية الطلب [لا تسليم مؤكد ضمن المهلة] / تحرير الحجز
     
     Active --&gt; Returned : تأكيد المسؤول الإرجاع والفحص المادي وتسجيل التلف إن وجد
     Active --&gt; Overdue : تجاوز تاريخ الاستحقاق دون إرجاع
     
-    Overdue --&gt; Returned : تأكيد المسؤول الإرجاع المتأخر والفحص [متابعة يدوية دون حظر تلقائي]
+    Overdue --&gt; Returned : تأكيد المسؤول الإرجاع المتأخر والفحص وتسجيل التلف إن وجد
     
     Rejected --&gt; [*]
     Cancelled --&gt; [*]
