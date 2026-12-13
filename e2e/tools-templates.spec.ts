@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 test('reference templates expose fourteen honest availability states and copyable fields', async ({ page, context }) => {
@@ -851,6 +852,22 @@ for (const javaScriptEnabled of [true, false]) {
         await panel.getByRole('button', { name: 'نسخ المسودة' }).click();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
       }
+      // Download uses the already-rendered template, not a network request or clipboard.
+      await context.setOffline(true);
+      await source.focus();
+      await page.keyboard.press('Tab');
+      const downloadLink = panel.getByRole('link', { name: 'تنزيل قالب المقارنة Markdown' });
+      await expect(downloadLink).toBeFocused();
+      expect((await downloadLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      expect(download.suggestedFilename()).toBe('model-comparison.md');
+      const file = await download.path();
+      expect(file).not.toBeNull();
+      const text = readFileSync(file!, 'utf8');
+      expect(text).toBe(await source.textContent());
+      expect(text.match(/نتيجة التجربة: لم يُختبر/g)).toHaveLength(2);
+      expect(text).not.toContain('٧ أيام');
+      await expect(page).toHaveURL('/models');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

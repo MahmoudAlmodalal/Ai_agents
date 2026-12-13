@@ -41,6 +41,9 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - ما لم يُختبر، ولا يمكن تعميم النتيجة عليه:
 `;
 
+const trialTemplateFilename = 'model-comparison.md';
+const trialTemplateDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(trialTemplate)}`;
+
 export default function ModelsPage() {
   return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">→ الرئيسية</Link>
@@ -64,7 +67,7 @@ export default function ModelsPage() {
     </section>
     <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <summary id="model-trial-template" className="min-h-[44px] scroll-mt-28 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تجربة موديلين على نفس المهمة</summary>
-      <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. تقدر تحدّد النص يدويًا إذا زر النسخ ما اشتغل.</p>
+      <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. نزّل الملف للتعبئة، أو انسخ النص. إذا ما اشتغل النسخ، تقدر تحدّد النص يدويًا.</p>
       <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
         <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟</summary>
         <div className="space-y-2 text-sm leading-7 text-[var(--text-muted)]">
@@ -76,7 +79,13 @@ export default function ModelsPage() {
         </div>
       </details>
       <pre tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
-      <div className="flex min-w-0 flex-wrap gap-2"><CopyTextWithFallback text={trialTemplate} kind="draft" /></div>
+      <div className="flex min-w-0 flex-wrap gap-2">
+        <a href={trialTemplateDownload} download={trialTemplateFilename}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          تنزيل قالب المقارنة <bdi dir="ltr">Markdown</bdi>
+        </a>
+        <CopyTextWithFallback text={trialTemplate} kind="draft" />
+      </div>
     </details>
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h2 id="model-comparison-title" className="text-xl font-black text-[var(--text-main)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
