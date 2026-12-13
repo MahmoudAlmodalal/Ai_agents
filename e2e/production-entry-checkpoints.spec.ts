@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
 const earlierArtifact = [
   null, 'integration-review.md', 'qa-evidence.md', 'ai-evaluation.md',
@@ -47,6 +48,35 @@ for (const javaScriptEnabled of [true, false]) {
           await entry.getByRole('link', { name: 'افتح خطوات بناء أول ميزة' }).press('Enter');
           await expect(page).toHaveURL('/learn/production/start');
         }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each lecture has a keyboard shortcut to its exact worksheet (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const item of PRODUCTION_WORKSHEETS) {
+        const path = `/learn/production/${item.lesson}`;
+        await page.goto(path);
+        const nav = page.getByRole('navigation', { name: 'داخل المحاضرة' });
+        const link = nav.getByRole('link', { name: 'قالب المحاضرة', exact: true });
+        await expect(link).toHaveAttribute('href', `#${item.id}`);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`${path}#${item.id}`);
+        const summary = page.locator(`summary[id="${item.id}"]`);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        const panel = summary.locator('..');
+        if (!javaScriptEnabled && !(await panel.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+        const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+        await expect(worksheet).toBeVisible();
+        await expect(worksheet).not.toHaveValue('');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }
     } finally {
       await context.close();

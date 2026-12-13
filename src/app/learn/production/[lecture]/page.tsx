@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -50,6 +50,7 @@ export default async function ProductionLessonPage({ params }: Props) {
   if (!lesson) notFound();
   const example = PRODUCTION_EXAMPLES[lesson.number];
   const entry = PRODUCTION_ENTRY_CHECKS[lesson.number];
+  const worksheet = PRODUCTION_WORKSHEETS.find(item => item.lesson === lesson.number);
   const previous = PRODUCTION_LESSONS[index - 1];
   const next = PRODUCTION_LESSONS[index + 1];
 
@@ -70,7 +71,10 @@ export default async function ProductionLessonPage({ params }: Props) {
 
       <nav aria-label="داخل المحاضرة" className={styles.lessonContents}>
         <p>انتقل إلى</p>
-        <ul>{lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        <ul>
+          {lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
+          {worksheet && <li><a href={`#${worksheet.id}`}>قالب المحاضرة</a></li>}
+        </ul>
       </nav>
 
       <section className={styles.workedTrace} aria-labelledby="lesson-entry">
