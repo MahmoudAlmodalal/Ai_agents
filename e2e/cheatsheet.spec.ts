@@ -295,3 +295,34 @@ test('returning from a linked prompt restores its searched topic card and exact 
   await expect(search).toHaveValue('');
   await expect(section.locator('details[open]')).toHaveCount(0);
 });
+
+test('Enter focuses the first matching lesson output on a small phone without opening it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/cheatsheet#cheatsheet-topics');
+  const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+  const search = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+  await search.fill('not-a-real-output-zz');
+  await expect(directory.getByRole('status')).toContainText('ما لقينا درس مطابق');
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toHaveValue('');
+  await search.fill('docs/SRS.md');
+  const first = directory.locator('details[data-cheatsheet-topic]:visible').first();
+  await expect(first).toHaveAttribute('data-cheatsheet-topic', 'srs');
+  const srs = directory.locator('details[data-cheatsheet-topic="srs"]');
+  const title = srs.locator('summary');
+  await expect(srs).not.toHaveAttribute('open', '');
+  await search.press('Enter');
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport();
+  await expect(srs).not.toHaveAttribute('open', '');
+  await expect(page).toHaveURL(/\/cheatsheet#cheatsheet-topics$/);
+  await page.keyboard.press('Enter');
+  await expect(srs).toHaveAttribute('open', '');
+  await search.focus();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(srs).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

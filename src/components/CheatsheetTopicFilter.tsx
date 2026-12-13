@@ -80,22 +80,28 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               aria-describedby={`${id}-hint`}
               onChange={(event) => setQuery(event.currentTarget.value)}
               onKeyDown={(event) => {
-                if (event.key === 'Escape' && query && !event.nativeEvent.isComposing) {
+                if (event.nativeEvent.isComposing || !query) return;
+                if (event.key === 'Escape') {
                   event.preventDefault();
                   clear();
+                } else if (event.key === 'Enter' && query.trim()) {
+                  const result = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary');
+                  if (!result) return;
+                  event.preventDefault();
+                  result.focus();
                 }
               }}
               className={`min-h-11 min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] ${focusRing}`}
             />
             {query && <button type="button" onClick={clear} className={`min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو البرومبت المرتبط.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق. جرّب رقم الدرس أو امسح البحث.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
         </div>
       )}
-      {entries.map(({ slug, content }) => <div key={slug} hidden={!hits.has(slug)}>{content}</div>)}
+      {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}>{content}</div>)}
     </div>
   );
 }
