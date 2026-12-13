@@ -843,6 +843,15 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('مش قياس لموديلات حقيقية');
       await expect(example).toContainText('المدة غير محدّدة');
       await expect(example).toContainText('اخترع مدة');
+      await expect(example).toContainText('ما قدر يفتحه بسبب الصلاحيات');
+      const blockedToggle = example.getByText('اكشف جواب حالة المرفق', { exact: true });
+      const blockedAnswer = blockedToggle.locator('..').getByText(/سجّل «تعذّر التشغيل بنفس المدخلات»/);
+      await expect(blockedAnswer).toBeHidden();
+      await page.keyboard.press('Tab');
+      await expect(blockedToggle).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(blockedAnswer).toBeVisible();
+      await expect(blockedAnswer).toContainText('خلّي القرار معلّق');
       const source = panel.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
       await page.keyboard.press('Tab');
       await expect(source).toBeFocused();
@@ -866,7 +875,10 @@ for (const javaScriptEnabled of [true, false]) {
       const text = readFileSync(file!, 'utf8');
       expect(text).toBe(await source.textContent());
       expect(text.match(/نتيجة التجربة: لم يُختبر/g)).toHaveLength(2);
+      expect(text.match(/إذا تعذّر التشغيل بنفس المدخلات/g)).toHaveLength(2);
+      expect(text).toContain('لا قرار حتى تتساوى الشروط');
       expect(text).not.toContain('٧ أيام');
+      expect(text).not.toContain('عائق الصلاحيات');
       await expect(page).toHaveURL('/models');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
