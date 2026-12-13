@@ -479,6 +479,31 @@ test('lecture 17 distinguishes clean-start proof and exposes a usable evidence t
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('lecture 17 distinguishes a reused image tag from the image actually tested', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const question = page.getByText('نفس وسم الصورة، يعني شغّلنا نفس النسخة؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('الوسم اسم', { exact: true })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example).toContainText('تطابق الاسم ما بثبت تطابق الصورة');
+    await expect(example).toContainText('مش بصمة الوسم اليوم');
+    await expect(example).toContainText('الإعدادات والتخزين ممكن يختلفوا');
+    await expect(example.getByRole('link', { name: 'مرجع Docker لوسوم الصور وبصماتها' })).toHaveAttribute('href', 'https://docs.docker.com/dhi/explore/security-concepts/digests/');
+    const worksheet = page.getByText('افتح قالب دليل التشغيل', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/معرّف الصورة التي اشتغلت فعلًا والمنصة/);
+    await expect(blank).not.toHaveValue(/assignments:demo/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 18 reveals a separate decision for each staging scenario', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/18');
