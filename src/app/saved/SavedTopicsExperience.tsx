@@ -92,6 +92,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const clearCancel = useRef<HTMLButtonElement>(null);
   const savedHeading = useRef<HTMLHeadingElement>(null);
   const removeFocusTargets = useRef<string[] | null>(null);
+  const recoverRetryFocus = useRef(false);
   const clearInFlight = useRef(false);
   const clearedSuccessfully = useRef(false);
   const [clearing, setClearing] = useState(false);
@@ -122,12 +123,15 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     searchInput.current?.focus();
   };
 
-  const loadTopics = async (background = false) => {
+  const loadTopics = async (background = false, retryTrigger?: HTMLButtonElement) => {
     const id = ++readId.current;
     setLocalCheckStarted(true);
     if (!background) setLoading(true);
     const { topics: list, status, unverifiedSlugs: unverified } = await readSavedTopicsOffline({ repairCopies: !background });
     if (id !== readId.current) return;
+    if (retryTrigger && status === 'ready' && document.activeElement === retryTrigger) {
+      recoverRetryFocus.current = true;
+    }
     setReadStatus(status);
     setUnverifiedSlugs(unverified);
     setSavedTopics(list);
@@ -213,6 +217,12 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     if (document.activeElement !== document.body) return;
     const nextHeading = targets.map(slug => document.getElementById(savedLessonFragment(slug))).find(Boolean);
     (nextHeading ?? searchInput.current ?? savedHeading.current)?.focus();
+  }, [loading, savedTopics]);
+
+  useEffect(() => {
+    if (loading || !recoverRetryFocus.current) return;
+    recoverRetryFocus.current = false;
+    if (document.activeElement === document.body) (searchInput.current ?? savedHeading.current)?.focus();
   }, [loading, savedTopics]);
 
   const handleRemove = async (slug: string, title: string, trigger: HTMLButtonElement) => {
@@ -370,11 +380,11 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.
           </p>
         )}
-        {!loading && canSaveOffline !== false && readStatus !== 'ready' && (
+        {canSaveOffline !== false && readStatus !== 'ready' && (
           <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
             <h2 className="font-black">{readStatus === 'unavailable' ? 'تعذّر عرض المحفوظات المحلية' : 'لم نتمكّن من التحقّق من كل المحفوظات'}</h2>
             <p className="mt-1 text-sm leading-7">تعذّر التحقق من بعض بيانات المتصفح الآن. هذا لا يعني أن دروسك اختفت.</p>
-            <button type="button" onClick={() => { void loadTopics(); }} className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-current px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
+            <button type="button" aria-disabled={loading} onClick={(event) => { if (!loading) void loadTopics(false, event.currentTarget); }} className="mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-current px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 aria-disabled:opacity-60">
               <RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد فحص المحفوظات
             </button>
           </div>

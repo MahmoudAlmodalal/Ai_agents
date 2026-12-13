@@ -1968,10 +1968,16 @@ test.describe('production offline bundles', () => {
     await search.press('Enter');
     await expect(search).toBeFocused();
     await expect(page.getByRole('link', { name: 'قراءة الدرس', exact: true })).toHaveCount(0);
+    const retry = page.getByRole('button', { name: 'أعد فحص المحفوظات' });
+    await retry.press('Enter');
+    await expect(retry).toBeEnabled();
+    await expect(retry).toBeFocused();
+    await expect(result).toContainText('ما في منها نسخة جاهزة للقراءة');
     await page.evaluate(() => sessionStorage.removeItem('test-one-bundle-denied'));
-    await page.getByRole('button', { name: 'أعد فحص المحفوظات' }).press('Enter');
-    await expect(search).toHaveValue(TOPIC_SLUG);
+    await retry.press('Enter');
     await expect(result).toHaveText('المعروض: 1 من 1');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(TOPIC_SLUG);
     await search.press('Enter');
     const read = page.getByRole('link', { name: 'قراءة الدرس', exact: true });
     await expect(read).toBeFocused();
