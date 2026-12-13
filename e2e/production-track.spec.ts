@@ -765,6 +765,35 @@ test('lecture 19 shows different slow-attempt counts at the same average with no
   }
 });
 
+test('lecture 19 keeps network retries separate from final save outcomes without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const summary = page.getByText('محاولتان فشلتا. هل فشلت عمليتا حفظ؟', { exact: true });
+    const example = summary.locator('..');
+    await expect(example.locator('dd').first()).toBeHidden();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example).toContainText('٢ من ١٢ محاولة شبكة');
+    await expect(example).toContainText('٠ من ١٠ عمليات حفظ انتهت بالفشل');
+    await expect(example).toContainText('إذا ما قدرت، سجّل إنها غير مؤكدة');
+    await expect(example).toContainText('مش دعوة لإعادة إرسال الحفظ تلقائيًا');
+    const template = page.getByText('افتح قالب توثيق نسبة الفشل', { exact: true });
+    await template.press('Enter');
+    const section = template.locator('..');
+    const blank = section.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/وحدة القياس:.*لا تخلط العدّادين/);
+    const [download] = await Promise.all([page.waitForEvent('download'), section.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter')]);
+    const body = readFileSync((await download.path())!, 'utf8');
+    expect(body).toBe(await blank.inputValue());
+    expect(body).not.toContain('٢ من ١٢');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 20 presents a three-minute flow, evidence and offline fallback', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/20');
