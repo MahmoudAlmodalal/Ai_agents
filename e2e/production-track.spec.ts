@@ -453,6 +453,36 @@ test('lecture 16 separates structurally valid JSON from unsupported dates in a d
   }
 });
 
+test('lecture 16 keeps uncertain source dates separate from an explicit correction', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const question = page.getByText('النص ذكر موعدين. هل نعتمد آخر واحد؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.locator('dd').first()).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example).toContainText('حوّلت احتمالًا إلى قرار');
+    await expect(example).toContainText('اترك الموعد فارغًا');
+    await expect(example).toContainText('تصحيح صريح');
+    await expect(example).toContainText('قبل التأكيد');
+    const template = page.locator('#ai-evaluation-worksheet');
+    await template.press('Enter');
+    const section = template.locator('..');
+    const blank = section.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/تردّد أو تصحيح صريح/);
+    const [download] = await Promise.all([page.waitForEvent('download'), section.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter')]);
+    const body = readFileSync((await download.path())!, 'utf8');
+    expect(body).toBe(await blank.inputValue());
+    expect(body).not.toContain('الاثنين أو الثلاثاء');
+    expect(body).toContain('الحالة: لم تُختبر');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 16 distinguishes an omitted constraint from an invented detail without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
