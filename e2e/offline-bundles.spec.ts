@@ -1663,10 +1663,16 @@ test.describe('production offline bundles', () => {
     await expect(remote).toContainText('هذا لا يعني أنها اندمجت');
     await expect(remote).toContainText('لم يجد مرجعًا مطابقًا');
     await expect(remote).toContainText('لا تستنتج وجود الفرع أو غيابه');
-    const remoteAnswer = remote.locator('summary');
+    const remoteAnswer = remote.getByText('شو بكتب في التسليم إذا الفرع مش مؤكد؟', { exact: true });
     await remoteAnswer.press('Enter');
     await expect(remoteAnswer).toBeFocused();
-    await expect(remote.locator('details p')).toBeVisible();
+    await expect(remoteAnswer.locator('..').locator('p')).toBeVisible();
+    const afterMerge = remote.locator('#github-after-merge-snapshot');
+    await afterMerge.press('Enter');
+    await expect(afterMerge).toBeFocused();
+    const mergeCase = afterMerge.locator('..');
+    await expect(mergeCase).toContainText('الدمج السابق لا يشمل B');
+    await expect(mergeCase).toContainText('لا تعتبر الدمج دليلًا على نشر الموقع');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', onlineVersion!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });

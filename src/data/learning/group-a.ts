@@ -74,5 +74,5 @@ LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 4;
 
-LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_A['state-diagram'].contentVersion = 5;

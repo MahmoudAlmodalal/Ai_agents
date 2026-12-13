@@ -410,6 +410,12 @@ git ls-remote --exit-code origin refs/heads/docs/srs-specification</code></pre>
             <summary class="min-h-[44px] cursor-pointer py-2 font-bold">شو بكتب في التسليم إذا الفرع مش مؤكد؟</summary>
             <p class="leading-7">«الـcommit محفوظ محليًا. حالة الفرع البعيد: لم يُتحقق منها بسبب صلاحية القراءة». اكتب اسم المستودع والفرع فقط، بدون مشاركة رابط فيه رمز وصول أو لصق بيانات المصادقة.</p>
           </details>
+          <details class="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+            <summary id="github-after-merge-snapshot" class="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الـPR اندمج. هل شمل تعديل اليوم؟</summary>
+            <p class="leading-7">في نفس المثال، طلب المراجعة اندمج لما آخر تعديل على فرع الوثائق كان <code dir="ltr">A</code>. بعد الدمج أضفت <code dir="ltr">B</code> ورفعته على نفس الفرع. <strong>الدمج السابق لا يشمل <code dir="ltr">B</code></strong>، حتى لو اسم الفرع ما تغيّر.</p>
+            <p class="mt-2 leading-7">افتح طلب المراجعة وشوف النسخة وقت الدمج والفرع الهدف، ثم قارِنها بالإصدار اللي بدك تسلّمه اليوم. إذا كان الدمج بطريقة <bdi dir="ltr">Squash</bdi>، المعرّفات ممكن تختلف رغم وجود التغيير: راجع محتوى النتيجة على الفرع الهدف بدل الاكتفاء بالمعرّفات.</p>
+            <p class="mt-2 leading-7">صيغة تسليم المثال: «تعديل A اندمج. تعديل B مرفوع على فرع الوثائق، ولسّه ما اندمج». لا تعتبر الدمج دليلًا على نشر الموقع.</p>
+          </details>
         </section>
 
         <section class="callout note" aria-labelledby="github-pr-base-example">
