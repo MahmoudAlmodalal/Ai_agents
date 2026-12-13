@@ -50,6 +50,10 @@ export function PromptCopyPanel({
   const [copyInProgress, setCopyInProgress] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<{ revision: object; outcome: 'success' | 'error'; notice: string } | null>(null);
   const [message, setMessage] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+  const resetTrigger = useRef<HTMLButtonElement>(null);
+  const cancelResetButton = useRef<HTMLButtonElement>(null);
+  const originalButton = useRef<HTMLButtonElement>(null);
 
   const storeRef = useRef<ReturnType<typeof getBrowserPromptCustomizationStore> | null>(null);
   const varsStoreRef = useRef<ReturnType<typeof getBrowserPromptVariablesStore> | null>(null);
@@ -78,6 +82,10 @@ export function PromptCopyPanel({
   const copyRevision = useMemo(() => ({ promptSlug, mode, selectedText }), [mode, promptSlug, selectedText]);
   const feedback = copyFeedback?.revision === copyRevision ? copyFeedback : null;
   const copyStatus = copyInProgress ? 'copying' : feedback?.outcome ?? 'idle';
+
+  useLayoutEffect(() => {
+    if (confirmReset) cancelResetButton.current?.focus();
+  }, [confirmReset]);
 
   useLayoutEffect(() => {
     mountedRevision.current = copyRevision;
@@ -192,6 +200,7 @@ export function PromptCopyPanel({
 
   const saveCustomization = () => {
     if (!storeRef.current) return;
+    setConfirmReset(false);
     if (!draft.trim()) {
       setMessage('أضف نصًا إلى التخصيص قبل حفظه.');
       return;
@@ -210,13 +219,20 @@ export function PromptCopyPanel({
     );
   };
 
+  const closeReset = () => {
+    setConfirmReset(false);
+    resetTrigger.current?.focus();
+  };
+
   const resetCustomization = () => {
-    if (!storeRef.current) return;
+    if (!storeRef.current || !confirmReset) return;
+    setConfirmReset(false);
     const result = storeRef.current.remove(promptSlug);
     announcePromptCustomizationChange();
     setSnapshot(result);
     setDraft(body);
     setMode('original');
+    originalButton.current?.focus();
     setCopyFeedback(null);
     setMessage(
       result.status === 'available'
@@ -251,8 +267,10 @@ export function PromptCopyPanel({
         </span>
         <div className="flex flex-wrap items-center gap-2">
           <button
+            ref={originalButton}
             type="button"
             onClick={() => {
+              setConfirmReset(false);
               setMode('original');
               setCopyFeedback(null);
             }}
@@ -265,6 +283,7 @@ export function PromptCopyPanel({
           <button
             type="button"
             onClick={() => {
+              setConfirmReset(false);
               setMode('variables');
               setCopyFeedback(null);
             }}
@@ -438,6 +457,7 @@ export function PromptCopyPanel({
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
+              setConfirmReset(false);
               setCopyFeedback(null);
               setMessage('');
             }}
@@ -466,15 +486,39 @@ export function PromptCopyPanel({
             </button>
             {customization && (
               <button
+                ref={resetTrigger}
                 type="button"
-                onClick={resetCustomization}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm font-bold text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                aria-expanded={confirmReset}
+                aria-controls={confirmReset ? `prompt-reset-${promptSlug}` : undefined}
+                onClick={() => setConfirmReset(true)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm font-bold text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 إعادة إلى الأصل وحذف التخصيص
               </button>
             )}
           </div>
+          {confirmReset && customization && (
+            <section id={`prompt-reset-${promptSlug}`} aria-labelledby={`prompt-reset-heading-${promptSlug}`}
+              onKeyDown={event => {
+                if (event.key === 'Escape') {
+                  event.preventDefault();
+                  closeReset();
+                }
+              }}
+              className="mt-3 rounded-xl border border-amber-600/60 bg-amber-950/50 p-3">
+              <h3 id={`prompt-reset-heading-${promptSlug}`} className="text-sm font-bold text-amber-200">تأكيد حذف التخصيص</h3>
+              <p id={`prompt-reset-description-${promptSlug}`} className="mt-1 text-sm leading-7 text-slate-200">
+                هذا بيحذف تخصيص هذا البرومبت فقط من المتصفح. كمان بتفقد أي تعديل غير محفوظ في هالمحرّر. النص الأصلي ما بيتغيّر.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button ref={cancelResetButton} type="button" onClick={closeReset} aria-describedby={`prompt-reset-description-${promptSlug}`}
+                  className="min-h-[44px] rounded-lg border border-slate-500 px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">إلغاء الحذف</button>
+                <button type="button" onClick={resetCustomization}
+                  className="min-h-[44px] rounded-lg border border-amber-500 px-3 text-sm font-bold text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">احذف التخصيص الآن</button>
+              </div>
+            </section>
+          )}
           {staleCustomization && (
             <p
               role="status"

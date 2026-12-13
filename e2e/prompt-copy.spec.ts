@@ -132,8 +132,26 @@ test.describe('Prompt Library Journey', () => {
     await page.reload();
     await expect(page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت')).toHaveValue(customText);
 
-    // Reset customization
-    await page.getByRole('button', { name: 'إعادة إلى الأصل وحذف التخصيص' }).click();
+    // Safe first action does not discard either the stored text or current typing.
+    const unsaved = `${customText}\nمسودة ما لازم تروح لما ألغي`;
+    await editor.fill(unsaved);
+    const reset = page.getByRole('button', { name: 'إعادة إلى الأصل وحذف التخصيص' });
+    await reset.press('Enter');
+    const confirmation = page.getByRole('region', { name: 'تأكيد حذف التخصيص', exact: true });
+    const cancel = confirmation.getByRole('button', { name: 'إلغاء الحذف', exact: true });
+    await expect(cancel).toBeFocused();
+    await expect(confirmation).toContainText('أي تعديل غير محفوظ');
+    await expect(editor).toHaveValue(unsaved);
+    await page.keyboard.press('Escape');
+    await expect(confirmation).toHaveCount(0);
+    await expect(reset).toBeFocused();
+    await expect(editor).toHaveValue(unsaved);
+    await page.reload();
+    await expect(editor).toHaveValue(customText);
+    await reset.press('Enter');
+    await expect(cancel).toBeFocused();
+    await confirmation.getByRole('button', { name: 'احذف التخصيص الآن', exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: 'الأصل', exact: true })).toBeFocused();
     await expect(page.getByRole('status')).toContainText('عادت النسخة المحددة إلى النص الأصلي وحُذف تخصيص هذا البرومبت.');
     await expect(page.locator('pre').last()).toHaveText(originalText!);
 
