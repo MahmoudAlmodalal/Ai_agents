@@ -393,3 +393,35 @@ test('saved page distinguishes bookmarks from downloaded lessons and guides the 
   await expect(page).toHaveURL(/\/learn\/project-idea-mvp$/);
   await expect(page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeVisible();
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`About leads to the correct index for topics or production lectures (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/about');
+      const scope = page.getByRole('navigation', { name: 'أي فهرس تفتح؟' });
+      await expect(scope.getByRole('heading', { name: 'فهرس التعلّم · ٥٨ موضوعًا' })).toBeVisible();
+      await expect(scope.getByRole('heading', { name: 'مسار الإنتاج · ٧ محاضرات' })).toBeVisible();
+      await expect(scope).toContainText('رقم المحاضرة يخص مسار الإنتاج المكمّل');
+      await expect(page.getByRole('main').locator('header')).toContainText('المدة الرسمية للبرنامج 40 ساعة');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const topics = scope.getByRole('link', { name: 'افتح فهرس المواضيع' });
+      expect((await topics.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await topics.press('Enter');
+      await expect(page).toHaveURL('/learn');
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      await page.goBack();
+      const production = scope.getByRole('link', { name: 'افتح مسار الإنتاج وشوف مثال الترقيم' });
+      expect((await production.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await production.press('Enter');
+      await expect(page).toHaveURL('/learn/production#production-numbering');
+      const distinction = page.getByRole('heading', { name: 'رقم الموضوع مش رقم المحاضرة' });
+      await expect(distinction).toBeInViewport();
+      await expect(page.getByRole('link', { name: 'محاضرة ٢٠: يوم العرض' })).toHaveAttribute('href', '/learn/production/20');
+      await expect(page.getByRole('link', { name: 'موضوع ٢٠: جرد الشاشات' })).toHaveAttribute('href', '/learn/screen-inventory');
+    } finally {
+      await context.close();
+    }
+  });
+}

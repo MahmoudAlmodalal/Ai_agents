@@ -1,6 +1,12 @@
 import Link from 'next/link';
+import { getAllTopics } from '@/src/lib/topicRegistry';
+import { PRODUCTION_LESSONS } from '@/src/data/productionTrack';
+import { PRODUCTION_NUMBERING_PATH } from '@/src/lib/productionAnchors';
 import { borrowHubCaseId } from '../borrowhub/scenarioLab';
 export const metadata = { title: 'عن Ai_agents', description: 'مسار تطبيقي لهندسة البرمجيات بمساعدة وكلاء الذكاء الاصطناعي.' };
+
+const count = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
+const action = 'inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 const journey = [
   {
@@ -28,8 +34,24 @@ const journey = [
 
 export default function AboutPage() {
   return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
-    <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">→ الرئيسية</Link>
+    <Link href="/" className={`mb-6 ${action}`}>→ الرئيسية</Link>
     <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10"><span dir="ltr" className="font-brand rounded-full bg-[var(--primary-light)] px-3 py-1 text-xs font-bold text-[var(--primary)]">Ai_agents</span><h1 className="mt-4 text-3xl font-black sm:text-5xl">عن Ai_agents</h1><p className="mt-2 text-sm font-semibold text-[var(--accent)]">فكّر بوضوح. ابنِ بثقة.</p><p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">مسار تطبيقي لنقل طلاب البرمجة من استخدام الذكاء الاصطناعي في الأسئلة إلى قيادة هندسة البرمجيات: اكتشاف المتطلبات، التوثيق، النمذجة، التصميم، وتنفيذ منتج Full-Stack بواجهة وخادم وقاعدة بيانات، واختبار الرحلة ونشرها وتشغيلها وتسليم المشروع وعرضه. تبلغ المدة الرسمية للبرنامج 40 ساعة، وتُرتب المواضيع حسب اعتماديات المشروع لا وفق جدول زمني للساعات.</p></header>
+    <nav aria-labelledby="about-course-scope" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <h2 id="about-course-scope" className="text-xl font-black">أي فهرس تفتح؟</h2>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">رقم الموضوع يخص فهرس التعلّم. رقم المحاضرة يخص مسار الإنتاج المكمّل. إذا وصلك رقم بدون عنوان، تأكّد من المسار قبل ما تختار.</p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <li className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+          <h3 className="font-bold">فهرس التعلّم · {count.format(getAllTopics().length)} موضوعًا</h3>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا بدك تمشي من الفكرة أو تراجع موضوعًا بعينه، اختَر المرحلة من الفهرس.</p>
+          <Link href="/learn" className={`mt-1 ${action}`}>افتح فهرس المواضيع</Link>
+        </li>
+        <li className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+          <h3 className="font-bold">مسار الإنتاج · {count.format(PRODUCTION_LESSONS.length)} محاضرات</h3>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا عندك ميزة شغّالة محليًا، تابع من الفحص لبيئة التجربة والعرض. المحاضرات إلها ترقيم مستقل.</p>
+          <Link href={PRODUCTION_NUMBERING_PATH} className={`mt-1 ${action}`}>افتح مسار الإنتاج وشوف مثال الترقيم</Link>
+        </li>
+      </ul>
+    </nav>
     <section aria-labelledby="about-example-title" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <h2 id="about-example-title" className="text-xl font-black">شو بتطلع بإيدك من المسار؟</h2>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">ثلاث محطات من نفس الطلب في مثال BorrowHub التعليمي. طبّق التسلسل على فكرتك، مش قواعد الاستعارة على مشروعك.</p>
