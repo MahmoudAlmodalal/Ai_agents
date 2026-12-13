@@ -1278,3 +1278,21 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test.describe('dashboard exports without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('both inactive downloads explain the limitation and point to working course materials', async ({ page }) => {
+    await page.goto('/dashboard');
+    const materials = page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+    const personal = page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true });
+    await expect(materials).toBeDisabled();
+    await expect(personal).toBeDisabled();
+    const status = page.getByTestId('archive-readiness');
+    await expect(status).toContainText('تنزيل الحزم يحتاج JavaScript');
+    await expect(status).not.toContainText('جارٍ تحميل');
+    await status.getByRole('link', { name: 'تفتح فهرس الدروس' }).press('Enter');
+    await expect(page).toHaveURL(/\/#topics$/);
+    await expect(page.locator('#topics')).toBeVisible();
+  });
+});

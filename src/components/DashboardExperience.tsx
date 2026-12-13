@@ -172,13 +172,14 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'success' | 'error'>('idle');
   const [exportMessage, setExportMessage] = useState('');
-  const [archiveReadiness, setArchiveReadiness] = useState<'loading' | 'ready' | 'unavailable'>('loading');
+  const [archiveReadiness, setArchiveReadiness] = useState<'script-required' | 'loading' | 'ready' | 'unavailable'>('script-required');
   const downloadInProgress = useRef(false);
 
   // Prepare authored inputs after the local view hydrates so an open tab can
   // still create either ZIP after disconnecting. Learner records stay local.
   useEffect(() => {
     let active = true;
+    setArchiveReadiness('loading');
     const prepare = () => {
       loadArchiveModule().then(
         () => { if (active) setArchiveReadiness('ready'); },
@@ -390,18 +391,20 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
             <h3 className="text-sm font-black text-[var(--text-main)]">مواد للمشاركة</h3>
             <p id="course-materials-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown، بدون سجلاتك أو تخصيصاتك.</p>
-            <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} aria-disabled={exportState === 'working'}
-            className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
+            <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} disabled={archiveReadiness === 'script-required'} aria-disabled={archiveReadiness === 'script-required' || exportState === 'working'}
+              className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
             <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
             </button>
           </div>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <h3 className="text-sm font-black text-[var(--text-main)]">نسخة لسجلاتك الخاصة</h3>
             <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع تخصيصات البرومبت وسجلاتك قبل مشاركة الملف.</p>
-            <button data-testid="learning-export" aria-describedby="learning-export-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
+            <button data-testid="learning-export" aria-describedby="learning-export-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
           </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
-            {archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
+            {archiveReadiness === 'script-required'
+              ? <>تنزيل الحزم يحتاج JavaScript. إذا كان معطّلًا، تقدر <Link href="/#topics" className="font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تفتح فهرس الدروس</Link> بدل انتظار التنزيل.</>
+              : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
               : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
                 : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
           </p>
