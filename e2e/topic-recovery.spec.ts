@@ -15,6 +15,7 @@ for (const route of ['/course-link-that-does-not-exist', '/learn/topic-that-was-
 
     const nav = page.getByRole('navigation', { name: 'روابط تساعدك تكمل' });
     await expect(nav.getByRole('link', { name: /فهرس الموضوعات/ })).toHaveAttribute('href', '/#topics');
+    await expect(nav.getByRole('link', { name: /مكتبة البرومبتات/ })).toHaveAttribute('href', '/prompts#prompt-catalog');
     await expect(nav.getByRole('link', { name: /خارطة المشروع/ })).toHaveAttribute('href', '/start#project-path');
     await expect(nav.getByRole('link', { name: /الأسئلة الشائعة/ })).toHaveAttribute('href', '/faq');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

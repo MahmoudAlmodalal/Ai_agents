@@ -1,12 +1,14 @@
 import Link from 'next/link';
-import { ArrowUpLeft, BookOpen, CircleHelp, Compass } from 'lucide-react';
+import { ArrowUpLeft, BookOpen, CircleHelp, Compass, FileText } from 'lucide-react';
 import { TopicRecoverySearch } from '@/src/components/TopicRecoverySearch';
 import { getAllTopics } from '@/src/lib/topicRegistry';
+import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 
-export const metadata = { title: 'الصفحة غير موجودة | Ai_agents', description: 'استرجع رابط درس من فهرس المواضيع أو ارجع لخارطة المشروع.' };
+export const metadata = { title: 'الصفحة غير موجودة', description: 'استرجع رابط درس من الفهرس أو ارجع إلى مكتبة البرومبتات أو خارطة المشروع.' };
 
 const recoveryLinks = [
   { href: '/#topics', title: 'فهرس الموضوعات', detail: 'استعرض الدروس المتاحة أو صفِّها بالفئة.', icon: BookOpen },
+  { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'مكتبة البرومبتات', detail: 'لو الرابط لبرومبت، افتح الكتالوج واختَر النص من جديد.', icon: FileText },
   { href: '/start#project-path', title: 'خارطة المشروع', detail: 'ارجع للمرحلة اللي كنت تشتغل عليها.', icon: Compass },
   { href: '/faq', title: 'الأسئلة الشائعة', detail: 'شوف خطوات عملية للمشاكل الشائعة.', icon: CircleHelp },
 ] as const;
@@ -18,11 +20,11 @@ export default function NotFound() {
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><bdi dir="ltr" className="font-mono">404</bdi> رابط غير موجود</span>
         <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-4xl">الصفحة غير موجودة</h1>
-        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. ابحث باسم الدرس أو رقمه لتفتح رابطًا موجودًا في الفهرس، من غير ما تبدأ من الصفر.</p>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه. إذا كان الرابط لبرومبت، افتح مكتبته من الروابط أدناه.</p>
       </header>
       <div className="mt-4"><TopicRecoverySearch topics={topics} /></div>
       <nav aria-label="روابط تساعدك تكمل" className="mt-4">
-        <ul className="grid gap-2 sm:grid-cols-3">
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {recoveryLinks.map(({ href, title, detail, icon: Icon }) => <li key={href}>
             <Link href={href} className="block h-full min-h-[44px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               <span className="flex items-center justify-between gap-2 text-[var(--primary)]"><Icon className="h-5 w-5" aria-hidden="true" /><ArrowUpLeft className="h-4 w-4 shrink-0" aria-hidden="true" /></span>

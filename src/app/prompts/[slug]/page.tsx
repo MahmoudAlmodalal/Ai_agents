@@ -5,6 +5,10 @@ import { ArrowRight } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
 import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
+// All supported prompts are pre-rendered. A stale slug should get the
+// ordinary 404 HTML, not a streamed fallback that needs JavaScript.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return PROMPT_LIBRARY.map((prompt) => ({ slug: prompt.slug }));
 }
