@@ -1203,4 +1203,6 @@ details.example-accordion > .example-body {
 @media (max-width: 640px) { .prompt-section { padding: .75rem; margin: 1rem 0; } .prompt-meta { grid-template-columns: 1fr; } .prompt-heading h3 { min-width: 100%; } }
 
 /* Keep linked lesson examples below the sticky site header. */
+/* Native lesson jumps must settle even when an earlier fragment is still scrolling. */
+html:has(.topic-authored-html :is(section, h2, h3, h4)[id]:target) { scroll-behavior: auto; }
 .topic-authored-html :is(section, h2, h3, h4)[id]:target { scroll-margin-top: 7rem; }

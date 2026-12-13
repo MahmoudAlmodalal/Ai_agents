@@ -43,3 +43,48 @@ test('legacy course links resolve without using the recovery page', async ({ pag
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Git');
   await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
 });
+
+test('recovery focuses the verified result without navigating or opening an external pasted URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/learn/typo-in-the-lesson-slug');
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  await search.fill('not-a-published-lesson-xx');
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(page).toHaveURL(/\/learn\/typo-in-the-lesson-slug$/);
+  await search.fill('درس ۰۳۱');
+  const result = page.getByRole('list', { name: 'الدروس المطابقة' }).getByRole('link');
+  await expect(result).toHaveAttribute('href', '/learn/react-components-state');
+  await search.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(result).toHaveCount(0);
+  await search.fill('درس ٠٣١');
+  const clear = page.getByRole('button', { name: 'مسح البحث', exact: true });
+  await expect(clear).toBeVisible();
+  expect((await clear.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await clear.click();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await search.fill('https://example.invalid/learn/react-components-state?draft=example#old');
+  await search.press('Enter');
+  await expect(result).toBeFocused();
+  await expect(page).toHaveURL(/\/learn\/typo-in-the-lesson-slug$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await result.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/react-components-state$/);
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 720 } });
+  test('the recovery page substitutes a working index link for the inactive search', async ({ page }) => {
+    const response = await page.goto('/learn/missing-lesson-without-scripts');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
+    const fallback = page.getByRole('region', { name: 'دور على الدرس اللي كنت بدك تفتحه' }).getByRole('link', { name: 'فهرس الموضوعات', exact: true });
+    await expect(fallback).toBeVisible();
+    await fallback.click();
+    await expect(page).toHaveURL(/\/#topics$/);
+    await expect(page.locator('#topics')).toBeVisible();
+  });
+});

@@ -28,6 +28,10 @@ import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { getGlossaryForLesson } from '@/src/data/courseGlossary';
 import { coursePageMetadata } from '@/src/app/metadata';
 
+// The registry includes aliases and retired routes. Unknown slugs should use
+// the server-rendered 404 rather than a streamed fallback that needs JavaScript.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getAllTopicSlugs().map((slug) => ({ slug }));
 }
