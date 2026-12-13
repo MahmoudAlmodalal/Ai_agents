@@ -340,7 +340,7 @@ test('diagrams guide displays eight diagrams with core questions, decision rules
 test('reference topic destinations resolve and reference pages fit phone and desktop widths', async ({ page, request }) => {
   for (const route of ['/templates', '/tools', '/diagrams']) {
     await page.goto(route);
-    const destinations = await page.getByRole('link', { name: 'موضوع الاستخدام', exact: true }).evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
+    const destinations = await page.getByRole('link', { name: /^موضوع الاستخدام(?::|$)/ }).evaluateAll((links) => links.map((link) => link.getAttribute('href')!));
     for (const destination of new Set(destinations)) {
       const response = await request.get(destination);
       expect(response.status(), destination).toBe(200);

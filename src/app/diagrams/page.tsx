@@ -137,9 +137,10 @@ export default function DiagramsPage() {
                       href={item.editor.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 block break-words text-sm font-bold text-[var(--primary)] hover:underline"
+                      aria-label={`${item.editor.name} — محرر ${item.title}`}
+                      className="mt-1 inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                     >
-                      {item.editor.name} ↗
+                      <span>{item.editor.name}</span> <span aria-hidden="true">↗</span>
                     </a>
                     <p className="mt-1 break-words text-xs leading-5 text-[var(--text-muted)]">
                       {item.editor.description}
@@ -151,7 +152,8 @@ export default function DiagramsPage() {
                   {topicInfo.isAvailable ? (
                     <Link
                       href={topicInfo.url}
-                      className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors"
+                      aria-label={`موضوع الاستخدام: ${item.title}`}
+                      className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                     >
                       موضوع الاستخدام
                     </Link>
@@ -163,7 +165,8 @@ export default function DiagramsPage() {
 
                   <Link
                     href={`/learn/diagram-lab#diagram-${item.id}`}
-                    className="rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-bold text-white hover:opacity-90 transition-opacity"
+                    aria-label={`المختبر التفاعلي: ${item.title}`}
+                    className="inline-flex min-h-[44px] items-center rounded-xl bg-[var(--primary)] px-4 py-2 text-sm font-bold text-white hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
                     المختبر التفاعلي
                   </Link>

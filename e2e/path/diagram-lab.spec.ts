@@ -568,7 +568,7 @@ test.describe('diagram decision shortcuts without scripts', () => {
     await expect(target).toBeInViewport();
     const card = target.locator('xpath=ancestor::article[1]');
     await expect(card.getByRole('heading', { name: 'المدخلات المطلوبة قبل الرسم:' })).toBeVisible();
-    await expect(card.getByRole('link', { name: 'المختبر التفاعلي', exact: true })).toHaveAttribute('href', '/learn/diagram-lab#diagram-sequence');
+    await expect(card.getByRole('link', { name: /^المختبر التفاعلي: مخطط تسلسل التفاعلات/ })).toHaveAttribute('href', '/learn/diagram-lab#diagram-sequence');
     await card.getByRole('link', { name: 'ارجع لاختصارات المخططات' }).press('Enter');
     await expect(page.locator('#diagram-guide-index')).toBeFocused();
     await expect(page.locator('#diagram-guide-index')).toBeInViewport();
@@ -623,4 +623,28 @@ test.describe('the diagram guide explains a process branch without scripts', () 
     await expect(diagram).toBeInViewport();
     await expect(diagram.locator('xpath=ancestor::article[1]').getByRole('heading', { name: 'المدخلات المطلوبة قبل الرسم:' })).toBeVisible();
   });
+});
+
+test('each diagram card has distinct, touch-sized actions in the 320px guide', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/diagrams');
+  const cards = page.getByRole('main').locator('article');
+  await expect(cards).toHaveCount(8);
+  const names = new Set<string>();
+  for (const card of await cards.all()) {
+    const lab = card.getByRole('link', { name: /^المختبر التفاعلي: / });
+    const topic = card.getByRole('link', { name: /^موضوع الاستخدام: / });
+    const editor = card.locator('a[target="_blank"]');
+    await expect(editor).toHaveAttribute('href', /^https:\/\//);
+    for (const action of [lab, topic, editor]) {
+      const name = await action.getAttribute('aria-label');
+      expect(name).toBeTruthy();
+      names.add(name!);
+      expect((await action.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    await lab.focus();
+    await expect(lab).toBeFocused();
+  }
+  expect(names.size).toBe(24);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
