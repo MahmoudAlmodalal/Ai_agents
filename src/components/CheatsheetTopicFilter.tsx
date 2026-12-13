@@ -11,6 +11,7 @@ const cheatsheetReturn = createLocalNavigationReturn<ReturnTarget & { query: str
 const subscribe = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
+const recoveryQueries = ['درس ٣١', 'docs/SRS.md', 'خطة تنفيذ الواجهة على مراحل'] as const;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }) {
@@ -22,10 +23,15 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
   const [query, setQuery] = useState('');
   const index = useMemo(() => buildCheatsheetTopicIndex(entries), [entries]);
   const hits = useMemo(() => new Set(findCheatsheetTopics(query, index)), [index, query]);
+  const suggestions = useMemo(() => recoveryQueries.filter(value => findCheatsheetTopics(value, index).length > 0), [index]);
+
+  function replaceQuery(next: string) {
+    setQuery(next);
+    input.current?.focus();
+  }
 
   function clear() {
-    setQuery('');
-    input.current?.focus();
+    replaceQuery('');
   }
 
   useEffect(() => {
@@ -97,8 +103,17 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
           </div>
           <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
-            {hits.size === 0 ? 'ما لقينا درس مطابق. جرّب رقم الدرس أو امسح البحث.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
+            {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
+          {hits.size === 0 && suggestions.length > 0 && <section aria-labelledby={`${id}-examples`} className="mt-3">
+            <h3 id={`${id}-examples`} className="text-sm font-bold">جرّب البحث برقم أو ملف أو اسم برومبت</h3>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {suggestions.map(value => <button key={value} type="button" dir="auto" onClick={() => replaceQuery(value)}
+                className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>
+                {value}
+              </button>)}
+            </div>
+          </section>}
         </div>
       )}
       {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}>{content}</div>)}

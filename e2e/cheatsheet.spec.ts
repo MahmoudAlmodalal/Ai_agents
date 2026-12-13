@@ -367,6 +367,35 @@ test('Enter focuses the first matching lesson output on a small phone without op
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('cheatsheet no-match suggestions run real searches and keep already opened cards', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/cheatsheet#cheatsheet-topics');
+  const section = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+  const search = section.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+  await search.fill('docs/SRS.md');
+  const srs = section.locator('details[data-cheatsheet-topic="srs"]');
+  await srs.locator('summary').press('Enter');
+  await expect(srs).toHaveAttribute('open', '');
+  const visible = section.locator('details[data-cheatsheet-topic]:visible');
+  const samples = section.getByRole('region', { name: 'جرّب البحث برقم أو ملف أو اسم برومبت' });
+
+  for (const phrase of ['درس ٣١', 'خطة تنفيذ الواجهة على مراحل', 'docs/SRS.md']) {
+    await search.fill('zzz-غير-موجود');
+    await expect(visible).toHaveCount(0);
+    const suggestion = samples.getByRole('button', { name: phrase, exact: true });
+    expect((await suggestion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await suggestion.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(phrase);
+    await expect(samples).toHaveCount(0);
+    expect(await visible.count()).toBeGreaterThan(0);
+    await expect(page).toHaveURL('/cheatsheet#cheatsheet-topics');
+  }
+  await expect(srs).toBeVisible();
+  await expect(srs).toHaveAttribute('open', '');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test(`the shared workflow prompts are independently readable on a phone (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
