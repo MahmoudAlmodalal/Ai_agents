@@ -4,7 +4,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
-import { architectureReviewPrompt, exampleProjectChecks, handoffPrompt, localCommitCommands, preparePrompt, reviewPrompt, verificationGitCommands } from '@/src/lib/cheatsheetWorkflow';
+import { architectureReviewPrompt, checkStagedCommands, exampleProjectChecks, handoffPrompt, localCommitCommand, preparePrompt, reviewPrompt, stageOutputCommand, verificationGitCommands } from '@/src/lib/cheatsheetWorkflow';
 
 export const metadata = {
   title: 'Practical Prompts Cheatsheet | Ai_agents',
@@ -165,13 +165,23 @@ export default function CheatsheetPage() {
             </h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذه أوامر مراجعة محلية؛ لا تحفظ شيئًا ولا ترفع أي ملف. اقرأ الفرق العادي والمجهّز قبل اختيار ما تحفظه.</p>
             <pre tabIndex={0} aria-label="أوامر مراجعة Git" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{verificationGitCommands}</pre>
+            <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              <summary className="min-h-11 cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: ليش ممكن ينحفظ ملف ما جهّزته أنا؟</summary>
+              <p className="text-sm leading-7 text-[var(--text-muted)]">بدك تحفظ <code dir="ltr">docs/SRS.md</code> فقط، لكن فحص القائمة بيعرض معه <code dir="ltr">docs/notes.md</code>، لأنه كان مجهّزًا من مهمة ثانية. أمر الحفظ العادي يأخذ كل المجهّز، مش آخر ملف نفّذت عليه <code dir="ltr">git add</code>. لا تحفظ الدفعة بهالحالة.</p>
+              <Link href="/learn/git-project-docs#git-staged-snapshot-example" className="mt-1 inline-flex min-h-11 items-center rounded-md text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف الفرق لو الملف نفسه فيه تعديلين</Link>
+            </details>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">في مشروع JavaScript يعرّف هذه الأوامر، شغّلها إلى جانب الاختبارات المناسبة. في Django أو أي مشروع آخر استخدم أوامر المشروع الموثقة. نجاح البناء لا يعني نجاح اختبار الميزة.</p>
             <pre tabIndex={0} aria-label="مثال أوامر الفحص" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{exampleProjectChecks}</pre>
           </section>
           <section aria-labelledby="cheatsheet-handoff" className="min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
             <h2 id="cheatsheet-handoff" tabIndex={-1} className={`text-lg font-black text-[var(--text-main)] ${headingJump}`}>الحفظ المحلي والتسليم</h2>
-            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">استبدل المسار بملف المخرج الذي راجعته. افحص كل التغييرات المجهّزة، وتوقّف إذا شملت أسرارًا أو ملفات خارج المهمة.</p>
-            <pre tabIndex={0} aria-label="أوامر الحفظ المحلي" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{localCommitCommands}</pre>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">ابدأ بفحص التغييرات المجهّزة أصلًا. <strong className="text-[var(--text-main)]">لو فيها شغل خارج مهمتك، توقّف قبل التجهيز أو الحفظ ولا تمسح شغل غيرك.</strong></p>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">استبدل المسار بملف المخرج الذي راجعته، ثم جهّزه وحده:</p>
+            <pre tabIndex={0} aria-label="أمر تجهيز الملف" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{stageOutputCommand}</pre>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">راجع الآن القائمة والفرق المجهّزين كاملين، مش فرق ملفك بس. توقّف إذا ظهر ملف غير مقصود، سرّ، أو خطأ من فحص الفرق.</p>
+            <pre tabIndex={0} aria-label="أوامر فحص الملفات المجهّزة" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{checkStagedCommands}</pre>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا القائمة والفرق فيهما التغييرات المقصودة فقط ونجح الفحص، احفظ التغييرات محليًا:</p>
+            <pre tabIndex={0} aria-label="أمر الحفظ المحلي" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{localCommitCommand}</pre>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">رفع الفرع خطوة منفصلة:</strong> فقط إذا كان مطلوبًا، راجع المستودع والفرع المقصودين واطلب الإذن قبل الرفع باسم صاحب المشروع. لا يحتاج الفحص أو الحفظ المحلي إلى رفع.</p>
           </section>
         </section>

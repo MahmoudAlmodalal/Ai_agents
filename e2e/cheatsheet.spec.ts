@@ -38,7 +38,7 @@ test.describe('Cheatsheet Page E2E', () => {
     await expect(page.locator('text=السلسلة الأساسية لكل محاضرة')).toHaveCount(0);
 
     // Source-approved 58 topic details independently asserted
-    const topicDetails = page.locator('details');
+    const topicDetails = page.locator('details[data-cheatsheet-topic]');
     await expect(topicDetails).toHaveCount(58);
 
     // Canonical first topic (01 - project-idea-mvp): open details before testing enclosed link
@@ -98,10 +98,25 @@ test.describe('Cheatsheet Page E2E', () => {
 
     const verify = page.getByRole('region', { name: 'فحص التغييرات قبل التسليم' });
     await expect(verify.locator('pre').first()).toHaveText(/git diff --cached/);
-    await expect(verify).not.toContainText(/git (?:add|commit|push)/);
+    for (const block of await verify.locator('pre').all()) {
+      await expect(block).not.toContainText(/git (?:add|commit|push)/);
+    }
     const handoff = page.getByRole('region', { name: 'الحفظ المحلي والتسليم' });
-    await expect(handoff.locator('pre')).toContainText('git add -- path/to/reviewed-output');
-    await expect(handoff.locator('pre')).not.toContainText('git push');
+    const staging = handoff.getByLabel('أمر تجهيز الملف', { exact: true });
+    const stagedReview = handoff.getByLabel('أوامر فحص الملفات المجهّزة', { exact: true });
+    const commit = handoff.getByLabel('أمر الحفظ المحلي', { exact: true });
+    await expect(staging).toHaveText('git add -- path/to/reviewed-output');
+    await expect(stagedReview).toContainText('git diff --cached --name-only');
+    await expect(stagedReview).toContainText('git diff --cached --check');
+    await expect(stagedReview).not.toContainText(/git (?:add|commit|push)/);
+    await expect(commit).toContainText('git commit');
+    await expect(handoff).not.toContainText('git push');
+    await expect(handoff).toContainText('توقّف قبل التجهيز أو الحفظ');
+    const example = verify.locator('summary').filter({ hasText: 'ينحفظ ملف ما جهّزته أنا' });
+    await example.focus();
+    await example.press('Enter');
+    await expect(verify.getByText('docs/notes.md', { exact: true })).toBeVisible();
+    await expect(verify.getByRole('link', { name: 'شوف الفرق لو الملف نفسه فيه تعديلين' })).toHaveAttribute('href', '/learn/git-project-docs#git-staged-snapshot-example');
     const django = page.getByRole('region', { name: 'حالة خاصة: مراجعة معمارية Django' });
     await expect(django.locator('pre')).toContainText('ابدأ بالقراءة فقط');
     await expect(django.locator('pre')).toContainText('انتظر الموافقة قبل التنفيذ');

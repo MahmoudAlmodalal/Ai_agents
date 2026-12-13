@@ -27,11 +27,14 @@ export const architectureReviewPrompt = `راجع التطبيق [APP_NAME] في
 export const verificationGitCommands = `git status --short
 git diff --check
 git diff
+git diff --cached --check
 git diff --cached`;
 
 export const exampleProjectChecks = `npm run lint
 npm run build`;
 
-export const localCommitCommands = `git add -- path/to/reviewed-output
-git diff --cached
-git commit -m "feat: complete topic output"`;
+export const stageOutputCommand = 'git add -- path/to/reviewed-output';
+export const checkStagedCommands = `git diff --cached --name-only
+git diff --cached --check
+git diff --cached`;
+export const localCommitCommand = 'git commit -m "feat: complete topic output"';

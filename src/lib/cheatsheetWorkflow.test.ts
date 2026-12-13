@@ -5,7 +5,9 @@ import {
   architectureReviewPrompt,
   exampleProjectChecks,
   handoffPrompt,
-  localCommitCommands,
+  checkStagedCommands,
+  localCommitCommand,
+  stageOutputCommand,
   preparePrompt,
   reviewPrompt,
   verificationGitCommands,
@@ -16,7 +18,7 @@ test('browser and Markdown cheat sheets carry the same checked prompt and comman
   for (const prompt of [preparePrompt, reviewPrompt, handoffPrompt, architectureReviewPrompt]) {
     assert.ok(markdown.includes(`\`\`\`text\n${prompt}\n\`\`\``));
   }
-  for (const commands of [verificationGitCommands, exampleProjectChecks, localCommitCommands]) {
+  for (const commands of [verificationGitCommands, exampleProjectChecks, stageOutputCommand, checkStagedCommands, localCommitCommand]) {
     assert.ok(markdown.includes(`\`\`\`bash\n${commands}\n\`\`\``));
   }
 });
@@ -24,8 +26,11 @@ test('browser and Markdown cheat sheets carry the same checked prompt and comman
 test('verification does not publish or stage and optional Django review does not make changes', () => {
   assert.match(verificationGitCommands, /git diff --cached/);
   assert.doesNotMatch(verificationGitCommands, /git (add|commit|push)/);
-  assert.match(localCommitCommands, /git add -- path\/to\/reviewed-output/);
-  assert.doesNotMatch(localCommitCommands, /git (add \.|push)/);
+  assert.equal(stageOutputCommand, 'git add -- path/to/reviewed-output');
+  assert.deepEqual(checkStagedCommands.split('\n'), ['git diff --cached --name-only', 'git diff --cached --check', 'git diff --cached']);
+  assert.match(verificationGitCommands, /git diff --cached --check/);
+  assert.match(localCommitCommand, /^git commit -m "[^"]+"$/);
+  assert.doesNotMatch([stageOutputCommand, checkStagedCommands, localCommitCommand].join('\n'), /git (add \.|push)/);
   assert.match(architectureReviewPrompt, /Django فقط.*\[ARCHITECTURE_DOC\]/);
   assert.match(architectureReviewPrompt, /ابدأ بالقراءة فقط/);
   assert.match(architectureReviewPrompt, /انتظر الموافقة/);
