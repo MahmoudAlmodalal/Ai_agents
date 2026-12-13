@@ -90,3 +90,30 @@ test.describe('stage comparisons without scripts', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
+
+test.describe('stage deliverable directions without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('Arabic explanations are not code and real document paths stay left to right', async ({ page }) => {
+    await page.goto('/learn#overview-stage-01');
+    const first = page.locator('#overview-stage-01').locator('xpath=ancestor::article[1]');
+    const prd = first.getByText('docs/PRD.md', { exact: true });
+    await expect(prd).toHaveAttribute('dir', 'ltr');
+    const deliverable = prd.locator('xpath=ancestor::li[1]');
+    await expect(deliverable).toContainText('وثيقة المتطلبات');
+    await expect(deliverable.locator('code')).toHaveText('docs/PRD.md');
+    await expect(first.getByRole('link', { name: /^افتح الموضوع 01:/ })).toHaveAttribute('href', '/learn/project-idea-mvp');
+    await expect(first.getByRole('link', { name: /افتح بداية المرحلة في الخارطة: .+/ })).toHaveAttribute('href', '/start#project-group-01');
+    const second = page.locator('#overview-stage-02').locator('xpath=ancestor::article[1]');
+    const uml = second.locator('li').filter({ hasText: /مخططات\s+UML/ }).filter({ hasText: 'Use Case' });
+    await expect(uml).toBeVisible();
+    await expect(uml.locator('code')).toHaveCount(0);
+    await expect(uml.locator('bdi[dir="ltr"]').filter({ hasText: /Use Case/ })).toBeVisible();
+    for (const code of await page.locator('section[aria-label="المراحل الست للمسار"] article code').all()) {
+      const box = await code.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+    }
+  });
+});

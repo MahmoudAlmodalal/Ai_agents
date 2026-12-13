@@ -12,11 +12,24 @@ import { getLearningStageSummaries } from '@/src/lib/learningStageMap';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
+import { BidiText } from '@/src/components/BidiText';
 
 export const metadata = {
   title: 'مسار التعلم الشامل',
   description: 'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
 };
+
+function StageDeliverable({ text }: { text: string }) {
+  // Only a real document path is code. Keep learner-facing prose in RTL and
+  // isolate the English filename or technical terms instead of flipping the row.
+  const file = text.match(/^(docs\/[A-Za-z0-9_./-]+) \((.+)\)$/);
+  return <span className="min-w-0 [overflow-wrap:anywhere]" dir="rtl">
+    {file ? <>
+      <code dir="ltr" className="font-mono text-[11px] text-[var(--text-main)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-color)] [overflow-wrap:anywhere]">{file[1]}</code>
+      {' '}<BidiText text={`(${file[2]})`} />
+    </> : <BidiText text={text} />}
+  </span>;
+}
 
 export default function LearnOverviewPage() {
   const stages = getLearningStageSummaries();
@@ -172,9 +185,7 @@ export default function LearnOverviewPage() {
                               {stage.deliverables.map((item, i) => (
                                 <li key={i} className="flex items-start gap-2">
                                   <span className="text-emerald-600 dark:text-emerald-400 font-bold mt-0.5 shrink-0">✓</span>
-                                  <code dir="ltr" className="font-mono text-[11px] text-[var(--text-main)] bg-[var(--bg-surface)] px-1.5 py-0.5 rounded border border-[var(--border-color)]">
-                                    {item}
-                                  </code>
+                                  <StageDeliverable text={item} />
                                 </li>
                               ))}
                             </ul>
@@ -186,12 +197,13 @@ export default function LearnOverviewPage() {
                             </span>
                             <Link
                               href={`/learn/${stage.startSlug}`}
+                              aria-label={`افتح الموضوع ${stage.firstTopic.number}: ${stage.startTopicTitle}`}
                               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                             >
                               <span>افتح الموضوع</span>
                               <ArrowLeft className="w-3.5 h-3.5" />
                             </Link>
-                            <a href={stage.projectPathHref} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بداية المرحلة في الخارطة</a>
+                            <a href={stage.projectPathHref} aria-label={`افتح بداية المرحلة في الخارطة: ${stage.shortTitle}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بداية المرحلة في الخارطة</a>
                           </div>
                         </div>
                       </div>
