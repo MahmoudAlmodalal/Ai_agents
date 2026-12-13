@@ -452,6 +452,10 @@ test.describe('Learner dashboard and export', () => {
     });
     await page.goto('/dashboard');
     await expect(page.getByText('قد لا تعرض هذه اللوحة كل السجلات المحلية.')).toBeVisible();
+    const quizzes = page.getByTestId('section-quizzes');
+    await expect(quizzes).toContainText('تعذرت قراءة نتائج الاختبارات');
+    await expect(quizzes).not.toContainText('لم تُقرأ السجلات بعد');
+    await expect(quizzes).not.toContainText('لا توجد محاولات اختبار مسجلة');
     const files = await downloadDashboardArchive(page);
     const manifest = JSON.parse(files.get('manifest.json')!);
     expect(manifest.recordsStatus).toBe('partial-or-unconfirmed');
@@ -1307,6 +1311,13 @@ test.describe('dashboard exports without JavaScript', () => {
     await expect(status).toContainText('تنزيل الحزم يحتاج JavaScript');
     await expect(status).not.toContainText('جارٍ تحميل');
     await expect(page.getByTestId('scriptless-record-notice')).toContainText('مش إنها صفر');
+    for (const id of ['recent-views', 'bookmarks', 'quizzes', 'checklists', 'assessments', 'badges']) {
+      const section = page.getByTestId('section-' + id);
+      await expect(section).toContainText('لم تُقرأ السجلات بعد. القراءة تحتاج JavaScript.');
+      await expect(section).not.toContainText('تعذرت قراءة');
+    }
+    const badges = page.getByTestId('section-badges');
+    await expect(badges).not.toContainText('لا توجد شارات ممنوحة');
     const bookmarks = page.getByTestId('metric-bookmarks');
     await expect(bookmarks).toContainText('—');
     await expect(bookmarks).toContainText('بحاجة إلى JavaScript');
