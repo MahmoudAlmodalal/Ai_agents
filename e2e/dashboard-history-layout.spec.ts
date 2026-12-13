@@ -70,3 +70,32 @@ test('historical dashboard records remain readable on a 320px phone', async ({ p
   expect(stored.assessmentId).toBe(assessmentId);
   expect(stored.history).toEqual([legacy]);
 });
+
+test('unmatched historical records are not mistaken for an empty dashboard or assigned to a different topic', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const bookmark = 'legacy-bookmark-no-current-topic';
+  const visit = 'legacy-visit-no-current-topic';
+  const checklistKey = 'application-html-checklist-v1:["legacy-checklist-no-current-topic","step-1"]';
+  await page.addInitScript(({ bookmark, visit, checklistKey }) => {
+    localStorage.setItem('engineering_guide_bookmarks', JSON.stringify([bookmark]));
+    localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify([visit]));
+    localStorage.setItem(checklistKey, 'true');
+  }, { bookmark, visit, checklistKey });
+
+  await page.goto('/dashboard');
+  const favorites = page.getByTestId('section-bookmarks');
+  const visits = page.getByTestId('section-recent-views');
+  const checklists = page.getByTestId('section-checklists');
+  await expect(favorites).toContainText('في مفضلة محفوظة');
+  await expect(favorites).toContainText(bookmark);
+  await expect(favorites.getByRole('link')).toHaveCount(0);
+  await expect(visits).toContainText('في زيارات محفوظة');
+  await expect(visits).toContainText(visit);
+  await expect(visits.getByRole('link')).toHaveCount(0);
+  await expect(checklists).toContainText('في عناصر قديمة محفوظة');
+  await expect(checklists).toContainText('مفاتيح قديمة غير محسومة: 1');
+  await expect(checklists.getByRole('link')).toHaveCount(0);
+  await expect(page.getByTestId('empty-dashboard-notice')).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), checklistKey)).toBe('true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

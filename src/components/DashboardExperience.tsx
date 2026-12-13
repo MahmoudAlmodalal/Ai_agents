@@ -365,8 +365,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   };
 
   const ratedTopicCount = countTopicsWithSelfRatings(snapshot.practicalAssessments);
-  const savedActivityExists = validRecent.length > 0 || validBookmarks.length > 0 || snapshot.checklist.entries.length > 0
-    || snapshot.quizAttempts.length > 0 || snapshot.practicalAssessments.length > 0 || Object.keys(snapshot.customizations.records).length > 0;
+  const savedActivityExists = snapshot.recentlyViewed.length > 0 || snapshot.bookmarks.length > 0
+    || snapshot.checklist.entries.length > 0 || snapshot.checklist.unresolvedHistoricalKeys.length > 0
+    || snapshot.quizAttempts.length > 0 || snapshot.practicalAssessments.length > 0
+    || snapshot.badgeAwards.events.length > 0 || Object.keys(snapshot.customizations.records).length > 0;
   const statusEntries = [
     ['المفضلة', snapshot.bookmarkStatus],
     ['المواضيع التي زرتها مؤخرًا', snapshot.recentStatus],
@@ -471,13 +473,13 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             </div>
             {topic.readingPlace && <RecentReaderPlace topic={topic} placeInfo={topic.readingPlace} />}
           </li>;
-        })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.recentStatus)}.</p>
         {unresolvedRecent.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedRecent.join('، ')}. حُفظت كما هي ولم تُنسب إلى موضوع مختلف.</div>}
       </ActivitySection>
 
       <ActivitySection testId="section-bookmarks" title="المفضلة" icon={Heart} description="الموضوعات التي وضعتها في المفضلة، مستقلة عن الزيارات والاختبارات والتقييم العملي.">
-        {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} className="flex items-center gap-2 rounded-xl bg-[var(--bg-card-subtle)] p-3"><Heart className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" /><TopicLink topic={topic} /></li>)}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.bookmarkStatus, 'لا توجد موضوعات مفضلة محفوظة.', 'تعذرت قراءة قائمة المفضلة كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} className="flex items-center gap-2 rounded-xl bg-[var(--bg-card-subtle)] p-3"><Heart className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" /><TopicLink topic={topic} /></li>)}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.bookmarkStatus, unresolvedBookmarks.length ? 'في مفضلة محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد موضوعات مفضلة محفوظة.', 'تعذرت قراءة قائمة المفضلة كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.bookmarkStatus)}.</p>
         {unresolvedBookmarks.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedBookmarks.join('، ')}.</div>}
       </ActivitySection>
@@ -517,7 +519,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             <p className="mt-2 text-xs text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? `${entry.selectedItems.length} اختيار ذاتي ظاهر` : 'حالة العناصر القديمة كما خُزنت؛ لا يوجد تاريخ زمني.'} · {describeStorage(entry.storageStatus)}{entry.sessionOnly ? ' · توجد تغييرات في الذاكرة فقط' : ''}</p>
             {topic && topic.checklist.length > 0 && entry.kind === 'application-checklist' && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.checklist} label="افتح قائمة التحقق" />}
           </li>;
-        })}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.checklist.storageStatus, 'لا توجد اختيارات قائمة تحقق مسجلة.', 'تعذرت قراءة بيانات القوائم كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        })}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.checklist.storageStatus, snapshot.checklist.unresolvedHistoricalKeys.length ? 'في عناصر قديمة محفوظة، بس ما قدرنا نربطها بقائمة تحقق حالية.' : 'لا توجد اختيارات قائمة تحقق مسجلة.', 'تعذرت قراءة بيانات القوائم كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         {snapshot.checklist.unresolvedHistoricalKeys.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>مفاتيح قديمة غير محسومة:</strong> {snapshot.checklist.unresolvedHistoricalKeys.length} عنصرًا. حُفظت دون إسنادها إلى موضوع.</div>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.checklist.storageStatus)}.</p>
       </ActivitySection>

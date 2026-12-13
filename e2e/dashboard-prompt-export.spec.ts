@@ -1211,9 +1211,11 @@ test('recent visits surface an explicitly saved reading place but do not export 
 
 test('optional five-minute sheet works from the extracted materials ZIP with no network or scripts', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
+  const materials = page.getByTestId('course-materials-export');
+  await expect(materials).toBeEnabled();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByTestId('course-materials-export').press('Enter'),
+    materials.press('Enter'),
   ]);
   const files = inspectWithPythonZipfile(await download.path());
   for (const file of [
