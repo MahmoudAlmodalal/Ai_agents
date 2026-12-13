@@ -527,6 +527,31 @@ test('lecture 19 preserves partial coverage in the downloaded report without scr
   }
 });
 
+test('lecture 19 links the blank restore-evidence fields to the worked recovery example by keyboard', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const worksheet = page.getByText('افتح قالب توثيق نسبة الفشل', { exact: true });
+    const panel = worksheet.locator('..');
+    await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/الحالة: \[تمّ وفُحص \/ لم يُشغّل مع السبب \/ لا ينطبق مع السبب\]/);
+    await expect(template).toHaveValue(/نقطة البيانات المستعادة، بداية الانقطاع، وانتهاء فحوص التحقق/);
+    await expect(template).not.toHaveValue(/٩٠ دقيقة|٣٣ دقيقة/);
+    await expect(panel).toContainText('وجود نسخة احتياطية ما بثبت إنها ترجع');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await panel.getByRole('link', { name: 'افتح المثال المحلول لاستعادة البيانات' }).press('Enter');
+    await expect(page).toHaveURL(/\/learn\/project-operations-runbook#restore-drill-title$/);
+    const example = page.getByRole('region', { name: 'مثال محلول: هل تنجح الاستعادة ضمن الهدف؟' });
+    await expect(example.getByRole('heading')).toBeInViewport();
+    await expect(example).toContainText('فجوة فقد البيانات المحتملة: ٩٠ دقيقة');
+    await expect(example).toContainText('زمن التعافي في المحاكاة: ٣٣ دقيقة');
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 20 presents a three-minute flow, evidence and offline fallback', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/20');
