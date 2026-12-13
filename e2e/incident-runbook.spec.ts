@@ -40,3 +40,33 @@ test('the runbook text is available for manual copy without JavaScript', async (
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`incident response distinguishes quick mitigation from verified recovery (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/19');
+      const example = page.getByRole('region', { name: 'أخطاء أقل، بس نسبة الفشل أعلى؟' });
+      const toggle = example.getByText('خفّت الأخطاء بعد إجراء مؤقت. هل نغلق الحادث؟', { exact: true });
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      const details = toggle.locator('..');
+      await expect(details).toContainText('مثال افتراضي مستقل');
+      await expect(details).toContainText('٠ فشل من ٥ محاولات');
+      await expect(details).toContainText('٢ فشل من ٢٠٠ (١٪)');
+      await expect(details).toContainText('نجاح التخفيف مش إثبات لسبب العطل');
+      const draft = page.locator(anchor);
+      await draft.press('Enter');
+      const source = draft.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/قياس التعافي/);
+      await expect(source).toHaveValue(/شرط إغلاق الحادث/);
+      await expect(source).toHaveValue(/السبب: غير مؤكّد/);
+      await expect(source).not.toHaveValue(/٢ فشل من ٢٠٠/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
