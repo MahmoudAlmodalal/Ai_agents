@@ -36,6 +36,7 @@ export function EntryQuestion() {
   const choice = answers.find(({ id }) => id === selected);
   return <section aria-labelledby="entry-question" className="mt-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
     <h2 id="entry-question" className="font-bold">سؤال الانطلاق: ما أول خطوة لبناء مشروعك؟</h2>
+    <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">إذا لسه بتختار فكرة، جرّب السؤال قبل ما تختار أدوات التنفيذ.</p>
     <div className="mt-3 grid gap-2 md:grid-cols-3">
       {answers.map(({ id, label }) => (
         <button key={id} type="button" disabled={!ready} aria-pressed={selected === id} onClick={() => setSelected(id)}

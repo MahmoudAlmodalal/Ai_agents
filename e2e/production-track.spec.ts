@@ -725,6 +725,11 @@ test('a learner with a reviewed design can jump to the planning section without 
     const design = choices.getByRole('article').filter({ hasText: 'الشاشات معتمدة ولسه ما بلّشت التنفيذ؟' });
     await expect(design).toContainText('لقطة الشاشة وحدها');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await design.getByRole('link', { name: 'شوف مثال من جرد الشاشات', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/screen-inventory#screen-reference-scope');
+    await expect(page.locator('#screen-reference-scope')).toBeInViewport();
+    await page.goBack();
+    await expect(page).toHaveURL('/start');
     await design.getByRole('link', { name: 'افتح قسم التخطيط في الجلسة التطبيقية' }).press('Enter');
     await expect(page).toHaveURL('/learn/stitch-to-frontend#plan');
     await expect(page.locator('#plan').getByRole('heading', { name: 'إعداد خطة Frontend كاملة', exact: true })).toBeInViewport();

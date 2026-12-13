@@ -77,7 +77,7 @@ export default function StartPage() {
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
-                <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت.</p>
+                <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت. <Link href="/learn/screen-inventory#screen-reference-scope" className="rounded px-0.5 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>.</p>
                 <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-11 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   خطّط أول مهمة للواجهة
                 </Link>
