@@ -15,6 +15,8 @@ const count = new Intl.NumberFormat('ar-u-nu-arab');
 const percent = new Intl.NumberFormat('ar-u-nu-arab', { style: 'percent' });
 const decimalPercent = new Intl.NumberFormat('ar-u-nu-arab', { style: 'percent', maximumFractionDigits: 1 });
 const scaleMax = 0.04;
+const coverageReport = 'خلال ساعة في بيئة الاختبار: ٠ فشل من ٦٠ محاولة وصلت نتيجتها. نتيجة ٤٠ محاولة غير معروفة؛ تغطية القياس ٦٠ من أصل ١٠٠ محاولة. ما في دليل كافٍ لإغلاق الحادث.';
+const coverageDownload = 'data:text/plain;charset=utf-8,' + encodeURIComponent('# تقرير تغطية القياس (مثال افتراضي)\n\n' + coverageReport + '\n');
 
 export function IncidentRateExample() {
   return (
@@ -52,6 +54,13 @@ export function IncidentRateExample() {
           <div><dt>٠ فشل من ٠ محاولة</dt><dd>ما في محاولات مسجّلة، فالنسبة غير قابلة للحساب. ما تكتب ٠٪.</dd></div>
           <div><dt>بيانات القياس ما وصلت</dt><dd>ما بنعرف كم محاولة حصلت أصلًا. سجّل «لا توجد بيانات»، وافحص وصول القياس قبل اعتبار الخدمة سليمة.</dd></div>
         </dl>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary>شو نكتب إذا جزء من نتائج الحفظ ما وصل؟</summary>
+        <p>العداد عند مدخل الخدمة سجّل ١٠٠ محاولة حفظ. سجلّ النتائج وصلته ٦٠ نتيجة، وكلها ناجحة. هذا مش معناه إن الـ١٠٠ محاولة نجحت.</p>
+        <p>{coverageReport}</p>
+        <p>قارن عداد الدخول بسجلّ النتائج لنفس الساعة. إذا ما عندك عداد مستقل لإجمالي المحاولات، اكتب «التغطية غير معروفة» بدل ما تخمّن النسبة.</p>
+        <a className={styles.secondary} download="incident-coverage-example.md" href={coverageDownload}>نزّل مثال التقرير (Markdown)</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary>كيف ترتفع النسبة الكلّية ونسبة الفشل ثابتة بكل نوع جهاز؟</summary>

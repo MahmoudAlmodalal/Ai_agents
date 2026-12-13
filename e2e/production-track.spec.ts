@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('the homepage entry leads to seven ordered lessons and a complete next/previous flow', async ({ page }) => {
@@ -493,6 +494,37 @@ test('lecture 19 visualizes failure rates instead of counts at narrow width', as
   await expect(example.getByText('التوقيت ما بثبت السبب', { exact: false })).toBeVisible();
   await expect(example.getByText('runbook.md', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('lecture 19 preserves partial coverage in the downloaded report without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const question = page.getByText('شو نكتب إذا جزء من نتائج الحفظ ما وصل؟', { exact: true });
+    const report = question.locator('..');
+    const link = report.getByRole('link', { name: 'نزّل مثال التقرير (Markdown)' });
+    await expect(link).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(report).toContainText('التغطية غير معروفة');
+    const reading = report.getByText(/٠ فشل من ٦٠ محاولة وصلت نتيجتها/);
+    await expect(reading).toContainText('نتيجة ٤٠ محاولة غير معروفة؛ تغطية القياس ٦٠ من أصل ١٠٠ محاولة.');
+    await expect(reading).toContainText('ما في دليل كافٍ لإغلاق الحادث.');
+    const downloadPromise = page.waitForEvent('download');
+    await link.press('Enter');
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('incident-coverage-example.md');
+    expect(await readFile((await download.path())!, 'utf8')).toBe('# تقرير تغطية القياس (مثال افتراضي)\n\n' + await reading.innerText() + '\n');
+    const worksheet = page.getByText('افتح قالب توثيق نسبة الفشل', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/تغطية القياس: \[اذكر عدد المحاولات/);
+    await expect(blank).not.toHaveValue(/٦٠ من أصل ١٠٠/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
 
 test('lecture 20 presents a three-minute flow, evidence and offline fallback', async ({ page }) => {
