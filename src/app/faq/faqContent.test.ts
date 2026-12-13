@@ -4,7 +4,7 @@ import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import { FAQ_GROUPS } from './faqContent';
 
 test('FAQ keeps one stable question destination and a usable next step for each entry', () => {
-  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [4, 5, 5, 10]);
+  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [4, 5, 5, 11]);
   const entries = FAQ_GROUPS.flatMap(({ questions }) => [...questions]);
   const ids = new Set(entries.map(({ id }) => id));
   assert.equal(ids.size, entries.length);
@@ -15,7 +15,13 @@ test('FAQ keeps one stable question destination and a usable next step for each 
     if (href.startsWith('/learn/')) {
       const slug = href.slice('/learn/'.length).split('#')[0];
       if (slug === 'production/15') assert.equal(href, '/learn/production/15#qa-proof-stubbed-response');
-      else if (slug !== 'diagram-lab') assert.equal(getTopicBySlug(slug)?.slug, slug);
+      else if (slug !== 'diagram-lab') {
+        const topic = getTopicBySlug(slug);
+        assert.equal(topic?.slug, slug);
+        if (href.endsWith('#github-remote-branch-evidence')) {
+          assert.ok(topic?.htmlContent.includes('id="github-remote-branch-evidence"'));
+        }
+      }
     }
   }
 });

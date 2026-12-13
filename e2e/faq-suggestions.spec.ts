@@ -91,6 +91,34 @@ test('a missing FAQ result offers a working suggested query and returns keyboard
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
+test('a missing GitHub branch leads to read-only evidence, not a push or deploy', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('ما لقيت الفرع على githup?');
+  await search.press('Enter');
+  const question = page.locator('#faq-question-remote-branch');
+  await expect(question).toBeFocused();
+  await expect(question).toBeInViewport();
+  await expect(question.locator('..')).not.toHaveAttribute('open', '');
+  await page.keyboard.press('Enter');
+  const answer = question.locator('..');
+  await expect(answer).toContainText('لم يُتحقق');
+  await expect(answer).toContainText('مش الدمج ولا نشر الموقع');
+  const reference = answer.getByRole('link', { name: 'افتح مثال التحقق من الفرع البعيد' });
+  expect((await reference.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reference.press('Enter');
+  await expect(page).toHaveURL('/learn/github-docs-collaboration#github-remote-branch-evidence');
+  const example = page.getByRole('region', { name: 'مثال: حفظت commit، بس وين الفرع على GitHub؟' });
+  await expect(example.getByRole('heading')).toBeInViewport();
+  await expect(example).toContainText('قراءة المرجع فقط، بدون رفع');
+  await expect(example).toContainText('رسالة اتصال أو صلاحيات');
+  await page.goBack();
+  await expect(search).toHaveValue('ما لقيت الفرع على githup?');
+  await expect(reference).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('the merged PR question links a student to the exact A/B lesson example', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto('/faq');
