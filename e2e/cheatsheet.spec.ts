@@ -396,6 +396,31 @@ test('cheatsheet no-match suggestions run real searches and keep already opened 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('the review example distinguishes observed failure, missing requirements and unrun tests without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/cheatsheet#cheatsheet-review-verdict');
+    const summary = page.locator('#cheatsheet-review-verdict');
+    const example = summary.locator('..');
+    await expect(summary).toBeInViewport();
+    await expect(example.locator('dd').first()).toBeHidden();
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example).toContainText('حالة افتراضية');
+    const cases = example.locator('dl > div');
+    await expect(cases).toHaveCount(3);
+    await expect(cases.nth(0)).toContainText('ظهر بنفس الحالة بعد الإرسال');
+    await expect(cases.nth(1)).toContainText('قبل الاستلام');
+    await expect(cases.nth(2)).toContainText('ما في قاعدة معتمدة');
+    await expect(example).toContainText('سجّله «لم يُنفّذ»');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test(`the shared workflow prompts are independently readable on a phone (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });

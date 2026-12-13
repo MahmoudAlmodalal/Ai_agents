@@ -81,6 +81,25 @@ export default function CheatsheetPage() {
           <div className="mt-5 space-y-4">
             <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
             <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt} />
+            <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <summary id="cheatsheet-review-verdict" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>مثال مراجعة: متى أكتب ناجح أو فشل أو سؤال مفتوح؟</summary>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">حالة افتراضية من BorrowHub للتدريب. هاي مش نتائج فحوصات شغّلناها على مشروعك.</p>
+              <dl className="mt-3 grid gap-3 lg:grid-cols-3">
+                <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <dt className="font-bold"><bdi dir="ltr">PASS</bdi>: المعيار تحقق</dt>
+                  <dd className="mt-1 text-sm leading-7 text-[var(--text-muted)]">المطلوب: الطلب الجديد يظهر «قيد المراجعة». المشاهَد في المثال: ظهر بنفس الحالة بعد الإرسال.</dd>
+                </div>
+                <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <dt className="font-bold"><bdi dir="ltr">FAIL</bdi>: النتيجة خالفت المعيار</dt>
+                  <dd className="mt-1 text-sm leading-7 text-[var(--text-muted)]">المطلوب: الموافقة لحالها ما تعني التسليم. المشاهَد في المثال: ظهر «تم التسليم» قبل الاستلام.</dd>
+                </div>
+                <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <dt className="font-bold"><bdi dir="ltr">OPEN QUESTION</bdi>: القاعدة مش معتمدة</dt>
+                  <dd className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هل الطالب بقدر يمدّد الإعارة؟ ما في قاعدة معتمدة لهالحالة في المثال. اسأل صاحب القرار قبل ما تحكم على السلوك.</dd>
+                </div>
+              </dl>
+              <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ولو المعيار واضح بس ما شغّلت الفحص على النسخة الحالية، سجّله «لم يُنفّذ». لا تحسبه نجاح أو فشل ولا تغيّر الكود من تقرير المراجعة بدون اعتماد.</p>
+            </details>
             <PromptCard id="cheatsheet-prompt-c" title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
           </div>
         </section>
