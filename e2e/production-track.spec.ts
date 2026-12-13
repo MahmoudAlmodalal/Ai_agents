@@ -348,6 +348,32 @@ test('lecture 15 labels a browser mock honestly and links to the exact simulatio
   }
 });
 
+test('lecture 15 records both outcomes when a browser test passes on retry without claiming a fix', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const question = page.getByText('فشل الاختبار وبعدين نجح على نفس النسخة. شو نكتب؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('المحاولة الأولى', { exact: true })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.getByText('المحاولة الأولى', { exact: true }).locator('..')).toContainText('فشل: ما ظهر السجل');
+    await expect(example.getByText('إعادة نفس الحالة', { exact: true }).locator('..')).toContainText('نجح عند الإعادة');
+    await expect(example).toContainText('ولا تستبدل الفشل بنجاح الإعادة');
+    await expect(example).toContainText('ما ثبت إصلاح');
+    const worksheet = page.getByText('افتح قالب توثيق أدلة الاختبار', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(blank).toHaveValue(/احتفظ بنتيجة كل محاولة/);
+    await expect(blank).not.toHaveValue(/فشل: ما ظهر السجل/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 16 explains approval, unsupported details, and manual fallback', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/16');
