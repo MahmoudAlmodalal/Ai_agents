@@ -385,26 +385,34 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
         </div>
-        <div className="max-w-md space-y-2">
-          <button data-testid="learning-export" aria-describedby="learning-export-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={exportState === 'working'} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
-          <p id="learning-export-scope" className="text-xs leading-6 text-[var(--text-muted)]">لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع تخصيصات البرومبت وسجلاتك قبل مشاركة الملف.</p>
-          <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} aria-disabled={exportState === 'working'}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
+        <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
+          <h2 id="dashboard-downloads-title" className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <h3 className="text-sm font-black text-[var(--text-main)]">مواد للمشاركة</h3>
+            <p id="course-materials-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown، بدون سجلاتك أو تخصيصاتك.</p>
+            <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} aria-disabled={exportState === 'working'}
+            className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
             <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
-          </button>
-          <p id="course-materials-export-scope" className="text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown، بدون سجلاتك أو تخصيصاتك.</p>
+            </button>
+          </div>
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <h3 className="text-sm font-black text-[var(--text-main)]">نسخة لسجلاتك الخاصة</h3>
+            <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع تخصيصات البرومبت وسجلاتك قبل مشاركة الملف.</p>
+            <button data-testid="learning-export" aria-describedby="learning-export-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
+          </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
             {archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
               : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
                 : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
           </p>
-        </div>
+        </section>
       </div>
       <p role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>{exportMessage}</p>
       <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
         <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
         <p className="text-[var(--text-muted)]">تتضمن مواد الدروس المتاحة وسجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت المحفوظة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
         <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
+        <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
       </details>
       {snapshot.loaded && anyStorageIssue && <div role="status" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"><p className="font-bold">قد لا تعرض هذه اللوحة كل السجلات المحلية.</p><p>حالة التخزين موضحة لكل نوع أدناه. عند تعذر القراءة أو الحفظ، لا يعني الفراغ أن السجلات السابقة غير موجودة.</p></div>}
       <nav className="mt-5" aria-label="ملخص محلي للأنشطة المسجلة">

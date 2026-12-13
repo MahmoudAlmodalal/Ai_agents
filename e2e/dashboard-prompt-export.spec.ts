@@ -1258,3 +1258,23 @@ test('optional five-minute sheet works from the extracted materials ZIP with no 
     await readerContext.close();
   }
 });
+
+test('the learner sees a sharing choice before the private archive on a 320px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto('/dashboard');
+  const choices = page.getByRole('region', { name: 'أي حزمة بدك تنزّل؟' });
+  await expect(choices.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeVisible();
+  await expect(choices.getByRole('heading', { name: 'نسخة لسجلاتك الخاصة', exact: true })).toBeVisible();
+  const materials = choices.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+  const personal = choices.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true });
+  await expect(personal).toBeEnabled();
+  await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+  await expect(personal).toHaveAccessibleDescription(/مش مزامنة أو استعادة/);
+  await materials.focus();
+  await page.keyboard.press('Tab');
+  await expect(personal).toBeFocused();
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
