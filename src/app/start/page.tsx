@@ -91,6 +91,12 @@ export default function StartPage() {
                 <Link href="/learn/production" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   افتح مسار الإنتاج
                 </Link>
+                <p className="border-t border-[var(--border-color)] pt-2 text-sm leading-7 text-[var(--text-muted)]">
+                  <strong className="text-[var(--text-main)]">إذا الشاشة بتشتغل بردّ تمثيلي فقط:</strong> هاي بداية منيحة، بس مش دليل إن البيانات انحفظت. افحص رحلة واحدة مع الخادم وقاعدة اختبار قبل ما تعتبر الربط جاهز.
+                </p>
+                <Link href="/learn/production/15#qa-proof-stubbed-response" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  شوف شو بيثبت الردّ التمثيلي
+                </Link>
               </article>
             </div>
             <Link href="/start#project-path" className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">

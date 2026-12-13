@@ -48,6 +48,7 @@ test.describe('start route choices without scripts', () => {
         ['خطّط أول مهمة للواجهة', '/learn/frontend-architecture-planning'],
         ['افتح قسم التخطيط في الجلسة التطبيقية', '/learn/stitch-to-frontend#plan'],
         ['افتح مسار الإنتاج', '/learn/production'],
+        ['شوف شو بيثبت الردّ التمثيلي', '/learn/production/15#qa-proof-stubbed-response'],
         ['خارطة المشروع', '/start#project-path'],
       ] as const;
       for (const [name, target] of links) {

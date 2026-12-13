@@ -1032,6 +1032,31 @@ test('a learner with a reviewed design can jump to the planning section without 
   }
 });
 
+test('a learner with only a mocked feature reaches the evidence gap without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+    const feature = choices.getByRole('article').filter({ hasText: 'عندك ميزة بتشتغل على جهازك؟' });
+    await expect(feature).toContainText('مش دليل إن البيانات انحفظت');
+    await expect(feature.getByRole('link', { name: 'افتح مسار الإنتاج' })).toHaveAttribute('href', '/learn/production');
+    const link = feature.getByRole('link', { name: 'شوف شو بيثبت الردّ التمثيلي' });
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-stubbed-response');
+    const example = page.locator('#qa-proof-stubbed-response');
+    await expect(example).toBeFocused();
+    await expect(example).toBeInViewport();
+    const disclosure = example.locator('..');
+    if (await disclosure.getAttribute('open') === null) await page.keyboard.press('Enter');
+    await expect(disclosure.getByText(/خدمة الحفظ الحقيقية وقاعدة البيانات ما انجرّبوا/)).toBeVisible();
+    await expect(disclosure).toContainText('واقرأ نفس الواجب بمعرّفه');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('the curriculum number distinction without scripts', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
 
