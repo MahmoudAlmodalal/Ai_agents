@@ -103,29 +103,35 @@ export default function CourseToolsGuide({
       </header>
 
       {/* حقل البحث الموحد للدليل */}
-      <div className="mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm">
+      <div role="search" aria-label="بحث دليل الأدوات" className="mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm">
         <label htmlFor="unified-tools-search" className="block text-base font-black text-[var(--text-main)]">
           ابحث في الأدوات ودليل الوكلاء
         </label>
-        <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا بحسب الاسم، مرحلة الاستخدام، الغرض، أو أوامر التثبيت.
+        <p id="unified-tools-search-hint" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا. <kbd dir="ltr">Escape</kbd> يمسح عبارة البحث ويُبقي المرحلة والفئة المحددتين.
         </p>
-        <div className="mt-3 relative flex items-center">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
             ref={searchRef}
             id="unified-tools-search"
             type="search"
+            dir="auto"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="ابحث في الأدوات والوكلاء (مثال: Git، طرفية، Next، كود، كلاين)..."
-            className="w-full min-h-12 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-4 py-3 pe-12 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
-            aria-label="ابحث في الأدوات ودليل الوكلاء"
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.nativeEvent.isComposing || !searchQuery) return;
+              event.preventDefault();
+              clearSearch();
+            }}
+            placeholder="مثال: Git، طرفية، Next.js"
+            className="min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] [&::-webkit-search-cancel-button]:appearance-none"
+            aria-describedby="unified-tools-search-hint"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={clearSearch}
-              className="absolute left-3 rounded-lg bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-main)]"
+              className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               aria-label="مسح كلمة البحث"
             >
               مسح

@@ -705,3 +705,28 @@ test('ticket 87: the guide is keyboard operable, keeps Arabic RTL with LTR code,
     expect(badgeBackground, `badge background in ${theme} theme`).not.toBe(cardBackground);
   }
 });
+
+test('the tool search clears just the phrase on a 320px phone and retains both filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/tools');
+  const mainSearch = page.getByRole('search', { name: 'بحث دليل الأدوات', exact: true });
+  const input = mainSearch.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const clear = mainSearch.getByRole('button', { name: 'مسح كلمة البحث', exact: true });
+  const stage = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  const agent = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await stage.click();
+  await agent.click();
+  for (const query of ['Google Stitch', 'تصميم']) {
+    await input.fill(query);
+    await expect(clear).toBeVisible();
+    expect((await clear.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (query === 'تصميم') await clear.click();
+    else await input.press('Escape');
+    await expect(input).toHaveValue('');
+    await expect(input).toBeFocused();
+    await expect(clear).toHaveCount(0);
+    await expect(stage).toHaveAttribute('aria-pressed', 'true');
+    await expect(agent).toHaveAttribute('aria-pressed', 'true');
+  }
+});
