@@ -720,3 +720,37 @@ test('the same loan request leads to different State and ERD inputs without scri
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`guide link opens the State and ERD comparison or its static alternative (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/diagrams#diagram-guide-state-or-erd');
+      const exercise = page.getByRole('region', { name: 'نفس طلب الاستعارة، بس سؤالين مختلفين' });
+      await exercise.locator('summary').press('Enter');
+      const direct = exercise.getByRole('link', { name: 'افتح مقارنة State وERD في المختبر', exact: true });
+      await direct.press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
+      const target = page.locator('#compare-state-erd');
+      await expect(target).toBeInViewport();
+      if (javaScriptEnabled) {
+        const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+        await expect(target).toBeFocused();
+        await expect(panel.getByRole('combobox', { name: 'المخطط الأول:' })).toHaveValue('state');
+        await expect(panel.getByRole('combobox', { name: 'المخطط الثاني:' })).toHaveValue('erd');
+        await page.reload();
+        await expect(panel.getByRole('button', { name: 'State مقابل ERD', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      } else {
+        await expect(target).toContainText('المقارنة الجانبية تحتاج JavaScript');
+        await target.getByRole('link', { name: 'تمرين State وERD في الدليل', exact: true }).press('Enter');
+        await expect(page).toHaveURL('/diagrams#diagram-guide-state-or-erd');
+        await expect(exercise.getByRole('heading')).toBeInViewport();
+      }
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

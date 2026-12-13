@@ -1,5 +1,9 @@
 import { getTopicBySlug } from '@/src/lib/topicRegistry.ts';
 
+export const STATE_ERD_COMPARISON_ANCHOR = 'compare-state-erd';
+export const STATE_ERD_COMPARISON_PATH = `/learn/diagram-lab#${STATE_ERD_COMPARISON_ANCHOR}`;
+export const STATE_ERD_GUIDE_PATH = '/diagrams#diagram-guide-state-or-erd';
+
 export type DiagramFamily = 'Mermaid' | 'PlantUML' | 'DBML';
 
 export interface DiagramEditorInfo {

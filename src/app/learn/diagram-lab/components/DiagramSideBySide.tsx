@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   DiagramLabItem,
   resolveDiagramTopicLink,
+  STATE_ERD_GUIDE_PATH,
 } from '@/src/data/diagram-lab.ts';
 import {
   HelpCircle,
@@ -17,6 +18,7 @@ import {
 
 interface DiagramSideBySideProps {
   items: DiagramLabItem[];
+  startAtStateErd?: boolean;
 }
 
 interface PresetComparison {
@@ -76,9 +78,9 @@ const PRESET_COMPARISONS: PresetComparison[] = [
   },
 ];
 
-export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) => {
-  const [diagramAId, setDiagramAId] = useState<string>('user-flow');
-  const [diagramBId, setDiagramBId] = useState<string>('sequence');
+export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, startAtStateErd = false }) => {
+  const [diagramAId, setDiagramAId] = useState<string>(startAtStateErd ? 'state' : 'user-flow');
+  const [diagramBId, setDiagramBId] = useState<string>(startAtStateErd ? 'erd' : 'sequence');
 
   const diagramA = items.find((i) => i.id === diagramAId) || items[0];
   const diagramB = items.find((i) => i.id === diagramBId) || items[4];
@@ -136,7 +138,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items }) =
             ? 'أنت تقارن المخطط نفسه. اختَر مخططًا ثانيًا مختلفًا لتشوف الفرق.'
             : 'هذه مقارنة من اختيارك. ابدأ بالسؤال الذي يجيب عنه كل مخطط، ثم قارن ما يظهر في أحدهما ولا يظهر في الثاني.')}
         </p>
-        {activePreset?.id === 'state-vs-erd' && <Link href="/diagrams#diagram-guide-state-or-erd"
+        {activePreset?.id === 'state-vs-erd' && <Link href={STATE_ERD_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين طلب الاستعارة في دليل المخططات
         </Link>}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { getAllDiagramLabItems, DiagramFamily } from '@/src/data/diagram-lab.ts';
+import { getAllDiagramLabItems, DiagramFamily, STATE_ERD_COMPARISON_ANCHOR, STATE_ERD_GUIDE_PATH } from '@/src/data/diagram-lab.ts';
 import { useManualTabs } from './components/useManualTabs';
 import { DiagramCard } from './components/DiagramCard.tsx';
 import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx';
@@ -29,6 +29,29 @@ export default function DiagramLabPage() {
   const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
   const [familyFilter, setFamilyFilter] = useState<'ALL' | DiagramFamily>('ALL');
   const [requestedCard, setRequestedCard] = useState<{ id: string } | null>(null);
+  const [stateErdRequest, setStateErdRequest] = useState(0);
+  const [comparisonReady, setComparisonReady] = useState(false);
+  const comparisonTarget = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setComparisonReady(true);
+    function openLinkedComparison() {
+      if (window.location.hash !== `#${STATE_ERD_COMPARISON_ANCHOR}`) return;
+      setActiveTab('side-by-side');
+      setStateErdRequest(previous => previous + 1);
+    }
+    openLinkedComparison();
+    window.addEventListener('hashchange', openLinkedComparison);
+    return () => window.removeEventListener('hashchange', openLinkedComparison);
+  }, []);
+
+  useEffect(() => {
+    if (!stateErdRequest) return;
+    const target = comparisonTarget.current;
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [stateErdRequest]);
 
   useEffect(() => {
     if (!requestedCard) return;
@@ -143,7 +166,11 @@ export default function DiagramLabPage() {
       <DiagramChoicePractice openDiagram={openPracticeDiagram} />
 
       {/* View Switcher Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3">
+      <div id={STATE_ERD_COMPARISON_ANCHOR} ref={comparisonTarget} tabIndex={-1} role="group" aria-label="اختيار طريقة مقارنة المخططات"
+        className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        {!comparisonReady && <p className="w-full text-sm leading-7 text-[var(--text-muted)]">
+          المقارنة الجانبية تحتاج JavaScript. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link>.
+        </p>}
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 flex-wrap" {...tabs.list} aria-label="أقسام مختبر المخططات">
           <button
@@ -252,7 +279,7 @@ export default function DiagramLabPage() {
         </section>
 
         <section {...tabs.panel('side-by-side')}>
-          {activeTab === 'side-by-side' && <DiagramSideBySide items={allItems} />}
+          {activeTab === 'side-by-side' && <DiagramSideBySide key={stateErdRequest} items={allItems} startAtStateErd={stateErdRequest > 0} />}
         </section>
       </div>
 

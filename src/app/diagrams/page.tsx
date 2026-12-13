@@ -1,6 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { getAllDiagramLabItems, resolveDiagramTopicLink } from '@/src/data/diagram-lab';
+import { getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
 import { BidiText } from '@/src/components/BidiText';
 
 export const metadata = coursePageMetadata(
@@ -77,6 +77,7 @@ export default function DiagramsPage() {
                 <a href="#diagram-guide-erd" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط قاعدة البيانات</a>
               </div>
             </dl>
+            <Link href={STATE_ERD_COMPARISON_PATH} className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مقارنة State وERD في المختبر</Link>
           </details>
         </section>
 
