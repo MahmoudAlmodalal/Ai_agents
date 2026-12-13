@@ -452,6 +452,30 @@ test('lecture 16 separates structurally valid JSON from unsupported dates in a d
   }
 });
 
+test('lecture 16 distinguishes an omitted constraint from an invented detail without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const question = page.getByText('الاقتراح ما اخترع معلومة، بس أسقط شرطًا. هل هو كامل؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('فحص الالتزام بالمصدر', { exact: true })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example).toContainText('شرط «بدون أسماء طلاب» اختفى');
+    await expect(example).toContainText('ما في معلومة مخترعة، لكن الاقتراح ناقص');
+    await expect(example).toContainText('اعرض النص الأصلي جنب المسودة');
+    const worksheet = page.getByText('افتح قالب تقييم الاقتراح أو الحل الأبسط', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/شروط المصدر والقيود التي بقيت أو سقطت/);
+    await expect(blank).not.toHaveValue(/بدون أسماء طلاب/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 17 distinguishes clean-start proof and exposes a usable evidence template', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/17');
