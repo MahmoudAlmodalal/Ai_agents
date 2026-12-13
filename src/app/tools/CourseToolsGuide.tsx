@@ -36,6 +36,7 @@ function getStatusBadge(status: ToolVerificationStatus) {
 }
 
 interface CourseToolsGuideProps {
+  interactive: boolean;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -44,6 +45,7 @@ interface CourseToolsGuideProps {
 }
 
 export default function CourseToolsGuide({
+  interactive,
   searchQuery = '',
   onSearchChange = () => {},
   searchRef,
@@ -104,7 +106,7 @@ export default function CourseToolsGuide({
       </header>
 
       {/* حقل البحث الموحد للدليل */}
-      <div role="search" aria-label="بحث دليل الأدوات" className="mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm">
+      {interactive ? <div role="search" aria-label="بحث دليل الأدوات" className="mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6 shadow-sm">
         <label htmlFor="unified-tools-search" className="block text-base font-black text-[var(--text-main)]">
           ابحث في الأدوات ودليل الوكلاء
         </label>
@@ -139,10 +141,10 @@ export default function CourseToolsGuide({
             </button>
           )}
         </div>
-      </div>
+      </div> : <p className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">البحث والتصفية بحاجة إلى JavaScript. تقدر تقرأ جدول القرار وكل بطاقات الأدوات والوكلاء من الروابط أدناه.</p>}
 
-      {queryWords.length > 0 && (
-        <nav aria-label="انتقل لنتائج البحث" className="mt-3 flex flex-wrap gap-2">
+      {(!interactive || queryWords.length > 0) && (
+        <nav aria-label={interactive ? "انتقل لنتائج البحث" : "تصفّح أدلة الأدوات والوكلاء"} className="mt-3 flex flex-wrap gap-2">
           <a href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
           <a href="#agent-directory-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</a>
         </nav>
@@ -155,11 +157,11 @@ export default function CourseToolsGuide({
             جدول قرار الأداة — أي أداة في أي مرحلة
           </h2>
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-            حدد مرحلتك الحالية من الجدول أدناه لمعرفة الأدوات المطلوبة وشرط تخطيها، أو انقر على أي صف لتصفية البطاقات.
+            حدد مرحلتك الحالية من الجدول لمعرفة الأدوات المطلوبة وشرط تخطيها.{interactive && " اضغط على مرحلة لتصفية البطاقات."}
           </p>
         </div>
 
-        <div className="table-container w-full max-w-full overflow-x-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm">
+        <div role="region" tabIndex={0} aria-label="جدول الأدوات القابل للتمرير" className="table-container w-full max-w-full overflow-x-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           <table
             className="data-table w-full min-w-[640px] border-collapse text-right text-xs leading-6 sm:text-sm"
             dir="rtl"
@@ -187,8 +189,8 @@ export default function CourseToolsGuide({
                 return (
                   <tr
                     key={row.stage}
-                    onClick={() => setSelectedStage(row.stage)}
-                    className={`cursor-pointer border-b border-[var(--border-color)] transition-colors last:border-b-0 ${
+                    onClick={interactive ? () => setSelectedStage(row.stage) : undefined}
+                    className={`${interactive ? "cursor-pointer" : ""} border-b border-[var(--border-color)] transition-colors last:border-b-0 ${
                       isSelected
                         ? 'bg-[var(--primary-light)] font-semibold text-[var(--text-main)]'
                         : 'hover:bg-[var(--bg-card-subtle)]'
@@ -198,17 +200,17 @@ export default function CourseToolsGuide({
                       scope="row"
                       className="p-3 text-right font-bold whitespace-nowrap text-[var(--primary)]"
                     >
-                      <button
+                      {interactive ? <button
                         type="button"
                         aria-pressed={isSelected}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedStage(row.stage);
                         }}
-                        className="font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)] text-right"
+                        className="min-h-[44px] font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--primary)] text-right"
                       >
                         {row.stage}
-                      </button>
+                      </button> : row.stage}
                     </th>
                     <td className="p-3 text-[var(--text-main)]">{row.whenNeeded}</td>
                     <td className="p-3">
@@ -235,7 +237,7 @@ export default function CourseToolsGuide({
 
       {/* شرائح المراحل والعدّاد */}
       <div className="mt-8 flex flex-col gap-3">
-        <div
+        {interactive && <div
           role="group"
           aria-label="تصفية الأدوات بحسب مرحلة الاستخدام"
           className="flex flex-wrap items-center gap-2"
@@ -271,7 +273,7 @@ export default function CourseToolsGuide({
               </button>
             );
           })}
-        </div>
+        </div>}
 
         <h2 id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">

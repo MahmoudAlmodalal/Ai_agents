@@ -814,3 +814,41 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('tools and agent directories retain working reading paths without dead filters', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/tools');
+    const tools = page.getByRole('region', { name: 'دليل أدوات المسار' });
+    const agents = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
+    await expect(tools.getByRole('searchbox')).toHaveCount(0);
+    await expect(tools.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' })).toHaveCount(0);
+    await expect(agents.getByRole('group', { name: 'تصفية حسب نوع الوكيل' })).toHaveCount(0);
+    const stageTable = tools.getByRole('region', { name: 'جدول الأدوات القابل للتمرير' });
+    await expect(stageTable.getByRole('button')).toHaveCount(0);
+    await expect(stageTable.getByRole('row')).toHaveCount(8);
+    await stageTable.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(stageTable).toBeFocused();
+    await expect.poll(() => stageTable.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+
+    const browse = tools.getByRole('navigation', { name: 'تصفّح أدلة الأدوات والوكلاء' });
+    for (const [name, id] of [
+      ['نتائج أدوات المسار', 'course-tool-results-heading'],
+      ['نتائج دليل الوكلاء', 'agent-directory-results-heading'],
+    ]) {
+      const jump = browse.getByRole('link', { name, exact: true });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(`/tools#${id}`);
+      await expect(page.locator(`#${id}`)).toBeFocused();
+      await expect(page.locator(`#${id}`)).toBeInViewport();
+    }
+    await expect(tools.locator('article')).toHaveCount(16);
+    await expect(agents.locator('article')).toHaveCount(13);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -16,6 +16,7 @@ type ToolsReturn = { from: string; destination: string; query: string; agent: Ag
 let pendingToolsReturn: ToolsReturn | null = null;
 
 export default function ToolsPage() {
+  const [ready, setReady] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const [filter, setFilter] = React.useState<AgentFilter>('all');
   const [stage, setStage] = React.useState<StageFilter>('all');
@@ -26,6 +27,7 @@ export default function ToolsPage() {
   const cats: AgentFilter[] = ['all', 'cli-agent', 'ide-agent', 'vscode-extension', 'autonomous-agent', 'free-tier'];
 
   React.useEffect(() => {
+    setReady(true);
     const saved = pendingToolsReturn;
     pendingToolsReturn = null;
     if (saved?.from !== window.location.href) return;
@@ -92,7 +94,7 @@ export default function ToolsPage() {
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">
           → الرئيسية
         </Link>
-        <CourseToolsGuide searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} />
+        <CourseToolsGuide interactive={ready} searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} />
         <section aria-label="دليل وكلاء البرمجة التكميلي">
           <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
             <h2 className="text-2xl font-black">دليل وكلاء البرمجة التكميلي</h2>
@@ -116,7 +118,7 @@ export default function ToolsPage() {
             </nav>
           </header>
 
-          <div role="group" aria-label="تصفية حسب نوع الوكيل" className="mt-6 flex flex-wrap gap-2">
+          {ready && <div role="group" aria-label="تصفية حسب نوع الوكيل" className="mt-6 flex flex-wrap gap-2">
             {cats.map((c) => (
               <button
                 key={c}
@@ -136,7 +138,7 @@ export default function ToolsPage() {
                   : `${AGENT_CATEGORY_LABELS[c]} (${AGENTS.filter((a) => a.category === c).length})`}
               </button>
             ))}
-          </div>
+          </div>}
 
           <h2 id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
