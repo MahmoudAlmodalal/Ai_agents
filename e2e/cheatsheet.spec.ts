@@ -270,6 +270,46 @@ test('a multi-prompt topic offers its additional prompts without changing the qu
   await expect(page.getByRole('heading', { name: 'خطة تنفيذ الواجهة على مراحل', exact: true })).toBeVisible();
 });
 
+test('the quick-copy prompt also opens its own editor without replacing the original on the card', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const from = '/cheatsheet#cheatsheet-topics';
+  const target = '/prompts/prompt-24-frontend-only-next-js-plan';
+  const customText = 'نص تجريبي محلي مختلف عن المصدر';
+  await page.goto(from);
+  const section = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+  const search = section.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+  await search.fill('درس ٣٤');
+  const card = section.locator('details:visible');
+  await card.locator('summary').press('Enter');
+  const original = await card.locator('pre').textContent();
+  expect(original?.trim()).toBeTruthy();
+  const library = card.getByRole('link', { name: 'افتح البرومبت في المكتبة: خطة Next.js للواجهة فقط' });
+  expect((await library.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await library.press('Enter');
+  await expect(page).toHaveURL(target);
+  await expect(page.getByRole('heading', { level: 1, name: 'خطة Next.js للواجهة فقط' })).toBeVisible();
+  await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+  const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
+  await editor.fill(customText);
+  await page.getByRole('button', { name: 'حفظ التخصيص', exact: true }).press('Enter');
+  await expect(page.getByText('حُفظ هذا التخصيص محليًا في المتصفح على هذا الجهاز.')).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(from);
+  await expect(search).toHaveValue('درس ٣٤');
+  await expect(card).toHaveAttribute('open', '');
+  await expect(library).toBeFocused();
+  await card.getByRole('button', { name: 'نسخ البرومبت', exact: true }).press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(original);
+  await expect(card.locator('pre')).not.toContainText(customText);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await library.press('Enter');
+  await expect(page).toHaveURL(target);
+  await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+  await expect(editor).toHaveValue(customText);
+});
+
 test('returning from a linked prompt restores its searched topic card and exact link', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   const from = '/cheatsheet#cheatsheet-topics';

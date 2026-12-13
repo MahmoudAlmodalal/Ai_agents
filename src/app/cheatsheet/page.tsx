@@ -96,7 +96,7 @@ export default function CheatsheetPage() {
             <h2 id="cheatsheet-topics" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>برومبت الموضوع ومخرجه</h2>
             <span className="text-xs text-[var(--text-muted)]">اضغط لفتح الموضوع الكامل</span>
           </div>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">انسخ أول برومبت من البطاقة مباشرة، أو افتح برومبتًا مرتبطًا بالمخرج اللي بتشتغل عليه. مش لازم تستخدمهم كلهم.</p>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">النسخ السريع من البطاقة ينسخ النص الأصلي. إذا بدك تخصّصه لمشروعك، افتحه بالمكتبة. وفي بعض البطاقات برومبتات إضافية حسب المخرج.</p>
           <CheatsheetTopicFilter entries={topics.map((topic) => {
             const prompts = (topic.promptRefs ?? []).flatMap((slug) => {
               const entry = getPromptLibraryRecord(slug);
@@ -133,7 +133,14 @@ export default function CheatsheetPage() {
                     </div>
                     {prompt ? (
                       <>
-                        {additionalPrompts.length > 0 && <p className="mt-3 text-sm font-bold">للنسخ السريع: {prompt.titleAr}</p>}
+                        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <p className="text-sm font-bold">للنسخ السريع: {prompt.titleAr}</p>
+                          <Link href={`/prompts/${prompt.slug}`} data-cheatsheet-reference={prompt.slug} prefetch={false}
+                            aria-label={`افتح البرومبت في المكتبة: ${prompt.titleAr}`}
+                            className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                            افتح البرومبت في المكتبة
+                          </Link>
+                        </div>
                         <pre tabIndex={0} aria-label={`نص برومبت ${prompt.titleAr}`} className="mt-3 max-h-52 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-slate-950 p-4 text-start text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">
                           {prompt.body}
                         </pre>
