@@ -735,6 +735,8 @@ test.describe('production offline bundles', () => {
     const reference = fresh.getByRole('region', { name: 'باللقطة في قلب. هل اعتمدنا ميزة المفضّلة؟' });
     await reference.getByText('شو بكتب في الجرد قبل ما أطلب التنفيذ؟', { exact: true }).press('Enter');
     await expect(reference).toContainText('دوّن ملاحظة، مش ميزة معتمدة');
+    const template = fresh.locator('.code-container').filter({ has: fresh.getByRole('button', { name: 'نسخ نموذج Screen Inventory', exact: true }) });
+    await expect(template.locator('pre code')).toContainText('[غير محسوم حتى يُعتمد]');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });

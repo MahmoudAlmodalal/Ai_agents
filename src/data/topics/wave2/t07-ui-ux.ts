@@ -506,6 +506,7 @@ export const topic20ScreenInventoryHtml = `
       <summary class="min-h-[44px] cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">شو بكتب في الجرد قبل ما أطلب التنفيذ؟</summary>
       <p><strong>دوّن ملاحظة، مش ميزة معتمدة:</strong> «القلب ظاهر بالتصميم؛ هل المقصود إجراء مفضّلة ضمن النسخة الأولى، أم عنصر من القالب؟» اربط السؤال باللقطة وبند المتطلبات في <code dir="ltr" class="[overflow-wrap:anywhere]">docs/SCREEN_INVENTORY.md</code>.</p>
       <p><strong>لحد ما ينحسم:</strong> خلّي البحث وفتح التفاصيل ضمن المهمة. لا تضف صفحة مفضّلة ولا زرًا يوهم المستخدم إن الحفظ شغّال. إذا اعتُمد الإجراء لاحقًا، وثّق نتيجته وحالاته، وحدّد هل يحتاج شاشة جديدة أصلًا.</p>
+      <p><a href="#screen-inventory-template">افتح قالب الجرد وسجّل سؤال التصميم</a>.</p>
     </details>
   </section>
 
@@ -674,7 +675,7 @@ export const topic20ScreenInventoryHtml = `
 
   <!-- 5. Target docs/SCREEN_INVENTORY.md Structure -->
   <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. هيكل وثيقة docs/SCREEN_INVENTORY.md المعتمدة</h3>
+    <h3 id="screen-inventory-template" class="scroll-mt-28 text-xl font-black text-[var(--text-main)] mb-3">5. هيكل وثيقة docs/SCREEN_INVENTORY.md المعتمدة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       المخرج المعتمد من هذا الموضوع هو ملف <code>docs/SCREEN_INVENTORY.md</code>، والذي يمثل حجر الأساس لإنشاء برومبتات الشاشات في Google Stitch بالمرحلة التالية:
     </p>
@@ -704,7 +705,14 @@ export const topic20ScreenInventoryHtml = `
 (توثيق الهدف والبيانات والإجراءات والتحقق والحالات ذات الصلة؛ راجع الاستجابة وإمكانية الوصول عبر الحالات)
 
 ## 4. مصفوفة تتبع التغطية مع PRD (Traceability Matrix)
-- ربط كل قاعدة عمل بالشاشة المعنية وضمان التغطية الكاملة</code></pre>
+- ربط كل قاعدة عمل بالشاشة المعنية وضمان التغطية الكاملة
+
+## 5. أسئلة التصميم المفتوحة قبل التنفيذ
+| الشاشة | شو ظهر في التصميم؟ | مرجع اللقطة وبند المتطلبات | السؤال وصاحب القرار | القرار وحالته |
+| --- | --- | --- | --- | --- |
+| [SCR-…] | [الملاحظة، دون تخمين السلوك] | [المصدران أو الشيء الناقص] | [السؤال، مين بيحسمه؟] | [غير محسوم حتى يُعتمد] |
+
+لا تضف مسارًا أو إجراءً من صفّ غير محسوم. إذا اعتُمد القرار، حدّث صف الشاشة وخطة عملها.</code></pre>
     </div>
   </div>
 </section>

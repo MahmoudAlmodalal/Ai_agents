@@ -96,5 +96,5 @@ const groupA07Content = buildReviewedGroup(TOPIC_DRAFTS_GROUP_A_07);
 export const LEARNING_CONTENT_GROUP_A_07: Record<string, TopicLearningContent> = {
   ...groupA07Content,
   'ui-ux-roles-navigation': { ...groupA07Content['ui-ux-roles-navigation'], contentVersion: 2 },
-  'screen-inventory': { ...groupA07Content['screen-inventory'], contentVersion: 3 },
+  'screen-inventory': { ...groupA07Content['screen-inventory'], contentVersion: 4 },
 };
