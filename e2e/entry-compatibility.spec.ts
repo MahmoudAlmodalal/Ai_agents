@@ -256,3 +256,60 @@ test('mobile home search opens a production lecture only when asked for a lectur
   await lecture.press('Enter');
   await expect(page).toHaveURL(/\/learn\/production\/20$/);
 });
+
+test('the entry question reveals an explanation and next action without JavaScript on both pages', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const path of ['/', '/start']) {
+      await page.goto(path);
+      const area = page.getByRole('region', { name: 'سؤال الانطلاق: ما أول خطوة لبناء مشروعك؟' });
+      await expect(area.getByRole('button')).toHaveCount(0);
+      const options = area.locator('details');
+      await expect(options).toHaveCount(3);
+      await expect(area.locator('details[open]')).toHaveCount(0);
+      const start = area.getByText('أفهم المشكلة والمستخدم وأحدد نطاق النسخة الأولى', { exact: true });
+      const setup = area.getByText('أثبت وكيل البرمجة وSkills وMCP أولًا', { exact: true });
+      expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await setup.press('Enter');
+      await expect(setup).toBeFocused();
+      await expect(setup.locator('..')).toContainText('دون تثبيتها');
+      await expect(setup.locator('..').getByRole('link')).toHaveAttribute('href', '/start#project-path');
+      await start.press('Enter');
+      await expect(start).toBeFocused();
+      await expect(start.locator('..')).toContainText('قبل صياغة PRD');
+      await expect(setup.locator('..')).not.toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await start.locator('..').getByRole('link', { name: 'اكتب أول مسودة لسياق مشروعك' }).press('Enter');
+      await expect(page).toHaveURL('/templates#starter-project-context');
+      await expect(page.locator('#starter-project-context')).toBeInViewport();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('starting the entry exercise before scripts load preserves the open choice and keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  let releaseScripts!: () => void;
+  const scriptsReady = new Promise<void>(resolve => { releaseScripts = resolve; });
+  await page.route('**/_next/**', async route => {
+    if (route.request().resourceType() === 'script') await scriptsReady;
+    await route.continue();
+  });
+  try {
+    await page.goto('/start', { waitUntil: 'commit' });
+    const area = page.getByRole('region', { name: 'سؤال الانطلاق: ما أول خطوة لبناء مشروعك؟' });
+    const first = area.getByText('أفهم المشكلة والمستخدم وأحدد نطاق النسخة الأولى', { exact: true });
+    await first.press('Enter');
+    await expect(first.locator('..')).toHaveAttribute('open', '');
+    const anotherReadyControl = page.getByRole('tablist', { name: 'خطوات تحويل الفكرة إلى مشروع' }).getByRole('tab').first();
+    await expect(anotherReadyControl).toBeDisabled();
+    releaseScripts();
+    await expect(anotherReadyControl).toBeEnabled();
+    await expect(first).toBeFocused();
+    await expect(first.locator('..').getByRole('link', { name: 'اكتب أول مسودة لسياق مشروعك' })).toBeVisible();
+  } finally {
+    releaseScripts();
+  }
+});
