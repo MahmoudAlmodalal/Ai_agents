@@ -73,6 +73,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [topic.slug, authoredContent]);
 
   const [ready, setReady] = React.useState(false);
+  const [readingQuizSlug, setReadingQuizSlug] = React.useState<string | null>(null);
+  const quizReadingRef = React.useRef<HTMLDivElement>(null);
+  const readingQuiz = !ready || readingQuizSlug === topic.slug;
   const [quizAttempts, setQuizAttempts] = React.useState<QuizAttemptRecord[]>([]);
   const [quizStorageStatus, setQuizStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
   const [practicalRecord, setPracticalRecord] = React.useState<PracticalAssessmentRecord | null>(null);
@@ -101,6 +104,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [topic.slug, content]);
 
   React.useEffect(() => {
+    const reading = quizReadingRef.current;
+    if (reading?.querySelector('details[open]') || reading?.contains(document.activeElement)) {
+      setReadingQuizSlug(topic.slug);
+    }
     setReady(true);
     refreshQuiz();
     refreshPractical();
@@ -108,7 +115,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
       refreshQuiz();
       refreshPractical();
     });
-  }, [refreshQuiz, refreshPractical]);
+  }, [topic.slug, refreshQuiz, refreshPractical]);
 
   React.useEffect(() => {
     if (!ready || !readerAnchors) return;
@@ -337,7 +344,23 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.quiz.instructions}</p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]" dir="auto">{content.quiz.scoringPolicy.summary}</p>
         </div>
-        {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : <form onSubmit={submitQuiz} className="space-y-4">
+        {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
+          <div ref={quizReadingRef} className="space-y-3">
+            <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>وضع المراجعة:</strong> فكّر في إجابتك، وبعدين افتح تفسير السؤال. هذا الوضع لا يسجّل محاولة أو نتيجة.</p>
+            {content.quiz.questions.map((question, index) => (
+              <section id={quizQuestionId(index)} tabIndex={-1} key={question.id} className="scroll-mt-28 space-y-2 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+                <h4 className="text-sm font-bold leading-7" dir="auto">{index + 1}. {question.prompt}</h4>
+                <ul className="list-disc space-y-1 ps-5 text-sm leading-6 text-[var(--text-muted)]">
+                  {question.options.map(option => <li key={option.id} dir="auto">{option.text}</li>)}
+                </ul>
+                <details suppressHydrationWarning>
+                  <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2">اقرأ تفسير السؤال {index + 1}</summary>
+                  <p className="text-sm leading-7" dir="auto">{question.explanation}</p>
+                </details>
+              </section>
+            ))}
+          </div>
+        ) : <form onSubmit={submitQuiz} className="space-y-4">
           {content.quiz.questions.map((question, questionIndex) => {
             const feedback = displayedAttempt?.answers.find((answer) => answer.questionId === question.id && answer.questionVersion === question.version);
             return <fieldset id={quizQuestionId(questionIndex)} tabIndex={-1} key={`${question.id}-${question.version}`} className="scroll-mt-28 space-y-3 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" disabled={!ready}>
@@ -402,7 +425,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           </div>
         </form>}
 
-        {displayedAttempt && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+        {!readingQuiz && displayedAttempt && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
           <div ref={quizResultRef} role="status" aria-labelledby={`${quizResultId}-title`} aria-describedby={`${quizResultId}-counts`} tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
             <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
             <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
@@ -464,7 +487,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               {output && <p className="text-xs font-semibold text-[var(--text-muted)]" dir="auto">المخرج: {output.description}</p>}
               <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto">{criterion.description}</p>
               <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto"><strong className="text-[var(--text-main)]">اسأل نفسك: </strong>{criterion.evidencePrompt}</p>
-              <label htmlFor={`${instanceId}-rating-${criterion.id}`} className="block text-sm font-semibold text-[var(--text-main)]">اختيارك للتقييم الذاتي</label>
+              {ready && <><label htmlFor={`${instanceId}-rating-${criterion.id}`} className="block text-sm font-semibold text-[var(--text-main)]">اختيارك للتقييم الذاتي</label>
               <select
                 id={`${instanceId}-rating-${criterion.id}`}
                 value={ratings[criterion.id] ?? ''}
@@ -473,7 +496,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               >
                 <option value="">لم أحدد تقييماً</option>
                 {content.practicalAssessment.scale.levels.map((level) => <option key={level.id} value={level.id}>{level.label}</option>)}
-              </select>
+              </select></>}
               <ul className="space-y-1 text-xs leading-6 text-[var(--text-muted)]">
                 {content.practicalAssessment.scale.levels.map((level) => <li key={level.id}><strong className="text-[var(--text-main)]">{level.label}: </strong>{level.description}</li>)}
               </ul>
@@ -485,7 +508,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           توجد أحكام من نسخة rubric سابقة. تبقى في سجلها التاريخي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.
         </div>}
         <p className="text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
-          {practicalStorageStatus === 'available'
+          {!ready ? 'المعايير قابلة للقراءة، واختيار تقييم أو قراءة تقييم محفوظ بحاجة إلى JavaScript.'
+            : practicalStorageStatus === 'available'
             ? 'تُحفظ اختيارات التقييم الذاتي في هذا المتصفح على هذا الجهاز فقط.'
             : practicalStorageStatus === 'loading' ? 'جارٍ تحميل التقييم المحفوظ…' : statusMessages[practicalStorageStatus]}
         </p>
