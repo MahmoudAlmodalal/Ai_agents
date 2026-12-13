@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
@@ -65,29 +65,42 @@ function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
 
 export function TestLevelPractice() {
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const [reading, setReading] = useState(true);
+  const readingCards = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const cards = readingCards.current;
+    const alreadyReading = cards?.querySelector('details[open]') || cards?.contains(document.activeElement);
+    // Preserve a disclosure the learner opened before the scripts arrived.
+    setReady(true);
+    if (!alreadyReading) setReading(false);
+  }, []);
 
   return (
     <section className={styles.workedTrace} aria-labelledby="test-level-title">
       <p className={styles.eyebrow}>تمرين قصير</p>
       <h2 id="test-level-title">أي اختبار يعطيك الدليل اللي بدك إياه؟</h2>
       <p>نفس ميزة الواجبات، لكن كل حالة بدها تثبت إشي مختلف. اختَر أقل مستوى يكفي لإثبات المطلوب، واقرأ السبب. التمرين للتعلّم وما بحفظ إجاباتك.</p>
-      {ready && <div className={styles.practiceCards}>
-        {scenarios.map(scenario => <Scenario key={scenario.id} scenario={scenario} />)}
+      {ready && <button type="button" aria-pressed={reading} onClick={() => setReading(value => !value)}
+        className={`${styles.secondary} mt-3 aria-pressed:underline aria-pressed:underline-offset-4`}>وضع القراءة بدون تصحيح</button>}
+      {ready && <div hidden={reading}>
+        <div className={styles.practiceCards}>
+          {scenarios.map(scenario => <Scenario key={scenario.id} scenario={scenario} />)}
+        </div>
       </div>}
-      <noscript>
-        <p className="mt-3"><strong>وضع القراءة:</strong> توقّع نوع الاختبار، ثم افتح السبب. ما في تصحيح تفاعلي دون JavaScript.</p>
+      <div hidden={!reading} ref={readingCards}>
+        <p className="mt-3"><strong>وضع القراءة:</strong> توقّع نوع الاختبار، وبعدين افتح السبب. ما في تصحيح تفاعلي بهالوضع.</p>
         <div className={styles.practiceCards}>
           {scenarios.map(scenario => <article key={scenario.id} className={styles.practiceCard}>
             <h3 className="font-bold">{scenario.title}</h3>
             <p>{scenario.goal}</p>
-            <details className={styles.releaseAnswer}>
+            <details className={styles.releaseAnswer} suppressHydrationWarning>
               <summary>اقرأ نوع الاختبار المناسب</summary>
               <p><strong>{choices[scenario.level]}.</strong> {scenario.why}</p>
             </details>
           </article>)}
         </div>
-      </noscript>
+      </div>
       {/* The cards change the disclosure's offset as the exercise becomes ready. */}
       {ready && <OpenDetailsFragment prefix="qa-proof-" />}
       <details className={styles.releaseAnswer}>

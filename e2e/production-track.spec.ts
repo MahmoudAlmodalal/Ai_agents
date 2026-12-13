@@ -323,6 +323,45 @@ test('lecture 15 explains which level proves each scenario and lets learners ret
   await expect(ruleCard.getByRole('status')).toBeEmpty();
 });
 
+test('lecture 15 preserves an answer opened before scripts arrive and can switch to interactive practice', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let releaseScripts!: () => void;
+  const gate = new Promise<void>(resolve => { releaseScripts = resolve; });
+  await page.route('**/_next/**', async route => {
+    if (route.request().resourceType() === 'script') await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/learn/production/15', { waitUntil: 'commit' });
+    const exercise = page.getByRole('region', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' });
+    const reading = exercise.getByRole('article').filter({ has: page.getByRole('heading', { name: 'قاعدة الاسم', exact: true }) });
+    const answer = reading.getByText('اقرأ نوع الاختبار المناسب', { exact: true });
+    const toggle = exercise.getByRole('button', { name: 'وضع القراءة بدون تصحيح' });
+    await expect(toggle).toHaveCount(0);
+    await answer.press('Enter');
+    await expect(answer.locator('..')).toHaveAttribute('open', '');
+    releaseScripts();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(answer).toBeFocused();
+    await expect(answer.locator('..')).toHaveAttribute('open', '');
+    await toggle.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toggle).toBeFocused();
+    const rule = exercise.getByRole('group', { name: 'قاعدة الاسم', exact: true });
+    const correct = rule.getByRole('radio', { name: 'اختبار وحدة', exact: true });
+    await page.keyboard.press('Tab');
+    await expect(correct).toBeFocused();
+    await correct.press('Space');
+    await rule.locator('..').getByRole('button').press('Enter');
+    await expect(rule.locator('..').getByRole('status')).toContainText('اختيار مناسب');
+    await toggle.press('Enter');
+    await expect(answer.locator('..')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    releaseScripts();
+  }
+});
+
 test('lecture 15 labels a browser mock honestly and links to the exact simulation without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
   try {
