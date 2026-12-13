@@ -1236,11 +1236,21 @@ test('optional five-minute sheet works from the extracted materials ZIP with no 
     await expect(details.locator('summary')).toBeFocused();
     await expect(details).toHaveAttribute('open', '');
     await expect(details).toContainText('QA-07: Not Run');
+    const breadcrumb = reader.locator('.print-only');
+    await expect(breadcrumb).toBeHidden();
+    await expect(reader.locator('dd')).toHaveCount(5);
     // Chromium's print layout hides the worked answer even if already opened.
     await reader.emulateMedia({ media: 'print', colorScheme: 'light' });
     await expect(details).toBeHidden();
     await expect(reader.getByRole('link', { name: 'افتح المثال في الدرس المرفق' })).toBeHidden();
     await expect(reader.getByRole('heading', { name: '٢. اكتب سطر دليل' })).toBeVisible();
+    await expect(breadcrumb).toBeVisible();
+    await expect(breadcrumb).toContainText('index.html');
+    await expect(breadcrumb).toContainText('جرّب المسار في ٥ دقايق');
+    await expect(breadcrumb).toContainText('اكشف مثالًا للجواب بعد المحاولة');
+    for (const line of await reader.locator('dd').all()) {
+      expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    }
     await reader.pdf({ path: testInfo.outputPath('practice-sheet-a4.pdf'), preferCSSPageSize: true, printBackground: false });
     await reader.emulateMedia({ media: 'screen' });
 
@@ -1254,6 +1264,11 @@ test('optional five-minute sheet works from the extracted materials ZIP with no 
     await reader.goBack();
     await reader.getByRole('link', { name: 'ارجع لفهرس مواد المسار' }).press('Enter');
     await expect(reader.getByRole('heading', { level: 1 })).toHaveText('فهرس مواد المسار');
+    // Follow the printed path from the extracted index back to the solution.
+    await reader.getByRole('link', { name: 'جرّب المسار في ٥ دقايق' }).press('Enter');
+    const answerToggle = reader.getByText('اكشف مثالًا للجواب بعد المحاولة', { exact: true });
+    await answerToggle.press('Enter');
+    await expect(reader.getByText('QA-07: Not Run', { exact: true })).toBeVisible();
   } finally {
     await readerContext.close();
   }
