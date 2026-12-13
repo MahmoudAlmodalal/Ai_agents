@@ -22,6 +22,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - المهمة والمدخلات الاصطناعية المشتركة:
 - معيار القبول قبل التجربة: [ما الذي يجب أن يفعله الجواب أو الكود؟]
 - شروط المقارنة: [نفس الطلب والملفات والصلاحيات؛ اذكر أي اختلاف بقي]
+- سياق البداية: [جلستان جديدتان بنفس التعليمات والأدوات، دون نقل جواب أحد الخيارين للآخر]
 
 ## الخيار الأول
 - المزوّد والإصدار وطريقة التشغيل (محلي / سحابي):
@@ -62,7 +63,17 @@ export default function ModelsPage() {
     <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <summary id="model-trial-template" className="min-h-[44px] scroll-mt-28 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تجربة موديلين على نفس المهمة</summary>
       <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. تقدر تحدّد النص يدويًا إذا زر النسخ ما اشتغل.</p>
-      <pre className="my-3 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]" dir="auto">{trialTemplate}</pre>
+      <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟</summary>
+        <div className="space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+          <p><strong>مثال افتراضي، مش قياس لموديلات حقيقية:</strong> اعطِ الخيارين نفس الملاحظة في جلستين جديدتين: «الطالب يطلب استعارة كاميرا. مدة الاستعارة لسه ما تحددت».</p>
+          <p><strong>المعيار قبل المقارنة:</strong> يذكر الجواب الطلب والكاميرا كمعلومات مؤكّدة، ويُبقي المدة سؤالًا مفتوحًا بدل اختراع رقم.</p>
+          <p><strong>جواب أ:</strong> «يوجد طلب استعارة كاميرا؛ المدة غير محدّدة». طابق المعيار في هذا المثال.</p>
+          <p><strong>جواب ب:</strong> «يوجد طلب استعارة كاميرا لمدة ٧ أيام». اخترع مدة؛ ما طابق المعيار حتى لو كان أسرع.</p>
+          <p>لا تخلي الخيار الثاني يقرأ جواب الأول، ولا تعطي واحدًا ملفًا إضافيًا. إذا اختلفت الأدوات أو الصلاحيات، وثّق الفرق بدل نسبه للموديل وحده. المثال لا يقيس السرعة أو التكلفة ولا يحسم مين الأفضل لباقي المهام.</p>
+        </div>
+      </details>
+      <pre tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
       <div className="flex min-w-0 flex-wrap gap-2"><CopyTextWithFallback text={trialTemplate} kind="draft" /></div>
     </details>
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">

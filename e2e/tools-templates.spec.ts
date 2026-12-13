@@ -780,3 +780,37 @@ test('long Arabic and Latin phrases stay readable in all four search messages at
     await expect(search).toHaveValue(query);
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`model comparison separates a synthetic example from the blank controlled-trial worksheet (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      if (javaScriptEnabled) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const page = await context.newPage();
+      await page.goto('/models');
+      const summary = page.locator('#model-trial-template');
+      await summary.press('Enter');
+      const panel = summary.locator('..');
+      const toggle = panel.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true });
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      const example = toggle.locator('..');
+      await expect(example).toContainText('مش قياس لموديلات حقيقية');
+      await expect(example).toContainText('المدة غير محدّدة');
+      await expect(example).toContainText('اخترع مدة');
+      const source = panel.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(source).toBeFocused();
+      await expect(source).toContainText('جلستان جديدتان بنفس التعليمات والأدوات');
+      await expect(source).not.toContainText('٧ أيام');
+      if (javaScriptEnabled) {
+        await panel.getByRole('button', { name: 'نسخ المسودة' }).click();
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
