@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardList, FileText, Workflow } from 'lucide-react';
-import { ASSIGNMENT_SAVE_EXAMPLE, PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, productionLessonCardPath, productionLessonPath } from '@/src/data/productionTrack';
+import { ASSIGNMENT_SAVE_EXAMPLE, PRODUCTION_ENTRY_CHECKS, PRODUCTION_EXAMPLES, PRODUCTION_LESSONS, productionLessonCardPath, productionLessonPath } from '@/src/data/productionTrack';
 import styles from '../production.module.css';
 import { LECTURE_PROMPTS } from '@/src/data/projectPrompts';
 import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
@@ -25,9 +25,11 @@ type Props = { params: Promise<{ lecture: string }> };
 
 const indexFor = (lecture: string) => PRODUCTION_LESSONS.findIndex(item => String(item.number) === lecture);
 const lessonSections = [
+  ['lesson-entry', 'من وين أبدأ؟'],
   ['lesson-concepts', 'المفاهيم'],
   ['lesson-example', 'المثال والتمرين'],
   ['lab-title', 'التطبيق'],
+  ['gate-title', 'قبل أن تسلّم'],
   ['evidence-title', 'مخرج المحاضرة'],
   ['project-prompts-title', 'البرومبتات'],
 ] as const;
@@ -47,6 +49,7 @@ export default async function ProductionLessonPage({ params }: Props) {
   const lesson = PRODUCTION_LESSONS[index];
   if (!lesson) notFound();
   const example = PRODUCTION_EXAMPLES[lesson.number];
+  const entry = PRODUCTION_ENTRY_CHECKS[lesson.number];
   const previous = PRODUCTION_LESSONS[index - 1];
   const next = PRODUCTION_LESSONS[index + 1];
 
@@ -69,6 +72,19 @@ export default async function ProductionLessonPage({ params }: Props) {
         <p>انتقل إلى</p>
         <ul>{lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
       </nav>
+
+      <section className={styles.workedTrace} aria-labelledby="lesson-entry">
+        <h2 id="lesson-entry" tabIndex={-1} className={styles.jumpTarget}>من وين أبدأ؟</h2>
+        <p><strong>جهّز أولًا:</strong> {entry.bring}</p>
+        <p><strong>إذا لسه ما عندك:</strong> {entry.recover}</p>
+        <div className={styles.actions}>
+          {previous ? <a className={`${styles.secondary} min-w-0 flex-wrap justify-start`} href={`${productionLessonPath(previous.number)}#evidence-title`}>
+            {lesson.number === 17 ? 'راجع قرار الميزة السابق (اختياري)' : 'راجع مخرج المحاضرة السابقة'}
+            <code dir="ltr" className="min-w-0 break-all">{previous.artifact}</code>
+          </a> : <a className={styles.secondary} href="/learn/production/start">افتح خطوات بناء أول ميزة</a>}
+          <a className={styles.secondary} href="#gate-title">شوف شروط التسليم</a>
+        </div>
+      </section>
 
       <section className={styles.detailSection} aria-labelledby="lesson-concepts">
         <h2 id="lesson-concepts" tabIndex={-1} className={styles.jumpTarget}><Workflow size={21} aria-hidden="true" /> ما الذي نتعلّمه؟</h2>
@@ -121,7 +137,7 @@ export default async function ProductionLessonPage({ params }: Props) {
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
         </section>
         <section className={styles.panel} aria-labelledby="gate-title">
-          <h2 id="gate-title"><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>
+          <h2 id="gate-title" tabIndex={-1} className={styles.jumpTarget}><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>
           <ul>{lesson.gate.map(check => <li key={check}>{check}</li>)}</ul>
         </section>
       </div>

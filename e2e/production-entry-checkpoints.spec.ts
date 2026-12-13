@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test';
+
+const earlierArtifact = [
+  null, 'integration-review.md', 'qa-evidence.md', 'ai-evaluation.md',
+  'local-deployment.md', 'release-checklist.md', 'runbook.md',
+] as const;
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the seven production entry checks link to real earlier work and submission criteria (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const [index, artifact] of earlierArtifact.entries()) {
+        const lecture = 14 + index;
+        const path = `/learn/production/${lecture}`;
+        await page.goto(path);
+        const contents = page.getByRole('navigation', { name: 'داخل المحاضرة' });
+        const entryLink = contents.getByRole('link', { name: 'من وين أبدأ؟', exact: true });
+        await entryLink.press('Enter');
+        await expect(page).toHaveURL(`${path}#lesson-entry`);
+        const entry = page.getByRole('region', { name: 'من وين أبدأ؟' });
+        await expect(entry.getByRole('heading')).toBeFocused();
+        await expect(entry.getByText('جهّز أولًا:', { exact: true })).toBeVisible();
+        await expect(entry.getByText('إذا لسه ما عندك:', { exact: true })).toBeVisible();
+        if (lecture === 17) {
+          await expect(entry).toContainText('قرارك بعدم استخدام نموذج لا يمنع بدء المحاضرة');
+          await expect(entry.getByRole('link', { name: /قرار الميزة السابق.*اختياري/ })).toBeVisible();
+        }
+        if (lecture === 18) await expect(entry).toContainText('«لم يُنفّذ»');
+        if (lecture === 19) await expect(entry).toContainText('لا تقدّمها كأنها حادثة حقيقية');
+        const criteria = entry.getByRole('link', { name: 'شوف شروط التسليم' });
+        expect((await criteria.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await criteria.press('Enter');
+        await expect(page).toHaveURL(`${path}#gate-title`);
+        const gate = page.getByRole('heading', { name: 'قبل أن تسلّم', exact: true });
+        await expect(gate).toBeFocused();
+        await expect(gate).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+        if (artifact) {
+          const prior = entry.getByRole('link', { name: new RegExp(artifact.replace('.', '\\.')) });
+          await expect(prior).toHaveAttribute('href', `/learn/production/${lecture - 1}#evidence-title`);
+          await prior.press('Enter');
+          await expect(page).toHaveURL(`/learn/production/${lecture - 1}#evidence-title`);
+          await expect(page.locator('#evidence-title code')).toHaveText(artifact);
+        } else {
+          await entry.getByRole('link', { name: 'افتح خطوات بناء أول ميزة' }).press('Enter');
+          await expect(page).toHaveURL('/learn/production/start');
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

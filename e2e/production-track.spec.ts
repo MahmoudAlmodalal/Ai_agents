@@ -15,7 +15,7 @@ test('the homepage entry leads to seven ordered lessons and a complete next/prev
     await expect(page.getByRole('list', { name: 'تسلسل المثال' })).toBeVisible();
     if (number < 20) await page.getByRole('link', { name: /المحاضرة التالية/ }).click();
   }
-  await page.getByRole('link', { name: /المحاضرة السابقة/ }).click();
+  await page.getByRole('navigation', { name: 'التنقل بين المحاضرات' }).getByRole('link', { name: /المحاضرة السابقة/ }).click();
   await expect(page).toHaveURL(/\/learn\/production\/19$/);
 });
 
@@ -593,7 +593,7 @@ test('the lesson contents link works by keyboard and keeps the target below the 
   await page.goto('/learn/production/15');
 
   const contents = page.getByRole('navigation', { name: 'داخل المحاضرة' });
-  await expect(contents.getByRole('link')).toHaveCount(5);
+  await expect(contents.getByRole('link')).toHaveCount(7);
   for (const link of await contents.getByRole('link').all()) {
     const href = await link.getAttribute('href');
     expect(href).toMatch(/^#/);
