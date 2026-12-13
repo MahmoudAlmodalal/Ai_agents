@@ -1,5 +1,7 @@
 export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
 export const TEST_EVIDENCE_WORKSHEET_ID = 'qa-evidence-worksheet';
+export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
+export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;
 export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
 export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
 export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';

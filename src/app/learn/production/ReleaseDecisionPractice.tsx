@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -65,6 +65,7 @@ export function ReleaseDecisionPractice() {
       </ol>
       <div className={styles.traceTakeaways}>
         <p><strong>طبّقها على مشروعك:</strong> اكتب في <code dir="ltr">release-checklist.md</code> رقم النسخة، البيئة، الرحلة اللي جرّبتها، النتيجة الفعلية، ومتى توقف أو ترجع لنسخة سابقة.</p>
+        <p>إذا دليل النجاح من نسخة أقدم، ما تحسبه للنسخة المرشّحة. <Link href={QA_RETEST_EXAMPLE_PATH} className={styles.secondary}>افتح مثال توثيق إعادة الاختبار</Link></p>
         <p>إذا الإصدار يغيّر قاعدة البيانات، <Link href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</Link> قبل كتابة خطة الرجوع.</p>
       </div>
       <p><strong>جرّب قرارًا ثانيًا:</strong> النسخة الجديدة بتشتغل في Staging، بس ترحيلها حذف العمود القديم اللي بتحتاجه نسخة الرجوع. هل رقم النسخة القديمة وحده بكفي كخطة رجوع؟</p>

@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -72,7 +72,7 @@ export default function TemplatesPage() {
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
         <ProjectDraftDetails draft={PROJECT_TEST_RESULTS_DRAFT} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
-          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟</summary>
+          <summary id={QA_RETEST_EXAMPLE_ID} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟</summary>
           <div className="space-y-3 text-sm leading-7 text-[var(--text-muted)]">
             <p><strong>مثال افتراضي من BorrowHub:</strong> المعيار نفسه في كل محاولة: بعد حفظ طلب استعارة صالح ببيانات تجريبية، يظهر الطلب مرة واحدة بقائمة الطالب.</p>
             <dl className="grid gap-2 sm:grid-cols-3">

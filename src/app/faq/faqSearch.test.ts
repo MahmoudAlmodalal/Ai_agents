@@ -16,6 +16,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
     ['Model vs Agent', 'model-vs-agent'],
     ['المودل والايجنت', 'model-vs-agent'],
     ['Mocked API', 'stubbed-proof'],
+    ['نتيجة اختبار قديمة', 'qa-retest'],
+    ['retest old build', 'qa-retest'],
     ['اختبار ببيانات وهمية', 'stubbed-proof'],
     ['commit بعد الدمج', 'merge-snapshot'],
     ['merged PR', 'merge-snapshot'],

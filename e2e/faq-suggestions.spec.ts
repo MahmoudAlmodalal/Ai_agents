@@ -114,3 +114,45 @@ test('the merged PR question links a student to the exact A/B lesson example', a
   await expect(casePanel).toContainText('الدمج السابق لا يشمل B');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('a question about a passing old build leads to the exact retest evidence example', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('نتيجة اختبار قديمة');
+  await search.press('Enter');
+  const question = page.locator('#faq-question-qa-retest');
+  await expect(question).toBeFocused();
+  await question.press('Enter');
+  const answer = question.locator('..');
+  await expect(answer).toContainText('سجّله «لم يُنفّذ» وأعده قبل النشر');
+  const link = answer.getByRole('link', { name: 'افتح مثال توثيق إعادة الاختبار' });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-qa-retest-example');
+  const example = page.locator('#starter-qa-retest-example');
+  await expect(example).toBeFocused();
+  await expect(example.locator('..')).toHaveAttribute('open', '');
+  await expect(example.locator('..').getByText('لم يُنفّذ.', { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(search).toHaveValue('نتيجة اختبار قديمة');
+  await expect(link).toBeFocused();
+});
+
+test('the release decision links to a readable retest example without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const decision = page.getByRole('region', { name: 'ننشر النسخة ولا نوقف؟' });
+    const link = decision.getByRole('link', { name: 'افتح مثال توثيق إعادة الاختبار' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-qa-retest-example');
+    const example = page.locator('#starter-qa-retest-example');
+    await expect(example).toBeInViewport();
+    await example.press('Enter');
+    await expect(example.locator('..').getByText('لم يُنفّذ.', { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
