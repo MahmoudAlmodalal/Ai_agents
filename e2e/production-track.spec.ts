@@ -656,6 +656,31 @@ test('lecture 20 presents a three-minute flow, evidence and offline fallback', a
   await expect(page).toHaveURL(/\/learn\/production\/15$/);
 });
 
+test('lecture 20 turns one fictional audience observation into an unrun next-version trial', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const question = page.getByText('كيف تحوّل ملاحظة من العرض لتجربة صغيرة؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('الملاحظة، مش السبب', { exact: true })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example).toContainText('احفظ بقائمتي');
+    await expect(example).toContainText('بدون تغيير طريقة الحفظ أو إضافة إرسال');
+    await expect(example).toContainText('من غير تلميح');
+    await expect(example).toContainText('ولا تقل إن النص الجديد أفضل إذا لسه ما جرّبته');
+    const worksheet = page.getByText('افتح قالب عرض الثلاث دقائق', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/نتيجة التجربة التالية: لم تُجرَ بعد/);
+    await expect(blank).not.toHaveValue(/احفظ بقائمتي/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('storage, release, incident and demo evidence remain readable with JavaScript disabled', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
   try {
