@@ -68,32 +68,32 @@ export default function StartPage() {
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">ابدأ بالمسار الكامل: حدّد المشكلة والمستخدم وأول نسخة قبل اختيار الأدوات.</p>
-                <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-11 items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   ابدأ بالموضوع الأول
                 </Link>
-                <Link href="/templates#starter-project-context" className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <Link href="/templates#starter-project-context" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح مسودة سياق المشروع
                 </Link>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت. <Link href="/learn/screen-inventory#screen-reference-scope" className="rounded px-0.5 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>.</p>
-                <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-11 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   خطّط أول مهمة للواجهة
                 </Link>
-                {session && <Link href={`${session.route}#plan`} className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                {session && <Link href={`${session.route}#plan`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح قسم التخطيط في الجلسة التطبيقية
                 </Link>}
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">عندك ميزة بتشتغل على جهازك؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">خُد نفس مشروعك لمسار الإنتاج: افحص رحلة مهمة، جهّز نسخة تجريبية، واعرض نتيجة عندك دليل عليها.</p>
-                <Link href="/learn/production" className="mt-auto inline-flex min-h-11 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+                <Link href="/learn/production" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   افتح مسار الإنتاج
                 </Link>
               </article>
             </div>
-            <Link href="/start#project-path" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
+            <Link href="/start#project-path" className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
               خارطة المشروع <span aria-hidden="true">↓</span>
             </Link>
           </section>
@@ -195,7 +195,7 @@ export default function StartPage() {
           <details className="no-print mb-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
             <summary
               id="project-group-index"
-              className="min-h-11 cursor-pointer scroll-mt-28 rounded-xl px-4 py-3 text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-xl px-4 py-3 text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               انتقل إلى مجموعة <span className="font-medium text-[var(--text-muted)]">({groups.length} مجموعة)</span>
             </summary>
@@ -325,7 +325,7 @@ export default function StartPage() {
           </div>
 
           <p className="no-print mt-5">
-            <a href="#project-group-index" className="inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <a href="#project-group-index" className="inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               الرجوع إلى فهرس المجموعات
             </a>
           </p>

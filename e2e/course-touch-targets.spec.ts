@@ -33,3 +33,36 @@ for (const width of [320, 360]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+test.describe('start route choices without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const width of [320, 360]) {
+    test(`entry options and group navigation stay touch-sized at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/start');
+      const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+      const links = [
+        ['ابدأ بالموضوع الأول', '/learn/project-idea-mvp'],
+        ['افتح مسودة سياق المشروع', '/templates#starter-project-context'],
+        ['خطّط أول مهمة للواجهة', '/learn/frontend-architecture-planning'],
+        ['افتح قسم التخطيط في الجلسة التطبيقية', '/learn/stitch-to-frontend#plan'],
+        ['افتح مسار الإنتاج', '/learn/production'],
+        ['خارطة المشروع', '/start#project-path'],
+      ] as const;
+      for (const [name, target] of links) {
+        const link = choices.getByRole('link', { name, exact: true });
+        await expect(link).toHaveAttribute('href', target);
+        await expectTouchTarget(link);
+      }
+      const groupIndex = page.locator('summary#project-group-index');
+      await expectTouchTarget(groupIndex);
+      await groupIndex.press('Enter');
+      await expect(groupIndex.locator('..')).toHaveAttribute('open', '');
+      const back = page.getByRole('link', { name: 'الرجوع إلى فهرس المجموعات', exact: true });
+      await expectTouchTarget(back);
+      await expect(back).toHaveAttribute('href', '#project-group-index');
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+  }
+});
