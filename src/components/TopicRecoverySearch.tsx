@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
-import { matchRecoveryTopics, type RecoveryTopic } from '@/src/lib/topicRecovery';
+import { matchProductionRecoveryLecture, matchRecoveryTopics, type RecoveryTopic } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -18,8 +18,11 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
     searchInput.current?.focus();
   }
   useEffect(() => setReady(true), []);
-  const results = matchRecoveryTopics(query, topics);
-  const status = !query.trim()
+  const lecture = matchProductionRecoveryLecture(query);
+  const results = lecture ? [] : matchRecoveryTopics(query, topics);
+  const status = lecture
+    ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.'
+    : !query.trim()
     ? 'ابحث بجزء من عنوان الدرس، أو رقمه، أو رابط الدرس.'
     : results.length > MAX_SHOWN
       ? `وجدنا ${results.length} درسًا؛ نعرض أول ${MAX_SHOWN}. أضف كلمة لتضييق النتائج.`
@@ -47,7 +50,7 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
             event.preventDefault();
             clearQuery();
           }}
-          placeholder="مثال: PRD أو «درس ٣١»"
+          placeholder="درس ٣١ أو محاضرة ٢٠"
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
@@ -55,6 +58,9 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     <p hidden={ready} className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش ظاهر، افتح <Link href="/#topics" className={`font-bold text-[var(--primary)] underline ${focusRing}`}>فهرس الموضوعات</Link> واستخدم البحث في الصفحة من متصفحك.</p>
+    {lecture && <Link ref={firstResult} href={lecture.href} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+      <span className="min-w-0 break-words">محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</span>
+    </Link>}
     {results.length > 0 && <ul className="mt-3 space-y-2" aria-label="الدروس المطابقة">
       {results.slice(0, MAX_SHOWN).map((topic, index) => <li key={topic.slug}>
         <Link ref={index === 0 ? firstResult : undefined} href={`/learn/${topic.slug}`} className={`flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>

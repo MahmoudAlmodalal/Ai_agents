@@ -89,3 +89,21 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('#topics')).toBeVisible();
   });
 });
+
+test('recovery keeps core topic numbers separate from explicit production lecture searches', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/learn/pasted-old-course-address');
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  await search.fill('درس ٢٠');
+  const regular = page.getByRole('list', { name: 'الدروس المطابقة' }).getByRole('link');
+  await expect(regular).toHaveAttribute('href', '/learn/screen-inventory');
+  await search.fill('محاضرة رقم ۰۲۰');
+  await expect(page.getByRole('list', { name: 'الدروس المطابقة' })).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'ترقيمها منفصل' })).toBeVisible();
+  const lecture = page.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
+  await search.press('Enter');
+  await expect(lecture).toBeFocused();
+  await expect(page).toHaveURL(/\/learn\/pasted-old-course-address$/);
+  await lecture.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/production\/20$/);
+});

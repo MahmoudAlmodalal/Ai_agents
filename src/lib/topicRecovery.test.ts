@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { matchRecoveryTopics } from './topicRecovery';
+import { matchProductionRecoveryLecture, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
@@ -21,4 +21,14 @@ test('empty and unknown input never produces a new or guessed destination', () =
   for (const query of ['  ', '??', '/learn/never-published-zzz', 'javascript:never-learn-zzz']) {
     assert.deepEqual(slugs(query), []);
   }
+});
+
+test('explicit production lecture wording does not change core number lookups', () => {
+  for (const query of ['محاضرة ٢٠', 'محاضرة رقم ۰۲۰', 'Lecture #20']) {
+    assert.equal(matchProductionRecoveryLecture(query)?.href, '/learn/production/20');
+  }
+  for (const query of ['٢٠', 'درس ٢٠', 'موضوع ٢٠', 'محاضرة ٢١', 'نص محاضرة ٢٠ إضافي']) {
+    assert.equal(matchProductionRecoveryLecture(query), null);
+  }
+  assert.deepEqual(slugs('درس ٢٠'), ['screen-inventory']);
 });

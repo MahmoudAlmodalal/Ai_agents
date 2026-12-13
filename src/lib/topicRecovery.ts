@@ -1,6 +1,16 @@
-import { normalizeTechnicalSearch, normalizeTopicNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { normalizeArabic, normalizeTechnicalSearch, normalizeTopicNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 
 export type RecoveryTopic = { slug: string; title: string; number: string };
+// A lecture is a separate series. Bare numbers and "درس"/"موضوع" must
+// continue to search the core catalog without guessing the learner's intent.
+export function matchProductionRecoveryLecture(input: string) {
+  const digits = normalizeArabic(input).match(/^(?:محاضره|lecture)(?:\s+رقم)?[\s:#]*([0-9٠-٩۰-۹]+)$/)?.[1];
+  const number = digits ? normalizeTopicNumber(digits) : null;
+  const lecture = PRODUCTION_LESSONS.find(item => String(item.number) === number);
+  return lecture ? { number: lecture.number, title: lecture.title, href: productionLessonPath(lecture.number) } : null;
+}
+
 
 export function matchRecoveryTopics(input: string, topics: readonly RecoveryTopic[]): RecoveryTopic[] {
   const trimmed = input.trim();
