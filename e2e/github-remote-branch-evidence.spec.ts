@@ -24,3 +24,22 @@ test.describe('remote branch evidence without scripts', () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
+
+test.describe('local handoff links to remote evidence without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the local Git guide has a direct keyboard path to the verification example', async ({ page }) => {
+    await page.goto('/cheatsheet#cheatsheet-handoff');
+    const handoff = page.getByRole('region', { name: 'الحفظ المحلي والتسليم' });
+    await expect(handoff).toContainText('الفرع البعيد لم يُتحقق منه');
+    const link = handoff.getByRole('link', { name: 'شوف كيف تتحقّق إن نفس النسخة وصلت للفرع البعيد' });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/github-docs-collaboration#github-remote-branch-evidence$/);
+    const example = page.getByRole('region', { name: 'مثال: حفظت commit، بس وين الفرع على GitHub؟' });
+    await expect(example.getByRole('heading')).toBeInViewport();
+    await expect(example.locator('pre')).toContainText('git ls-remote --exit-code');
+    await expect(example.locator('pre')).not.toContainText('git push');
+  });
+});

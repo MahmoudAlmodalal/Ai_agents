@@ -183,6 +183,8 @@ export default function CheatsheetPage() {
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا القائمة والفرق فيهما التغييرات المقصودة فقط ونجح الفحص، احفظ التغييرات محليًا:</p>
             <pre tabIndex={0} aria-label="أمر الحفظ المحلي" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{localCommitCommand}</pre>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">رفع الفرع خطوة منفصلة:</strong> فقط إذا كان مطلوبًا، راجع المستودع والفرع المقصودين واطلب الإذن قبل الرفع باسم صاحب المشروع. لا يحتاج الفحص أو الحفظ المحلي إلى رفع.</p>
+            <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا كان المطلوب تسليم رابط، لا تعتبره جاهزًا لمجرد أن الـcommit محفوظ عندك. إذا تعذّر التحقق من الوصول للمستودع، سجّل «الفرع البعيد لم يُتحقق منه» بدل «تم الرفع» أو «الفرع مش موجود».</p>
+            <Link href="/learn/github-docs-collaboration#github-remote-branch-evidence" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف كيف تتحقّق إن نفس النسخة وصلت للفرع البعيد</Link>
           </section>
         </section>
 
