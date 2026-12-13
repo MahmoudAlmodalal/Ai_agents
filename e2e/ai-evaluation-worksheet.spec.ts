@@ -20,3 +20,31 @@ test('the AI evaluation worksheet keeps the simpler path and a blank observed re
   await expect(details.getByRole('status')).toHaveText('تم نسخ القالب.');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(template);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the AI review example distinguishes a valid old suggestion from current input (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16');
+      const example = page.getByRole('region', { name: 'من اقتراح إلى واجب يختار الطالب حفظه' });
+      const reveal = example.getByText('الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟', { exact: true });
+      expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await reveal.press('Enter');
+      await expect(reveal).toBeFocused();
+      const details = reveal.locator('..');
+      await expect(details).toContainText('الاقتراح صحيح للنص القديم');
+      await expect(details).toContainText('أبقِ «جهّز ٥ شرائح»');
+      await expect(details).toContainText('لا تحفظ واجبًا قبل اختياره الصريح');
+      const worksheet = page.locator('#ai-evaluation-worksheet');
+      await worksheet.press('Enter');
+      const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/إذا تغيّر المدخل أثناء الانتظار/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(field).not.toHaveValue(/جهّز ٥ شرائح/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
