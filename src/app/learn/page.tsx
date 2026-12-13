@@ -14,7 +14,7 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 
 export const metadata = {
-  title: 'مسار التعلم الشامل | Ai_agents',
+  title: 'مسار التعلم الشامل',
   description: 'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
 };
 
@@ -52,6 +52,7 @@ export default function LearnOverviewPage() {
                 خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">{stages.length} مراحل عامة</strong> تغطي <strong className="text-[var(--text-main)]">{topicCount} موضوعًا</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
               </p>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
+              <a href="#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل مباشرة لاختصارات المراحل</a>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
@@ -100,7 +101,7 @@ export default function LearnOverviewPage() {
         <section aria-label="المراحل الست للمسار">
           <div className="mb-6 flex items-center justify-between">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[var(--text-main)]">
+              <h2 id="learn-stage-index" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-2xl">
                 المراحل التعليمية الست بالترتيب
               </h2>
               <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
@@ -196,6 +197,7 @@ export default function LearnOverviewPage() {
                       </div>
                     </div>
                   </div>
+                  <a href="#learn-stage-index" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المراحل</a>
                 </article>
               );
             })}
