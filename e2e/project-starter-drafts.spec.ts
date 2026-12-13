@@ -167,7 +167,7 @@ test('testing lesson opens a copyable draft with evidence scoped to each test', 
   await example.getByRole('link', { name: /افتح مسودة نتائج الاختبارات/ }).press('Enter');
   await expect(page).toHaveURL('/templates#starter-test-results');
   const section = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
-  const summary = section.locator('summary');
+  const summary = section.locator('#starter-test-results');
   await expect(summary).toBeFocused();
   await expect(summary).toBeInViewport();
   await expect(summary).toContainText('docs/TEST_RESULTS.md');
@@ -212,3 +212,43 @@ test('handoff links to the testing draft and provides manual selection when copy
     .toBe(await section.locator('pre').textContent());
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the test-results illustration keeps earlier failure and untested browsers separate from a passing retest (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      if (javaScriptEnabled) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const page = await context.newPage();
+      await page.goto('/templates#starter-test-results');
+      const section = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
+      const toggle = section.getByText('مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟', { exact: true });
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      const illustration = toggle.locator('..');
+      await expect(illustration).toHaveAttribute('open', '');
+      await expect(illustration).toContainText('مثال افتراضي من BorrowHub');
+      for (const [run, status] of [
+        ['١. النسخة أ · Chromium', 'فشل.'],
+        ['٢. النسخة ب · Chromium', 'نجح في هذه المحاولة.'],
+        ['٣. النسخة ب · Safari', 'لم يُنفّذ.'],
+      ] as const) {
+        await expect(illustration.getByText(run, { exact: true }).locator('..').getByText(status, { exact: true })).toBeVisible();
+      }
+      const draft = section.locator('details').filter({ has: page.locator('#starter-test-results') });
+      if (await draft.getAttribute('open') === null) await draft.locator('summary').press('Enter');
+      const source = draft.getByLabel('نص مسودة نتائج الاختبارات', { exact: true });
+      await expect(source).toContainText('المحاولة السابقة إن كانت إعادة فحص');
+      await expect(source).not.toContainText('مثال افتراضي من BorrowHub');
+      if (javaScriptEnabled) {
+        const copy = draft.getByRole('button', { name: 'نسخ المسودة', exact: true });
+        await expect(copy).toBeEnabled();
+        await copy.press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

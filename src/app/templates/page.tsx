@@ -71,6 +71,27 @@ export default function TemplatesPage() {
         <h2 id="template-test-results-title" className="text-xl font-black">مسودة لتوثيق الاختبارات</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
         <ProjectDraftDetails draft={PROJECT_TEST_RESULTS_DRAFT} />
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟</summary>
+          <div className="space-y-3 text-sm leading-7 text-[var(--text-muted)]">
+            <p><strong>مثال افتراضي من BorrowHub:</strong> المعيار نفسه في كل محاولة: بعد حفظ طلب استعارة صالح ببيانات تجريبية، يظهر الطلب مرة واحدة بقائمة الطالب.</p>
+            <dl className="grid gap-2 sm:grid-cols-3">
+              <div className="rounded-xl border border-[var(--border-color)] p-3">
+                <dt className="font-bold text-[var(--text-main)]">١. النسخة أ · Chromium</dt>
+                <dd>ظهرت رسالة الحفظ لكن الطلب ما ظهر بالقائمة. <strong>فشل.</strong></dd>
+              </div>
+              <div className="rounded-xl border border-[var(--border-color)] p-3">
+                <dt className="font-bold text-[var(--text-main)]">٢. النسخة ب · Chromium</dt>
+                <dd>في إعادة الاختبار بنفس البيانات، ظهر الطلب مرة واحدة. <strong>نجح في هذه المحاولة.</strong></dd>
+              </div>
+              <div className="rounded-xl border border-[var(--border-color)] p-3">
+                <dt className="font-bold text-[var(--text-main)]">٣. النسخة ب · Safari</dt>
+                <dd>ما فتحنا Safari في هذا المثال. <strong>لم يُنفّذ.</strong></dd>
+              </div>
+            </dl>
+            <p>اترك الفشل في سجل النسخة أ، واربطه بنتيجة إعادة الاختبار في النسخة ب. نجاح Chromium ما بيثبت نتيجة Safari. وقت تسليم النسخة ب، اذكر شو اتفحص عليها وشو بقي مفتوح. نتيجة النسخة أ بتضل بالسجل، ما بتنتقل للنسخة ب.</p>
+          </div>
+        </details>
       </section>
 
       <section aria-labelledby="template-handoff-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
