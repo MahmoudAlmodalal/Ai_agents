@@ -444,6 +444,7 @@ test.describe('objective quiz and practical self-assessment', () => {
 
     // Verify touch target sizing (minimum 44px height for interactive targets)
     const radioLabels = quiz.locator('label:has(input[type="radio"])');
+    await expect(radioLabels.first().getByRole('radio')).toBeEnabled();
     const count = await radioLabels.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {

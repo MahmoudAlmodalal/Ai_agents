@@ -344,6 +344,16 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.quiz.instructions}</p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]" dir="auto">{content.quiz.scoringPolicy.summary}</p>
         </div>
+        {ready && content.quiz.questions.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <button type="button" aria-pressed={readingQuiz} aria-describedby={`${instanceId}-quiz-mode-help`}
+            onClick={() => setReadingQuizSlug(readingQuiz ? null : topic.slug)}
+            className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            مراجعة بدون تسجيل نتيجة
+          </button>
+          <p id={`${instanceId}-quiz-mode-help`} className="text-xs leading-6 text-[var(--text-muted)]">
+            {readingQuiz ? 'اضغط مرة ثانية للرجوع للفحص وإجاباتك غير المرسلة.' : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
+          </p>
+        </div>}
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
           <div ref={quizReadingRef} className="space-y-3">
             <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>وضع المراجعة:</strong> فكّر في إجابتك، وبعدين افتح تفسير السؤال. هذا الوضع لا يسجّل محاولة أو نتيجة.</p>
