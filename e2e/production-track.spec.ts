@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
@@ -776,6 +777,37 @@ test('lecture 20 presents a three-minute flow, evidence and offline fallback', a
 
   await plan.getByRole('link', { name: 'تمرين اختيار نوع الاختبار' }).click();
   await expect(page).toHaveURL(/\/learn\/production\/15$/);
+});
+
+test('an older demo recording does not establish that the current version saved the task', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const question = page.getByText('لو التسجيل من نسخة أقدم، شو أحكي للجمهور؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.locator('dd').first()).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example).toContainText('هذا تسجيل من النسخة A');
+    await expect(example).toContainText('ما بيثبت إن الحفظ تم على B');
+    await expect(example).toContainText('انقطاع الاتصال لحاله ما بيثبت إنه فشل');
+    const heading = page.getByText('افتح قالب عرض الثلاث دقائق', { exact: true });
+    await heading.press('Enter');
+    const worksheet = heading.locator('..');
+    const blank = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/نسخة التسجيل أو اللقطة وما ظهر فيها/);
+    await expect(blank).toHaveValue(/غير مؤكدة إذا لم تتحقق منها/);
+    const link = worksheet.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('case-study.md');
+    const body = readFileSync((await download.path())!, 'utf8');
+    expect(body).toBe(await blank.inputValue());
+    expect(body).not.toContain('هذا تسجيل من النسخة A');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
 
 test('lecture 20 turns one fictional audience observation into an unrun next-version trial', async ({ browser, baseURL }) => {
