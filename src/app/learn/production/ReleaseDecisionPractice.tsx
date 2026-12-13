@@ -99,7 +99,7 @@ export function ReleaseDecisionPractice() {
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
         <OpenDetailsFragment prefix={RELEASE_WORKSHEET_ID} />
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
-        <MarkdownTemplateCopy id="release-decision-template" template={checklist} />
+        <MarkdownTemplateCopy id="release-decision-template" template={checklist} filename="release-checklist.md" />
       </details>
     </section>
   );

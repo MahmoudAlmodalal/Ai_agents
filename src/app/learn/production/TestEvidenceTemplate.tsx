@@ -26,6 +26,6 @@ export function TestEvidenceTemplate() {
     <summary id={TEST_EVIDENCE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق أدلة الاختبار</summary>
     <OpenDetailsFragment prefix={TEST_EVIDENCE_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">qa-evidence.md</code>. استعمل بطاقة لكل حالة حتى ما تنسب للردّ التمثيلي دليلًا عن قاعدة البيانات. الرفض المتوقّع ينجح كاختبار فقط إذا طابق النتيجة المطلوبة.</p>
-    <MarkdownTemplateCopy id="qa-evidence-template" template={template} />
+    <MarkdownTemplateCopy id="qa-evidence-template" template={template} filename="qa-evidence.md" />
   </details>;
 }

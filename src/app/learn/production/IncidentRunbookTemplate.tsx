@@ -39,6 +39,6 @@ export function IncidentRunbookTemplate() {
       <p><strong>إذا مشروعك بحاجة لاستعادة بيانات:</strong> وجود نسخة احتياطية ما بثبت إنها ترجع. جرّب ببيانات اصطناعية في بيئة معزولة، وسجّل إمتى رجعت الرحلة وكم من البيانات ممكن يضيع. إذا ما جرّبت، اكتب «لم يُشغّل» والسبب. وإذا عندك تقرير للتمرين، اربطه بدل ما تكرر النتيجة.</p>
       <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>افتح المثال المحلول لاستعادة البيانات</a>
     </div>
-    <MarkdownTemplateCopy id="incident-runbook-template" template={template} />
+    <MarkdownTemplateCopy id="incident-runbook-template" template={template} filename="runbook.md" />
   </details>;
 }

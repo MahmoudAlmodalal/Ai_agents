@@ -92,7 +92,7 @@ export function CleanStartExample() {
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <OpenDetailsFragment prefix={CLEAN_START_WORKSHEET_ID} />
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
-        <MarkdownTemplateCopy id="clean-start-template" template={evidenceTemplate} />
+        <MarkdownTemplateCopy id="clean-start-template" template={evidenceTemplate} filename="local-deployment.md" />
       </details>
     </section>
   );

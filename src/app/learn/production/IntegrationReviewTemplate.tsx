@@ -26,6 +26,6 @@ export function IntegrationReviewTemplate() {
     <summary id={INTEGRATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق رحلة الحفظ</summary>
     <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">integration-review.md</code>. اكتب هل الرد تمثيلي أو من خدمة الاختبار؛ محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك.</p>
-    <MarkdownTemplateCopy id="integration-review-template" template={template} />
+    <MarkdownTemplateCopy id="integration-review-template" template={template} filename="integration-review.md" />
   </details>;
 }

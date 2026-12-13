@@ -23,7 +23,7 @@ export default function TemplatesPage() {
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><FileText className="h-4 w-4" aria-hidden="true" /> مراجع لبناء مخرجات مشروعك</span>
         <h1 className="mt-4 text-3xl font-black sm:text-5xl">القوالب المرجعية الأربعة عشر</h1>
         <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر المرحلة التي تعمل عليها الآن، وليس كل القوالب دفعة واحدة. افتح موضوع الاستخدام لمعرفة الخطوات، وانسخ الحقول المرجعية لتبدأ ملفّك الخاص.</p>
-        <p className="mt-4 max-w-3xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">المتاح هنا أوصاف وحقول مرجعية، وليست ملفات قوالب كاملة. الملفات الأربعة عشر غير مرفوعة حاليًا؛ لا يوجد تنزيل متاح.</p>
+        <p className="mt-4 max-w-3xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">المتاح هنا أوصاف وحقول مرجعية، وليست ملفات قوالب كاملة. الملفات المرجعية الأربعة عشر غير مرفوعة حاليًا؛ ما في تنزيل لها من هاي البطاقات.</p>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
           <a href="#template-starters" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ابدأ بمسودة قابلة للنسخ ↓</a>
           <a href="#starter-test-results" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة نتائج الاختبارات ↓</a>
@@ -102,7 +102,7 @@ export default function TemplatesPage() {
 
       <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
         <h2 id="production-worksheets-title" className="text-xl font-black">قوالب مسار الإنتاج داخل المحاضرات</h2>
-        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. الرابط يفتح القالب داخل المحاضرة للنسخ والتعبئة، مش ملف تنزيل وما فيه نتيجة جاهزة.</p>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. الرابط يفتح المحاضرة نفسها. من هناك انسخ القالب أو نزّله كملف Markdown فارغ للتعبئة، بدون نتيجة جاهزة.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {PRODUCTION_WORKSHEETS.map(item => <li key={item.id} className="min-w-0">
             <a href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] h-full flex-col gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 hover:border-[var(--primary)] ${focusRing}`}>

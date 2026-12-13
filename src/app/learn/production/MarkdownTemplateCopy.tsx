@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Copy } from 'lucide-react';
+import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
 
-export function MarkdownTemplateCopy({ id, template }: { id: string; template: string }) {
+export function MarkdownTemplateCopy({ id, template, filename }: { id: string; template: string; filename?: string }) {
   const text = useRef<HTMLTextAreaElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
@@ -48,6 +48,10 @@ export function MarkdownTemplateCopy({ id, template }: { id: string; template: s
       <div className={styles.evidenceSheetActions}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
         {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => { select(); setStatus('selected'); }}>تحديد القالب للنسخ</button>}
+        {filename && <a className={styles.secondary}
+          download={filename}
+          href={`data:text/plain;charset=utf-8,${encodeURIComponent(template)}`}
+          aria-label={`تنزيل القالب: ${filename}`}><Download size={16} aria-hidden="true" /> تنزيل القالب</a>}
         <span role="status">{notice}</span>
       </div>
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
@@ -76,6 +77,13 @@ for (const javaScriptEnabled of [true, false]) {
         const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
         await expect(worksheet).toBeVisible();
         await expect(worksheet).not.toHaveValue('');
+        if (!javaScriptEnabled) {
+          const link = panel.getByRole('link', { name: `تنزيل القالب: ${item.artifact}`, exact: true });
+          const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+          expect(download.suggestedFilename()).toBe(item.artifact);
+          expect(await readFile((await download.path())!, 'utf8')).toBe(await worksheet.inputValue());
+          await expect(page).toHaveURL(`${path}#${item.id}`);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }
     } finally {

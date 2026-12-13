@@ -31,6 +31,6 @@ export function AiEvaluationTemplate() {
     <summary id={AI_EVALUATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب تقييم الاقتراح أو الحل الأبسط</summary>
     <OpenDetailsFragment prefix={AI_EVALUATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">ai-evaluation.md</code>. مش لازم تضيف نموذجًا لتستخدم القالب. اكتب شو جرّبت فعلًا، وميّز «لا ينطبق» عن «لم تُختبر».</p>
-    <MarkdownTemplateCopy id="ai-evaluation-template" template={template} />
+    <MarkdownTemplateCopy id="ai-evaluation-template" template={template} filename="ai-evaluation.md" />
   </details>;
 }
