@@ -1,8 +1,8 @@
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
-import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
+import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
-import { PRODUCTION_WORKSHEETS } from '@/src/lib/productionAnchors';
+import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
@@ -512,6 +512,10 @@ function buildCourseMaterialContents(
   return { files, availability };
 }
 
+function worksheetSummaryId(lesson: number) {
+  return `production-worksheet-${lesson}`;
+}
+
 function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
@@ -527,6 +531,16 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
   <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
 </details>`).join('\n');
+  const practiceWorksheet = PRODUCTION_WORKSHEETS.find(item => item.id === TEST_EVIDENCE_WORKSHEET_ID);
+  const projectDraft = projectDraftResources.find(draft => draft.id === PROJECT_TEST_RESULTS_DRAFT.id);
+  const evidenceChoice = practiceWorksheet && projectDraft ? `<aside aria-labelledby="test-evidence-choice">
+  <h3 id="test-evidence-choice">أي قالب فحص أستخدم؟</h3>
+  <ul>
+    <li><strong>للتدريب:</strong> انتقل إلى <a href="#${worksheetSummaryId(practiceWorksheet.lesson)}">قالب المحاضرة ١٥</a> وافتحه. اختار مستوى الفحص واكتب شو بيثبت وشو ما بيثبت.</li>
+    <li><strong>للتسليم:</strong> افتح <a href="${draftReaderPath}#${escapeHtmlAttribute(projectDraft.id)}">مسودة نتائج الاختبارات للمشروع</a>. سجّل معيار القبول، النسخة اللي فحصتها، ومعرّف المحاولة ودليلها.</li>
+  </ul>
+  <p>مش لازم تعبّي الملفين لنفس النتيجة. إذا وثّقتها بتقرير المشروع، اربط بطاقة الحالة بدل ما تنسخ النتيجة مرة ثانية.</p>
+</aside>` : '';
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -545,7 +559,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   .archive-group { margin-block: 1.25rem; padding: .25rem .75rem; border: 1px solid GrayText; border-radius: .6rem; overflow-wrap: anywhere; }
   .archive-group ul { padding-inline-start: 1.25rem; }
   :target { scroll-margin-block-start: .5rem; }
-  :focus-visible, h3:target { outline: 2px solid currentColor; outline-offset: .2rem; }
+  :focus-visible, h3:target, summary:target { outline: 2px solid currentColor; outline-offset: .2rem; }
   details { border: 1px solid GrayText; border-radius: .6rem; padding-inline: .75rem; margin-block: .5rem; }
   summary { cursor: pointer; min-block-size: 44px; padding-block: .45rem; }
   code, pre { overflow-wrap: anywhere; }
@@ -564,8 +578,9 @@ ${drafts}
 <section class="archive-group" aria-labelledby="production-worksheets">
 <h2 id="production-worksheets" tabindex="-1">قوالب محاضرات الإنتاج</h2>
 <p>هاي ملفات Markdown جاهزة للتعبئة بعد فك الضغط. ما فيها نتائج اختبارات أو سجلات خاصة. المحاضرات التفاعلية نفسها مش مرفقة مع هالقوالب.</p>
+${evidenceChoice}
 ${productionWorksheetResources.map(item => `<details>
-  <summary>المحاضرة ${item.lesson}: ${escapeHtmlText(item.title)} · <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></summary>
+  <summary id="${worksheetSummaryId(item.lesson)}">المحاضرة ${item.lesson}: ${escapeHtmlText(item.title)} · <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></summary>
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(item.path)}</code></p>
   <pre tabindex="0" dir="auto" aria-label="نص قالب ${escapeHtmlAttribute(item.title)}">${escapeHtmlText(PRODUCTION_WORKSHEET_TEXT[item.lesson])}</pre>
 </details>`).join('\n')}

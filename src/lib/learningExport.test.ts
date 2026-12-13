@@ -244,6 +244,10 @@ test('both archives include the exact blank course drafts separately from refere
   const index = readTextFile(exports[0], 'index.html');
   assert.match(index, /href="#drafts">مسودات Markdown/);
   assert.match(index, /href="#production-worksheets">قوالب محاضرات الإنتاج/);
+  assert.match(index, /href="#production-worksheet-15">قالب المحاضرة ١٥/);
+  assert.match(index, /<summary id="production-worksheet-15">[^<]+<bdi dir="ltr">qa-evidence\.md/);
+  assert.match(index, /href="resources\/project-drafts\/read\.html#starter-test-results">مسودة نتائج الاختبارات للمشروع/);
+  assert.match(index, /اربط بطاقة الحالة بدل ما تنسخ النتيجة/);
   assert.match(index, /<code dir="ltr">resources\/production-worksheets\/qa-evidence.md<\/code>/);
   assert.match(index, /نص مسودة نتائج الاختبارات/);
   assert.match(index, /resources\/project-drafts\/TEST_RESULTS\.md/);
