@@ -49,6 +49,17 @@ export default function DiagramsPage() {
           </nav>
         </section>
 
+        <section aria-labelledby="diagram-guide-branch-example" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-branch-example" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: كيف نرسم مسارين بعد فحص الطلب؟</h2>
+          <p className="mt-2">في مثال BorrowHub تدريبي، إذا بيانات طلب الاستعارة ناقصة يرجع للطالب ليكملها، وإذا كانت كاملة ينتقل للمراجعة. المطلوب نبيّن شرط القرار والمسارين، مش ترتيب الرسائل بين الواجهة والخادم.</p>
+          <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تختار Activity ولا Sequence؟</summary>
+            <p><strong>Activity أنسب هون:</strong> ارسم نقطة قرار بعد فحص البيانات، وسمِّ كل مسار بشرطه. في سؤال عن مين أرسل الطلب ومتى رجع الرد، <bdi dir="ltr">Sequence</bdi> بيجاوب سؤالًا مختلفًا.</p>
+            <p className="mt-2 text-[var(--text-muted)]">جرّبها بمشروعك: اكتب شرط القرار ونتيجة كل مسار. إذا الشرط مش معتمد، سجّله كسؤال مفتوح بدل رسمه كقاعدة نهائية.</p>
+            <a href="#diagram-guide-activity" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط النشاط</a>
+          </details>
+        </section>
+
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);

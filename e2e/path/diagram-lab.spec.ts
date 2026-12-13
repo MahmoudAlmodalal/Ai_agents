@@ -600,3 +600,27 @@ test.describe('diagram practice with scripts disabled', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
+
+test.describe('the diagram guide explains a process branch without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the learner reveals the Activity rationale and follows it to the corresponding card', async ({ page }) => {
+    await page.goto('/diagrams#diagram-guide-branch-example');
+    const exercise = page.getByRole('region', { name: 'مثال: كيف نرسم مسارين بعد فحص الطلب؟' });
+    await expect(exercise).toContainText('مثال BorrowHub تدريبي');
+    const explanation = exercise.getByText('Activity أنسب هون:', { exact: true });
+    await expect(explanation).toBeHidden();
+    const choice = exercise.getByText('تختار Activity ولا Sequence؟', { exact: true });
+    await choice.press('Enter');
+    await expect(choice).toBeFocused();
+    await expect(explanation).toBeVisible();
+    await expect(exercise).toContainText('وسمِّ كل مسار بشرطه');
+    await expect(exercise).toContainText('سجّله كسؤال مفتوح');
+    await exercise.getByRole('link', { name: 'افتح مدخلات مخطط النشاط' }).press('Enter');
+    await expect(page).toHaveURL(/\/diagrams#diagram-guide-activity$/);
+    const diagram = page.locator('#diagram-guide-activity');
+    await expect(diagram).toBeFocused();
+    await expect(diagram).toBeInViewport();
+    await expect(diagram.locator('xpath=ancestor::article[1]').getByRole('heading', { name: 'المدخلات المطلوبة قبل الرسم:' })).toBeVisible();
+  });
+});
