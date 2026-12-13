@@ -66,3 +66,25 @@ test.describe('start route choices without scripts', () => {
     });
   }
 });
+
+for (const width of [320, 360]) {
+  test(`lesson tools stay touch-sized at ${width}px without changing reader actions`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/learn/project-idea-mvp');
+    const tools = page.locator('[aria-label="أدوات قراءة الموضوع"]');
+    for (const name of ['حفظ للمطالعة بدون إنترنت', 'حفظ في المفضلة', 'طباعة كملف PDF', 'نسخ رابط الدرس']) {
+      await expectTouchTarget(tools.getByRole('button', { name, exact: true }));
+    }
+    const bookmark = tools.getByRole('button', { name: 'حفظ في المفضلة', exact: true });
+    await bookmark.press('Enter');
+    await expect(tools.getByRole('button', { name: 'إزالة من المفضلة', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const place = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    const summary = place.locator('summary');
+    await expectTouchTarget(summary);
+    await summary.press('Enter');
+    await expectTouchTarget(place.getByRole('combobox', { name: 'القسم اللي بدك ترجع له' }));
+    await expectTouchTarget(place.getByRole('button', { name: 'احفظ الموضع', exact: true }));
+    await expectTouchTarget(place.getByRole('link', { name: /كيف يشتغل موضع الرجوع/ }));
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

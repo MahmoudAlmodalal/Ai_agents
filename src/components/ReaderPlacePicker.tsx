@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { readReaderPlace, readerPlaceKey, type ReaderPlace, type ReaderSection } from '@/src/lib/readerPlace';
 
-const controlClass = 'inline-flex min-h-11 max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const controlClass = 'inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const quietNotice = 'text-sm leading-6 text-[var(--text-muted)]';
 
 export function ReaderPlacePicker({ slug, contentVersion, sections }: {
@@ -108,7 +108,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
             احفظ قسم للرجوع إله <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/reader-place:rotate-180" />
           </summary>
           <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل.</p>
-          <Link prefetch={false} href="/faq#faq-question-reading-place" className="mt-1 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          <Link prefetch={false} href="/faq#faq-question-reading-place" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             كيف يشتغل موضع الرجوع؟ (عند الاتصال)
           </Link>
           <form className="mt-2 space-y-2" onSubmit={save}>
