@@ -13,6 +13,8 @@ const scoreColor: Record<string, string> = {
   'مقبول': 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
 };
 
+const pinnedModelColumn = 'sticky start-0 z-10 w-32 min-w-32 max-w-36 border-e border-[var(--border-color)] bg-[var(--bg-surface)] ps-2 pe-3 text-right [overflow-wrap:anywhere]';
+
 function scoreClass(score: string, retired?: boolean) {
   return retired ? 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)]' : scoreColor[score];
 }
@@ -78,14 +80,14 @@ export default function ModelsPage() {
     </details>
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h2 id="model-comparison-title" className="text-xl font-black text-[var(--text-main)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
-      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">على الشاشة الصغيرة، مرّر الجدول يمينًا أو يسارًا. بالكيبورد يمكنك تركيز الجدول وتحريكه بالأسهم.</p>
+      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">مرّر الجدول يمينًا أو يسارًا لقراءة الأعمدة. اسم الموديل بيضل ظاهر جنب النتائج. بالكيبورد، ركّز الجدول وحرّكه بالأسهم.</p>
       <div role="region" tabIndex={0} aria-label="جدول الموديلات قابل للتمرير" aria-describedby="model-comparison-help" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       <table aria-labelledby="model-comparison-title" className="w-full min-w-[760px] text-xs leading-6">
         <thead><tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
-          <th scope="col" className="p-2 text-right">الموديل</th><th scope="col" className="p-2 text-right">الشركة</th><th scope="col" className="p-2 text-right">السياق</th><th scope="col" className="p-2 text-right">البرمجة</th><th scope="col" className="p-2 text-right">العربية</th><th scope="col" className="p-2 text-right">الاستدلال</th><th scope="col" className="p-2 text-right">التكلفة</th><th scope="col" className="p-2 text-right">المجاني</th>
+          <th scope="col" className={`${pinnedModelColumn} py-2`}>الموديل</th><th scope="col" className="p-2 text-right">الشركة</th><th scope="col" className="p-2 text-right">السياق</th><th scope="col" className="p-2 text-right">البرمجة</th><th scope="col" className="p-2 text-right">العربية</th><th scope="col" className="p-2 text-right">الاستدلال</th><th scope="col" className="p-2 text-right">التكلفة</th><th scope="col" className="p-2 text-right">المجاني</th>
         </tr></thead>
         <tbody>{MODELS.map((m) => (<tr key={m.slug} className="border-b border-[var(--border-color)] last:border-0">
-          <th scope="row" className="p-2 text-right font-black text-[var(--text-main)]"><a href={m.officialUrl} target="_blank" rel="noreferrer" className="hover:text-emerald-600" dir="auto">{m.modelAr}</a><span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span>{m.retired && <span className="block text-xs font-bold text-[var(--text-muted)]">إصدار قديم</span>}</th>
+          <th scope="row" className={`${pinnedModelColumn} py-2 font-black text-[var(--text-main)]`}><a href={m.officialUrl} target="_blank" rel="noreferrer" className="hover:text-emerald-600" dir="auto">{m.modelAr}</a><span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span>{m.retired && <span className="block text-xs font-bold text-[var(--text-muted)]">إصدار قديم</span>}</th>
           <td className="p-2 text-[var(--text-muted)]" dir="ltr">{m.vendor}</td>
           <td className="p-2 text-[var(--text-muted)]">{m.contextAr}</td>
           <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreClass(m.coding, m.retired)}`}>{m.coding}</span></td>

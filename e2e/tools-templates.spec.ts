@@ -611,6 +611,32 @@ test('the model directory guides by task and keeps retired Claude models out of 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
+test('the model table keeps the row name visible when a narrow RTL viewport scrolls by keyboard', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    const scroller = page.getByRole('region', { name: 'جدول الموديلات قابل للتمرير' });
+    await expect(scroller).toHaveAccessibleDescription(/اسم الموديل بيضل ظاهر/);
+    const table = scroller.getByRole('table');
+    const columnTitle = table.getByRole('columnheader', { name: 'الموديل', exact: true });
+    const rowName = table.getByRole('rowheader').first();
+    const vendor = table.getByRole('cell').first();
+    const x = async (locator: typeof vendor) => locator.evaluate(node => node.getBoundingClientRect().x);
+    const before = { title: await x(columnTitle), name: await x(rowName), vendor: await x(vendor) };
+    await scroller.focus();
+    await scroller.press('ArrowLeft');
+    await expect(scroller).toBeFocused();
+    await expect.poll(async () => (await x(vendor)) - before.vendor).toBeGreaterThan(10);
+    expect(Math.abs((await x(columnTitle)) - before.title)).toBeLessThan(2);
+    expect(Math.abs((await x(rowName)) - before.name)).toBeLessThan(2);
+    expect((await rowName.boundingBox())!.width).toBeLessThan((await scroller.boundingBox())!.width * 0.65);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('the model comparison worksheet is blank and copies the same task criteria exactly', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 360, height: 800 });
