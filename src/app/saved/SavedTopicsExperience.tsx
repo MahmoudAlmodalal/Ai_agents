@@ -102,6 +102,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const readId = useRef(0);
   const [rollbackCandidates, setRollbackCandidates] = useState<Record<string, SavedTopicMetadata>>({});
   const [loading, setLoading] = useState(true);
+  const [localCheckStarted, setLocalCheckStarted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [canSaveOffline, setCanSaveOffline] = useState<boolean | null>(null);
   const [storageEstimate, setStorageEstimate] = useState<{ usedMb: string; quotaMb: string } | null>(null);
@@ -122,6 +123,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
   const loadTopics = async (background = false) => {
     const id = ++readId.current;
+    setLocalCheckStarted(true);
     if (!background) setLoading(true);
     const { topics: list, status, unverifiedSlugs: unverified } = await readSavedTopicsOffline({ repairCopies: !background });
     if (id !== readId.current) return;
@@ -361,7 +363,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       </dialog>
 
       {/* Main List */}
-      <section className="mt-8" aria-label="المحفوظات المحلية" aria-busy={loading}>
+      <section className="mt-8" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
         {!loading && linkedLesson && readStatus === 'ready' && canSaveOffline && !savedTopics.some((topic) => topic.slug === linkedLesson) && (
           <p role="status" className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
             ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.
@@ -427,7 +429,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             </p>
           </div>
         )}
-        {loading ? (
+        {!localCheckStarted ? (
+          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
+            <h2 className="font-black text-[var(--text-main)]">فحص المحفوظات ما بلّش بعد</h2>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">عرض القائمة يحتاج JavaScript. إذا بقيت هذه الرسالة، فعّل JavaScript أو جرّب إعادة تحميل الصفحة من نفس ملف المتصفح. عدم عرض القائمة ما يعني إن النسخ انحذفت.</p>
+            <a href="/learn" className="mt-3 inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح فهرس الدروس عند الاتصال</a>
+          </div>
+        ) : loading ? (
           <div role="status" className="py-16 text-center text-sm font-bold text-[var(--text-muted)] flex items-center justify-center gap-2">
             <RefreshCw className="w-5 h-5 animate-spin text-[var(--brand-primary)]" />
             <span>جاري التحقق من التخزين المحلي...</span>
