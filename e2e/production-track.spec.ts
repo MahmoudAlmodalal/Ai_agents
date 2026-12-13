@@ -716,6 +716,30 @@ test('lecture 19 links the blank restore-evidence fields to the worked recovery 
   }
 });
 
+test('lecture 19 shows different slow-attempt counts at the same average with no scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const question = page.getByText('متوسط الحفظ نفسه. هل التجربة ظلت بنفس السرعة؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('الفترة الثانية', { exact: true })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.getByText('الفترة الأولى', { exact: true }).locator('..')).toContainText('المتوسط ٤٤٠ مللي ثانية؛ ٠ من ١٠٠ تجاوزت ثانيتين');
+    await expect(example.getByText('الفترة الثانية', { exact: true }).locator('..')).toContainText('المتوسط لسه ٤٤٠ مللي ثانية؛ ٥ من ١٠٠ تجاوزت ثانيتين');
+    await expect(example).toContainText('السبب لسه غير معروف');
+    const worksheet = page.getByText('افتح قالب توثيق نسبة الفشل', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/تعريف حدّ البطء/);
+    await expect(blank).not.toHaveValue(/٤٤٠ مللي ثانية/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 20 presents a three-minute flow, evidence and offline fallback', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/20');
