@@ -1,3 +1,4 @@
+import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CLEAN_START_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
@@ -18,25 +19,6 @@ const handoffSteps = [
     text: 'أعد تشغيل التطبيق وارجع للقائمة. إذا كان المطلوب حفظ الواجبات بين مرات التشغيل، لازم يظل الواجب التجريبي موجودًا. إذا اختفى، سجّل النتيجة بدل اعتبار التجربة ناجحة.',
   },
 ] as const;
-
-const evidenceTemplate = [
-  '# دليل التشغيل من نسخة نظيفة',
-  '',
-  '- نسخة المشروع (رقم الإصدار أو معرّف التغيير):',
-  '- بيئة التجربة وإصدار أداة التشغيل:',
-  '- عند استخدام حاويات: [معرّف الصورة التي اشتغلت فعلًا والمنصة، أو غير متحقق؛ اسم الوسم وحده لا يكفي]',
-  '- منفّذ التجربة: [أنا في بيئة نظيفة / زميل جرّبها بنفسه]',
-  '- خطوات التشغيل اللي اتّبعتها:',
-  '- الجاهزية بعد تشغيل جديد: [متى بدأت الخدمة، وما فحصته قبل القول إن الرحلة جاهزة]',
-  '- بداية التخزين: [قاعدة اختبار جديدة ومعزولة / قاعدة موجودة / لا ينطبق]',
-  '- تهيئة القاعدة من الصفر: [ما شُغّل ونتيجته / لم يُفحص / لا ينطبق مع السبب]',
-  '- أين لازم ينحفظ السجل: في نفس المتصفح أم عند الخادم؟',
-  '- معرّف تجريبي يميّز السجل، والخدمة التي أعدت تشغيلها فعليًا:',
-  '- المتوقّع عند إضافة واجب وإعادة التشغيل:',
-  '- النتيجة الفعلية قبل إعادة التشغيل وبعدها: لم تُنفّذ التجربة',
-  '- نتيجة فتح السجل من ملف متصفح جديد إذا كان الحفظ عند الخادم مطلوبًا:',
-  '- أول عائق وطريقة إعادة التجربة بعد إصلاحه:',
-].join('\n');
 
 export function CleanStartExample() {
   return (
@@ -92,7 +74,7 @@ export function CleanStartExample() {
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <OpenDetailsFragment prefix={CLEAN_START_WORKSHEET_ID} />
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
-        <MarkdownTemplateCopy id="clean-start-template" template={evidenceTemplate} filename="local-deployment.md" />
+        <MarkdownTemplateCopy id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
       </details>
     </section>
   );

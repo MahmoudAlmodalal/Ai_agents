@@ -1,3 +1,4 @@
+import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
@@ -30,23 +31,6 @@ const cases = [
     reasoning: 'سجّل فحص الرحلة «لم يُفحص»، مش «ناجح» ولا «فشل». شغّل الحالة المطلوبة على نفس النسخة المرشّحة في بيئة التجربة، وتأكّد إنها انشغّلت فعلًا قبل مراجعة القرار.',
   },
 ] as const;
-
-const checklist = `# دليل قرار الإصدار
-
-- النسخة المرشّحة (معرّف التغيير أو الإصدار):
-- البيئة والتاريخ:
-- نتيجة البناء والاختبارات على هذه النسخة، ورابط الدليل:
-- الاختبارات المطلوبة: [ما انشغّل فعلًا / ما استُبعد / السبب]
-- الرحلة في Staging: [الإجراء / المتوقع / ما شاهدته فعليًا]
-- توافق الواجهة مع API: [نسخ الواجهة المدعومة / نسخة API / النتيجة التي ظهرت بكل واجهة، أو لا ينطبق مع السبب]
-- فحص الترحيل: [الإصدار القديم / الجديد / ما شاهدته، أو لا ينطبق مع السبب]
-- إذا الملف المصدّر شرط للإصدار: [لغة الواجهة والملف الذي فتحته فعليًا، وما فُحص في كل منهما]
-- ما لم يُفحص ولماذا:
-- متى نوقف؟ [إشارة واضحة]
-- نسخة الرجوع وطريقة اختبارها بعد الرجوع:
-- ما الذي لا يعيده رجوع الكود؟ [مخطط أو بيانات أو إعدادات، حسب المشروع]
-- القرار: [إيقاف / جاهز للمراجعة / لم يُحسم] وسبب القرار:
-`;
 
 export function ReleaseDecisionPractice() {
   return (
@@ -99,7 +83,7 @@ export function ReleaseDecisionPractice() {
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
         <OpenDetailsFragment prefix={RELEASE_WORKSHEET_ID} />
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
-        <MarkdownTemplateCopy id="release-decision-template" template={checklist} filename="release-checklist.md" />
+        <MarkdownTemplateCopy id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
       </details>
     </section>
   );

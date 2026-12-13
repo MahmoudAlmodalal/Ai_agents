@@ -5,6 +5,8 @@ import { buildCourseMaterialsExportFiles, buildLearningExportFiles, createLearni
 import type { TopicLearningContent } from '@/src/types/learning';
 import { prepareStandaloneLessonMarkup } from './standaloneLessonPresentation';
 import { PROMPT_LIBRARY } from './promptLibrary';
+import { PRODUCTION_WORKSHEETS } from './productionAnchors';
+import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 
@@ -220,6 +222,13 @@ test('both archives include the exact blank course drafts separately from refere
     assert.equal(drafts.length, AUTHORED_PROJECT_DRAFTS.length);
     const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
     assert.equal(availability.includedProjectDrafts.length, drafts.length);
+    assert.equal(availability.includedProductionWorksheets.length, 7);
+    for (const item of PRODUCTION_WORKSHEETS) {
+      const path = `resources/production-worksheets/${item.artifact}`;
+      assert.equal(readTextFile(files, path), PRODUCTION_WORKSHEET_TEXT[item.lesson]);
+      assert.ok(availability.includedProductionWorksheets.some((entry: { lesson: number; path: string }) =>
+        entry.lesson === item.lesson && entry.path === path));
+    }
     assert.match(readTextFile(files, 'resources/project-drafts/TEST_RESULTS.md'), /معيار القبول ونسخته/);
     assert.equal(availability.referenceTemplates.length, REFERENCE_TEMPLATES.length);
     assert.ok(availability.referenceTemplates.every((entry: { completeTemplateFile: string }) => entry.completeTemplateFile === 'not-available'));
@@ -234,6 +243,8 @@ test('both archives include the exact blank course drafts separately from refere
   }
   const index = readTextFile(exports[0], 'index.html');
   assert.match(index, /href="#drafts">مسودات Markdown/);
+  assert.match(index, /href="#production-worksheets">قوالب محاضرات الإنتاج/);
+  assert.match(index, /<code dir="ltr">resources\/production-worksheets\/qa-evidence.md<\/code>/);
   assert.match(index, /نص مسودة نتائج الاختبارات/);
   assert.match(index, /resources\/project-drafts\/TEST_RESULTS\.md/);
   assert.match(index, /resources\/project-drafts\/DESIGN_TOKENS\.md/);
@@ -280,10 +291,10 @@ test('local course index links each bundled lesson once and only shows non-empty
   assert.equal(hrefs.length, topics.length);
   assert.equal(new Set(hrefs).size, topics.length);
   assert.ok(hrefs.every(href => all.some(file => file.path === href)));
-  assert.equal(Array.from(index.matchAll(/<section class="archive-group"/g)).length, 19);
+  assert.equal(Array.from(index.matchAll(/<section class="archive-group" aria-labelledby="(?:group-|other-topics)/g)).length, 19);
   const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[0]], [], [], []);
   const partialIndex = readTextFile(partial, 'index.html');
-  assert.equal(Array.from(partialIndex.matchAll(/<section class="archive-group"/g)).length, 1);
+  assert.equal(Array.from(partialIndex.matchAll(/<section class="archive-group" aria-labelledby="(?:group-|other-topics)/g)).length, 1);
   assert.doesNotMatch(partialIndex, /href="#group-19"/);
   const onlyLesson = readTextFile(partial, `course/topics/${topics[0].slug}/lesson.html`);
   assert.doesNotMatch(onlyLesson, /class="archive-adjacent"/);

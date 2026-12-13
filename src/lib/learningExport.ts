@@ -1,6 +1,8 @@
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
+import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
+import { PRODUCTION_WORKSHEETS } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
@@ -59,6 +61,12 @@ function escapeHtmlText(text: string) {
 }
 
 const draftReaderPath = 'resources/project-drafts/read.html';
+const productionWorksheetResources = PRODUCTION_WORKSHEETS.map(item => ({
+  lesson: item.lesson,
+  title: item.title,
+  filename: item.artifact,
+  path: `resources/production-worksheets/${item.artifact}`,
+}));
 
 function routeArchivedLessonLinks(html: string, included: ReadonlyMap<string, TopicItem>) {
   return html.replace(/(<a\b[^>]*\shref=)(["'])(\/(?!\/)[^"'<>]*)\2([^>]*>)([\s\S]*?)<\/a>/gi,
@@ -389,6 +397,9 @@ function buildCourseMaterialContents(
   for (const draft of projectDraftResources) {
     files.push({ path: draft.archivePath, contents: draft.markdown });
   }
+  for (const worksheet of productionWorksheetResources) {
+    files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
+  }
   for (const template of referenceTemplates) {
     const path = `resources/reference-guides/${safeFileSlug(template.name)}.md`;
     files.push({
@@ -471,6 +482,7 @@ function buildCourseMaterialContents(
     includedProjectDrafts: projectDraftResources.map(draft => ({
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
     })),
+    includedProductionWorksheets: productionWorksheetResources,
     referenceTemplates: templateAvailability,
     learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
     externalVideosNotDownloaded: externalVideos,
@@ -534,11 +546,20 @@ function courseArchiveIndex(topics: TopicItem[], includePracticeSheet: boolean) 
 <body><main><h1>فهرس مواد المسار</h1>
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
-<nav aria-label="أقسام الحزمة"><a href="#drafts">مسودات Markdown</a> · <a href="#lessons">الدروس</a></nav>
+<nav aria-label="أقسام الحزمة"><a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a> · <a href="#lessons">الدروس</a></nav>
 <section aria-labelledby="drafts">
 <h2 id="drafts">مسودات Markdown</h2>
 <p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. افتح المسودة وحدّد نصها للنسخ، أو افتح ملفها الموجود داخل المجلد المذكور.</p>
 ${drafts}
+</section>
+<section class="archive-group" aria-labelledby="production-worksheets">
+<h2 id="production-worksheets" tabindex="-1">قوالب محاضرات الإنتاج</h2>
+<p>هاي ملفات Markdown جاهزة للتعبئة بعد فك الضغط. ما فيها نتائج اختبارات أو سجلات خاصة. المحاضرات التفاعلية نفسها مش مرفقة مع هالقوالب.</p>
+${productionWorksheetResources.map(item => `<details>
+  <summary>المحاضرة ${item.lesson}: ${escapeHtmlText(item.title)} · <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></summary>
+  <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(item.path)}</code></p>
+  <pre tabindex="0" dir="auto" aria-label="نص قالب ${escapeHtmlAttribute(item.title)}">${escapeHtmlText(PRODUCTION_WORKSHEET_TEXT[item.lesson])}</pre>
+</details>`).join('\n')}
 </section>
 <section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
 <nav aria-label="اقفز إلى مجموعة دروس"><ul class="group-links">${groupLinks}</ul></nav>
@@ -580,6 +601,7 @@ export function buildCourseMaterialsExportFiles(
         '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
+        '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- افتح النصوص في `prompts/original/` كما وردت في المقرر، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
@@ -639,7 +661,7 @@ export function buildLearningExportFiles(
       '',
       `أُنشئت في ${snapshot.generatedAt} من سجلات هذا المتصفح على هذا الجهاز.`,
       '',
-      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/`، والنصوص الأصلية للبرومبتات والتخصيصات المحفوظة.',
+      'تتضمن السجلات كما أمكن قراءتها وقت التصدير، ومحتوى الدروس وملخصات الاختبارات ومعايير التقييم ومصادر Mermaid المتاحة، وملخصات القوالب المرجعية، ومسودات Markdown التعليمية في `resources/project-drafts/` وقوالب محاضرات الإنتاج في `resources/production-worksheets/`، والنصوص الأصلية للبرومبتات والتخصيصات المحفوظة.',
       'راجع `resources/availability-manifest.json` لمعرفة المواد المتاحة والملفات غير المتوفرة.',
       `حالة سجلات التخزين: ${hasUnavailableStorage ? 'جزئية أو غير مؤكدة؛ راجع learner-data/records.json' : 'قُرئت مصادر السجلات المحلية'}.`,
       '',

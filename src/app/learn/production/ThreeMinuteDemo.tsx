@@ -1,8 +1,7 @@
+import { DEMO_TIME_RANGES } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
-
-export const DEMO_TIME_RANGES = ['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00'] as const;
 
 const demoSteps = [
   {

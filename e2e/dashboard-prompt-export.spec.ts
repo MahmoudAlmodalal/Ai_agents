@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
@@ -184,6 +184,7 @@ test.describe('Learner dashboard and export', () => {
     await page.goto('/dashboard');
     await expect(page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true })).toBeVisible();
     const materials = page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+    await expect(materials).toBeEnabled();
     await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
     const [download] = await Promise.all([page.waitForEvent('download'), materials.press('Enter')]);
     expect(download.suggestedFilename()).toMatch(/^ai-agents-course-materials-\d{8}\.zip$/);
@@ -191,6 +192,9 @@ test.describe('Learner dashboard and export', () => {
     expect(publicFiles.get('course/topics/project-idea-mvp/lesson.html')).toContain('اختيار فكرة المشروع');
     expect(publicFiles.get('README.md')).toContain('course/topics/<topic-slug>/');
     expect(publicFiles.get('prompts/original/prompt-01-grill-me-product-discovery.txt')).toContain('Act as a Senior Product Manager');
+    const productionPath = 'resources/production-worksheets/qa-evidence.md';
+    expect([...publicFiles.keys()].filter(path => path.startsWith('resources/production-worksheets/'))).toHaveLength(7);
+    expect(publicFiles.get(productionPath)).toContain('الحالة: لم يُنفّذ');
     const qaPath = 'resources/project-drafts/TEST_RESULTS.md';
     const qaDraft = publicFiles.get(qaPath);
     expect(qaDraft).toContain('الدليل أو سبب عدم التشغيل');
@@ -217,9 +221,10 @@ test.describe('Learner dashboard and export', () => {
     expect(personalFiles.get('learner-data/records.json')).toContain(privateRecordMarker);
     expect(personalFiles.get('learner-data/records.json')).toContain(privateQuizMarker);
     expect(personalFiles.get(qaPath)).toBe(qaDraft);
+    expect(personalFiles.get(productionPath)).toBe(publicFiles.get(productionPath));
 
     // Open the selectively extracted public files like a learner, without the app server.
-    for (const file of ['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath]) {
+    for (const file of ['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath]) {
       const destination = testInfo.outputPath('opened-materials', file);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, publicFiles.get(file)!, 'utf8');
@@ -228,6 +233,17 @@ test.describe('Learner dashboard and export', () => {
     const reader = await context.newPage();
     await reader.setViewportSize({ width: 360, height: 800 });
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
+    await reader.getByRole('link', { name: 'قوالب محاضرات الإنتاج', exact: true }).press('Enter');
+    const production = reader.getByRole('region', { name: 'قوالب محاضرات الإنتاج', exact: true });
+    await expect(production.locator('summary')).toHaveCount(7);
+    const productionDraft = production.locator('details').filter({ has: reader.locator('summary').filter({ hasText: 'qa-evidence.md' }) });
+    await productionDraft.locator('summary').press('Enter');
+    await expect(productionDraft.locator('summary')).toBeFocused();
+    const preview = productionDraft.locator('pre');
+    await expect(preview).toBeVisible();
+    await expect(productionDraft).toContainText(productionPath);
+    expect(await preview.textContent()).toBe(readFileSync(testInfo.outputPath('opened-materials', productionPath), 'utf8'));
+
     await expect(reader.getByRole('heading', { name: 'فهرس مواد المسار' })).toBeVisible();
     await reader.getByRole('link', { name: 'مسودات Markdown', exact: true }).press('Enter');
     await expect(reader).toHaveURL(/file:.*#drafts$/);
