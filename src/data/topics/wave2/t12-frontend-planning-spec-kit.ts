@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -94,6 +95,7 @@ export const topic34FrontendPlanningHtml = `
 
     <div class="table-container my-4">
       <h4 class="font-bold text-[var(--text-main)] mb-2">خريطة مسارات مشروع BorrowHub (docs/ROUTES_MAP.md)</h4>
+      <p class="mb-2 text-sm">خريطة تعليمية من <a href="/learn/screen-inventory">جرد الشاشات</a> نفسه. أرقام الشاشات ثابتة بين الوثيقتين؛ دور العرض التمثيلي لا يثبت صلاحيات خادم حقيقية.</p>
       <table class="data-table">
         <thead>
           <tr>
@@ -104,34 +106,34 @@ export const topic34FrontendPlanningHtml = `
         </thead>
         <tbody>
           <tr>
-            <td><code>/</code></td>
+            <td><bdi dir="ltr">SCR-01</bdi><br /><code dir="ltr">${screenRoute['SCR-01']}</code></td>
             <td>عام (Public)</td>
             <td>الصفحة الرئيسية واستكشاف أقسام المعدات الأكثر طلباً</td>
           </tr>
           <tr>
-            <td><code>/equipment</code></td>
+            <td><bdi dir="ltr">SCR-02</bdi><br /><code dir="ltr">${screenRoute['SCR-02']}</code></td>
             <td>عام (Public)</td>
             <td>كتالوج المعدات الشامل مع البحث والتصفية حسب الأقسام وحالة التوفر</td>
           </tr>
           <tr>
-            <td><code>/equipment/[id]</code></td>
-            <td>عام (Public)</td>
+            <td><bdi dir="ltr">SCR-03</bdi><br /><code dir="ltr">${screenRoute['SCR-03']}</code></td>
+            <td>الطالب المعتمد لتقديم الطلب</td>
             <td>تفاصيل المعدة الكاملة والمواصفات الفنية وزر تقديم طلب الاستعارة</td>
           </tr>
           <tr>
-            <td><code>/requests</code></td>
+            <td><bdi dir="ltr">SCR-04</bdi><br /><code dir="ltr">${screenRoute['SCR-04']}</code></td>
             <td>محمي شكلياً (Student Role)</td>
             <td>متابعة طلبات الاستعارة الحالية والسابقة وسجل الحالات للطالب</td>
           </tr>
           <tr>
-            <td><code>/admin/inventory</code></td>
+            <td><bdi dir="ltr">SCR-05</bdi><br /><code dir="ltr">${screenRoute['SCR-05']}</code></td>
             <td>محمي شكلياً (Staff Role)</td>
-            <td>إدارة المخزون وتحديث حالات المعدات (متاحة، محجوزة، معارة، تالفة)</td>
+            <td>مراجعة الطلبات وقبولها أو رفضها وتأكيد التسليم الفعلي</td>
           </tr>
           <tr>
-            <td><code>/admin/loans</code></td>
+            <td><bdi dir="ltr">SCR-06</bdi><br /><code dir="ltr">${screenRoute['SCR-06']}</code></td>
             <td>محمي شكلياً (Staff Role)</td>
-            <td>مراجعة واعتماد طلبات الاستعارة وتسجيل التسليم والإرجاع الميداني</td>
+            <td>فحص المعدة بعد الإرجاع وتوثيق التلف إن وجد</td>
           </tr>
         </tbody>
       </table>

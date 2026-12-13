@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -280,7 +281,7 @@ export const topic19UxBlueprintHtml = `
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. خريطة الموقع وهيكل المسارات (Sitemap Architecture)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       توضح خريطة الموقع التسلسل الهرمي للمسارات وتوزيع الشاشات بحسب طبيعة الوصول (عام للجميع مقابل محمي بصلاحية معينة).
-      فيما يلي خريطة مسارات مشروع <strong>BorrowHub</strong> لنطاق MVP بصيغة كود نصي متجاوب:
+      هذه خريطة شاشات <strong>BorrowHub</strong> الست من <a href="/learn/screen-inventory">جرد الشاشات</a>. تسجيل الدخول خطوة مشتركة، وتأكيد التسليم وإرسال الطلب إجراءات داخل الشاشات المعنية وليست روابط إضافية في هذا المثال.
     </p>
 
     <div class="code-container my-6" dir="ltr">
@@ -289,19 +290,19 @@ export const topic19UxBlueprintHtml = `
         <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ خريطة الموقع';},2000);})" aria-label="نسخ خريطة الموقع">نسخ خريطة الموقع</button>
       </div>
       <pre class="code-content"><code>flowchart TD
-    Root["/ (البوابة الرئيسية والتعريف)"] --&gt; Catalog["/equipment (كتالوج المعدات والتصفية)"]
-    Root --&gt; Login["/login (تسجيل الدخول الموحد)"]
+    Root["${screenRoute['SCR-01']} (البوابة الرئيسية والتعريف)"] --&gt; Catalog["${screenRoute['SCR-02']} (كتالوج المعدات والتصفية)"]
+    Root --&gt; Login["تسجيل الدخول (إجراء مشترك)"]
     
-    Catalog --&gt; Detail["/equipment/[id] (تفاصيل المعدة وطلب الإعارة)"]
+    Catalog --&gt; Detail["${screenRoute['SCR-03']} (تفاصيل المعدة وطلب الإعارة)"]
     
     Login -- مسار الطالب --&gt; StudentPortal["منطقة الطالب المحمية"]
-    StudentPortal --&gt; MyLoans["/dashboard/loans (إعاراتي النشطة وسجل الطلبات)"]
-    StudentPortal --&gt; LoanRequest["/requests/new (تأكيد نموذج طلب الاستعارة)"]
+    StudentPortal --&gt; MyLoans["${screenRoute['SCR-04']} (إعاراتي النشطة وسجل الطلبات)"]
+    Detail --&gt; LoanRequest["تأكيد طلب الاستعارة داخل شاشة التفاصيل"]
     
     Login -- مسار المشرف --&gt; StaffPortal["منطقة مشرف المستودع المحمية"]
-    StaffPortal --&gt; StaffQueue["/staff/requests (طلبات الإعارة قيد المراجعة)"]
-    StaffPortal --&gt; Handover["/staff/handover (تسليم العتاد وتأكيد الاستلام)"]
-    StaffPortal --&gt; Inspection["/staff/inspections (فحص الاسترجاع وتوثيق الأضرار)"]</code></pre>
+    StaffPortal --&gt; StaffQueue["${screenRoute['SCR-05']} (طلبات الإعارة قيد المراجعة)"]
+    StaffQueue --&gt; Handover["تأكيد التسليم داخل شاشة مراجعة الطلبات"]
+    StaffPortal --&gt; Inspection["${screenRoute['SCR-06']} (فحص الاسترجاع وتوثيق الأضرار)"]</code></pre>
     </div>
   </div>
 
@@ -571,7 +572,7 @@ export const topic20ScreenInventoryHtml = `
         <tbody>
           <tr>
             <td><strong>SCR-01</strong><br />الرئيسية والتعريف<br /><code>Home / Landing</code></td>
-            <td><code>/</code><br />الجميع (Public)</td>
+            <td><code>${screenRoute['SCR-01']}</code><br />الجميع (Public)</td>
             <td>التعريف بخدمة إعارة المعدات المعملية، إبراز الأجهزة الأكثر طلباً، وتوجيه المستخدم لتسجيل الدخول.</td>
             <td>شريط علوي، بطاقة الترحيب (Hero Section)، عينات أجهزة مميزة، روابط سريعة للكتالوج.</td>
             <td>النقر على "ابدأ التصفح"، النقر على "تسجيل الدخول". لا تتطلب نماذج إدخال.</td>
@@ -579,7 +580,7 @@ export const topic20ScreenInventoryHtml = `
           </tr>
           <tr>
             <td><strong>SCR-02</strong><br />كتالوج المعدات والبحث<br /><code>Equipment Catalog</code></td>
-            <td><code>/equipment</code><br />الزائر، الطالب، المشرف</td>
+            <td><code>${screenRoute['SCR-02']}</code><br />الزائر، الطالب، المشرف</td>
             <td>استعراض كافة الأصول المعملية المتاحة، البحث بالاسم والنوع، والتصفية حسب حالة التوفر والتصنيف.</td>
             <td>حقل البحث المباشر، شرائح التصنيف (Pills)، شبكة بطاقات الأجهزة، ترقيم الصفحات.</td>
             <td>البحث الفوري، تبديل الفئات، اختيار معدة للانتقال للتفاصيل. التصفية لا تتطلب إعادة تحميل الصفحة.</td>
@@ -587,7 +588,7 @@ export const topic20ScreenInventoryHtml = `
           </tr>
           <tr>
             <td><strong>SCR-03</strong><br />تفاصيل المعدة ونموذج الطلب<br /><code>Equipment Detail & Modal</code></td>
-            <td><code>/equipment/[id]</code><br />الطالب المعتمد</td>
+            <td><code>${screenRoute['SCR-03']}</code><br />الطالب المعتمد</td>
             <td>عرض المواصفات الفنية للعتاد، حالة التوفر الفوري، وتقديم طلب استعارة محدد التاريخ والغرض.</td>
             <td>معرض صور العتاد، جدول المواصفات، نموذج حجز التاريخ والغرض، شارة حالة المخزون.</td>
             <td>إدخال تاريخ البدء والنهاية، كتابة الغرض، تقديم الطلب.<br /><strong>تحقق:</strong> فحص القاعدة 3 (الحد الأقصى طلبان نشطان للطالب).</td>
@@ -595,7 +596,7 @@ export const topic20ScreenInventoryHtml = `
           </tr>
           <tr>
             <td><strong>SCR-04</strong><br />لوحة إعارات الطالب<br /><code>Student Loans Dashboard</code></td>
-            <td><code>/dashboard/loans</code><br />الطالب المسجل</td>
+            <td><code>${screenRoute['SCR-04']}</code><br />الطالب المسجل</td>
             <td>متابعة الأجهزة المستعارة حالياً، تواريخ الإرجاع الإلزامية، وسجل الطلبات السابقة وتفاصيلها.</td>
             <td>بطاقات الإعارات النشطة، تاريخ الإرجاع، جدول الأرشيف وحالة كل طلب.</td>
             <td>عرض حالة الطلب وتعليمات الاستلام والإرجاع. الطالب لا يؤكد التسليم أو الإرجاع بدل المسؤول.</td>
@@ -603,7 +604,7 @@ export const topic20ScreenInventoryHtml = `
           </tr>
           <tr>
             <td><strong>SCR-05</strong><br />لوحة مراجعة وتسليم المشرف<br /><code>Staff Request Queue</code></td>
-            <td><code>/staff/requests</code><br />مشرف المستودع</td>
+            <td><code>${screenRoute['SCR-05']}</code><br />مشرف المستودع</td>
             <td>مراجعة طلبات الطلاب المعلقة، التحقق من أهلية الحساب وتوفر الأصل، وتأكيد التسليم اليدوي (Handover).</td>
             <td>جدول الطلبات الواردة، تفاصيل الطلب، ونافذة تأكيد التسليم الفعلي للمسؤول.</td>
             <td>قبول الطلب، رفض الطلب مع كتابة السبب، تأكيد تسليم الجهاز وتفعيل الإعارة (القاعدة 7).</td>
@@ -611,7 +612,7 @@ export const topic20ScreenInventoryHtml = `
           </tr>
           <tr>
             <td><strong>SCR-06</strong><br />فحص الاسترجاع ورصد الأضرار<br /><code>Inspection & Damage Log</code></td>
-            <td><code>/staff/inspections</code><br />مشرف المستودع</td>
+            <td><code>${screenRoute['SCR-06']}</code><br />مشرف المستودع</td>
             <td>توثيق حالة المعدة عند إرجاعها إلى المعمل، التأكد من سلامتها الفنية، أو تسجيل الأضرار والملاحظات.</td>
             <td>بيانات الإعارة، نتيجة الفحص، وحقل تسجيل التلف عند وجوده.</td>
             <td>يؤكد المسؤول الإرجاع بعد الاستلام والفحص. إذا ظهر تلف يُسجَّل ولا تعود الوحدة التالفة للكمية المتاحة (القاعدة 8).</td>
@@ -692,12 +693,12 @@ export const topic20ScreenInventoryHtml = `
 ## 2. جدول جرد الشاشات المعتمد (Screen Inventory Table)
 | المعرف | اسم الشاشة | المسار (Route) | الدور المسموح | الأولوية | المكونات الرئيسية |
 |:------:|:-----------|:---------------|:--------------|:--------:|:------------------|
-| SCR-01 | الرئيسية والتعريف | / | الجميع | Supporting | Hero, Featured Grid |
-| SCR-02 | كتالوج المعدات والبحث | /equipment | الجميع | Core | Search, Filter Pills, Grid |
-| SCR-03 | تفاصيل المعدة والطلب | /equipment/[id] | الطالب | Core | Specs, Booking Form, Stock |
-| SCR-04 | لوحة تحكم إعارات الطالب | /dashboard/loans | الطالب | Supporting | Active Loans, Due Timers |
-| SCR-05 | لوحة مراجعة وتسليم المشرف | /staff/requests | المشرف | Core | Requests Queue, Handover |
-| SCR-06 | فحص الاسترجاع وتوثيق الأضرار | /staff/inspections | المشرف | Supporting | Inspection Checklist, Damage |
+| SCR-01 | الرئيسية والتعريف | ${screenRoute['SCR-01']} | الجميع | Supporting | Hero, Featured Grid |
+| SCR-02 | كتالوج المعدات والبحث | ${screenRoute['SCR-02']} | الجميع | Core | Search, Filter Pills, Grid |
+| SCR-03 | تفاصيل المعدة والطلب | ${screenRoute['SCR-03']} | الطالب | Core | Specs, Booking Form, Stock |
+| SCR-04 | لوحة تحكم إعارات الطالب | ${screenRoute['SCR-04']} | الطالب | Supporting | Active Loans, Due Timers |
+| SCR-05 | لوحة مراجعة وتسليم المشرف | ${screenRoute['SCR-05']} | المشرف | Core | Requests Queue, Handover |
+| SCR-06 | فحص الاسترجاع وتوثيق الأضرار | ${screenRoute['SCR-06']} | المشرف | Supporting | Inspection Checklist, Damage |
 
 ## 3. المواصفة الفنية لكل شاشة
 (توثيق الهدف والبيانات والإجراءات والتحقق والحالات ذات الصلة؛ راجع الاستجابة وإمكانية الوصول عبر الحالات)

@@ -154,6 +154,6 @@ export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
 LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 3;
 
 LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 2;

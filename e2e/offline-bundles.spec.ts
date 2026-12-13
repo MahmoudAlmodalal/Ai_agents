@@ -1181,9 +1181,13 @@ test.describe('production offline bundles', () => {
     const slug = 'nextjs-app-router';
     const route = `/learn/${slug}`;
     await page.goto(route);
+    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(version).toMatch(/^\d+$/);
     await waitForController(page);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(Number(version));
     await page.close();
 
     await context.setOffline(true);
@@ -1198,7 +1202,7 @@ test.describe('production offline bundles', () => {
     const group = fresh.getByRole('region', { name: 'مثال: اسم المجلد مش دايمًا جزء من الرابط' });
     await group.getByText('شوف الرابط وكيف تكتشف التعارض', { exact: true }).press('Enter');
     await expect(group).toContainText('الملفان يعرّفان الرابط نفسه');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
@@ -1494,9 +1498,13 @@ test.describe('production offline bundles', () => {
     const slug = 'ux-blueprint';
     const route = `/learn/${slug}`;
     await page.goto(route);
+    const version = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(version).toMatch(/^\d+$/);
     await waitForController(page);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(Number(version));
     await page.close();
 
     await context.setOffline(true);
@@ -1509,7 +1517,7 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('لا تعلّم المدة بأنها خاطئة');
     await expect(example).toContainText('لم تستطع التأكد من التسجيل');
     await expect(example).toContainText('لا يثبت وحده سلوك قارئ الشاشة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const snippet = await example.locator('pre code').textContent();

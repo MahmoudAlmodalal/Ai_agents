@@ -41,8 +41,9 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     await expect(content).toContainText('error.tsx');
     await expect(content).toContainText('not-found.tsx');
     await expect(content).toContainText('/equipment');
-    await expect(content).toContainText('/requests');
-    await expect(content).toContainText('/admin/inventory');
+    await expect(content).toContainText('/dashboard/loans');
+    await expect(content).toContainText('/staff/requests');
+    await expect(content).toContainText('/staff/inspections');
 
     // Content: Component Architecture (Primitives, Layout, Features)
     await expect(content).toContainText('هرمية المكونات وفصل المسؤوليات');

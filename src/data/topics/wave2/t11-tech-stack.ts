@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -987,20 +988,19 @@ export const topic33NextjsHtml = `
       <pre class="code-content"><code>src/
 ├── app/
 │   ├── layout.tsx                # التخطيط الجذري المشترك (RTL, Navbar, Footer)
-│   ├── page.tsx                  # الشاشة 01: الرئيسية واستعراض المنصة
+│   ├── page.tsx                  # SCR-01: ${screenRoute['SCR-01']}
 │   ├── not-found.tsx             # صفحة 404 المخصصة
 │   ├── equipment/
-│   │   ├── page.tsx              # الشاشة 02: كتالوج تصفح وبحث وتصفية المعدات
+│   │   ├── page.tsx              # SCR-02: ${screenRoute['SCR-02']}
 │   │   ├── loading.tsx           # هيكل تحميل الكتالوج
 │   │   └── [id]/
-│   │       ├── page.tsx          # الشاشة 03: تفاصيل المعدة ومواصفاتها وزر الاستعارة
+│   │       ├── page.tsx          # SCR-03: ${screenRoute['SCR-03']}
 │   │       └── loading.tsx       # هيكل تحميل تفاصيل المعدة
-│   ├── (dashboard)/              # مجموعة مسارات (Route Group) لمستخدمي النظام
+│   ├── (workspace)/              # مجموعة مسارات لتنظيم التخطيط، لا تغيّر الروابط
 │   │   ├── layout.tsx            # تخطيط لوحة التحكم المشتركة
-│   │   ├── requests/
-│   │   │   └── page.tsx          # الشاشة 04: متابعة طلبات الاستعارة وحالاتها
-│   │   └── admin/
-│   │       └── page.tsx          # الشاشة 05: إدارة العهد والمخزن وإقرار الإرجاع
+│   │   ├── ${screenRoute['SCR-04'].slice(1)}/page.tsx    # SCR-04: ${screenRoute['SCR-04']}
+│   │   ├── ${screenRoute['SCR-05'].slice(1)}/page.tsx      # SCR-05: ${screenRoute['SCR-05']}
+│   │   └── ${screenRoute['SCR-06'].slice(1)}/page.tsx   # SCR-06: ${screenRoute['SCR-06']}
 │   └── globals.css               # استيراد خطوط Cairo وTailwind CSS
 ├── components/                   # المكونات الذرية والمركبة من الموضوع 31
 │   ├── common/
@@ -1010,11 +1010,12 @@ export const topic33NextjsHtml = `
 └── types/
     └── project.ts                # عقود TypeScript الصارمة من الموضوع 30</code></pre>
     </div>
+    <p>المسارات هنا تطابق شاشات <a href="/learn/screen-inventory">جرد BorrowHub</a> من <bdi dir="ltr">SCR-01</bdi> إلى <bdi dir="ltr">SCR-06</bdi>. إذا تغيّر عنوان شاشة في مشروعك، حدّث الجرد وملف الصفحة وروابط التنقل معًا. هذه شجرة تعليمية، وليست روابط فعلية لموقع الدروس.</p>
   </div>
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-route-group-url">
     <h4 id="next-route-group-url" class="scroll-mt-28 mb-2 text-lg font-black text-[var(--text-main)]">مثال: اسم المجلد مش دايمًا جزء من الرابط</h4>
-    <p>في شجرة BorrowHub التعليمية، ملف صفحة الطلبات هو <code dir="ltr" class="[overflow-wrap:anywhere]">src/app/(dashboard)/requests/page.tsx</code>. شو بتكتب في شريط العنوان: <code dir="ltr">/requests</code> ولا <code dir="ltr" class="[overflow-wrap:anywhere]">/dashboard/requests</code>؟</p>
+    <p>هذا مثال مستقل لفهم الأقواس، مش مسارًا من جرد BorrowHub. إذا كان ملف الصفحة <code dir="ltr" class="[overflow-wrap:anywhere]">src/app/(dashboard)/requests/page.tsx</code>، شو بتكتب في شريط العنوان: <code dir="ltr">/requests</code> ولا <code dir="ltr" class="[overflow-wrap:anywhere]">/dashboard/requests</code>؟</p>
     <details class="my-3 rounded-xl border border-[var(--border-color)] p-3">
       <summary class="min-h-[44px] cursor-pointer font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2">شوف الرابط وكيف تكتشف التعارض</summary>
       <p>الرابط هو <code dir="ltr">/requests</code>. الأقواس تجعل <code dir="ltr">(dashboard)</code> مجموعة لتنظيم المسارات؛ ما بتضيف نصًا للرابط وما بتفرض صلاحية دخول.</p>
@@ -1093,8 +1094,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               &lt;/Link&gt;
               &lt;nav className="hidden md:flex items-center gap-4 text-sm font-semibold text-slate-600 dark:text-slate-300"&gt;
                 &lt;Link href="/equipment" className="hover:text-emerald-600 transition-colors"&gt;كتالوج المعدات&lt;/Link&gt;
-                &lt;Link href="/requests" className="hover:text-emerald-600 transition-colors"&gt;طلباتي&lt;/Link&gt;
-                &lt;Link href="/admin" className="hover:text-emerald-600 transition-colors"&gt;إدارة المستودع&lt;/Link&gt;
+                &lt;Link href="${screenRoute['SCR-04']}" className="hover:text-emerald-600 transition-colors"&gt;طلباتي&lt;/Link&gt;
+                &lt;Link href="${screenRoute['SCR-05']}" className="hover:text-emerald-600 transition-colors"&gt;مراجعة طلبات الاستعارة&lt;/Link&gt;
               &lt;/nav&gt;
             &lt;/div&gt;
             &lt;div className="text-xs font-mono font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200 px-3 py-1.5 rounded-full"&gt;

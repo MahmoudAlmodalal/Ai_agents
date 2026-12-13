@@ -15,7 +15,7 @@
   "django-backend": "904e7528d1813609bd8f266ce6961a8901db224ddea0552a253ec4c6b064d3a6",
   "docker-container-workflow": "4e0b05f32a8d45a77d13d8ec07a0c14a4beb9cc82b89707c62af548937c3fa7e",
   "fastapi-backend": "14ad30af13e503af6a19c501e532287cbc5501eeca411ea3c37ac9283e903d20",
-  "frontend-architecture-planning": "fcc1ca043914a9d26dd25a5bd0f897fb20e665cf62c37c9e1afff2c91130fd7b",
+  "frontend-architecture-planning": "5d38c8c6d982440d5a3045144a059943ca33d3738c461136b34c7dcd96bb41bb",
   "frontend-backend-integration": "960ae404ed60151f3084e6431bd056689cb20d842315e32ea7a49cb03866c470",
   "frontend-incremental-implementation": "32900272781179a657e9fc1813bda379e93a1b35857ac9a814b40730789ca536",
   "full-stack-journey-testing": "966d0dac220ca9e465b4bff6fbad7ce403a4809f19147ce09eb612cbb379605e",
@@ -28,7 +28,7 @@
   "mcp-protocol": "a4f3712afeaa77448de3878bee6b07b2c482eec31f2bcc71ddbcce88bc767b13",
   "mermaid-syntax": "377edd84af9f0f31a1664a48c23238fbb5c62ad991bdd3a0fd1018296bf15d1f",
   "netlify-frontend-deployment": "c5c9d45791806fe6de5a9bb1ba40402e97e7b8cca01524e8673d6aed4a5ec411",
-  "nextjs-app-router": "913c75bcbdc1563d57808ab88f0acb8c90d3faea63b6bc8f32ced24e40af7998",
+  "nextjs-app-router": "3e080984504d40f7e0c9f4b4a9662b41e6d1ee6ea6d740684adc6491fdbaacb4",
   "plantuml": "a084ee42278731e4b9d9847f28ef70c17cb48d4995fd0d76657727da84530e93",
   "postgresql-database-setup": "68ed3dc08f3d89ac37b7e8db362e4434091251166574366a8b7a8f263adb6798",
   "prd-specification": "06526ea67e5c1ed0969eacf74a9986d3b632ec3fbb9f72471e7d844736b1cc9e",
@@ -55,6 +55,6 @@
   "ui-ux-roles-navigation": "8cc7769ec42be26dfc7a01316ed1f7ccc8700040a0c162073d49416c88478e9e",
   "use-case-diagram": "213903a2095e297375b073bb9c21b7ca06e403858132a82fc7191652efacc7b0",
   "user-flow-modeling": "835b98352493eae54854a4d19607e3b176f13a5ca6a08c078b786770c907b9b1",
-  "ux-blueprint": "bd16f0aa69d299fc6b7c1bcabc0e64113e6770cd797be1677c697c4988f3ed20",
+  "ux-blueprint": "7ce723422fa9b441275399953b9afbfe92a8788a01639ac2f62b43e442113cf6",
   "vercel-frontend-deployment": "f0e7dbb9df3a8355f439b9fe298f377499d13d74abdc50ce65f6d04ee5bada3f"
 }
