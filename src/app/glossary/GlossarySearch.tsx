@@ -136,18 +136,19 @@ export default function GlossarySearch() {
 
     <div className="grid gap-3 md:grid-cols-2">
       {visible.map((item) => (
-        <article key={item.term} className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+        <article key={item.term} aria-labelledby={item.anchor} className="flex flex-col justify-between rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <div>
-            <h2 id={item.anchor} tabIndex={-1} className={`font-mono font-bold text-[var(--primary)] ${anchorClass}`} dir="ltr">{item.term}</h2>
+            <h2 id={item.anchor} tabIndex={-1} className={`font-mono font-bold text-[var(--primary)] ${anchorClass}`} lang="en" dir="ltr">{item.term}</h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border-color)] pt-2">
             <Link
               href={`/learn/${item.slug}`}
               data-glossary-result={item.anchor}
+              aria-labelledby={`${item.anchor}-read-label ${item.anchor}`}
               className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]"
             >
-              اقرأ الموضوع
+              <span id={`${item.anchor}-read-label`}>اقرأ الموضوع</span>
             </Link>
             {item.example && <Link
               href={`/learn/${item.slug}#${item.example.anchor}`}

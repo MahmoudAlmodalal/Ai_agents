@@ -32,6 +32,7 @@ test('the glossary keeps native definition and lesson links without presenting a
     await expect(term).toBeInViewport();
     await expect(page.getByRole('heading', { name: /تسابق ردود البحث/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(page.getByRole('article', { name: 'PRD', exact: true }).getByRole('link', { name: 'اقرأ الموضوع PRD', exact: true })).toHaveAccessibleName('اقرأ الموضوع PRD');
     await term.locator('..').getByRole('link').press('Enter');
     await expect(page).toHaveURL(/\/learn\/tailwind-css-responsive#tailwind-token-value-title$/);
     await expect(page.locator('#tailwind-token-value-title')).toBeInViewport();

@@ -76,7 +76,7 @@ test('original glossary terms retain their lesson link and open exact practice e
     const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
     await search.fill(example.term);
     const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: example.term, exact: true }) });
-    await expect(card.getByRole('link', { name: 'اقرأ الموضوع' })).toHaveAttribute('href', example.lesson);
+    await expect(card.getByRole('link', { name: `اقرأ الموضوع ${example.term}`, exact: true })).toHaveAttribute('href', example.lesson);
     const link = card.getByRole('link', { name: example.label });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');

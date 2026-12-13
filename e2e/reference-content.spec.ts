@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { GLOSSARY_TOOLTIP_TERMS } from "../src/data/glossaryTerms";
+import { FAQ_QUESTION_COUNT } from "../src/app/faq/faqContent";
+
+const faqQuestion = 'details:has(> summary[id^="faq-question-"])';
 
 test('the reader opens the exact related glossary definition with keyboard and no JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
@@ -41,13 +44,20 @@ test('glossary restores source terms and supports normalized Arabic and English 
   await expect(entries).toHaveCount(35);
 });
 
-test('glossary terms display read-topic links pointing to published topics returning 200', async ({ page, request }) => {
+test('glossary terms name each read-topic link and point to published topics returning 200', async ({ page, request }) => {
   await page.goto('/glossary');
   const entries = page.locator('main article');
   await expect(entries).toHaveCount(35);
 
-  const topicLinks = entries.getByRole('link', { name: 'اقرأ الموضوع' });
+  const topicLinks = entries.getByRole('link', { name: /^اقرأ الموضوع / });
   await expect(topicLinks).toHaveCount(35);
+  const terms = (await entries.getByRole('heading').allTextContents()).map(term => term.trim());
+  expect(new Set(terms).size).toBe(35);
+  for (const term of terms) {
+    const card = entries.and(page.getByRole('article', { name: term, exact: true }));
+    const link = card.getByRole('link', { name: `اقرأ الموضوع ${term}`, exact: true });
+    await expect(link).toHaveText('اقرأ الموضوع');
+  }
 
   const hrefs = await topicLinks.evaluateAll((elements) =>
     elements.map((el) => el.getAttribute('href'))
@@ -172,8 +182,8 @@ test('FAQ groups blockers and opens shared questions at the answer on mobile', a
   await page.goto('/faq');
   const chooser = page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' });
   await expect(chooser.getByRole('link')).toHaveCount(4);
-  await expect(page.locator('details')).toHaveCount(19);
-  await expect(page.locator('details[open]')).toHaveCount(0);
+  await expect(page.locator(faqQuestion)).toHaveCount(FAQ_QUESTION_COUNT);
+  await expect(page.locator(`${faqQuestion}[open]`)).toHaveCount(0);
 
   const stage = chooser.getByRole('link', { name: /الفحص والمتابعة/ });
   await stage.focus();
@@ -594,7 +604,7 @@ test('FAQ search finds colloquial and technical questions, hides no-result group
   const finder = page.getByRole('search', { name: 'الأسئلة الشائعة' });
   const field = finder.getByRole('searchbox');
   await field.fill('كيف أرجع للمثال؟');
-  await expect(finder.getByRole('status')).toHaveText('1 من 19 سؤالًا');
+  await expect(finder.getByRole('status')).toHaveText(`1 من ${FAQ_QUESTION_COUNT} سؤالًا`);
   await expect(page.locator('#faq-question-reading-place')).toBeVisible();
   await expect(page.locator('#faq-question-grill-me')).toBeHidden();
   await page.locator('#faq-question-reading-place').press('Enter');
@@ -605,11 +615,11 @@ test('FAQ search finds colloquial and technical questions, hides no-result group
   await field.fill('zzxq غير موجود');
   await expect(finder.getByRole('status')).toHaveText('ما لقينا سؤال مطابق.');
   await expect(page.getByRole('link', { name: 'ابحث في القاموس', exact: true })).toBeVisible();
-  await expect(page.locator('details:visible')).toHaveCount(0);
+  await expect(page.locator(`${faqQuestion}:visible`)).toHaveCount(0);
   await field.press('Escape');
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('');
-  await expect(page.locator('details:visible')).toHaveCount(19);
+  await expect(page.locator(`${faqQuestion}:visible`)).toHaveCount(FAQ_QUESTION_COUNT);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -640,7 +650,7 @@ test('FAQ questions and category navigation still work without JavaScript', asyn
   try {
     const page = await context.newPage();
     await page.goto('/faq');
-    await expect(page.locator('details:visible')).toHaveCount(19);
+    await expect(page.locator(`${faqQuestion}:visible`)).toHaveCount(FAQ_QUESTION_COUNT);
     await expect(page.getByRole('searchbox')).toHaveCount(0);
     await page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' }).getByRole('link', { name: /الفحص والمتابعة/ }).press('Enter');
     const summary = page.locator('#faq-question-reading-place');
