@@ -608,6 +608,31 @@ test('lecture 18 distinguishes old-browser API compatibility from a database mig
   await expect(page.getByRole('heading', { name: 'ردّ 200، ليش اختفى العدد من الواجهة القديمة؟' })).toBeInViewport();
 });
 
+test('lecture 18 requires separate evidence for an exported Arabic document before release', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const question = page.getByText('القائمة بالعربي، هل هيك تأكّدنا من ملف PDF؟', { exact: true });
+    const example = question.locator('..');
+    await expect(example.getByText('قرار الإصدار', { exact: true })).toBeHidden();
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example).toContainText('الواجهة فُحصت؛ ملف PDF لم يُفحص');
+    await expect(example).toContainText('راجع اتجاه القراءة واتصال الحروف وأي نص مقصوص');
+    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: 'HW-17/A' })).toBeVisible();
+    await expect(example).toContainText('خلّي القرار معلّقًا');
+    const worksheet = page.getByText('افتح قالب دليل قرار الإصدار', { exact: true });
+    await worksheet.press('Enter');
+    const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/الملف الذي فتحته فعليًا/);
+    await expect(blank).not.toHaveValue(/HW-17\/A/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 19 visualizes failure rates instead of counts at narrow width', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/19');
