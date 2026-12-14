@@ -70,3 +70,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`incident evidence separates confirmed saves from missing rows in the browser (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/19');
+      const question = page.getByText('كل ردود الحفظ نجحت. هل كل الواجبات ظهرت؟', { exact: true });
+      expect((await question.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      const example = question.locator('..');
+      await expect(example.getByText(/٠ من ٢٠ ردّ فشل/)).toBeVisible();
+      await expect(example.getByText(/٣ من ٢٠ رحلة.*١٥٪/)).toBeVisible();
+      await expect(example).toContainText('نتيجة الرحلة غير معروفة');
+      await expect(example).toContainText('ولا تستنتج سبب اختفاء السجل');
+      const worksheet = page.locator('#incident-runbook-worksheet');
+      await worksheet.press('Enter');
+      const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/ردّ الخادم عن تجربة المستخدم.*قاعدة النجاح والمهلة/);
+      await expect(field).not.toHaveValue(/٣ من ٢٠ رحلة/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
