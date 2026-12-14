@@ -390,9 +390,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       {/* Main List */}
       <section className="mt-8" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
         {!loading && linkedLesson && readStatus === 'ready' && canSaveOffline && !savedTopics.some((topic) => topic.slug === linkedLesson) && (
-          <p role="status" className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
-            ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.
-          </p>
+          <div className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+            <p role="status">ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.</p>
+            {isOnline && Object.prototype.hasOwnProperty.call(currentPlaces, linkedLesson) && <>
+              <Link href={`/learn/${linkedLesson}`} prefetch={false} aria-describedby="saved-missing-copy-help"
+                className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                افتح نفس الدرس على الموقع
+              </Link>
+              <p id="saved-missing-copy-help" className="mt-1 text-xs">للقراءة من الموقع فقط. إذا بدك نسخة بدون نت، احفظها من داخل الدرس وانتظر تأكيد الحفظ.</p>
+            </>}
+          </div>
         )}
         {canSaveOffline !== false && readStatus !== 'ready' && (
           <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">

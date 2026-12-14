@@ -1913,11 +1913,36 @@ test.describe('production offline bundles', () => {
     await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
   });
 
-  test('a direct saved-lesson link explains when no matching copy exists', async ({ page }) => {
+  test('a direct saved-lesson link offers the exact online lesson, not a new saved copy', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/saved#saved-lesson-user-flow-modeling');
-    await expect(page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toBeVisible();
+    const notice = page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false });
+    await expect(notice).toBeVisible();
     await expect(page.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toBeVisible();
+    const read = page.getByRole('link', { name: 'افتح نفس الدرس على الموقع', exact: true });
+    await expect(read).toHaveAttribute('href', '/learn/user-flow-modeling');
+    await expect(read).toHaveAccessibleDescription(/للقراءة من الموقع فقط.*انتظر تأكيد الحفظ/);
+    expect((await read.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await context.setOffline(true);
+    await expect(notice).toBeVisible();
+    await expect(read).toHaveCount(0);
+    await context.setOffline(false);
+    await expect(read).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await read.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/user-flow-modeling$/);
+    await page.goBack();
+    await expect(page).toHaveURL('/saved#saved-lesson-user-flow-modeling');
+    await expect(notice).toBeVisible();
+    await expect(page.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
+  });
+
+  test('an unknown saved-lesson fragment never creates a dead online destination', async ({ page }) => {
+    await page.goto('/saved#saved-lesson-constructor');
+    await expect(page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'افتح نفس الدرس على الموقع', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true })).toBeVisible();
   });
 
   test('a saved-lesson link points back to its original browser profile without claiming to move the copy', async ({ page, browser, baseURL }) => {
