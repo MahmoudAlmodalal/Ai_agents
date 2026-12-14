@@ -520,6 +520,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             >
               امسح البحث واعرض القائمة
             </button>
+            {isOnline ? (
+              <a href="/learn" className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                تصفّح فهرس الدورة على الموقع
+              </a>
+            ) : (
+              <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">لفتح فهرس الدورة، اتصل بالإنترنت أولًا.</p>
+            )}
           </div>
         ) : (
           <div className="grid gap-4">

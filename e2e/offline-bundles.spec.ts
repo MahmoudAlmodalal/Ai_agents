@@ -1873,6 +1873,19 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
     const noResults = fresh.getByRole('heading', { name: 'ما في درس محفوظ مطابق' }).locator('..');
     await expect(noResults).toContainText('البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة');
+    const onlineCatalog = noResults.getByRole('link', { name: 'تصفّح فهرس الدورة على الموقع' });
+    // Chromium's newly opened page may not dispatch an offline event until the
+    // connection changes while that page is open (its requests already fail).
+    await context.setOffline(false);
+    await context.setOffline(true);
+    await expect(onlineCatalog).toHaveCount(0);
+    await expect(noResults).toContainText('لفتح فهرس الدورة، اتصل بالإنترنت أولًا');
+    await context.setOffline(false);
+    await expect(onlineCatalog).toHaveAttribute('href', '/learn');
+    expect((await onlineCatalog.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(search).toHaveValue('ما في كلمة زي هيك');
+    await context.setOffline(true);
+    await expect(onlineCatalog).toHaveCount(0);
     const reset = noResults.getByRole('button', { name: 'امسح البحث واعرض القائمة' });
     expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await reset.press('Enter');
@@ -1918,6 +1931,12 @@ test.describe('production offline bundles', () => {
     await expect(matchingRead).toBeFocused();
     await matchingRead.press('Enter');
     await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
+    await context.setOffline(false);
+    await fresh.goto('/saved');
+    await search.fill('ما في كلمة زي هيك');
+    await onlineCatalog.press('Enter');
+    await expect(fresh).toHaveURL('/learn');
+    await expect(fresh.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
   test('a direct saved-lesson link offers the exact online lesson, not a new saved copy', async ({ page, context }) => {
