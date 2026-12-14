@@ -25,6 +25,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const phase = DEMO_PHASE_END_SECONDS.findIndex(end => clock.elapsed < end * 1000);
   const currentPhase = phases[phase];
   const remaining = formatDemoSeconds(Math.ceil((DEMO_DURATION_MS - clock.elapsed) / 1000));
+  const phaseRemaining = phase === -1 ? null : formatDemoSeconds(Math.ceil((DEMO_PHASE_END_SECONDS[phase] * 1000 - clock.elapsed) / 1000));
   const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.elapsed > 0 ? 'كمّل التدريب' : 'ابدأ التدريب';
 
   useEffect(() => setReady(true), []);
@@ -55,7 +56,10 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     <h3 id={DEMO_REHEARSAL_ID} tabIndex={-1} className={`${styles.jumpTarget} font-bold`}>مؤقّت التدريب على العرض</h3>
     <p>شغّله لما تكون جاهز تجرّب العرض. ما بيسجّل صوتك أو بيحفظ نتيجة التدريب.</p>
     {!ready ? <p>المؤقّت يحتاج JavaScript. <a className={styles.secondary} href="#three-minute-demo">ارجع للتقسيم الزمني المكتوب</a></p> : <>
-      <p className="mt-2" role="timer" aria-live="off">الوقت المتبقّي: <bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></p>
+      <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1" aria-label="أوقات التدريب المتبقّية">
+        <div role="timer" aria-live="off"><dt className="inline">المتبقّي للعرض كاملًا: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></dd></div>
+        {phaseRemaining !== null && <div aria-live="off"><dt className="inline">المتبقّي للجزء الحالي: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{phaseRemaining}</bdi></dd></div>}
+      </dl>
       <p role="status" className="font-bold">
         {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${currentPhase?.title}` : clock.elapsed > 0 ? `متوقف مؤقتًا عند: ${currentPhase?.title}` : 'المؤقّت لسه ما بلّش.'}
       </p>
