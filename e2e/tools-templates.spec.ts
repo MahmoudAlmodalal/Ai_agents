@@ -7,7 +7,7 @@ test('reference templates expose fourteen honest availability states and copyabl
   await expect(page.getByRole('heading', { name: 'القوالب المرجعية الأربعة عشر' })).toBeVisible();
   await expect(page.locator('article')).toHaveCount(14);
   await expect(page.getByText('غير متاح للتنزيل', { exact: true })).toHaveCount(14);
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect(page.locator('article a[download]')).toHaveCount(0);
   const sequence = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sequence Template', exact: true }) });
   await sequence.getByRole('button', { name: 'نسخ الحقول المرجعية' }).click();
   await expect(sequence.getByRole('status')).toHaveText('تم نسخ الحقول المرجعية.');
@@ -47,7 +47,7 @@ test('template stage guide reaches the right references by keyboard on mobile', 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'التنفيذ والمراجعة' })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect(page.locator('article a[download]')).toHaveCount(0);
 });
 
 test('copy denial allows exact keyboard selection in the chosen reference card only', async ({ page }) => {
@@ -74,7 +74,7 @@ test('copy denial allows exact keyboard selection in the chosen reference card o
   await expect.poll(() => text.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd)))
     .toBe('Sequence Template\nParticipants + Messages + Alternatives.');
   await expect(page.getByRole('textbox', { name: 'نص الحقول المرجعية للنسخ اليدوي' })).toHaveCount(1);
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect(page.locator('article a[download]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 

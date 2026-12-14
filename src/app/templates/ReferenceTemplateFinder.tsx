@@ -12,6 +12,41 @@ export function ReferenceTemplateFinder() {
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
   useEffect(() => setReady(true), []);
+  useEffect(() => {
+    if (!ready) return;
+    let frame = 0;
+    let interacted = false;
+    const intent = () => { interacted = true; };
+    const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
+    for (const event of inputEvents) window.addEventListener(event, intent, { capture: true, passive: true });
+    function align(explicitNavigation = false) {
+      window.cancelAnimationFrame(frame);
+      // After the finder mounts, the stages are lower than in the static document.
+      const hash = window.location.hash;
+      if (!/^#template-(discovery|modeling|interface|build)$/.test(hash)) return;
+      frame = window.requestAnimationFrame(() => {
+        const target = document.getElementById(hash.slice(1));
+        const active = document.activeElement;
+        if (!target || window.location.hash !== hash) return;
+        if (explicitNavigation ? active !== target : interacted || (active !== target && active !== document.body)) return;
+        const heading = target.querySelector('h2');
+        const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+        const top = heading?.getBoundingClientRect().top ?? 0;
+        if (top < header || top >= window.innerHeight) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+      });
+    }
+    const onHashChange = () => align(true);
+    const onLoad = () => align();
+    align();
+    window.addEventListener('load', onLoad, { once: true });
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('load', onLoad);
+      window.removeEventListener('hashchange', onHashChange);
+      for (const event of inputEvents) window.removeEventListener(event, intent, true);
+    };
+  }, [ready]);
   if (!ready) return null;
 
   const results = findReferenceTemplates(query);

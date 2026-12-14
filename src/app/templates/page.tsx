@@ -1,6 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { ArrowDownLeft, FileText } from 'lucide-react';
+import { ArrowDownLeft, Download, FileText } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
@@ -55,7 +55,7 @@ export default function TemplatesPage() {
       <section id="template-starters" aria-labelledby="template-starters-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
         <OpenDetailsFragment prefix="starter-" />
         <h2 id="template-starters-title" className="text-xl font-black">مسودات لبدء مشروعك</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">هاي مسودات Markdown للنسخ من الصفحة، مش ملفات القوالب المرجعية. انسخ المسودة، الصقها في الملف الموضّح عندك، وعبّي الأقواس بالمعلومات اللي عندك. اللي لسه ما بتعرفه، اتركه سؤالًا مفتوحًا.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">هاي مسودات Markdown مستقلة عن القوالب المرجعية. انسخ المسودة أو نزّلها، وحطّها بمشروعك في المسار الموضّح وعبّي الأقواس بالمعلومات اللي عندك. اللي لسه ما بتعرفه، اتركه سؤالًا مفتوحًا.</p>
         <div className="mt-4 space-y-3">
           {PROJECT_STARTER_DRAFTS.map((draft, index) => <ProjectDraftDetails key={draft.path} draft={draft} number={index + 1} />)}
         </div>
@@ -63,7 +63,7 @@ export default function TemplatesPage() {
 
       <section aria-labelledby="template-design-evidence-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
         <h2 id="template-design-evidence-title" className="text-xl font-black">مسودة لتوثيق أدلة التصميم</h2>
-        <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">قبل نقل القيم إلى DESIGN.md، دوّن شو بيّن المصدر وشو لسه مجهول. هاي مسودة للنسخ، مش ملف التصميم النهائي ولا دليل إن الفحوصات اشتغلت.</p>
+        <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">قبل نقل القيم إلى DESIGN.md، دوّن شو بيّن المصدر وشو لسه مجهول. هاي مسودة للنسخ أو التنزيل، مش ملف التصميم النهائي ولا دليل إن الفحوصات اشتغلت.</p>
         <ProjectDraftDetails draft={PROJECT_DESIGN_EVIDENCE_DRAFT} />
       </section>
 
@@ -163,6 +163,7 @@ type Draft = {
 };
 
 function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number }) {
+  const filename = draft.path.slice(draft.path.lastIndexOf('/') + 1);
   return (
     <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
       <summary id={draft.id} className={`min-h-11 scroll-mt-28 cursor-pointer rounded-2xl px-4 py-3 font-bold leading-7 ${focusRing}`}>
@@ -173,6 +174,11 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
         <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
         <div className="flex flex-wrap items-center gap-3">
           <CopyTextWithFallback text={draft.markdown} kind="draft" />
+          <a download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
+            aria-label={`تنزيل المسودة: ${filename}`}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+            <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل Markdown
+          </a>
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
           {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}

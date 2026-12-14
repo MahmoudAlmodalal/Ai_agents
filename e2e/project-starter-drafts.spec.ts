@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises';
+import { AUTHORED_PROJECT_DRAFTS } from '../src/data/projectStarterDrafts';
 import { expect, test } from '@playwright/test';
 
-test('starter drafts contain their Markdown and lead to the next lesson without a fake download', async ({ page, context }) => {
+test('starter drafts contain their Markdown and lead to the next lesson while unavailable references offer no download', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/templates');
@@ -10,7 +12,7 @@ test('starter drafts contain their Markdown and lead to the next lesson without 
   await expect(page).toHaveURL(/#template-starters$/);
   const starters = page.getByRole('region', { name: 'مسودات لبدء مشروعك' });
   await expect(starters).toBeFocused();
-  await expect(starters).toContainText('مش ملفات القوالب المرجعية');
+  await expect(starters).toContainText('مستقلة عن القوالب المرجعية');
   await expect(starters.locator('details')).toHaveCount(3);
 
   for (const [file, lesson, markers] of [
@@ -29,7 +31,7 @@ test('starter drafts contain their Markdown and lead to the next lesson without 
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await markdown.textContent());
     await expect(draft.getByRole('link', { name: /^افتح درس/ })).toHaveAttribute('href', lesson);
   }
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect(page.locator('article a[download]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -132,7 +134,7 @@ test('the handoff lesson points to a separate copyable evidence draft', async ({
   await expect(section.getByRole('link', { name: 'افتح درس تسليم المشروع' })).toHaveAttribute('href', '/learn/project-handoff-package');
   await expect(section.getByRole('link', { name: 'شوف مثال فرق الكود والموقع وصلاحية النشر' })).toHaveAttribute('href', '/learn/project-handoff-package#handoff-three-deliverables');
   await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details')).toHaveCount(3);
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect(page.locator('article a[download]')).toHaveCount(0);
 });
 
 test('the handoff draft exposes its complete text when copying is blocked', async ({ page }) => {
@@ -183,7 +185,7 @@ test('testing lesson opens a copyable draft with evidence scoped to each test', 
   const traceLink = section.getByRole('link', { name: 'شوف كيف تربط معيار القبول بنتيجة الاختبار' });
   await expect(traceLink).toHaveAttribute('href', '/learn/srs#srs-trace-evidence-title');
   await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details')).toHaveCount(3);
-  await expect(page.locator('a[download]')).toHaveCount(0);
+  await expect(page.locator('article a[download]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await traceLink.press('Enter');
   await expect(page).toHaveURL('/learn/srs#srs-trace-evidence-title');
@@ -252,3 +254,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('all six authored drafts download byte-for-byte without JavaScript or a network after opening', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, acceptDownloads: true, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates');
+    await expect(page.locator('a[download]')).toHaveCount(AUTHORED_PROJECT_DRAFTS.length);
+    await expect(page.locator('article a[download]')).toHaveCount(0);
+    await context.setOffline(true);
+    for (const draft of AUTHORED_PROJECT_DRAFTS) {
+      const summary = page.locator('#' + draft.id);
+      await summary.press('Enter');
+      const panel = summary.locator('..');
+      const filename = draft.path.split('/').at(-1);
+      const link = panel.getByRole('link', { name: 'تنزيل المسودة: ' + filename, exact: true });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(filename);
+      expect(await download.failure()).toBeNull();
+      expect(await readFile(await download.path(), 'utf8')).toBe(draft.markdown);
+      expect(await panel.locator('pre').textContent()).toBe(draft.markdown);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
