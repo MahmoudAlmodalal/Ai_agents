@@ -88,3 +88,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the directory links to the blank portfolio index separately from worksheets and ZIP (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/templates#production-worksheets');
+      const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+      await expect(directory.getByRole('list').getByRole('link')).toHaveCount(7);
+      const entry = directory.getByRole('complementary', { name: 'فهرس أدلة ملف الإنجاز' });
+      await expect(entry).toContainText('مش بديل عن قوالب المحاضرات السبعة ولا حزمة تنزيل');
+      const link = entry.getByRole('link', { name: 'افتح قالب فهرس أدلة ملف الإنجاز' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+      const summary = page.locator('summary#portfolio-sheet-source');
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      const details = summary.locator('..');
+      if (!javaScriptEnabled && !(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      await expect(details.getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/النتيجة الفعلية ورابط الدليل: لم يُشغّل/);
+      await expect(details.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md' })).toBeVisible();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.goBack();
+      await expect(page).toHaveURL('/templates#production-worksheets');
+      await expect(entry).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

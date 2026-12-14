@@ -20,6 +20,8 @@ export const PRODUCTION_NUMBERING_ID = 'production-numbering';
 export const PRODUCTION_NUMBERING_PATH = `/learn/production#${PRODUCTION_NUMBERING_ID}`;
 export const PRODUCTION_WORKSHEET_DIRECTORY_ID = 'production-worksheets';
 export const PRODUCTION_WORKSHEET_DIRECTORY_PATH = `/templates#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`;
+export const PORTFOLIO_SHEET_ID = 'portfolio-sheet-source';
+export const PORTFOLIO_SHEET_PATH = `/learn/production#${PORTFOLIO_SHEET_ID}`;
 export const COURSE_MATERIALS_DOWNLOAD_ID = 'course-materials-download';
 export const COURSE_MATERIALS_DOWNLOAD_PATH = `/dashboard#${COURSE_MATERIALS_DOWNLOAD_ID}`;
 

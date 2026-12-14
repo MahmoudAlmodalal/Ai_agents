@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
-import { PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -12,8 +13,9 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
       <p className={styles.eyebrow}>قالب اختياري</p>
       <h2 id="portfolio-evidence-title">اجمع أدلة مشروعك لملف الإنجاز</h2>
       <p>نزّل ملف <code dir="ltr">portfolio-evidence.md</code> أو انسخ القالب لمستودع مشروعك. هو فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها ورابط الدليل. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
+      <OpenDetailsFragment prefix={PORTFOLIO_SHEET_ID} />
       <details className={styles.workshopHelp}>
-        <summary>افتح قالب أدلة ملف الإنجاز</summary>
+        <summary id={PORTFOLIO_SHEET_ID} className={styles.jumpTarget}>افتح قالب أدلة ملف الإنجاز</summary>
         <p><strong>مثال افتراضي:</strong> جرّبنا حفظ واجب بعنوان وبلا عنوان. الحالة الأولى ظهرت بالقائمة، والثانية رُفضت. الحفظ بعد انقطاع الاتصال: لم يُختبر.</p>
         <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename="portfolio-evidence.md" />
       </details>
