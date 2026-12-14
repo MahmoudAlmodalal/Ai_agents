@@ -113,6 +113,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // State: Modal Detail Reader
   const [activeTopicId, setActiveTopicId] = React.useState<string | null>(null);
   const previewOpener = React.useRef<HTMLElement | null>(null);
+  const previewOptions = React.useRef<HTMLDivElement>(null);
+  const previewLessonLink = React.useRef<HTMLAnchorElement>(null);
   const [previewDiagramRequested, setPreviewDiagramRequested] = React.useState(false);
   const loadedPreview = React.useRef<PreviewModule | null>(null);
   const previewRequest = React.useRef(0);
@@ -131,14 +133,22 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   React.useEffect(() => {
     if (!previewFeedback) return;
     const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault();
-        cancelPendingPreview();
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      const active = document.activeElement;
+      if (active !== document.body && active !== previewOpener.current && !previewOptions.current?.contains(active)) return;
+      event.preventDefault();
+      cancelPendingPreview();
     };
     window.addEventListener('keydown', onEscape);
     return () => window.removeEventListener('keydown', onEscape);
   }, [previewFeedback, cancelPendingPreview]);
+
+  React.useEffect(() => {
+    // Offer the normal reader immediately after failure, but leave learners
+    // who moved to another control (for example search) where they are.
+    if (previewFeedback?.state === 'error' && previewOpener.current
+      && document.activeElement === previewOpener.current) previewLessonLink.current?.focus({ preventScroll: true });
+  }, [previewFeedback]);
 
   // State: Recently Viewed Topics (tracks last 5 topics, stored in localStorage via adapter)
   const [recentlyViewed, setRecentlyViewed] = React.useState<string[]>([]);
@@ -972,18 +982,18 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       </footer>
 
       <div className="fixed inset-x-3 bottom-3 z-[var(--z-header)] mx-auto max-w-md no-print" dir="rtl">
-        <div role="status" className={previewFeedback ? 'rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm shadow-lg' : 'sr-only'}>
-          {previewFeedback?.state === 'loading' && <p>جارٍ فتح المعاينة… اضغط Esc للإلغاء.</p>}
+        <div id="preview-load-feedback" role="status" className={previewFeedback ? 'rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm shadow-lg' : 'sr-only'}>
+          {previewFeedback?.state === 'loading' && <p>جارٍ فتح المعاينة… اضغط Esc من زر المعاينة للإلغاء.</p>}
           {previewFeedback?.state === 'error' && <p>تعذّر تحميل المعاينة. ما تسجّلت زيارة من هذه المحاولة.</p>}
         </div>
         {previewFeedback?.state === 'error' && (
-          <div role="group" aria-label="خيارات المعاينة" className="mt-1 flex flex-wrap gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 shadow-lg">
-            <Link href={`/learn/${previewFeedback.slug}${previewFeedback.section === 'diagram' ? '#' + READER_ANCHORS.diagram : ''}`} className="inline-flex min-h-11 items-center rounded-lg bg-[var(--action-bg)] px-3 text-xs font-bold text-[var(--action-text)]">افتح الدرس الكامل</Link>
-            <button type="button" className="min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold" onClick={() => {
+          <div ref={previewOptions} role="group" aria-label="خيارات المعاينة" className="mt-1 flex flex-wrap gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 shadow-lg">
+            <Link ref={previewLessonLink} aria-describedby="preview-load-feedback" href={`/learn/${previewFeedback.slug}${previewFeedback.section === 'diagram' ? '#' + READER_ANCHORS.diagram : ''}`} className="inline-flex min-h-11 items-center rounded-lg bg-[var(--action-bg)] px-3 text-xs font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح الدرس الكامل</Link>
+            <button type="button" className="min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" onClick={() => {
               previewOpener.current?.focus({ preventScroll: true });
               handleOpenTopic(previewFeedback.slug, previewFeedback.section, previewOpener.current ?? undefined);
             }}>جرّب المعاينة مرة ثانية</button>
-            <button type="button" className="min-h-11 rounded-lg px-3 text-xs font-bold" onClick={cancelPendingPreview}>إغلاق الرسالة</button>
+            <button type="button" className="min-h-11 rounded-lg px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" onClick={cancelPendingPreview}>إغلاق الرسالة</button>
           </div>
         )}
       </div>
