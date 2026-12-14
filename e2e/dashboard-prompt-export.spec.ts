@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
-test('all seven production worksheets open from the extracted archive index offline', async ({ page, browser }, testInfo) => {
+test('the seven production worksheets and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
   const [archive] = await Promise.all([
     page.waitForEvent('download'),
@@ -45,6 +45,27 @@ test('all seven production worksheets open from the extracted archive index offl
         await reader.goBack();
       }
       expect(readFileSync(`${root}/${path}`, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[worksheet.lesson]);
+    }
+    const prompts = [
+      ['A', 'cheatsheet-a-prepare-and-execute'], ['B', 'cheatsheet-b-review'],
+      ['C', 'cheatsheet-c-handoff'], ['D', 'cheatsheet-d-emergency-architecture-reset'],
+    ] as const;
+    await reader.getByRole('link', { name: 'البرومبتات الأصلية الأساسية', exact: true }).press('Enter');
+    await expect(reader).toHaveURL(index + '#original-core-prompts');
+    const originals = reader.getByRole('region', { name: 'البرومبتات الأصلية الأساسية' });
+    await expect(originals.getByRole('link')).toHaveCount(4);
+    const files = inspectWithPythonZipfile(await archive.path());
+    for (const [letter, slug] of prompts) {
+      const prompt = originals.getByRole('link', { name: new RegExp(`^Prompt ${letter} `) });
+      const path = `prompts/original/${slug}.txt`;
+      await expect(prompt).toHaveAttribute('href', `./${path}`);
+      expect((await prompt.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const destination = new URL(path, index).href;
+      const loaded = reader.waitForURL(destination);
+      await prompt.press('Enter');
+      await loaded;
+      expect((await reader.locator('body').textContent())?.trim()).toBe(files.get(path)?.trim());
+      await reader.goBack();
     }
     expect(requests).toEqual([]);
     expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

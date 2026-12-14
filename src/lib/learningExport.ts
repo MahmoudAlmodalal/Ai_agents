@@ -532,9 +532,12 @@ function worksheetSummaryId(lesson: number) {
   return `production-worksheet-${lesson}`;
 }
 
-function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean) {
+function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean, prompts: readonly PromptLibraryRecord[]) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
+  const corePromptLinks = prompts.filter(prompt => prompt.sourceGroup === 'cheatsheet-core').map(prompt =>
+    `<li><a class="back-link worksheet-file-link" href="./prompts/original/${encodeURIComponent(prompt.slug)}.txt"><bdi dir="ltr">Prompt ${escapeHtmlText(prompt.number)}</bdi> · ${escapeHtmlText(prompt.titleAr)}</a></li>`,
+  );
   const sections = groups.map(group => `<section class="archive-group" aria-labelledby="${escapeHtmlAttribute(group.id)}">
 <h3 tabindex="-1" id="${escapeHtmlAttribute(group.id)}">${label(group)}</h3>
 <ul>${group.topics.map(topic => `<li><span dir="ltr" aria-hidden="true">${escapeHtmlText(topic.number)}</span> <a href="course/topics/${encodeURIComponent(topic.slug)}/lesson.html">${escapeHtmlText(topic.title)}</a></li>`).join('\n')}</ul>
@@ -586,7 +589,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
 <body><main><h1>فهرس مواد المسار</h1>
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
-<nav aria-label="أقسام الحزمة"><a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a> · <a href="#lessons">الدروس</a></nav>
+<nav aria-label="أقسام الحزمة"><a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a></nav>
 <section aria-labelledby="drafts">
 <h2 id="drafts">مسودات Markdown</h2>
 <p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. افتح المسودة وحدّد نصها للنسخ، أو افتح ملفها الموجود داخل المجلد المذكور.</p>
@@ -603,6 +606,11 @@ ${productionWorksheetResources.map(item => `<details>
   <pre tabindex="0" dir="auto" aria-label="نص قالب ${escapeHtmlAttribute(item.title)}">${escapeHtmlText(PRODUCTION_WORKSHEET_TEXT[item.lesson])}</pre>
 </details>`).join('\n')}
 </section>
+${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="original-core-prompts">
+<h2 id="original-core-prompts" tabindex="-1">البرومبتات الأصلية الأساسية</h2>
+<p>هاي نصوص البرومبتات من المكتبة كما وردت في المصدر، بدون تخصيصاتك أو تفاصيل مشروعك. افتح الملف من الفهرس ثم عدّل نسخة منه إذا احتجت.</p>
+<ul>${corePromptLinks.join('\n')}</ul>
+</section>` : ''}
 <section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
 <nav aria-label="اقفز إلى مجموعة دروس"><ul class="group-links">${groupLinks}</ul></nav>
 ${sections}
@@ -645,13 +653,13 @@ export function buildCourseMaterialsExportFiles(
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
-        '- افتح النصوص في `prompts/original/` كما وردت في المقرر، من غير تعديلات المتعلّم.',
+        '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
         '',
       ].join('\n'),
     },
-    { path: 'index.html', contents: courseArchiveIndex(groups, includePracticeSheet) },
+    { path: 'index.html', contents: courseArchiveIndex(groups, includePracticeSheet, prompts) },
     ...(includePracticeSheet ? [{ path: archivePracticeSheet.path, contents: renderArchivePracticeSheet(draftReaderPath) }] : []),
     ...materials,
     { path: 'resources/availability-manifest.json', contents: JSON.stringify({ generatedAt, ...availability }, null, 2) },

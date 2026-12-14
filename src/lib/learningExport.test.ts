@@ -225,6 +225,19 @@ test('availability manifest explicitly disclaims external videos, complete templ
 });
 
 
+test('the offline prompt index links only to original core records actually in the archive', () => {
+  const core = PROMPT_LIBRARY.filter(prompt => prompt.sourceGroup === 'cheatsheet-core');
+  assert.equal(core.length, 4);
+  const files = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [core[1]], []);
+  const index = readTextFile(files, 'index.html');
+  assert.match(index, /href="#original-core-prompts"/);
+  assert.ok(index.includes(`href="./prompts/original/${core[1].slug}.txt"`));
+  assert.equal(readTextFile(files, `prompts/original/${core[1].slug}.txt`), core[1].body);
+  assert.ok(!index.includes(core[0].slug));
+  const empty = buildCourseMaterialsExportFiles(snapshot().generatedAt, [], [], [], []);
+  assert.doesNotMatch(readTextFile(empty, 'index.html'), /original-core-prompts/);
+});
+
 test('both archives include the exact blank course drafts separately from reference outlines and learner outputs', () => {
   const exports = [
     buildCourseMaterialsExportFiles(snapshot().generatedAt, getAllTopics(), [], [], REFERENCE_TEMPLATES),
