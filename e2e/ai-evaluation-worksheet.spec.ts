@@ -103,3 +103,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the evaluation attributes a pre-save draft edit to the learner (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16');
+      const question = page.getByText('الطالب أضاف موعدًا للمسودة. هل الموعد من النموذج؟', { exact: true });
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      const example = question.locator('..');
+      await expect(example).toContainText('الخميس اختيار الطالب، فلا تنسبه للنموذج');
+      await expect(example).toContainText('لا ترجع للموعد الفارغ من الاقتراح الأول');
+      await expect(example).toContainText('إذا ألغى الطالب المراجعة، ما ينشأ واجب جديد');
+      await expect(example).toContainText('مش اختبارًا منفّذًا');
+      const link = example.getByRole('link', { name: 'افتح قالب يفصل الاقتراح عن تعديل الطالب' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+      const summary = page.locator('summary#ai-evaluation-worksheet');
+      await expect(summary).toBeFocused();
+      const panel = summary.locator('..');
+      if (!javaScriptEnabled && !(await panel.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/اقتراح النموذج \/ تعديل المستخدم \/ ما حُفظ بعد التأكيد أو الإلغاء/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(field).not.toHaveValue(/الخميس/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
