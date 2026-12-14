@@ -11,6 +11,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
     ['مفتاح api-key', 'secrets'],
     ['فشل تنزيل الدرس', 'offline-recovery'],
     ['تصدير SVG', 'diagram-source-file'],
+    ['زر تنزيل svg معطل', 'diagram-download-wait'],
+    ['SVG download disabled', 'diagram-download-wait'],
     ['اختبار متخطى', 'verify'],
     ['من وين أبدا', 'first-step'],
     ['Model vs Agent', 'model-vs-agent'],
@@ -30,6 +32,7 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
   for (const [phrase, id] of expected) assert.ok(faqMatches(phrase).has(id), phrase);
   assert.deepEqual([...faqMatches('ما لقيت الفرع على githup?')], ['remote-branch']);
   assert.deepEqual([...faqMatches('commit بعد الدمج')], ['merge-snapshot']);
+  assert.deepEqual([...faqMatches('زر تحميل المخطط ما بشتغل')], ['diagram-download-wait']);
   assert.equal(faqMatches('').size, FAQ_QUESTION_COUNT);
   assert.equal(faqMatches('رمز غير موجود في الفهرس zzxq').size, 0);
 });

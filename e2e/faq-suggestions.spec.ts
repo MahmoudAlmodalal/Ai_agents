@@ -237,3 +237,27 @@ test('FAQ draft download guidance opens the exact blank Markdown at 320px withou
   await expect(search).toHaveValue('نزل ملف md');
   await expect(link).toBeFocused();
 });
+
+test('FAQ explains a disabled diagram download and links to the current preview', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('زر تنزيل svg معطل');
+  await search.press('Enter');
+  const question = page.locator('#faq-question-diagram-download-wait');
+  await expect(question).toBeFocused();
+  await page.keyboard.press('Enter');
+  const answer = question.locator('..');
+  await expect(answer).toContainText('استنّى تظهر الصورة الجديدة');
+  await expect(answer).toContainText('مصدر المنظور الحالي');
+  const reference = answer.getByRole('link', { name: 'افتح معاينة مخطط مسار المستخدم' });
+  await reference.press('Enter');
+  await expect(page).toHaveURL('/learn/user-flow-modeling#reader-diagram');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await expect(diagram.getByRole('heading')).toBeInViewport();
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled({ timeout: 20_000 });
+  await page.goBack();
+  await expect(search).toHaveValue('زر تنزيل svg معطل');
+  await expect(reference).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

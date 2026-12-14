@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { GLOSSARY_TOOLTIP_TERMS } from "../src/data/glossaryTerms";
 import { FAQ_QUESTION_COUNT } from "../src/app/faq/faqContent";
+import { ACCEPTANCE_SCENARIOS } from "../src/app/borrowhub/scenarioLab";
 
 const faqQuestion = 'details:has(> summary[id^="faq-question-"])';
 
@@ -118,7 +119,7 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   const labHeading = lab.getByRole('heading', { level: 2 });
   await expect(labHeading).toBeFocused();
   await expect(labHeading).toBeInViewport();
-  await expect(lab.getByRole('article')).toHaveCount(5);
+  await expect(lab.getByRole('article')).toHaveCount(ACCEPTANCE_SCENARIOS.length);
   const storageBefore = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
     .filter(([key]) => /quiz|assessment/i.test(key))));
   for (const card of await lab.getByRole('article').all()) {

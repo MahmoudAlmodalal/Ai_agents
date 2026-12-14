@@ -1,4 +1,5 @@
 import { QA_RETEST_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export const FAQ_GROUPS = [
   {
@@ -20,6 +21,7 @@ export const FAQ_GROUPS = [
     questions: [
       { id: 'diagram-tools', question: 'هل أستخدم Mermaid أم PlantUML أم dbdiagram.io؟', answer: 'Mermaid للمخططات التي يدعمها؛ PlantUML لحالات الاستخدام UML القياسية؛ dbdiagram.io لعرض DBML كمخطط قاعدة بيانات. اختر الأداة بحسب سؤال المخطط وصيغته.', href: '/learn/diagram-lab', label: 'مختبر المخططات' },
       { id: 'diagram-source-file', question: 'نزّلت المخطط وطلع ملف نصي بدل صورة. شو أعمل؟', answer: 'هاي نسخة المصدر القابلة للتعديل: .mmd لـ Mermaid، و.puml لـ PlantUML، و.dbml لـ DBML. احتفظ بالمصدر مع ملفات مشروعك. إذا مطلوب صورة للتقرير، افتح النص في محرر يدعم نفس الصيغة، وراجع المعاينة ثم صدّر الصورة إذا كان الخيار متاحًا. فتح المحرر من المختبر لا ينقل النص تلقائيًا. للمشاريع الخاصة، استخدم محررًا مسموحًا أو مثالًا بدون بيانات حساسة.', href: '/learn/diagram-lab#diagram-erd', label: 'جرّب تنزيل المصدر من بطاقة ERD' },
+      { id: 'diagram-download-wait', question: 'ليش زر تنزيل SVG مش شغّال بعد ما غيّرت المنظور؟', answer: 'في مخطط الدرس التفاعلي، الصورة تتجهّز لما تقرّب من المعاينة أو تضغط «اعرض المخطط الآن». بعد تبديل المنظور، استنّى تظهر الصورة الجديدة؛ زر تنزيل SVG ما بينزّل المخطط القديم باسم جديد. إذا المعاينة ما زبطت، افتح «عرض / إخفاء كود Mermaid» واقرأ مصدر المنظور الحالي أو حدّده يدويًا لو تعذّر النسخ. المعاينة وأزرارها تحتاج JavaScript؛ قراءة الشرح مش مرتبطة بتجهيز الصورة.', href: `/learn/user-flow-modeling#${READER_ANCHORS.diagram}`, label: 'افتح معاينة مخطط مسار المستخدم' },
       { id: 'domain-erd', question: 'ما الفرق بين Domain Model وERD؟', answer: 'Domain Model يشرح مفاهيم العمل وعلاقاتها دون فرض جداول. ERD يحدد تخزين البيانات في جداول ومفاتيح وعلاقات وقيود. مثال: الاستعارة مفهوم، وloan_requests جدول يحفظ طلباتها.', href: '/learn/relational-erd-design', label: 'تصميم ERD' },
       { id: 'first-screen', question: 'لماذا لا أصمم كل الشاشات دفعة واحدة؟', answer: 'حدد جرد الشاشات أولًا ثم اعتمد شاشة مرجعية ونظام تصميم، وبعدها وسّع التصميم تدريجيًا حتى لا تكرر خطأ بصريًا في كل الشاشات.', href: '/learn/stitch-reference-screen', label: 'الشاشة المرجعية' },
       { id: 'design-prd', question: 'هل DESIGN.md بديل عن PRD؟', answer: 'لا. PRD يحدد ما نبنيه ولماذا ولمن؛ DESIGN.md يحدد النظام البصري وقواعد تطبيقه. عند التعارض، سجّل الفرق كسؤال مراجعة وارجع للمتطلبات المعتمدة قبل تغييرها؛ لا تحسم قرار منتج بالتخمين.', href: '/learn/design-md-spec', label: 'مرجع DESIGN.md' },
@@ -68,6 +70,7 @@ export const FAQ_SEARCH_ALIASES: Partial<Record<FaqId, readonly string[]>> = {
   'without-ai': ['بدون اشتراك', 'بدون حساب', 'بدون AI', 'مجاني'],
   'diagram-tools': ['UML', 'اختيار أداة الرسم', 'أي مخطط'],
   'diagram-source-file': ['تحويل إلى صورة', 'تصدير صورة SVG PNG', 'نزّل ملف المخطط', 'صيغة المصدر'],
+  'diagram-download-wait': ['زر تنزيل svg معطل', 'زر تحميل المخطط ما بشتغل', 'تأخير معاينة المخطط', 'svg download disabled'],
   'without-mcp': ['استيراد التصميم', 'بدون MCP', 'نقل التوكنز'],
   'model-vs-agent': ['Model vs Agent', 'المودل والايجنت', 'الفرق بين النموذج والوكيل', 'نفس الموديل بوكيلين'],
   'spec-kit': ['speckit', 'مواصفات الوكيل', 'خطة المهام'],
