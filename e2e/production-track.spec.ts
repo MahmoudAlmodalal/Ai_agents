@@ -536,7 +536,7 @@ test('lecture 17 distinguishes clean-start proof and exposes a usable evidence t
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/17');
   const example = page.getByRole('region', { name: 'هل يشتغل المشروع على جهاز زميلك؟' });
-  await expect(example.getByRole('listitem')).toHaveCount(3);
+  await expect(example.locator('ol').getByRole('listitem')).toHaveCount(3);
   await expect(example.getByText('لا تسجّل تجربة على جهاز آخر', { exact: false })).toBeVisible();
   const retention = example.getByText('شو الفرق بين حفظ المتصفح وحفظ الخادم؟', { exact: true });
   const retest = example.getByText('في بيئة الاختبار، افتح ملف متصفح جديد', { exact: false });

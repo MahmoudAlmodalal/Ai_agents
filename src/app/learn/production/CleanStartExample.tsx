@@ -20,9 +20,20 @@ const handoffSteps = [
   },
 ] as const;
 
+const caseLinks = [
+  ['clean-start-browser-storage', 'حفظ المتصفح والخادم'],
+  ['clean-start-empty-database', 'قاعدة جديدة أو موجودة'],
+  ['clean-start-image-digest', 'وسم الصورة وبصمتها'],
+  ['clean-start-assisted', 'تشغيل بمساعدة'],
+  ['clean-start-readiness', 'جاهزية الحفظ'],
+  ['clean-start-fresh-install', 'تثبيت الاعتماديات'],
+  ['clean-start-effective-config', 'الإعداد الفعلي'],
+] as const;
+
 export function CleanStartExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="clean-start-title">
+      <OpenDetailsFragment prefix="clean-start-" />
       <p className={styles.eyebrow}>تمرين تسليم · مثال افتراضي</p>
       <h2 id="clean-start-title">هل يشتغل المشروع على جهاز زميلك؟</h2>
       <p>لو تطبيق الواجبات اشتغل عندك بس ما اشتغل عند زميلك، خلّيه يحكي لك عند أي خطوة وقف. هاي طريقة لتوثّق التجربة بدون افتراض إنه عنده نفس إعداداتك.</p>
@@ -33,9 +44,15 @@ export function CleanStartExample() {
         <p><strong>مثال على عائق:</strong> زميلك وقف لأن تعليمات التشغيل ما ذكرت إعداد الاتصال بقاعدة الاختبار. وضّح اسم الإعداد ومكانه وإيش يعبّي محليًا، بدون رفع كلمة مرور. بعدها يعيد التجربة من نسخة نظيفة.</p>
         <p><strong>إذا ما جرّبه زميل:</strong> اكتب إنك جرّبته في بيئة نظيفة بنفسك. لا تسجّل تجربة على جهاز آخر إذا ما صارت.</p>
       </div>
+      <nav className={styles.lessonContents} aria-labelledby="clean-start-cases">
+        <h3 id="clean-start-cases" tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة التشغيل</h3>
+        <ul>
+          {caseLinks.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
+        </ul>
+      </nav>
       <p><strong>سؤال عن الدليل:</strong> أضفت الواجب «تمرين تجريبي ١٧»، وأعدت تشغيل الخادم، ولسّه ظاهر في نفس المتصفح. هل هيك تأكّدت إنه محفوظ عند الخادم؟</p>
       <details className={styles.releaseAnswer}>
-        <summary>شو الفرق بين حفظ المتصفح وحفظ الخادم؟</summary>
+        <summary id="clean-start-browser-storage" className={styles.jumpTarget}>شو الفرق بين حفظ المتصفح وحفظ الخادم؟</summary>
         <dl className={styles.concepts}>
           <div><dt>نفس المتصفح</dt><dd>ظهور الواجب دليل إنه ظاهر بهالبيئة. ممكن المتصفح نفسه يكون محتفظ فيه. فتح تبويب ثاني على نفس الملف الشخصي مش تجربة مستقلة.</dd></div>
           <div><dt>إذا المطلوب حفظ عند الخادم</dt><dd>في بيئة الاختبار، افتح ملف متصفح جديد ما فيه بيانات التطبيق. سجّل الدخول بنفس الحساب التجريبي إذا كان الوصول مرتبطًا بالحساب، وابحث عن الواجب نفسه بمعرّفه. سجّل أي خدمة أعدت تشغيلها؛ بقاء السجل بعد إعادة تشغيل التطبيق وحده ما بيثبت تعافيه بعد إعادة تشغيل قاعدة البيانات.</dd></div>
@@ -43,7 +60,7 @@ export function CleanStartExample() {
         </dl>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>هل نسخة كود جديدة تعني إن قاعدة البيانات جديدة؟</summary>
+        <summary id="clean-start-empty-database" className={styles.jumpTarget}>هل نسخة كود جديدة تعني إن قاعدة البيانات جديدة؟</summary>
         <p><strong>مثال افتراضي من تطبيق الواجبات:</strong> زميلك نزّل نفس النسخة بمجلد جديد، بس التطبيق اتصل بقاعدة اختبار كانت جداولها جاهزة من تجربة سابقة.</p>
         <dl className={styles.concepts}>
           <div><dt>المجلد جديد، القاعدة موجودة</dt><dd>ظهور واجب تجريبي يبيّن إن التطبيق اشتغل مع القاعدة الموجودة. إنشاء الجداول من الصفر ما انجرّب.</dd></div>
@@ -52,7 +69,7 @@ export function CleanStartExample() {
         <p><strong>الحدّ الآمن:</strong> لا تمسح قاعدة موجودة عشان تعمل التجربة. جهّز قاعدة اختبار منفصلة، وإذا ما كانت متاحة سجّل «تهيئة القاعدة من الصفر: لم يُفحص». إذا مشروعك ما عنده قاعدة بيانات، سجّل «لا ينطبق» مع السبب.</p>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>نفس وسم الصورة، يعني شغّلنا نفس النسخة؟</summary>
+        <summary id="clean-start-image-digest" className={styles.jumpTarget}>نفس وسم الصورة، يعني شغّلنا نفس النسخة؟</summary>
         <p><strong>مثال افتراضي:</strong> أنت وزميلك شغّلتوا تطبيق الواجبات باسم <code dir="ltr">assignments:demo</code> على نفس المنصة. السجل بيبيّن إن الوسم كان بيشير للصورة أ عندك، وبعد التحديث صار يشير للصورة ب عند زميلك.</p>
         <dl className={styles.concepts}>
           <div><dt>الوسم اسم</dt><dd>إذا كان الوسم قابلًا للتغيير، ممكن يشير لصورة مختلفة بوقت ثاني. تطابق الاسم ما بثبت تطابق الصورة.</dd></div>
@@ -62,7 +79,7 @@ export function CleanStartExample() {
         <p><a className="underline" href="https://docs.docker.com/dhi/explore/security-concepts/digests/">مرجع Docker لوسوم الصور وبصماتها</a></p>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>اشتغل بعد رسالة منك. هل التعليمات لحالها كفَت؟</summary>
+        <summary id="clean-start-assisted" className={styles.jumpTarget}>اشتغل بعد رسالة منك. هل التعليمات لحالها كفَت؟</summary>
         <p><strong>مثال افتراضي:</strong> زميلك نفّذ أمر التشغيل من المجلد الرئيسي مثل ما فهم من <code dir="ltr">README.md</code>، ووقف. بعد ما حكيتله برسالة إن الأمر لازم يشتغل من <code dir="ltr">web/</code>، فتح التطبيق وأضاف واجبًا تجريبيًا.</p>
         <dl className={styles.concepts}>
           <div><dt>شو نجح فعليًا؟</dt><dd>التطبيق اشتغل مع توجيه شفهي أو مكتوب خارج الدليل. هذا دليل على التشغيل بمساعدة، مش تشغيل بالاعتماد على الدليل وحده.</dd></div>
@@ -71,7 +88,7 @@ export function CleanStartExample() {
         </dl>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>الحاوية اشتغلت. هل صار حفظ الواجب جاهز؟</summary>
+        <summary id="clean-start-readiness" className={styles.jumpTarget}>الحاوية اشتغلت. هل صار حفظ الواجب جاهز؟</summary>
         <p><strong>مثال افتراضي:</strong> بعد تشغيل جديد لتطبيق الواجبات، فتحت الصفحة الرئيسية. محاولة الحفظ الأولى فشلت لأن اتصال قاعدة الاختبار ما كان جاهزًا. ظهور الصفحة ما اختبر الحفظ.</p>
         <dl className={styles.concepts}>
           <div><dt>بداية التشغيل</dt><dd>وجود عملية شغّالة أو فتح الصفحة يثبتوا هالخطوة فقط. ميّز «بدأ التشغيل» عن «رحلة الحفظ جاهزة».</dd></div>
@@ -79,7 +96,6 @@ export function CleanStartExample() {
           <div><dt>إذا المشكلة استمرّت</dt><dd>أعطِ رسالة واضحة وأبقِ المسودة. إذا انتهت مهلة الجاهزية، وقّف الانتظار وراجع السجل والإعداد دون نسخ أسرار. الانتظار وحده ما بيصلح عنوان قاعدة غلط، ولا تعِد إرسال الحفظ بصمت.</dd></div>
         </dl>
       </details>
-      <OpenDetailsFragment prefix="clean-start-fresh-install" />
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-fresh-install" className={styles.jumpTarget}>اشتغل بمجلد جديد، بس مع اعتماديات قديمة. شو ثبت؟</summary>
         <p><strong>مثال افتراضي:</strong> زميلك أخذ نسخة جديدة من كود تطبيق الواجبات، بس نسخ مجلد الحزم المثبّتة من نسخة قديمة. التطبيق فتح. ما شغّل خطوات تثبيت الحزم المكتوبة في دليل المشروع.</p>
@@ -89,7 +105,6 @@ export function CleanStartExample() {
           <div><dt>حدّ الدليل</dt><dd>إذا نجح التثبيت من ذاكرة تنزيلات موجودة، سجّل إنك استخدمتها. هذا لا يثبت إن مصادر التنزيل كانت متاحة. ما في داعي تمسح ذاكرة جهازك أو ملفات مشروعك الأصلي.</dd></div>
         </dl>
       </details>
-      <OpenDetailsFragment prefix="clean-start-effective-config" />
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-effective-config" className={styles.jumpTarget}>نفس النسخة ونفس الدليل، ليش القائمة مختلفة؟</summary>
         <p><strong>مثال افتراضي:</strong> مع نفس نسخة تطبيق الواجبات و٢٥ واجبًا اصطناعيًا، الدليل يتوقّع ٢٠ واجبًا في الصفحة الأولى. ظهرت ٢٠ عندك و١٠ عند زميلك. الدليل يذكر القيمة الافتراضية، مش بالضرورة القيمة اللي قرأها التطبيق عند التشغيل.</p>
@@ -101,11 +116,11 @@ export function CleanStartExample() {
       </details>
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
-        <OpenDetailsFragment prefix={CLEAN_START_WORKSHEET_ID} />
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
         <MarkdownTemplateCopy id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
+        {' '}<a href="#clean-start-cases" className={`${styles.secondary} mt-3`}>ارجع لفهرس أمثلة التشغيل</a>
       </details>
     </section>
   );

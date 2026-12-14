@@ -1,6 +1,44 @@
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
+  test(`the clean-start example index reaches each case by keyboard (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17');
+      const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+      const links = index.getByRole('link');
+      await expect(links).toHaveCount(7);
+      const seen = new Set<string>();
+      for (const link of await links.all()) {
+        const hash = (await link.getAttribute('href'))!;
+        seen.add(hash);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/17${hash}`);
+        const summary = page.locator(`summary${hash}`);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && (await details.getAttribute('open')) === null) await summary.press('Enter');
+        await expect(details).toHaveAttribute('open', '');
+        await expect(details.getByRole('term').first()).toBeVisible();
+      }
+      expect(seen.size).toBe(7);
+      const worksheet = page.locator('#clean-start-worksheet');
+      await worksheet.press('Enter');
+      const draft = worksheet.locator('..');
+      await draft.getByRole('link', { name: 'ارجع لفهرس أمثلة التشغيل' }).press('Enter');
+      await expect(index.getByRole('heading')).toBeFocused();
+      await expect(draft).toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
   test(`clean-start evidence separates documented defaults from effective settings (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
