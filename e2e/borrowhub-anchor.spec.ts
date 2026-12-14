@@ -210,3 +210,23 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the handover exercise contrasts approval, student view and the staff delivery record', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/borrowhub#borrowhub-case-confirmed-handover');
+  const card = page.getByRole('article', { name: 'طلب موافَق عليه ولسه ما تسلّم' });
+  await expect(card.getByRole('heading')).toBeFocused();
+  const submit = card.getByRole('button', { name: 'راجع اختياري' });
+  await card.getByRole('radio', { name: /بمجرد ظهور الموافقة/ }).press('Space');
+  await submit.press('Enter');
+  await expect(card.locator('[aria-live]')).toContainText('ما بتثبت إن الكاميرا انتقلت للطالب');
+  await card.getByRole('radio', { name: /بعد ما يسلّمها المسؤول فعليًا/ }).press('Space');
+  await submit.press('Enter');
+  await expect(card.locator('[aria-live]')).toContainText('حالة الطلب وسجلّ الإجراءات');
+  await expect(card).toContainText('القاعدة 7:');
+  await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  await expect(draft).toHaveValue(/ما في قيد تسليم.*بعد تأكيد المسؤول يظهر قيد التسليم باسمه/);
+  await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

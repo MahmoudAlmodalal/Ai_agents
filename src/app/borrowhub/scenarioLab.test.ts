@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -37,4 +37,12 @@ test('manual approval of an account is an eligibility gate, not approval of the 
   assert.match(scenario.testCase.then, /قبل الاعتماد لا يُنشأ طلب نشط.*بعد الاعتماد يصل الطلب للمراجعة فقط/);
   assert.equal(reviewScenario(scenario, 'auto-review')?.matches, false);
   assert.equal(reviewScenario(scenario, 'wait-approval')?.matches, true);
+});
+
+test('approved requests require a staff handover before the delivery record changes', () => {
+  const handover = ACCEPTANCE_SCENARIOS.find(item => item.id === 'confirmed-handover')!;
+  assert.match(handover.testCase.given, /حسابا اختبار منفصلان/);
+  assert.match(handover.testCase.then, /بانتظار الاستلام وما في قيد تسليم.*بعد تأكيد المسؤول يظهر قيد التسليم باسمه/);
+  assert.equal(reviewScenario(handover, 'on-approval')?.matches, false);
+  assert.equal(reviewScenario(handover, 'after-handover')?.matches, true);
 });
