@@ -49,3 +49,34 @@ test('the QA worksheet records what ran and separates mocked responses from real
   await expect(details.getByRole('status')).toHaveText('تم نسخ القالب.');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(template);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`QA separates a failed setup from an untested save (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15');
+      const summary = page.locator('#qa-proof-blocked-setup');
+      await summary.press('Enter');
+      const example = summary.locator('..');
+      await expect(example).toContainText('فشل تجهيز الاختبار');
+      await expect(example).toContainText('لم يُنفّذ: تعذّر التجهيز');
+      await expect(example).toContainText('فهي لسه بلا دليل');
+      const jump = example.getByRole('link', { name: 'افتح قالب توثيق عائق التجهيز' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      const worksheet = page.locator('#qa-evidence-worksheet');
+      await expect(worksheet).toBeFocused();
+      const details = worksheet.locator('..');
+      if (!javaScriptEnabled && !(await details.evaluate(node => (node as HTMLDetailsElement).open))) await worksheet.press('Enter');
+      const field = details.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/آخر خطوة وصلت لها، وعائق التجهيز/);
+      await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+      await expect(field).not.toHaveValue(/أخفق بتجهيز حساب التجربة/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

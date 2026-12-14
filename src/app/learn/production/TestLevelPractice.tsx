@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID } from '@/src/lib/productionAnchors';
+import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const choices = {
@@ -143,6 +143,16 @@ export function TestLevelPractice() {
           <div><dt>متى نحسب الاختبار ناجحًا؟</dt><dd>لما يطابق الرفض السبب المتوقّع، وتؤكّد قراءة مستقلة إن المحاولة ما أنشأت واجبًا. إذا ما قدرت تقرأ القاعدة، سجّل «عدم الحفظ لم يُتحقّق منه» بدل ادعاء إن الشرطين مرّوا.</dd></div>
         </dl>
         <p>اكتب نتيجة الرفض ونتيجة فحص السجل بخانتين منفصلتين. هذا تصميم اختبار، مش نتيجة تشغيل.</p>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-blocked-setup" className={styles.jumpTarget}>توقّف تجهيز الاختبار قبل الضغط على «حفظ». شو بنسجّل؟</summary>
+        <p><strong>مثال افتراضي:</strong> كان المطلوب تجربة حفظ واجب من المتصفح. برنامج الاختبار أخفق بتجهيز حساب التجربة وتوقّف قبل ما يفتح النموذج. تقرير التشغيل أحمر، لكن زر «حفظ» ما انضغط.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو فشل فعلًا؟</dt><dd>فشل تجهيز الاختبار. اكتب آخر خطوة تمت ورسالة خطأ التجهيز بعد استبعاد البيانات الخاصة.</dd></div>
+          <div><dt>شو بنقول عن الميزة؟</dt><dd>حالة حفظ الواجب «لم يُنفّذ: تعذّر التجهيز». النتيجة غير معروفة، مش «الحفظ فشل» ولا «نجح». إذا اكتمل التجهيز ووصلت لخطوة الحفظ ورصدت نتيجة مخالفة، سجّلها كفشل في الحالة نفسها.</dd></div>
+          <div><dt>شو بعدين؟</dt><dd>أعد تجهيز بيئة الاختبار المعزولة وشغّل الرحلة من البداية. احتفظ بسجل محاولة التجهيز، وسجّل الفحص الجديد بشكل منفصل. إذا الحالة شرط للإصدار، فهي لسه بلا دليل.</dd></div>
+        </dl>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عائق التجهيز</a>
       </details>
     </section>
   );
