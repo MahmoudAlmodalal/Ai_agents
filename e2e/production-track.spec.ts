@@ -688,6 +688,35 @@ test('lecture 18 requires separate evidence for an exported Arabic document befo
   }
 });
 
+test('lecture 18 separates untested student permissions from a failed authorized save', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const summary = page.getByText('الحفظ نجح للمشرف. هل جرّبنا رحلة الطالب؟', { exact: true });
+    const example = summary.locator('..');
+    await expect(example.locator('dd').first()).toBeHidden();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example).toContainText('رحلة الطالب «لم تُفحص»');
+    await expect(example).toContainText('403');
+    await expect(example).toContainText('الفحص فشل لهذا الدور');
+    await expect(example).toContainText('لا تعطِ الطالب دور المشرف');
+    const template = page.getByText('افتح قالب دليل قرار الإصدار', { exact: true });
+    await template.press('Enter');
+    const section = template.locator('..');
+    const blank = section.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/الأدوار المطلوبة:.*لم يُفحص/);
+    const [download] = await Promise.all([page.waitForEvent('download'), section.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter')]);
+    const body = readFileSync((await download.path())!, 'utf8');
+    expect(body).toBe(await blank.inputValue());
+    expect(body).not.toContain('403');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 19 visualizes failure rates instead of counts at narrow width', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/19');
