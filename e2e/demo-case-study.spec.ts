@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 test('the final demo links to an unfilled case-study script that copies exactly', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -16,6 +18,8 @@ test('the final demo links to an unfilled case-study script that copies exactly'
   for (const range of ['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00']) expect(source).toContain(range);
   expect(source).toContain('إن استُخدم البديل');
   expect(source).toContain('ما لم يُختبر');
+  expect(source).toContain('- مساهمة الزملاء (إن وجدت): [ما نفّذه غيرك؛ أو لا ينطبق إن اشتغلت وحدك]');
+  expect(source).not.toContain('BorrowHub');
   expect(source).not.toContain('طالب الجامعة');
   await panel.getByRole('button', { name: 'نسخ القالب' }).click();
   await expect(panel.getByRole('status')).toHaveText('تم نسخ القالب.');
@@ -23,8 +27,8 @@ test('the final demo links to an unfilled case-study script that copies exactly'
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
-test('without JavaScript the demo worksheet text remains keyboard-selectable', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+test('without JavaScript the demo worksheet downloads blank and its contribution example links out by keyboard', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     await page.goto('/learn/production/20#demo-case-study-worksheet');
@@ -35,6 +39,19 @@ test('without JavaScript the demo worksheet text remains keyboard-selectable', a
     await expect(field).toBeFocused();
     await expect(field).toHaveValue(/لم يُعرض بعد/);
     await expect(field).toHaveAttribute('readonly', '');
+    const worksheet = await field.inputValue();
+    expect(worksheet).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+    const downloadLink = summary.locator('..').getByRole('link', { name: 'تنزيل القالب: case-study.md' });
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('case-study.md');
+    expect(readFileSync(await download.path(), 'utf8')).toBe(worksheet);
+    const example = page.getByRole('region', { name: 'مثال افتراضي: عرضت الميزة، بس مين نفّذها؟' });
+    await expect(example.getByRole('listitem')).toHaveCount(3);
+    await expect(example).toContainText('حالة الاختبار: لم تُنفّذ');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.getByRole('link', { name: /راجع الموضوع/ }).press('Enter');
+    await expect(page).toHaveURL('/learn/project-portfolio-entry#topic-58-portfolio');
+    await expect(page.locator('#topic-58-portfolio')).toBeVisible();
   } finally {
     await context.close();
   }

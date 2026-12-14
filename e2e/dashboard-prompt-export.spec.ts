@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 function inspectWithPythonZipfile(path: string) {
   const script = [
@@ -200,6 +201,7 @@ test.describe('Learner dashboard and export', () => {
     const productionPath = 'resources/production-worksheets/qa-evidence.md';
     expect([...publicFiles.keys()].filter(path => path.startsWith('resources/production-worksheets/'))).toHaveLength(7);
     expect(publicFiles.get(productionPath)).toContain('الحالة: لم يُنفّذ');
+    expect(publicFiles.get('resources/production-worksheets/case-study.md')).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
     const qaPath = 'resources/project-drafts/TEST_RESULTS.md';
     const qaDraft = publicFiles.get(qaPath);
     expect(qaDraft).toContain('الدليل أو سبب عدم التشغيل');

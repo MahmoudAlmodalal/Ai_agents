@@ -10,5 +10,16 @@ export function DemoCaseStudyTemplate() {
     <OpenDetailsFragment prefix={DEMO_CASE_STUDY_ID} />
     <p>انسخه إلى <code dir="ltr">case-study.md</code>. عبّي الخطة قبل العرض، وبعده حدّث فقط ما ظهر فعليًا. إذا استخدمت تسجيلًا، اذكر إنه مسجّل وأي نسخة يبيّنها.</p>
     <MarkdownTemplateCopy id="demo-case-study-template" template={PRODUCTION_WORKSHEET_TEXT[20]} filename="case-study.md" />
+    <section aria-labelledby="demo-contribution-example">
+      <h3 id="demo-contribution-example">مثال افتراضي: عرضت الميزة، بس مين نفّذها؟</h3>
+      <p>في مشروع <bdi dir="ltr">BorrowHub</bdi>، حساب معتمد يقدر يرسل طلب إعارة للمراجعة. هذا لا يعني إن الإعارة نفسها اتوافق عليها.</p>
+      <ul>
+        <li><strong>زميلي:</strong> نفّذ إرسال طلب الإعارة.</li>
+        <li><strong>أنا:</strong> كتبت حالة اختبار تفرّق بين السماح بإرسال الطلب والموافقة على الإعارة.</li>
+        <li><strong>الوكيل:</strong> اقترح خطوات للتحقق، وراجعت صياغتها.</li>
+      </ul>
+      <p>حالة الاختبار: لم تُنفّذ. كتابة الحالة أو تقديم العرض لا يعني إن الاختبار نجح، ولا إنك نفّذت الميزة.</p>
+      <p><a className={styles.secondary} href="/learn/project-portfolio-entry#topic-58-portfolio">راجع الموضوع ٥٨: كيف توثّق مساهمتك</a></p>
+    </section>
   </details>;
 }
