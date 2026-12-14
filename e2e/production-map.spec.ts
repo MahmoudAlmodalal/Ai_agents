@@ -43,3 +43,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the seven-lecture index is a keyboard destination (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 740 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production');
+      const browse = page.getByRole('link', { name: 'تصفّح المحاضرات السبع', exact: true });
+      expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await browse.press('Enter');
+      await expect(page).toHaveURL('/learn/production#lectures');
+      const index = page.getByRole('region', { name: 'سبع خطوات لتسليم منتج', exact: true });
+      await expect(index).toBeFocused();
+      const heading = index.getByRole('heading', { name: 'سبع خطوات لتسليم منتج', exact: true });
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
+      await expect(index.getByRole('link')).toHaveCount(7);
+      await page.keyboard.press('Tab');
+      const first = index.getByRole('link').first();
+      await expect(first).toBeFocused();
+      await expect(first).toHaveAttribute('href', '/learn/production/14');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await first.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14');
+    } finally {
+      await context.close();
+    }
+  });
+}

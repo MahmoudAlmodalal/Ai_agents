@@ -35,6 +35,7 @@ export default function ProductionTrackPage() {
           <div className={styles.actions}>
             <Link className={styles.primary} href={productionLessonPath(14)}>ابدأ بالمحاضرة ١٤ <ArrowLeft size={17} aria-hidden="true" /></Link>
             <Link className={styles.secondary} href="/learn/production/start">ابدأ مشروعك من الصفر</Link>
+            <a className={styles.secondary} href={`#${PRODUCTION_LECTURE_INDEX_ID}`}>تصفّح المحاضرات السبع</a>
             <a className={styles.secondary} href={PRODUCTION_WORKSHEET_DIRECTORY_PATH}>تصفّح قوالب المحاضرات</a>
           </div>
           <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
@@ -72,7 +73,7 @@ export default function ProductionTrackPage() {
         </div>
       </section>
 
-      <section id={PRODUCTION_LECTURE_INDEX_ID} aria-labelledby="lectures-title" className={styles.lectures}>
+      <section id={PRODUCTION_LECTURE_INDEX_ID} aria-labelledby="lectures-title" tabIndex={-1} className={`${styles.lectures} ${styles.jumpTarget}`}>
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
