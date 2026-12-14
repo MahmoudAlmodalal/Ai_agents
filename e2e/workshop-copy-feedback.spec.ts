@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { BEGINNER_PROMPTS, formatProjectPrompt } from '../src/data/projectPrompts';
 import { expect, test, type Page } from '@playwright/test';
 
 type Attempt = { text: string; finish: (success: boolean) => void };
@@ -75,34 +76,54 @@ test('workshop clipboard failure leaves newer focus alone and offers explicit ex
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`workshop text download matches the visible step offline (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`workshop exports the blank original separately from current text offline (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
       await page.goto('/learn/production/start');
       const region = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
-      if (javaScriptEnabled) {
-        await expect(region.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
-        await region.getByRole('textbox', { name: 'فكرة المشروع' }).fill('فكرة تجريبية خاصة');
-        await region.getByRole('textbox', { name: 'آخر خطوة أنجزتها' }).fill('سطر تجريبي أول\nسطر تجريبي ثانٍ');
-      }
       const step = region.locator('#step-idea').locator('..');
       const field = step.getByRole('textbox', { name: 'نص البرومبت' });
-      await expect(field).toBeVisible();
-      const text = await field.inputValue();
+      const original = step.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ });
+      const custom = step.getByRole('link', { name: /^تنزيل النص المخصّص بتفاصيل مشروعك:/ });
+      const idea = region.getByRole('textbox', { name: 'فكرة المشروع' });
+      const stack = region.getByRole('textbox', { name: 'تقنياتك، إن وجدت' });
+      const status = region.getByRole('textbox', { name: 'آخر خطوة أنجزتها' });
+      const markers = ['فكرة تجريبية خاصة', 'تقنيات تجريبية خاصة', 'سجل تجريبي خاص\nسطر تجريبي ثانٍ'];
       if (javaScriptEnabled) {
-        expect(text).toContain('فكرة تجريبية خاصة');
-        expect(text).toContain('سطر تجريبي ثانٍ');
-      } else {
-        expect(text).not.toContain('فكرة تجريبية خاصة');
+        await expect(region.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
       }
-      const link = step.getByRole('link', { name: /^تنزيل البرومبت:/ });
-      await expect(link).toBeVisible();
-      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await expect(field).toBeVisible();
+      const startingText = await field.inputValue();
+      expect(startingText).toBe(formatProjectPrompt(BEGINNER_PROMPTS[0], { idea: '', stack: '', status: '' }));
+      await expect(original).toHaveCount(1);
+      await expect(custom).toHaveCount(0);
+      if (javaScriptEnabled) {
+        await idea.fill(markers[0]);
+        await stack.fill(markers[1]);
+        await status.fill(markers[2]);
+        await expect(custom).toBeVisible();
+      }
       await context.setOffline(true);
-      const [file] = await Promise.all([page.waitForEvent('download', { timeout: 7000 }), link.press('Enter')]);
-      expect(file.suggestedFilename()).toBe('workshop-prompt-idea.txt');
-      expect(readFileSync(await file.path(), 'utf8')).toBe(text);
+      async function download(link: typeof original, filename: string) {
+        expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        const [file] = await Promise.all([page.waitForEvent('download', { timeout: 7000 }), link.press('Enter')]);
+        expect(file.suggestedFilename()).toBe(filename);
+        return readFileSync(await file.path(), 'utf8');
+      }
+      const pristine = await download(original, 'workshop-prompt-idea-original.txt');
+      expect(pristine).toBe(startingText);
+      for (const marker of markers.flatMap(value => value.split('\n'))) expect(pristine).not.toContain(marker);
+      if (javaScriptEnabled) {
+        const current = await download(custom, 'workshop-prompt-idea.txt');
+        expect(current).toBe(await field.inputValue());
+        for (const marker of markers) expect(current).toContain(marker);
+        await expect(idea).toHaveValue(markers[0]);
+        await expect(stack).toHaveValue(markers[1]);
+        await expect(status).toHaveValue(markers[2]);
+        await expect(step.getByRole('button', { name: 'تحققت من النتيجة، كمّل' })).toBeVisible();
+        await expect(region.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).not.toBeChecked();
+      }
       expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await expect(page).toHaveURL('/learn/production/start');
@@ -131,7 +152,7 @@ test('without scripts the original workshop stays readable without inactive prog
     await expect(original).toBeVisible();
     await expect(original).toHaveAttribute('readonly', '');
     await expect(original).toHaveValue(/اختر رحلة واحدة يمكن تنفيذها أولًا/);
-    await expect(card.getByRole('link', { name: /^تنزيل البرومبت:/ })).toBeVisible();
+    await expect(card.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

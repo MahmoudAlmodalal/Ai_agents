@@ -25,6 +25,8 @@ function Step({ item, context, openFirst, guide }: { item: ProjectPrompt; contex
   const copyButton = useRef<HTMLButtonElement>(null);
   const textArea = useRef<HTMLTextAreaElement>(null);
   const text = formatProjectPrompt(item, context);
+  const originalText = formatProjectPrompt(item, EMPTY_PROJECT_CONTEXT);
+  const hasCustomText = text !== originalText;
   const outcome = feedback?.text === text ? feedback.outcome : null;
   useEffect(() => { setFeedback(null); }, [text]);
 
@@ -71,11 +73,17 @@ function Step({ item, context, openFirst, guide }: { item: ProjectPrompt; contex
             <Copy size={16} aria-hidden="true" /> نسخ البرومبت
           </button>
           <a className={styles.secondary}
+            href={`data:text/plain;charset=utf-8,${encodeURIComponent(originalText)}`}
+            download={`workshop-prompt-${item.id}-original.txt`}
+            aria-label={`تنزيل النص الأصلي بدون تفاصيل مشروعك: ${item.title}`}>
+            <Download size={16} aria-hidden="true" /> تنزيل النص الأصلي بدون تفاصيل مشروعك
+          </a>
+          {hasCustomText && <a className={styles.secondary}
             href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}
             download={`workshop-prompt-${item.id}.txt`}
-            aria-label={`تنزيل البرومبت: ${item.title}`}>
-            <Download size={16} aria-hidden="true" /> تنزيل النص
-          </a>
+            aria-label={`تنزيل النص المخصّص بتفاصيل مشروعك: ${item.title}`}>
+            <Download size={16} aria-hidden="true" /> تنزيل النص المخصّص بتفاصيل مشروعك
+          </a>}
           {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
           {guide && <button data-workshop-live type="button" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
@@ -266,7 +274,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         <style>{'[data-workshop-live] { display: none !important; }'}</style>
         <p>هذه نسخة للقراءة: افتح أي خطوة وحدّد نص البرومبت يدويًا أو نزّله كملف. تخصيص النص وحفظ التقدّم يحتاجان JavaScript؛ قراءة الخطوات أو تنزيلها لا يسجّل إنك أنجزتها.</p>
       </noscript>
-      <p data-workshop-live>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص الظاهر كملف. التنزيل لا يشغّل حفظ التقدّم؛ راجع تفاصيل مشروعك قبل مشاركة الملف. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
+      <p data-workshop-live>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص المخصّص كملف. إذا بدك تشارك التمرين بدون تفاصيل مشروعك، نزّل النص الأصلي. أي تنزيل لا يشغّل حفظ التقدّم. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
       {guided && <div data-workshop-live className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
           <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات تحقّقت منها</strong>
