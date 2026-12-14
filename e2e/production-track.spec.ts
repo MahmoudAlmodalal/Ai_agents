@@ -1367,6 +1367,34 @@ test('a lost save response stays unresolved until a matching follow-up read with
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
+test('the save simulation can reset while waiting or uncertain without touching a real request', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/14');
+  const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+  const feedback = exercise.getByRole('status');
+  const labels = exercise.locator(':scope > dl > div > dd');
+  const save = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
+  const reset = exercise.getByRole('button', { name: 'ارجع لبداية المحاكاة', exact: true });
+  const writes: string[] = [];
+  page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
+  await expect(save).toBeEnabled();
+  for (const uncertain of [false, true]) {
+    await expect(reset).toHaveCount(0);
+    await save.press('Enter');
+    if (uncertain) await exercise.getByRole('button', { name: 'حاكِ انقطاع الرد' }).press('Enter');
+    await expect(labels.nth(1)).toContainText(uncertain ? 'الحفظ غير مؤكّد' : 'بانتظار التأكيد');
+    await expect(reset).toHaveAccessibleDescription(/ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله/);
+    expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await reset.press('Enter');
+    await expect(feedback).toBeFocused();
+    await expect(labels).toHaveText(['واجب البرمجة', 'ما في صف بالقائمة', 'لا يوجد']);
+    await page.keyboard.press('Tab');
+    await expect(save).toBeFocused();
+  }
+  expect(writes).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 
 test('the title-matching warning and the blank integration worksheet work without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });

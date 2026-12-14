@@ -58,8 +58,9 @@ export function SavePreviewPractice() {
         {phase !== 'not-found' && <button type="button" className={styles.secondary} onClick={() => show('not-found')}>حاكِ قراءة ما لقت السجل</button>}
         {phase !== 'different-request' && <button type="button" className={styles.secondary} onClick={() => show('different-request')}>حاكِ قراءة لقت واجب بنفس العنوان</button>}
       </>}
-      {phase !== 'idle' && phase !== 'pending' && phase !== 'uncertain' && <button type="button" className={styles.secondary} onClick={() => show('idle')}>ارجع لبداية المحاكاة</button>}
+      {phase !== 'idle' && <button type="button" className={styles.secondary} aria-describedby="save-preview-reset-scope" onClick={() => show('idle')}>ارجع لبداية المحاكاة</button>}
     </div>
+    {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
     {!ready && <p className="mt-2 text-sm">التمرين التفاعلي يحتاج JavaScript. عند قبول صريح، ثبّت الصف؛ وعند رفض صريح، أزل الصف المؤقت واترك المدخلات.</p>}
     <div className={styles.traceTakeaways}>
       <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
