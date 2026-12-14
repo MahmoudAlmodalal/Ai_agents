@@ -20,7 +20,11 @@ for (const javaScriptEnabled of [true, false]) {
       expect(template.match(/: لم يُشغّل/g)).toHaveLength(7);
       expect(template).toContain('integration-review.md');
       expect(template).toContain('case-study.md');
-      expect(template).not.toContain('الحالة الأولى ظهرت بالقائمة');
+      expect(template).not.toContain('في المثال ظهر واجب واحد بالقائمة');
+      await expect(sheet.getByText(/الحالة ما اختبرت الحفظ بعد انقطاع الاتصال/)).toBeVisible();
+      const report = sheet.getByRole('link', { name: 'افتح قالب توثيق الاختبار نفسه' });
+      await expect(report).toHaveAttribute('href', '/learn/production/15#qa-evidence-worksheet');
+      expect((await report.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const download = sheet.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md', exact: true });
       expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await context.setOffline(true);

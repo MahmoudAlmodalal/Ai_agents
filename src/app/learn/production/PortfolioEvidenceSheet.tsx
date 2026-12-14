@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PORTFOLIO_SHEET_FILENAME, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
-import { PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
@@ -16,7 +16,15 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
       <OpenDetailsFragment prefix={PORTFOLIO_SHEET_ID} />
       <details className={styles.workshopHelp}>
         <summary id={PORTFOLIO_SHEET_ID} className={styles.jumpTarget}>افتح قالب أدلة ملف الإنجاز</summary>
-        <p><strong>مثال افتراضي:</strong> جرّبنا حفظ واجب بعنوان وبلا عنوان. الحالة الأولى ظهرت بالقائمة، والثانية رُفضت. الحفظ بعد انقطاع الاتصال: لم يُختبر.</p>
+        <div className={styles.traceTakeaways}>
+          <p><strong>مثال افتراضي لسطر واحد في الفهرس:</strong> هاي صياغة للتدريب، مش فحص نفّذناه على مشروعك.</p>
+          <dl className={styles.concepts}>
+            <div><dt>الحالة والنسخة</dt><dd>المحاضرة ١٥: حفظ واجب بعنوان صالح في بيئة اختبار على النسخة «أ».</dd></div>
+            <div><dt>المتوقّع والمشاهَد في المثال</dt><dd>المتوقّع ظهور واجب واحد بعد الحفظ. في المثال ظهر واجب واحد بالقائمة.</dd></div>
+            <div><dt>الدليل وحدّه</dt><dd>اربط السطر بتقرير الفحص الذي تملكه. الحالة ما اختبرت الحفظ بعد انقطاع الاتصال. إذا ما عندك تقرير، لا تحط رابطًا وهميًا.</dd></div>
+          </dl>
+          <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق الاختبار نفسه</a>
+        </div>
         <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
