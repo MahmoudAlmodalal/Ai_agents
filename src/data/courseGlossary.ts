@@ -211,6 +211,15 @@ export const SUPPLEMENTAL_API_GLOSSARY = {
 /** Lesson examples added separately from the 35 terms in the source. */
 export const SUPPLEMENTAL_LESSON_TERMS = [
   {
+    term: 'Request ID',
+    label: 'معرّف الطلب (Request ID)',
+    meaning: 'يعرّف الطلب الذي وصل للخدمة، أما معرّف السجل فيعرّف الواجب المخزّن. أكثر من طلب قد يتعامل مع نفس الواجب. معرّف الطلب يساعدك تربط نتيجة المتابعة بالطلب المقصود إذا كانت الخدمة توثّق هذه العلاقة. وجوده لحاله ما يثبت الحفظ ولا يمنع التكرار.',
+    aliases: ['معرف الطلب', 'معرف السجل', 'request identifier', 'record id'],
+    anchor: 'term-request-id',
+    href: '/learn/production/14#save-preview-title',
+    cta: 'راجع مثال مطابقة الطلب قبل تأكيد الحفظ',
+  },
+  {
     term: 'HTTP 202',
     label: 'مقبول للمعالجة (HTTP 202)',
     meaning: 'الخادم وافق يستلم الطلب للمعالجة، لكن الشغل ما خلص وقد لا ينجح لاحقًا. اعرض «قيد المعالجة» وتابع النتيجة بطريقة يحددها عقد الواجهة؛ لا تعرض «اكتمل» أو رابط تحميل قبل وجود نتيجة.',

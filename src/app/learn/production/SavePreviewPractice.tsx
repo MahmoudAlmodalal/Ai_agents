@@ -38,7 +38,7 @@ export function SavePreviewPractice() {
 
   return <section className={styles.workedTrace} aria-labelledby="save-preview-title">
     <p className={styles.eyebrow}>تمرين تفاعلي · محاكاة محلية فقط</p>
-    <h2 id="save-preview-title" className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
+    <h2 id="save-preview-title" tabIndex={-1} className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
     <p>بعض الواجهات بتعرض الواجب فور الضغط عشان تكون أسرع، قبل وصول ردّ الخادم. جرّب الفرق بين الصف المؤقت والسجل المؤكّد. المحاكاة لا ترسل طلبًا ولا تحفظ بيانات.</p>
     <p ref={result} tabIndex={-1} role="status" className={`${styles.jumpTarget} mt-3 rounded-lg border border-current px-3 py-2 text-sm font-bold`}>{step.message}</p>
     <dl className={`${styles.concepts} mt-3`}>
@@ -64,6 +64,7 @@ export function SavePreviewPractice() {
     {!ready && <p className="mt-2 text-sm">التمرين التفاعلي يحتاج JavaScript. عند قبول صريح، ثبّت الصف؛ وعند رفض صريح، أزل الصف المؤقت واترك المدخلات.</p>}
     <div className={styles.traceTakeaways}>
       <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
+      <a href="/glossary#term-request-id" className={styles.secondary}>افتح تعريف معرّف الطلب</a>
     </div>
     <details className={styles.releaseAnswer}>
       <summary>فتحنا نفس الواجب بتبويبين. أي تعديل لازم يبقى؟</summary>

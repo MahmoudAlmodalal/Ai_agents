@@ -181,3 +181,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`request ID leads to the matching-save explanation (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/glossary#term-request-id');
+      const definition = page.locator('#term-request-id').locator('..');
+      if (javaScriptEnabled) await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill('معرف السجل');
+      await expect(definition).toContainText('معرّف السجل فيعرّف الواجب المخزّن');
+      await expect(definition).toContainText('ما يثبت الحفظ ولا يمنع التكرار');
+      await definition.getByRole('link', { name: 'راجع مثال مطابقة الطلب قبل تأكيد الحفظ' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#save-preview-title');
+      await expect(page.locator('#save-preview-title')).toBeFocused();
+      await expect(page.getByText(/تطابق العنوان مش دليل/)).toBeVisible();
+      await page.getByRole('link', { name: 'افتح تعريف معرّف الطلب' }).press('Enter');
+      await expect(page).toHaveURL('/glossary#term-request-id');
+      await expect(page.locator('#term-request-id')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
