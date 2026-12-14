@@ -167,3 +167,34 @@ test('the React practice can be bookmarked and reopened from recent visits witho
   await expect(simulator.getByRole('heading', { name: 'جرّب توصل ردود البحث بترتيب مختلف' })).toBeFocused();
   await expect(simulator.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
 });
+
+
+test('an unconfirmed reading choice is distinct from the saved place and can be discarded safely', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox', { name: 'القسم اللي بدك ترجع له' });
+  await field.selectOption('reader-checklist');
+  await expect(field).toHaveAccessibleDescription(/اختيارك الحالي مش محفوظ: قائمة التحقق/);
+  await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+  const save = picker.getByRole('button', { name: 'احفظ الموضع' });
+  await save.press('Enter');
+  await expect(picker.getByRole('status')).toHaveText('انحفظ موضعك: قائمة التحقق.');
+  const record = await page.evaluate(key => localStorage.getItem(key), key);
+
+  await field.selectOption('reader-explanation');
+  await expect(field).toHaveAccessibleDescription(/اختيارك الحالي مش محفوظ.*رابط الرجوع ما تغيّر/);
+  await expect(picker.getByRole('status')).toHaveText('');
+  const resume = picker.getByRole('link', { name: 'تابع من: قائمة التحقق' });
+  await expect(resume).toHaveAttribute('href', '#reader-checklist');
+  const reset = picker.getByRole('button', { name: 'ارجع للاختيار المحفوظ' });
+  expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await reset.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('reader-checklist');
+  await expect(reset).toHaveCount(0);
+  await expect(field).not.toHaveAccessibleDescription(/اختيارك الحالي مش محفوظ/);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(record);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -15,6 +15,8 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
 }) {
   const fieldId = useId();
   const hintId = useId();
+  const pendingId = useId();
+  const selectRef = useRef<HTMLSelectElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
   const [selected, setSelected] = useState('');
@@ -32,7 +34,10 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     const sync = () => setStored(getStored());
     const selectCurrent = () => {
       const hash = window.location.hash.slice(1);
-      if (sections.some(([id]) => id === hash)) setSelected(hash);
+      if (sections.some(([id]) => id === hash)) {
+        setSelected(hash);
+        setMessage('');
+      }
     };
     const syncOnOtherTab = (event: StorageEvent) => {
       if (event.key === null || event.key === readerPlaceKey(slug)) {
@@ -54,6 +59,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
 
   if (!stored) return null;
   const saved = stored.state === 'saved' ? sections.find(([id]) => id === stored.anchor) : undefined;
+  const pending = selected ? sections.find(([id]) => id === selected && id !== saved?.[0]) : undefined;
   const regularSections = sections.filter(([id]) => id.startsWith('reader-'));
   const authoredPlaces = sections.filter(([id]) => !id.startsWith('reader-'));
   const save = (event: FormEvent<HTMLFormElement>) => {
@@ -114,7 +120,10 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           <form className="mt-2 space-y-2" onSubmit={save}>
             <label htmlFor={fieldId} className="block text-sm font-bold">القسم اللي بدك ترجع له</label>
             <div className="flex flex-wrap gap-2">
-              <select id={fieldId} aria-describedby={hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => setSelected(event.target.value)}>
+              <select ref={selectRef} id={fieldId} aria-describedby={pending ? `${hintId} ${pendingId}` : hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => {
+                setSelected(event.target.value);
+                setMessage('');
+              }}>
                 <option value="">اختَر قسمًا</option>
                 <optgroup label="أقسام الدرس">{regularSections.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</optgroup>
                 {authoredPlaces.length > 0 && <optgroup label="أمثلة محددة في الشرح">
@@ -122,8 +131,16 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
                 </optgroup>}
               </select>
               <button type="submit" className={controlClass}>احفظ الموضع</button>
+              {saved && pending && <button type="button" className={controlClass} onClick={() => {
+                setSelected(saved[0]);
+                setMessage('');
+                selectRef.current?.focus();
+              }}>ارجع للاختيار المحفوظ</button>}
               {stored.state !== 'empty' && <button type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
             </div>
+            {pending && <p id={pendingId} className={quietNotice}>
+              اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'}
+            </p>}
           </form>
         </details>
       )}
