@@ -1,5 +1,36 @@
 import { expect, test } from '@playwright/test';
 
+for (const javaScriptEnabled of [true, false]) {
+  test(`clean-start evidence separates documented defaults from effective settings (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17');
+      const worksheet = page.locator('#clean-start-worksheet');
+      await worksheet.press('Enter');
+      const card = worksheet.locator('..');
+      const field = card.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/الإعداد الفعلي الذي يؤثّر على النتيجة.*لا تُدرج أسرارًا/);
+      await expect(field).toHaveValue(/لم تُنفّذ التجربة/);
+      await expect(field).not.toHaveValue(/٢٥ واجبًا/);
+      await card.getByRole('link', { name: 'راجع مثال الإعداد الفعلي وقت التشغيل' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-effective-config');
+      const summary = page.locator('#clean-start-effective-config');
+      if (!javaScriptEnabled) await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const example = summary.locator('..');
+      await expect(example.getByText(/تجاوز القيمة الافتراضية/)).toBeVisible();
+      await expect(example).toContainText('لا تنسخ ملف الإعدادات كاملًا');
+      await expect(example).toContainText('غير متحقق');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('the clean-start deliverable points to a selectable unrun worksheet when clipboard is denied', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.addInitScript(() => {

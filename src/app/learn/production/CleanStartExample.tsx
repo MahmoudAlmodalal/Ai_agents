@@ -89,12 +89,23 @@ export function CleanStartExample() {
           <div><dt>حدّ الدليل</dt><dd>إذا نجح التثبيت من ذاكرة تنزيلات موجودة، سجّل إنك استخدمتها. هذا لا يثبت إن مصادر التنزيل كانت متاحة. ما في داعي تمسح ذاكرة جهازك أو ملفات مشروعك الأصلي.</dd></div>
         </dl>
       </details>
+      <OpenDetailsFragment prefix="clean-start-effective-config" />
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-effective-config" className={styles.jumpTarget}>نفس النسخة ونفس الدليل، ليش القائمة مختلفة؟</summary>
+        <p><strong>مثال افتراضي:</strong> مع نفس نسخة تطبيق الواجبات و٢٥ واجبًا اصطناعيًا، الدليل يتوقّع ٢٠ واجبًا في الصفحة الأولى. ظهرت ٢٠ عندك و١٠ عند زميلك. الدليل يذكر القيمة الافتراضية، مش بالضرورة القيمة اللي قرأها التطبيق عند التشغيل.</p>
+        <dl className={styles.concepts}>
+          <div><dt>افحص الإعداد الفعلي</dt><dd>في هذا المثال، سجّل التطبيق قيمة حجم الصفحة من إعداد محلي غير سرّي تجاوز القيمة الافتراضية. اكتب اسم الإعداد ومصدره والقيمة الآمنة في بيئة الاختبار فقط. لا تنسخ ملف الإعدادات كاملًا أو أي أسرار.</dd></div>
+          <div><dt>أعد التجربة بعد تثبيت الشروط</dt><dd>ثبّت نسخة التطبيق وبيانات البداية والقيمة الفعلية، وأعد فتح الصفحة. دوّن عدد الواجبات اللي ظهر فعلًا. إذا ما عرفت أي إعداد استُخدم، سجّل «غير متحقق» بدل ما تنسب الفرق للكود أو تقول إن السبب تأكّد.</dd></div>
+        </dl>
+        <p>هاي طريقة لتصميم الفحص، مش تجربة منفّذة.</p>
+      </details>
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <OpenDetailsFragment prefix={CLEAN_START_WORKSHEET_ID} />
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
         <MarkdownTemplateCopy id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
+        {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
       </details>
     </section>
   );
