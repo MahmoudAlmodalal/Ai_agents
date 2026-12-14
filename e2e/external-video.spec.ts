@@ -73,7 +73,8 @@ test.describe('External video resources on Topic reading surfaces', () => {
     });
   }
 
-  test('Saved topics page shows online-only video count and does not promise offline playback', async ({ page }) => {
+  test('Saved topics counts external references rather than playable files', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
     // Navigate to topic and wait for service worker controller if available
     await page.goto(topicPath);
     await page.evaluate(async () => {
@@ -99,7 +100,12 @@ test.describe('External video resources on Topic reading surfaces', () => {
     // Verify online-only video badge
     const savedEntry = page.locator('article').filter({ hasText: topicTitle });
     await expect(savedEntry).toBeVisible();
-    await expect(savedEntry).toContainText('1 فيديو خارجي يتطلب اتصالاً');
+    const videoScope = savedEntry.getByTestId('saved-video-scope');
+    await expect(videoScope).toContainText('مراجع فيديو خارجية: 1');
+    await expect(videoScope).toContainText('الفيديو نفسه مش جزء من الحفظ');
+    await expect(videoScope).toContainText('فتح الرابط المعتمد يحتاج اتصالًا');
+    await expect(videoScope.getByRole('link')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     // Open the saved topic reader
     const readBtn = savedEntry.getByRole('link', { name: 'قراءة الدرس' });

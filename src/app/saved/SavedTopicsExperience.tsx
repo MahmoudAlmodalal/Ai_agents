@@ -578,8 +578,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       </span>
                     )}
                     {!!item.onlineOnlyVideoCount && (
-                      <span className="text-[var(--text-muted)]">
-                        {item.onlineOnlyVideoCount} فيديو خارجي يتطلب اتصالاً
+                      <span className="text-[var(--text-muted)]" data-testid="saved-video-scope">
+                        مراجع فيديو خارجية: <bdi dir="ltr">{item.onlineOnlyVideoCount}</bdi>. الفيديو نفسه مش جزء من الحفظ، وفتح الرابط المعتمد يحتاج اتصالًا.
                       </span>
                     )}
                   </div>
