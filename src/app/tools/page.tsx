@@ -22,6 +22,7 @@ export default function ToolsPage() {
   const [stage, setStage] = React.useState<StageFilter>('all');
   const [returnLink, setReturnLink] = React.useState<string | null>(null);
   const allAgentsButton = React.useRef<HTMLButtonElement>(null);
+  const agentResultsHeading = React.useRef<HTMLHeadingElement>(null);
   const directorySearch = React.useRef<HTMLInputElement>(null);
   const references = React.useRef<HTMLElement>(null);
   const cats: AgentFilter[] = ['all', 'cli-agent', 'ide-agent', 'vscode-extension', 'autonomous-agent', 'free-tier'];
@@ -61,9 +62,7 @@ export default function ToolsPage() {
   const normQuery = normalizeArabic(searchQuery.trim());
   const queryWords = normQuery ? normQuery.split(' ').filter(Boolean) : [];
 
-  const shown = AGENTS.filter((a) => {
-    const matchesCategory = filter === 'all' || a.category === filter;
-    if (!matchesCategory) return false;
+  const queryMatches = AGENTS.filter((a) => {
     if (queryWords.length === 0) return true;
 
     const haystack = [
@@ -87,6 +86,18 @@ export default function ToolsPage() {
 
     return queryWords.every((word) => haystack.includes(word));
   });
+  const shown = filter === 'all' ? queryMatches : queryMatches.filter(agent => agent.category === filter);
+  const hiddenMatches = queryMatches.length - shown.length;
+
+  function showAllAgentCategories() {
+    setFilter('all');
+    if (hiddenMatches === 0) {
+      allAgentsButton.current?.focus();
+      return;
+    }
+    agentResultsHeading.current?.focus({ preventScroll: true });
+    agentResultsHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
@@ -140,7 +151,7 @@ export default function ToolsPage() {
             ))}
           </div>}
 
-          <h2 id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
+          <h2 ref={agentResultsHeading} id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
             <span aria-live="polite">
               عدّاد وكلاء البرمجة المعروضين: {shown.length} من {AGENTS.length} وكيل
@@ -171,14 +182,16 @@ export default function ToolsPage() {
                 لا يوجد وكلاء يطابقون خيارات البحث والتصفية الحالية{queryWords.length > 0 && <> (<ToolSearchPhrase text={searchQuery} />)</>}.
               </p>
               <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-                اقتراح الخطوة التالية: جرب مسح كلمة البحث، أو تغيير فئة الوكيل المحددة إلى «الكل» لمشاهدة جميع الخيارات المتاحة.
+                {hiddenMatches > 0
+                  ? <>عدد النتائج في الفئات الأخرى: <strong>{hiddenMatches}</strong>. اعرضها بدون ما تمسح عبارة البحث.</>
+                  : <>اقتراح الخطوة التالية: ما في نتائج مطابقة حتى في الفئات الأخرى. جرّب تعديل عبارة البحث أو امسحها.</>}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
                 {queryWords.length > 0 && (
                   <button
                     type="button"
                     onClick={() => { setSearchQuery(''); directorySearch.current?.focus(); }}
-                    className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                    className="min-h-[44px] rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
                     مسح كلمة البحث
                   </button>
@@ -186,10 +199,10 @@ export default function ToolsPage() {
                 {filter !== 'all' && (
                   <button
                     type="button"
-                    onClick={() => { setFilter('all'); allAgentsButton.current?.focus(); }}
-                    className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-surface)]"
+                    onClick={showAllAgentCategories}
+                    className="min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
-                    عرض كل الفئات ({AGENTS.length})
+                    {hiddenMatches > 0 ? 'اعرض النتائج في كل الفئات' : 'ألغِ فلتر الفئة فقط'}
                   </button>
                 )}
               </div>

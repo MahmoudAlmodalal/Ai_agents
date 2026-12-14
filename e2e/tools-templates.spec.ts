@@ -531,7 +531,8 @@ test('agent category filters expose their selected state and recover keyboard fo
 
   const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
   await search.fill('لا يطابق أي وكيل 123');
-  await directory.getByRole('button', { name: /عرض كل الفئات/ }).press('Enter');
+  await expect(directory.getByText('ما في نتائج مطابقة حتى في الفئات الأخرى', { exact: false })).toBeVisible();
+  await directory.getByRole('button', { name: 'ألغِ فلتر الفئة فقط' }).press('Enter');
   await expect(all).toBeFocused();
   await expect(all).toHaveAttribute('aria-pressed', 'true');
   await expect(search).toHaveValue('لا يطابق أي وكيل 123');
@@ -954,6 +955,34 @@ test('a stage-filtered tools search reveals hidden hits without losing the query
   await expect(design).toHaveAttribute('aria-pressed', 'false');
   await expect(agent).toHaveAttribute('aria-pressed', 'true');
   await expect(search).toHaveValue(query);
+  await expect(page).toHaveURL(/\/tools$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('agent results from another category are revealed without changing the shared query or tool stage', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const stage = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  await stage.press('Enter');
+  const directory = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
+  const filters = directory.getByRole('group', { name: 'تصفية حسب نوع الوكيل' });
+  const cli = filters.getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await cli.press('Enter');
+  await search.fill('كـلايـن');
+  const empty = directory.getByRole('status').filter({ hasText: 'لا يوجد وكلاء يطابقون' });
+  await expect(empty).toContainText('عدد النتائج في الفئات الأخرى: 1');
+  const reveal = empty.getByRole('button', { name: 'اعرض النتائج في كل الفئات' });
+  expect((await reveal.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await reveal.press('Enter');
+  const heading = directory.getByRole('heading', { name: 'نتائج دليل الوكلاء', exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(directory.getByRole('heading', { name: /كلاين.*Cline/ })).toBeVisible();
+  await expect(filters.getByRole('button', { name: /^الكل/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(stage).toHaveAttribute('aria-pressed', 'true');
+  await expect(search).toHaveValue('كـلايـن');
   await expect(page).toHaveURL(/\/tools$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
