@@ -2599,13 +2599,20 @@ test.describe('production offline bundles', () => {
     expect(cacheNames).toContain(after!.pointer.cacheName);
 
     // Open /saved: now that a previous complete bundle exists, the rollback button appears
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/saved');
-    const rollbackBtn = page.getByRole('button', { name: /استعادة النسخة السابقة/ });
+    const savedHeading = page.locator(`#saved-lesson-${TOPIC_SLUG}`);
+    const savedArticle = savedHeading.locator('xpath=ancestor::article');
+    const rollbackBtn = savedArticle.getByRole('button', { name: /استعادة النسخة السابقة.*إصدار المحتوى/ });
     await expect(rollbackBtn).toBeVisible();
+    await expect(rollbackBtn).toContainText(`إصدار المحتوى ${before!.payload.contentVersion}`);
+    expect((await rollbackBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     // Click rollback in the UI
-    await rollbackBtn.click();
+    await rollbackBtn.press('Enter');
     await expect(page.getByText(/تمت استعادة النسخة السابقة/)).toBeVisible();
+    await expect(savedHeading).toBeFocused();
 
     // Verify active bundle is safely restored to original
     const restored = await activeBundle(page);

@@ -92,7 +92,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const clearDialog = useRef<HTMLDialogElement>(null);
   const clearCancel = useRef<HTMLButtonElement>(null);
   const savedHeading = useRef<HTMLHeadingElement>(null);
-  const removeFocusTargets = useRef<string[] | null>(null);
+  const actionFocusTargets = useRef<string[] | null>(null);
   const recoverRetryFocus = useRef(false);
   const clearInFlight = useRef(false);
   const clearedSuccessfully = useRef(false);
@@ -102,7 +102,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [readStatus, setReadStatus] = useState<SavedTopicsReadResult['status']>('ready');
   const [unverifiedSlugs, setUnverifiedSlugs] = useState<string[]>([]);
   const readId = useRef(0);
-  const [rollbackCandidates, setRollbackCandidates] = useState<Record<string, SavedTopicMetadata>>({});
+  const [rollbackCandidates, setRollbackCandidates] = useState<Record<string, { fromBundleId: string | undefined; target: SavedTopicMetadata }>>({});
+  const inFlightRollbacks = useRef(new Set<string>());
   const [loading, setLoading] = useState(true);
   const [localCheckStarted, setLocalCheckStarted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
@@ -138,13 +139,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     setSavedTopics(list);
     setLoading(false);
 
-    const candidates: Record<string, SavedTopicMetadata> = {};
+    const candidates: typeof rollbackCandidates = {};
     await Promise.all(
       list.filter(item => !unverified.includes(item.slug)).map(async (item) => {
         try {
           const candidate = await getTopicRollbackCandidate(item.slug, { repairCopies: !background });
-          if (candidate) {
-            candidates[item.slug] = candidate;
+          if (candidate?.bundleId && candidate.bundleId !== item.bundleId) {
+            candidates[item.slug] = { fromBundleId: item.bundleId, target: candidate };
           }
         } catch {
           // ignore candidate error
@@ -212,9 +213,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   }, [linkedLesson, loading, searchTerm]);
 
   useEffect(() => {
-    if (loading || !removeFocusTargets.current) return;
-    const targets = removeFocusTargets.current;
-    removeFocusTargets.current = null;
+    if (loading || !actionFocusTargets.current) return;
+    const targets = actionFocusTargets.current;
+    actionFocusTargets.current = null;
     if (document.activeElement !== document.body) return;
     const nextHeading = targets.map(slug => document.getElementById(savedLessonFragment(slug))).find(Boolean);
     (nextHeading ?? searchInput.current ?? savedHeading.current)?.focus();
@@ -231,7 +232,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     if (res.success) {
       if (document.activeElement === trigger) {
         const index = matchedTopics.findIndex(item => item.slug === slug);
-        removeFocusTargets.current = index < 0 ? [] : [
+        actionFocusTargets.current = index < 0 ? [] : [
           ...matchedTopics.slice(index + 1).map(item => item.slug),
           ...matchedTopics.slice(0, index).reverse().map(item => item.slug),
         ];
@@ -243,13 +244,22 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     }
   };
 
-  const handleRollback = async (slug: string, targetBundleId: string, title: string) => {
-    const res = await rollbackTopicOffline(slug, targetBundleId);
-    if (res.success) {
-      showToast(`تمت استعادة النسخة السابقة لموضوع "${title}"`);
-      await loadTopics();
-    } else {
-      showToast(res.error || 'تعذرت استعادة النسخة السابقة لهذا الموضوع', 'error');
+  const handleRollback = async (slug: string, targetBundleId: string, title: string, trigger: HTMLButtonElement) => {
+    if (inFlightRollbacks.current.has(slug)) return;
+    inFlightRollbacks.current.add(slug);
+    try {
+      const res = await rollbackTopicOffline(slug, targetBundleId);
+      if (res.success) {
+        if (document.activeElement === trigger || (!trigger.isConnected && document.activeElement === document.body)) {
+          actionFocusTargets.current = [slug];
+        }
+        showToast(`تمت استعادة النسخة السابقة لموضوع "${title}"`);
+        await loadTopics();
+      } else {
+        showToast(res.error || 'تعذرت استعادة النسخة السابقة لهذا الموضوع', 'error');
+      }
+    } finally {
+      inFlightRollbacks.current.delete(slug);
     }
   };
 
@@ -503,8 +513,11 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           </div>
         ) : (
           <div className="grid gap-4">
-            {matchedTopics.map((item) => (
-              <article
+            {matchedTopics.map((item) => {
+              const candidate = rollbackCandidates[item.slug];
+              const rollbackTarget = candidate?.fromBundleId === item.bundleId ? candidate?.target : undefined;
+              const rollbackBundleId = rollbackTarget?.bundleId;
+              return <article
                 key={item.slug}
                 className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs"
               >
@@ -565,16 +578,15 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 {unverifiedSlugs.includes(item.slug) ? (
                   <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
                 ) : <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {rollbackCandidates[item.slug] && (
+                  {rollbackTarget && rollbackBundleId && (
                     <button
                       type="button"
-                      onClick={() => handleRollback(item.slug, rollbackCandidates[item.slug].bundleId!, item.title)}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 transition-colors shadow-2xs"
-                      title="استعادة النسخة السابقة المحفوظة لهذا الموضوع"
-                      aria-label={`استعادة النسخة السابقة لموضوع ${item.title}`}
+                      onClick={(event) => void handleRollback(item.slug, rollbackBundleId, item.title, event.currentTarget)}
+                      className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 text-start text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 transition-colors shadow-2xs"
+                      aria-label={`استعادة النسخة السابقة لموضوع ${item.title}، إصدار المحتوى ${rollbackTarget.contentVersion}`}
                     >
-                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>استعادة النسخة السابقة</span>
+                      <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>استعادة النسخة السابقة · إصدار المحتوى <bdi>{rollbackTarget.contentVersion}</bdi></span>
                     </button>
                   )}
 
@@ -600,8 +612,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <span>إزالة</span>
                   </button>
                 </div>}
-              </article>
-            ))}
+              </article>;
+            })}
           </div>
         )}
       </section>
