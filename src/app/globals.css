@@ -1205,4 +1205,6 @@ details.example-accordion > .example-body {
 /* Keep linked lesson examples below the sticky site header. */
 /* Native lesson jumps must settle even when an earlier fragment is still scrolling. */
 html:has(.topic-authored-html :is(section, h2, h3, h4)[id]:target) { scroll-behavior: auto; }
+/* Keep BorrowHub's focused native anchors in view on rapid Back/forward and without scripts. */
+html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target) { scroll-behavior: auto; }
 .topic-authored-html :is(section, h2, h3, h4)[id]:target { scroll-margin-top: 7rem; }

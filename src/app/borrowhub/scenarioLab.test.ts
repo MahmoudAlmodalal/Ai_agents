@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -53,4 +53,11 @@ test('an undefined pickup start leaves expiry and the exact boundary unresolved'
   assert.match(scenario.testCase.then, /غير محسومة.*توثيق البداية.*تمام 48 ساعة بدل افتراضه/);
   assert.equal(reviewScenario(scenario, 'use-submission')?.matches, false);
   assert.equal(reviewScenario(scenario, 'verify-start')?.matches, true);
+});
+
+test('a student return report alone does not confirm return or add stock', () => {
+  const scenario = ACCEPTANCE_SCENARIOS.find(item => item.id === 'unconfirmed-return-report')!;
+  assert.match(scenario.testCase.then, /لا يظهر قيد إرجاع مؤكّد، وتبقى الكمية المتاحة ثلاث وحدات/);
+  assert.equal(reviewScenario(scenario, 'return-from-report')?.matches, false);
+  assert.equal(reviewScenario(scenario, 'wait-for-inspection')?.matches, true);
 });
