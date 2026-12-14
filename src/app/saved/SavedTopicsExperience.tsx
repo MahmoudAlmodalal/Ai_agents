@@ -491,7 +491,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <h2 className="font-bold text-[var(--text-main)]">
               {readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
             </h2>
-            <p className="mt-2 text-sm text-[var(--text-muted)]">جرّب كلمة ثانية أو امسح البحث لعرض القائمة من جديد.</p>
+            <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
+            <button
+              type="button"
+              onClick={clearSearch}
+              className="mt-3 min-h-[44px] min-w-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              امسح البحث واعرض القائمة
+            </button>
           </div>
         ) : (
           <div className="grid gap-4">

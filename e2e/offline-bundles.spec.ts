@@ -1858,7 +1858,18 @@ test.describe('production offline bundles', () => {
       await expect(search).toBeFocused();
     }
     await expect(fresh.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
+    const noResults = fresh.getByRole('heading', { name: 'ما في درس محفوظ مطابق' }).locator('..');
+    await expect(noResults).toContainText('البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة');
+    const reset = noResults.getByRole('button', { name: 'امسح البحث واعرض القائمة' });
+    expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await reset.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('');
+    await expect(links).toHaveCount(2);
+    await expect(results).toHaveText('المعروض: 2 من 2');
+    await expect(noResults).toHaveCount(0);
 
+    await search.fill('ما في كلمة زي هيك');
     await search.press('Escape');
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('');
