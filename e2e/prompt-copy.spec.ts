@@ -521,3 +521,36 @@ test('blocked prompt variable writes keep the preview and warn that the edit is 
   await expect(page.getByRole('alert').filter({ hasText: 'تعذّر حفظ بعض المدخلات' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('retry saves the unchanged prompt variable after storage becomes writable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'ai-agents-learner-profile-v1' && !document.documentElement.hasAttribute('data-allow-write')) {
+        throw new DOMException('Blocked write', 'QuotaExceededError');
+      }
+      return write.call(this, key, value);
+    };
+  });
+  await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+  const variables = page.getByRole('button', { name: /تخصيص بالمتغيرات/ });
+  await expect(variables).toBeEnabled();
+  await variables.press('Enter');
+  const field = page.getByLabel('اسم المشروع', { exact: true });
+  await field.fill('مشروع محفوظ بعد الإعادة');
+  const retry = page.getByRole('button', { name: 'أعد محاولة حفظ المدخلات' });
+  await retry.press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'بعض المدخلات لسه مش محفوظة' })).toBeVisible();
+  await expect(retry).toBeFocused();
+  await page.evaluate(() => document.documentElement.setAttribute('data-allow-write', ''));
+  await retry.press('Enter');
+  await expect(retry).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await expect(page.getByRole('status').filter({ hasText: 'تم حفظ المدخلات المتبقية في هذا المتصفح' })).toBeVisible();
+  await page.reload();
+  await expect(variables).toBeEnabled();
+  await variables.press('Enter');
+  await expect(field).toHaveValue('مشروع محفوظ بعد الإعادة');
+});

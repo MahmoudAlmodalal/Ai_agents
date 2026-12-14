@@ -190,6 +190,22 @@ export function PromptCopyPanel({
     setMessage('');
   };
 
+  const retryVariableSaves = () => {
+    const store = varsStoreRef.current;
+    const pending = Object.entries(unsavedVariables.current);
+    if (!store || pending.length === 0) return;
+
+    for (const [key, value] of pending) {
+      if (store.setVariable(promptSlug, titleAr, key, value)) delete unsavedVariables.current[key];
+    }
+    const remaining = Object.keys(unsavedVariables.current).length;
+    setHasUnsavedVariables(remaining > 0);
+    const { values } = store.getEffectiveVariables(promptSlug, titleAr);
+    setVariableValues({ ...values, ...unsavedVariables.current });
+    setMessage(remaining ? 'بعض المدخلات لسه مش محفوظة. المعاينة ما تغيّرت.' : 'تم حفظ المدخلات المتبقية في هذا المتصفح.');
+    if (remaining === 0) document.getElementById(`prompt-var-${promptSlug}-${pending[0][0]}`)?.focus();
+  };
+
   const resetVariables = () => {
     if (!varsStoreRef.current) return;
     if (!varsStoreRef.current.resetPromptOverrides(promptSlug)) {
@@ -369,9 +385,12 @@ export function PromptCopyPanel({
             <p className="mt-1 text-xs leading-6 text-slate-300">
               أجب عن الأسئلة أدناه لضبط مدخلات مشروعك؛ يتحدث البرومبت في المعاينة فوريًا ليصبح جاهزًا للنسخ والاستخدام.
             </p>
-            {hasUnsavedVariables && <p role="alert" className="mt-2 rounded-lg border border-amber-500/50 p-2 text-xs leading-6 text-amber-200">
-              تعذّر حفظ بعض المدخلات. تعديلاتك ظاهرة في المعاينة، لكن ممكن تختفي بعد إعادة التحميل. انسخ النص إذا بدك تحتفظ فيه.
-            </p>}
+            {hasUnsavedVariables && <div className="mt-2 rounded-lg border border-amber-500/50 p-2 text-xs leading-6 text-amber-200">
+              <p role="alert">تعذّر حفظ بعض المدخلات. تعديلاتك ظاهرة في المعاينة، لكن ممكن تختفي بعد إعادة التحميل. انسخ النص إذا بدك تحتفظ فيه.</p>
+              <button type="button" onClick={retryVariableSaves} className="mt-2 min-h-[44px] rounded-md border border-current px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">
+                أعد محاولة حفظ المدخلات
+              </button>
+            </div>}
 
             <div className="mt-5 space-y-4">
               {schema.variables.map((variable) => {
