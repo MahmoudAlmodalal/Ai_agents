@@ -883,6 +883,14 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(repeated.locator('..')).toContainText('٢ من ٣ لكل خيار');
       await expect(repeated.locator('..')).toContainText('سجّلها منفصلة مع السبب');
+      const settings = example.getByText('نفس الموديل بإعدادين. ليش جواب واحد ناقص؟', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(settings).toBeFocused();
+      expect((await settings.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(settings.locator('..')).toContainText('ما طابق معيار المهمة بهالإعداد');
+      await expect(settings.locator('..')).toContainText('ما بتنسب فرق هالتجربة للموديل');
+      await expect(settings.locator('..')).toContainText('السبب غير مؤكّد');
       const source = panel.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
       await page.keyboard.press('Tab');
       await expect(source).toBeFocused();
@@ -906,6 +914,8 @@ for (const javaScriptEnabled of [true, false]) {
       const text = readFileSync(file!, 'utf8');
       expect(text).toBe(await source.textContent());
       expect(text.match(/نتيجة التجربة: لم يُختبر/g)).toHaveLength(2);
+      expect(text.match(/إعدادات تؤثّر على الجواب/g)).toHaveLength(2);
+      expect(text).not.toContain('ما طابق معيار المهمة');
       expect(text.match(/إذا تعذّر التشغيل بنفس المدخلات/g)).toHaveLength(2);
       expect(text).toContain('لا قرار حتى تتساوى الشروط');
       expect(text).not.toContain('٧ أيام');
