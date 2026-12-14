@@ -118,7 +118,7 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   const labHeading = lab.getByRole('heading', { level: 2 });
   await expect(labHeading).toBeFocused();
   await expect(labHeading).toBeInViewport();
-  await expect(lab.getByRole('article')).toHaveCount(3);
+  await expect(lab.getByRole('article')).toHaveCount(4);
   const storageBefore = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)
     .filter(([key]) => /quiz|assessment/i.test(key))));
   for (const card of await lab.getByRole('article').all()) {

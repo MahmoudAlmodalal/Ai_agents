@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { ACCEPTANCE_SCENARIOS } from '../src/app/borrowhub/scenarioLab';
 import { scenarioAcceptanceDraft } from '../src/app/borrowhub/scenarioDraft';
 
-test('without JavaScript the three lab scenarios expose the same acceptance evidence by keyboard', async ({ browser, baseURL }) => {
+test('without JavaScript the lab scenarios expose the same acceptance evidence by keyboard', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
   try {
     const page = await context.newPage();
@@ -131,4 +131,26 @@ test('ordinary BorrowHub reload does not move focus to the optional lab', async 
   await expect(page).toHaveURL('/borrowhub');
   await expect(page.locator('#borrowhub-scenario-lab')).not.toBeFocused();
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+});
+
+
+test('the overdue BorrowHub case teaches manual follow-up and still exports an unrun draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/borrowhub#borrowhub-case-overdue-return');
+  const card = page.getByRole('article', { name: 'تأخّر إرجاع معدّة بعد تسليمها' });
+  await expect(card.getByRole('heading', { level: 3 })).toBeFocused();
+  const wrong = card.getByRole('radio', { name: /^نعم، نغلقها/ });
+  await wrong.press('Space');
+  const review = card.getByRole('button', { name: 'راجع اختياري' });
+  await review.press('Enter');
+  await expect(card.locator('[aria-live]')).toContainText('مهلة الاستلام تخص معدّة لم تُستلم');
+  await card.getByRole('radio', { name: /التأخّر يحتاج متابعة يدوية/ }).press('Space');
+  await review.press('Enter');
+  await expect(card.locator('[aria-live]')).toContainText('لا يعني قبول أي طلب جديد');
+  await expect(card).toContainText('القاعدة 9:');
+  await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  await expect(draft).toHaveValue(/لا تُسجّل كانتهاء مهلة استلام، ولا يُحظر الحساب تلقائيًا/);
+  await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -23,4 +23,11 @@ test('boundary scenarios distinguish submission from approval and return from av
   assert.match(duration.testCase.then, /طلب 10 أيام إلى المراجعة.*11 يومًا/);
   assert.match(active.testCase.then, /لا يُنشأ طلب نشط ثالث/);
   assert.match(damaged.testCase.then, /تبقى الكمية المتاحة ثلاث وحدات/);
+});
+
+test('overdue return is neither pickup expiry nor automatic account blocking', () => {
+  const overdue = ACCEPTANCE_SCENARIOS.find(scenario => scenario.id === 'overdue-return')!;
+  assert.match(overdue.testCase.then, /تحتاج متابعة يدوية.*لا تُسجّل كانتهاء مهلة استلام.*لا يُحظر الحساب تلقائيًا/);
+  assert.match(reviewScenario(overdue, 'review')!.explanation, /لا يعني قبول أي طلب جديد/);
+  assert.equal(reviewScenario(overdue, 'block')?.matches, false);
 });
