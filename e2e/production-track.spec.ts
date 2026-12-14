@@ -1321,3 +1321,30 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a passed old save path does not justify enabling untested bulk save (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18');
+      const question = page.getByText('اختبار الحفظ نجح والميزة مطفّية. هل نفعّلها؟', { exact: true });
+      expect((await question.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      const example = question.locator('..');
+      await expect(example.getByText(/الحفظ الفردي اشتغل.*الحفظ الجماعي «لم يُفحص»/)).toBeVisible();
+      await expect(example.getByText(/خلّي تفعيل الميزة معلّق/)).toBeVisible();
+      await expect(example.getByText(/ما بحذف الواجبات اللي انحفظت قبل الإطفاء/)).toBeVisible();
+      const summary = page.locator('#release-decision-worksheet');
+      await summary.press('Enter');
+      const field = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/إعداد تفعيل.*أي مسار جُرّب، وما ظلّ غير مفحوص/);
+      await expect(field).not.toHaveValue(/الحفظ الجماعي/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
