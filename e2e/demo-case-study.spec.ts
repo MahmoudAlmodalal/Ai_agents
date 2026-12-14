@@ -1,5 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the Demo Day worksheet leads to rehearsal without starting it (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20');
+      const summary = page.locator('#demo-case-study-worksheet');
+      await summary.press('Enter');
+      const draft = summary.locator('..');
+      const link = draft.getByRole('link', { name: 'انتقل من القالب إلى التدريب' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-rehearsal-title');
+      const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+      await expect(rehearsal.getByRole('heading')).toBeFocused();
+      await expect(draft).toHaveAttribute('open', '');
+      if (javaScriptEnabled) await expect(rehearsal.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
+      else await expect(rehearsal.getByRole('link', { name: 'ارجع للتقسيم الزمني المكتوب' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 test('the final demo links to an unfilled case-study script that copies exactly', async ({ page, context }) => {

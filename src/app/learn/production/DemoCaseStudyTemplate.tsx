@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -11,6 +11,10 @@ export function DemoCaseStudyTemplate() {
     <OpenDetailsFragment prefix="step-portfolio" />
     <p>انسخه إلى <code dir="ltr">case-study.md</code>. عبّي الخطة قبل العرض، وبعده حدّث فقط ما ظهر فعليًا. إذا استخدمت تسجيلًا، اذكر إنه مسجّل وأي نسخة يبيّنها.</p>
     <MarkdownTemplateCopy id="demo-case-study-template" template={PRODUCTION_WORKSHEET_TEXT[20]} filename="case-study.md" />
+    <div className={`${styles.traceTakeaways} no-print`}>
+      <p>بعد ما تكتب الخطة، جرّب تحكيها بثلاث دقائق. المؤقّت اختياري وما بسجّل العرض. إذا ما اشتغل، استخدم التقسيم الزمني المكتوب.</p>
+      <a className={styles.secondary} href={`#${DEMO_REHEARSAL_ID}`}>انتقل من القالب إلى التدريب</a>
+    </div>
     <section aria-labelledby="demo-contribution-example">
       <h3 id="demo-contribution-example">مثال افتراضي: عرضت الميزة، بس مين نفّذها؟</h3>
       <p>في مشروع <bdi dir="ltr">BorrowHub</bdi>، حساب معتمد يقدر يرسل طلب إعارة للمراجعة. هذا لا يعني إن الإعارة نفسها اتوافق عليها.</p>
