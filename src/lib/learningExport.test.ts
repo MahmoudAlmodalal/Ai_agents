@@ -262,6 +262,7 @@ test('both archives include the exact blank course drafts separately from refere
   assert.match(index, /href="resources\/project-drafts\/read\.html#starter-test-results">مسودة نتائج الاختبارات للمشروع/);
   assert.match(index, /اربط بطاقة الحالة بدل ما تنسخ النتيجة/);
   assert.match(index, /<code dir="ltr">resources\/production-worksheets\/qa-evidence.md<\/code>/);
+  assert.match(index, /href="\.\/resources\/production-worksheets\/qa-evidence\.md"/);
   assert.match(index, /نص مسودة نتائج الاختبارات/);
   assert.match(index, /resources\/project-drafts\/TEST_RESULTS\.md/);
   assert.match(index, /resources\/project-drafts\/DESIGN_TOKENS\.md/);

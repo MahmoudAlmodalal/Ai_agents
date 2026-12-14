@@ -4,6 +4,54 @@ import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
+import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
+
+test('all seven production worksheets open from the extracted archive index offline', async ({ page, browser }, testInfo) => {
+  await page.goto('/dashboard');
+  const [archive] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+  ]);
+  const root = testInfo.outputPath('worksheet-archive');
+  const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
+  expect(extracted.status, extracted.stderr).toBe(0);
+  const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const reader = await context.newPage();
+    const index = pathToFileURL(`${root}/index.html`).href;
+    const requests: string[] = [];
+    reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+    await reader.goto(index + '#production-worksheets');
+    const worksheets = reader.getByRole('region', { name: 'قوالب محاضرات الإنتاج' });
+    for (const worksheet of PRODUCTION_WORKSHEETS) {
+      const summary = worksheets.locator('summary').filter({ hasText: worksheet.artifact });
+      await summary.press('Enter');
+      const link = summary.locator('..').getByRole('link', { name: `افتح الملف المرفق: ${worksheet.artifact}`, exact: true });
+      const path = `resources/production-worksheets/${worksheet.artifact}`;
+      await expect(link).toHaveAttribute('href', `./${path}`);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const destination = new URL(path, index).href;
+      const opened = Promise.any([
+        reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'download' as const, file })),
+        reader.waitForURL(destination, { timeout: 6000 }).then(() => ({ kind: 'page' as const })),
+      ]);
+      await link.press('Enter');
+      const result = await opened;
+      if (result.kind === 'download') {
+        expect(result.file.url()).toBe(destination);
+        expect(readFileSync(await result.file.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[worksheet.lesson]);
+      } else {
+        await expect(reader).toHaveURL(destination);
+        await reader.goBack();
+      }
+      expect(readFileSync(`${root}/${path}`, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[worksheet.lesson]);
+    }
+    expect(requests).toEqual([]);
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
 
 function inspectWithPythonZipfile(path: string) {
   const script = [

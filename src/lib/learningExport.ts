@@ -571,6 +571,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   li { margin: .25rem 0; }
   .group-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .5rem; padding: 0; list-style: none; }
   .group-links a, .back-link { display: flex; align-items: center; min-block-size: 44px; padding: .25rem .65rem; }
+  .worksheet-file-link { flex-wrap: wrap; gap: .35rem; }
   .group-links a { display: block; border: 1px solid GrayText; border-radius: .5rem; }
   .archive-group { margin-block: 1.25rem; padding: .25rem .75rem; border: 1px solid GrayText; border-radius: .6rem; overflow-wrap: anywhere; }
   .archive-group ul { padding-inline-start: 1.25rem; }
@@ -598,6 +599,7 @@ ${evidenceChoice}
 ${productionWorksheetResources.map(item => `<details>
   <summary id="${worksheetSummaryId(item.lesson)}">المحاضرة ${item.lesson}: ${escapeHtmlText(item.title)} · <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></summary>
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(item.path)}</code></p>
+  <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(item.path)}">افتح الملف المرفق: <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></a>
   <pre tabindex="0" dir="auto" aria-label="نص قالب ${escapeHtmlAttribute(item.title)}">${escapeHtmlText(PRODUCTION_WORKSHEET_TEXT[item.lesson])}</pre>
 </details>`).join('\n')}
 </section>
