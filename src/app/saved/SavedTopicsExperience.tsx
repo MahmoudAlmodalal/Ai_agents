@@ -28,6 +28,7 @@ import {
 import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from '@/src/lib/readerPlace';
 import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
+import { SavedLessonVersion } from './SavedLessonVersion';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
 export type CurrentReaderPlaces = Record<string, { version: number; sections: ReaderSection[] }>;
@@ -535,6 +536,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <span>حُفظ بتاريخ: {new Date(item.savedAt).toLocaleDateString('ar-EG')}</span>
                     {item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
+                  {!unverifiedSlugs.includes(item.slug) && <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} />}
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
                     {item.quiz ? (
                       <>

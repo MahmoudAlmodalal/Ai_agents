@@ -2615,6 +2615,9 @@ test.describe('production offline bundles', () => {
     await disableHttpCache(context, fresh);
     await fresh.goto('/saved');
     await expect(fresh.getByRole('heading', { name: 'المواضيع المحفوظة بدون إنترنت' })).toBeVisible();
+    const savedCard = fresh.locator(`#saved-lesson-${TOPIC_SLUG}`).locator('xpath=ancestor::article');
+    await expect(savedCard.getByText(/إصدار المحتوى المحفوظ/)).toContainText(String(before!.payload.contentVersion));
+    await expect(savedCard).not.toContainText('الفهرس المفتوح يعرض إصدارًا أحدث');
     await fresh.locator(`a[href="${TOPIC}"]`).filter({ hasText: 'قراءة الدرس' }).click();
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
     await expect(fresh.locator('[aria-label="المخطط الهندسي التفاعلي"] .mermaid-zoombox svg')).toBeVisible();
