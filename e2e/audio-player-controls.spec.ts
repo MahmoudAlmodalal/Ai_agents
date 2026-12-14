@@ -79,3 +79,19 @@ test('changing audio speed uses the selected rate and does not resume paused spe
   expect(await rates()).toEqual([1, 1.5, expect.closeTo(0.8)]);
   await expect(pause).toBeFocused();
 });
+
+test('unavailable speech is explained without falsely pressing the catalog toggle', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'speechSynthesis'));
+  await page.goto('/');
+  const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await expect(opener).toHaveAttribute('aria-pressed', 'false');
+  await opener.press('Enter');
+  await expect(opener).toBeFocused();
+  await expect(opener).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' })).toHaveCount(0);
+  await expect(page.getByText('القراءة الصوتية غير متاحة في هذا المتصفح. تقدر تفتح الدرس وتقرأ النص.', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true }).press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});

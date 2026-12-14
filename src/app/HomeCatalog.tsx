@@ -21,6 +21,7 @@ import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
 import { AudioPlayerBar } from '@/src/components/AudioPlayerBar.tsx';
+import { showGlobalToast } from '@/src/components/Toast';
 import { RecentlyViewedSection } from '@/src/components/RecentlyViewedSection.tsx';
 import Link from 'next/link';
 import { HistoricalSavedItems } from '@/src/components/HistoricalSavedItems';
@@ -455,7 +456,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   };
 
   const playTTSForTopic = (topic: HomeCatalogTopic, rate = ttsRate) => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) {
+    if (typeof window === 'undefined' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+      showGlobalToast('القراءة الصوتية غير متاحة في هذا المتصفح. تقدر تفتح الدرس وتقرأ النص.', 'info', 6500);
       return;
     }
     stopTTS();
@@ -701,7 +703,6 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             stopTTS();
             setIsTTSActive(false);
           } else {
-            setIsTTSActive(true);
             playTTSForTopic((activeTopic && findTopic(activeTopic.slug)) || firstTopic);
           }
         }}
