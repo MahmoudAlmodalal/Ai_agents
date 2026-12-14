@@ -1209,6 +1209,25 @@ test('agreed requirements lead to one user flow and its exact reference without 
     const target = page.locator('#reference-user-flow');
     await expect(target.getByRole('heading', { name: 'User Flow Template', exact: true })).toBeInViewport();
     await expect(target).toContainText('غير متاح للتنزيل');
+    await page.goBack();
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    const review = card.getByRole('link', { name: 'سجّل القرار المفتوح في مسودة مراجعة المتطلبات', exact: true });
+    expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await review.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-prd-review');
+    const summary = page.locator('#starter-prd-review');
+    await expect(summary).toBeInViewport();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const details = summary.locator('..');
+    const draft = details.getByLabel('نص مسودة مراجعة PRD', { exact: true });
+    await expect(draft).toContainText('الحالة: [مفتوح / تصحيح معتمد / مؤجّل]');
+    await expect(draft).toContainText('صاحب القرار ومصدره');
+    expect(downloads).toBe(0);
+    const [file] = await Promise.all([page.waitForEvent('download'), details.getByRole('link', { name: 'تنزيل المسودة: PRD_REVIEW.md', exact: true }).press('Enter')]);
+    expect(file.suggestedFilename()).toBe('PRD_REVIEW.md');
+    expect(await readFile(await file.path(), 'utf8')).toBe(await draft.textContent());
   } finally {
     await context.close();
   }
