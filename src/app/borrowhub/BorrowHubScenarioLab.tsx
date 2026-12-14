@@ -90,6 +90,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
         <ScenarioDraft scenario={scenario} interactive />
       </>}
     </>}
+    <a href="#borrowhub-scenario-lab" className={`mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لفهرس الحالات</a>
   </article>;
 }
 
