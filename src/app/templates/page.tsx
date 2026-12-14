@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -112,6 +112,10 @@ export default function TemplatesPage() {
             </a>
           </li>)}
         </ul>
+        <aside aria-label="القوالب في حزمة مواد المسار" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          <p className="text-sm leading-7 text-[var(--text-muted)]">بدك القوالب السبعة مع بعض؟ حزمة مواد المسار بتضمّها بدون سجلاتك أو تخصيصاتك. بعد فك الضغط، افتح <bdi dir="ltr"><code>index.html</code></bdi> واختَر «قوالب محاضرات الإنتاج».</p>
+          <a href={COURSE_MATERIALS_DOWNLOAD_PATH} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح خيار تنزيل مواد المسار فقط</a>
+        </aside>
       </section>
 
       <div className="space-y-8">

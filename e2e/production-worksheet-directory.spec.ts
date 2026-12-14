@@ -17,7 +17,7 @@ test('the templates directory links directly to seven production worksheets by k
   await expect(page).toHaveURL('/templates#production-worksheets');
   const index = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
   await expect(index).toBeFocused();
-  await expect(index.getByRole('link')).toHaveCount(cards.length);
+  await expect(index.getByRole('list').getByRole('link')).toHaveCount(cards.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   for (const [title, file, lecture, anchor] of cards) {
     const link = index.getByRole('link', { name: new RegExp(title) });
@@ -51,3 +51,40 @@ test('the directory includes a native worksheet route when scripts are disabled'
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`templates open the shareable materials choice without downloading automatically (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/templates#production-worksheets');
+      const callout = page.getByRole('complementary', { name: 'القوالب في حزمة مواد المسار' });
+      await expect(callout).toContainText('بدون سجلاتك أو تخصيصاتك');
+      const link = callout.getByRole('link', { name: 'افتح خيار تنزيل مواد المسار فقط', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/dashboard#course-materials-download');
+      const heading = page.getByRole('heading', { name: 'مواد للمشاركة', exact: true });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      const materials = page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+      await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+      expect(downloads).toBe(0);
+      if (javaScriptEnabled) {
+        await expect(materials).toBeEnabled();
+        // Focus is still on the explicit choice, not an automatic export.
+        await page.keyboard.press('Tab');
+        await expect(materials).toBeFocused();
+      } else {
+        await expect(materials).toBeDisabled();
+        await expect(page.getByTestId('archive-readiness')).toContainText('تنزيل الحزم يحتاج JavaScript');
+      }
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

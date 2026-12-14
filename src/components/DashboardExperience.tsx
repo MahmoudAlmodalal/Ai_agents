@@ -1,5 +1,6 @@
 'use client';
 
+import { COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -398,7 +399,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
           <h2 id="dashboard-downloads-title" className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-            <h3 className="text-sm font-black text-[var(--text-main)]">مواد للمشاركة</h3>
+            <h3 id={COURSE_MATERIALS_DOWNLOAD_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مواد للمشاركة</h3>
             <p id="course-materials-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للمشاركة: الدروس والبرومبتات الأصلية ومسودات Markdown، بدون سجلاتك أو تخصيصاتك.</p>
             <button data-testid="course-materials-export" aria-describedby="course-materials-export-scope archive-readiness" type="button" onClick={() => { void downloadArchive('materials'); }} disabled={archiveReadiness === 'script-required'} aria-disabled={archiveReadiness === 'script-required' || exportState === 'working'}
               className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
