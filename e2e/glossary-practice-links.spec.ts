@@ -1,5 +1,21 @@
 import { expect, test } from '@playwright/test';
 
+test('glossary help, supplemental links and suggestions have usable touch targets at 320 pixels', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const main = page.getByRole('main');
+  const links = main.getByRole('region', { name: 'تعريفات إضافية' }).getByRole('link');
+  expect(await links.count()).toBeGreaterThan(0);
+  for (const link of [...await links.all(), main.getByRole('link', { name: 'افتح الأسئلة الشائعة' }), main.getByRole('link', { name: /الرئيسية/ })]) {
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await main.getByRole('searchbox').fill('مصطلح غير موجود ذذذ');
+  const examples = main.getByRole('group', { name: 'جرّب بحثًا جاهزًا' }).getByRole('button');
+  expect(await examples.count()).toBeGreaterThan(0);
+  for (const button of await examples.all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('Arabic and English aliases route to the precise React and Tailwind practices', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   for (const example of [

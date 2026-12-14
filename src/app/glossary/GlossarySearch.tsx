@@ -128,7 +128,7 @@ export default function GlossarySearch() {
       <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {exampleQueries.map(example => <button key={example} type="button" dir="auto" onClick={() => changeLookup(example)}
-          className="min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           {example}
         </button>)}
       </div>
@@ -169,7 +169,7 @@ export default function GlossarySearch() {
             <p className="mb-1 text-xs font-bold text-[var(--text-muted)]">تعريف إضافي من شروحات الدروس</p>
             <h2 id={item.anchor} tabIndex={-1} className={`font-bold text-[var(--primary)] ${anchorClass}`}>{item.label}</h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
-            <Link href={item.href} data-glossary-result={item.anchor} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2">{item.cta}</Link>
+            <Link href={item.href} data-glossary-result={item.anchor} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
           </aside>
         ))}
       </section>
