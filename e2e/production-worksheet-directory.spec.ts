@@ -122,3 +122,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an exact production filename in reference search offers only the authored worksheet destination', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const input = search.getByRole('searchbox');
+  const suggestions = search.getByRole('link', { name: /افتح قالب المحاضرة/ });
+  await input.fill('https://example.invalid/runbook.md');
+  await expect(suggestions).toHaveCount(0);
+  for (const [, filename, number, anchor] of cards) {
+    await input.fill('  ' + filename.toUpperCase() + '  ');
+    await expect(suggestions).toHaveAttribute('href', `/learn/production/${number}#${anchor}`);
+    await expect(search.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
+    await input.press('Enter');
+    await expect(suggestions).toBeFocused();
+    await expect(page).toHaveURL('/templates');
+  }
+  await expect(search.getByRole('status')).toContainText('اسم الملف يطابق قالب محاضرة');
+  expect((await suggestions.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await suggestions.press('Enter');
+  await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+  await expect(page.getByRole('link', { name: 'تنزيل القالب: case-study.md' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

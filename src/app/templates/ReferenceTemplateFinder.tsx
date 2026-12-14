@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { findReferenceTemplates, referenceCardId } from '@/src/lib/templateStages';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -11,6 +12,7 @@ export function ReferenceTemplateFinder() {
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
+  const worksheetLink = useRef<HTMLAnchorElement>(null);
   useEffect(() => setReady(true), []);
   useEffect(() => {
     if (!ready) return;
@@ -50,6 +52,7 @@ export function ReferenceTemplateFinder() {
   if (!ready) return null;
 
   const results = findReferenceTemplates(query);
+  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => item.artifact === query.trim().toLowerCase());
   function chooseQuery(value: string) {
     setQuery(value);
     field.current?.focus();
@@ -64,7 +67,7 @@ export function ReferenceTemplateFinder() {
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) { event.preventDefault(); chooseQuery(''); }
           if (event.key === 'Enter') {
-            const first = resultsList.current?.querySelector('a');
+            const first = resultsList.current?.querySelector('a') ?? worksheetLink.current;
             if (!first) return;
             event.preventDefault();
             first.focus({ preventScroll: true });
@@ -74,11 +77,15 @@ export function ReferenceTemplateFinder() {
         className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm ${focusRing}`} />
       {query && <button type="button" onClick={() => chooseQuery('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
     </div>
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط القالب المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
-      {query.trim() ? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.') : ''}
+      {query.trim() ? (results.length ? `${results.length} مرجع مطابق` : exactWorksheet ? 'ما لقينا مرجع مطابق ضمن البطاقات، لكن اسم الملف يطابق قالب محاضرة.' : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.') : ''}
     </p>
-    {query.trim() && results.length === 0 && <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
+    {exactWorksheet && <a ref={worksheetLink} href={productionWorksheetPath(exactWorksheet.lesson, exactWorksheet.id)}
+      className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+      افتح قالب المحاضرة <bdi dir="ltr" className="break-all">{exactWorksheet.artifact}</bdi>
+    </a>}
+    {query.trim() && results.length === 0 && !exactWorksheet && <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
       {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => chooseQuery(example)}
         className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
     </div>}
