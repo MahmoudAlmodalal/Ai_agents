@@ -79,11 +79,22 @@ export function CleanStartExample() {
           <div><dt>إذا المشكلة استمرّت</dt><dd>أعطِ رسالة واضحة وأبقِ المسودة. إذا انتهت مهلة الجاهزية، وقّف الانتظار وراجع السجل والإعداد دون نسخ أسرار. الانتظار وحده ما بيصلح عنوان قاعدة غلط، ولا تعِد إرسال الحفظ بصمت.</dd></div>
         </dl>
       </details>
+      <OpenDetailsFragment prefix="clean-start-fresh-install" />
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-fresh-install" className={styles.jumpTarget}>اشتغل بمجلد جديد، بس مع اعتماديات قديمة. شو ثبت؟</summary>
+        <p><strong>مثال افتراضي:</strong> زميلك أخذ نسخة جديدة من كود تطبيق الواجبات، بس نسخ مجلد الحزم المثبّتة من نسخة قديمة. التطبيق فتح. ما شغّل خطوات تثبيت الحزم المكتوبة في دليل المشروع.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو انجرّب؟</dt><dd>تشغيل الكود الجديد مع الحزم الموجودة. هذا ما بيثبت إن شخصًا يبدأ بدونها بيقدر يثبّت كل المطلوب من الدليل.</dd></div>
+          <div><dt>شو تجرب بعدين؟</dt><dd>في مجلد اختبار جديد، ومن غير نسخ الحزم من تشغيل سابق، اتّبع خطوات تثبيت الاعتماديات المذكورة بالدليل. سجّل إصدار بيئة التشغيل وأداة التثبيت، وهل استخدمت ملف تثبيت الإصدارات (ملف بيحدّد نسخ الحزم)، وأول خطوة فشلت إن وجدت. بعدها جرّب رحلة حفظ واجب تجريبي بشكل منفصل.</dd></div>
+          <div><dt>حدّ الدليل</dt><dd>إذا نجح التثبيت من ذاكرة تنزيلات موجودة، سجّل إنك استخدمتها. هذا لا يثبت إن مصادر التنزيل كانت متاحة. ما في داعي تمسح ذاكرة جهازك أو ملفات مشروعك الأصلي.</dd></div>
+        </dl>
+      </details>
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <OpenDetailsFragment prefix={CLEAN_START_WORKSHEET_ID} />
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
         <MarkdownTemplateCopy id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
+        <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
       </details>
     </section>
   );

@@ -70,3 +70,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a successful startup with copied dependencies is not fresh installation proof (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17');
+      const worksheet = page.locator('#clean-start-worksheet');
+      await worksheet.press('Enter');
+      const card = worksheet.locator('..');
+      const field = card.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/تجربة تثبيت جديدة أو حزم موجودة أو لم يُفحص/);
+      await expect(field).toHaveValue(/لم تُنفّذ التجربة/);
+      const link = card.getByRole('link', { name: 'راجع مثال التشغيل بدون تثبيت جديد' });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(/#clean-start-fresh-install$/);
+      const summary = page.locator('#clean-start-fresh-install');
+      if (javaScriptEnabled) {
+        await expect(summary).toBeFocused();
+      } else {
+        await summary.press('Enter');
+      }
+      await expect(summary).toBeInViewport();
+      const example = summary.locator('..');
+      await expect(example.getByText(/هذا ما بيثبت إن شخصًا يبدأ بدونها/)).toBeVisible();
+      await expect(example.getByText(/هذا لا يثبت إن مصادر التنزيل كانت متاحة/)).toBeVisible();
+      await expect(example).toContainText('ما في داعي تمسح ذاكرة جهازك');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
