@@ -67,9 +67,12 @@ test('the AI evaluation worksheet keeps the simpler path and a blank observed re
   await expect(summary).toBeInViewport();
   const details = summary.locator('..');
   const field = details.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(details.getByText(/لأنها ما بتستخدم نموذجًا أصلًا/)).toBeVisible();
+  await expect(details.getByText(/اختيار حل أبسط مش دليل إنه اشتغل/)).toBeVisible();
   await expect(field).toHaveValue(/الحالة: لم تُختبر/);
   const template = await field.inputValue();
   expect(template).toContain('إذا ما اخترت نموذجًا');
+  expect(template).not.toContain('اخترنا إدخال الموعد يدويًا');
   expect(template).toContain('فحص الصيغة وفحص المعنى');
   expect(template).toContain('هل تعدّلت البيانات قبل موافقة المستخدم؟');
   await details.getByRole('button', { name: 'نسخ القالب' }).click();
