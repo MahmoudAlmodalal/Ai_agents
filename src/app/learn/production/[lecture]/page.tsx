@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -160,6 +160,10 @@ export default async function ProductionLessonPage({ params }: Props) {
           {lesson.number === 18 && <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب قرار الإصدار</a>}
           {lesson.number === 19 && <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب سجلّ الملاحظة</a>}
           {lesson.number === 20 && <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح مسودة عرض مشروعك</a>}
+          <div className="mt-3 border-t border-[var(--border-color)] pt-3">
+            <p>قالب المحاضرة لتوثيق تمرينك. فهرس ملف الإنجاز اختياري، وبيجمع روابط الأدلة من كل المحاضرات بدون ما يرفع ملفاتك.</p>
+            <a href={PORTFOLIO_SHEET_PATH} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح فهرس أدلة ملف الإنجاز</a>
+          </div>
         </div>
       </section>
 

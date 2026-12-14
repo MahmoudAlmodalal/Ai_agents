@@ -84,3 +84,35 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lesson outputs distinguish their worksheet from the optional evidence index (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const lessonNumbers = javaScriptEnabled ? [15] : [14, 15, 16, 17, 18, 19, 20];
+      for (const number of lessonNumbers) {
+        const lesson = `/learn/production/${number}`;
+        await page.goto(lesson + '#evidence-title');
+        const output = page.getByRole('region', { name: /مخرج المحاضرة/ });
+        await expect(output).toContainText('فهرس ملف الإنجاز اختياري');
+        await expect(output.locator('a[href^="#"]')).toHaveCount(1);
+        const index = output.getByRole('link', { name: 'افتح فهرس أدلة ملف الإنجاز' });
+        expect((await index.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await index.press('Enter');
+        await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+        const summary = page.locator('#portfolio-sheet-source');
+        await expect(summary).toBeFocused();
+        if (!javaScriptEnabled && !(await summary.locator('..').evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+        await expect(summary.locator('..').getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md' })).toBeVisible();
+        const back = page.getByRole('navigation', { name: 'ارجع إلى مخرجات المحاضرات' }).locator(`a[href="${lesson}#evidence-title"]`);
+        await back.press('Enter');
+        await expect(page).toHaveURL(lesson + '#evidence-title');
+        await expect(page.locator('#evidence-title')).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

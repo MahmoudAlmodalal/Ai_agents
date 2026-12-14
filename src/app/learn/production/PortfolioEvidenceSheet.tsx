@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { PORTFOLIO_SHEET_FILENAME, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 import { PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
@@ -32,10 +31,10 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
         <ul className="grid gap-2 sm:grid-cols-2">
           {PRODUCTION_LESSONS.map(lesson => (
             <li key={lesson.number} className="min-w-0">
-              <Link href={`${productionLessonPath(lesson.number)}#evidence-title`} className={`${styles.secondary} min-w-0 w-full flex-wrap justify-start gap-y-0.5 text-start`}>
+              <a href={`${productionLessonPath(lesson.number)}#evidence-title`} className={`${styles.secondary} min-w-0 w-full flex-wrap justify-start gap-y-0.5 text-start`}>
                 <span>المحاضرة {lessonNumber.format(lesson.number)}</span>
                 <code dir="ltr" className="min-w-0 break-all text-xs">{lesson.artifact}</code>
-              </Link>
+              </a>
             </li>
           ))}
         </ul>
