@@ -184,3 +184,29 @@ test('the manual account approval case distinguishes eligibility from approval o
   await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the BorrowHub lab hands off to a blank test-results draft (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/borrowhub');
+      const nav = page.getByRole('navigation', { name: 'طبّق الاختبار على مشروعك' });
+      await expect(nav).toContainText('إذا ما شغّلته، خلّي الحالة «لم يُنفّذ»');
+      const link = nav.getByRole('link', { name: 'افتح مسودة نتائج الاختبارات' });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      const summary = page.locator('#starter-test-results');
+      if (javaScriptEnabled) await expect(summary).toBeFocused();
+      else await summary.press('Enter');
+      const source = summary.locator('..').locator('pre');
+      await expect(source).toBeVisible();
+      await expect(source).toContainText('النتيجة التي رأيتها، أو لا مشاهدة إذا لم يُشغّل');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

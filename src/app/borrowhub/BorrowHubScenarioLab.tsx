@@ -145,6 +145,12 @@ export default function BorrowHubScenarioLab() {
       {ACCEPTANCE_SCENARIOS.map((scenario, index) => <ScenarioCard key={scenario.id} scenario={scenario} position={index + 1} ready={ready} />)}
     </div>
     <p className="mt-4 text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">جرّبها على مشروعك: </strong>خذ قاعدة من متطلباتك وغيّر مدخلًا واحدًا عند حدّها. اكتب نتيجتين مختلفتين يمكن التحقق منهما بدل الاكتفاء بعبارة «النظام يعمل».</p>
-    <Link href="/learn/full-stack-journey-testing" className={`mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>تابع إلى شرح اختبار الرحلة المتكاملة</Link>
+    <nav aria-label="طبّق الاختبار على مشروعك" className="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+      <p className="text-sm leading-7 text-[var(--text-muted)]">المسودة فوق بتوصف النتيجة المتوقّعة. لما تشغّل اختبار مشروعك، دوّن النتيجة اللي شفتها بالإصدار والبيئة اللي استخدمتها. إذا ما شغّلته، خلّي الحالة «لم يُنفّذ».</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <a href="/templates#starter-test-results" className={`inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح مسودة نتائج الاختبارات</a>
+        <Link href="/learn/full-stack-journey-testing" className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>تابع إلى شرح اختبار الرحلة المتكاملة</Link>
+      </div>
+    </nav>
   </section>;
 }
