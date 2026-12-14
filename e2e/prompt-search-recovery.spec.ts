@@ -1,5 +1,27 @@
 import { expect, test } from '@playwright/test';
 
+test('prompt suggestions produce real results without opening a prompt or changing the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const samples = page.getByRole('group', { name: 'أمثلة للبحث في البرومبتات' });
+  const results = page.locator('#prompt-catalog a[href^="/prompts/"]');
+  for (const phrase of ['٢٦', 'SRS', 'ERD']) {
+    await search.fill('عبارة غير موجودة zzyxx');
+    const button = samples.getByRole('button', { name: phrase, exact: true });
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await button.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(phrase);
+    await expect(samples).toHaveCount(0);
+    await expect(results.first()).toBeVisible();
+    await search.press('Enter');
+    await expect(results.first()).toBeFocused();
+    await expect(page).toHaveURL('/prompts');
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('clearing filtering reveals a hidden prompt without losing its query or display mode', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/prompts');
@@ -34,6 +56,7 @@ test('a prompt search with no results lets the learner clear only the phrase or 
   await operation.selectOption('توليد مخطط');
   await search.fill('عبارة غير موجودة zzyxx');
   await expect(empty).toBeVisible();
+  await expect(page.getByRole('group', { name: 'أمثلة للبحث في البرومبتات' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'اعرض نتائج البحث بدون تصفية' })).toHaveCount(0);
   await page.getByRole('button', { name: 'امسح عبارة البحث فقط' }).press('Enter');
   await expect(search).toBeFocused();
