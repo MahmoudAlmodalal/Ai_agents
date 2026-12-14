@@ -1,5 +1,34 @@
 import { expect, test } from '@playwright/test';
 
+test('a late model reply does not reopen a cancelled suggestion, even for unchanged input', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const question = page.getByText('ألغى الطالب الاقتراح قبل ما يرجع الرد. شو يصير؟', { exact: true });
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const details = question.locator('..');
+    await expect(details).toContainText('النص ما تغيّر');
+    await expect(details).toContainText('لا تفتح نافذة الاقتراح من جديد');
+    await expect(details).toContainText('ما بيثبت إن خدمة النموذج أوقفت المعالجة');
+    await expect(details).toContainText('هذا تصميم اختبار، مش نتيجة تشغيل');
+    const link = details.getByRole('link', { name: 'افتح قالب توثيق الإلغاء والرد المتأخر' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+    const summary = page.locator('#ai-evaluation-worksheet');
+    await summary.press('Enter');
+    const source = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا ألغى المستخدم الاقتراح قبل الرد.*سجّل توقف الخدمة فقط إذا تحقّقت منه/);
+    await expect(source).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(source).not.toHaveValue(/جهّز ٣ شرائح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test(`AI output evaluation separates paraphrasing from a changed quantity (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
