@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 
 type Attempt = { text: string; finish: (success: boolean) => void };
@@ -72,3 +73,41 @@ test('workshop clipboard failure leaves newer focus alone and offers explicit ex
   await expect(prompt).toBeFocused();
   await expect(details.getByRole('status')).toHaveText('النص محدّد لتنسخه يدويًا.');
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`workshop text download matches the visible step offline (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start');
+      const region = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+      if (javaScriptEnabled) {
+        await expect(region.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
+        await region.getByRole('textbox', { name: 'فكرة المشروع' }).fill('فكرة تجريبية خاصة');
+        await region.getByRole('textbox', { name: 'آخر خطوة أنجزتها' }).fill('سطر تجريبي أول\nسطر تجريبي ثانٍ');
+      }
+      const step = region.locator('#step-idea').locator('..');
+      const field = step.getByRole('textbox', { name: 'نص البرومبت' });
+      await expect(field).toBeVisible();
+      const text = await field.inputValue();
+      if (javaScriptEnabled) {
+        expect(text).toContain('فكرة تجريبية خاصة');
+        expect(text).toContain('سطر تجريبي ثانٍ');
+      } else {
+        expect(text).not.toContain('فكرة تجريبية خاصة');
+      }
+      const link = step.getByRole('link', { name: /^تنزيل البرومبت:/ });
+      await expect(link).toBeVisible();
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await context.setOffline(true);
+      const [file] = await Promise.all([page.waitForEvent('download', { timeout: 7000 }), link.press('Enter')]);
+      expect(file.suggestedFilename()).toBe('workshop-prompt-idea.txt');
+      expect(readFileSync(await file.path(), 'utf8')).toBe(text);
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await expect(page).toHaveURL('/learn/production/start');
+    } finally {
+      await context.close();
+    }
+  });
+}

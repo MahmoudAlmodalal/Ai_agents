@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
 import { WorkshopSnapshot } from './WorkshopSnapshot';
@@ -70,6 +70,12 @@ function Step({ item, context, openFirst, guide }: { item: ProjectPrompt; contex
           <button ref={copyButton} type="button" className={styles.secondary} onClick={copy} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
             <Copy size={16} aria-hidden="true" /> نسخ البرومبت
           </button>
+          <a className={styles.secondary}
+            href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`}
+            download={`workshop-prompt-${item.id}.txt`}
+            aria-label={`تنزيل البرومبت: ${item.title}`}>
+            <Download size={16} aria-hidden="true" /> تنزيل النص
+          </a>
           {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
           {guide && <button type="button" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
@@ -256,7 +262,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
     <section className={styles.workshop} id="project-prompts" aria-labelledby="project-prompts-title">
       <p className={styles.eyebrow}>تعلّم بالتطبيق</p>
       <h2 id="project-prompts-title" tabIndex={-1} className={styles.jumpTarget}>برومبتات تطبّقها على مشروعك</h2>
-      <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
+      <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص الظاهر كملف. التنزيل لا يشغّل حفظ التقدّم؛ راجع تفاصيل مشروعك قبل مشاركة الملف. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
       {guided && <div className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
           <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات تحقّقت منها</strong>
