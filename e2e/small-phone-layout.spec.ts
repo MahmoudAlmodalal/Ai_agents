@@ -53,13 +53,30 @@ test('long titles and code panels stay within a 320px screen', async ({ page }) 
   await page.goto('/cheatsheet#cheatsheet-handoff');
   await expectInsideScreen(page.getByRole('heading', { name: 'الحفظ المحلي والتسليم', exact: true }));
   await expectInsideScreen(page.getByRole('heading', { name: 'فحص التغييرات قبل التسليم', exact: true }));
-  const code = page.locator('pre[aria-label="أوامر الحفظ المحلي"]');
-  await expectInsideScreen(code);
-  await code.focus();
-  await expect(code).toBeFocused();
+  const handoff = page.getByRole('region', { name: 'الحفظ المحلي والتسليم' });
+  const steps = [
+    ['أمر تجهيز الملف', 'git add -- path/to/reviewed-output'],
+    ['أوامر فحص الملفات المجهّزة', 'git diff --cached --name-only'],
+    ['أمر الحفظ المحلي', 'git commit -m "feat: complete topic output"'],
+  ] as const;
+  await expect(handoff.getByRole('heading')).toBeFocused();
+  for (const [label, command] of steps) {
+    await page.keyboard.press('Tab');
+    const panel = handoff.getByLabel(label, { exact: true });
+    await expect(panel).toBeFocused();
+    await expectInsideScreen(panel);
+    await expect(panel).toContainText(command);
+    await expect(panel).toHaveAttribute('dir', 'ltr');
+    await expect(panel).toHaveAccessibleDescription(/مرّر داخل صندوق الأمر.*التمرير ما بشغّل الأمر/);
+  }
+  const code = handoff.getByLabel('أمر الحفظ المحلي', { exact: true });
   expect(await code.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await code.press('ArrowRight');
   await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await code.press('ArrowLeft');
+  await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(handoff.getByRole('link', { name: /كيف تتحقّق إن نفس النسخة/ })).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 });
 
