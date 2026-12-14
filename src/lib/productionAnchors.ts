@@ -7,6 +7,7 @@ export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
 export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
+export const DEMO_REHEARSAL_ID = 'demo-rehearsal-title';
 export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
 export const PRODUCTION_NUMBERING_ID = 'production-numbering';
 export const PRODUCTION_NUMBERING_PATH = `/learn/production#${PRODUCTION_NUMBERING_ID}`;
@@ -16,6 +17,7 @@ export const COURSE_MATERIALS_DOWNLOAD_ID = 'course-materials-download';
 export const COURSE_MATERIALS_DOWNLOAD_PATH = `/dashboard#${COURSE_MATERIALS_DOWNLOAD_ID}`;
 
 export const productionWorksheetPath = (lesson: number, id: string) => `/learn/production/${lesson}#${id}`;
+export const DEMO_REHEARSAL_PATH = productionWorksheetPath(20, DEMO_REHEARSAL_ID);
 export const DEMO_CASE_STUDY_PATH = productionWorksheetPath(20, DEMO_CASE_STUDY_ID);
 
 export const PRODUCTION_WORKSHEETS = [

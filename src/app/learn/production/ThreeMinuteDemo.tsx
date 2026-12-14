@@ -31,7 +31,7 @@ export function ThreeMinuteDemo() {
   return (
     <section className={styles.workedTrace} aria-labelledby="three-minute-demo">
       <p className={styles.eyebrow}>نموذج عرض · مشروع الواجبات الافتراضي</p>
-      <h2 id="three-minute-demo">اعرض مشروعك في ثلاث دقائق</h2>
+      <h2 id="three-minute-demo" tabIndex={-1} className={styles.jumpTarget}>اعرض مشروعك في ثلاث دقائق</h2>
       <p>استخدم هذا التقسيم لتجهيز عرضك. بدّل أمثلة الواجبات بنتائج من مشروعك، ولا تعرض نتيجة المثال كأنها نتيجة اختبار حقيقي.</p>
       <ol className={styles.demoTimeline}>
         {demoSteps.map(step => <li key={step.time}>

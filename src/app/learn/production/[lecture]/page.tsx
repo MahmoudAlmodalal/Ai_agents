@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -74,6 +74,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         <ul>
           {lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
           {worksheet && <li><a href={`#${worksheet.id}`}>قالب المحاضرة</a></li>}
+          {lesson.number === 20 && <li><a href={`#${DEMO_REHEARSAL_ID}`}>مؤقّت التدريب</a></li>}
         </ul>
       </nav>
 

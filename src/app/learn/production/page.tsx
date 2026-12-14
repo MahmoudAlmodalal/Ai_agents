@@ -4,7 +4,7 @@ import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfol
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_REHEARSAL_PATH, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata(
   'سلاح العصر: من الكود إلى الإنتاج',
@@ -105,6 +105,12 @@ export default function ProductionTrackPage() {
             );
           })}
         </ol>
+      </section>
+
+      <section className={styles.workedTrace} aria-labelledby="production-rehearsal">
+        <h2 id="production-rehearsal">بتحضّر ليوم العرض؟</h2>
+        <p>تدرّب على تقسيم الدقائق الثلاث قبل عرض مشروعك. فتح المؤقّت ما بيشغّله تلقائيًا.</p>
+        <a href={DEMO_REHEARSAL_PATH} className={`${styles.secondary} mt-2`}>افتح مؤقّت التدريب على العرض</a>
       </section>
 
       <PortfolioEvidenceSheet template={formatPortfolioEvidenceSheet()} />

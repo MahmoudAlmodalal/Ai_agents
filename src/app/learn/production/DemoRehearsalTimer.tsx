@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
 import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, formatDemoSeconds } from '@/src/lib/demoTiming';
 import styles from './production.module.css';
 
@@ -46,10 +47,10 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly string[] }) {
     });
   }
 
-  return <section className={`${styles.traceTakeaways} no-print`} aria-labelledby="demo-rehearsal-title">
-    <h3 id="demo-rehearsal-title" className="font-bold">مؤقّت التدريب على العرض</h3>
+  return <section className={`${styles.traceTakeaways} no-print`} aria-labelledby={DEMO_REHEARSAL_ID}>
+    <h3 id={DEMO_REHEARSAL_ID} tabIndex={-1} className={`${styles.jumpTarget} font-bold`}>مؤقّت التدريب على العرض</h3>
     <p>شغّله لما تكون جاهز تجرّب العرض. ما بيسجّل صوتك أو بيحفظ نتيجة التدريب.</p>
-    {!ready ? <p>المؤقّت يحتاج JavaScript. تقدر تتدرّب باستخدام الأوقات المكتوبة فوق.</p> : <>
+    {!ready ? <p>المؤقّت يحتاج JavaScript. <a className={styles.secondary} href="#three-minute-demo">ارجع للتقسيم الزمني المكتوب</a></p> : <>
       <p className="mt-2" role="timer" aria-live="off">الوقت المتبقّي: <bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></p>
       <p role="status" className="font-bold">
         {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${phases[phase]}` : clock.elapsed > 0 ? `متوقف مؤقتًا عند: ${phases[phase]}` : 'المؤقّت لسه ما بلّش.'}

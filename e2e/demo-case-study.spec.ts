@@ -98,3 +98,38 @@ test('the demo timeline remains readable when the optional timer cannot run with
     await ctx.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the production index jumps to the optional rehearsal without starting a timer (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production');
+      const link = page.getByRole('link', { name: 'افتح مؤقّت التدريب على العرض' });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-rehearsal-title');
+      const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+      const target = rehearsal.getByRole('heading');
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      if (javaScriptEnabled) {
+        await expect(rehearsal.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
+        await expect(rehearsal.getByRole('timer')).toContainText('3:00');
+        await page.keyboard.press('Tab');
+        await expect(rehearsal.getByRole('button', { name: 'ابدأ التدريب' })).toBeFocused();
+      } else {
+        await page.keyboard.press('Tab');
+        const back = rehearsal.getByRole('link', { name: 'ارجع للتقسيم الزمني المكتوب' });
+        await expect(back).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL('/learn/production/20#three-minute-demo');
+        await expect(page.getByRole('heading', { name: 'اعرض مشروعك في ثلاث دقائق' })).toBeFocused();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
