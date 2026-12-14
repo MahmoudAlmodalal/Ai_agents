@@ -816,3 +816,39 @@ test('opening a known diagram hash restores its card, not an unrelated filter or
   await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#diagram-not-in-the-course')).toHaveCount(0);
 });
+
+test('diagram comparison and filters wait for scripts without hiding readable cards', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let resume = () => {};
+  const delayed = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(url => url.pathname.includes('/_next/static/chunks/') && url.pathname.endsWith('.js'), async route => {
+    await delayed;
+    await route.continue();
+  });
+  await page.goto('/learn/diagram-lab', { waitUntil: 'commit' });
+  const region = page.getByRole('group', { name: 'اختيار طريقة مقارنة المخططات' });
+  const comparison = region.getByRole('tab', { name: /المقارنة المزدوجة/ });
+  const filter = region.getByRole('button', { name: 'DBML (1)', exact: true });
+  const erd = page.locator('article#diagram-erd');
+  try {
+    await expect(region).toHaveAccessibleDescription(/البطاقات تحت متاحة للقراءة من الآن/);
+    await expect(region.getByRole('link', { name: 'تمرين State وERD في الدليل' })).toBeVisible();
+    for (const control of [comparison, filter]) {
+      await expect(control).toBeDisabled();
+      expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(erd.getByRole('heading', { level: 3 })).toBeVisible();
+  } finally {
+    resume();
+  }
+  await expect(filter).toBeEnabled();
+  await filter.press('Enter');
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('article[id^="diagram-"]')).toHaveCount(1);
+  await expect(erd).toBeVisible();
+  await expect(comparison).toBeEnabled();
+  await comparison.press('Enter');
+  await expect(comparison).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -179,15 +179,17 @@ export default function DiagramLabPage() {
 
       {/* View Switcher Tabs */}
       <div id={STATE_ERD_COMPARISON_ANCHOR} ref={comparisonTarget} tabIndex={-1} role="group" aria-label="اختيار طريقة مقارنة المخططات"
+        aria-describedby={!comparisonReady ? "diagram-comparison-readiness" : undefined}
         className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-        {!comparisonReady && <p className="w-full text-sm leading-7 text-[var(--text-muted)]">
-          المقارنة الجانبية تحتاج JavaScript. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link>.
+        {!comparisonReady && <p id="diagram-comparison-readiness" className="w-full text-sm leading-7 text-[var(--text-muted)]">
+          المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link>.
         </p>}
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 flex-wrap" {...tabs.list} aria-label="أقسام مختبر المخططات">
           <button
             {...tabs.tab('cards')}
-            className={`min-h-11 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+            disabled={!comparisonReady}
+            className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
               activeTab === 'cards'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-xs'
                 : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -199,7 +201,8 @@ export default function DiagramLabPage() {
 
           <button
             {...tabs.tab('matrix')}
-            className={`min-h-11 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+            disabled={!comparisonReady}
+            className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
               activeTab === 'matrix'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-xs'
                 : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -211,7 +214,8 @@ export default function DiagramLabPage() {
 
           <button
             {...tabs.tab('side-by-side')}
-            className={`min-h-11 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
+            disabled={!comparisonReady}
+            className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-4 py-2 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center gap-2 border ${
               activeTab === 'side-by-side'
                 ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46] shadow-xs'
                 : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -231,8 +235,9 @@ export default function DiagramLabPage() {
             </span>
             <button
               onClick={() => setFamilyFilter('ALL')}
+              disabled={!comparisonReady}
               aria-pressed={familyFilter === 'ALL'}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+              className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'ALL'
                   ? 'bg-[var(--brand-primary)] dark:bg-[#162c46] text-white border-[var(--brand-primary)] dark:border-[#162c46]'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -242,8 +247,9 @@ export default function DiagramLabPage() {
             </button>
             <button
               onClick={() => setFamilyFilter('Mermaid')}
+              disabled={!comparisonReady}
               aria-pressed={familyFilter === 'Mermaid'}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+              className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'Mermaid'
                   ? 'bg-blue-600 dark:bg-blue-800 text-white border-blue-600 dark:border-blue-800'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -253,8 +259,9 @@ export default function DiagramLabPage() {
             </button>
             <button
               onClick={() => setFamilyFilter('PlantUML')}
+              disabled={!comparisonReady}
               aria-pressed={familyFilter === 'PlantUML'}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+              className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'PlantUML'
                   ? 'bg-purple-600 dark:bg-purple-800 text-white border-purple-600 dark:border-purple-800'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
@@ -264,8 +271,9 @@ export default function DiagramLabPage() {
             </button>
             <button
               onClick={() => setFamilyFilter('DBML')}
+              disabled={!comparisonReady}
               aria-pressed={familyFilter === 'DBML'}
-              className={`px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+              className={`min-h-[44px] disabled:cursor-not-allowed disabled:opacity-60 px-3 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 familyFilter === 'DBML'
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)]'
