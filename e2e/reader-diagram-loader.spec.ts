@@ -78,3 +78,42 @@ test('a pending perspective cannot download the previous diagram under a new nam
   expect(bytes).toContain(`id="${newId}"`);
   expect(bytes).not.toContain(`id="${oldId}"`);
 });
+
+test('late clipboard denial preserves keyboard focus and lets the learner select diagram source explicitly', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: (text: string) => new Promise<void>((_resolve, reject) => {
+          Object.assign(window, {
+            attemptedDiagramSource: text,
+            rejectDiagramCopy: () => reject(new DOMException('Blocked in test', 'NotAllowedError')),
+          });
+        }),
+      },
+    });
+  });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled({ timeout: 20_000 });
+  const copy = diagram.getByRole('button', { name: 'نسخ كود Mermaid' });
+  const verifyFocus = diagram.getByRole('button', { name: 'إعادة ضبط المقياس' });
+  await copy.press('Enter');
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'attemptedDiagramSource'))).toContain('flowchart');
+  await verifyFocus.focus();
+  await page.evaluate(() => Reflect.get(window, 'rejectDiagramCopy')());
+  const status = diagram.getByRole('status');
+  await expect(status).toHaveText('تعذّر النسخ التلقائي. حدّد كود المخطط وانسخه يدويًا.');
+  await expect(verifyFocus).toBeFocused();
+  const field = diagram.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' });
+  await expect(field).toHaveValue(await page.evaluate(() => Reflect.get(window, 'attemptedDiagramSource')));
+  const select = diagram.getByRole('button', { name: 'تحديد كود المخطط للنسخ' });
+  expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await select.press('Enter');
+  await expect(field).toBeFocused();
+  expect(await field.evaluate((area: HTMLTextAreaElement) => [area.selectionStart, area.selectionEnd])).toEqual([0, (await field.inputValue()).length]);
+  await expect(status).toHaveText('تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

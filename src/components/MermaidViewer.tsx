@@ -17,6 +17,13 @@ interface MermaidViewerProps {
   className?: string;
 }
 
+function selectDiagramSource(field: HTMLTextAreaElement | null) {
+  if (!field?.value) return false;
+  field.focus();
+  field.select();
+  return field.selectionStart === 0 && field.selectionEnd === field.value.length;
+}
+
 export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   topic,
   sources,
@@ -31,7 +38,11 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const [renderError, setRenderError] = useState<string | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [showRawSyntax, setShowRawSyntax] = useState<boolean>(false);
-  const [copyFeedback, setCopyFeedback] = useState<{ result: "copied" | "manual"; attempt: number } | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<{
+    result: 'copied' | 'manual' | 'selected';
+    attempt: number;
+    autoSelectFrom?: HTMLButtonElement;
+  } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -40,7 +51,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const latestCopy = useRef(0);
   const codePanelId = useId();
   const downloadHintId = useId();
-  const manualCopy = copyFeedback?.result === 'manual';
+  const selected = copyFeedback?.result === 'selected';
+  const manualCopy = selected || copyFeedback?.result === 'manual';
   const copied = copyFeedback?.result === 'copied';
   const codePanelOpen = showRawSyntax || manualCopy;
   const currentPerspective = DIAGRAM_PERSPECTIVES.find(item => item.id === perspective);
@@ -163,13 +175,16 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   }, [topic.id, perspective, currentDiagramCode]);
 
   useEffect(() => {
-    if (manualCopy) {
-      manualSource.current?.focus();
-      manualSource.current?.select();
+    if (copyFeedback?.result !== 'manual' || !copyFeedback.autoSelectFrom
+      || copyFeedback.attempt !== latestCopy.current
+      || document.activeElement !== copyFeedback.autoSelectFrom) return;
+    if (selectDiagramSource(manualSource.current)) {
+      setCopyFeedback({ result: 'selected', attempt: copyFeedback.attempt });
     }
-  }, [manualCopy, copyFeedback]);
+  }, [copyFeedback]);
 
-  const handleCopyCode = async () => {
+  const handleCopyCode = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    const trigger = event.currentTarget;
     const copyId = ++latestCopy.current;
     setCopyFeedback(null);
     try {
@@ -178,7 +193,11 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     } catch {
       if (copyId === latestCopy.current) {
         setShowRawSyntax(true);
-        setCopyFeedback({ result: 'manual', attempt: copyId });
+        setCopyFeedback({
+          result: 'manual',
+          attempt: copyId,
+          autoSelectFrom: document.activeElement === trigger ? trigger : undefined,
+        });
       }
     }
   };
@@ -329,7 +348,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
       </div>
 
       <p role="status" className={copyFeedback ? 'border-b border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm text-[var(--text-main)]' : 'sr-only'}>
-        {copied ? 'تم نسخ كود المخطط.' : manualCopy ? 'تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.' : ''}
+        {copied ? 'تم نسخ كود المخطط.'
+          : selected ? 'تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.'
+          : manualCopy ? 'تعذّر النسخ التلقائي. حدّد كود المخطط وانسخه يدويًا.' : ''}
       </p>
 
       <div id={codePanelId} hidden={!codePanelOpen}>
@@ -341,6 +362,13 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
                 className="min-h-9 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs focus-visible:outline-2 focus-visible:outline-offset-2">
                 نسخ من لوحة الكود
               </button>
+              {manualCopy && <button type="button"
+                className={`${toolButton} rounded-lg border border-slate-500 px-3 text-slate-100`}
+                onClick={() => {
+                  if (selectDiagramSource(manualSource.current)) {
+                    setCopyFeedback({ result: 'selected', attempt: latestCopy.current });
+                  }
+                }}>تحديد كود المخطط للنسخ</button>}
             </div>
             {manualCopy ? (
               <textarea ref={manualSource} readOnly value={currentDiagramCode} dir="ltr" rows={5} aria-label="كود المخطط للنسخ اليدوي"
