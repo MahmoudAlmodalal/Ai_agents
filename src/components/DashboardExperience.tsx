@@ -64,6 +64,8 @@ const EMPTY_DASHBOARD: DashboardSnapshot = {
   customizations: EMPTY_CUSTOMIZATIONS,
 };
 
+const storageStatusLinkClass = 'mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
 function storageStatusLabel(status: string) {
   switch (status) {
     case 'available': return 'متاح على هذا الجهاز';
@@ -429,9 +431,15 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>
         <Link href="/learn/production/20#demo-sharing-check" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع مثال مشاركة الدليل في يوم العرض</Link>
       </details>
-      {awaitingScripts && <p data-testid="scriptless-record-notice" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">قراءة سجلات هذا المتصفح تحتاج JavaScript. الشرطات أدناه تعني إن الأعداد مش مقروءة، مش إنها صفر.</p>}
-      {snapshot.loaded && anyStorageIssue && <div role="status" className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"><p className="font-bold">قد لا تعرض هذه اللوحة كل السجلات المحلية.</p><p>حالة التخزين موضحة لكل نوع أدناه. عند تعذر القراءة أو الحفظ، لا يعني الفراغ أن السجلات السابقة غير موجودة.</p></div>}
-      <nav className="mt-5" aria-label="ملخص محلي للأنشطة المسجلة">
+      {awaitingScripts && <div data-testid="scriptless-record-notice" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+        <p>قراءة سجلات هذا المتصفح تحتاج JavaScript. الشرطات أدناه تعني إن الأعداد مش مقروءة، مش إنها صفر.</p>
+        <a href="#section-storage-status" className={storageStatusLinkClass}>افتح حالة السجلات المحلية</a>
+      </div>}
+      {snapshot.loaded && anyStorageIssue && <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-7 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+        <div role="status"><p className="font-bold">قد لا تعرض هذه اللوحة كل السجلات المحلية.</p><p>حالة التخزين موضحة لكل نوع أدناه. عند تعذر القراءة أو الحفظ، لا يعني الفراغ أن السجلات السابقة غير موجودة.</p></div>
+        <a href="#section-storage-status" className={storageStatusLinkClass}>افتح حالة السجلات المحلية</a>
+      </div>}
+      <nav id="dashboard-activity-summary" tabIndex={-1} className="mt-5 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="ملخص محلي للأنشطة المسجلة">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {([
             ['زيارات حديثة', snapshot.recentlyViewed.length, snapshot.recentStatus, 'metric-recent-views', '#section-recent-views', 'آخر المواضيع التي فتحتها'],
@@ -634,10 +642,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       </ActivitySection>
     </div>
 
-    <section data-testid="section-storage-status" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
-      <h2 className="text-lg font-black">حالة السجلات المحلية</h2>
+    <section id="section-storage-status" data-testid="section-storage-status" tabIndex={-1} aria-labelledby="storage-status-title" className="mt-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:p-6">
+      <h2 id="storage-status-title" className="text-lg font-black">حالة السجلات المحلية</h2>
       <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">المصدر هو التخزين المحلي في المتصفح الحالي. عند تعذر القراءة، تُعرض لقطة الجلسة المتاحة مع توضيح أنها قد تكون ناقصة.</p>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{statusEntries.map(([label, status]) => <li key={label} className="rounded-xl bg-[var(--bg-card-subtle)] p-3"><span className="block text-xs text-[var(--text-muted)]">{label}</span><strong className="mt-1 block text-xs">{describeStorage(status)}</strong></li>)}</ul>
+      <a href="#dashboard-activity-summary" className={storageStatusLinkClass}>ارجع لملخص الأنشطة</a>
       <p className="mt-4 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-6">مؤشر الإكمال العام غير معروض؛ بقرار صاحب المقرر المعتمد (2026-10-20)، لا يتضمن التطبيق مؤشر إكمال عام أو إشارة إكمال قراءة: فتح الموضوع يسجل زيارة حديثة فقط ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق. تُحسب وتُعرض كل فئة نشاط كسجل محلي مستقل دون دمجها في مقياس موحد.</p>
       <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">لا تعرض اللوحة إحصاءات منصة أو نتائج متعلمين آخرين أو مزامنة بين الأجهزة. <Link href="/prompts" className="font-bold text-[var(--primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">انتقل إلى مكتبة البرومبتات لتعديل نص واستخدامه</Link>.</p>
     </section>
