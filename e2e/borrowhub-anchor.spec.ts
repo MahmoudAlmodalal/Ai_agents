@@ -267,3 +267,27 @@ test('the handover exercise contrasts approval, student view and the staff deliv
   await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the one-unit BorrowHub exercise isolates missing reason from excess quantity', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/borrowhub#borrowhub-scenario-lab');
+  const scenario = ACCEPTANCE_SCENARIOS.find(item => item.id === 'quantity-and-reason')!;
+  const index = page.getByRole('navigation', { name: 'التنقل بين حالات BorrowHub' });
+  await index.getByRole('link', { name: scenario.title, exact: true }).press('Enter');
+  await expect(page).toHaveURL('/borrowhub#borrowhub-case-quantity-and-reason');
+  const heading = page.getByRole('heading', { name: scenario.title, exact: true });
+  await expect(heading).toBeFocused();
+  const card = heading.locator('..');
+  const review = card.getByRole('button', { name: 'راجع اختياري' });
+  await card.getByRole('radio', { name: /الكاميرتين متاحتان/ }).check();
+  await review.press('Enter');
+  await expect(card.getByText(/التوافر ما بلغي حدّ الوحدة/)).toBeVisible();
+  await card.getByRole('radio', { name: /غيّر شرطًا واحدًا/ }).check();
+  await review.press('Enter');
+  await expect(card.getByText(scenario.testCase.then, { exact: true })).toBeVisible();
+  await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  await expect(draft).toHaveValue(scenarioAcceptanceDraft(scenario));
+  expect(await draft.inputValue()).toContain('الحالة: لم يُنفّذ');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

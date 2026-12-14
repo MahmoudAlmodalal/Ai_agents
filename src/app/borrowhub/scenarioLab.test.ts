@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6], [7, 8], [2, 5]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -60,4 +60,14 @@ test('a student return report alone does not confirm return or add stock', () =>
   assert.match(scenario.testCase.then, /لا يظهر قيد إرجاع مؤكّد، وتبقى الكمية المتاحة ثلاث وحدات/);
   assert.equal(reviewScenario(scenario, 'return-from-report')?.matches, false);
   assert.equal(reviewScenario(scenario, 'wait-for-inspection')?.matches, true);
+});
+
+test('the quantity and reason case changes one input at a time and checks for no new review row', () => {
+  const scenario = ACCEPTANCE_SCENARIOS.find(item => item.id === 'quantity-and-reason')!;
+  assert.deepEqual(scenario.ruleNumbers, [2, 5]);
+  assert.match(scenario.testCase.given, /نفس الحالة المستقلة/);
+  assert.match(scenario.testCase.when, /يُحذف السبب فقط.*يبقى السبب وتزيد الكمية/);
+  assert.match(scenario.testCase.then, /للمراجعة فقط.*غياب السبب.*بسبب الكمية.*لا يظهر طلب جديد/);
+  assert.equal(reviewScenario(scenario, 'availability-is-enough')?.matches, false);
+  assert.equal(reviewScenario(scenario, 'one-unit-with-reason')?.matches, true);
 });
