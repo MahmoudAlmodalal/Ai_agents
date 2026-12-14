@@ -1,6 +1,27 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+test('two manual workflow copy panels announce distinct prompt names and select the correct text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Clipboard blocked')) } }));
+  await page.goto('/cheatsheet#cheatsheet-prompts');
+  const titles = ['Prompt A — التحضير والتنفيذ', 'Prompt B — المراجعة'];
+  for (const title of titles) {
+    const copy = page.getByRole('button', { name: `نسخ البرومبت: ${title}`, exact: true });
+    await expect(copy).toBeEnabled();
+    await copy.press('Enter');
+  }
+  for (const title of titles) {
+    const select = page.getByRole('button', { name: `تحديد نص البرومبت : ${title}`, exact: true });
+    const field = page.getByRole('textbox', { name: `نص البرومبت للنسخ اليدوي : ${title}`, exact: true });
+    await select.press('Enter');
+    await expect(field).toBeFocused();
+    const source = await page.getByLabel(`نص ${title}`, { exact: true }).textContent();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(source);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('the four Cheatsheet prompts download exact original text after disconnection without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {

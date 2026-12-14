@@ -46,7 +46,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel }: { 
       </p>
       {status === 'error' && (
         <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
-          <label htmlFor={id} className="block text-xs font-bold text-[var(--text-main)]">نص {item} للنسخ اليدوي</label>
+          <label htmlFor={id} className="block text-xs font-bold text-[var(--text-main)]">نص {item} للنسخ اليدوي{contextLabel && <span className="sr-only">: {contextLabel}</span>}</label>
           <button
             type="button"
             className={`my-2 ${buttonClass}`}
@@ -55,7 +55,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel }: { 
               manualText.current?.select();
             }}
           >
-            تحديد نص {item}
+            تحديد نص {item}{contextLabel && <span className="sr-only">: {contextLabel}</span>}
           </button>
           <textarea
             ref={manualText}
