@@ -136,8 +136,8 @@ test('a missing template query offers a working example and Enter reaches its fi
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('reference card bookmarks and all template stages remain usable without JavaScript', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+test('reference card bookmarks and the direct template index work without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     await page.goto('/templates#reference-sequence');
@@ -151,11 +151,35 @@ test('reference card bookmarks and all template stages remain usable without Jav
     await expect(title).toBeFocused();
     await expect(title).toBeInViewport();
     await page.keyboard.press('Tab');
+    const index = page.getByText('افتح فهرس أسماء القوالب بدون بحث', { exact: true });
+    await expect(index).toBeFocused();
+    expect((await index.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await index.press('Enter');
+    const direct = page.getByRole('navigation', { name: 'روابط بطاقات القوالب المرجعية' });
+    await expect(direct.getByRole('link')).toHaveCount(14);
+    expect((await direct.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).sort()).toEqual(
+      (await page.getByRole('article').evaluateAll(cards => cards.map(card => '#' + card.id))).sort(),
+    );
+    const design = direct.getByRole('link', { name: /DESIGN\.md/ });
+    await expect(design).toHaveCount(1);
+    expect((await design.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await design.press('Enter');
+    await expect(page).toHaveURL('/templates#reference-design-md');
+    await expect(page.locator('#reference-design-md')).toBeFocused();
+    await expect(page.locator('#reference-design-md').getByRole('heading')).toBeInViewport();
+    await page.locator('#reference-design-md').getByRole('link', { name: 'ارجع لفهرس القوالب' }).press('Enter');
+    await expect(title).toBeFocused();
+    await expect(index.locator('..')).toHaveAttribute('open', '');
+    await page.keyboard.press('Tab');
+    await expect(index).toBeFocused();
+    await index.press('Enter');
+    await page.keyboard.press('Tab');
     const stages = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' });
     await expect(stages.getByRole('link').first()).toBeFocused();
     await stages.getByRole('link', { name: /التنفيذ والمراجعة/ }).press('Enter');
     await expect(page).toHaveURL('/templates#template-build');
     await expect(page.getByRole('heading', { name: 'التنفيذ والمراجعة', exact: true })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }

@@ -37,6 +37,21 @@ export default function TemplatesPage() {
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">النتائج بتفتح البطاقة نفسها داخل الصفحة، مش ملف تنزيل. وتقدر تتصفّح القوالب حسب المرحلة أدناه.</p>
         <ReferenceTemplateFinder />
+        <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
+          <nav aria-label="روابط بطاقات القوالب المرجعية" className="grid gap-4 border-t border-[var(--border-color)] py-3 sm:grid-cols-2">
+            {REFERENCE_TEMPLATE_GROUPS.map(group => <div key={group.id} className="min-w-0">
+              <h3 id={`${group.id}-index-title`} className="text-sm font-bold">{group.title}</h3>
+              <ul aria-labelledby={`${group.id}-index-title`} className="mt-1 grid gap-1">
+                {group.templates.map(template => <li key={template.id}>
+                  <a href={`#${referenceCardId(template.id)}`} className={`flex min-h-[44px] min-w-0 items-center rounded-md px-2 py-1.5 text-sm font-bold leading-6 text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>
+                    <bdi dir="auto" className="[overflow-wrap:anywhere]">{template.name}</bdi>
+                  </a>
+                </li>)}
+              </ul>
+            </div>)}
+          </nav>
+        </details>
       </section>
 
       <nav aria-labelledby="template-stages-heading" className="my-6">
