@@ -100,3 +100,40 @@ test('the authored session prints checked and blank marks from its live checklis
   expect(await marks.first().evaluate(el => getComputedStyle(el, '::after').content)).toBe('""');
   expect(await marks.nth(1).evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the Stitch session puts its contents before the article on a phone (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const path = '/learn/stitch-to-frontend';
+      await page.goto(path);
+      const breadcrumb = page.getByRole('navigation', { name: 'مسار الصفحة' });
+      await expect(breadcrumb.getByRole('link', { name: 'مسار التعلم' })).toHaveAttribute('href', '/learn');
+      const toc = page.getByRole('navigation', { name: 'محتويات الجلسة' });
+      const article = page.locator('article.content-area');
+      expect((await toc.boundingBox())!.y).toBeLessThan((await article.boundingBox())!.y);
+      await page.getByRole('link', { name: 'انتقل لمحتويات الجلسة' }).press('Enter');
+      await expect(page).toHaveURL(path + '#stitch-session-contents');
+      const heading = toc.getByRole('heading', { name: 'محتويات الجلسة' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect(toc.getByRole('link')).toHaveCount(14);
+      const assignment = toc.getByRole('link', { name: /التكليف العملي/ });
+      expect((await assignment.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await assignment.press('Enter');
+      await expect(page).toHaveURL(path + '#assignment');
+      await expect(page.locator('#assignment')).toBeInViewport();
+      await article.getByRole('link', { name: 'ارجع لمحتويات الجلسة' }).press('Enter');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.setViewportSize({ width: 1200, height: 840 });
+      expect((await toc.boundingBox())!.x).toBeLessThan((await article.boundingBox())!.x);
+      await breadcrumb.getByRole('link', { name: 'مسار التعلم' }).press('Enter');
+      await expect(page).toHaveURL('/learn');
+    } finally {
+      await context.close();
+    }
+  });
+}

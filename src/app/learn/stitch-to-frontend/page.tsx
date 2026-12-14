@@ -19,6 +19,7 @@ import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import { coursePageMetadata } from '@/src/app/metadata';
 
 const SESSION_SLUG = 'stitch-to-frontend';
+const contentsJumpClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export async function generateMetadata() {
   const session = getLearningSession(SESSION_SLUG);
@@ -50,9 +51,9 @@ export default function StitchToFrontendSessionPage() {
       <nav className="mb-6 flex flex-wrap items-center gap-2 text-sm text-[var(--text-muted)]" aria-label="مسار الصفحة">
         <Link href="/" className="font-medium hover:text-[var(--accent)]">الرئيسية</Link>
         <span className="opacity-40">/</span>
-        <Link href="/learn/project-idea-mvp" className="font-medium hover:text-[var(--accent)]">مسار التعلم</Link>
+        <Link href="/learn" className="inline-flex min-h-[44px] items-center font-medium hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مسار التعلم</Link>
         <span className="opacity-40">/</span>
-        <span className="font-semibold text-[var(--text-main)]">جلسة Stitch → Frontend</span>
+        <span aria-current="page" className="font-semibold text-[var(--text-main)]">جلسة Stitch → Frontend</span>
       </nav>
 
       <header className="learning-reader-header rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-10">
@@ -78,6 +79,7 @@ export default function StitchToFrontendSessionPage() {
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl">{session.title}</h1>
         <p className="mt-2 text-base font-semibold text-[var(--brand-primary)] sm:text-lg">{session.subtitle}</p>
         <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-muted)]">{session.summary}</p>
+        <a href="#stitch-session-contents" className={`${contentsJumpClass} mt-4`}>انتقل لمحتويات الجلسة</a>
 
         <p className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-xs leading-6 text-[var(--text-muted)]">
           <strong className="font-black text-[var(--text-main)]">المصدر: </strong>
@@ -133,38 +135,39 @@ export default function StitchToFrontendSessionPage() {
         </div>
       </header>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article className="content-area space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8">
+      <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+        <nav
+          aria-labelledby="stitch-session-contents"
+          className="min-w-0 self-start rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 lg:col-start-2 lg:row-start-1"
+        >
+          <h2 id="stitch-session-contents" tabIndex={-1} className="mb-3 flex scroll-mt-32 items-center gap-2 rounded-md text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+            محتويات الجلسة
+          </h2>
+          <ol className="space-y-1.5 text-xs leading-6">
+            {session.tableOfContents.map((item, index) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  <span className="font-mono font-bold text-[var(--text-faint)]">{String(index + 1).padStart(2, '0')}</span>
+                  <span>{item.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <article className="content-area min-w-0 space-y-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <TopicHtmlContent
             key={session.slug}
             html={session.htmlContent}
             topic={{ id: 'session-stitch-to-frontend', slug: session.slug }}
           />
+          <a href="#stitch-session-contents" className={contentsJumpClass}>ارجع لمحتويات الجلسة</a>
         </article>
 
-        <aside className="space-y-4">
-          <nav
-            aria-label="محتويات الجلسة"
-            className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"
-          >
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
-              <ListChecks className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-              محتويات الجلسة
-            </h2>
-            <ol className="space-y-1.5 text-xs leading-6">
-              {session.tableOfContents.map((item, index) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className="flex items-start gap-2 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
-                  >
-                    <span className="font-mono font-bold text-[var(--text-faint)]">{String(index + 1).padStart(2, '0')}</span>
-                    <span>{item.title}</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+        <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-2">
 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
