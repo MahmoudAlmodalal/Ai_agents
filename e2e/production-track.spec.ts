@@ -1421,6 +1421,13 @@ test('the title-matching warning and the blank integration worksheet work withou
     await expect(template).toHaveValue(/معرّف نفس الطلب.*تشابه العنوان لا يكفي/);
     await expect(template).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const panel = summary.locator('..');
+    await expect(panel).toContainText('لا تسجّل الحفظ كمكتمل');
+    const example = panel.getByRole('link', { name: 'راجع مثال القبول قبل الاكتمال' });
+    expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await example.press('Enter');
+    await expect(page).toHaveURL('/learn/sequence-diagram-modeling#sequence-accepted-vs-finished');
+    await expect(page.locator('#sequence-accepted-vs-finished')).toBeInViewport();
   } finally {
     await context.close();
   }
