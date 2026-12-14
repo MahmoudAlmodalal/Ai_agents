@@ -5,6 +5,11 @@ import { flow, reviewPrompt } from './caseStudy';
 
 type CopyTarget = 'diagram' | 'review';
 type CopyOutcome = 'copied' | 'manual' | 'selected' | 'selection-error';
+const nativeDownload = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function sourceDownload(text: string) {
+  return `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
+}
 
 export default function CaseStudyTools() {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -109,15 +114,23 @@ export default function CaseStudyTools() {
         </p>
         {svg && <div dir="ltr" className="mt-2 max-h-[38rem] overflow-auto rounded-xl bg-white p-4 text-slate-900" aria-label="مخطط مسار الاستعارة" role="img" dangerouslySetInnerHTML={{ __html: svg }} />}
       </div>
-      <details ref={diagramDetails} className="mt-4"><summary className="cursor-pointer font-bold">كود Mermaid القابل للمراجعة</summary><pre dir="ltr" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-sm text-slate-100">{flow}</pre></details>
+      <details ref={diagramDetails} className="mt-4">
+        <summary className="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كود Mermaid القابل للمراجعة</summary>
+        <pre dir="ltr" tabIndex={0} aria-label="مصدر مخطط الاستعارة" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{flow}</pre>
+        <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">هذا نص المخطط الظاهر هون، مش صورة للمخطط ولا ملف من قائمة مخرجات الحالة غير المرفوعة.</p>
+        <a href={sourceDownload(flow)} download="borrowhub-student-flow.mmd" className={`mt-2 ${nativeDownload}`}>نزّل مصدر المخطط <bdi dir="ltr" className="ms-1">.mmd</bdi></a>
+      </details>
       {interactive && <button type="button" onClick={() => copy('diagram')} className="mt-3 min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold">نسخ كود مسار الطالب</button>}
       <a href="https://mermaid.live" target="_blank" rel="noopener noreferrer" className="mx-3 inline-block py-3 font-bold text-[var(--primary)]">فتح Mermaid Live ↗</a>
       {copyFeedback('diagram')}
     </section>
-    <section className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
-      <h2 className="text-xl font-black">برومبت مراجعة الحالة</h2><p className="mt-3 leading-7 text-[var(--text-muted)]">المدخل: PRD الذي اعتمدته ومخططات المثال. المخرج: جدول تعارضات وأسئلة قرار؛ لا تستخدم البرومبت كبديل عن المتطلبات المعتمدة.</p>
-      <pre className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap rounded-xl bg-slate-950 p-4 text-sm leading-7 text-slate-100">{reviewPrompt}</pre>
-      {interactive && <button type="button" onClick={() => copy('review')} className="mt-4 min-h-11 rounded-xl bg-[var(--primary)] px-4 py-2 font-bold text-white">نسخ برومبت مراجعة BorrowHub</button>}
+    <section aria-labelledby="borrowhub-review-prompt" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
+      <h2 id="borrowhub-review-prompt" className="text-xl font-black">برومبت مراجعة الحالة</h2><p className="mt-3 leading-7 text-[var(--text-muted)]">المدخل: PRD الذي اعتمدته ومخططات المثال. المخرج: جدول تعارضات وأسئلة قرار؛ لا تستخدم البرومبت كبديل عن المتطلبات المعتمدة.</p>
+      <pre tabIndex={0} aria-label="نص برومبت المراجعة الأصلي" dir="auto" className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-slate-950 p-4 text-sm leading-7 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{reviewPrompt}</pre>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {interactive && <button type="button" onClick={() => copy('review')} className="min-h-[44px] rounded-xl bg-[var(--primary)] px-4 py-2 font-bold text-white">نسخ برومبت مراجعة BorrowHub</button>}
+        <a href={sourceDownload(reviewPrompt)} download="borrowhub-review-prompt.txt" className={nativeDownload}>نزّل نص برومبت المراجعة</a>
+      </div>
       {copyFeedback('review')}
     </section>
   </>;

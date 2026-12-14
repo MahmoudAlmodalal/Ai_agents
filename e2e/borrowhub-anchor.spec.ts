@@ -2,6 +2,35 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { ACCEPTANCE_SCENARIOS } from '../src/app/borrowhub/scenarioLab';
 import { scenarioAcceptanceDraft } from '../src/app/borrowhub/scenarioDraft';
+import { flow, reviewPrompt } from '../src/app/borrowhub/caseStudy';
+
+test('BorrowHub downloads its two inline sources exactly with scripts and network off', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub');
+    const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
+    const review = page.getByRole('region', { name: 'برومبت مراجعة الحالة' });
+    await context.setOffline(true);
+    await diagram.getByText('كود Mermaid القابل للمراجعة', { exact: true }).press('Enter');
+    await expect(diagram.getByRole('img', { name: 'مخطط مسار الاستعارة' })).toHaveCount(0);
+    for (const [section, name, file, expected] of [
+      [diagram, /نزّل مصدر المخطط/, 'borrowhub-student-flow.mmd', flow],
+      [review, /نزّل نص برومبت المراجعة/, 'borrowhub-review-prompt.txt', reviewPrompt],
+    ] as const) {
+      const link = section.getByRole('link', { name });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(file);
+      expect(await readFile(await download.path(), 'utf8')).toBe(expected);
+      await expect.poll(() => section.locator('pre').textContent()).toBe(expected);
+    }
+    await expect(page.getByRole('region', { name: 'ملفات دراسة الحالة' }).locator('a[download]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
 
 test('a BorrowHub return report does not confirm return before staff inspection', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });

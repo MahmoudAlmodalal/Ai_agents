@@ -101,8 +101,9 @@ test('BorrowHub explains source rules, staff handover, diagrams and honest case 
   await expect(diagram.locator('svg')).toBeVisible();
   await page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('مسؤول المعمل');
-  await expect(page.locator('[download]')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: 'ملفات دراسة الحالة' })).toContainText('غير متاح');
+  const caseFiles = page.getByRole('region', { name: 'ملفات دراسة الحالة' });
+  await expect(caseFiles.locator('[download]')).toHaveCount(0);
+  await expect(caseFiles).toContainText('غير متاح');
   await page.getByRole('link', { name: 'تصميم الجداول و ERD', exact: true }).click();
   await expect(page).toHaveURL('/learn/relational-erd-design');
   await expect(page.locator('h1')).toContainText('ERD');
