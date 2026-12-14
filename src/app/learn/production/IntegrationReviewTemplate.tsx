@@ -13,6 +13,12 @@ export function IntegrationReviewTemplate() {
       <p><strong>إذا الرد يعني «مقبول للمعالجة» فقط:</strong> سجّل قبول الطلب والنتيجة النهائية كل واحدة لحالها. إذا ما تحقّقت من النتيجة، لا تسجّل الحفظ كمكتمل.</p>
       <a className={styles.secondary} href="/learn/sequence-diagram-modeling#sequence-accepted-vs-finished">راجع مثال القبول قبل الاكتمال</a>
     </div>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-partial-save">
+      <h3 id="integration-partial-save">مثال افتراضي: الواجب انحفظ، بس مرفقه ما انضاف</h3>
+      <p>المواصفة هون بتسمح بحفظ الواجب بدون مرفق. في المثال، الخدمة أعطت الواجب معرّفًا وقراءة ثانية أكّدت وجوده، لكن رفع الملف التجريبي فشل وقائمة المرفقات كانت فاضية.</p>
+      <p>اعرض النتيجتين: «انحفظ الواجب، لكن المرفق ما انضاف». اترك خيار إعادة رفع الملف للواجب نفسه بدل إعادة إنشاء الواجب. افحص بعدها إن الملف ظهر تحت نفس المعرّف وإنه ما انضاف واجب مكرر.</p>
+      <p>إذا المرفق إلزامي في مشروعك، ما تعتبر الواجب جاهزًا للتسليم قبل ما يكتمل الشرط. هذا مثال لتصميم اختبار، مش نتيجة تشغيل.</p>
+    </section>
     <MarkdownTemplateCopy id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
   </details>;
 }
