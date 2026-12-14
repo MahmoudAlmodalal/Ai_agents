@@ -173,6 +173,11 @@ test('reference card bookmarks and the direct template index work without JavaSc
     await page.keyboard.press('Tab');
     await expect(index).toBeFocused();
     await index.press('Enter');
+    const downloadNav = page.getByRole('navigation', { name: 'قوالب قابلة للتنزيل خارج البحث' });
+    for (const link of await downloadNav.getByRole('link').all()) {
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+    }
     await page.keyboard.press('Tab');
     const stages = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' });
     await expect(stages.getByRole('link').first()).toBeFocused();
@@ -1029,3 +1034,36 @@ test('agent results from another category are revealed without changing the shar
   await expect(page).toHaveURL(/\/tools$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the reference finder points learners to downloadable files outside the search (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/templates#reference-template-finder-title');
+      if (javaScriptEnabled) {
+        const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+        const input = finder.getByRole('searchbox');
+        await input.fill('runbook.md');
+        await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق ضمن البطاقات');
+        await expect(finder.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
+      }
+      const nav = page.getByRole('navigation', { name: 'قوالب قابلة للتنزيل خارج البحث' });
+      const starters = nav.getByRole('link', { name: 'مسودات لبدء المشروع' });
+      expect((await starters.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await starters.press('Enter');
+      await expect(page).toHaveURL('/templates#template-starters');
+      await expect(page.locator('#template-starters')).toBeFocused();
+      const production = nav.getByRole('link', { name: 'قوالب محاضرات الإنتاج' });
+      expect((await production.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await production.press('Enter');
+      await expect(page).toHaveURL('/templates#production-worksheets');
+      const index = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+      await expect(index).toBeFocused();
+      await expect(index.getByRole('link', { name: /runbook\.md/ })).toHaveAttribute('href', '/learn/production/19#incident-runbook-worksheet');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

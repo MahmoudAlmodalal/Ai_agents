@@ -76,7 +76,7 @@ export function ReferenceTemplateFinder() {
     </div>
     <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
-      {query.trim() ? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق. جرّب اسم الملف أو كلمة أقصر.') : ''}
+      {query.trim() ? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.') : ''}
     </p>
     {query.trim() && results.length === 0 && <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
       {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => chooseQuery(example)}
