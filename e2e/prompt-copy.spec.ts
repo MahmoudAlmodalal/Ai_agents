@@ -494,3 +494,30 @@ test('backend generator keeps token-like text in project values literally in pre
   await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ النص');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await preview.textContent());
 });
+
+
+test('blocked prompt variable writes keep the preview and warn that the edit is not saved', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const key = 'ai-agents-learner-profile-v1';
+    localStorage.setItem(key, JSON.stringify({ projectName: 'مشروع محفوظ' }));
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, value) {
+      if (k === key) throw new DOMException('Blocked write', 'QuotaExceededError');
+      return write.call(this, k, value);
+    };
+  });
+  await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+  await page.getByRole('button', { name: /تخصيص بالمتغيرات/ }).press('Enter');
+  const field = page.getByLabel('اسم المشروع', { exact: true });
+  await expect(field).toHaveValue('مشروع محفوظ');
+  await field.fill('تعديل بقي في المعاينة');
+  await expect(page.getByRole('alert').filter({ hasText: 'تعذّر حفظ بعض المدخلات' })).toBeVisible();
+  await expect(page.locator('pre').last()).toContainText('تعديل بقي في المعاينة');
+  await expect(page.getByText('مشترك بين برومبتات هذا المتصفح', { exact: true }).first()).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: /تخصيص بالمتغيرات/ }).press('Enter');
+  await expect(field).toHaveValue('مشروع محفوظ');
+  await expect(page.getByRole('alert').filter({ hasText: 'تعذّر حفظ بعض المدخلات' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

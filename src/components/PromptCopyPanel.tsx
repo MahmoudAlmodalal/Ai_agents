@@ -47,6 +47,8 @@ export function PromptCopyPanel({
   const [mode, setMode] = useState<'original' | 'variables' | 'custom'>('original');
   const [draft, setDraft] = useState(body);
   const [variableValues, setVariableValues] = useState<Record<string, string>>({});
+  const [hasUnsavedVariables, setHasUnsavedVariables] = useState(false);
+  const unsavedVariables = useRef<Record<string, string>>({});
   const [copyInProgress, setCopyInProgress] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<{ revision: object; outcome: 'success' | 'error'; notice: string } | null>(null);
   const [message, setMessage] = useState('');
@@ -96,12 +98,14 @@ export function PromptCopyPanel({
   useEffect(() => {
     const varsStore = getBrowserPromptVariablesStore();
     varsStoreRef.current = varsStore;
+    unsavedVariables.current = {};
+    setHasUnsavedVariables(false);
     const { values } = varsStore.getEffectiveVariables(promptSlug, titleAr);
     setVariableValues(values);
 
     const onVarsChange = () => {
       const next = varsStore.getEffectiveVariables(promptSlug, titleAr);
-      setVariableValues(next.values);
+      setVariableValues({ ...next.values, ...unsavedVariables.current });
     };
 
     window.addEventListener(PROMPT_VARIABLES_CHANGE_EVENT, onVarsChange);
@@ -177,16 +181,27 @@ export function PromptCopyPanel({
 
   const handleVariableChange = (key: string, value: string) => {
     if (!varsStoreRef.current) return;
-    varsStoreRef.current.setVariable(promptSlug, titleAr, key, value);
+    const saved = varsStoreRef.current.setVariable(promptSlug, titleAr, key, value);
+    if (saved) delete unsavedVariables.current[key];
+    else unsavedVariables.current[key] = value;
+    setHasUnsavedVariables(Object.keys(unsavedVariables.current).length > 0);
     setVariableValues((prev) => ({ ...prev, [key]: value }));
     setCopyFeedback(null);
+    setMessage('');
   };
 
   const resetVariables = () => {
     if (!varsStoreRef.current) return;
-    varsStoreRef.current.resetPromptOverrides(promptSlug);
+    if (!varsStoreRef.current.resetPromptOverrides(promptSlug)) {
+      setMessage('تعذّر إعادة ضبط المدخلات المحفوظة. بقي النص الحالي كما هو.');
+      return;
+    }
+    for (const variable of schema.variables) {
+      if (!variable.isGlobal) delete unsavedVariables.current[variable.key];
+    }
+    setHasUnsavedVariables(Object.keys(unsavedVariables.current).length > 0);
     const { values } = varsStoreRef.current.getEffectiveVariables(promptSlug, titleAr);
-    setVariableValues(values);
+    setVariableValues({ ...values, ...unsavedVariables.current });
     setCopyFeedback(null);
     setMessage('أُعيدت مدخلات هذا البرومبت إلى القيم المعتمدة لمشروعك.');
   };
@@ -347,13 +362,16 @@ export function PromptCopyPanel({
               <div className="flex items-center gap-2 text-xs text-slate-400">
                 <span className="flex items-center gap-1 text-emerald-300">
                   <Globe className="h-3 w-3" aria-hidden="true" />
-                  حفظ تلقائي لملف المشروع
+                  تُحفظ المدخلات في هذا المتصفح
                 </span>
               </div>
             </div>
             <p className="mt-1 text-xs leading-6 text-slate-300">
               أجب عن الأسئلة أدناه لضبط مدخلات مشروعك؛ يتحدث البرومبت في المعاينة فوريًا ليصبح جاهزًا للنسخ والاستخدام.
             </p>
+            {hasUnsavedVariables && <p role="alert" className="mt-2 rounded-lg border border-amber-500/50 p-2 text-xs leading-6 text-amber-200">
+              تعذّر حفظ بعض المدخلات. تعديلاتك ظاهرة في المعاينة، لكن ممكن تختفي بعد إعادة التحميل. انسخ النص إذا بدك تحتفظ فيه.
+            </p>}
 
             <div className="mt-5 space-y-4">
               {schema.variables.map((variable) => {
@@ -371,7 +389,7 @@ export function PromptCopyPanel({
                       {variable.isGlobal && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                           <Globe className="h-2.5 w-2.5" aria-hidden="true" />
-                          مشروع عام (يُزامن تلقائيًا)
+                          مشترك بين برومبتات هذا المتصفح
                         </span>
                       )}
                     </div>

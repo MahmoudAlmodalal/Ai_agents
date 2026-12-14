@@ -165,3 +165,21 @@ test('store safely handles malformed storage without throwing', () => {
   const vars = store.getEffectiveVariables('prompt-01-grill-me-product-discovery', 'Grill Me');
   assert.ok(vars.values.projectName);
 });
+
+
+test('failed variable writes and resets are reported without overwriting previous or unreadable storage', () => {
+  const storage = createMockStorage({
+    'ai-agents-learner-profile-v1': '{broken',
+    'ai-agents-prompt-vars-v1': '{"prompt-16-project-specific-stitch-master-prompt-generator":{"representativeScreen":"old"}}',
+  });
+  const store = createPromptVariablesStore(() => ({
+    ...storage,
+    setItem() { throw new Error('storage blocked'); },
+  }));
+  const slug = 'prompt-16-project-specific-stitch-master-prompt-generator';
+  assert.equal(store.setVariable(slug, 'Stitch', 'projectName', 'new'), false);
+  assert.equal(store.setVariable(slug, 'Stitch', 'representativeScreen', 'new'), false);
+  assert.equal(store.resetPromptOverrides(slug), false);
+  assert.equal(storage.getItem('ai-agents-learner-profile-v1'), '{broken');
+  assert.equal(store.getEffectiveVariables(slug, 'Stitch').values.representativeScreen, 'old');
+});

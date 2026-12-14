@@ -335,15 +335,17 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
     }
   }
 
-  function saveProfile(patch: Partial<LearnerProjectProfile>): LearnerProjectProfile {
-    const current = getProfile();
-    const updated = { ...current, ...patch };
+  function saveProfile(patch: Partial<LearnerProjectProfile>): boolean {
     try {
-      getStorage().setItem(LEARNER_PROFILE_STORAGE_KEY, JSON.stringify(updated));
+      const storage = getStorage();
+      const raw = storage.getItem(LEARNER_PROFILE_STORAGE_KEY);
+      const existing = raw === null ? {} : JSON.parse(raw);
+      if (!existing || typeof existing !== 'object' || Array.isArray(existing)) return false;
+      storage.setItem(LEARNER_PROFILE_STORAGE_KEY, JSON.stringify({ ...existing, ...patch }));
+      return true;
     } catch {
-      // Storage unavailable or write blocked
+      return false;
     }
-    return updated;
   }
 
   function getPromptOverrides(slug: string): Record<string, string> {
@@ -358,30 +360,34 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
     }
   }
 
-  function savePromptOverride(slug: string, key: string, value: string): void {
+  function savePromptOverride(slug: string, key: string, value: string): boolean {
     try {
       const storage = getStorage();
       const raw = storage.getItem(PROMPT_VARIABLES_STORAGE_KEY);
-      const allOverrides = raw ? JSON.parse(raw) : {};
-      const promptOverrides = allOverrides[slug] || {};
-      promptOverrides[key] = value;
-      allOverrides[slug] = promptOverrides;
+      const allOverrides = raw === null ? {} : JSON.parse(raw);
+      if (!allOverrides || typeof allOverrides !== 'object' || Array.isArray(allOverrides)) return false;
+      const entry = allOverrides[slug] ?? {};
+      if (typeof entry !== 'object' || Array.isArray(entry)) return false;
+      allOverrides[slug] = { ...entry, [key]: value };
       storage.setItem(PROMPT_VARIABLES_STORAGE_KEY, JSON.stringify(allOverrides));
+      return true;
     } catch {
-      // Ignore write errors
+      return false;
     }
   }
 
-  function resetPromptOverrides(slug: string): void {
+  function resetPromptOverrides(slug: string): boolean {
     try {
       const storage = getStorage();
       const raw = storage.getItem(PROMPT_VARIABLES_STORAGE_KEY);
-      if (!raw) return;
+      if (raw === null) return true;
       const allOverrides = JSON.parse(raw);
+      if (!allOverrides || typeof allOverrides !== 'object' || Array.isArray(allOverrides)) return false;
       delete allOverrides[slug];
       storage.setItem(PROMPT_VARIABLES_STORAGE_KEY, JSON.stringify(allOverrides));
+      return true;
     } catch {
-      // Ignore errors
+      return false;
     }
   }
 
@@ -404,17 +410,14 @@ export function createPromptVariablesStore(getStorage: () => StorageLike) {
     return { schema, values };
   }
 
-  function setVariable(slug: string, titleAr: string, key: string, value: string): void {
+  function setVariable(slug: string, titleAr: string, key: string, value: string): boolean {
     const schema = getPromptVariableSchema(slug, titleAr);
     const target = schema.variables.find((v) => v.key === key);
-    if (!target) return;
+    if (!target) return false;
 
-    if (target.isGlobal) {
-      saveProfile({ [key]: value });
-    } else {
-      savePromptOverride(slug, key, value);
-    }
-    announcePromptVariablesChange();
+    const saved = target.isGlobal ? saveProfile({ [key]: value }) : savePromptOverride(slug, key, value);
+    if (saved) announcePromptVariablesChange();
+    return saved;
   }
 
   function buildPrompt(slug: string, titleAr: string, baseBody: string): string {
