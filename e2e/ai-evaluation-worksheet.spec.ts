@@ -1,5 +1,32 @@
 import { expect, test } from '@playwright/test';
 
+for (const javaScriptEnabled of [true, false]) {
+  test(`AI output evaluation separates paraphrasing from a changed quantity (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16');
+      const question = page.getByText('صياغة ثانية لنفس المهمة. هل لازم نرفضها؟', { exact: true });
+      expect((await question.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      const answer = question.locator('..');
+      await expect(answer.getByText(/حافظت على المهمة والموضوع وعدد الشرائح/)).toBeVisible();
+      await expect(answer.getByText(/غيّرت العدد من ثلاثة إلى أربعة/)).toBeVisible();
+      await expect(answer).toContainText('مش تجربتين منفّذتين');
+      const worksheet = page.locator('#ai-evaluation-worksheet');
+      await worksheet.press('Enter');
+      const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/اختلاف الصياغة المسموح وما يجب أن يبقى ثابتًا/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(field).not.toHaveValue(/حضّر ثلاث شرائح/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('the AI evaluation worksheet keeps the simpler path and a blank observed result', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 360, height: 800 });
