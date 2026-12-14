@@ -25,10 +25,14 @@ function PromptCard({ id, title, text }: { id: string; title: string; text: stri
     <article aria-labelledby={id} className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id={id} className="font-black text-emerald-900 dark:text-emerald-200">{title}</h3>
-        <CopyTextWithFallback text={text} contextLabel={title} />
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <CopyTextWithFallback text={text} contextLabel={title} />
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`} download={`${id}.txt`} aria-label={`تنزيل النص: ${title}`}
+            className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نزّل النص</a>
+        </div>
       </div>
       <pre tabIndex={0} aria-label={`نص ${title}`} className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md text-start text-xs leading-7 text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:text-emerald-100" dir="auto">{text}</pre>
-      <noscript><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">زر النسخ يحتاج JavaScript. تقدر تحدد نص البرومبت وتنسخه يدويًا.</p></noscript>
+      <noscript><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">زر النسخ يحتاج JavaScript. تقدر تنزّل النص أو تحدّده وتنسخه يدويًا.</p></noscript>
     </article>
   );
 }
@@ -76,7 +80,7 @@ export default function CheatsheetPage() {
 
         <section className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <h2 id="cheatsheet-prompts" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>السلسلة الأساسية لكل موضوع</h2>
-          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختر التنفيذ ثم المراجعة ثم ملاحظة التسليم. هذه الثلاثة لأي مشروع؛ أما مثال Django أدناه فاختياري ومشروط.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختر التنفيذ ثم المراجعة ثم ملاحظة التسليم. هذه الثلاثة لأي مشروع؛ أما مثال Django أدناه فاختياري ومشروط. التنزيل يأخذ النص الأصلي المعروض مع الأقواس، مش تفاصيل مشروعك أو تخصيصاتك المحفوظة.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">مثال: بدّل <code dir="ltr">[NEXT_DELIVERABLE]</code> في برومبت التنفيذ بـ«جدول لحالات قبول طلب استعارة واحد»، مش بـ«ابنِ نظام الاستعارة كاملًا».</p>
           <div className="mt-5 space-y-4">
             <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />

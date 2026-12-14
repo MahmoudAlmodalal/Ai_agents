@@ -1,4 +1,29 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('the four Cheatsheet prompts download exact original text after disconnection without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/cheatsheet');
+    await context.setOffline(true);
+    for (const suffix of ['a', 'b', 'c', 'd']) {
+      const id = `cheatsheet-prompt-${suffix}`;
+      const card = page.locator(`article[aria-labelledby="${id}"]`);
+      const title = await card.getByRole('heading').textContent();
+      const link = card.getByRole('link', { name: `تنزيل النص: ${title}`, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(file.suggestedFilename()).toBe(`${id}.txt`);
+      expect(await readFile(await file.path(), 'utf8')).toBe(await card.locator('pre').textContent());
+      await expect(link).toBeFocused();
+    }
+    await expect(page).toHaveURL('/cheatsheet');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
 
 test.describe('Cheatsheet Page E2E', () => {
   test('Cheatsheet presents source-approved 58 topics, canonical links, and faithful prompt copy availability', async ({ page, context }) => {
@@ -448,10 +473,12 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(card.getByRole('status')).toHaveText('تم نسخ البرومبت.');
           await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
           await page.keyboard.press('Tab');
+          await expect(card.getByRole('link', { name: /^تنزيل النص:/ })).toBeFocused();
+          await page.keyboard.press('Tab');
           await expect(source).toBeFocused();
         } else {
           await expect(copy).toBeDisabled();
-          await expect(card.getByText(/تقدر تحدد نص البرومبت/)).toBeVisible();
+          await expect(card.getByText(/تقدر تنزّل النص أو تحدّده وتنسخه يدويًا/)).toBeVisible();
           await source.focus();
         }
         await expect(source).toBeFocused();
