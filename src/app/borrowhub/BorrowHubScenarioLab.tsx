@@ -26,13 +26,20 @@ function ScenarioAcceptanceEvidence({ scenario }: { scenario: BorrowHubScenario 
 function ScenarioDraft({ scenario, interactive }: { scenario: BorrowHubScenario; interactive: boolean }) {
   const draft = scenarioAcceptanceDraft(scenario);
   const id = `${scenario.id}-${interactive ? 'interactive' : 'reading'}-draft`;
+  const filename = `borrowhub-${scenario.id}-acceptance.md`;
   return <details className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
     <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>افتح مسودة اختبار القبول</summary>
     <p className="text-sm leading-7 text-[var(--text-muted)]">عدّلها لمشروعك، واترك النتيجة الفعلية فارغة إلى أن تنفّذ الاختبار.</p>
     <label htmlFor={id} className="mt-2 block text-xs font-bold">نص مسودة اختبار القبول</label>
     <textarea id={id} rows={7} readOnly defaultValue={draft} dir="auto"
       className={`my-2 block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7 ${focusRing}`} />
-    {interactive && <div className="mb-3 flex flex-wrap gap-2"><CopyTextWithFallback kind="draft" text={draft} /></div>}
+    <div className="mb-3 flex flex-wrap gap-2">
+      {interactive && <CopyTextWithFallback kind="draft" text={draft} />}
+      <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft)}`} download={filename}
+        className={`inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+        نزّل مسودة الاختبار (Markdown)
+      </a>
+    </div>
   </details>;
 }
 

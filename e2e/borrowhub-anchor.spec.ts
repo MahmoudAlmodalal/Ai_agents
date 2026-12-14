@@ -1,8 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { ACCEPTANCE_SCENARIOS } from '../src/app/borrowhub/scenarioLab';
 import { scenarioAcceptanceDraft } from '../src/app/borrowhub/scenarioDraft';
 
-test('without JavaScript the lab scenarios expose the same acceptance evidence by keyboard', async ({ browser, baseURL }) => {
+test('without JavaScript the lab scenarios expose and download the same acceptance draft by keyboard', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
   try {
     const page = await context.newPage();
@@ -11,6 +12,7 @@ test('without JavaScript the lab scenarios expose the same acceptance evidence b
     await expect(lab.getByText('وضع القراءة:', { exact: true })).toBeVisible();
     await expect(lab.getByRole('radio')).toHaveCount(0);
     await expect(lab.getByRole('button', { name: 'راجع اختياري' })).toHaveCount(0);
+    await context.setOffline(true);
     for (const scenario of ACCEPTANCE_SCENARIOS) {
       const card = lab.getByRole('article').filter({ has: page.getByRole('heading', { name: scenario.title }) });
       const reading = card.getByText('اقرأ الحل واختبار القبول', { exact: true });
@@ -28,6 +30,13 @@ test('without JavaScript the lab scenarios expose the same acceptance evidence b
       const draft = solution.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
       await expect(draft).toHaveValue(scenarioAcceptanceDraft(scenario));
       await expect(draft).toHaveAttribute('readonly', '');
+      const link = solution.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)', exact: true });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(`borrowhub-${scenario.id}-acceptance.md`);
+      expect(await download.failure()).toBeNull();
+      expect(await readFile(await download.path(), 'utf8')).toBe(await draft.inputValue());
+
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   } finally {
@@ -51,6 +60,10 @@ test('a reviewed BorrowHub choice copies its draft without claiming the test ran
   await expect(card.getByRole('status')).toContainText('تم نسخ المسودة');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await field.inputValue());
   expect(await field.inputValue()).toContain('الحالة: لم يُنفّذ');
+  const link = card.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)', exact: true });
+  const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+  expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+
 });
 
 test('blocked clipboard exposes and selects the exact BorrowHub diagram source without rendering it', async ({ page }) => {
