@@ -585,3 +585,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('the private prompt download uses the unsaved text without changing stored data or the URL', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'prompt-01-grill-me-product-discovery';
+  const route = '/prompts/' + slug;
+  await page.goto(route);
+  const edit = page.getByRole('button', { name: 'تخصيصي', exact: true });
+  await expect(edit).toBeEnabled();
+  await edit.press('Enter');
+  const field = page.getByRole('textbox', { name: /تخصيص منفصل/ });
+  const original = await field.inputValue();
+  const downloadLink = page.getByRole('button', { name: 'نزّل النص المعدّل (خاص)' });
+  await field.fill(' ');
+  await expect(downloadLink).toBeDisabled();
+  const expected = 'مسودة محلية لا تُشارك تلقائيًا\nKeep exact punctuation: 1 < 2.';
+  await field.fill(expected);
+  await expect(downloadLink).toHaveAccessibleDescription(/التنزيل ما بيحفظ التخصيص بالمتصفح/);
+  await context.setOffline(true);
+  const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+  expect(download.suggestedFilename()).toBe(slug + '-private.txt');
+  expect(await readFile(await download.path(), 'utf8')).toBe(expected);
+  await expect(page).toHaveURL(route);
+  await expect(field).toHaveValue(expected);
+  await context.setOffline(false);
+  await page.reload();
+  await expect(edit).toBeEnabled();
+  await edit.press('Enter');
+  await expect(field).toHaveValue(original);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

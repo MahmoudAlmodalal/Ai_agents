@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, FileText, Globe, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { Check, Copy, Download, FileText, Globe, RotateCcw, Save, Sparkles } from 'lucide-react';
 import {
   announcePromptCustomizationChange,
   getBrowserPromptCustomizationStore,
@@ -176,6 +176,31 @@ export function PromptCopyPanel({
     } finally {
       activeCopy.current = false;
       if (mountedRevision.current) setCopyInProgress(false);
+    }
+  };
+
+  const downloadEditedText = () => {
+    if (!ready || mode === 'original' || !selectedText.trim()) return;
+    let url: string | undefined;
+    try {
+      url = URL.createObjectURL(new Blob([selectedText], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${promptSlug}-private.txt`;
+      document.body.append(link);
+      try {
+        link.click();
+        setMessage('');
+      } finally {
+        link.remove();
+      }
+    } catch {
+      setMessage('تعذّر بدء التنزيل. النص لسه ظاهر؛ انسخه إذا بدك تحتفظ فيه.');
+    } finally {
+      if (url) {
+        const downloadUrl = url;
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 3000);
+      }
     }
   };
 
@@ -362,6 +387,15 @@ export function PromptCopyPanel({
           </button>
         </div>
       </div>
+
+      {ready && mode !== 'original' && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-800 px-4 py-3">
+        <button type="button" disabled={!selectedText.trim()} onClick={downloadEditedText}
+          aria-describedby="prompt-private-file-scope"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-600 px-3 text-xs font-bold focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-60">
+          <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل النص المعدّل (خاص)
+        </button>
+        <p id="prompt-private-file-scope" className="text-xs leading-6 text-slate-300">الملف يتضمن النص الحالي وقد يحتوي تفاصيل مشروعك. راجعه قبل المشاركة. التنزيل ما بيحفظ التخصيص بالمتصفح ولا بيرسله لحدا.</p>
+      </div>}
 
       {!ready && <p className="border-b border-slate-800 px-4 py-3 text-sm leading-7 text-slate-300">
         النص الأصلي متاح للقراءة والتحديد. أزرار التخصيص والنسخ تحتاج تحميل JavaScript.
