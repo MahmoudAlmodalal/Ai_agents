@@ -5,6 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { architectureReviewPrompt, checkStagedCommands, exampleProjectChecks, handoffPrompt, localCommitCommand, preparePrompt, reviewPrompt, stageOutputCommand, verificationGitCommands } from '@/src/lib/cheatsheetWorkflow';
 
 export const metadata = coursePageMetadata(
@@ -86,9 +87,9 @@ export default function CheatsheetPage() {
             <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
             <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt} />
             <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-              <summary id="cheatsheet-review-verdict" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>مثال مراجعة: متى أكتب ناجح أو فشل أو سؤال مفتوح؟</summary>
+              <summary id="cheatsheet-review-verdict" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>مثال مراجعة: ناجح، فشل، لم يُنفّذ، أو سؤال مفتوح؟</summary>
               <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">حالة افتراضية من BorrowHub للتدريب. هاي مش نتائج فحوصات شغّلناها على مشروعك.</p>
-              <dl className="mt-3 grid gap-3 lg:grid-cols-3">
+              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
                   <dt className="font-bold"><bdi dir="ltr">PASS</bdi>: المعيار تحقق</dt>
                   <dd className="mt-1 text-sm leading-7 text-[var(--text-muted)]">المطلوب: الطلب الجديد يظهر «قيد المراجعة». المشاهَد في المثال: ظهر بنفس الحالة بعد الإرسال.</dd>
@@ -101,8 +102,13 @@ export default function CheatsheetPage() {
                   <dt className="font-bold"><bdi dir="ltr">OPEN QUESTION</bdi>: القاعدة مش معتمدة</dt>
                   <dd className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هل الطالب بقدر يمدّد الإعارة؟ ما في قاعدة معتمدة لهالحالة في المثال. اسأل صاحب القرار قبل ما تحكم على السلوك.</dd>
                 </div>
+                <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <dt className="font-bold"><bdi dir="ltr">NOT RUN</bdi>: المعيار معروف، بس ما شغّلنا الفحص</dt>
+                  <dd className="mt-1 text-sm leading-7 text-[var(--text-muted)]">المطلوب واضح: الموافقة ما تغيّر الطلب إلى «تم التسليم». في المثال فحصناها على <bdi dir="ltr">Chromium</bdi> فقط. ما فتحنا <bdi dir="ltr">Firefox</bdi> على نفس النسخة. اكتب «لم يُنفّذ على Firefox» بدون ما تفترض نتيجته.</dd>
+                </div>
               </dl>
               <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ولو المعيار واضح بس ما شغّلت الفحص على النسخة الحالية، سجّله «لم يُنفّذ». لا تحسبه نجاح أو فشل ولا تغيّر الكود من تقرير المراجعة بدون اعتماد.</p>
+              <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح قالب توثيق ما فُحص وما لم يُنفّذ ←</a>
             </details>
             <PromptCard id="cheatsheet-prompt-c" title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
           </div>

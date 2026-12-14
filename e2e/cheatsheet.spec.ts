@@ -437,12 +437,23 @@ test('the review example distinguishes observed failure, missing requirements an
     await expect(summary).toBeFocused();
     await expect(example).toContainText('حالة افتراضية');
     const cases = example.locator('dl > div');
-    await expect(cases).toHaveCount(3);
+    await expect(cases).toHaveCount(4);
     await expect(cases.nth(0)).toContainText('ظهر بنفس الحالة بعد الإرسال');
     await expect(cases.nth(1)).toContainText('قبل الاستلام');
     await expect(cases.nth(2)).toContainText('ما في قاعدة معتمدة');
+    await expect(cases.nth(3)).toContainText('المعيار معروف، بس ما شغّلنا الفحص');
+    await expect(cases.nth(3)).toContainText('لم يُنفّذ على Firefox');
     await expect(example).toContainText('سجّله «لم يُنفّذ»');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق ما فُحص وما لم يُنفّذ' });
+    expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await worksheetLink.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await worksheet.press('Enter');
+    const source = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(source).not.toHaveValue(/Firefox|Chromium/);
   } finally {
     await context.close();
   }
