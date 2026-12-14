@@ -1,5 +1,33 @@
 import { expect, test } from '@playwright/test';
 
+for (const javaScriptEnabled of [true, false]) {
+  test(`FAQ explains update and restore without changing local copies (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(javaScriptEnabled ? '/faq' : '/faq#faq-question-offline-restore');
+      if (javaScriptEnabled) {
+        await page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' }).fill('ارجع لنسخة قديمة');
+        await expect(page.locator('#faq-question-offline-recovery')).toBeHidden();
+      }
+      const question = page.locator('#faq-question-offline-restore');
+      expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await question.press('Enter');
+      const answer = question.locator('..');
+      await expect(answer.getByText(/ما بيحدّث النسخة لحاله/)).toBeVisible();
+      await expect(answer).toContainText('رقم إصدار المحتوى قبل الضغط');
+      await expect(answer).toContainText('ما تفترض إن النسخة القديمة قابلة للاستعادة');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await answer.getByRole('link', { name: 'شوف النسخ المتوفرة للاستعادة' }).press('Enter');
+      await expect(page).toHaveURL('/saved');
+      await expect(page.getByRole('heading', { name: 'المواضيع المحفوظة بدون إنترنت', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /استعادة النسخة السابقة/ })).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('FAQ finds the offline scope guidance using the private browsing wording', async ({ page }) => {
   await page.goto('/faq');
   const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });

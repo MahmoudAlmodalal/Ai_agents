@@ -4,7 +4,7 @@ import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import { FAQ_GROUPS } from './faqContent';
 
 test('FAQ keeps one stable question destination and a usable next step for each entry', () => {
-  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [5, 6, 5, 11]);
+  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [5, 6, 5, 12]);
   const entries = FAQ_GROUPS.flatMap(({ questions }) => [...questions]);
   const ids = new Set(entries.map(({ id }) => id));
   assert.equal(ids.size, entries.length);

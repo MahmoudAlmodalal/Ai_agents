@@ -33,6 +33,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
   assert.deepEqual([...faqMatches('ما لقيت الفرع على githup?')], ['remote-branch']);
   assert.deepEqual([...faqMatches('commit بعد الدمج')], ['merge-snapshot']);
   assert.deepEqual([...faqMatches('زر تحميل المخطط ما بشتغل')], ['diagram-download-wait']);
+  assert.deepEqual([...faqMatches('ارجع لنسخة قديمة')], ['offline-restore']);
+  assert.deepEqual([...faqMatches('rollback offline lesson')], ['offline-restore']);
   assert.equal(faqMatches('').size, FAQ_QUESTION_COUNT);
   assert.equal(faqMatches('رمز غير موجود في الفهرس zzxq').size, 0);
 });
