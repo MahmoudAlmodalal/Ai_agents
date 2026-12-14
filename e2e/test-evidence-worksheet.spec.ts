@@ -1,6 +1,27 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('clipboard and text selection failures never report the worksheet as selected', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('clipboard blocked')) } });
+    HTMLTextAreaElement.prototype.select = function () { this.setSelectionRange(0, 0); };
+  });
+  await page.goto('/learn/production/15#qa-evidence-worksheet');
+  const worksheet = page.locator('#qa-evidence-worksheet').locator('..');
+  const copy = worksheet.getByRole('button', { name: 'نسخ القالب' });
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  const status = worksheet.getByRole('status');
+  await expect(status).toHaveText('تعذّر النسخ التلقائي. حدّد القالب وانسخه يدويًا.');
+  await worksheet.getByRole('button', { name: 'تحديد القالب للنسخ' }).press('Enter');
+  await expect(status).toHaveText('تعذّر النسخ التلقائي. حدّد القالب وانسخه يدويًا.');
+  const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(source).toBeFocused();
+  expect(await source.evaluate((el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart)).toBe(0);
+  await expect(worksheet.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' })).toBeVisible();
+});
+
 test('the QA worksheet separates a temporary list row from verified persistence without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {

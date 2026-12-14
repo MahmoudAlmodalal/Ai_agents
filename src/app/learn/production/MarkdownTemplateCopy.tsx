@@ -13,8 +13,15 @@ export function MarkdownTemplateCopy({ id, template, filename }: { id: string; t
   useEffect(() => setReady(true), []);
 
   function select() {
-    text.current?.focus();
-    text.current?.select();
+    const source = text.current;
+    if (!source || !source.value) return false;
+    try {
+      source.focus();
+      source.select();
+      return document.activeElement === source && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+    } catch {
+      return false;
+    }
   }
 
   async function copy() {
@@ -25,9 +32,8 @@ export function MarkdownTemplateCopy({ id, template, filename }: { id: string; t
       await navigator.clipboard.writeText(template);
       setStatus('copied');
     } catch {
-      const stillOnButton = document.activeElement === copyButton.current;
-      if (stillOnButton) select();
-      setStatus(stillOnButton ? 'selected' : 'manual');
+      const selected = document.activeElement === copyButton.current && select();
+      setStatus(selected ? 'selected' : 'manual');
     } finally {
       pending.current = false;
     }
@@ -47,7 +53,7 @@ export function MarkdownTemplateCopy({ id, template, filename }: { id: string; t
       <textarea id={id} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly />
       <div className={styles.evidenceSheetActions}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
-        {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => { select(); setStatus('selected'); }}>تحديد القالب للنسخ</button>}
+        {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>}
         {filename && <a className={styles.secondary}
           download={filename}
           href={`data:text/plain;charset=utf-8,${encodeURIComponent(template)}`}
