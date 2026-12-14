@@ -1240,7 +1240,9 @@ test('a lost save response stays unresolved until a matching follow-up read with
   const labels = exercise.locator(':scope > dl > div > dd');
   const writes: string[] = [];
   page.on('request', request => { if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(request.method())) writes.push(request.url()); });
-  await exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' }).press('Enter');
+  const save = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
+  await expect(save).toBeEnabled();
+  await save.press('Enter');
   await exercise.getByRole('button', { name: 'حاكِ انقطاع الرد' }).press('Enter');
   await expect(feedback).toBeFocused();
   await expect(feedback).toContainText('فما منعرف إذا السجل انحفظ');
@@ -1249,7 +1251,11 @@ test('a lost save response stays unresolved until a matching follow-up read with
   await expect(feedback).toBeFocused();
   await expect(feedback).toContainText('هذا مش رفض صريح');
   await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · ما زال الحفظ غير مؤكّد', 'لا يوجد تأكيد']);
-  await expect(exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toHaveCount(0);
+  await exercise.getByRole('button', { name: 'حاكِ قراءة لقت واجب بنفس العنوان' }).press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(feedback).toContainText('معرّف طلبه مختلف عن معرّف طلبنا');
+  await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · ما زال الحفظ غير مؤكّد', 'لا يوجد تأكيد']);
+  await expect(save).toHaveCount(0);
   await page.keyboard.press('Tab');
   const verifiedRead = exercise.getByRole('button', { name: 'حاكِ قراءة لقت السجل المطابق' });
   await expect(verifiedRead).toBeFocused();
@@ -1260,4 +1266,25 @@ test('a lost save response stays unresolved until a matching follow-up read with
   await expect(exercise.getByRole('button', { name: 'ارجع لبداية المحاكاة' })).toBeVisible();
   expect(writes).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('the title-matching warning and the blank integration worksheet work without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14');
+    const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+    await expect(exercise).toContainText('تطابق العنوان مش دليل');
+    await expect(exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toBeDisabled();
+    const summary = page.locator('#integration-review-worksheet');
+    await summary.press('Enter');
+    const template = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toBeVisible();
+    await expect(template).toHaveValue(/معرّف نفس الطلب.*تشابه العنوان لا يكفي/);
+    await expect(template).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

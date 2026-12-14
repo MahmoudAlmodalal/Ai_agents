@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import styles from './production.module.css';
 
-type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'not-found' | 'found';
+type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'not-found' | 'different-request' | 'found';
 
 const steps = {
   idle: { message: 'ابدأ بمسودة جاهزة، والقائمة لسه فاضية.', row: 'ما في صف بالقائمة', count: 'لا يوجد' },
@@ -13,6 +13,7 @@ const steps = {
   rejected: { message: 'الخادم رفض الحفظ صراحةً. شلنا الصف المؤقت وأبقينا النص حتى يقدر الطالب يعدّله.', row: 'ما في صف بالقائمة', count: 'لا يوجد' },
   uncertain: { message: 'انقطع الاتصال بعد الإرسال. ما وصل تأكيد ولا رفض، فما منعرف إذا السجل انحفظ. افحص بقراءة متابعة بدل إعادة الإرسال مباشرة.', row: 'واجب البرمجة · الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
   'not-found': { message: 'قراءة المتابعة ما لقت السجل المطابق. ممكن القراءة لسه ما بتعرضه؛ هذا مش رفض صريح وما منعيد الكتابة تلقائيًا.', row: 'واجب البرمجة · ما زال الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
+  'different-request': { message: 'القراءة لقت واجبًا بنفس العنوان، بس معرّف طلبه مختلف عن معرّف طلبنا. هذا واجب ثاني، والحفظ ما زال غير مؤكّد.', row: 'واجب البرمجة · ما زال الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
   found: { message: 'قراءة المتابعة لقت سجلًا يطابق معرّف نفس الطلب. تأكّد الحفظ من القراءة، من غير إرسال الطلب مرة ثانية.', row: 'واجب البرمجة · مؤكّد بقراءة المتابعة', count: 'واجب واحد' },
 } satisfies Record<Phase, { message: string; row: string; count: string }>;
 
@@ -52,15 +53,16 @@ export function SavePreviewPractice() {
         <button type="button" className={styles.secondary} onClick={() => show('rejected')}>حاكِ رفض الخادم</button>
         <button type="button" className={styles.secondary} onClick={() => show('uncertain')}>حاكِ انقطاع الرد</button>
       </>}
-      {(phase === 'uncertain' || phase === 'not-found') && <>
+      {(phase === 'uncertain' || phase === 'not-found' || phase === 'different-request') && <>
         <button type="button" className={styles.primary} onClick={() => show('found')}>حاكِ قراءة لقت السجل المطابق</button>
-        {phase === 'uncertain' && <button type="button" className={styles.secondary} onClick={() => show('not-found')}>حاكِ قراءة ما لقت السجل</button>}
+        {phase !== 'not-found' && <button type="button" className={styles.secondary} onClick={() => show('not-found')}>حاكِ قراءة ما لقت السجل</button>}
+        {phase !== 'different-request' && <button type="button" className={styles.secondary} onClick={() => show('different-request')}>حاكِ قراءة لقت واجب بنفس العنوان</button>}
       </>}
       {phase !== 'idle' && phase !== 'pending' && phase !== 'uncertain' && <button type="button" className={styles.secondary} onClick={() => show('idle')}>ارجع لبداية المحاكاة</button>}
     </div>
     {!ready && <p className="mt-2 text-sm">التمرين التفاعلي يحتاج JavaScript. عند قبول صريح، ثبّت الصف؛ وعند رفض صريح، أزل الصف المؤقت واترك المدخلات.</p>}
     <div className={styles.traceTakeaways}>
-      <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. ثبّت السجل إذا وجدت نتيجة مرتبطة بنفس الطلب؛ إذا ما وجدتها، اترك النتيجة غير مؤكّدة. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
+      <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
     </div>
     <details className={styles.releaseAnswer}>
       <summary>فتحنا نفس الواجب بتبويبين. أي تعديل لازم يبقى؟</summary>
