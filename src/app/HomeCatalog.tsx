@@ -244,6 +244,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
 
   // State: Audio TTS
   const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<HomeCatalogTopic | null>(null);
+  const activeUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
   const [isTTSPlaying, setIsTTSPlaying] = React.useState<boolean>(false);
   const [isTTSPaused, setIsTTSPaused] = React.useState<boolean>(false);
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
@@ -445,6 +446,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
 
   // TTS Helper Functions
   const stopTTS = () => {
+    activeUtterance.current = null;
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -452,7 +454,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     setIsTTSPaused(false);
   };
 
-  const playTTSForTopic = (topic: HomeCatalogTopic) => {
+  const playTTSForTopic = (topic: HomeCatalogTopic, rate = ttsRate) => {
     if (typeof window === 'undefined' || !window.speechSynthesis) {
       return;
     }
@@ -463,14 +465,19 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${topic.searchBody.slice(0, 1500)}`;
     const utterance = new SpeechSynthesisUtterance(plainText);
     utterance.lang = 'ar-SA';
-    utterance.rate = ttsRate;
+    utterance.rate = rate;
+    activeUtterance.current = utterance;
 
     utterance.onend = () => {
+      if (activeUtterance.current !== utterance) return;
+      activeUtterance.current = null;
       setIsTTSPlaying(false);
       setIsTTSPaused(false);
     };
 
     utterance.onerror = (e) => {
+      if (activeUtterance.current !== utterance) return;
+      activeUtterance.current = null;
       console.warn('TTS error:', e);
       setIsTTSPlaying(false);
       setIsTTSPaused(false);
@@ -489,7 +496,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   };
 
   const resumeTTS = () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis && isTTSPaused) {
+    if (typeof window !== 'undefined' && window.speechSynthesis && isTTSPaused && activeUtterance.current?.rate === ttsRate) {
       window.speechSynthesis.resume();
       setIsTTSPaused(false);
     } else if (ttsCurrentTopic) {
@@ -1046,8 +1053,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           rate={ttsRate}
           onRateChange={(newRate) => {
             setTtsRate(newRate);
-            if (isTTSPlaying && ttsCurrentTopic) {
-              playTTSForTopic(ttsCurrentTopic);
+            if (isTTSPlaying && !isTTSPaused && ttsCurrentTopic) {
+              playTTSForTopic(ttsCurrentTopic, newRate);
             }
           }}
         />

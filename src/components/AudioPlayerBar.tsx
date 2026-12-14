@@ -33,6 +33,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   rate,
   onRateChange,
 }) => {
+  const speedHelpId = React.useId();
   if (!currentTopic && !isPlaying) return null;
   const playing = isPlaying && !isPaused;
   const playbackLabel = playing ? 'إيقاف مؤقت' : isPaused ? 'استئناف القراءة' : 'تشغيل القراءة';
@@ -123,6 +124,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           value={rate}
           onChange={(e) => onRateChange(parseFloat(e.target.value))}
           aria-label="سرعة القراءة"
+          aria-describedby={speedHelpId}
+          title="تغيير السرعة يعيد قراءة الموضوع من بدايته"
           dir="ltr"
           className={`min-h-[44px] min-w-[44px] text-[11px] sm:text-xs bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded-lg px-1 text-[var(--text-main)] font-mono cursor-pointer ${focusRing}`}
         >
@@ -141,6 +144,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
+      <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>
     </motion.aside>
   );
 };

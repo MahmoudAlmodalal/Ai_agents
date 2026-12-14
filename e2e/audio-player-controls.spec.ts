@@ -43,3 +43,39 @@ for (const width of [320, 360]) {
     await expect(player).toHaveCount(0);
   });
 }
+
+test('changing audio speed uses the selected rate and does not resume paused speech', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    const utterances: SpeechSynthesisUtterance[] = [];
+    let speaking = false;
+    (window as Window & { audioRates?: () => number[] }).audioRates = () => utterances.map(item => item.rate);
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      get speaking() { return speaking; },
+      speak(item: SpeechSynthesisUtterance) { utterances.push(item); speaking = true; },
+      cancel() {
+        speaking = false;
+        const cancelled = utterances.at(-1);
+        if (cancelled) setTimeout(() => cancelled.dispatchEvent(new Event('end')), 0);
+      },
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const speed = player.getByRole('combobox', { name: 'سرعة القراءة' });
+  const rates = () => page.evaluate(() => (window as Window & { audioRates: () => number[] }).audioRates());
+  await speed.selectOption('1.5');
+  expect(await rates()).toEqual([1, 1.5]);
+  const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
+  await pause.press('Enter');
+  await speed.selectOption('0.8');
+  const resume = player.getByRole('button', { name: 'استئناف القراءة' });
+  await expect(resume).toBeVisible();
+  expect(await rates()).toEqual([1, 1.5]);
+  await resume.press('Enter');
+  expect(await rates()).toEqual([1, 1.5, expect.closeTo(0.8)]);
+  await expect(pause).toBeFocused();
+});
