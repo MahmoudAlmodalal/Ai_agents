@@ -1288,3 +1288,36 @@ test('the title-matching warning and the blank integration worksheet work withou
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lecture 15 distinguishes before, exactly at, and after the same deadline (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#qa-proof-deadline');
+      const summary = page.locator('#qa-proof-deadline');
+      if (javaScriptEnabled) {
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+      } else {
+        await summary.press('Enter');
+      }
+      const example = summary.locator('..');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example.getByText(/نفس اللحظة تظهر/)).toBeVisible();
+      await expect(example.getByText(/21:59:59 UTC.*متوقّع قبول التسليم/)).toBeVisible();
+      await expect(example.getByText(/22:00:00 UTC.*متوقّع الرفض، لأن الشرط/)).toBeVisible();
+      await expect(example.getByText(/22:00:01 UTC.*متوقّع الرفض/)).toBeVisible();
+      await expect(example.getByText(/مش نتائج اختبار منفّذ/)).toBeVisible();
+      const worksheet = page.locator('#qa-evidence-worksheet');
+      await worksheet.press('Enter');
+      const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(template).toHaveValue(/المنطقة الزمنية.*قبل الحدّ وعنده وبعده/);
+      await expect(template).toHaveValue(/الحالة: لم يُنفّذ/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
