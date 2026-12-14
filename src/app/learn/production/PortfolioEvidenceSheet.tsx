@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
+import { PORTFOLIO_SHEET_FILENAME, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 import { PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
@@ -12,12 +12,12 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
     <section id="portfolio-evidence" className={`${styles.workedTrace} ${styles.jumpTarget}`} tabIndex={-1} aria-labelledby="portfolio-evidence-title">
       <p className={styles.eyebrow}>قالب اختياري</p>
       <h2 id="portfolio-evidence-title">اجمع أدلة مشروعك لملف الإنجاز</h2>
-      <p>نزّل ملف <code dir="ltr">portfolio-evidence.md</code> أو انسخ القالب لمستودع مشروعك. هو فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها ورابط الدليل. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
+      <p>نزّل ملف <code dir="ltr">{PORTFOLIO_SHEET_FILENAME}</code> أو انسخ القالب لمستودع مشروعك. هو فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها ورابط الدليل. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
       <OpenDetailsFragment prefix={PORTFOLIO_SHEET_ID} />
       <details className={styles.workshopHelp}>
         <summary id={PORTFOLIO_SHEET_ID} className={styles.jumpTarget}>افتح قالب أدلة ملف الإنجاز</summary>
         <p><strong>مثال افتراضي:</strong> جرّبنا حفظ واجب بعنوان وبلا عنوان. الحالة الأولى ظهرت بالقائمة، والثانية رُفضت. الحفظ بعد انقطاع الاتصال: لم يُختبر.</p>
-        <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename="portfolio-evidence.md" />
+        <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
         <p className="mb-2 text-sm font-bold">محتار شو تحط بالقالب؟ افتح مخرج المحاضرة نفسها.</p>

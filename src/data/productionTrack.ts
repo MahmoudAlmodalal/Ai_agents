@@ -203,6 +203,8 @@ export const PRODUCTION_EXAMPLES = {
   20: { title: 'عرض يربط القرارات بالنتائج', flow: ['Problem', 'Live journey', 'Engineering choice', 'Evidence'], evidence: 'مثال: اعرض إجراءً مفيدًا، وبيّن كيف تتعامل الواجهة مع إدخال ناقص، ثم افتح دليل الاختبار والقيود من README.' },
 } as const;
 
+export const PORTFOLIO_SHEET_FILENAME = 'portfolio-evidence.md';
+
 export function formatPortfolioEvidenceSheet() {
   return [
     '# أدلة ملف الإنجاز',

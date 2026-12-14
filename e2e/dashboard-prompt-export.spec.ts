@@ -6,12 +6,17 @@ import { test, expect, type Page } from '@playwright/test';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
-test('the seven production worksheets and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
+test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
   const [archive] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
   ]);
+  await page.goto('/learn/production#portfolio-sheet-source');
+  const onlinePortfolio = page.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md', exact: true });
+  const [onlineFile] = await Promise.all([page.waitForEvent('download'), onlinePortfolio.press('Enter')]);
+  const onlineBytes = readFileSync(await onlineFile.path(), 'utf8');
+  expect(onlineBytes.match(/: لم يُشغّل/g)).toHaveLength(7);
   const root = testInfo.outputPath('worksheet-archive');
   const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
   expect(extracted.status, extracted.stderr).toBe(0);
@@ -46,6 +51,28 @@ test('the seven production worksheets and four original prompts open from the ex
       }
       expect(readFileSync(`${root}/${path}`, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[worksheet.lesson]);
     }
+    const portfolio = worksheets.getByRole('complementary', { name: 'فهرس أدلة ملف الإنجاز' });
+    await expect(portfolio).toContainText('منفصل عن قوالب المحاضرات السبعة');
+    await expect(worksheets.locator('summary')).toHaveCount(7);
+    const portfolioLink = portfolio.getByRole('link', { name: 'افتح الفهرس المرفق: portfolio-evidence.md', exact: true });
+    const portfolioPath = 'resources/portfolio/portfolio-evidence.md';
+    await expect(portfolioLink).toHaveAttribute('href', `./${portfolioPath}`);
+    expect((await portfolioLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const portfolioDestination = new URL(portfolioPath, index).href;
+    const portfolioOpened = Promise.any([
+      reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'download' as const, file })),
+      reader.waitForURL(portfolioDestination, { timeout: 6000 }).then(() => ({ kind: 'page' as const })),
+    ]);
+    await portfolioLink.press('Enter');
+    const result = await portfolioOpened;
+    if (result.kind === 'download') {
+      expect(result.file.url()).toBe(portfolioDestination);
+      expect(readFileSync(await result.file.path(), 'utf8')).toBe(onlineBytes);
+    } else {
+      await expect(reader).toHaveURL(portfolioDestination);
+      await reader.goBack();
+    }
+    expect(readFileSync(`${root}/${portfolioPath}`, 'utf8')).toBe(onlineBytes);
     const prompts = [
       ['A', 'cheatsheet-a-prepare-and-execute'], ['B', 'cheatsheet-b-review'],
       ['C', 'cheatsheet-c-handoff'], ['D', 'cheatsheet-d-emergency-architecture-reset'],
@@ -271,6 +298,8 @@ test.describe('Learner dashboard and export', () => {
     expect([...publicFiles.keys()].filter(path => path.startsWith('resources/production-worksheets/'))).toHaveLength(7);
     expect(publicFiles.get(productionPath)).toContain('الحالة: لم يُنفّذ');
     expect(publicFiles.get('resources/production-worksheets/case-study.md')).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+    const portfolioFile = 'resources/portfolio/portfolio-evidence.md';
+    expect(publicFiles.get(portfolioFile)?.match(/: لم يُشغّل/g)).toHaveLength(7);
     const qaPath = 'resources/project-drafts/TEST_RESULTS.md';
     const qaDraft = publicFiles.get(qaPath);
     expect(qaDraft).toContain('الدليل أو سبب عدم التشغيل');
@@ -298,6 +327,7 @@ test.describe('Learner dashboard and export', () => {
     expect(personalFiles.get('learner-data/records.json')).toContain(privateQuizMarker);
     expect(personalFiles.get(qaPath)).toBe(qaDraft);
     expect(personalFiles.get(productionPath)).toBe(publicFiles.get(productionPath));
+    expect(personalFiles.get(portfolioFile)).toBe(publicFiles.get(portfolioFile));
     expect(personalFiles.get('course/topics/project-idea-mvp/lesson.html')).not.toContain('../../../index.html#');
 
     // Open the selectively extracted public files like a learner, without the app server.

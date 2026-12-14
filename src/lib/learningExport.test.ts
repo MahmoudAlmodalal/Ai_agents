@@ -1,3 +1,4 @@
+import { formatPortfolioEvidenceSheet } from '../data/productionTrack';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
@@ -249,6 +250,12 @@ test('both archives include the exact blank course drafts separately from refere
     const availability = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
     assert.equal(availability.includedProjectDrafts.length, drafts.length);
     assert.equal(availability.includedProductionWorksheets.length, 7);
+    assert.deepEqual(availability.includedPortfolioEvidenceIndex, {
+      filename: 'portfolio-evidence.md', path: 'resources/portfolio/portfolio-evidence.md',
+    });
+    const portfolio = readTextFile(files, 'resources/portfolio/portfolio-evidence.md');
+    assert.equal(portfolio, formatPortfolioEvidenceSheet());
+    assert.equal(portfolio.match(/: لم يُشغّل/g)?.length, 7);
     for (const item of PRODUCTION_WORKSHEETS) {
       const path = `resources/production-worksheets/${item.artifact}`;
       assert.equal(readTextFile(files, path), PRODUCTION_WORKSHEET_TEXT[item.lesson]);

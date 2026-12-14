@@ -1,6 +1,7 @@
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
@@ -61,6 +62,10 @@ function escapeHtmlText(text: string) {
 }
 
 const draftReaderPath = 'resources/project-drafts/read.html';
+const portfolioEvidenceResource = {
+  filename: PORTFOLIO_SHEET_FILENAME,
+  path: `resources/portfolio/${PORTFOLIO_SHEET_FILENAME}`,
+};
 const productionWorksheetResources = PRODUCTION_WORKSHEETS.map(item => ({
   lesson: item.lesson,
   title: item.title,
@@ -434,6 +439,7 @@ function buildCourseMaterialContents(
   for (const draft of projectDraftResources) {
     files.push({ path: draft.archivePath, contents: draft.markdown });
   }
+  files.push({ path: portfolioEvidenceResource.path, contents: formatPortfolioEvidenceSheet() });
   for (const worksheet of productionWorksheetResources) {
     files.push({ path: worksheet.path, contents: PRODUCTION_WORKSHEET_TEXT[worksheet.lesson] });
   }
@@ -520,6 +526,7 @@ function buildCourseMaterialContents(
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
     })),
     includedProductionWorksheets: productionWorksheetResources,
+    includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
     learnerProjectOutputsNotIncluded: uniqueUnavailableLearnerOutputs(topics, prompts),
     externalVideosNotDownloaded: externalVideos,
@@ -605,6 +612,11 @@ ${productionWorksheetResources.map(item => `<details>
   <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(item.path)}">افتح الملف المرفق: <bdi dir="ltr">${escapeHtmlText(item.filename)}</bdi></a>
   <pre tabindex="0" dir="auto" aria-label="نص قالب ${escapeHtmlAttribute(item.title)}">${escapeHtmlText(PRODUCTION_WORKSHEET_TEXT[item.lesson])}</pre>
 </details>`).join('\n')}
+<aside aria-labelledby="portfolio-evidence-index">
+<h3 id="portfolio-evidence-index">فهرس أدلة ملف الإنجاز</h3>
+<p>ملف فارغ تجمع فيه روابط أدلتك. هو منفصل عن قوالب المحاضرات السبعة، ولا يتضمن سجلاتك.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(portfolioEvidenceResource.path)}">افتح الفهرس المرفق: <bdi dir="ltr">${escapeHtmlText(portfolioEvidenceResource.filename)}</bdi></a>
+</aside>
 </section>
 ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="original-core-prompts">
 <h2 id="original-core-prompts" tabindex="-1">البرومبتات الأصلية الأساسية</h2>
@@ -653,6 +665,7 @@ export function buildCourseMaterialsExportFiles(
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
+        '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',
