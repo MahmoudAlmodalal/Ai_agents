@@ -64,6 +64,34 @@ test('keyboard jumps from overview to detailed data group and returns at 360px',
 test.describe('stage comparisons without scripts', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
 
+  test('a shared group returns to its own stage through the first tab stop after the heading', async ({ page }) => {
+    await page.goto('/start#project-group-14');
+    const heading = page.locator('#project-group-14');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    for (const [i, [stage, first]] of targetGroups.entries()) {
+      const end = Number(targetGroups[i + 1]?.[1] ?? 20);
+      for (let number = Number(first); number < end; number++) {
+        const id = String(number).padStart(2, '0');
+        const group = page.locator(`#project-group-${id}`).locator('xpath=ancestor::article[1]');
+        const stageLink = group.locator('a[href^="/learn#overview-stage-"]');
+        await expect(stageLink).toHaveCount(1);
+        await expect(stageLink).toHaveAttribute('href', `/learn#overview-stage-${stage}`);
+        await expect(stageLink.locator('..')).toContainText(id === first ? 'بداية مرحلة' : 'ضمن مرحلة');
+      }
+    }
+    const back = heading.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'التصميم والتنفيذ', exact: true });
+    await page.keyboard.press('Tab');
+    await expect(back).toBeFocused();
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn#overview-stage-04');
+    const stage = page.locator('#overview-stage-04');
+    await expect(stage).toBeFocused();
+    await expect(stage).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('each stage opens its actual group links without making the learner start at the first group', async ({ page }) => {
     await page.goto('/learn#overview-stage-04');
     const groups: string[] = [];

@@ -49,7 +49,7 @@ export default function StartPage() {
   const groups = getAllProposedGroups();
   const session = getLearningSession('stitch-to-frontend');
   const stages = getLearningStageSummaries();
-  const stagesStartingAt = new Map(stages.map((stage) => [stage.groups[0].id, stage]));
+  const stageByGroupId = new Map(stages.flatMap(stage => stage.groups.map(group => [group.id, stage] as const)));
   const topicCount = getAllTopics().length;
 
   return (
@@ -227,14 +227,14 @@ export default function StartPage() {
           <div className="space-y-6">
             {groups.map((group) => {
               const groupStatus = getGroupStatusPresentation(group);
-              const stageStart = stagesStartingAt.get(group.id);
+              const stage = stageByGroupId.get(group.id);
+              const startsStage = stage?.groups[0].id === group.id;
               return (
                 <article
                   key={group.id}
                   className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]/50 p-4 sm:p-5"
                 >
                   <header className="mb-3">
-                    {stageStart && <p className="mb-2 text-xs leading-6 text-[var(--text-muted)]">بداية مرحلة <a href={`/learn#${stageStart.overviewId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{stageStart.shortTitle}</a></p>}
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs font-black px-2 py-0.5 rounded-md bg-[var(--action-bg)] text-[var(--action-text)]">
@@ -267,6 +267,10 @@ export default function StartPage() {
                         </span>
                       </div>
                     </div>
+                    {stage && <p className={`${startsStage ? '' : 'no-print '}text-xs leading-6 text-[var(--text-muted)]`}>
+                      {startsStage ? 'بداية مرحلة' : 'ضمن مرحلة'}{' '}
+                      <a href={`/learn#${stage.overviewId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{stage.shortTitle}</a>
+                    </p>}
                     <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                       <BidiText text={group.descriptionAr} />
                     </p>
