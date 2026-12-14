@@ -1,4 +1,5 @@
-import { DEMO_TIME_RANGES } from '@/src/data/productionWorksheets';
+import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
+import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import Link from 'next/link';
 import { productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
@@ -38,6 +39,7 @@ export function ThreeMinuteDemo() {
           <div><h3>{step.title}</h3><p>{step.script}</p></div>
         </li>)}
       </ol>
+      <DemoRehearsalTimer phases={demoSteps.map(step => step.title)} />
       <div className={styles.traceTakeaways}>
         <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
         <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. ارجع إلى <Link href={productionLessonPath(15)}>تمرين اختيار نوع الاختبار</Link> لو بدك تختار دليل أقوى، أو <Link href="/learn/production#portfolio-evidence">افتح قالب أدلة ملف الإنجاز</Link> لترتّب أدلة المحاضرات.</p>

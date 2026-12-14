@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEETS } from '@/src/lib/productionAnchors';
 
-export const DEMO_TIME_RANGES = ['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00'] as const;
+import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 
 const integrationReview = [
   '# مراجعة ربط رحلة الحفظ',

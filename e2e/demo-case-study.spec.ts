@@ -49,3 +49,52 @@ test('the Demo Day lesson opens the exact production worksheet by keyboard', asy
   await expect(summary).toBeFocused();
   await expect(summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/لم يُعرض بعد/);
 });
+
+test('the rehearsal clock pauses, changes demo phases, stops at three minutes and resets by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20');
+  const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const time = rehearsal.getByRole('timer');
+  const status = rehearsal.getByRole('status');
+  await expect(time).toContainText('3:00');
+  await expect(status).toHaveText('المؤقّت لسه ما بلّش.');
+  await rehearsal.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
+  await expect(status).toHaveText('الآن: احكِ المشكلة');
+  await page.clock.fastForward(26_000);
+  await expect(status).toHaveText('الآن: اعرض رحلة واحدة');
+  await rehearsal.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
+  const paused = await time.textContent();
+  await page.clock.fastForward(60_000);
+  await expect(time).toHaveText(paused!);
+  await expect(status).toContainText('متوقف مؤقتًا');
+  await rehearsal.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
+  await page.clock.fastForward(70_000);
+  await expect(status).toHaveText('الآن: اربط القرار بدليل');
+  await page.clock.fastForward(55_000);
+  await expect(status).toHaveText('الآن: اذكر الحدود والخطوة الجاية');
+  await page.clock.fastForward(31_000);
+  await expect(status).toHaveText('خلصت الثلاث دقائق.');
+  await expect(time).toContainText('0:00');
+  const reset = rehearsal.getByRole('button', { name: 'صفّر المؤقّت' });
+  expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await reset.press('Enter');
+  await expect(rehearsal.getByRole('button', { name: 'ابدأ التدريب' })).toBeFocused();
+  await expect(time).toContainText('3:00');
+  await expect(status).toHaveText('المؤقّت لسه ما بلّش.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the demo timeline remains readable when the optional timer cannot run without scripts', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await ctx.newPage();
+    await page.goto('/learn/production/20');
+    const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+    await expect(rehearsal).toContainText('المؤقّت يحتاج JavaScript');
+    await expect(rehearsal.getByRole('button')).toHaveCount(0);
+    await expect(page.getByText('2:30–3:00', { exact: true })).toBeVisible();
+  } finally {
+    await ctx.close();
+  }
+});
