@@ -361,7 +361,8 @@ test('lecture 15 preserves an answer opened before scripts arrive and can switch
     await page.goto('/learn/production/15', { waitUntil: 'commit' });
     const exercise = page.getByRole('region', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' });
     const reading = exercise.getByRole('article').filter({ has: page.getByRole('heading', { name: 'قاعدة الاسم', exact: true }) });
-    const answer = reading.getByText('اقرأ نوع الاختبار المناسب', { exact: true });
+    const answer = reading.locator('summary');
+    await expect(answer).toHaveAccessibleName('اقرأ نوع الاختبار المناسب قاعدة الاسم');
     const toggle = exercise.getByRole('button', { name: 'وضع القراءة بدون تصحيح' });
     await expect(toggle).toHaveCount(0);
     await answer.press('Enter');

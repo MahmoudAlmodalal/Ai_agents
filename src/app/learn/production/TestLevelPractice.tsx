@@ -55,7 +55,7 @@ function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
           </label>)}
         </div>
       </fieldset>
-      <button type="submit" className={styles.secondary} disabled={!selected}>تحقّق من اختياري</button>
+      <button type="submit" className={styles.secondary} aria-describedby={`test-level-${scenario.id}-goal`} disabled={!selected}>تحقّق من اختياري</button>
       <p className={styles.practiceFeedback} role="status">{checked && <>
         <strong>{selected === scenario.level ? 'اختيار مناسب. ' : `الأنسب لهدف الحالة: ${choices[scenario.level]}. `}</strong>
         {scenario.why}
@@ -93,10 +93,12 @@ export function TestLevelPractice() {
         <p className="mt-3"><strong>وضع القراءة:</strong> توقّع نوع الاختبار، وبعدين افتح السبب. ما في تصحيح تفاعلي بهالوضع.</p>
         <div className={styles.practiceCards}>
           {scenarios.map(scenario => <article key={scenario.id} className={styles.practiceCard}>
-            <h3 className="font-bold">{scenario.title}</h3>
+            <h3 id={`test-level-${scenario.id}-reading-title`} className="font-bold">{scenario.title}</h3>
             <p>{scenario.goal}</p>
             <details className={styles.releaseAnswer} suppressHydrationWarning>
-              <summary>اقرأ نوع الاختبار المناسب</summary>
+              <summary aria-labelledby={`test-level-${scenario.id}-reading-action test-level-${scenario.id}-reading-title`}>
+                <span id={`test-level-${scenario.id}-reading-action`}>اقرأ نوع الاختبار المناسب</span>
+              </summary>
               <p><strong>{choices[scenario.level]}.</strong> {scenario.why}</p>
             </details>
           </article>)}

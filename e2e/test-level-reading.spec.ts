@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('without JavaScript the test-level exercise reveals each answer by keyboard', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     await page.goto('/learn/production/15');
@@ -16,7 +16,9 @@ test('without JavaScript the test-level exercise reveals each answer by keyboard
     ] as const;
     for (const [name, label, reasoning] of answers) {
       const card = practice.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
-      const summary = card.getByText('اقرأ نوع الاختبار المناسب', { exact: true });
+      const summary = card.locator('summary');
+      await expect(summary).toHaveAccessibleName(`اقرأ نوع الاختبار المناسب ${name}`);
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(summary.locator('..').locator('p')).toBeHidden();
       await summary.press('Enter');
       await expect(summary).toBeFocused();
@@ -25,7 +27,7 @@ test('without JavaScript the test-level exercise reveals each answer by keyboard
       await expect(answer).toContainText(label);
       await expect(answer).toContainText(reasoning);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }
