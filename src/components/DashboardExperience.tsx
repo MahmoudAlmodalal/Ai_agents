@@ -1,6 +1,6 @@
 'use client';
 
-import { COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -415,7 +415,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
             {archiveReadiness === 'script-required'
-              ? <>تنزيل الحزم يحتاج JavaScript. إذا كان معطّلًا، تقدر <Link href="/#topics" className="font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تفتح فهرس الدروس</Link> بدل انتظار التنزيل.</>
+              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، بتقدر تفتح الدروس أو تنزّل قالبًا واحدًا من المحاضرة بدل الحزمة.
+                <span className="flex flex-wrap gap-x-3">
+                  <Link href="/#topics" className={storageStatusLinkClass}>تفتح فهرس الدروس</Link>
+                  <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
+                </span></>
               : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
               : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
                 : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
@@ -425,7 +429,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <p role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>{exportMessage}</p>
       <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
         <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
-        <p className="text-[var(--text-muted)]">تتضمن مواد الدروس المتاحة وسجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت المحفوظة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
+        <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، بدون سجلاتك أو تخصيصاتك.</p>
+        <p className="mt-1 text-[var(--text-muted)]"><strong>الحزمة مع سجلاتي:</strong> تضيف سجلات هذا المتصفح، مثل محاولات الفحص والتقييمات وتخصيصات البرومبت المحفوظة. إذا كتبت معلومات خاصة في تخصيص، ممكن تكون موجودة في الحزمة.</p>
         <p className="mt-1 text-[var(--text-muted)]">ليست نسخة تستوردها لاسترجاع تقدمك. ولا تتضمن ملفات مشروعك من خارج المنصة. إذا بدك تشارك دليلًا محددًا، اختر الملف المطلوب من الحزمة بدل إرسالها كاملة.</p>
         <p className="mt-1 text-[var(--text-muted)]">مثال: بدك تبعت قالب اختبار لزميل؟ نزّل مواد المسار فقط. بدك تسلّم دليل من شغلك؟ اختَر الملف المطلوب وراجعه قبل الإرسال، بدل ما تبعت كل محاولاتك وتخصيصاتك.</p>
         <p className="mt-1 text-[var(--text-muted)]">قالب الدورة مرجع تبدأ منه، مش دليل إنك نفّذت الاختبار. في التسليم، أرفق نتيجتك الفعلية واذكر ما لم تفحصه.</p>

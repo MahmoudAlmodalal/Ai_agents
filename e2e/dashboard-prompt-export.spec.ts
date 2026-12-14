@@ -246,6 +246,8 @@ test.describe('Learner dashboard and export', () => {
     await info.press('Enter');
     await expect(info).toBeFocused();
     await expect(details).toHaveAttribute('open', '');
+    await expect(details.getByText(/مواد المسار فقط:.*بدون سجلاتك أو تخصيصاتك/)).toBeVisible();
+    await expect(details.getByText(/الحزمة مع سجلاتي:.*تضيف سجلات هذا المتصفح/)).toBeVisible();
     await expect(details.getByText(/معلومات خاصة في تخصيص/)).toBeVisible();
     await expect(details.getByText(/اختر الملف المطلوب من الحزمة بدل إرسالها كاملة/)).toBeVisible();
     expect(downloads).toBe(0);
@@ -1496,6 +1498,28 @@ test.describe('dashboard exports without JavaScript', () => {
     await status.getByRole('link', { name: 'تفتح فهرس الدروس' }).press('Enter');
     await expect(page).toHaveURL(/\/#topics$/);
     await expect(page.locator('#topics')).toBeVisible();
+  });
+
+  test('the scriptless archive fallback leads to an exact individual worksheet without automatic downloads', async ({ page }) => {
+    await page.goto('/dashboard');
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    const templates = page.getByTestId('archive-readiness').getByRole('link', { name: 'افتح فهرس القوالب المنفردة' });
+    expect((await templates.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await templates.press('Enter');
+    await expect(page).toHaveURL('/templates#production-worksheets');
+    const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+    await expect(directory).toBeFocused();
+    await directory.getByRole('link', { name: /توثيق أدلة الاختبار/ }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await worksheet.press('Enter');
+    expect(downloads).toBe(0);
+    const [download] = await Promise.all([page.waitForEvent('download'), worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter')]);
+    expect(download.suggestedFilename()).toBe('qa-evidence.md');
+    expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
+    expect(downloads).toBe(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
 
