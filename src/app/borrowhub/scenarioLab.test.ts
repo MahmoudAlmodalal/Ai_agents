@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1], [7], [6]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -45,4 +45,12 @@ test('approved requests require a staff handover before the delivery record chan
   assert.match(handover.testCase.then, /بانتظار الاستلام وما في قيد تسليم.*بعد تأكيد المسؤول يظهر قيد التسليم باسمه/);
   assert.equal(reviewScenario(handover, 'on-approval')?.matches, false);
   assert.equal(reviewScenario(handover, 'after-handover')?.matches, true);
+});
+
+test('an undefined pickup start leaves expiry and the exact boundary unresolved', () => {
+  const scenario = ACCEPTANCE_SCENARIOS.find(item => item.id === 'pickup-start-unknown')!;
+  assert.match(scenario.testCase.when, /50 ساعة عن الإرسال و26 ساعة عن الموافقة/);
+  assert.match(scenario.testCase.then, /غير محسومة.*توثيق البداية.*تمام 48 ساعة بدل افتراضه/);
+  assert.equal(reviewScenario(scenario, 'use-submission')?.matches, false);
+  assert.equal(reviewScenario(scenario, 'verify-start')?.matches, true);
 });

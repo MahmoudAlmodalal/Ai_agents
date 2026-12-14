@@ -3,6 +3,24 @@ import { expect, test } from '@playwright/test';
 import { ACCEPTANCE_SCENARIOS } from '../src/app/borrowhub/scenarioLab';
 import { scenarioAcceptanceDraft } from '../src/app/borrowhub/scenarioDraft';
 
+test('the pickup timing case flags an undefined start instead of marking expiry', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/borrowhub#borrowhub-case-pickup-start-unknown');
+  const scenario = ACCEPTANCE_SCENARIOS.find(item => item.id === 'pickup-start-unknown')!;
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: scenario.title, exact: true }) });
+  const review = card.getByRole('button', { name: 'راجع اختياري' });
+  await card.getByRole('radio', { name: /مرّت 50 ساعة/ }).check();
+  await review.press('Enter');
+  await expect(card.getByText(/مرّت 26 ساعة فقط/)).toBeVisible();
+  await card.getByRole('radio', { name: /شو المقصود ببداية الطلب/ }).check();
+  await review.press('Enter');
+  await expect(card.getByText(scenario.testCase.then, { exact: true })).toBeVisible();
+  await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  await expect(draft).toHaveValue(scenarioAcceptanceDraft(scenario));
+  expect(await draft.inputValue()).toContain('الحالة: لم يُنفّذ');
+});
+
 test('without JavaScript the lab scenarios expose and download the same acceptance draft by keyboard', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
   try {
