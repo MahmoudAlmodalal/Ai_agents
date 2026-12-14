@@ -94,6 +94,19 @@ test('export includes every application Mermaid perspective and a readable cours
   assert.ok(availability.includedDiagramSources.every((entry: { path: string }) => paths.has(entry.path)));
 });
 
+test('archive lessons link only to packaged diagram source files', () => {
+  const noDiagram = getAllTopics().find(item => item.slug === 'discovery-grill-me')!;
+  assert.equal(noDiagram.diagramCount, 0);
+  const files = buildLearningExportFiles(snapshot(), [topic, noDiagram], [], [], []);
+  const lessonPath = `course/topics/${topic.slug}/`;
+  const html = readTextFile(files, lessonPath + 'lesson.html');
+  const paths = [...html.matchAll(/href="\.\/(diagrams\/[a-z]+\.mmd)"/g)].map(match => match[1]);
+  assert.deepEqual(paths, ['diagrams/architecture.mmd', 'diagrams/flow.mmd', 'diagrams/sequence.mmd']);
+  assert.ok(paths.every(path => files.some(file => file.path === lessonPath + path)));
+  const plain = readTextFile(files, `course/topics/${noDiagram.slug}/lesson.html`);
+  assert.doesNotMatch(plain, /archive-mermaid-title|href="\.\/diagrams\//);
+});
+
 test('readable learning summary includes versioned questions, scoring policy and self-assessment rubric', () => {
   const summary = summarizeTopicLearning(topic, learningContent());
   assert.match(summary, /إصدار محتوى التعلم: 4/);

@@ -112,6 +112,12 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const navigation = adjacent.length ? `<nav class="archive-adjacent" aria-label="التنقل بين الدروس المرفقة">${adjacent.map(({ item, label }) =>
     `<a href="../${encodeURIComponent(item.slug)}/lesson.html"><span>${label}</span><strong>${escapeHtmlText(item.title)}</strong></a>`).join('')}</nav>` : '';
   const groupLink = group ? `<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة"><a href="../../../index.html#${escapeHtmlAttribute(group.id)}"><span>ارجع لمجموعة الدرس في الفهرس</span><strong>${escapeHtmlText(group.title)}</strong></a></nav>` : '';
+  const diagramSources = topic.diagramCount > 0 ? `<aside aria-labelledby="archive-mermaid-title">
+    <h2 id="archive-mermaid-title">مصادر مخططات الدرس</h2>
+    <p>هذه ملفات Mermaid نصية مرفقة بالحزمة، وليست صورًا جاهزة. افتح المصدر في محرر يدعم Mermaid إذا بدك تعدّله أو تعرضه.</p>
+    <nav class="archive-adjacent" aria-label="ملفات Mermaid المرفقة">${DIAGRAM_PERSPECTIVES.map(({ id, label }) =>
+      `<a href="./diagrams/${id}.mmd">افتح مصدر ${escapeHtmlText(label)} <bdi dir="ltr">(${id}.mmd)</bdi></a>`).join('')}</nav>
+    </aside>` : '';
   const localDraftLink = (id: string) => `../../../${draftReaderPath}#${encodeURIComponent(id)}`;
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(topic.htmlContent)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,
@@ -121,7 +127,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${drafts}<article>${content}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${diagramSources}${drafts}<article>${content}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {

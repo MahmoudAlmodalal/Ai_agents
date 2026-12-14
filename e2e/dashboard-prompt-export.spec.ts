@@ -1425,3 +1425,60 @@ test.describe('dashboard handoff exercises without scripts', () => {
     expect(downloads).toBe(0);
   });
 });
+
+test('the extracted materials archive links to exact Mermaid files without network or scripts', async ({ page, browser }, testInfo) => {
+  await page.goto('/dashboard');
+  const [archive] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+  ]);
+  const archivePath = await archive.path();
+  const files = inspectWithPythonZipfile(archivePath);
+  const root = testInfo.outputPath('mermaid-archive');
+  const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', archivePath, root], { encoding: 'utf8' });
+  expect(extracted.status, extracted.stderr).toBe(0);
+  const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const reader = await context.newPage();
+    const remoteRequests: string[] = [];
+    reader.on('request', req => { if (/^https?:/.test(req.url())) remoteRequests.push(req.url()); });
+    const base = 'course/topics/user-flow-modeling';
+    const mainPath = pathToFileURL(`${root}/${base}/lesson.html`).href;
+    await reader.goto(mainPath);
+    const navig = reader.getByRole('navigation', { name: 'ملفات Mermaid المرفقة' });
+    await expect(navig.getByRole('link')).toHaveCount(3);
+    await expect(reader.getByRole('complementary', { name: 'مصادر مخططات الدرس' })).toContainText('ليست صورًا جاهزة');
+    for (const [id, label] of [['architecture', 'بنية النظام'], ['flow', 'مسار العمليات'], ['sequence', 'تسلسل التفاعلات']]) {
+      const link = navig.getByRole('link', { name: `افتح مصدر ${label} (${id}.mmd)`, exact: true });
+      const destination = `diagrams/${id}.mmd`;
+      await expect(link).toHaveAttribute('href', `./${destination}`);
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const destinationUrl = new URL(destination, mainPath).href;
+      const opened = Promise.any([
+        reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'download' as const, file })),
+        reader.waitForURL(destinationUrl, { timeout: 6000 }).then(() => ({ kind: 'document' as const })),
+      ]);
+      await link.press('Enter');
+      const result = await opened;
+      const expectedText = files.get(`${base}/${destination}`);
+      if (result.kind === 'download') {
+        expect(result.file.url()).toBe(destinationUrl);
+        expect(result.file.suggestedFilename()).toBe(`${id}.mmd`);
+        expect(readFileSync(await result.file.path(), 'utf8')).toBe(expectedText);
+      } else {
+        await expect(reader).toHaveURL(destinationUrl);
+        expect(await reader.locator('body').textContent()).toContain(expectedText?.trim());
+        await reader.goBack();
+      }
+      expect(readFileSync(`${root}/${base}/${destination}`, 'utf8')).toBe(expectedText);
+    }
+    await expect(reader).toHaveURL(mainPath);
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await reader.goto(pathToFileURL(`${root}/course/topics/discovery-grill-me/lesson.html`).href);
+    await expect(navig).toHaveCount(0);
+    await expect(reader.locator('a[href^="./diagrams/"]')).toHaveCount(0);
+    expect(remoteRequests).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
