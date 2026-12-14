@@ -119,14 +119,21 @@ export default function ModelsPage() {
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h2 id="model-comparison-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
       <p id="model-comparison-scope" className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا جدول مرجعي، مش قياس مستقل ولا قائمة بالتوفّر لحسابك اليوم. قبل اختيار إصدار أو الدفع، افحص صفحته الرسمية وجرّبه على مهمّتك.</p>
-      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">مرّر الجدول يمينًا أو يسارًا لقراءة الأعمدة. اسم الموديل بيضل ظاهر جنب النتائج. بالكيبورد، ركّز الجدول وحرّكه بالأسهم.</p>
+      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">مرّر الجدول يمينًا أو يسارًا لقراءة الأعمدة. اسم الموديل بيضل ظاهر جنب النتائج. بالكيبورد، ركّز الجدول وحرّكه بالأسهم. الضغط على اسم الموديل بيفتح مرجع المزوّد بتبويب جديد.</p>
       <div role="region" tabIndex={0} aria-label="جدول الموديلات قابل للتمرير" aria-describedby="model-comparison-scope model-comparison-help" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       <table aria-labelledby="model-comparison-title" className="w-full min-w-[760px] text-xs leading-6">
         <thead><tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
           <th scope="col" className={`${pinnedModelColumn} py-2`}>الموديل</th><th scope="col" className="p-2 text-right">الشركة</th><th scope="col" className="p-2 text-right">السياق</th><th scope="col" className="p-2 text-right">البرمجة</th><th scope="col" className="p-2 text-right">العربية</th><th scope="col" className="p-2 text-right">الاستدلال</th><th scope="col" className="p-2 text-right">التكلفة</th><th scope="col" className="p-2 text-right">المجاني</th>
         </tr></thead>
         <tbody>{MODELS.map((m) => (<tr key={m.slug} className="border-b border-[var(--border-color)] last:border-0">
-          <th scope="row" className={`${pinnedModelColumn} py-2 font-black text-[var(--text-main)]`}><a href={m.officialUrl} target="_blank" rel="noreferrer" className="hover:text-emerald-600" dir="auto">{m.modelAr}</a><span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span>{m.retired && <span className="block text-xs font-bold text-[var(--text-muted)]">إصدار قديم</span>}</th>
+          <th scope="row" className={`${pinnedModelColumn} py-2 font-black text-[var(--text-main)]`}>
+            <a href={m.officialUrl} target="_blank" rel="noreferrer"
+              className="flex min-h-[44px] w-full items-center rounded-md px-1 leading-5 text-[var(--primary)] underline decoration-[var(--border-color)] underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <span className="min-w-0 [overflow-wrap:anywhere]"><bdi dir="auto">{m.modelAr}</bdi><span className="sr-only"> (مرجع المزوّد، يفتح في تبويب جديد)</span></span>
+            </a>
+            <span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span>
+            {m.retired && <span className="block text-xs font-bold text-[var(--text-muted)]">إصدار قديم</span>}
+          </th>
           <td className="p-2 text-[var(--text-muted)]" dir="ltr">{m.vendor}</td>
           <td className="p-2 text-[var(--text-muted)]">{m.contextAr}</td>
           <td className="p-2"><span className={`rounded-full px-2 py-1 font-bold ${scoreClass(m.coding, m.retired)}`}>{m.coding}</span></td>

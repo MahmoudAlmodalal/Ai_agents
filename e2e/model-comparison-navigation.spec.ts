@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { MODELS } from '../src/data/models';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`model reference and personal comparison connect by keyboard (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -22,6 +23,20 @@ for (const javaScriptEnabled of [true, false]) {
       const left = await comparison.evaluate(el => el.scrollLeft);
       await page.keyboard.press('ArrowLeft');
       await expect.poll(() => comparison.evaluate(el => el.scrollLeft)).not.toBe(left);
+      const providerLinks = comparison.getByRole('link');
+      await expect(providerLinks).toHaveCount(MODELS.length);
+      await page.keyboard.press('Tab');
+      await expect(providerLinks.first()).toBeFocused();
+      for (const [i, model] of MODELS.entries()) {
+        const provider = providerLinks.nth(i);
+        await expect(provider).toHaveAccessibleName(`${model.modelAr} (مرجع المزوّد، يفتح في تبويب جديد)`);
+        await expect(provider).toHaveAttribute('href', model.officialUrl);
+        await expect(provider).toHaveAttribute('target', '_blank');
+        const size = (await provider.boundingBox())!;
+        expect(size.height).toBeGreaterThanOrEqual(44);
+        expect(size.width).toBeGreaterThanOrEqual(44);
+        if (model.retired) await expect(provider.locator('xpath=..').getByText('إصدار قديم', { exact: true })).toBeVisible();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
       const back = page.getByRole('link', { name: 'ارجع لقالب تجربة موديلين على مهمّتك' });
