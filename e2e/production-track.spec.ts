@@ -261,6 +261,31 @@ test('lecture 14 distinguishes a conflicting saved edit from the preserved draft
   }
 });
 
+test('lecture 14 keeps a later edit separate from the confirmed save without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#save-response-after-edit');
+    const question = page.locator('#save-response-after-edit');
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer.getByText(/تعرض «واجب البرمجة» كسجل محفوظ/)).toBeVisible();
+    await expect(answer.getByText(/أبقِ «واجب البرمجة النهائي» كمسودة غير محفوظة/)).toBeVisible();
+    await expect(answer).toContainText('ما صار طلب كتابة ثاني بلا قرار الطالب');
+    const worksheet = page.locator('#integration-review-worksheet');
+    await worksheet.press('Enter');
+    const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا عُدّل النص أثناء انتظار التأكيد.*مسودة دون إرسال جديد/);
+    await expect(field).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+    await expect(field).not.toHaveValue(/واجب البرمجة النهائي/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 14 copies a blank integration review template with before-and-after observations', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.setViewportSize({ width: 360, height: 800 });
