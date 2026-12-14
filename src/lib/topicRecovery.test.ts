@@ -41,3 +41,15 @@ test('production links resolve only to a published course lecture, discarding ho
     assert.equal(matchProductionRecoveryLecture(query), null);
   }
 });
+
+test('a pasted production link accepts localized digits without interpreting encoded separators', () => {
+  for (const digits of ['020', '٠٢٠', '۰۲۰', '0٢0', '%D9%A2%D9%A0', '%DB%B2%DB%B0', '%32%30']) {
+    assert.equal(matchProductionRecoveryLecture(`https://example.invalid/learn/production/${digits}?old=1#part`)?.href, '/learn/production/20');
+  }
+  for (const segment of ['٢١', '20%2F', '20%3F', '20%23', '20%00', '%D9', '%25D9%25A2', '20%ZZ', '٢٠/١٤']) {
+    assert.equal(matchProductionRecoveryLecture(`/learn/production/${segment}`), null);
+  }
+  for (const suffix of ['?redirect=', '#']) {
+    assert.equal(matchProductionRecoveryLecture(`https://example.invalid${suffix}/learn/production/٢٠`), null);
+  }
+});

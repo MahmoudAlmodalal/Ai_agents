@@ -2,12 +2,23 @@ import { normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureN
 import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 
 export type RecoveryTopic = { slug: string; title: string; number: string };
+
+function productionNumberFromPastedPath(input: string) {
+  const segment = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?\/learn\/production\/((?:[0-9٠-٩۰-۹]|%[0-9a-f]{2})+)\/?(?:[?#][^\s]*)?$/i)?.[1];
+  if (!segment) return null;
+  try {
+    // Decode only the numeric segment, never the host, path separators, query or fragment.
+    return normalizeTopicNumber(decodeURIComponent(segment));
+  } catch {
+    return null;
+  }
+}
+
 // A lecture is a separate series. Bare numbers and "درس"/"موضوع" must
 // continue to search the core catalog without guessing the learner's intent.
 export function matchProductionRecoveryLecture(input: string) {
   // Pasted links are lookup text only. Never visit the pasted host or carry over its query/fragment.
-  const pastedNumber = input.trim().match(/^(?:https?:\/\/[^/\s]+)?\/learn\/production\/([0-9]+)\/?(?:[?#][^\s]*)?$/i)?.[1];
-  const number = pastedNumber ?? parseProductionLectureNumber(input);
+  const number = productionNumberFromPastedPath(input) ?? parseProductionLectureNumber(input);
   const lecture = PRODUCTION_LESSONS.find(item => String(item.number) === number);
   return lecture ? { number: lecture.number, title: lecture.title, href: productionLessonPath(lecture.number) } : null;
 }

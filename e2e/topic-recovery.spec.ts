@@ -116,14 +116,16 @@ test('a pasted production lecture URL recovers the canonical local page without 
   });
   await page.goto('/learn/typo-in-production-link');
   const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
-  await search.fill('https://example.invalid/learn/production/21?draft=example#old');
+  await search.fill('https://example.invalid/learn/production/%D9%A2%D9%A1?draft=example#old');
   await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
-  await search.fill('https://example.invalid/learn/production/20?draft=example#old');
-  await search.press('Enter');
   const result = page.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
-  await expect(result).toBeFocused();
-  await expect(page).toHaveURL(/\/learn\/typo-in-production-link$/);
-  await expect(result).toHaveAttribute('href', '/learn/production/20');
+  for (const segment of ['٢٠', '%D9%A0%D9%A2%D9%A0', '020']) {
+    await search.fill(`https://example.invalid/learn/production/${segment}?draft=example#old`);
+    await search.press('Enter');
+    await expect(result).toBeFocused();
+    await expect(page).toHaveURL(/\/learn\/typo-in-production-link$/);
+    await expect(result).toHaveAttribute('href', '/learn/production/20');
+  }
   await result.press('Enter');
   await expect(page).toHaveURL(/\/learn\/production\/20$/);
   expect(externalRequests).toEqual([]);
