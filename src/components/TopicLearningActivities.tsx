@@ -429,9 +429,19 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
               إرسال الإجابات
             </button>
-            {displayedAttempt && <button type="button" onClick={() => { setAnswers({}); setSubmittedAttemptId(null); setShowSavedFeedback(false); }} className="min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              إعادة المحاولة
-            </button>}
+            {displayedAttempt && <>
+              <button type="button" aria-describedby={`${instanceId}-retry-help`} onClick={(event) => {
+                const firstQuestion = event.currentTarget.form?.querySelector('fieldset');
+                firstQuestion?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
+                firstQuestion?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                setAnswers({});
+                setSubmittedAttemptId(null);
+                setShowSavedFeedback(false);
+              }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                إعادة المحاولة
+              </button>
+              <p id={`${instanceId}-retry-help`} className="basis-full text-xs leading-6 text-[var(--text-muted)]">بترجع لأول سؤال بإجابات فارغة. المحاولات السابقة بتضل في السجل.</p>
+            </>}
           </div>
         </form>}
 

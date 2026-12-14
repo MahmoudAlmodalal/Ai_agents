@@ -477,10 +477,17 @@ test.describe('objective quiz and practical self-assessment', () => {
     const retryBtn = quiz.getByRole('button', { name: 'إعادة المحاولة', exact: true });
     const retryBox = await retryBtn.boundingBox();
     expect(retryBox!.height).toBeGreaterThanOrEqual(44);
+    await expect(retryBtn).toHaveAccessibleDescription(/المحاولات السابقة بتضل في السجل/);
     await retryBtn.focus();
     await expect(retryBtn).toBeFocused();
     await page.keyboard.press('Enter');
+    await expect(firstRadio).toBeFocused();
+    await expect(firstRadio).toBeInViewport();
     await expect(firstRadio).not.toBeChecked();
+    await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(firstRadio).toBeChecked();
+    await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
   });
 
   test('Topic with accepted quiz policy but pending educational review shows accepted policy and pending statement, presented as self-check preview', async ({ page }) => {
