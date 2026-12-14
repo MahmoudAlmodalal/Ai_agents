@@ -62,6 +62,7 @@ export default function ModelsPage() {
       <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">دليل تكميلي، وليس جزءًا من المنهج المعتمد. اختَر حسب المهمة، لا حسب اسم ظهر في محاضرة قديمة. الجدول يحتفظ بإصدارات مرجعية وبعضها متقاعد، وليس قائمة بالموديلات المتاحة لحسابك اليوم.</p>
       <div className="mt-5 flex flex-wrap gap-2 text-sm">
         <a href="#model-trial-template" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary)] px-4 py-2 font-bold text-white">انتقل لقالب المقارنة ↓</a>
+        <a href="#model-comparison-title" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لجدول الموديلات ↓</a>
         <Link href="/tools" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)]">قارن الوكلاء في /tools ←</Link>
       </div>
       <div className="mt-4 flex flex-wrap gap-2 text-xs">
@@ -116,9 +117,10 @@ export default function ModelsPage() {
       </div>
     </details>
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
-      <h2 id="model-comparison-title" className="text-xl font-black text-[var(--text-main)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
+      <h2 id="model-comparison-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
+      <p id="model-comparison-scope" className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا جدول مرجعي، مش قياس مستقل ولا قائمة بالتوفّر لحسابك اليوم. قبل اختيار إصدار أو الدفع، افحص صفحته الرسمية وجرّبه على مهمّتك.</p>
       <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">مرّر الجدول يمينًا أو يسارًا لقراءة الأعمدة. اسم الموديل بيضل ظاهر جنب النتائج. بالكيبورد، ركّز الجدول وحرّكه بالأسهم.</p>
-      <div role="region" tabIndex={0} aria-label="جدول الموديلات قابل للتمرير" aria-describedby="model-comparison-help" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+      <div role="region" tabIndex={0} aria-label="جدول الموديلات قابل للتمرير" aria-describedby="model-comparison-scope model-comparison-help" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       <table aria-labelledby="model-comparison-title" className="w-full min-w-[760px] text-xs leading-6">
         <thead><tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
           <th scope="col" className={`${pinnedModelColumn} py-2`}>الموديل</th><th scope="col" className="p-2 text-right">الشركة</th><th scope="col" className="p-2 text-right">السياق</th><th scope="col" className="p-2 text-right">البرمجة</th><th scope="col" className="p-2 text-right">العربية</th><th scope="col" className="p-2 text-right">الاستدلال</th><th scope="col" className="p-2 text-right">التكلفة</th><th scope="col" className="p-2 text-right">المجاني</th>
@@ -135,6 +137,7 @@ export default function ModelsPage() {
         </tr>))}</tbody>
       </table>
       </div>
+      <a href="#model-trial-template" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لقالب تجربة موديلين على مهمّتك</a>
     </section>
     <section className="mt-6 grid gap-4 md:grid-cols-2">
       {MODELS.map((m) => (<article key={m.slug} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><h3 className="font-black text-[var(--text-main)]">{m.modelAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span></h3>{m.retired && <p className="mt-1 text-xs font-bold text-[var(--text-muted)]">إصدار قديم</p>}<p className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><strong className="text-emerald-700 dark:text-emerald-300">الأنسب لـ:</strong> {m.bestForAr}</p><a href={m.officialUrl} target="_blank" rel="noreferrer" className="mt-2 block text-xs font-bold text-emerald-600 [overflow-wrap:anywhere]" dir="ltr">{m.officialUrl} ← الرسمي</a></article>))}

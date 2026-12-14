@@ -72,7 +72,7 @@ test('the comparison table scrolls by keyboard and exposes row and column header
   await expect(table.getByRole('rowheader', { name: /Gemini 2.5 Pro/ })).toContainText('إصدار قديم');
   await comparison.focus();
   await expect(comparison).toBeFocused();
-  await expect(comparison).toHaveAccessibleDescription(/تحريكه بالأسهم/);
+  await expect(comparison).toHaveAccessibleDescription(/حرّكه بالأسهم/);
   const initial = await comparison.evaluate((element) => element.scrollLeft);
   await comparison.press('ArrowLeft');
   await expect.poll(() => comparison.evaluate((element) => element.scrollLeft)).not.toBe(initial);
