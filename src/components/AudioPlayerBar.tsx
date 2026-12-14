@@ -17,6 +17,9 @@ interface AudioPlayerBarProps {
   onRateChange: (rate: number) => void;
 }
 
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const iconControl = `size-[44px] shrink-0 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center transition-colors cursor-pointer ${focusRing}`;
+
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   currentTopic,
   isPlaying,
@@ -31,6 +34,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onRateChange,
 }) => {
   if (!currentTopic && !isPlaying) return null;
+  const playing = isPlaying && !isPaused;
+  const playbackLabel = playing ? 'إيقاف مؤقت' : isPaused ? 'استئناف القراءة' : 'تشغيل القراءة';
 
   return (
     <motion.aside
@@ -38,11 +43,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       animate={{ y: 0, opacity: 1, x: '-50%' }}
       exit={{ y: 100, opacity: 0, x: '-50%' }}
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="fixed bottom-2.5 left-1/2 z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2.5 sm:px-4 sm:py-3 backdrop-blur-md flex items-center justify-between gap-2 transition-[bottom] no-print audio-player-bar"
+      className="fixed bottom-2.5 left-1/2 z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 sm:px-4 sm:py-3 backdrop-blur-md flex flex-wrap items-center justify-between gap-1 sm:gap-2 transition-[bottom] no-print audio-player-bar"
       aria-label="مشغل القراءة الصوتية الذكية"
     >
       {/* Left: Indicator & Title */}
-      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 basis-full sm:basis-0 sm:flex-1">
         {/* Animated Sound Wave */}
         <div className="flex items-end gap-0.5 h-4 sm:h-5 w-5 shrink-0" aria-hidden="true">
           <span
@@ -66,63 +71,60 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block truncate">
             {currentTopic ? `موضوع ${currentTopic.number}` : 'القارئ الصوتي'}
           </span>
-          <p className="text-xs font-bold text-[var(--text-main)] truncate max-w-[120px] xs:max-w-[170px] sm:max-w-xs">
+          <p className="text-xs font-bold text-[var(--text-main)] truncate sm:max-w-xs">
             {currentTopic ? currentTopic.title : 'جاهز للقراءة'}
           </p>
         </div>
       </div>
 
       {/* Center: Playback Controls */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <button
           onClick={onPrev}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center text-[10px] sm:text-xs transition-colors cursor-pointer"
+          type="button"
+          className={iconControl}
           title="الموضوع السابق"
         >
-          <SkipBack className="w-3.5 h-3.5" />
+          <SkipBack aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
 
-        {isPlaying && !isPaused ? (
-          <button
-            onClick={onPause}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center text-xs sm:text-sm font-bold shadow-md transition-transform hover:scale-105 cursor-pointer"
-            title="إيقاف مؤقت"
-          >
-            <Pause className="w-3.5 h-3.5 fill-current" />
-          </button>
-        ) : (
-          <button
-            onClick={onPlay}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center text-xs sm:text-sm font-bold shadow-md transition-transform hover:scale-105 cursor-pointer"
-            title="تشغيل القراءة"
-          >
-            <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={playing ? onPause : onPlay}
+          title={playbackLabel}
+          aria-label={playbackLabel}
+          className={`size-[44px] shrink-0 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center font-bold shadow-md cursor-pointer ${focusRing}`}
+        >
+          {playing ? <Pause aria-hidden="true" className="size-4 fill-current" /> : <Play aria-hidden="true" className="size-4 fill-current" />}
+        </button>
 
         <button
           onClick={onStop}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center text-[10px] sm:text-xs transition-colors cursor-pointer"
+          type="button"
+          className={iconControl}
           title="إيقاف كامل"
         >
-          <Square className="w-3 h-3 fill-current" />
+          <Square aria-hidden="true" className="w-3 h-3 fill-current" />
         </button>
 
         <button
           onClick={onNext}
-          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] hover:bg-[var(--border-color)] text-[var(--text-main)] flex items-center justify-center text-[10px] sm:text-xs transition-colors cursor-pointer"
+          type="button"
+          className={iconControl}
           title="الموضوع التالي"
         >
-          <SkipForward className="w-3.5 h-3.5" />
+          <SkipForward aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Right: Speed & Close */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
         <select
           value={rate}
           onChange={(e) => onRateChange(parseFloat(e.target.value))}
-          className="text-[11px] sm:text-xs bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded-lg px-1 py-0.5 text-[var(--text-main)] font-mono cursor-pointer focus:outline-none"
+          aria-label="سرعة القراءة"
+          dir="ltr"
+          className={`min-h-[44px] min-w-[44px] text-[11px] sm:text-xs bg-[var(--bg-card-subtle)] border border-[var(--border-color)] rounded-lg px-1 text-[var(--text-main)] font-mono cursor-pointer ${focusRing}`}
         >
           <option value="0.8">0.8x</option>
           <option value="1.0">1.0x</option>
@@ -132,10 +134,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
         <button
           onClick={onClose}
-          className="w-7 h-7 rounded-lg text-[var(--text-muted)] hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer text-xs"
+          type="button"
+          className={`size-[44px] shrink-0 rounded-lg text-[var(--text-muted)] hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer ${focusRing}`}
           title="إغلاق المشغل"
         >
-          <X className="w-3.5 h-3.5" />
+          <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
     </motion.aside>
