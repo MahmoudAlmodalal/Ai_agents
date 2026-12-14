@@ -5,7 +5,9 @@ export type RecoveryTopic = { slug: string; title: string; number: string };
 // A lecture is a separate series. Bare numbers and "درس"/"موضوع" must
 // continue to search the core catalog without guessing the learner's intent.
 export function matchProductionRecoveryLecture(input: string) {
-  const number = parseProductionLectureNumber(input);
+  // Pasted links are lookup text only. Never visit the pasted host or carry over its query/fragment.
+  const pastedNumber = input.trim().match(/^(?:https?:\/\/[^/\s]+)?\/learn\/production\/([0-9]+)\/?(?:[?#][^\s]*)?$/i)?.[1];
+  const number = pastedNumber ?? parseProductionLectureNumber(input);
   const lecture = PRODUCTION_LESSONS.find(item => String(item.number) === number);
   return lecture ? { number: lecture.number, title: lecture.title, href: productionLessonPath(lecture.number) } : null;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
+import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { matchProductionRecoveryLecture, matchRecoveryTopics, type RecoveryTopic } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
@@ -23,7 +24,7 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
   const status = lecture
     ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.'
     : !query.trim()
-    ? 'ابحث بجزء من عنوان الدرس، أو رقمه، أو رابط الدرس.'
+    ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو محاضرة الإنتاج.'
     : results.length > MAX_SHOWN
       ? `وجدنا ${results.length} درسًا؛ نعرض أول ${MAX_SHOWN}. أضف كلمة لتضييق النتائج.`
       : results.length
@@ -57,7 +58,7 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
       <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها. <kbd dir="ltr">Escape</kbd> يمسح البحث.</p>
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
-    <p hidden={ready} className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش ظاهر، افتح <Link href="/#topics" className={`font-bold text-[var(--primary)] underline ${focusRing}`}>فهرس الموضوعات</Link> واستخدم البحث في الصفحة من متصفحك.</p>
+    <p hidden={ready} className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش ظاهر، افتح <Link href="/#topics" className={`font-bold text-[var(--primary)] underline ${focusRing}`}>فهرس الموضوعات</Link> للدروس العادية أو <Link href={PRODUCTION_LECTURE_INDEX_PATH} className={`font-bold text-[var(--primary)] underline ${focusRing}`}>فهرس محاضرات الإنتاج</Link> للمحاضرات ١٤–٢٠.</p>
     {lecture && <Link ref={firstResult} href={lecture.href} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 break-words">محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</span>
     </Link>}

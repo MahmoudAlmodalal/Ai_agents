@@ -32,3 +32,12 @@ test('explicit production lecture wording does not change core number lookups', 
   }
   assert.deepEqual(slugs('درس ٢٠'), ['screen-inventory']);
 });
+
+test('production links resolve only to a published course lecture, discarding host, query and fragment', () => {
+  for (const query of ['/learn/production/20', ' https://example.invalid/learn/production/20/?draft=example#old ']) {
+    assert.equal(matchProductionRecoveryLecture(query)?.href, '/learn/production/20');
+  }
+  for (const query of ['/learn/production/21', '/learn/production/20/unpublished', 'https://example.invalid/?url=/learn/production/20', 'javascript:/learn/production/20']) {
+    assert.equal(matchProductionRecoveryLecture(query), null);
+  }
+});

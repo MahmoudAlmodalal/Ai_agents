@@ -107,3 +107,39 @@ test('recovery keeps core topic numbers separate from explicit production lectur
   await lecture.press('Enter');
   await expect(page).toHaveURL(/\/learn\/production\/20$/);
 });
+
+test('a pasted production lecture URL recovers the canonical local page without contacting its origin', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const externalRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname === 'example.invalid') externalRequests.push(request.url());
+  });
+  await page.goto('/learn/typo-in-production-link');
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  await search.fill('https://example.invalid/learn/production/21?draft=example#old');
+  await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
+  await search.fill('https://example.invalid/learn/production/20?draft=example#old');
+  await search.press('Enter');
+  const result = page.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
+  await expect(result).toBeFocused();
+  await expect(page).toHaveURL(/\/learn\/typo-in-production-link$/);
+  await expect(result).toHaveAttribute('href', '/learn/production/20');
+  await result.press('Enter');
+  await expect(page).toHaveURL(/\/learn\/production\/20$/);
+  expect(externalRequests).toEqual([]);
+});
+
+test.describe('production recovery without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 720 } });
+  test('the fallback opens the production lecture index and a real lecture by keyboard', async ({ page }) => {
+    await page.goto('/learn/typo-in-production-link');
+    const index = page.getByRole('region', { name: 'دور على الدرس اللي كنت بدك تفتحه' }).getByRole('link', { name: 'فهرس محاضرات الإنتاج', exact: true });
+    await index.focus();
+    await index.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production#lectures$/);
+    const lesson = page.locator('#lectures').locator('a[href="/learn/production/20"]');
+    await lesson.focus();
+    await lesson.press('Enter');
+    await expect(page).toHaveURL(/\/learn\/production\/20$/);
+  });
+});

@@ -4,7 +4,7 @@ import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfol
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { DEMO_REHEARSAL_PATH, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_REHEARSAL_PATH, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata(
   'سلاح العصر: من الكود إلى الإنتاج',
@@ -72,7 +72,7 @@ export default function ProductionTrackPage() {
         </div>
       </section>
 
-      <section id="lectures" aria-labelledby="lectures-title" className={styles.lectures}>
+      <section id={PRODUCTION_LECTURE_INDEX_ID} aria-labelledby="lectures-title" className={styles.lectures}>
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
