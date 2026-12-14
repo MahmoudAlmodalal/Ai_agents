@@ -179,6 +179,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const visibleExamples = visibleSupporting.filter((prompt) => prompt.sourceGroup !== 'cheatsheet-core');
   const visibleCount = visibleSteps.length + visibleSupporting.length;
   const hasActiveFilters = [category, operation, sourceGroup, topicFilter].some(filter => filter !== 'all');
+  const queryHiddenByFilters = visibleCount === 0 && hasActiveFilters && !!query.trim() && prompts.some(matchesQuery);
   const sectionLinks = [
     ['prompt-build-path', 'خطوات البناء', visibleSteps.length],
     ['prompt-templates', 'القوالب المساعدة', visibleTemplates.length],
@@ -190,12 +191,17 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     searchInput.current?.focus();
   }
 
-  function resetFilters() {
-    clearQuery();
+  function clearFilters() {
     setCategory('all');
     setOperation('all');
     setSourceGroup('all');
     setTopicFilter('all');
+    searchInput.current?.focus();
+  }
+
+  function resetFilters() {
+    setQuery('');
+    clearFilters();
   }
 
   return (
@@ -446,9 +452,10 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         </>
       ) : (
         <section className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] px-6 py-12 text-center" aria-labelledby="prompt-no-results-title">
-          <h2 id="prompt-no-results-title" className="text-lg font-black text-[var(--text-main)]">لا توجد نتائج مطابقة</h2>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">غيّر كلمات البحث أو أعد ضبط خيارات التصفية.</p>
+          <h2 id="prompt-no-results-title" className="text-lg font-black text-[var(--text-main)]">{queryHiddenByFilters ? 'في نتائج مطابقة مخفيّة بالتصفية' : 'لا توجد نتائج مطابقة'}</h2>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{queryHiddenByFilters ? 'عبارة البحث بتطابق برومبتات بالمكتبة. شيل التصفية لتظهر بدون ما تمسح العبارة.' : 'غيّر كلمات البحث أو أعد ضبط خيارات التصفية.'}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {queryHiddenByFilters && <button type="button" onClick={clearFilters} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">اعرض نتائج البحث بدون تصفية</button>}
             {hasActiveFilters && query.trim() && <button type="button" onClick={clearQuery} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">امسح عبارة البحث فقط</button>}
             <button type="button" onClick={resetFilters} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">إعادة ضبط البحث والتصفية</button>
           </div>

@@ -196,7 +196,7 @@ test('catalog search handles Arabic spelling, exact step and source numbers, and
   await expect(entries.first()).toContainText('اختياري');
   const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
   await operation.selectOption('توليد مخطط');
-  await expect(page.getByRole('heading', { name: 'لا توجد نتائج مطابقة' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'في نتائج مطابقة مخفيّة بالتصفية' })).toBeVisible();
   await operation.selectOption('all');
   await expect(entries).toHaveCount(1);
 

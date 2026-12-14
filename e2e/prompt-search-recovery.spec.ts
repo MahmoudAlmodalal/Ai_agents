@@ -1,5 +1,30 @@
 import { expect, test } from '@playwright/test';
 
+test('clearing filtering reveals a hidden prompt without losing its query or display mode', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  const grid = page.getByRole('button', { name: 'شبكة', exact: true });
+  await grid.press('Enter');
+  await operation.selectOption('توليد مخطط');
+  await search.fill('٢٦');
+  await expect(page.getByRole('heading', { name: 'في نتائج مطابقة مخفيّة بالتصفية' })).toBeVisible();
+  const reveal = page.getByRole('button', { name: 'اعرض نتائج البحث بدون تصفية' });
+  expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reveal.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('٢٦');
+  await expect(operation).toHaveValue('all');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  const result = page.locator('#prompt-catalog a[href="/prompts/prompt-31-frontend-phased-implementation-plan"]');
+  await expect(result).toBeVisible();
+  await search.press('Enter');
+  await expect(result).toBeFocused();
+  await expect(page).toHaveURL('/prompts');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('a prompt search with no results lets the learner clear only the phrase or reset everything', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/prompts');
@@ -9,6 +34,7 @@ test('a prompt search with no results lets the learner clear only the phrase or 
   await operation.selectOption('توليد مخطط');
   await search.fill('عبارة غير موجودة zzyxx');
   await expect(empty).toBeVisible();
+  await expect(page.getByRole('button', { name: 'اعرض نتائج البحث بدون تصفية' })).toHaveCount(0);
   await page.getByRole('button', { name: 'امسح عبارة البحث فقط' }).press('Enter');
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
