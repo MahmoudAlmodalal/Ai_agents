@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { rules } from './caseStudy';
 import { scenarioAcceptanceDraft } from './scenarioDraft';
-import { ACCEPTANCE_SCENARIOS, borrowHubCaseId, reviewScenario, type BorrowHubScenario } from './scenarioLab';
+import { ACCEPTANCE_SCENARIOS, borrowHubCaseId, borrowHubRuleId, reviewScenario, type BorrowHubScenario } from './scenarioLab';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
@@ -13,7 +13,9 @@ function ScenarioAcceptanceEvidence({ scenario }: { scenario: BorrowHubScenario 
   return <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
     <h4 className="font-black">من القاعدة إلى اختبار قبول</h4>
     <ul className="mt-1 space-y-1 text-[var(--text-muted)]">
-      {scenario.ruleNumbers.map((number) => <li key={number}><strong className="text-[var(--text-main)]">القاعدة {number}: </strong>{rules[number - 1]}</li>)}
+      {scenario.ruleNumbers.map((number) => <li key={number}>
+        <a href={`#${borrowHubRuleId(number)}`} className={`inline-flex min-h-[44px] items-center rounded-md pe-2 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>القاعدة {number}</a> {rules[number - 1]}
+      </li>)}
     </ul>
     <dl className="mt-2 space-y-1 text-[var(--text-muted)]">
       <div><dt className="inline font-bold text-[var(--text-main)]">بفرض أن: </dt><dd className="inline">{scenario.testCase.given}</dd></div>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ACCEPTANCE_SCENARIOS } from '../src/app/borrowhub/scenarioLab';
+import { ACCEPTANCE_SCENARIOS, scenariosForBorrowHubRule } from '../src/app/borrowhub/scenarioLab';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`BorrowHub returns to the case index without clearing your work (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -63,6 +63,53 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await expect(page.locator('#borrowhub-scenario-lab input:checked')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`linked BorrowHub rules and cases keep the open answer on return (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/borrowhub#case-rules');
+      const rules = page.getByRole('region', { name: 'قواعد العمل الموثقة' });
+      for (let n = 1; n <= 9; n++) {
+        const expected = scenariosForBorrowHubRule(n);
+        expect(expected.length).toBeGreaterThan(0);
+        const rule = rules.locator(`#borrowhub-rule-${n}`);
+        await expect(rule.getByRole('link')).toHaveCount(expected.length);
+        expect(await rule.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href'))))
+          .toEqual(expected.map(scenario => `#borrowhub-case-${scenario.id}`));
+      }
+      const unitRule = rules.locator('#borrowhub-rule-2');
+      const forward = unitRule.getByRole('link', { name: /الكمية وسبب الاستعارة/ });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/borrowhub#borrowhub-case-quantity-and-reason');
+      const heading = page.locator('#borrowhub-case-quantity-and-reason');
+      await expect(heading).toBeFocused();
+      const card = heading.locator('..');
+      if (javaScriptEnabled) {
+        await card.getByRole('radio', { name: /غيّر شرطًا واحدًا/ }).check();
+        await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+      } else {
+        await card.locator('summary').filter({ hasText: 'اقرأ الحل واختبار القبول' }).press('Enter');
+      }
+      const source = card.getByRole('link', { name: 'القاعدة 2', exact: true });
+      expect((await source.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await source.press('Enter');
+      await expect(page).toHaveURL('/borrowhub#borrowhub-rule-2');
+      await expect(unitRule).toBeFocused();
+      await expect(unitRule).toBeInViewport();
+      await expect(unitRule).toContainText('وحدة واحدة لكل طلب');
+      await forward.press('Enter');
+      await expect(heading).toBeFocused();
+      await expect(source).toBeVisible();
+      if (javaScriptEnabled) await expect(card.getByText('اختيارك يطابق القاعدة.', { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }

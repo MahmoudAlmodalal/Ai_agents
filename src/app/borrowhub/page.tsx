@@ -3,6 +3,7 @@ import Link from 'next/link';
 import BorrowHubScenarioLab from './BorrowHubScenarioLab';
 import CaseStudyTools from './CaseStudyTools';
 import { caseFiles, rules } from './caseStudy';
+import { borrowHubCaseId, borrowHubRuleId, scenariosForBorrowHubRule } from './scenarioLab';
 export const metadata = coursePageMetadata(
   'ورشة BorrowHub',
   'دراسة حالة استعارة المعدات: القصة والأدوار والقواعد التسع ومسار الطالب.',
@@ -55,7 +56,20 @@ export default function BorrowHubPage() {
       <strong>تنبيه مراجعة PRD:</strong> قواعد المصدر الأحدث أدناه خاصة بالمثال. إذا ظهر تعارض مع PRD المعتمد، وثّق النصين وسؤال القرار واطلب مراجعة المالك؛ لا تحسمه بصمت ولا تغيّر PRD تلقائيًا. نسخة PRD للحالة غير مرفوعة هنا، لذلك لا ندّعي مطابقة مكتملة. الغرامات والحظر التلقائي والتوقيع الإلزامي ليست قرارات في هذه القواعد التسع.
     </aside>
     <section aria-label="الأدوار والصلاحيات" className={panel}><h2 className="text-xl font-black">الأدوار والصلاحيات</h2><dl className="mt-4 grid gap-4 md:grid-cols-2"><div><dt className="font-bold" dir="ltr">Student</dt><dd className="mt-2 leading-8 text-[var(--text-muted)]">التسجيل ومتابعة حالة الحساب والتصفح وتقديم الطلب ومتابعة طلباته وإلغاء الطلب المعلّق ضمن الشروط.</dd></div><div><dt className="font-bold" dir="ltr">Administrator / Staff</dt><dd className="mt-2 leading-8 text-[var(--text-muted)]">مراجعة الحسابات وإدارة الكتالوج والموافقة أو الرفض وتأكيد التسليم والإرجاع ورصد التلف ومتابعة التأخر.</dd></div></dl></section>
-    <section aria-label="قواعد العمل الموثقة" className={panel}><h2 id="case-rules" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>قواعد العمل الموثقة (9)</h2><ol className="mt-4 list-decimal space-y-3 pr-6 text-sm leading-7 text-[var(--text-muted)]">{rules.map(rule => <li key={rule}>{rule}</li>)}</ol><p className="mt-4 leading-7 text-[var(--text-muted)]">هذه قواعد BorrowHub وليست قالبًا عامًا؛ حدد حدود مشروعك أنت بناءً على متطلباته.</p><ReturnToGuide /></section>
+    <section aria-label="قواعد العمل الموثقة" className={panel}>
+      <h2 id="case-rules" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>قواعد العمل الموثقة (9)</h2>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">بعد كل قاعدة روابط للحالات اللي بتختبرها. بعض الحالات بتجمع أكثر من قاعدة؛ اقرأ الشرط والنتيجة بكل حالة.</p>
+      <ol className="mt-4 list-decimal space-y-3 pe-6 text-sm leading-7 text-[var(--text-muted)]">
+        {rules.map((rule, index) => <li key={rule} id={borrowHubRuleId(index + 1)} tabIndex={-1} className={`rounded-md ${jumpTarget}`}>
+          <p>{rule}</p>
+          <div className="mt-1 flex flex-wrap gap-x-2">
+            {scenariosForBorrowHubRule(index + 1).map(scenario => <a key={scenario.id} href={`#${borrowHubCaseId(scenario.id)}`} className={quickLink}>تمرين: {scenario.title}</a>)}
+          </div>
+        </li>)}
+      </ol>
+      <p className="mt-4 leading-7 text-[var(--text-muted)]">هذه قواعد BorrowHub وليست قالبًا عامًا؛ حدد حدود مشروعك أنت بناءً على متطلباته.</p>
+      <ReturnToGuide />
+    </section>
     <BorrowHubScenarioLab />
     <CaseStudyTools />
     <section aria-label="جداول المثال الخمسة" className={panel}><h2 id="case-data" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>جداول المثال الخمسة</h2><ul className="mt-4 space-y-3">{tables.map(([name, purpose]) => <li key={name}><code dir="ltr" className="font-bold text-[var(--primary)]">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose}</p></li>)}</ul><p className="mt-4 leading-8 text-[var(--text-muted)]">العلاقات: الطالب يقدم طلبات، والمعدة ترتبط بطلبات وتنتمي لفئة، وكل طلب له سجل إجراءات ينفذها مسؤول. تحدي المراجعة: كيف تضمن اتساق available/reserved/borrowed/damaged مع الإجمالي عند طلبين متزامنين؟ دوّن القيود والتحديثات الذرية وأسئلتك في docs/database-review.md؛ لا تفترض أن الرسم وحده يضمن سلامة المخزون.</p><ReturnToGuide /></section>

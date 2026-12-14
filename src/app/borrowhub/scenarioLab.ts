@@ -178,6 +178,14 @@ export function borrowHubCaseId(id: BorrowHubScenario['id']) {
   return `borrowhub-case-${id}`;
 }
 
+export function borrowHubRuleId(number: number) {
+  return `borrowhub-rule-${number}`;
+}
+
+export function scenariosForBorrowHubRule(number: number) {
+  return ACCEPTANCE_SCENARIOS.filter((scenario: AcceptanceScenario) => scenario.ruleNumbers.includes(number));
+}
+
 export function reviewScenario(scenario: BorrowHubScenario, selection: string | undefined) {
   const choice = scenario.choices.find(({ id }) => id === selection);
   if (!choice) return null;

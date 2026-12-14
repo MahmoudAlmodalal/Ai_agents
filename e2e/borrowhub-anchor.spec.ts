@@ -197,7 +197,7 @@ test('the overdue BorrowHub case teaches manual follow-up and still exports an u
   await card.getByRole('radio', { name: /التأخّر يحتاج متابعة يدوية/ }).press('Space');
   await review.press('Enter');
   await expect(card.locator('[aria-live]')).toContainText('لا يعني قبول أي طلب جديد');
-  await expect(card).toContainText('القاعدة 9:');
+  await expect(card.getByRole('link', { name: 'القاعدة 9', exact: true })).toHaveAttribute('href', '#borrowhub-rule-9');
   await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
   const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
   await expect(draft).toHaveValue(/لا تُسجّل كانتهاء مهلة استلام، ولا يُحظر الحساب تلقائيًا/);
@@ -214,7 +214,7 @@ test('the manual account approval case distinguishes eligibility from approval o
   await card.getByRole('radio', { name: /لازم يعتمد المسؤول الحساب أولًا/ }).press('Space');
   await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
   await expect(card.locator('[aria-live]')).toContainText('مش قرار موافقة على إعارة الكاميرا');
-  await expect(card).toContainText('القاعدة 1:');
+  await expect(card.getByRole('link', { name: 'القاعدة 1', exact: true })).toHaveAttribute('href', '#borrowhub-rule-1');
   await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
   const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
   await expect(draft).toHaveValue(/قبل الاعتماد لا يُنشأ طلب نشط.*بعد الاعتماد يصل الطلب للمراجعة فقط/);
@@ -260,7 +260,7 @@ test('the handover exercise contrasts approval, student view and the staff deliv
   await card.getByRole('radio', { name: /بعد ما يسلّمها المسؤول فعليًا/ }).press('Space');
   await submit.press('Enter');
   await expect(card.locator('[aria-live]')).toContainText('حالة الطلب وسجلّ الإجراءات');
-  await expect(card).toContainText('القاعدة 7:');
+  await expect(card.getByRole('link', { name: 'القاعدة 7', exact: true })).toHaveAttribute('href', '#borrowhub-rule-7');
   await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
   const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
   await expect(draft).toHaveValue(/ما في قيد تسليم.*بعد تأكيد المسؤول يظهر قيد التسليم باسمه/);
