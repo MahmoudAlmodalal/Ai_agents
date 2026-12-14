@@ -289,12 +289,13 @@
 .evidence .artifactSummary { color: var(--ink); margin-block-end: .3rem; font-weight: 700; }
 
 .lessonContents { display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; margin-block-start: 1rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--wash); }
-.lessonContents p { color: var(--muted); font-size: .82rem; font-weight: 800; }
+.lessonContents h2 { color: var(--muted); font-size: .82rem; font-weight: 800; }
 .lessonContents ul { display: flex; flex-wrap: wrap; gap: .35rem; min-width: 0; }
-.lessonContents a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--accent); background: var(--paper); font-weight: 800; font-size: .85rem; }
+.lessonContents a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; color: var(--accent); background: var(--paper); font-weight: 800; font-size: .85rem; }
 .lessonContents a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .jumpTarget { scroll-margin-block-start: 6rem; }
 .jumpTarget:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.lessonContents .jumpTarget { scroll-margin-block-start: 8rem; }
 
 .noAiDecision { margin-block-start: .85rem; padding: .8rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--soft); }
 .noAiDecision strong { color: var(--ink); font-weight: 850; }

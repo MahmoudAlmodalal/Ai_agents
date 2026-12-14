@@ -22,3 +22,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each lesson returns to its own contents without closing a worksheet (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const number of [14, 15, 16, 17, 18, 19, 20]) {
+        const path = `/learn/production/${number}`;
+        await page.goto(path);
+        const contents = page.getByRole('navigation', { name: 'داخل المحاضرة', exact: true });
+        const sheet = contents.getByRole('link', { name: 'قالب المحاضرة', exact: true });
+        expect((await sheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const fragment = await sheet.getAttribute('href');
+        await sheet.press('Enter');
+        const summary = page.locator(`summary${fragment}`);
+        await expect(summary).toBeFocused();
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && !(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+        await expect(details.getByRole('textbox', { name: 'قالب Markdown' })).toBeVisible();
+
+        const jump = page.getByRole('link', { name: 'ارجع لفهرس المحاضرة الحالية', exact: true });
+        expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await jump.press('Enter');
+        await expect(page).toHaveURL(path + '#production-lesson-contents');
+        const heading = contents.getByRole('heading', { name: 'داخل المحاضرة', exact: true });
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
+        await expect(details).toHaveAttribute('open', '');
+        await page.keyboard.press('Tab');
+        await expect(contents.getByRole('link').first()).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

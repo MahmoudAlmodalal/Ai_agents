@@ -69,8 +69,8 @@ export default async function ProductionLessonPage({ params }: Props) {
         <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
       </header>
 
-      <nav aria-label="داخل المحاضرة" className={styles.lessonContents}>
-        <p>انتقل إلى</p>
+      <nav aria-labelledby="production-lesson-contents" className={styles.lessonContents}>
+        <h2 id="production-lesson-contents" tabIndex={-1} className={styles.jumpTarget}>داخل المحاضرة</h2>
         <ul>
           {lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
           {worksheet && <li><a href={`#${worksheet.id}`}>قالب المحاضرة</a></li>}
@@ -164,6 +164,10 @@ export default async function ProductionLessonPage({ params }: Props) {
       </section>
 
       <ProjectPromptWorkshop prompts={LECTURE_PROMPTS[lesson.number]} />
+
+      <div className={styles.actions}>
+        <a href="#production-lesson-contents" className={styles.secondary}>ارجع لفهرس المحاضرة الحالية</a>
+      </div>
 
       <nav className={styles.lessonNav} aria-label="التنقل بين المحاضرات">
         <p>{lesson.next}</p>
