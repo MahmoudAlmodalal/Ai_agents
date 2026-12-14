@@ -1803,10 +1803,14 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('لا تثبت أن البحث الفعلي يعمل');
     const matrix = fresh.getByRole('region', { name: /^جدول: .*مصفوفة فحص الرحلات/ });
     await expect(matrix).toHaveAccessibleDescription(/أعمدة إضافية/);
+    await expect(matrix.getByRole('row').filter({ hasText: 'إرسال الطلب للمراجعة' })).toContainText('قيد المراجعة');
+    await expect(matrix.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('مهلة الاستلام: القاعدة ٦');
+    await expect(matrix.getByRole('row').filter({ hasText: 'تأكيد التسليم الفعلي' })).toContainText('القاعدة ٧');
+    await expect(matrix).not.toContainText('صدور رمز الاستلام');
     await matrix.focus();
     await matrix.press('ArrowLeft');
     await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeLessThan(0);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

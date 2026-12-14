@@ -136,7 +136,8 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
     await expect(content).not.toHaveText('زر تجربة وهمي يعمل كرابط');
 
     // Journey verification matrix (Happy path, borrow limit, out of stock, empty search, role permission)
-    await expect(content).toContainText('مسار النجاح الكامل (Happy Path)');
+    await expect(content).toContainText('إرسال الطلب للمراجعة');
+    await expect(content).toContainText('الموافقة وانتظار الاستلام');
     await expect(content).toContainText('حظر تجاوز الحد الأقصى (Limit Exceeded)');
     await expect(content).toContainText('المعدة غير متوفرة (Out of Stock)');
     await expect(content).toContainText('الحالة الفارغة للبحث (Empty Search)');
@@ -168,6 +169,7 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
   test('Homepage displays topics 21, 22, 23 with working detail modal and keyboard escape', async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
 
     const cards = page.locator('article.topic-card');
     const topic21Card = cards.filter({ hasText: 'تصميم الشاشة المرجعية في Google Stitch' });
@@ -391,6 +393,7 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
 
     // Modal quick previews on homepage
     await page.goto('/');
+    await page.getByRole('button', { name: /عرض باقي المواضيع/ }).click();
     const cards = page.locator('article.topic-card');
 
     const topicsToTest = [
@@ -412,4 +415,18 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
       await expect(modal).toBeHidden();
     }
   });
+});
+
+test('prototype handover states link to the matching BorrowHub rule exercise', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/interactive-prototype');
+  const table = page.locator('table').filter({ has: page.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' }) });
+  await expect(table.getByRole('row').filter({ hasText: 'إرسال الطلب للمراجعة' })).toContainText('الإرسال ليس موافقة ولا تسليمًا');
+  await expect(table.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('من تاريخ بداية الطلب حسب التعريف الموثق، لا من لحظة الموافقة');
+  await expect(table.getByRole('row').filter({ hasText: 'تأكيد التسليم الفعلي' })).toContainText('القاعدة ٧');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const link = page.getByRole('link', { name: 'افتح تمرين فصل الموافقة عن التسليم' });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/borrowhub#borrowhub-case-confirmed-handover');
+  await expect(page.getByRole('heading', { name: 'طلب موافَق عليه ولسه ما تسلّم' })).toBeVisible();
 });
