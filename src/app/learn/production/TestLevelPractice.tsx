@@ -21,6 +21,7 @@ const qaExamples = [
   ['qa-proof-deadline', 'قبل الموعد أو عنده'],
   ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
   ['qa-proof-blocked-setup', 'عائق قبل بدء الفحص'],
+  ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
 ] as const;
 
 function BackToQaExamples() {
@@ -176,6 +177,17 @@ export function TestLevelPractice() {
           <div><dt>شو بعدين؟</dt><dd>أعد تجهيز بيئة الاختبار المعزولة وشغّل الرحلة من البداية. احتفظ بسجل محاولة التجهيز، وسجّل الفحص الجديد بشكل منفصل. إذا الحالة شرط للإصدار، فهي لسه بلا دليل.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عائق التجهيز</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-existing-record" className={styles.jumpTarget}>نفس العنوان موجود. هل المحاولة الجديدة نجحت؟</summary>
+        <p><strong>مثال افتراضي:</strong> قبل الحفظ، في قاعدة الاختبار واجب اسمه «تمرين الشبكات» ومعرّفه <bdi dir="ltr">QA-OLD</bdi>. بعد الحفظ المفروض يظهر سجل جديد بنفس العنوان. الفحص لقى العنوان، لكنه قرأ <bdi dir="ltr">QA-OLD</bdi> مرة ثانية.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>السجل القديم ما زال ظاهرًا. فحص العنوان وحده أعطى انطباعًا بالنجاح، لكن حفظ المحاولة الجديدة غير مؤكّد.</dd></div>
+          <div><dt>كيف تميّزه؟</dt><dd>سجّل معرّفات بيانات البداية في بيئة معزولة. بعد الحفظ اقرأ بمعرّف السجل الذي رجع من هذه المحاولة، وتحقّق إنه جديد وإن الحقول صحيحة. لو ما في معرّف، استخدم علامة اختبار فريدة مربوطة بالمحاولة بدل تشابه العناوين.</dd></div>
+        </dl>
+        <p>لا تحذف بيانات موجودة حتى يمرّ الاختبار. جهّز بيانات اصطناعية معزولة ودوّن ما جُرّب فعلًا. المثال ليس اختبارًا منفّذًا.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بيانات البداية</a>
         <BackToQaExamples />
       </details>
     </section>
