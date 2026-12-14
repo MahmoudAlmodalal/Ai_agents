@@ -25,7 +25,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   className = '',
 }) => {
   const [perspective, setPerspective] = useState<DiagramPerspective>(initialPerspective);
-  const [svgContent, setSvgContent] = useState<string>('');
+  const [rendered, setRendered] = useState<{ slug: string; perspective: DiagramPerspective; source: string; svg: string } | null>(null);
   const [previewRequested, setPreviewRequested] = useState(!deferUntilVisible);
   const [isRendering, setIsRendering] = useState(!deferUntilVisible);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -39,6 +39,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const latestCopy = useRef(0);
   const codePanelId = useId();
+  const downloadHintId = useId();
   const manualCopy = copyFeedback?.result === 'manual';
   const copied = copyFeedback?.result === 'copied';
   const codePanelOpen = showRawSyntax || manualCopy;
@@ -86,6 +87,10 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
 
   // Current Mermaid diagram markup
   const currentDiagramCode = sources[perspective];
+  // A late or previous view must not be displayed or downloaded as the selected one.
+  const svgContent = rendered?.slug === topic.slug && rendered.perspective === perspective
+    && rendered.source === currentDiagramCode ? rendered.svg : '';
+  const waitingForPreview = previewRequested && (isRendering || (!svgContent && !renderError));
 
   // Render diagram whenever topic, perspective, or dark mode changes
   useEffect(() => {
@@ -93,13 +98,16 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     setIsRendering(previewRequested);
     setRenderError(null);
 
+    const publish = (svg: string) => {
+      if (!isCancelled) setRendered({ slug: topic.slug, perspective, source: currentDiagramCode, svg });
+    };
     const renderDiagram = async () => {
       // 1. If an offline snapshot is available, load it immediately
       const offline = await getSavedTopicOfflinePayload(topic.slug);
       if (isCancelled) return;
       if (offline?.diagramSnapshots?.[perspective]) {
         if (!isCancelled) {
-          setSvgContent(offline.diagramSnapshots[perspective]);
+          publish(offline.diagramSnapshots[perspective]);
           setIsRendering(false);
         }
         if (!previewRequested || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
@@ -122,12 +130,12 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         const renderId = `mermaid-${topic.id}-${perspective}-${Date.now()}`;
         const { svg } = await mermaid.render(renderId, currentDiagramCode);
         if (!isCancelled) {
-          setSvgContent(svg);
+          publish(svg);
           setIsRendering(false);
         }
       } catch (err: unknown) {
         if (offline?.diagramSnapshots?.[perspective] && !isCancelled) {
-          setSvgContent(offline.diagramSnapshots[perspective]);
+          publish(offline.diagramSnapshots[perspective]);
           setIsRendering(false);
           return;
         }
@@ -301,7 +309,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             {/* Download SVG */}
             <button
               onClick={handleDownloadSvg}
-              className={`${toolButton} px-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-all cursor-pointer flex items-center justify-center gap-1 text-xs font-bold`}
+              disabled={!svgContent}
+              aria-describedby={!svgContent ? downloadHintId : undefined}
+              className={`${toolButton} px-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-all cursor-pointer flex items-center justify-center gap-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50`}
               title="تنزيل المخطط كملف SVG عالي الدقة"
               aria-label="تنزيل كصورة SVG"
             >
@@ -310,6 +320,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             </button>
           </div>
         </div>
+        {!svgContent && <p id={downloadHintId} className="w-full text-xs leading-6 text-[var(--text-muted)]">
+          تنزيل الصورة متاح بعد ما تظهر معاينة المنظور المختار. الكود متاح من زر الكود.
+        </p>}
         <p className="w-full text-sm leading-6 text-[var(--text-muted)]" aria-live="polite">
           <strong className="text-[var(--text-main)]">{currentPerspective?.label}:</strong> {currentPerspective?.description}
         </p>
@@ -344,6 +357,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         ref={containerRef}
         tabIndex={-1}
         aria-label="معاينة المخطط"
+        aria-busy={waitingForPreview}
         className="mermaid-viewport relative min-h-[300px] max-h-[550px] overflow-auto p-4 sm:p-6 flex items-center justify-center bg-[var(--bg-body)] select-none"
         dir="ltr"
       >
@@ -355,7 +369,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
               اعرض المخطط الآن
             </button>
           </div>
-        ) : isRendering ? (
+        ) : waitingForPreview ? (
           <div className="flex flex-col items-center justify-center py-12 gap-3 text-center">
             <div className="w-8 h-8 border-3 border-[var(--brand-primary)] border-t-transparent rounded-full animate-spin" />
             <span className="text-xs font-bold text-[var(--text-muted)]">

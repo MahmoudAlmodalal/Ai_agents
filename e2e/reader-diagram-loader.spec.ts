@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test('a lesson exposes source before rendering and lets the keyboard request its preview explicitly', async ({ page }) => {
@@ -30,4 +31,50 @@ test('a browser without IntersectionObserver still renders the lesson diagram', 
   await page.goto('/learn/user-flow-modeling');
   const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
   await expect(diagram.locator('.mermaid-zoombox svg')).toBeVisible();
+});
+
+test('a pending perspective cannot download the previous diagram under a new name', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  const viewport = diagram.locator('.mermaid-viewport');
+  const svg = viewport.locator('.mermaid-zoombox svg');
+  await viewport.scrollIntoViewIfNeeded();
+  await expect(svg).toBeVisible({ timeout: 20_000 });
+  const oldId = await svg.getAttribute('id');
+  const download = diagram.getByRole('button', { name: 'تنزيل كصورة SVG' });
+  await expect(download).toBeEnabled();
+  // Delay the local snapshot lookup, leaving the new render genuinely pending.
+  await page.evaluate(() => {
+    const original = CacheStorage.prototype.open;
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
+    Object.assign(window, { releasePendingDiagram: release });
+    CacheStorage.prototype.open = async function (name) {
+      await hold;
+      return original.call(this, name);
+    };
+  });
+  const sequence = diagram.getByRole('button', { name: 'تسلسل التفاعلات' });
+  await sequence.press('Enter');
+  await expect(sequence).toHaveAttribute('aria-pressed', 'true');
+  await expect(sequence).toBeFocused();
+  await expect(viewport).toHaveAttribute('aria-busy', 'true');
+  await expect(svg).toHaveCount(0);
+  await expect(download).toBeDisabled();
+  await expect(download).toHaveAccessibleDescription(/بعد ما تظهر معاينة المنظور المختار/);
+  await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+  await expect(diagram.locator('pre')).toContainText('sequenceDiagram');
+  await page.evaluate(() => Reflect.get(window, 'releasePendingDiagram')());
+  await expect(svg).toBeVisible();
+  await expect(viewport).toHaveAttribute('aria-busy', 'false');
+  const newId = await svg.getAttribute('id');
+  expect(newId).toContain('-sequence-');
+  expect(newId).not.toBe(oldId);
+  await expect(download).toBeEnabled();
+  const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+  expect(file.suggestedFilename()).toMatch(/sequence-diagram\.svg$/);
+  const bytes = readFileSync(await file.path(), 'utf8');
+  expect(bytes).toContain(`id="${newId}"`);
+  expect(bytes).not.toContain(`id="${oldId}"`);
 });

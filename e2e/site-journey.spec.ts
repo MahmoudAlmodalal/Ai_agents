@@ -324,6 +324,9 @@ test('a blocked diagram clipboard exposes selected source without claiming succe
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/learn/user-flow-modeling');
   const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  // Wait for the hydrated preview before testing a clipboard permission failure.
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled();
   const copy = diagram.getByRole('button', { name: 'نسخ كود Mermaid' });
   await copy.focus();
   await copy.press('Enter');
