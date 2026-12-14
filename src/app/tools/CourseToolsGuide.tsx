@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
-import type { RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
 import {
   COURSE_TOOL_GUIDE,
   STAGE_DECISION_TABLE,
@@ -52,6 +52,8 @@ export default function CourseToolsGuide({
   selectedStage,
   onStageChange: setSelectedStage,
 }: CourseToolsGuideProps) {
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+
   function clearSearch() {
     onSearchChange('');
     searchRef.current?.focus();
@@ -60,9 +62,7 @@ export default function CourseToolsGuide({
   const normQuery = normalizeArabic(searchQuery.trim());
   const queryWords = normQuery ? normQuery.split(' ').filter(Boolean) : [];
 
-  const filteredTools = COURSE_TOOL_GUIDE.filter((tool) => {
-    const matchesStage = selectedStage === 'all' || tool.stage === selectedStage;
-    if (!matchesStage) return false;
+  const queryMatches = COURSE_TOOL_GUIDE.filter((tool) => {
     if (queryWords.length === 0) return true;
 
     const haystack = [
@@ -85,6 +85,14 @@ export default function CourseToolsGuide({
 
     return queryWords.every((word) => haystack.includes(word));
   });
+  const filteredTools = selectedStage === 'all' ? queryMatches : queryMatches.filter(tool => tool.stage === selectedStage);
+  const hiddenMatches = queryMatches.length - filteredTools.length;
+
+  function revealAllStages() {
+    setSelectedStage('all');
+    resultsHeading.current?.focus({ preventScroll: true });
+    resultsHeading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }
 
   return (
     <section aria-label="دليل أدوات المسار" className="mb-10">
@@ -275,7 +283,7 @@ export default function CourseToolsGuide({
           })}
         </div>}
 
-        <h2 id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
+        <h2 ref={resultsHeading} id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
           <span aria-live="polite">
             عدّاد الأدوات المعروضة: {filteredTools.length} من {COURSE_TOOL_GUIDE.length} أداة
@@ -325,7 +333,7 @@ export default function CourseToolsGuide({
           </p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
             اقتراح الخطوة التالية: جرب كلمة بحث بديلة مثل «Git» أو «Stitch» أو «طرفية»، أو امسح البحث لمشاهدة جميع أدوات المسار.
-            {selectedStage !== 'all' && ' أو اضغط على «عرض كل المراحل» لإلغاء تصفية المرحلة الحالية.'}
+            {hiddenMatches > 0 && <strong className="mt-2 block">عدد النتائج في المراحل الأخرى: {hiddenMatches}. تقدر تعرضها بدون مسح عبارة البحث.</strong>}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             {queryWords.length > 0 && (
@@ -335,18 +343,18 @@ export default function CourseToolsGuide({
                   clearSearch();
                   setSelectedStage('all');
                 }}
-                className="rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                className="min-h-[44px] rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 عرض كل الأدوات
               </button>
             )}
-            {selectedStage !== 'all' && (
+            {hiddenMatches > 0 && (
               <button
                 type="button"
-                onClick={() => setSelectedStage('all')}
-                className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-surface)]"
+                onClick={revealAllStages}
+                className="min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-xs font-bold text-[var(--text-main)] hover:bg-[var(--bg-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
-                عرض كل المراحل ({COURSE_TOOL_GUIDE.length})
+                اعرض النتائج في كل المراحل
               </button>
             )}
           </div>

@@ -924,3 +924,36 @@ test('tools and agent directories retain working reading paths without dead filt
     await context.close();
   }
 });
+
+
+test('a stage-filtered tools search reveals hidden hits without losing the query, agent filter, or focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const tools = page.getByRole('region', { name: 'دليل أدوات المسار' });
+  const design = tools.getByRole('button', { name: /^التصميم \(/ });
+  await design.press('Enter');
+  const agent = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await agent.press('Enter');
+  const empty = tools.getByRole('status').filter({ hasText: 'لا توجد أدوات تطابق البحث الحالي' });
+  await search.fill('no-tool-match-zz');
+  await expect(empty).toBeVisible();
+  const reveal = empty.getByRole('button', { name: 'اعرض النتائج في كل المراحل' });
+  await expect(reveal).toHaveCount(0);
+
+  const query = 'github-docs-collaboration';
+  await search.fill(query);
+  await expect(empty).toContainText('عدد النتائج في المراحل الأخرى: 1');
+  expect((await reveal.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await reveal.press('Enter');
+  const heading = tools.getByRole('heading', { name: 'نتائج أدوات المسار', exact: true });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(empty).toHaveCount(0);
+  await expect(tools.getByRole('heading', { name: 'GitHub', exact: true })).toBeVisible();
+  await expect(design).toHaveAttribute('aria-pressed', 'false');
+  await expect(agent).toHaveAttribute('aria-pressed', 'true');
+  await expect(search).toHaveValue(query);
+  await expect(page).toHaveURL(/\/tools$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
