@@ -133,3 +133,29 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('an optional rehearsal cue follows the current phase without moving keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const timer = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const toggle = timer.getByRole('button', { name: 'اعرض تلميح الجزء الحالي' });
+  const cue = timer.getByRole('complementary', { name: 'تلميح من المثال' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(cue).toHaveCount(0);
+  await timer.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(cue).toContainText('طالب الجامعة بيتابع مواعيد واجباته');
+  await expect(cue).toContainText('0:00–0:25');
+  await page.clock.fastForward(26_000);
+  await expect(cue).toContainText('أضف واجب برمجة بموعد تجريبي');
+  await expect(cue).toContainText('0:25–1:35');
+  await expect(cue).not.toContainText('طالب الجامعة بيتابع مواعيد واجباته');
+  await expect(toggle).toBeFocused();
+  await toggle.press('Enter');
+  await expect(cue).toHaveCount(0);
+  await expect(timer.getByRole('status')).toHaveText('الآن: اعرض رحلة واحدة');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

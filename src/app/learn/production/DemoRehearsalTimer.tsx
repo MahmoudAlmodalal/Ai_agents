@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
-import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, formatDemoSeconds } from '@/src/lib/demoTiming';
+import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, DEMO_TIME_RANGES, formatDemoSeconds } from '@/src/lib/demoTiming';
 import styles from './production.module.css';
 
 type Clock = { elapsed: number; run: { start: number; carried: number } | null };
@@ -13,13 +13,17 @@ function updateClock(clock: Clock, now: number): Clock {
   return { elapsed, run: elapsed === DEMO_DURATION_MS ? null : clock.run };
 }
 
-export function DemoRehearsalTimer({ phases }: { phases: readonly string[] }) {
+type Phase = { title: string; script: string };
+
+export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const [ready, setReady] = useState(false);
+  const [showCue, setShowCue] = useState(false);
   const [clock, setClock] = useState<Clock>({ elapsed: 0, run: null });
   const actionButton = useRef<HTMLButtonElement>(null);
   const running = clock.run !== null;
   const done = clock.elapsed === DEMO_DURATION_MS;
   const phase = DEMO_PHASE_END_SECONDS.findIndex(end => clock.elapsed < end * 1000);
+  const currentPhase = phases[phase];
   const remaining = formatDemoSeconds(Math.ceil((DEMO_DURATION_MS - clock.elapsed) / 1000));
   const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.elapsed > 0 ? 'كمّل التدريب' : 'ابدأ التدريب';
 
@@ -53,7 +57,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly string[] }) {
     {!ready ? <p>المؤقّت يحتاج JavaScript. <a className={styles.secondary} href="#three-minute-demo">ارجع للتقسيم الزمني المكتوب</a></p> : <>
       <p className="mt-2" role="timer" aria-live="off">الوقت المتبقّي: <bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></p>
       <p role="status" className="font-bold">
-        {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${phases[phase]}` : clock.elapsed > 0 ? `متوقف مؤقتًا عند: ${phases[phase]}` : 'المؤقّت لسه ما بلّش.'}
+        {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${currentPhase?.title}` : clock.elapsed > 0 ? `متوقف مؤقتًا عند: ${currentPhase?.title}` : 'المؤقّت لسه ما بلّش.'}
       </p>
       <div className={styles.actions}>
         <button ref={actionButton} type="button" className={styles.primary} onClick={toggle}>{action}</button>
@@ -61,7 +65,15 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly string[] }) {
           setClock({ elapsed: 0, run: null });
           actionButton.current?.focus();
         }}>صفّر المؤقّت</button>}
+        <button type="button" className={styles.secondary} aria-pressed={showCue} aria-controls="demo-rehearsal-cue"
+          onClick={() => setShowCue(value => !value)}>اعرض تلميح الجزء الحالي</button>
       </div>
+      <aside id="demo-rehearsal-cue" aria-label="تلميح من المثال" hidden={!showCue} className="mt-3 rounded-xl border border-current p-3 text-sm">
+        {currentPhase ? <>
+          <p className="font-bold">مثال للجزء الحالي: {currentPhase.title} <bdi dir="ltr">{DEMO_TIME_RANGES[phase]}</bdi></p>
+          <p>{currentPhase.script}</p>
+        </> : <p>انتهى التدريب. ابدأ من جديد إذا بدك تراجع الأجزاء.</p>}
+      </aside>
     </>}
   </section>;
 }
