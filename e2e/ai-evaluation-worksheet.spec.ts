@@ -48,3 +48,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`approving one AI draft does not approve the other (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16');
+      const question = page.getByText('الطالب اختار مهمة وحدة من اقتراحين. شو بينحفظ؟', { exact: true });
+      expect((await question.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      const answer = question.locator('..');
+      await expect(answer.getByText(/الاختيار لحاله ما بضيف واجبًا/)).toBeVisible();
+      await expect(answer.getByText(/المتوقّع حفظ «جهّز الشرائح» فقط.*مسودة غير محدّدة/)).toBeVisible();
+      await expect(answer.getByText(/تحقّق من عنوان الواجب اللي انضاف، مش بس العدد/)).toBeVisible();
+      await expect(answer).toContainText('هذه نتائج متوقّعة، مش اختبار منفّذ');
+      const worksheet = page.locator('#ai-evaluation-worksheet');
+      await worksheet.press('Enter');
+      const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/شو حدّد المستخدم.*هل ظلّ غير المحدّد مسودة/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
