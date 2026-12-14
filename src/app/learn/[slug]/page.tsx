@@ -9,6 +9,7 @@ import { TopicReaderTools } from '@/src/components/TopicReaderTools';
 import { LessonNeighbors } from '@/src/components/LessonNeighbors';
 import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
 import { MermaidViewer } from '@/src/components/MermaidViewer';
+import { LessonDiagramWithoutScripts } from '@/src/components/LessonDiagramWithoutScripts';
 import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, ArrowUp, Clock, FileText, Map, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
 import {
@@ -236,7 +237,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   تصيير محلي
                 </span>
               </div>
-              <MermaidViewer key={topic.slug} topic={{ id: topic.id, slug: topic.slug }} sources={diagramSources} deferUntilVisible />
+              <LessonDiagramWithoutScripts slug={topic.slug} sources={diagramSources} />
+              <div data-lesson-mermaid-interactive>
+                <MermaidViewer key={topic.slug} topic={{ id: topic.id, slug: topic.slug }} sources={diagramSources} deferUntilVisible />
+              </div>
               {hasContents && <BackToReaderContents />}
             </section>
           )}

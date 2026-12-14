@@ -117,3 +117,34 @@ test('late clipboard denial preserves keyboard focus and lets the learner select
   await expect(status).toHaveText('تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a scriptless diagram has native keyboard access to each exact Mermaid source, not dead SVG controls', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/user-flow-modeling#reader-diagram');
+    const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+    const fallback = diagram.getByRole('region', { name: 'مصادر المخطط دون JavaScript' });
+    await expect(fallback).toBeVisible();
+    await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toHaveCount(0);
+    await expect(diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' })).toHaveCount(0);
+    for (const [id, label, syntax] of [
+      ['architecture', 'بنية النظام', 'flowchart'],
+      ['flow', 'مسار العمليات', 'flowchart'],
+      ['sequence', 'تسلسل التفاعلات', 'sequenceDiagram'],
+    ]) {
+      await fallback.locator('summary').getByText(`كود ${label}`, { exact: true }).press('Enter');
+      const field = fallback.getByRole('textbox', { name: `مصدر ${label}`, exact: true });
+      await expect(field).toHaveValue(new RegExp(syntax));
+      await expect(field).toHaveAttribute('readonly', '');
+      const link = fallback.getByRole('link', { name: `تنزيل مصدر ${label}`, exact: true });
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(file.suggestedFilename()).toBe(`user-flow-modeling-${id}.mmd`);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
