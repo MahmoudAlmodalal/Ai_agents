@@ -2605,6 +2605,13 @@ test.describe('production offline bundles', () => {
     await page.goto('/saved');
     const savedHeading = page.locator(`#saved-lesson-${TOPIC_SLUG}`);
     const savedArticle = savedHeading.locator('xpath=ancestor::article');
+    const onlineRead = savedArticle.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    await expect(onlineRead).toHaveAccessibleDescription(/القراءة ممكن تفتح نسخة الموقع.*ما بيحدّث النسخة المحفوظة/);
+    await onlineRead.press('Enter');
+    await expect(page).toHaveURL(TOPIC);
+    expect((await activeBundle(page))?.pointer.bundleId).toBe(updatedBundleId);
+    await page.goBack();
+    await expect(page).toHaveURL('/saved');
     const rollbackBtn = savedArticle.getByRole('button', { name: /استعادة النسخة السابقة.*إصدار المحتوى/ });
     await expect(rollbackBtn).toBeVisible();
     await expect(rollbackBtn).toContainText(`إصدار المحتوى ${before!.payload.contentVersion}`);
@@ -2631,7 +2638,9 @@ test.describe('production offline bundles', () => {
     const savedCard = fresh.locator(`#saved-lesson-${TOPIC_SLUG}`).locator('xpath=ancestor::article');
     await expect(savedCard.getByText(/إصدار المحتوى المحفوظ/)).toContainText(String(before!.payload.contentVersion));
     await expect(savedCard).not.toContainText('الفهرس المفتوح يعرض إصدارًا أحدث');
-    await fresh.locator(`a[href="${TOPIC}"]`).filter({ hasText: 'قراءة الدرس' }).click();
+    const offlineRead = savedCard.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    await expect(offlineRead).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
+    await offlineRead.press('Enter');
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
     await expect(fresh.locator('[aria-label="المخطط الهندسي التفاعلي"] .mermaid-zoombox svg')).toBeVisible();
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();

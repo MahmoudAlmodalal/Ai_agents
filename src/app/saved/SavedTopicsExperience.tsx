@@ -78,7 +78,7 @@ function SavedReaderPlace({ item, isOnline, current }: {
   }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
 
   if (!place) return null;
-  return <a href={`/learn/${item.slug}#${place[0]}`} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+  return <a href={`/learn/${item.slug}#${place[0]}`} aria-describedby="saved-reading-destination" className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
   </a>;
 }
@@ -330,6 +330,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-muted)] max-w-2xl">
               افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية. المخططات والاختبارات الموجودة في النسخة بتفتح بدون نت؛ الفيديوهات الخارجية تحتاج اتصالًا.
+            </p>
+            <p id="saved-reading-destination" className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
+              عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
             </p>
             <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               شو أعمل لو ما زبط الحفظ؟
@@ -592,6 +595,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
                   <Link
                     href={`/learn/${item.slug}`}
+                    aria-describedby="saved-reading-destination"
                     data-saved-lesson-read=""
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
                   >
