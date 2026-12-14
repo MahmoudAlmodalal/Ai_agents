@@ -221,7 +221,7 @@ for (const javaScriptEnabled of [true, false]) {
     try {
       if (javaScriptEnabled) await context.grantPermissions(['clipboard-read', 'clipboard-write']);
       const page = await context.newPage();
-      await page.goto('/templates#starter-test-results');
+      await page.goto('/templates');
       const section = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
       const toggle = section.getByText('مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟', { exact: true });
       expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -237,11 +237,20 @@ for (const javaScriptEnabled of [true, false]) {
       ] as const) {
         await expect(illustration.getByText(run, { exact: true }).locator('..').getByText(status, { exact: true })).toBeVisible();
       }
+      await expect(illustration.getByText(/معرّف الحالة TEST-001/)).toContainText('حطّ رابط سجل RUN-01');
+      await expect(illustration.getByText(/معرّف الحالة TEST-001/)).toContainText('باسم RUN-02');
+      const jump = illustration.getByRole('link', { name: 'ارجع لمسودة تسجيل المحاولات' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      await expect(page.locator('#starter-test-results')).toBeFocused();
+      await expect(illustration).toHaveAttribute('open', '');
       const draft = section.locator('details').filter({ has: page.locator('#starter-test-results') });
       if (await draft.getAttribute('open') === null) await draft.locator('summary').press('Enter');
       const source = draft.getByLabel('نص مسودة نتائج الاختبارات', { exact: true });
       await expect(source).toContainText('المحاولة السابقة إن كانت إعادة فحص');
       await expect(source).not.toContainText('مثال افتراضي من BorrowHub');
+      await expect(source).not.toContainText('RUN-01');
       if (javaScriptEnabled) {
         const copy = draft.getByRole('button', { name: 'نسخ المسودة', exact: true });
         await expect(copy).toBeEnabled();

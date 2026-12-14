@@ -104,7 +104,9 @@ export default function TemplatesPage() {
                 <dd>ما فتحنا Safari في هذا المثال. <strong>لم يُنفّذ.</strong></dd>
               </div>
             </dl>
-            <p>اترك الفشل في سجل النسخة أ، واربطه بنتيجة إعادة الاختبار في النسخة ب. نجاح Chromium ما بيثبت نتيجة Safari. وقت تسليم النسخة ب، اذكر شو اتفحص عليها وشو بقي مفتوح. نتيجة النسخة أ بتضل بالسجل، ما بتنتقل للنسخة ب.</p>
+            <p>معرّف الحالة <bdi dir="ltr"><code>TEST-001</code></bdi> بضل نفسه لأن معيار القبول ما تغيّر. أعطِ كل تشغيل معرّفًا مستقلًا: سجّل فشل النسخة أ باسم <bdi dir="ltr"><code>RUN-01</code></bdi>، ونجاح إعادة الاختبار على النسخة ب باسم <bdi dir="ltr"><code>RUN-02</code></bdi>. بخانة «المحاولة السابقة» في <bdi dir="ltr"><code>RUN-02</code></bdi> حطّ رابط سجل <bdi dir="ltr"><code>RUN-01</code></bdi>، مش نفس معرّف التشغيل.</p>
+            <p>نجاح Chromium ما بيثبت نتيجة Safari. وقت تسليم النسخة ب، اذكر شو اتفحص عليها وشو بقي مفتوح. نتيجة النسخة أ بتضل بالسجل، ما بتنتقل للنسخة ب.</p>
+            <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة تسجيل المحاولات ↑</a>
           </div>
         </details>
       </section>
