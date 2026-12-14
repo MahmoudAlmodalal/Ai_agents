@@ -1833,12 +1833,19 @@ test.describe('production offline bundles', () => {
 
     const search = fresh.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
     const results = fresh.getByRole('search', { name: 'المحفوظات' }).getByRole('status');
-    const links = fresh.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    const links = fresh.getByRole('link', { name: /^قراءة الدرس :/ });
     await expect(search).toHaveAccessibleDescription(/Enter.*Escape/);
     await expect(search).toHaveAttribute('aria-keyshortcuts', 'Enter Escape');
+    await search.scrollIntoViewIfNeeded();
     await expect(search).toBeInViewport();
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
     await expect(links).toHaveCount(2);
+    for (const slug of ['user-flow-modeling', 'project-idea-mvp']) {
+      const title = fresh.locator(`#saved-lesson-${slug}`);
+      const read = title.locator('xpath=ancestor::article[1]').getByRole('link', { name: /^قراءة الدرس :/ });
+      await expect(read).toHaveAccessibleName(`قراءة الدرس : ${await title.innerText()}`);
+      await expect(read).toHaveAttribute('href', `/learn/${slug}`);
+    }
     await expect(results).toHaveText('المعروض: 2 من 2');
 
     for (const [term, direction] of [
@@ -1907,7 +1914,7 @@ test.describe('production offline bundles', () => {
     await expect(title).toBeInViewport();
     await expect(links).toHaveCount(2);
     await fresh.keyboard.press('Tab');
-    const matchingRead = title.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'قراءة الدرس', exact: true });
+    const matchingRead = title.locator('xpath=ancestor::article[1]').getByRole('link', { name: /^قراءة الدرس :/ });
     await expect(matchingRead).toBeFocused();
     await matchingRead.press('Enter');
     await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
@@ -2025,7 +2032,7 @@ test.describe('production offline bundles', () => {
     await expect(page.getByText('لم تُتحقّق هذه النسخة بعد')).toBeVisible();
     await search.press('Enter');
     await expect(search).toBeFocused();
-    await expect(page.getByRole('link', { name: 'قراءة الدرس', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /^قراءة الدرس :/ })).toHaveCount(0);
     const retry = page.getByRole('button', { name: 'أعد فحص المحفوظات' });
     await retry.press('Enter');
     await expect(retry).toBeEnabled();
@@ -2037,7 +2044,7 @@ test.describe('production offline bundles', () => {
     await expect(search).toBeFocused();
     await expect(search).toHaveValue(TOPIC_SLUG);
     await search.press('Enter');
-    const read = page.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    const read = page.getByRole('link', { name: /^قراءة الدرس :/ });
     await expect(read).toBeFocused();
     expect((await activeBundle(page))?.pointer.bundleId).toBe(original!.pointer.bundleId);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -2158,7 +2165,7 @@ test.describe('production offline bundles', () => {
     await expect(savedLink).toBeFocused();
     await savedLink.press('Enter');
     await expect(fresh).toHaveURL(/\/saved$/);
-    await expect(fresh.getByRole('link', { name: 'قراءة الدرس', exact: true })).toHaveAttribute('href', TOPIC);
+    await expect(fresh.getByRole('link', { name: /^قراءة الدرس :/ })).toHaveAttribute('href', TOPIC);
 
     await fresh.goto('/learn/production/start');
     await expect(unavailablePage).toBeVisible();
@@ -2630,7 +2637,7 @@ test.describe('production offline bundles', () => {
     await page.goto('/saved');
     const savedHeading = page.locator(`#saved-lesson-${TOPIC_SLUG}`);
     const savedArticle = savedHeading.locator('xpath=ancestor::article');
-    const onlineRead = savedArticle.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    const onlineRead = savedArticle.getByRole('link', { name: /^قراءة الدرس :/ });
     await expect(onlineRead).toHaveAccessibleDescription(/القراءة ممكن تفتح نسخة الموقع.*ما بيحدّث النسخة المحفوظة/);
     await onlineRead.press('Enter');
     await expect(page).toHaveURL(TOPIC);
@@ -2663,7 +2670,7 @@ test.describe('production offline bundles', () => {
     const savedCard = fresh.locator(`#saved-lesson-${TOPIC_SLUG}`).locator('xpath=ancestor::article');
     await expect(savedCard.getByText(/إصدار المحتوى المحفوظ/)).toContainText(String(before!.payload.contentVersion));
     await expect(savedCard).not.toContainText('الفهرس المفتوح يعرض إصدارًا أحدث');
-    const offlineRead = savedCard.getByRole('link', { name: 'قراءة الدرس', exact: true });
+    const offlineRead = savedCard.getByRole('link', { name: /^قراءة الدرس :/ });
     await expect(offlineRead).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
     await offlineRead.press('Enter');
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));

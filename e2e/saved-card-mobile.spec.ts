@@ -26,7 +26,7 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
 
   const card = title.locator('xpath=ancestor::article[1]');
-  const read = card.getByRole('link', { name: 'قراءة الدرس', exact: true });
+  const read = card.getByRole('link', { name: `قراءة الدرس : ${await title.innerText()}`, exact: true });
   const remove = card.getByRole('button', { name: /إزالة موضوع وكيل البرمجة/ });
   const subtitle = card.getByText(/مفهوم الوكيل، صلاحيات الملفات والأوامر/);
   await expect(subtitle).toBeVisible();

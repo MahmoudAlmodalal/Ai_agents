@@ -607,7 +607,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
                   >
                     <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>قراءة الدرس</span>
+                    <span>قراءة الدرس</span><span className="sr-only">: {item.title}</span>
                   </Link>
 
                   <SavedReaderPlace key={`${item.bundleId ?? item.contentVersion}:${isOnline}`} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} />
