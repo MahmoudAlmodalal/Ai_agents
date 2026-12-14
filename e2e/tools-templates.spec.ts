@@ -853,6 +853,12 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(blockedAnswer).toBeVisible();
       await expect(blockedAnswer).toContainText('خلّي القرار معلّق');
+      const repeated = example.getByText('إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(repeated).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(repeated.locator('..')).toContainText('٢ من ٣ لكل خيار');
+      await expect(repeated.locator('..')).toContainText('سجّلها منفصلة مع السبب');
       const source = panel.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
       await page.keyboard.press('Tab');
       await expect(source).toBeFocused();
@@ -880,6 +886,9 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).toContain('لا قرار حتى تتساوى الشروط');
       expect(text).not.toContain('٧ أيام');
       expect(text).not.toContain('عائق الصلاحيات');
+      expect(text).toContain('عدد المحاولات المخطّط لكل خيار قبل البدء');
+      expect(text).toContain('اذكر المتعذّرة منفصلة');
+      expect(text).not.toContain('٢ من ٣');
       await expect(page).toHaveURL('/models');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
