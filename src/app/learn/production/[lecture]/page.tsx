@@ -172,7 +172,8 @@ export default async function ProductionLessonPage({ params }: Props) {
       <nav className={styles.lessonNav} aria-label="التنقل بين المحاضرات">
         <p>{lesson.next}</p>
         <div className={styles.actions}>
-          <Link className={styles.secondary} href={previous ? productionLessonPath(previous.number) : '/learn/production'}><ArrowRight size={16} aria-hidden="true" />{previous ? `المحاضرة السابقة · ${previous.number}` : 'خريطة مسار الإنتاج'}</Link>
+          {previous && <Link className={styles.secondary} href={productionLessonPath(previous.number)}><ArrowRight size={16} aria-hidden="true" />{`المحاضرة السابقة · ${previous.number}`}</Link>}
+          {next && <a className={styles.secondary} href={productionLessonCardPath(lesson.number)}>ارجع لبطاقة المحاضرة في الخريطة</a>}
           <Link className={styles.primary} href={next ? productionLessonPath(next.number) : productionLessonCardPath(lesson.number)}>{next ? `المحاضرة التالية · ${next.number}` : 'العودة إلى المحاضرات'} <ArrowLeft size={16} aria-hidden="true" /></Link>
         </div>
       </nav>

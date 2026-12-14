@@ -1,5 +1,28 @@
 import { expect, test } from '@playwright/test';
 
+test('the footer of each production lesson returns to that exact card without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const number of [14, 15, 16, 17, 18, 19, 20]) {
+      await page.goto(`/learn/production/${number}`);
+      const footer = page.getByRole('navigation', { name: 'التنقل بين المحاضرات' });
+      const path = `/learn/production#production-lecture-${number}`;
+      const back = footer.locator(`a[href="${path}"]`);
+      await expect(back).toHaveCount(1);
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(path);
+      const card = page.locator(`#production-lecture-${number}`);
+      await expect(card).toBeFocused();
+      await expect(card).toBeInViewport();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 for (const javaScriptEnabled of [true, false]) {
   test(`a production lesson returns to its own card (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 360, height: 800 } });
