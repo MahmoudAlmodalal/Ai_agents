@@ -708,7 +708,7 @@ test('FAQ copy failures keep an exact selectable address and never report succes
   await card.getByRole('button', { name: 'نسخ رابط السؤال' }).press('Enter');
   await expect(card.getByRole('status')).toContainText('تعذّر النسخ التلقائي');
   await expect(card.getByRole('status')).not.toHaveText('تم نسخ رابط السؤال.');
-  await card.getByRole('button', { name: 'تحديد الرابط' }).press('Enter');
+  await card.getByRole('button', { name: 'تحديد رابط السؤال' }).press('Enter');
   const manual = card.getByRole('textbox', { name: 'رابط السؤال للنسخ اليدوي' });
   await expect(manual).toBeFocused();
   expect(await manual.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart!, el.selectionEnd!)))

@@ -181,7 +181,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(field).toHaveAttribute('readonly');
     await expect(field).toHaveAttribute('dir', 'ltr');
 
-    await page.getByRole('button', { name: 'تحديد الرابط', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'تحديد رابط الدرس', exact: true }).press('Enter');
     await expect(field).toBeFocused();
     expect(await field.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0))).toBe(url);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

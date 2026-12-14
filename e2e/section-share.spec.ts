@@ -39,7 +39,7 @@ test('clipboard denial exposes the same exact public section for manual selectio
   await tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true }).press('Enter');
   const fallback = tools.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
   await expect(fallback).toHaveValue(new URL(page.url()).origin + route + '#' + section);
-  await tools.getByRole('button', { name: 'تحديد الرابط' }).press('Enter');
+  await tools.getByRole('button', { name: 'تحديد رابط القسم' }).press('Enter');
   await expect(fallback).toBeFocused();
   expect(await fallback.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, (await fallback.inputValue()).length]);
   await expect(tools.getByText('تم نسخ رابط القسم.')).toHaveCount(0);
@@ -57,4 +57,41 @@ test('a stored reading place alone does not cause a section link to appear or ch
   await expect(tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true })).toHaveCount(0);
   await tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(page.url()).origin + route);
+});
+
+test('manual lesson and section selection target separate public links and report a blocked selection', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+    } });
+    const original = HTMLInputElement.prototype.select;
+    HTMLInputElement.prototype.select = function () {
+      if (this.value.includes('#srs-trace-evidence-title')) {
+        this.setSelectionRange(0, 0);
+      } else {
+        original.call(this);
+      }
+    };
+  });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(`${route}?learner=private-marker#${section}`);
+  const tools = page.getByLabel('أدوات قراءة الموضوع');
+  await tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true }).press('Enter');
+  await tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true }).press('Enter');
+  const origin = new URL(page.url()).origin;
+  const lesson = tools.getByRole('textbox', { name: 'رابط الدرس للنسخ اليدوي' });
+  const part = tools.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
+  await expect(lesson).toHaveValue(origin + route);
+  await expect(part).toHaveValue(origin + route + '#' + section);
+  const lessonButton = tools.getByRole('button', { name: 'تحديد رابط الدرس', exact: true });
+  const partButton = tools.getByRole('button', { name: 'تحديد رابط القسم', exact: true });
+  for (const button of [lessonButton, partButton]) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await lessonButton.press('Enter');
+  await expect(lesson).toBeFocused();
+  expect(await lesson.evaluate((input: HTMLInputElement) => [input.selectionStart, input.selectionEnd])).toEqual([0, (origin + route).length]);
+  await partButton.press('Enter');
+  await expect(part).toBeFocused();
+  await expect(tools.getByRole('status').filter({ hasText: 'تعذّر تحديد رابط القسم' })).toBeVisible();
+  await expect(tools.getByText(/تم نسخ رابط/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -11,9 +11,23 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
   const input = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const [state, setState] = useState<CopyState>({ kind: 'idle' });
+  const [selectionFailed, setSelectionFailed] = useState(false);
+
+  function selectLink() {
+    const field = input.current;
+    if (!field) return;
+    try {
+      field.focus();
+      field.select();
+      setSelectionFailed(document.activeElement !== field || field.selectionStart !== 0 || field.selectionEnd !== field.value.length);
+    } catch {
+      setSelectionFailed(true);
+    }
+  }
 
   async function copy() {
     const revision = ++request.current;
+    setSelectionFailed(false);
     // Callers supply only a fixed public path and optional authored anchor;
     // the current search parameters and any private state are not included.
     const url = new URL(path, window.location.origin).href;
@@ -34,7 +48,9 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
       </button>
       <div role="status" className={state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
         {state.kind === 'copied' && `تم نسخ ${label}.`}
-        {state.kind === 'manual' && 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.'}
+        {state.kind === 'manual' && (selectionFailed
+          ? `تعذّر تحديد ${label}. حدّد النص بنفسك داخل الحقل وانسخه.`
+          : 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.')}
       </div>
       {state.kind === 'manual' && (
         <div className="basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
@@ -53,12 +69,9 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
             <button
               type="button"
               className={buttonClass}
-              onClick={() => {
-                input.current?.focus();
-                input.current?.select();
-              }}
+              onClick={selectLink}
             >
-              تحديد الرابط
+              تحديد {label}
             </button>
           </div>
         </div>
