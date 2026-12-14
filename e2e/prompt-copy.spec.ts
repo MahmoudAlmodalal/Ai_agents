@@ -561,6 +561,42 @@ test('retry saves the unchanged prompt variable after storage becomes writable',
 
 
 for (const javaScriptEnabled of [true, false]) {
+  test(`prompt section jumps preserve reading and unsaved drafts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/prompts/prompt-01-grill-me-product-discovery';
+      await page.goto(route);
+      const index = page.getByRole('navigation', { name: 'داخل صفحة البرومبت' });
+      const jump = index.getByRole('link', { name: 'انتقل إلى نص البرومبت' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      const text = page.getByRole('region', { name: 'نص البرومبت وأدواته' });
+      await expect(text).toBeFocused();
+      await expect(text).toBeInViewport();
+      const field = text.getByRole('textbox', { name: /تخصيص منفصل/ });
+      if (javaScriptEnabled) {
+        const edit = text.getByRole('button', { name: 'تخصيصي', exact: true });
+        await expect(edit).toBeEnabled();
+        await edit.press('Enter');
+        await field.fill('مسودة غير محفوظة');
+      }
+      await text.getByRole('link', { name: 'راجع المدخلات والمخرجات' }).press('Enter');
+      await expect(page).toHaveURL(`${route}#prompt-use-details`);
+      const details = page.getByRole('region', { name: 'مدخلات البرومبت ومخرجاته' });
+      await expect(details).toBeFocused();
+      await expect(details.getByRole('heading', { name: 'المدخلات', exact: true })).toBeVisible();
+      await details.getByRole('link', { name: 'ارجع لنص البرومبت' }).press('Enter');
+      await expect(text).toBeFocused();
+      await expect(page).toHaveURL(`${route}#prompt-text-tools`);
+      if (javaScriptEnabled) await expect(field).toHaveValue('مسودة غير محفوظة');
+      else await expect(text.getByLabel('نص البرومبت الأصلي', { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+
   test(`original prompt downloads exact text without local customizations (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, acceptDownloads: true, viewport: { width: 320, height: 800 } });
     try {

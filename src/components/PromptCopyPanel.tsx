@@ -311,7 +311,7 @@ export function PromptCopyPanel({
           : '';
 
   return (
-    <section className="mt-8 overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-slate-100">
+    <section id="prompt-text-tools" tabIndex={-1} aria-label="نص البرومبت وأدواته" className="mt-8 scroll-mt-28 overflow-hidden rounded-3xl border border-slate-700 bg-slate-950 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-4 py-3 text-sm text-slate-300">
         <span className="flex items-center gap-2">
           <FileText className="h-4 w-4 text-emerald-400" aria-hidden="true" />
@@ -633,6 +633,9 @@ export function PromptCopyPanel({
           {storageStatusText}
         </p>
       )}
+      <div className="border-t border-slate-800 px-4 py-2">
+        <a href="#prompt-use-details" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-emerald-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400">راجع المدخلات والمخرجات</a>
+      </div>
     </section>
   );
 }

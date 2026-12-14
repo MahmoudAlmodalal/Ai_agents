@@ -33,6 +33,7 @@ function DetailList({ title, items }: { title: string; items: string[] }) {
 }
 
 const trackLinkClass = 'block min-h-[44px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const jumpLinkClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export default async function PromptDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -64,6 +65,10 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <strong className="mt-1 block text-sm leading-7 text-[var(--text-main)]">{prompt.recommendedTool}</strong>
         </div>
         <p className="mt-4 text-xs leading-6 text-[var(--text-muted)]">المصدر: {prompt.sourceLabel}</p>
+        <nav aria-label="داخل صفحة البرومبت" className="mt-3 flex flex-wrap gap-2">
+          <a href="#prompt-text-tools" className={jumpLinkClass}>انتقل إلى نص البرومبت</a>
+          <a href="#prompt-use-details" className={jumpLinkClass}>راجع المدخلات والمخرجات</a>
+        </nav>
         <a download={`${prompt.slug}.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(prompt.body)}`}
           aria-describedby="original-prompt-file-scope"
           className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -74,7 +79,8 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
 
       <PromptCopyPanel promptSlug={prompt.slug} body={prompt.body} titleAr={prompt.titleAr} />
 
-      <section className="mt-6 grid gap-4 sm:grid-cols-2">
+      <section id="prompt-use-details" tabIndex={-1} aria-label="مدخلات البرومبت ومخرجاته" className="mt-6 grid scroll-mt-28 gap-4 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-2">
+        <div className="sm:col-span-2"><a href="#prompt-text-tools" className={jumpLinkClass}>ارجع لنص البرومبت</a></div>
         <DetailList title="المدخلات" items={prompt.inputFiles} />
         <DetailList title="المخرجات" items={prompt.outputFiles} />
         <DetailList title="تنبيهات الاستخدام" items={prompt.warnings} />
