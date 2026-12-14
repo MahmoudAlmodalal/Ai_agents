@@ -211,6 +211,15 @@ export const SUPPLEMENTAL_API_GLOSSARY = {
 /** Lesson examples added separately from the 35 terms in the source. */
 export const SUPPLEMENTAL_LESSON_TERMS = [
   {
+    term: 'Synthetic Test Data',
+    label: 'بيانات اختبار اصطناعية (Synthetic Test Data)',
+    meaning: 'قيم وسجلات بتنشئها خصيصًا للفحص بدل نسخ بيانات المستخدمين. اختَر بيانات تمثّل الحالات المهمة، مثل واجب عنوانه موجود من قبل. تقدر تحفظ البيانات الاصطناعية في قاعدة اختبار فعلية؛ اصطناعية المدخل لا تعني أن ردّ الخدمة تمثيلي.',
+    aliases: ['بيانات اختبار اصطناعية', 'بيانات تجريبية اصطناعية', 'synthetic data', 'test fixture'],
+    anchor: 'term-synthetic-test-data',
+    href: '/learn/production/15#qa-proof-existing-record',
+    cta: 'شوف مثال بيانات البداية من اختبار الحفظ',
+  },
+  {
     term: 'Request ID',
     label: 'معرّف الطلب (Request ID)',
     meaning: 'يعرّف الطلب الذي وصل للخدمة، أما معرّف السجل فيعرّف الواجب المخزّن. أكثر من طلب قد يتعامل مع نفس الواجب. معرّف الطلب يساعدك تربط نتيجة المتابعة بالطلب المقصود إذا كانت الخدمة توثّق هذه العلاقة. وجوده لحاله ما يثبت الحفظ ولا يمنع التكرار.',

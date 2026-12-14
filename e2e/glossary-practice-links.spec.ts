@@ -205,3 +205,21 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('synthetic test data is findable and links to the exact readback example', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill('synthetic data');
+  const term = page.locator('#term-synthetic-test-data').locator('..');
+  await expect(term).toContainText('بدل نسخ بيانات المستخدمين');
+  await expect(term).toContainText('اصطناعية المدخل لا تعني أن ردّ الخدمة تمثيلي');
+  await term.getByRole('link', { name: 'شوف مثال بيانات البداية من اختبار الحفظ' }).press('Enter');
+  await expect(page).toHaveURL('/learn/production/15#qa-proof-existing-record');
+  const example = page.locator('#qa-proof-existing-record');
+  await expect(example).toBeFocused();
+  await expect(example.locator('..')).toHaveAttribute('open', '');
+  await example.locator('..').getByRole('link', { name: 'افتح تعريف بيانات الاختبار الاصطناعية' }).press('Enter');
+  await expect(page).toHaveURL('/glossary#term-synthetic-test-data');
+  await expect(page.locator('#term-synthetic-test-data')).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

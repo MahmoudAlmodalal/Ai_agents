@@ -188,6 +188,7 @@ export function TestLevelPractice() {
         </dl>
         <p>لا تحذف بيانات موجودة حتى يمرّ الاختبار. جهّز بيانات اصطناعية معزولة ودوّن ما جُرّب فعلًا. المثال ليس اختبارًا منفّذًا.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بيانات البداية</a>
+        <a href="/glossary#term-synthetic-test-data" className={`${styles.secondary} mt-2`}>افتح تعريف بيانات الاختبار الاصطناعية</a>
         <BackToQaExamples />
       </details>
     </section>
