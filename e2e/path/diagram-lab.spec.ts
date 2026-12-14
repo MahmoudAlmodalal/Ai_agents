@@ -266,6 +266,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
       });
     });
     await page.goto('/learn/diagram-lab');
+    await expect(page.getByText(/المقارنة الجانبية تحتاج JavaScript/)).toHaveCount(0);
     const erd = page.locator('article#diagram-erd');
     await erd.getByRole('button', { name: /نسخ كود/ }).click();
     await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, '__finishOldDiagramCopy'))).toBe('function');
@@ -395,6 +396,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
 
   test('Family filters filter cards count correctly', async ({ page }) => {
     await page.goto('/learn/diagram-lab');
+    await expect(page.getByText(/المقارنة الجانبية تحتاج JavaScript/)).toHaveCount(0);
 
     // Filter Mermaid (6)
     const mermaidFilter = page.getByRole('button', { name: 'Mermaid (6)' });
@@ -501,6 +503,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
 
   test('Side-by-side comparator enables direct comparison of two diagrams', async ({ page }) => {
     await page.goto('/learn/diagram-lab');
+    await expect(page.getByText(/المقارنة الجانبية تحتاج JavaScript/)).toHaveCount(0);
 
     // Switch to Side-by-Side tab
     const sideBySideTab = page.getByRole('tab', { name: /المقارنة المزدوجة/ });
@@ -722,7 +725,7 @@ test('the same loan request leads to different State and ERD inputs without scri
     const page = await context.newPage();
     await page.goto('/diagrams#diagram-guide-state-or-erd');
     const exercise = page.getByRole('region', { name: 'نفس طلب الاستعارة، بس سؤالين مختلفين' });
-    const summary = exercise.locator('summary');
+    const summary = exercise.locator('summary').filter({ hasText: 'أي سؤال إله State وأي سؤال إله ERD؟' });
     await expect(exercise.locator('dd').first()).toBeHidden();
     await summary.press('Enter');
     await expect(summary).toBeFocused();
@@ -778,3 +781,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('opening a known diagram hash restores its card, not an unrelated filter or tab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab#diagram-sequence');
+  const sequence = page.locator('#diagram-sequence');
+  await expect(sequence).toBeFocused();
+  const filter = page.getByRole('group', { name: 'تصفية المخططات حسب الصيغة' });
+  const plant = filter.getByRole('button', { name: 'PlantUML (1)', exact: true });
+  await plant.press('Enter');
+  await expect(sequence).toHaveCount(0);
+  const matrix = page.getByRole('tab', { name: /جدول المقارنة الشاملة/ });
+  await matrix.press('Enter');
+  await expect(matrix).toHaveAttribute('aria-selected', 'true');
+
+  // Same-document deep link, as when opening a shared fragment from history.
+  await page.evaluate(() => { location.hash = 'diagram-erd'; });
+  const erd = page.locator('#diagram-erd');
+  await expect(erd).toBeFocused();
+  await expect(erd).toBeInViewport();
+  await expect(filter.getByRole('button', { name: 'الكل (8)' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.goBack();
+  await expect(page).toHaveURL('/learn/diagram-lab#diagram-sequence');
+  await expect(sequence).toBeFocused();
+  await expect(sequence).toBeInViewport();
+
+  const mermaid = filter.getByRole('button', { name: 'Mermaid (6)', exact: true });
+  await mermaid.press('Enter');
+  await page.evaluate(() => { location.hash = 'diagram-state'; });
+  await expect(page.locator('#diagram-state')).toBeFocused();
+  await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => { location.hash = 'diagram-not-in-the-course'; });
+  await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#diagram-not-in-the-course')).toHaveCount(0);
+});

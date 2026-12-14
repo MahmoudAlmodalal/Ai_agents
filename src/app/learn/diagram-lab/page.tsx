@@ -35,14 +35,26 @@ export default function DiagramLabPage() {
 
   useEffect(() => {
     setComparisonReady(true);
-    function openLinkedComparison() {
-      if (window.location.hash !== `#${STATE_ERD_COMPARISON_ANCHOR}`) return;
-      setActiveTab('side-by-side');
-      setStateErdRequest(previous => previous + 1);
+    function openLinkedTarget() {
+      const hash = window.location.hash;
+      if (hash === `#${STATE_ERD_COMPARISON_ANCHOR}`) {
+        setRequestedCard(null);
+        setActiveTab('side-by-side');
+        setStateErdRequest(previous => previous + 1);
+        return;
+      }
+      const item = getAllDiagramLabItems().find(diagram => hash === `#diagram-${diagram.id}`);
+      if (!item) {
+        setRequestedCard(null);
+        return;
+      }
+      setActiveTab('cards');
+      setFamilyFilter(previous => previous === item.family ? previous : 'ALL');
+      setRequestedCard({ id: `diagram-${item.id}` });
     }
-    openLinkedComparison();
-    window.addEventListener('hashchange', openLinkedComparison);
-    return () => window.removeEventListener('hashchange', openLinkedComparison);
+    openLinkedTarget();
+    window.addEventListener('hashchange', openLinkedTarget);
+    return () => window.removeEventListener('hashchange', openLinkedTarget);
   }, []);
 
   useEffect(() => {
@@ -60,7 +72,7 @@ export default function DiagramLabPage() {
     const hash = `#${requestedCard.id}`;
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
     card.focus({ preventScroll: true });
-    card.scrollIntoView({ block: 'start' });
+    card.scrollIntoView({ block: 'start', behavior: 'instant' });
     setRequestedCard(null);
   }, [activeTab, familyFilter, requestedCard]);
 
