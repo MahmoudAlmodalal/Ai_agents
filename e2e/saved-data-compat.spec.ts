@@ -129,7 +129,7 @@ test('recent lesson cards offer one keyboard stop to read each lesson and a name
 test('confirming recent history clear preserves favorites and unresolved legacy entries', async ({ page }) => {
   const recentKey = 'engineering_guide_recently_viewed';
   const favoritesKey = 'engineering_guide_bookmarks';
-  await page.setViewportSize({ width: 375, height: 812 });
+  await page.setViewportSize({ width: 320, height: 812 });
   await page.goto('/');
   await page.evaluate(([history, favorites]) => {
     localStorage.setItem(history, '["topic-03","topic-04"]');
@@ -139,9 +139,16 @@ test('confirming recent history clear preserves favorites and unresolved legacy 
   const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
   const clear = recent.getByRole('button', { name: 'مسح السجل', exact: true });
   const confirm = recent.getByRole('group', { name: 'تمسح القراءات الأخيرة؟' });
+  await expect(clear).toBeVisible();
+  expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await clear.focus();
   await page.keyboard.press('Enter');
   await expect(confirm.getByRole('button', { name: 'إلغاء' })).toBeFocused();
+  await expect(confirm).toHaveAccessibleDescription(/المفضلة ونسخ الدروس بدون إنترنت ما بتتغيّر/);
+  for (const button of [confirm.getByRole('button', { name: 'إلغاء' }), confirm.getByRole('button', { name: 'تأكيد المسح' })]) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBe('["topic-03","topic-04"]');
   expect(await confirm.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.keyboard.press('Escape');
@@ -149,7 +156,10 @@ test('confirming recent history clear preserves favorites and unresolved legacy 
   await expect(clear).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await confirm.getByRole('button', { name: 'تأكيد المسح' }).click();
+  await page.keyboard.press('Tab');
+  const confirmButton = confirm.getByRole('button', { name: 'تأكيد المسح' });
+  await expect(confirmButton).toBeFocused();
+  await confirmButton.press('Enter');
   await expect(recent).toHaveCount(0);
   await expect(page.getByText(/تم مسح القراءات الأخيرة/)).toBeFocused();
   expect(await page.evaluate(key => localStorage.getItem(key), recentKey)).toBe('["topic-04"]');

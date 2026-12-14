@@ -27,6 +27,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   const result = React.useRef<HTMLParagraphElement>(null);
   const restoreFocus = React.useRef(false);
   const confirmationId = React.useId();
+  const scopeId = React.useId();
   const confirming = clearState === 'confirm' || clearState === 'failed';
 
   React.useEffect(() => {
@@ -84,7 +85,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
             setClearState('confirm');
           }}
           title="مسح سجل المشاهدات الأخيرة"
-          className="inline-flex min-h-11 items-center gap-1 px-2.5 py-1 text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0 font-medium border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50"
+          className="inline-flex min-h-[44px] items-center gap-1 px-2.5 py-1 text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0 font-medium border border-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] hover:border-rose-200 dark:hover:border-rose-900/50"
         >
           <svg
             className="w-3.5 h-3.5"
@@ -109,6 +110,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         <div
           role="group"
           aria-labelledby={confirmationId}
+          aria-describedby={scopeId}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault();
@@ -118,8 +120,8 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
           className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3"
         >
           <p id={confirmationId} className="text-sm font-bold">تمسح القراءات الأخيرة؟</p>
-          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-            المسح يخص القراءات التي كانت ظاهرة عند فتح التأكيد. لو أُضيف موضوع مختلف من تبويب آخر بعد هيك، رح يظل موجود.
+          <p id={scopeId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+            رح تمسح القراءات اللي كانت ظاهرة عند فتح التأكيد فقط. المفضلة ونسخ الدروس بدون إنترنت ما بتتغيّر. لو انضاف موضوع مختلف من تبويب آخر بعد فتح التأكيد، رح يظل موجود.
           </p>
           {clearState === 'failed' && (
             <p role="alert" className="mt-1 text-xs leading-6 text-rose-700 dark:text-rose-300">
@@ -127,10 +129,10 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
             </p>
           )}
           <div className="mt-2 flex flex-wrap gap-2">
-            <button ref={cancelButton} type="button" onClick={cancelClear} className="min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-semibold">
+            <button ref={cancelButton} type="button" onClick={cancelClear} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               إلغاء
             </button>
-            <button type="button" onClick={() => setClearState(onClear(confirmedSlugs.current) ? 'cleared' : 'failed')} className="min-h-11 rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800">
+            <button type="button" onClick={() => setClearState(onClear(confirmedSlugs.current) ? 'cleared' : 'failed')} className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               تأكيد المسح
             </button>
           </div>
@@ -167,7 +169,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
                     title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
                     aria-label={`المفضلة: ${topic.title}`}
                     aria-pressed={isBookmarked}
-                    className={`h-11 w-11 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+                    className={`size-[44px] rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
                       isBookmarked
                         ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50'
                         : 'text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -192,7 +194,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
 
                 <h4 className="mb-2 text-xs font-bold leading-snug text-[var(--text-main)]">
                   <Link href={`/learn/${topic.slug}`}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-right hover:text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md px-1 py-1 text-right hover:text-[var(--brand-primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <span className="min-w-0 break-words">{topic.title}</span>
                     <ArrowLeft className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
                   </Link>

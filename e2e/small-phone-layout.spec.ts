@@ -73,8 +73,12 @@ test('long titles and code panels stay within a 320px screen', async ({ page }) 
   expect(await code.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await code.press('ArrowRight');
   await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-  await code.press('ArrowLeft');
-  await expect.poll(() => code.evaluate(el => el.scrollLeft)).toBe(0);
+  // Native arrow scrolling can be animated. Retry real key presses rather
+  // than assuming one left press undoes a right press still in flight.
+  await expect(async () => {
+    await code.press('ArrowLeft');
+    await expect.poll(() => code.evaluate(el => el.scrollLeft), { timeout: 500 }).toBe(0);
+  }).toPass({ timeout: 5000 });
   await page.keyboard.press('Tab');
   await expect(handoff.getByRole('link', { name: /كيف تتحقّق إن نفس النسخة/ })).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
