@@ -1889,6 +1889,22 @@ test.describe('production offline bundles', () => {
     await links.press('Enter');
     await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+
+    const directCopy = fresh.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات', exact: true });
+    await expect(directCopy).toHaveAttribute('href', '/saved#saved-lesson-project-idea-mvp');
+    const savedDocument = fresh.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === '/saved');
+    await directCopy.press('Enter');
+    expect((await savedDocument).fromServiceWorker()).toBe(true);
+    await expect(fresh).toHaveURL(/\/saved#saved-lesson-project-idea-mvp$/);
+    const title = fresh.locator('#saved-lesson-project-idea-mvp');
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+    await expect(links).toHaveCount(2);
+    await fresh.keyboard.press('Tab');
+    const matchingRead = title.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'قراءة الدرس', exact: true });
+    await expect(matchingRead).toBeFocused();
+    await matchingRead.press('Enter');
+    await expect(fresh).toHaveURL(new RegExp(`${firstLesson}$`));
   });
 
   test('a direct saved-lesson link explains when no matching copy exists', async ({ page }) => {

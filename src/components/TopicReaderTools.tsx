@@ -261,7 +261,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>تحديث</span>
           </button>
-          <Link href="/saved" prefetch={false} className={buttonClass}>افتح الدروس المحفوظة</Link>
+          {/* Use the cached document rather than a client-side route payload when offline. */}
+          <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>اعرض نسخة هذا الدرس في المحفوظات</a>
         </>
       )}
 
