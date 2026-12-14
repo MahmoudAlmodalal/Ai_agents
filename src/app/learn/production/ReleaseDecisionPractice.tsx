@@ -1,7 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -89,13 +89,15 @@ export function ReleaseDecisionPractice() {
         </dl>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>اختبار الحفظ نجح والميزة مطفّية. هل نفعّلها؟</summary>
+        <summary id={RELEASE_FLAG_EXAMPLE_ID} className={styles.jumpTarget}>اختبار الحفظ نجح والميزة مطفّية. هل نفعّلها؟</summary>
+        <OpenDetailsFragment prefix={RELEASE_FLAG_EXAMPLE_ID} />
         <p><strong>مثال افتراضي:</strong> للإصدار زر جديد لحفظ عدة واجبات معًا. إعداد التفعيل بيخفي الزر لحين اختباره. في بيئة التجربة كان الإعداد مطفّيًا، والاختبار حفظ واجبًا واحدًا بالطريقة القديمة ونجح.</p>
         <dl className={styles.concepts}>
           <div><dt>شو ثبت؟</dt><dd>الحفظ الفردي اشتغل والميزة الجديدة مطفّية. الحفظ الجماعي «لم يُفحص»؛ نفس رقم الإصدار ما بيعني إن المسارين اشتغلوا.</dd></div>
           <div><dt>قرار التفعيل</dt><dd>خلّي تفعيل الميزة معلّق لحد ما تختبر الحفظ الجماعي بالإعداد المفعّل في بيئة اختبار، وتتأكد من الواجبات اللي ظهرت فعلًا. سجل حالة التفعيل والمسار والنتيجة. إذا كانت الميزة المطلوبة شرطًا للإصدار، نجاح الحفظ الفردي ما بيغطي الشرط.</dd></div>
           <div><dt>لو احتجنا نطفيها</dt><dd>إطفاء زر الحفظ الجماعي ما بحذف الواجبات اللي انحفظت قبل الإطفاء. افحص أثر الإطفاء على المسار القديم وعلى السجلات الموجودة بشكل منفصل.</dd></div>
         </dl>
+        <a href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</a>
       </details>
       <details className={styles.workshopHelp}>
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>

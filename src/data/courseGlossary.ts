@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID } from '@/src/lib/productionAnchors';
+import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -255,6 +255,15 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     anchor: 'term-not-run',
     href: '/templates#starter-handoff',
     cta: 'شوف وين تسجّل «لم يُفحص» في مسودة التسليم',
+  },
+  {
+    term: 'Feature Flag',
+    label: 'مفتاح تفعيل الميزة (Feature Flag)',
+    meaning: 'إعداد يحدّد إذا الميزة مفعّلة من غير تبديل نسخة الكود نفسها. ممكن يكون الكود موجود والميزة مطفّية؛ نجاح المسار القديم ما بفحصها وهي مفعّلة. إطفاء الميزة مش استرجاع للبيانات اللي كتبتها وهي شغّالة.',
+    aliases: ['feature toggle', 'فلاغ الميزة', 'زر تفعيل الميزة', 'إعداد التفعيل', 'مفتاح التفعيل'],
+    anchor: RELEASE_FLAG_GLOSSARY_ID,
+    href: `/learn/production/18#${RELEASE_FLAG_EXAMPLE_ID}`,
+    cta: 'شوف مثال ميزة مطفّية يوم الاختبار',
   },
   {
     term: 'Not Applicable',

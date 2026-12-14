@@ -130,3 +130,38 @@ test('the non-applicable status opens the exact release decision and shows why a
   await expect(search).toHaveValue('غير منطبق');
   await expect(destination).toBeFocused();
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`feature flag glossary links to the exact enabled/disabled example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/glossary#term-feature-flag');
+      const definition = page.locator('#term-feature-flag').locator('..');
+      if (javaScriptEnabled) {
+        const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+        for (const query of ['مفتاح التفعيل', 'feature toggle']) {
+          await search.fill(query);
+          await expect(definition).toBeVisible();
+        }
+      }
+      await expect(definition).toContainText('إطفاء الميزة مش استرجاع للبيانات');
+      const source = definition.getByRole('link', { name: 'شوف مثال ميزة مطفّية يوم الاختبار' });
+      await source.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-feature-flag');
+      const summary = page.locator('#release-feature-flag');
+      if (javaScriptEnabled) await expect(summary.locator('..')).toHaveAttribute('open', '');
+      else await summary.press('Enter');
+      await expect(summary).toBeInViewport();
+      await expect(summary).toBeFocused();
+      await expect(summary.locator('..').getByText(/الحفظ الجماعي «لم يُفحص»/)).toBeVisible();
+      await summary.locator('..').getByRole('link', { name: 'افتح تعريف مفتاح التفعيل' }).press('Enter');
+      await expect(page).toHaveURL('/glossary#term-feature-flag');
+      await expect(page.locator('#term-feature-flag')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
