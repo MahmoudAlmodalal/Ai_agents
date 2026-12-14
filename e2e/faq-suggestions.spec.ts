@@ -210,3 +210,30 @@ test('the release decision links to a readable retest example without JavaScript
     await context.close();
   }
 });
+
+
+test('FAQ draft download guidance opens the exact blank Markdown at 320px without starting a download', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('نزل ملف md');
+  const question = page.locator('#faq-question-project-draft-file');
+  await question.press('Enter');
+  const answer = question.locator('..');
+  await expect(answer).toContainText('القوالب المرجعية الأربعة عشر مش ملفات مرفوعة');
+  await expect(answer).toContainText('تنزيل مواد المسار فقط');
+  const link = answer.getByRole('link', { name: 'افتح مسودة سياق المشروع للتنزيل', exact: true });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-project-context');
+  const summary = page.locator('#starter-project-context');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  await expect(summary.locator('..').getByRole('link', { name: 'تنزيل المسودة: PROJECT_CONTEXT.md' })).toHaveAttribute('download', 'PROJECT_CONTEXT.md');
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.goBack();
+  await expect(search).toHaveValue('نزل ملف md');
+  await expect(link).toBeFocused();
+});
