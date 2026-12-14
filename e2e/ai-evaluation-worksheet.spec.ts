@@ -168,3 +168,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the AI evaluation worksheet separates tuning inputs from unseen evidence without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#ai-evaluation-worksheet');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await worksheet.press('Enter');
+    await expect(worksheet).toBeFocused();
+    const details = worksheet.locator('..');
+    const example = details.getByRole('region', { name: 'مثال افتراضي: شو بنعرف من أمثلة الضبط؟' });
+    await expect(example).toContainText('سجّلها كحالة ضبط');
+    await expect(example).toContainText('المتوقّع يترك الموعد غير محسوم');
+    await expect(example).toContainText('احتفظ بسجلّها');
+    await expect(example).toContainText('النتيجة هون لم تُختبر');
+    const source = details.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/اختبار مستقل لم يُستخدم للضبط.*نسخة البرومبت/);
+    await expect(source).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(source).not.toHaveValue(/سلّم التقرير يوم الخميس|موعد التسليم الاثنين أو الثلاثاء/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
