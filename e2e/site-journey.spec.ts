@@ -4,8 +4,8 @@ test('About shows one example from problem to acceptance evidence without callin
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/about');
   const overview = page.getByRole('region', { name: 'شو بتطلع بإيدك من المسار؟' });
-  await expect(overview.getByRole('listitem')).toHaveCount(3);
-  await expect(overview.locator('code')).toHaveText(['docs/PROJECT_CONTEXT.md', 'docs/SRS.md', 'qa-evidence.md']);
+  await expect(overview.getByRole('listitem')).toHaveCount(4);
+  await expect(overview.locator('code')).toHaveText(['docs/PROJECT_CONTEXT.md', 'docs/SRS.md', 'qa-evidence.md', 'case-study.md']);
   await expect(overview.getByText('المراجعة مش موافقة.', { exact: false })).toBeVisible();
   await expect(overview.getByText('لم يُنفّذ', { exact: false })).toBeVisible();
   const start = overview.getByRole('link', { name: 'ابدأ بتحديد أول ميزة' });
@@ -18,6 +18,30 @@ test('About shows one example from problem to acceptance evidence without callin
   const caseHeading = page.getByRole('heading', { name: 'عند حدّ مدة الاستعارة', exact: true });
   await expect(caseHeading).toBeInViewport();
   await expect(caseHeading).toBeFocused();
+});
+
+test('About leads from one test case to a blank Demo Day worksheet without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/about');
+    const handoff = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'افتح قالب عرض الثلاث دقائق', exact: true }) });
+    await expect(handoff).toContainText('تسجيل لنسخة قديمة');
+    await expect(handoff).toContainText('اعرضها كخطة فحص مش نتيجة');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const link = handoff.getByRole('link');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+    const summary = page.locator('#demo-case-study-worksheet');
+    await expect(summary).toBeInViewport();
+    await summary.press('Enter');
+    const draft = summary.locator('..');
+    await expect(draft.getByRole('link', { name: 'تنزيل القالب: case-study.md' })).toBeVisible();
+    await expect(draft.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/BorrowHub|١١ يومًا/);
+  } finally {
+    await context.close();
+  }
 });
 
 test('onboarding separates local document history from optional GitHub sharing', async ({ page }) => {

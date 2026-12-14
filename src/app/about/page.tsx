@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { PRODUCTION_LESSONS } from '@/src/data/productionTrack';
-import { PRODUCTION_NUMBERING_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_PATH, PRODUCTION_NUMBERING_PATH } from '@/src/lib/productionAnchors';
 import { borrowHubCaseId } from '../borrowhub/scenarioLab';
 export const metadata = { title: 'عن Ai_agents', description: 'مسار تطبيقي لهندسة البرمجيات بمساعدة وكلاء الذكاء الاصطناعي.' };
 
@@ -30,6 +30,13 @@ const journey = [
     href: `/borrowhub#${borrowHubCaseId('calendar-limit')}`,
     label: 'شوف الحالة ومسودة الاختبار',
   },
+  {
+    title: '٤. اعرض دليلًا واحدًا من النسخة اللي جرّبتها',
+    example: 'بعرض الثلاث دقائق، ورّجي شو صار بطلب الـ١١ يومًا على النسخة اللي جرّبتها، واربط نتيجة الفحص. إذا اللي عندك تسجيل لنسخة قديمة، اكتب أي نسخة بيعرضها. وإذا ما شغّلت الحالة، اعرضها كخطة فحص مش نتيجة.',
+    artifact: 'case-study.md',
+    href: DEMO_CASE_STUDY_PATH,
+    label: 'افتح قالب عرض الثلاث دقائق',
+  },
 ] as const;
 
 export default function AboutPage() {
@@ -54,8 +61,8 @@ export default function AboutPage() {
     </nav>
     <section aria-labelledby="about-example-title" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <h2 id="about-example-title" className="text-xl font-black">شو بتطلع بإيدك من المسار؟</h2>
-      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">ثلاث محطات من نفس الطلب في مثال BorrowHub التعليمي. طبّق التسلسل على فكرتك، مش قواعد الاستعارة على مشروعك.</p>
-      <ol className="mt-4 grid gap-3 md:grid-cols-3">
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">أربع محطات من نفس مثال BorrowHub التعليمي، من مشكلة الطالب لعرض الدليل. طبّق التسلسل على فكرتك، مش قواعد الاستعارة على مشروعك.</p>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-2">
         {journey.map(step => <li key={step.artifact} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
           <h3 className="font-bold">{step.title}</h3>
           <p className="mb-3 mt-2 flex-1 text-sm leading-7 text-[var(--text-muted)]">{step.example}</p>
