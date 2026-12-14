@@ -11,11 +11,11 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
     <section id="portfolio-evidence" className={`${styles.workedTrace} ${styles.jumpTarget}`} tabIndex={-1} aria-labelledby="portfolio-evidence-title">
       <p className={styles.eyebrow}>قالب اختياري</p>
       <h2 id="portfolio-evidence-title">اجمع أدلة مشروعك لملف الإنجاز</h2>
-      <p>انسخ القالب لمستودع مشروعك. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها، وروابط أدلتك. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
+      <p>نزّل ملف <code dir="ltr">portfolio-evidence.md</code> أو انسخ القالب لمستودع مشروعك. هو فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات. بعد كل محاضرة أضف اللي جرّبته والنتيجة اللي شفتها ورابط الدليل. القالب ما بحفظ شيء بالمنصّة ولا بيسجّل نجاح اختبارات.</p>
       <details className={styles.workshopHelp}>
         <summary>افتح قالب أدلة ملف الإنجاز</summary>
         <p><strong>مثال افتراضي:</strong> جرّبنا حفظ واجب بعنوان وبلا عنوان. الحالة الأولى ظهرت بالقائمة، والثانية رُفضت. الحفظ بعد انقطاع الاتصال: لم يُختبر.</p>
-        <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} />
+        <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename="portfolio-evidence.md" />
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
         <p className="mb-2 text-sm font-bold">محتار شو تحط بالقالب؟ افتح مخرج المحاضرة نفسها.</p>
