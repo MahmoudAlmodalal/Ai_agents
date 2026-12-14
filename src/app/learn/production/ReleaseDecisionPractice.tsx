@@ -109,6 +109,18 @@ export function ReleaseDecisionPractice() {
           <div><dt>دليل التراجع</dt><dd>سجّل نتيجة رجوع التطبيق منفصلة عن حالة كل إشعار. إذا شرط الرجوع منع الإرسال المكرّر أو المتأخر، ما تعتبره ناجحًا قبل فحصه في بيئة اختبار معزولة.</dd></div>
         </dl>
       </details>
+      <OpenDetailsFragment prefix="release-observed-build" />
+      <details className={styles.releaseAnswer}>
+        <summary id="release-observed-build" className={styles.jumpTarget}>رابط التجربة شغّال، بس أي نسخة فحصنا؟</summary>
+        <p><strong>مثال افتراضي:</strong> بناء النسخة <bdi dir="ltr">B</bdi> نجح. على رابط بيئة التجربة ظهر واجب جديد بعد الحفظ، لكن معرّف النسخة اللي رجّعته الخدمة في نفس التجربة كان <bdi dir="ltr">A</bdi>.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>الحفظ اشتغل على النسخة A في هذا المثال. نجاح بناء B ما بثبت إنها النسخة اللي خَدَمت الطلب أو إن فحص الحفظ عليها نجح.</dd></div>
+          <div><dt>شو القرار؟</dt><dd>سجّل «فحص الحفظ على B لم يُنفّذ». لا توسّع النشر اعتمادًا على نجاح A. تحقّق من النسخة اللي بتخدم مسار الحفظ في بيئة التجربة، وبعد ما تتأكد إنها B أعد الرحلة بنفس الشروط.</dd></div>
+          <div><dt>إذا ما في معرّف ظاهر؟</dt><dd>اكتب «النسخة المشاهَدة غير مؤكّدة» إلى أن تربط الفحص بمعرّف نشر موثوق. لا تستنتج النسخة من عنوان الرابط أو وقت تشغيل البناء.</dd></div>
+        </dl>
+        <p>هاد مثال لتسجيل الدليل، مش فحص نشر حقيقي.</p>
+        <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
+      </details>
       <OpenDetailsFragment prefix="release-cohort-expansion" />
       <details className={styles.releaseAnswer}>
         <summary id="release-cohort-expansion" className={styles.jumpTarget}>الأخطاء قليلة بالمجموع. هل نوسّع تجربة الإصدار؟</summary>

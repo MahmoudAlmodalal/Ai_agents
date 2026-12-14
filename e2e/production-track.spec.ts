@@ -1478,3 +1478,34 @@ test('the release worksheet separates app rollback from pending and delivered no
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lecture 18 separates the candidate build from the version that served the test (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18#release-observed-build');
+      const summary = page.locator('#release-observed-build');
+      await expect(summary).toBeFocused();
+      const example = summary.locator('..');
+      if (!javaScriptEnabled && !(await example.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      await expect(example.getByText(/الحفظ اشتغل على النسخة A/)).toBeVisible();
+      await expect(example).toContainText('فحص الحفظ على B لم يُنفّذ');
+      await expect(example).toContainText('النسخة المشاهَدة غير مؤكّدة');
+      const jump = example.getByRole('link', { name: 'افتح قالب توثيق النسخة المشاهَدة' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+      const target = page.locator('summary#release-decision-worksheet');
+      await expect(target).toBeFocused();
+      const panel = target.locator('..');
+      if (!javaScriptEnabled && !(await panel.evaluate(node => (node as HTMLDetailsElement).open))) await target.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/النسخة التي خدمت رحلة الاختبار فعلًا.*معرّفها ودليل الربط بها/);
+      await expect(field).not.toHaveValue(/فحص الحفظ على B/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
