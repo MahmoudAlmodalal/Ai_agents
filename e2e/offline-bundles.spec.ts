@@ -949,7 +949,7 @@ test.describe('production offline bundles', () => {
     await expect(saved).toBeHidden();
     await expect(search).toHaveValue('project-idea-mvp');
     await expect(page.getByText('المعروض: 0 من 1', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'مسح البحث' }).click();
+    await page.getByRole('button', { name: 'مسح البحث', exact: true }).click();
     await expect(page.locator('#saved-lesson-user-flow-modeling')).toBeVisible();
 
     await otherLesson.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true }).click();
@@ -1876,7 +1876,7 @@ test.describe('production offline bundles', () => {
     await expect(links).toHaveCount(2);
 
     await search.fill('user flow model');
-    await fresh.getByRole('button', { name: 'مسح البحث' }).press('Enter');
+    await fresh.getByRole('button', { name: 'مسح البحث', exact: true }).press('Enter');
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('');
     await expect(links).toHaveCount(2);

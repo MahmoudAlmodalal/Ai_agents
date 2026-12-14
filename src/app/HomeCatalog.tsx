@@ -223,8 +223,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   }, [openLoadedTopic]);
 
   // Clear recently viewed history
-  const handleClearRecentlyViewed = React.useCallback(() => {
-    const result = clearKnownRecentlyViewed();
+  const handleClearRecentlyViewed = React.useCallback((confirmedSlugs: readonly string[]) => {
+    const result = clearKnownRecentlyViewed(confirmedSlugs);
     setRecentlyViewed(result.list);
     return result.status === 'available';
   }, []);

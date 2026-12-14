@@ -359,7 +359,7 @@ test('externally repaired malformed storage safely recovers and merges session c
 
 
 
-test('clearing visible history preserves unresolved IDs from other tabs and favorites', () => {
+test('clearing confirmed history preserves newer visits, unresolved IDs and favorites', () => {
   const history = 'engineering_guide_recently_viewed';
   const favorites = 'engineering_guide_bookmarks';
   const storage = mockStorage({
@@ -368,11 +368,11 @@ test('clearing visible history preserves unresolved IDs from other tabs and favo
   });
   const store = createTopicStorage(() => storage);
   assert.deepEqual(store.readRecentlyViewed(), ['user-flow-modeling', 'topic-04']);
-  storage.setItem(history, JSON.stringify(['project-idea-mvp', 'topic-06']));
-  const cleared = store.clearKnownRecentlyViewed();
+  storage.setItem(history, JSON.stringify(['project-idea-mvp', 'topic-03', 'topic-06']));
+  const cleared = store.clearKnownRecentlyViewed(['topic-03', 'topic-06']);
   assert.equal(cleared.status, 'available');
-  assert.deepEqual(cleared.list, ['topic-06']);
-  assert.deepEqual(JSON.parse(storage.getItem(history)!), ['topic-06']);
+  assert.deepEqual(cleared.list, ['project-idea-mvp', 'topic-06']);
+  assert.deepEqual(JSON.parse(storage.getItem(history)!), ['project-idea-mvp', 'topic-06']);
   assert.equal(storage.getItem(favorites), '["topic-03"]');
   const subsequent = store.writeRecentlyViewed(['project-idea-mvp', ...cleared.list]);
   assert.deepEqual(subsequent, ['project-idea-mvp', 'topic-06']);
@@ -389,13 +389,13 @@ test('failed visible-history clear leaves history intact and does not schedule d
       storage.setItem(key, value);
     },
   }));
-  const attempt = store.clearKnownRecentlyViewed();
+  const attempt = store.clearKnownRecentlyViewed(['project-idea-mvp']);
   assert.deepEqual(attempt, { list: ['project-idea-mvp', 'topic-04'], status: 'write-error' });
   blocked = false;
   store.refresh();
   assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp', 'topic-04']);
   assert.equal(storage.getItem(history), '["project-idea-mvp","topic-04"]');
   storage.setItem(history, '{not valid');
-  assert.equal(store.clearKnownRecentlyViewed().status, 'invalid');
+  assert.equal(store.clearKnownRecentlyViewed(['project-idea-mvp']).status, 'invalid');
   assert.equal(storage.getItem(history), '{not valid');
 });

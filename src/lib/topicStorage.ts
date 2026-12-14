@@ -293,7 +293,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       ];
       return writeRecentlyViewedInternal(canonicalSlugs);
     },
-    clearKnownRecentlyViewed(): StorageResult {
+    clearKnownRecentlyViewed(confirmedSlugs: readonly string[]): StorageResult {
       ensureRecentlyViewedRead();
       const result = readRaw(RECENTLY_VIEWED_KEY);
       if ('error' in result) {
@@ -308,9 +308,13 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         return { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
       }
 
-      // Clear only the visible history. Keep historical identifiers that still
-      // need a migration choice, including those written by another tab.
-      const remaining = parsed.list.filter((slug) => !hasTopicIdentity(slug));
+      // Use the exact set shown at confirmation. New entries from other tabs,
+      // unresolved legacy identifiers, and unrelated pending visits are kept.
+      const confirmed = new Set(confirmedSlugs.map(resolveCanonicalSlug).filter(hasTopicIdentity));
+      const current = hasPendingRecentlyViewed && !historyCleared
+        ? [...sessionViewedOrder, ...parsed.list]
+        : parsed.list;
+      const remaining = Array.from(new Set(current.filter((slug) => !confirmed.has(slug))));
       try {
         result.storage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(remaining));
         recentlyViewedSnapshot = remaining;
@@ -385,9 +389,9 @@ export function writeSavedRecentlyViewed(slugs: string[]): string[] {
   return getBrowserTopicStorage().writeRecentlyViewed(slugs);
 }
 
-export function clearKnownRecentlyViewed() {
+export function clearKnownRecentlyViewed(confirmedSlugs: readonly string[]) {
   if (typeof window === 'undefined') return { list: [], status: 'read-error' as const };
-  return getBrowserTopicStorage().clearKnownRecentlyViewed();
+  return getBrowserTopicStorage().clearKnownRecentlyViewed(confirmedSlugs);
 }
 
 export function getSavedBookmarksStatus(): TopicStorageStatus {

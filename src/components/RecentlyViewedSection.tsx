@@ -9,7 +9,7 @@ type RecentTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'number' | 'stageTa
 
 interface RecentlyViewedSectionProps {
   topics: readonly RecentTopic[];
-  onClear: () => boolean;
+  onClear: (confirmedSlugs: readonly string[]) => boolean;
   bookmarks: string[];
   onToggleBookmark: (topicId: string) => void;
 }
@@ -21,6 +21,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   onToggleBookmark,
 }) => {
   const [clearState, setClearState] = React.useState<'idle' | 'confirm' | 'failed' | 'cleared'>('idle');
+  const confirmedSlugs = React.useRef<readonly string[]>([]);
   const clearButton = React.useRef<HTMLButtonElement>(null);
   const cancelButton = React.useRef<HTMLButtonElement>(null);
   const result = React.useRef<HTMLParagraphElement>(null);
@@ -37,22 +38,18 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
     }
   }, [clearState]);
 
-  React.useEffect(() => {
-    if (topics.length && clearState === 'cleared') setClearState('idle');
-  }, [topics.length, clearState]);
-
   const cancelClear = () => {
     restoreFocus.current = true;
     setClearState('idle');
   };
 
-  if (topics.length === 0) {
-    return clearState === 'cleared' ? (
+  const notice = clearState === 'cleared' ? (
       <p ref={result} tabIndex={-1} className="mb-5 rounded-xl border border-[var(--border-color)] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
-        تم مسح القراءات الأخيرة. المفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.
+        تم مسح القراءات الأخيرة التي اخترتها. القراءات الجديدة والمفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.
       </p>
     ) : null;
-  }
+
+  if (topics.length === 0 && !confirming) return notice;
 
   return (
     <section
@@ -82,7 +79,10 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         {!confirming && <button
           ref={clearButton}
           type="button"
-          onClick={() => setClearState('confirm')}
+          onClick={() => {
+            confirmedSlugs.current = topics.map((topic) => topic.slug);
+            setClearState('confirm');
+          }}
           title="مسح سجل المشاهدات الأخيرة"
           className="inline-flex min-h-11 items-center gap-1 px-2.5 py-1 text-xs text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer shrink-0 font-medium border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50"
         >
@@ -104,6 +104,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         </button>}
       </div>
 
+      {notice}
       {confirming && (
         <div
           role="group"
@@ -118,7 +119,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         >
           <p id={confirmationId} className="text-sm font-bold">تمسح القراءات الأخيرة؟</p>
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-            المسح يخص المواضيع الظاهرة هنا فقط. المفضلة والمواضيع المحفوظة دون إنترنت بتضل زي ما هي.
+            المسح يخص القراءات التي كانت ظاهرة عند فتح التأكيد. لو أُضيف موضوع مختلف من تبويب آخر بعد هيك، رح يظل موجود.
           </p>
           {clearState === 'failed' && (
             <p role="alert" className="mt-1 text-xs leading-6 text-rose-700 dark:text-rose-300">
@@ -129,7 +130,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
             <button ref={cancelButton} type="button" onClick={cancelClear} className="min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-semibold">
               إلغاء
             </button>
-            <button type="button" onClick={() => setClearState(onClear() ? 'cleared' : 'failed')} className="min-h-11 rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800">
+            <button type="button" onClick={() => setClearState(onClear(confirmedSlugs.current) ? 'cleared' : 'failed')} className="min-h-11 rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800">
               تأكيد المسح
             </button>
           </div>
