@@ -8,6 +8,7 @@ export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
 export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
 export const RELEASE_FLAG_EXAMPLE_ID = 'release-feature-flag';
 export const RELEASE_FLAG_GLOSSARY_ID = 'term-feature-flag';
+export const RELEASE_SIDE_EFFECT_ID = 'release-side-effect-rollback';
 export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';

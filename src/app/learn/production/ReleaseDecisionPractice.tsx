@@ -1,7 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -98,6 +98,16 @@ export function ReleaseDecisionPractice() {
           <div><dt>لو احتجنا نطفيها</dt><dd>إطفاء زر الحفظ الجماعي ما بحذف الواجبات اللي انحفظت قبل الإطفاء. افحص أثر الإطفاء على المسار القديم وعلى السجلات الموجودة بشكل منفصل.</dd></div>
         </dl>
         <a href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id={RELEASE_SIDE_EFFECT_ID} className={styles.jumpTarget}>رجع الإصدار القديم. هل اختفت الإشعارات اللي أرسلها الجديد؟</summary>
+        <OpenDetailsFragment prefix={RELEASE_SIDE_EFFECT_ID} />
+        <p><strong>مثال افتراضي:</strong> في بيئة اختبار مع صندوق بريد تجريبي معزول، وصل إشعار موعد واجب اصطناعي، وإشعار ثاني لسه ظاهر في طابور الإرسال. بعدها رجعنا لإصدار التطبيق القديم، وما أجرينا أي فحص للطابور بعد الرجوع.</p>
+        <dl className={styles.concepts}>
+          <div><dt>اللي وصل</dt><dd>رجوع الكود ما بسحب الرسالة من الصندوق. وصولها للصندوق التجريبي لا يعني إنها وصلت لمستخدم حقيقي.</dd></div>
+          <div><dt>اللي كان بالطابور</dt><dd>مصيره بعد الرجوع غير مؤكّد. لا تفترض إنه انلغى، ولا تعيد إرساله بلا تحقق. طابق معرّف الإشعار مع سجلّ الإرسال وصندوق الاختبار قبل تسجيل النتيجة.</dd></div>
+          <div><dt>دليل التراجع</dt><dd>سجّل نتيجة رجوع التطبيق منفصلة عن حالة كل إشعار. إذا شرط الرجوع منع الإرسال المكرّر أو المتأخر، ما تعتبره ناجحًا قبل فحصه في بيئة اختبار معزولة.</dd></div>
+        </dl>
       </details>
       <details className={styles.workshopHelp}>
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>

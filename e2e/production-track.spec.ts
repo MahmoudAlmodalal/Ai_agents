@@ -1348,3 +1348,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the release worksheet separates app rollback from pending and delivered notifications without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-side-effect-rollback');
+    const example = page.locator('#release-side-effect-rollback');
+    await example.press('Enter');
+    await expect(example).toBeFocused();
+    const panel = example.locator('..');
+    await expect(panel).toContainText('صندوق بريد تجريبي معزول');
+    await expect(panel).toContainText('رجوع الكود ما بسحب الرسالة من الصندوق');
+    await expect(panel).toContainText('مصيره بعد الرجوع غير مؤكّد');
+    await expect(panel).toContainText('ولا تعيد إرساله بلا تحقق');
+    const summary = page.locator('#release-decision-worksheet');
+    await summary.press('Enter');
+    const worksheet = summary.locator('..');
+    const template = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/ما بقي بالطابور وما ثبت وصوله في الاختبار؛ أو لم يُفحص/);
+    await expect(template).not.toHaveValue(/صندوق بريد تجريبي معزول/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(file.suggestedFilename()).toBe('release-checklist.md');
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
