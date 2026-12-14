@@ -1133,16 +1133,17 @@ test('if the browser refuses clipboard access, the evidence sheet selects the te
   })).toBe(true);
 });
 
-test('the start page offers distinct paths for an idea, a reviewed design and a working feature', async ({ page }) => {
+test('the start page offers distinct paths for an idea, agreed requirements, a reviewed design and a working feature', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/start');
 
   const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
-  await expect(choices.getByRole('article')).toHaveCount(3);
+  await expect(choices.getByRole('article')).toHaveCount(4);
   const newIdea = choices.getByRole('link', { name: 'ابدأ بالموضوع الأول' });
   const approvedDesign = choices.getByRole('link', { name: 'خطّط أول مهمة للواجهة' });
   const existing = choices.getByRole('link', { name: 'افتح مسار الإنتاج' });
   await expect(newIdea).toHaveAttribute('href', '/learn/project-idea-mvp');
+  await expect(choices.getByRole('link', { name: 'ارسم أول رحلة مستخدم' })).toHaveAttribute('href', '/learn/user-flow-modeling');
   await expect(approvedDesign).toHaveAttribute('href', '/learn/frontend-architecture-planning');
   await expect(choices.getByRole('link', { name: 'افتح قسم التخطيط في الجلسة التطبيقية' })).toHaveAttribute('href', '/learn/stitch-to-frontend#plan');
   await expect(existing).toHaveAttribute('href', '/learn/production');
@@ -1160,6 +1161,32 @@ test('the start page offers distinct paths for an idea, a reviewed design and a 
   await existing.press('Enter');
   await expect(page).toHaveURL(/\/learn\/production$/);
   await expect(page.getByRole('link', { name: 'ابدأ بالمحاضرة ١٤' })).toBeVisible();
+});
+
+test('agreed requirements lead to one user flow and its exact reference without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const card = page.getByRole('article').filter({ hasText: 'عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟' });
+    await expect(card).toContainText('وثّق أي قرار لسه مفتوح');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const lesson = card.getByRole('link', { name: 'ارسم أول رحلة مستخدم', exact: true });
+    expect((await lesson.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await lesson.press('Enter');
+    await expect(page).toHaveURL('/learn/user-flow-modeling');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('نمذجة مسارات تدفق المستخدم');
+    await page.goBack();
+    const reference = card.getByRole('link', { name: 'شوف حقول مرجع رحلة المستخدم', exact: true });
+    expect((await reference.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await reference.press('Enter');
+    await expect(page).toHaveURL('/templates#reference-user-flow');
+    const target = page.locator('#reference-user-flow');
+    await expect(target.getByRole('heading', { name: 'User Flow Template', exact: true })).toBeInViewport();
+    await expect(target).toContainText('غير متاح للتنزيل');
+  } finally {
+    await context.close();
+  }
 });
 
 test('a learner with a reviewed design can jump to the planning section without scripts', async ({ browser, baseURL }) => {

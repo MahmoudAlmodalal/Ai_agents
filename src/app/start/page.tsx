@@ -67,7 +67,7 @@ export default function StartPage() {
           </p>
           <section aria-labelledby="start-route-title" className="mt-6">
             <h2 id="start-route-title" className="text-lg font-black text-[var(--text-main)]">اختَر نقطة البداية حسب مشروعك</h2>
-            <div className="mt-3 grid gap-3 lg:grid-cols-3">
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">ابدأ بالمسار الكامل: حدّد المشكلة والمستخدم وأول نسخة قبل اختيار الأدوات.</p>
@@ -77,6 +77,12 @@ export default function StartPage() {
                 <Link href="/templates#starter-project-context" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح مسودة سياق المشروع
                 </Link>
+              </article>
+              <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+                <h3 className="font-black text-[var(--text-main)]">عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟</h3>
+                <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر رحلة وحدة من وثيقة المتطلبات. مثال: طالب يرسل طلب استعارة؛ ارسم طريقه للمراجعة وشو بصير إذا بياناته ناقصة. وثّق أي قرار لسه مفتوح قبل ما ترسمه كقاعدة.</p>
+                <Link href="/learn/user-flow-modeling" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ارسم أول رحلة مستخدم</Link>
+                <Link href="/templates#reference-user-flow" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف حقول مرجع رحلة المستخدم</Link>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
