@@ -1,4 +1,33 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+
+test('a scriptless QA example requires the right rejection and independently checks no write', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-expected-rejection');
+    const question = page.locator('#qa-proof-expected-rejection');
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const example = question.locator('..');
+    await expect(example.getByText(/انتهاء مهلة الرد ما بيثبت إن ما في سجل/)).toBeVisible();
+    await expect(example.getByText(/الاختبار يفشل حتى لو ظهرت/)).toBeVisible();
+    await expect(example).toContainText('عدم الحفظ لم يُتحقّق منه');
+    await expect(example).toContainText('هذا تصميم اختبار، مش نتيجة تشغيل');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await worksheet.press('Enter');
+    const details = worksheet.locator('..');
+    const field = details.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/سبب الرفض المحدّد.*عدم كتابة سجل هذه المحاولة/);
+    await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+    const [download] = await Promise.all([page.waitForEvent('download'), details.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter')]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
 
 test('the QA worksheet records what ran and separates mocked responses from real persistence', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
