@@ -291,3 +291,31 @@ test('the one-unit BorrowHub exercise isolates missing reason from excess quanti
   expect(await draft.inputValue()).toContain('الحالة: لم يُنفّذ');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the active-request limit checks both sides and downloads an unrun draft without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub#borrowhub-case-active-limit');
+    const heading = page.locator('#borrowhub-case-active-limit');
+    await expect(heading).toBeFocused();
+    const card = heading.locator('..');
+    await card.getByText('اقرأ الحل واختبار القبول', { exact: true }).press('Enter');
+    await expect(card.getByText(/نظامًا يرفض كل الطلبات/).first()).toBeVisible();
+    await expect(card.getByText(/شرط غير محسوم بدل تخمين الحالات/).first()).toBeVisible();
+    await expect(card.getByText(/يصل الطلب الجديد للمراجعة فقط، ولا يُعتمد تلقائيًا/).first()).toBeVisible();
+    await expect(card.getByText(/مع طلبين نشطين لا يُنشأ طلب نشط ثالث/).first()).toBeVisible();
+    await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+    const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+    await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(draft).toHaveValue(/عدد الطلبات النشطة هو الفرق الوحيد/);
+    await context.setOffline(true);
+    const link = card.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)' });
+    const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+    expect(file.suggestedFilename()).toBe('borrowhub-active-limit-acceptance.md');
+    expect(await readFile(await file.path(), 'utf8')).toBe(await draft.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

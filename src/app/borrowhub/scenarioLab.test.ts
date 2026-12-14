@@ -21,7 +21,10 @@ test('each BorrowHub exercise checks a documented rule and has an observable acc
 test('boundary scenarios distinguish submission from approval and return from availability', () => {
   const [duration, active, damaged] = ACCEPTANCE_SCENARIOS;
   assert.match(duration.testCase.then, /طلب 10 أيام إلى المراجعة.*11 يومًا/);
-  assert.match(active.testCase.then, /لا يُنشأ طلب نشط ثالث/);
+  assert.match(active.testCase.given, /حالتي بداية مستقلتين.*طلب واحد محسوب نشطًا.*طلبان بحسب التعريف الموثّق/);
+  assert.match(active.testCase.when, /نفس الطلب: وحدة واحدة لمدة خمسة أيام مع نفس السبب/);
+  assert.match(active.testCase.then, /للمراجعة فقط، ولا يُعتمد تلقائيًا.*لا يُنشأ طلب نشط ثالث/);
+  assert.match(reviewScenario(active, 'stop-third')!.explanation, /شرط غير محسوم بدل تخمين الحالات/);
   assert.match(damaged.testCase.then, /تبقى الكمية المتاحة ثلاث وحدات/);
 });
 

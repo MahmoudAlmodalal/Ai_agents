@@ -136,7 +136,7 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   await review.focus();
   await review.press('Enter');
   await expect(duration.locator('[aria-live=polite]')).toContainText('هنا في شرط لازم تراجعه.');
-  await expect(duration).toContainText('القاعدة 4:');
+  await expect(duration.getByRole('link', { name: 'القاعدة 4', exact: true })).toHaveAttribute('href', '#borrowhub-rule-4');
   await expect(duration).toContainText('يصل طلب 10 أيام إلى المراجعة؛ ولا يُرسل طلب 11 يومًا');
   await duration.getByRole('radio', { name: /طلب 10 أيام يمرّ إلى المراجعة/ }).check();
   await expect(duration.getByRole('heading', { name: 'من القاعدة إلى اختبار قبول' })).toHaveCount(0);
@@ -151,8 +151,8 @@ test('BorrowHub scenario lab compares rule boundaries and leaves no saved grade'
   const damaged = lab.getByRole('article').filter({ has: page.getByRole('heading', { name: 'إرجاع وحدة تالفة' }) });
   await damaged.getByRole('radio', { name: /تبقى 3، ويسجل المسؤول/ }).check();
   await damaged.getByRole('button', { name: 'راجع اختياري' }).click();
-  await expect(damaged).toContainText('القاعدة 7:');
-  await expect(damaged).toContainText('القاعدة 8:');
+  await expect(damaged.getByRole('link', { name: 'القاعدة 7', exact: true })).toHaveAttribute('href', '#borrowhub-rule-7');
+  await expect(damaged.getByRole('link', { name: 'القاعدة 8', exact: true })).toHaveAttribute('href', '#borrowhub-rule-8');
   await expect(damaged).toContainText('تبقى الكمية المتاحة ثلاث وحدات');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
