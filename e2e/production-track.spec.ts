@@ -688,6 +688,34 @@ test('lecture 18 distinguishes old-browser API compatibility from a database mig
   await expect(page.getByRole('heading', { name: 'ردّ 200، ليش اختفى العدد من الواجهة القديمة؟' })).toBeInViewport();
 });
 
+test('lecture 18 evaluates a limited rollout separately from the combined metric without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await worksheet.press('Enter');
+    const details = worksheet.locator('..');
+    const draft = details.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(draft).toHaveValue(/النسخة والعدد والنتيجة لكل مجموعة.*شرط التوسيع أو التوقّف/);
+    await expect(draft).not.toHaveValue(/فشل واحد من ٥/);
+    const link = details.getByRole('link', { name: 'راجع مثال قرار توسيع التجربة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-cohort-expansion');
+    const question = page.locator('#release-cohort-expansion');
+    await expect(question).toBeFocused();
+    await question.press('Enter');
+    const answer = question.locator('..');
+    await expect(answer.getByText(/فشل واحد من ١٠٠، أي ١٪/)).toBeVisible();
+    await expect(answer.getByText(/فشل واحد من ٥، أي ٢٠٪/)).toBeVisible();
+    await expect(answer).toContainText('وقّف التوسيع حسب الشرط المتّفق عليه');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('lecture 18 requires separate evidence for an exported Arabic document before release', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {

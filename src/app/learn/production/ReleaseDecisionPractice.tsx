@@ -109,11 +109,22 @@ export function ReleaseDecisionPractice() {
           <div><dt>دليل التراجع</dt><dd>سجّل نتيجة رجوع التطبيق منفصلة عن حالة كل إشعار. إذا شرط الرجوع منع الإرسال المكرّر أو المتأخر، ما تعتبره ناجحًا قبل فحصه في بيئة اختبار معزولة.</dd></div>
         </dl>
       </details>
+      <OpenDetailsFragment prefix="release-cohort-expansion" />
+      <details className={styles.releaseAnswer}>
+        <summary id="release-cohort-expansion" className={styles.jumpTarget}>الأخطاء قليلة بالمجموع. هل نوسّع تجربة الإصدار؟</summary>
+        <p><strong>مثال افتراضي في بيئة اختبار:</strong> من ١٠٠ رحلة حفظ ببيانات اصطناعية، ٥ اشتغلت على النسخة المرشّحة و٩٥ ظلّت على النسخة الحالية. اتفق الفريق قبل التجربة إن أي فشل حفظ مرصود على المرشّحة يوقّف التوسيع للمراجعة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الرقم العام</dt><dd>فشل واحد من ١٠٠، أي ١٪، لكن الرقم بيجمع النسختين ولا يصف المرشّحة لحالها.</dd></div>
+          <div><dt>الجزء اللي جرّب النسخة المرشّحة</dt><dd>فشل واحد من ٥، أي ٢٠٪ من هذه العيّنة. على النسخة الحالية: صفر من ٩٥. المقارنة الصغيرة ما بتثبت سبب الفشل ولا إن النسبة رح تظل نفسها لما يتوسّع الإصدار.</dd></div>
+          <div><dt>قرار التوسيع</dt><dd>وقّف التوسيع حسب الشرط المتّفق عليه. سجّل النسخة والنتيجة لكل مجموعة وراجع رحلة الفشل بدون بيانات حساسة. ما تستبدل شرط التوسيع بمتوسط عام مريح.</dd></div>
+        </dl>
+      </details>
       <details className={styles.workshopHelp}>
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
         <OpenDetailsFragment prefix={RELEASE_WORKSHEET_ID} />
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
         <MarkdownTemplateCopy id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
+        <a href="#release-cohort-expansion" className={`${styles.secondary} mt-3`}>راجع مثال قرار توسيع التجربة</a>
       </details>
     </section>
   );
