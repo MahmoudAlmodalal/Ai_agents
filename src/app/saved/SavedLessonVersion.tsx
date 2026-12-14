@@ -1,17 +1,24 @@
 import React from 'react';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
-export function SavedLessonVersion({ saved, catalog }: { saved: number; catalog?: number }) {
+export function SavedLessonVersion({ saved, catalog, online, slug }: {
+  saved: number; catalog?: number; online: boolean; slug: string;
+}) {
   if (!Number.isSafeInteger(saved) || saved < 1) return null;
   const catalogHasNewer = typeof catalog === 'number' && Number.isSafeInteger(catalog) && catalog > saved;
   return (
     <div className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
       <p>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></p>
-      {catalogHasNewer && (
-        <p className="font-semibold text-[var(--text-main)]">
+      {catalogHasNewer && <div className="font-semibold text-[var(--text-main)]">
+        <p>
           الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">{catalog}</bdi>.
           هاي النسخة لسه قابلة للقراءة. لتحديثها، افتح الدرس وأنت متصل واختَر «تحديث النسخة المحفوظة».
         </p>
-      )}
+        {online && <a href={`/learn/${encodeURIComponent(slug)}#${READER_ANCHORS.saveTools}`}
+          className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح أدوات التحديث في الدرس
+        </a>}
+      </div>}
     </div>
   );
 }

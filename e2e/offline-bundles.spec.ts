@@ -2576,10 +2576,14 @@ test.describe('production offline bundles', () => {
     await page.goto('/saved');
     await expect(page.getByRole('button', { name: /استعادة النسخة السابقة/ })).toHaveCount(0);
 
-    // Navigate back and trigger update via the UI
-    await page.goto(TOPIC);
+    // Jump to the same tools address used by the saved-version notice.
+    await page.goto(TOPIC + '#reader-save-tools');
     await waitForController(page);
-    await page.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).click();
+    const tools = page.getByRole('group', { name: 'قسم حفظ نسخة الدرس' });
+    await expect(tools).toBeInViewport();
+    await expect(tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true })).toBeVisible();
+    expect((await activeBundle(page))?.pointer.bundleId).toBe(originalBundleId);
+    await tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).press('Enter');
     await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 45000 });
 
     const after = await activeBundle(page);

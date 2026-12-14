@@ -138,7 +138,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             ))}
           </div>
         )}
-        <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
+        <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">
+          <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
+        </div>
       </header>
 
       {group && (

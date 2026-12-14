@@ -536,7 +536,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <span>حُفظ بتاريخ: {new Date(item.savedAt).toLocaleDateString('ar-EG')}</span>
                     {item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
-                  {!unverifiedSlugs.includes(item.slug) && <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} />}
+                  {!unverifiedSlugs.includes(item.slug) && <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} />}
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
                     {item.quiz ? (
                       <>

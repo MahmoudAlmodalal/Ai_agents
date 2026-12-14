@@ -1,6 +1,7 @@
 /** Stable destinations in the full lesson reader, not in a quick preview. */
 export const READER_ANCHORS = {
   contents: 'reader-contents',
+  saveTools: 'reader-save-tools',
   diagram: 'reader-diagram',
   practice: 'reader-practice',
   quiz: 'reader-quiz',
