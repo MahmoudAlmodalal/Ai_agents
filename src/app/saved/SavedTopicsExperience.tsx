@@ -331,7 +331,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <p className="mt-2 text-sm sm:text-base text-[var(--text-muted)] max-w-2xl">
               افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية. المخططات والاختبارات الموجودة في النسخة بتفتح بدون نت؛ الفيديوهات الخارجية تحتاج اتصالًا.
             </p>
-            <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-11 items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               شو أعمل لو ما زبط الحفظ؟
             </Link>
           </div>
@@ -342,7 +342,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               ref={clearButton}
               onClick={openClearDialog}
               aria-haspopup="dialog"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors"
             >
               <Trash2 className="w-4 h-4 text-rose-600" />
               <span>إفراغ كل المحفوظات</span>
@@ -379,8 +379,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         {clearing && <p role="status" className="mt-2 text-sm">جاري إفراغ النسخ من هذا المتصفح…</p>}
         {clearFailed && <p role="alert" className="mt-2 rounded-lg border border-rose-400 p-2 text-sm">تعذّر إكمال الإفراغ. راجع المحفوظات لمعرفة النسخ المتبقية.</p>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button ref={clearCancel} type="button" disabled={clearing} onClick={() => clearDialog.current?.close()} className="min-h-11 rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إلغاء</button>
-          <button type="button" disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-11 rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إفراغ النسخ فقط</button>
+          <button ref={clearCancel} type="button" disabled={clearing} onClick={() => clearDialog.current?.close()} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إلغاء</button>
+          <button type="button" disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إفراغ النسخ فقط</button>
         </div>
       </dialog>
 
@@ -432,14 +432,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     }
                   }}
                   placeholder="العنوان، اسم الرابط، أو «درس ٣١»"
-                  className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-[var(--text-main)] outline-none"
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-[var(--text-main)] outline-none"
                 />
               </div>
               <button
                 type="button"
                 onClick={clearSearch}
                 hidden={!query}
-                className="min-h-11 rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 مسح البحث
               </button>
@@ -490,7 +490,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <Link
                 href="/learn/project-idea-mvp"
                 prefetch={false}
-                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span>ابدأ بالموضوع الأول</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />

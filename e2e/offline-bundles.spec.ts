@@ -2702,7 +2702,7 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     await page.goto('/learn/project-idea-mvp');
     await saveCurrentTopic(page);
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 320, height: 800 });
 
     await page.evaluate(() => {
       localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['user-flow-modeling', 'project-idea-mvp']));
@@ -2712,19 +2712,32 @@ test.describe('production offline bundles', () => {
 
     await page.goto('/saved');
     await expect(page.locator(`a[href="${TOPIC}"]`).filter({ hasText: 'قراءة الدرس' })).toBeVisible();
-    await page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' }).fill('درس غير موجود');
+    const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await search.fill('درس غير موجود');
     await expect(page.getByRole('heading', { name: 'ما في درس محفوظ مطابق' })).toBeVisible();
+    const clearSearch = page.getByRole('button', { name: 'مسح البحث', exact: true });
+    for (const target of [search, clearSearch, page.getByRole('link', { name: 'شو أعمل لو ما زبط الحفظ؟' })]) {
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
 
     await context.setOffline(true);
     const trigger = page.getByRole('button', { name: 'إفراغ كل المحفوظات' });
+    expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await trigger.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'إفراغ كل الدروس المحفوظة بدون إنترنت؟' });
+    for (const target of [dialog.getByRole('button', { name: 'إلغاء' }), dialog.getByRole('button', { name: 'إفراغ النسخ فقط' })]) {
+      const box = (await target.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
     await expect(dialog.getByRole('button', { name: 'إلغاء' })).toBeFocused();
     await expect(dialog).toContainText('عدد الدروس المحفوظة: 2');
     await expect(dialog).toContainText('حتى النسخ اللي مش ظاهرة بسبب البحث');
     await expect(dialog).toContainText('المفضلة وسجل القراءة وإجاباتك واختياراتك تبقى كما هي');
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
