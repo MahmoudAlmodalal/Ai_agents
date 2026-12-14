@@ -8,7 +8,7 @@ import {
   Clock,
   GraduationCap
 } from 'lucide-react';
-import { getLearningStageSummaries } from '@/src/lib/learningStageMap';
+import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
@@ -211,6 +211,19 @@ export default function LearnOverviewPage() {
                       </div>
                     </div>
                   </div>
+                  <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      مجموعات «{stage.shortTitle}» ({stage.groups.length})
+                    </summary>
+                    <ul className="grid gap-2 border-t border-[var(--border-color)] py-3 sm:grid-cols-2">
+                      {stage.groups.map(group => <li key={group.id} className="min-w-0">
+                        <a href={`/start#${projectGroupAnchor(group.id)}`} className="flex min-h-[44px] items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          <bdi dir="ltr" className="shrink-0 font-mono text-xs">{group.number}</bdi>
+                          <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={group.titleAr} /></span>
+                        </a>
+                      </li>)}
+                    </ul>
+                  </details>
                   <a href="#learn-stage-index" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المراحل</a>
                 </article>
               );

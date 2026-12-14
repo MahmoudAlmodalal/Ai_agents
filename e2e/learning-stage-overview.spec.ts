@@ -64,6 +64,31 @@ test('keyboard jumps from overview to detailed data group and returns at 360px',
 test.describe('stage comparisons without scripts', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
 
+  test('each stage opens its actual group links without making the learner start at the first group', async ({ page }) => {
+    await page.goto('/learn#overview-stage-04');
+    const groups: string[] = [];
+    for (const [stage] of targetGroups) {
+      const article = page.locator(`#overview-stage-${stage}`).locator('xpath=ancestor::article[1]');
+      const summary = article.locator('summary');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      const links = summary.locator('..').getByRole('link');
+      for (const link of await links.all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        groups.push((await link.getAttribute('href'))!);
+      }
+    }
+    expect(groups).toEqual(Array.from({ length: 19 }, (_, i) => `/start#project-group-${String(i + 1).padStart(2, '0')}`));
+    const implementation = page.locator('#overview-stage-04').locator('xpath=ancestor::article[1]');
+    await implementation.locator('details a[href="/start#project-group-14"]').press('Enter');
+    await expect(page).toHaveURL('/start#project-group-14');
+    const target = page.locator('#project-group-14');
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the stage overview lets learners skip to the index and return from the last stage by keyboard', async ({ page }) => {
     await page.goto('/learn');
     await expect(page).toHaveTitle('مسار التعلم الشامل | Ai_agents');
