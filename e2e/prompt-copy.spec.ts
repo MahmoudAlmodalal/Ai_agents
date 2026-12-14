@@ -509,7 +509,9 @@ test('blocked prompt variable writes keep the preview and warn that the edit is 
     };
   });
   await page.goto('/prompts/prompt-01-grill-me-product-discovery');
-  await page.getByRole('button', { name: /تخصيص بالمتغيرات/ }).press('Enter');
+  const variables = page.getByRole('button', { name: /تخصيص بالمتغيرات/ });
+  await expect(variables).toBeEnabled();
+  await variables.press('Enter');
   const field = page.getByLabel('اسم المشروع', { exact: true });
   await expect(field).toHaveValue('مشروع محفوظ');
   await field.fill('تعديل بقي في المعاينة');
@@ -517,7 +519,8 @@ test('blocked prompt variable writes keep the preview and warn that the edit is 
   await expect(page.locator('pre').last()).toContainText('تعديل بقي في المعاينة');
   await expect(page.getByText('مشترك بين برومبتات هذا المتصفح', { exact: true }).first()).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: /تخصيص بالمتغيرات/ }).press('Enter');
+  await expect(variables).toBeEnabled();
+  await variables.press('Enter');
   await expect(field).toHaveValue('مشروع محفوظ');
   await expect(page.getByRole('alert').filter({ hasText: 'تعذّر حفظ بعض المدخلات' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

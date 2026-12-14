@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Download } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
-import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
+import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_BUILD_STEPS, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
 // All supported prompts are pre-rendered. A stale slug should get the
 // ordinary 404 HTML, not a streamed fallback that needs JavaScript.
@@ -32,14 +32,16 @@ function DetailList({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+const trackLinkClass = 'block min-h-[44px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
 export default async function PromptDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const prompt = getPromptLibraryRecord(slug);
   if (!prompt) notFound();
   const index = PROMPT_LIBRARY.findIndex((item) => item.slug === prompt.slug);
-  const next = prompt.buildOrder
-    ? PROMPT_LIBRARY.find((item) => item.buildOrder === prompt.buildOrder! + 1)
-    : PROMPT_LIBRARY[index + 1];
+  const buildIndex = PROMPT_BUILD_STEPS.findIndex((item) => item.slug === prompt.slug);
+  const previous = buildIndex > 0 ? PROMPT_BUILD_STEPS[buildIndex - 1] : undefined;
+  const next = buildIndex >= 0 ? PROMPT_BUILD_STEPS[buildIndex + 1] : PROMPT_LIBRARY[index + 1];
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
@@ -95,9 +97,22 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         </section>
       </section>
 
-      {next && <Link href={`/prompts/${next.slug}`} className="mt-6 block rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
-        <span className="text-xs text-[var(--text-muted)]">{prompt.buildOrder ? 'الخطوة التالية في المسار' : 'النص التالي في المكتبة'}</span>
-        <strong className="mt-1 block text-[var(--text-main)]">{next.titleAr}</strong>
+      {buildIndex >= 0 ? <nav aria-label="التنقل بين خطوات البرومبتات" className="mt-6">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([[previous, 'الخطوة السابقة في المسار'], [next, 'الخطوة التالية في المسار']] as const).map(([neighbor, direction]) => neighbor && (
+            <Link key={neighbor.slug} href={`/prompts/${neighbor.slug}`} className={trackLinkClass}>
+              <span className="text-xs text-[var(--text-muted)]">{direction} · <bdi dir="ltr">{neighbor.buildOrder}</bdi>{neighbor.optional && ' · اختيارية'}</span>
+              <strong className="mt-1 block text-sm text-[var(--text-main)]">{neighbor.titleAr}</strong>
+            </Link>
+          ))}
+        </div>
+        {!next && <p className="mt-4 text-sm leading-7 text-[var(--text-muted)]">هذا آخر برومبت مرقّم في المسار. فتحه لا يعني إن خطوات مشروعك اكتملت.</p>}
+        <Link href="/prompts#prompt-build-path" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح فهرس الخطوات المرقّمة
+        </Link>
+      </nav> : next && <Link href={`/prompts/${next.slug}`} className={`mt-6 ${trackLinkClass}`}>
+        <span className="text-xs text-[var(--text-muted)]">النص التالي في المكتبة</span>
+        <strong className="mt-1 block text-sm text-[var(--text-main)]">{next.titleAr}</strong>
       </Link>}
     </div>
   );

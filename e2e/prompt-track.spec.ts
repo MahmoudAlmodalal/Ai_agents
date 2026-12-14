@@ -327,3 +327,35 @@ test('section jumps follow current filters and Back restores a result from the s
   await expect(source).toHaveValue('cheatsheet-core');
   await expect(card).toBeFocused();
 });
+
+test('numbered prompt navigation keeps optional and final steps honest without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const nav = page.getByRole('navigation', { name: 'التنقل بين خطوات البرومبتات' });
+    const previous = nav.getByRole('link', { name: /الخطوة السابقة في المسار/ });
+    const next = nav.getByRole('link', { name: /الخطوة التالية في المسار/ });
+    await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+    await expect(previous).toHaveCount(0);
+    await expect(next).toHaveAttribute('href', '/prompts/prompt-02-generate-prd-after-grill-me');
+    await page.goto('/prompts/prompt-21-visual-ux-audit');
+    await expect(next).toContainText('اختيارية');
+    expect((await next.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await next.press('Enter');
+    await expect(page).toHaveURL('/prompts/prompt-22-stitch-mcp-connection-verification');
+    await expect(previous).toHaveAttribute('href', '/prompts/prompt-21-visual-ux-audit');
+    await expect(next).toHaveAttribute('href', '/prompts/prompt-23-extract-design-md-from-stitch');
+    await page.goto('/prompts/prompt-30-github-handoff');
+    await expect(next).toHaveCount(0);
+    await expect(nav).toContainText('فتحه لا يعني');
+    await previous.press('Enter');
+    await expect(page).toHaveURL('/prompts/stage-example-deployment');
+    await expect(page.getByText('الخطوة 33 من 34')).toBeVisible();
+    await nav.getByRole('link', { name: 'افتح فهرس الخطوات المرقّمة' }).press('Enter');
+    await expect(page).toHaveURL('/prompts#prompt-build-path');
+    await expect(page.locator('#prompt-build-path')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
