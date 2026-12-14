@@ -39,7 +39,7 @@ export function WorkshopSnapshot({ context, completed, prompts, summaryRef }: { 
     }
   }
 
-  return <details className={styles.workshopHelp}>
+  return <details data-workshop-live className={styles.workshopHelp}>
     <summary ref={summaryRef}>افتح ملخّص تقدّمك للنسخ أو التنزيل</summary>
     <p>الملخّص بياخد النص والعلامات الظاهرة حاليًا، حتى لو الحفظ مطفأ أو ما اشتغل. هو للقراءة، وما بيستورد التقدّم ولا يشغّل الحفظ. راجع النص قبل ما تشاركه.</p>
     {!hasContent && <p>اكتب فكرة أو علّم خطوة لتجهّز ملخّصك.</p>}

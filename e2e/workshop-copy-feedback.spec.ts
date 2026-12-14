@@ -111,3 +111,29 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('without scripts the original workshop stays readable without inactive progress controls', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start#project-prompts');
+    const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+    await expect(workshop.getByText(/هذه نسخة للقراءة/)).toBeVisible();
+    await expect(workshop.getByRole('checkbox')).toHaveCount(0);
+    await expect(workshop.getByRole('progressbar')).toHaveCount(0);
+    await expect(workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true })).toHaveCount(0);
+    await expect(workshop.getByRole('button', { name: /نسخ البرومبت|تحققت من النتيجة/ })).toHaveCount(0);
+    const second = workshop.locator('#step-scope');
+    await second.press('Enter');
+    await expect(second).toBeFocused();
+    const card = second.locator('..');
+    const original = card.getByRole('textbox', { name: 'نص البرومبت' });
+    await expect(original).toBeVisible();
+    await expect(original).toHaveAttribute('readonly', '');
+    await expect(original).toHaveValue(/اختر رحلة واحدة يمكن تنفيذها أولًا/);
+    await expect(card.getByRole('link', { name: /^تنزيل البرومبت:/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

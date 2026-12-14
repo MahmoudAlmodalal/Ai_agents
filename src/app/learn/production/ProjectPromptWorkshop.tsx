@@ -67,7 +67,7 @@ function Step({ item, context, openFirst, guide }: { item: ProjectPrompt; contex
         <label htmlFor={`prompt-${item.id}`}>نص البرومبت</label>
         <textarea id={`prompt-${item.id}`} ref={textArea} value={text} readOnly rows={8} dir="auto" />
         <div className={styles.stepActions}>
-          <button ref={copyButton} type="button" className={styles.secondary} onClick={copy} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
+          <button data-workshop-live ref={copyButton} type="button" className={styles.secondary} onClick={copy} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
             <Copy size={16} aria-hidden="true" /> نسخ البرومبت
           </button>
           <a className={styles.secondary}
@@ -77,7 +77,7 @@ function Step({ item, context, openFirst, guide }: { item: ProjectPrompt; contex
             <Download size={16} aria-hidden="true" /> تنزيل النص
           </a>
           {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
-          {guide && <button type="button" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
+          {guide && <button data-workshop-live type="button" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
           </button>}
         </div>
@@ -262,8 +262,12 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
     <section className={styles.workshop} id="project-prompts" aria-labelledby="project-prompts-title">
       <p className={styles.eyebrow}>تعلّم بالتطبيق</p>
       <h2 id="project-prompts-title" tabIndex={-1} className={styles.jumpTarget}>برومبتات تطبّقها على مشروعك</h2>
-      <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص الظاهر كملف. التنزيل لا يشغّل حفظ التقدّم؛ راجع تفاصيل مشروعك قبل مشاركة الملف. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
-      {guided && <div className={styles.workshopProgress}>
+      <noscript>
+        <style>{'[data-workshop-live] { display: none !important; }'}</style>
+        <p>هذه نسخة للقراءة: افتح أي خطوة وحدّد نص البرومبت يدويًا أو نزّله كملف. تخصيص النص وحفظ التقدّم يحتاجان JavaScript؛ قراءة الخطوات أو تنزيلها لا يسجّل إنك أنجزتها.</p>
+      </noscript>
+      <p data-workshop-live>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص الظاهر كملف. التنزيل لا يشغّل حفظ التقدّم؛ راجع تفاصيل مشروعك قبل مشاركة الملف. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>
+      {guided && <div data-workshop-live className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
           <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات تحقّقت منها</strong>
           {!next && ' · راجع تعليمات التشغيل ثم تابع إلى المحاضرة ١٤.'}
@@ -292,7 +296,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           : <p>الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يوقف الحفظ ويطلب مسح النسخة القديمة.</p>}
         {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
       </div>}
-      <fieldset className={styles.context}>
+      <fieldset data-workshop-live className={styles.context}>
         <legend>خصّص البرومبتات</legend>
         <label>فكرة المشروع
           <input maxLength={PROJECT_FIELD_LIMITS.idea} placeholder="أي مشكلة تحب تحلها؟" value={context.idea} onChange={event => setContext(current => ({ ...current, idea: event.target.value }))} />
@@ -305,7 +309,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         </label>
       </fieldset>
       {guided && <WorkshopSnapshot context={context} completed={completed} prompts={prompts} summaryRef={snapshotSummary} />}
-      {guided && <details className={styles.workshopHelp}>
+      {guided && <details data-workshop-live className={styles.workshopHelp}>
         <summary>علقت أو مش عارف تبدأ؟</summary>
         <ul>
           <li>لو مش معك فكرة، فكر بمهمة واحدة تعملها يدويًا. اترك خانة الفكرة فارغة وانسخ البرومبت الأول ليبدأ معك بسؤال.</li>
