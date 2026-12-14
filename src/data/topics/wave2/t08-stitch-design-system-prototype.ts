@@ -529,7 +529,7 @@ export const topic23PrototypeHtml = `
           <tr>
             <td><strong>الموافقة وانتظار الاستلام</strong></td>
             <td>المسؤول يوافق على الطلب من شاشة المراجعة.</td>
-            <td>تظهر حالة «بانتظار الاستلام». المهلة ٤٨ ساعة من تاريخ بداية الطلب حسب التعريف الموثق، لا من لحظة الموافقة.</td>
+            <td>تظهر حالة «بانتظار الاستلام». المهلة ٤٨ ساعة من تاريخ بداية الطلب حسب التعريف الموثق. لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق.</td>
             <td>العودة لتفاصيل الطلب لا تغيّر حالته.</td>
             <td>مهلة الاستلام: القاعدة ٦.</td>
           </tr>
@@ -574,6 +574,7 @@ export const topic23PrototypeHtml = `
   </div>
 
   <p class="leading-7 text-[var(--text-muted)]">إذا قارنت النموذج مع قواعد BorrowHub، <a href="/borrowhub#borrowhub-case-confirmed-handover" class="underline">افتح تمرين فصل الموافقة عن التسليم</a>. لا تفترض وجود رمز استلام ما لم يوثّقه مصدر معتمد.</p>
+  <p class="leading-7 text-[var(--text-muted)]"><a href="/borrowhub#borrowhub-case-pickup-start-unknown" class="inline-flex min-h-[44px] items-center underline">افتح تمرين تحديد بداية مهلة الاستلام</a> وقارن بين وقت الإرسال ووقت الموافقة قبل الحكم بانتهاء المهلة.</p>
 
   <section class="content-block mt-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-6" aria-labelledby="prototype-user-test">
     <h3 id="prototype-user-test" class="mb-3 text-lg font-black text-[var(--text-main)]">تمرين إرشادي: هل يجد المستخدم طريقه بعد بحث بلا نتائج؟</h3>

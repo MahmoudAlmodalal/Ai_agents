@@ -422,11 +422,33 @@ test('prototype handover states link to the matching BorrowHub rule exercise', a
   await page.goto('/learn/interactive-prototype');
   const table = page.locator('table').filter({ has: page.getByRole('columnheader', { name: 'القاعدة المرتبطة في PRD' }) });
   await expect(table.getByRole('row').filter({ hasText: 'إرسال الطلب للمراجعة' })).toContainText('الإرسال ليس موافقة ولا تسليمًا');
-  await expect(table.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('من تاريخ بداية الطلب حسب التعريف الموثق، لا من لحظة الموافقة');
+  await expect(table.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('٤٨ ساعة من تاريخ بداية الطلب حسب التعريف الموثق. لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق');
   await expect(table.getByRole('row').filter({ hasText: 'تأكيد التسليم الفعلي' })).toContainText('القاعدة ٧');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const link = page.getByRole('link', { name: 'افتح تمرين فصل الموافقة عن التسليم' });
   await link.press('Enter');
   await expect(page).toHaveURL('/borrowhub#borrowhub-case-confirmed-handover');
   await expect(page.getByRole('heading', { name: 'طلب موافَق عليه ولسه ما تسلّم' })).toBeVisible();
+});
+
+test('prototype pickup clock leads to the exact unresolved expiry case without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/interactive-prototype#topic-23-prototype');
+    const row = page.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' });
+    await expect(row).toContainText('لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق');
+    const link = page.getByRole('link', { name: 'افتح تمرين تحديد بداية مهلة الاستلام' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/borrowhub#borrowhub-case-pickup-start-unknown');
+    const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'مهلة الاستلام وبدايتها مش واضحة', exact: true }) });
+    await card.getByText('اقرأ الحل واختبار القبول', { exact: true }).press('Enter');
+    await expect(card.getByRole('definition').filter({ hasText: 'النتيجة المتوقعة لانتهاء المهلة غير محسومة' })).toBeVisible();
+    await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+    await expect(card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' })).toHaveValue(/الحالة: لم يُنفّذ/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

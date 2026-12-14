@@ -1805,12 +1805,14 @@ test.describe('production offline bundles', () => {
     await expect(matrix).toHaveAccessibleDescription(/أعمدة إضافية/);
     await expect(matrix.getByRole('row').filter({ hasText: 'إرسال الطلب للمراجعة' })).toContainText('قيد المراجعة');
     await expect(matrix.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('مهلة الاستلام: القاعدة ٦');
+    await expect(matrix.getByRole('row').filter({ hasText: 'الموافقة وانتظار الاستلام' })).toContainText('لا تعتبر الإرسال أو الموافقة نقطة البداية من دون توثيق');
+    await expect(fresh.getByRole('link', { name: 'افتح تمرين تحديد بداية مهلة الاستلام' })).toHaveAttribute('href', '/borrowhub#borrowhub-case-pickup-start-unknown');
     await expect(matrix.getByRole('row').filter({ hasText: 'تأكيد التسليم الفعلي' })).toContainText('القاعدة ٧');
     await expect(matrix).not.toContainText('صدور رمز الاستلام');
     await matrix.focus();
     await matrix.press('ArrowLeft');
     await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeLessThan(0);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
