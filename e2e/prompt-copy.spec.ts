@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.describe('Prompt Library Journey', () => {
@@ -554,3 +555,33 @@ test('retry saves the unchanged prompt variable after storage becomes writable',
   await variables.press('Enter');
   await expect(field).toHaveValue('مشروع محفوظ بعد الإعادة');
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`original prompt downloads exact text without local customizations (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, acceptDownloads: true, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const slug = 'prompt-01-grill-me-product-discovery';
+      await page.goto('/prompts/' + slug);
+      const original = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
+      if (javaScriptEnabled) {
+        const edit = page.getByRole('button', { name: 'تخصيصي', exact: true });
+        await expect(edit).toBeEnabled();
+        await edit.press('Enter');
+        await page.getByRole('textbox', { name: /تخصيص منفصل/ }).fill('تخصيص لا يدخل في الملف');
+      }
+      await context.setOffline(true);
+      const link = page.getByRole('link', { name: 'نزّل البرومبت الأصلي', exact: true });
+      await expect(link).toHaveAccessibleDescription(/بدون تخصيصك/);
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(slug + '.txt');
+      expect(await download.failure()).toBeNull();
+      expect(await readFile(await download.path(), 'utf8')).toBe(original);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
