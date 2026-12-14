@@ -14,6 +14,19 @@ const choices = {
 
 type Level = keyof typeof choices;
 
+const qaExampleIndex = 'qa-evidence-example-index';
+const qaExamples = [
+  [QA_STUB_EXAMPLE_ID, 'ردّ تمثيلي'],
+  ['qa-proof-retry', 'فشل ثم نجاح عند الإعادة'],
+  ['qa-proof-deadline', 'قبل الموعد أو عنده'],
+  ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
+  ['qa-proof-blocked-setup', 'عائق قبل بدء الفحص'],
+] as const;
+
+function BackToQaExamples() {
+  return <a className={`${styles.secondary} mt-2`} href={`#${qaExampleIndex}`}>ارجع لفهرس أمثلة الاختبار</a>;
+}
+
 const scenarios = [
   {
     id: 'rule',
@@ -104,6 +117,10 @@ export function TestLevelPractice() {
           </article>)}
         </div>
       </div>
+      <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
+        <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>
+        <ul>{qaExamples.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>
       {/* The cards change the disclosure's offset as the exercise becomes ready. */}
       {ready && <OpenDetailsFragment prefix="qa-proof-" />}
       <details className={styles.releaseAnswer}>
@@ -115,6 +132,7 @@ export function TestLevelPractice() {
         </dl>
         <div className={styles.traceTakeaways}><p><Link href="/learn/production/14#save-preview-title" className="underline">ارجع لمحاكاة الصف المؤقت والتأكيد</Link> لتشوف سلوك الواجهة نفسه. المحاكاة ما بتتصل بقاعدة بيانات.</p></div>
         <a href={`/glossary#${QA_STUB_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف الردّ التمثيلي</a>
+        <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-retry" className={styles.jumpTarget}>فشل الاختبار وبعدين نجح على نفس النسخة. شو نكتب؟</summary>
@@ -125,6 +143,7 @@ export function TestLevelPractice() {
           <div><dt>قرار التوثيق</dt><dd>اكتب المحاولتين على نفس النسخة ولا تستبدل الفشل بنجاح الإعادة. احتفظ بدليل الفشل غير الحساس، وقارن توقيت ردّ الحفظ بوقت ظهور الواجب. ما ثبت إصلاح من غير تغيير مؤكد وفحص يثبت أثره.</dd></div>
         </dl>
         <p>إذا الحالة شرط للإصدار، خذ قرارها حسب شروط الإصدار المتفق عليها. لا تمرّرها فقط لأن آخر نتيجة كانت خضراء.</p>
+        <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-deadline" className={styles.jumpTarget}>التسليم وصل لحظة الموعد بالضبط. هل ينقبل؟</summary>
@@ -135,6 +154,7 @@ export function TestLevelPractice() {
           <div><dt>بعد الموعد بثانية</dt><dd><bdi dir="ltr">22:00:01 UTC</bdi>: متوقّع الرفض.</dd></div>
         </dl>
         <p>اختبر قاعدة المقارنة بوقت مُحدّد تمرّره للاختبار بدل انتظار الساعة الفعلية أو تغيير ساعة جهازك. إذا بدك تثبت إن الخدمة تطبّق القاعدة وإن الطالب يشوف الرسالة المناسبة، افحص هالشي في الخدمة والمتصفح أيضًا. الحالات المعروضة متوقّعة، مش نتائج اختبار منفّذ.</p>
+        <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-expected-rejection" className={styles.jumpTarget}>ظهر خطأ بعد إرسال واجب بلا عنوان. هل نجح اختبار الرفض؟</summary>
@@ -145,6 +165,7 @@ export function TestLevelPractice() {
           <div><dt>متى نحسب الاختبار ناجحًا؟</dt><dd>لما يطابق الرفض السبب المتوقّع، وتؤكّد قراءة مستقلة إن المحاولة ما أنشأت واجبًا. إذا ما قدرت تقرأ القاعدة، سجّل «عدم الحفظ لم يُتحقّق منه» بدل ادعاء إن الشرطين مرّوا.</dd></div>
         </dl>
         <p>اكتب نتيجة الرفض ونتيجة فحص السجل بخانتين منفصلتين. هذا تصميم اختبار، مش نتيجة تشغيل.</p>
+        <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-blocked-setup" className={styles.jumpTarget}>توقّف تجهيز الاختبار قبل الضغط على «حفظ». شو بنسجّل؟</summary>
@@ -155,6 +176,7 @@ export function TestLevelPractice() {
           <div><dt>شو بعدين؟</dt><dd>أعد تجهيز بيئة الاختبار المعزولة وشغّل الرحلة من البداية. احتفظ بسجل محاولة التجهيز، وسجّل الفحص الجديد بشكل منفصل. إذا الحالة شرط للإصدار، فهي لسه بلا دليل.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عائق التجهيز</a>
+        <BackToQaExamples />
       </details>
     </section>
   );

@@ -32,3 +32,38 @@ test('without JavaScript the test-level exercise reveals each answer by keyboard
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the QA case index opens and returns by keyboard (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15');
+      const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+      const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-expected-rejection', 'qa-proof-blocked-setup'];
+      await expect(navigation.getByRole('link')).toHaveCount(targets.length);
+      for (const target of targets) {
+        const jump = navigation.locator(`a[href="#${target}"]`);
+        expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await jump.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/15#${target}`);
+        const summary = page.locator(`summary#${target}`);
+        await expect(summary).toBeFocused();
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && !(await details.evaluate(element => (element as HTMLDetailsElement).open))) await summary.press('Enter');
+        await expect(details).toHaveAttribute('open', '');
+        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة الاختبار' });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/learn/production/15#qa-evidence-example-index');
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(details).toHaveAttribute('open', '');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
