@@ -325,3 +325,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const mode of ['normal', 'disabled', 'blocked'] as const) {
+  test(`FAQ answers return to the stage index without closing or clearing them (${mode})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: mode !== 'disabled', viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      if (mode === 'blocked') await page.route('**/_next/**', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
+      await page.goto('/faq');
+      const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+      if (mode === 'normal') await search.fill('قالب البورتفوليو');
+      else await expect(page.getByText(/إذا البحث مش متاح، اختَر مرحلة/)).toBeVisible();
+      const question = page.locator('#faq-question-portfolio-evidence');
+      await question.press('Enter');
+      const answer = question.locator('..');
+      const back = answer.getByRole('link', { name: 'ارجع لمراحل الأسئلة' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/faq#faq-stages-title');
+      const index = page.getByRole('heading', { name: 'اختَر المرحلة اللي أنت فيها', exact: true });
+      await expect(index).toBeFocused();
+      await expect(index).toBeInViewport();
+      await expect(answer).toHaveAttribute('open', '');
+      if (mode === 'normal') {
+        await expect(search).toHaveValue('قالب البورتفوليو');
+        await expect(answer.getByRole('button', { name: 'ارجع للبحث' })).toBeVisible();
+      } else {
+        await expect(search).toHaveCount(0);
+      }
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' }).getByRole('link').first()).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

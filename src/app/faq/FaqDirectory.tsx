@@ -134,7 +134,8 @@ export function FaqDirectory() {
         </p>
       </div>}
       <nav aria-labelledby="faq-stages-title" className="my-6">
-        <h2 id="faq-stages-title" className="text-lg font-black">اختَر المرحلة اللي أنت فيها</h2>
+        <h2 id="faq-stages-title" tabIndex={-1} className={`scroll-mt-28 rounded-md text-lg font-black ${focusRing}`}>اختَر المرحلة اللي أنت فيها</h2>
+        {!ready && <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش متاح، اختَر مرحلة وافتح السؤال من القائمة. تقدر ترجع للمراحل من أي إجابة.</p>}
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {FAQ_GROUPS.map((group) => <li key={group.id}>
             <a href={`#${group.id}`} onClick={revisitCurrentFragment} className={`flex h-full min-h-[44px] flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
@@ -177,6 +178,7 @@ export function FaqDirectory() {
                       label="رابط السؤال"
                       buttonClass={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}
                     />}
+                    <a href="#faq-stages-title" className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمراحل الأسئلة</a>
                     {ready && matches.has(faq.id) && <button type="button" onClick={focusSearch}
                       className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>
                       ارجع للبحث
