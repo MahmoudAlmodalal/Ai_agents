@@ -289,3 +289,39 @@ test('FAQ explains a disabled diagram download and links to the current preview'
   await expect(reference).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`FAQ separates the portfolio checklist from the demo worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const fragment = '#faq-question-portfolio-evidence';
+      await page.goto(javaScriptEnabled ? '/faq' : `/faq${fragment}`);
+      if (javaScriptEnabled) {
+        const field = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+        await field.fill('قالب البورتفوليو');
+        await field.press('Enter');
+      }
+      const question = page.locator(fragment);
+      if (javaScriptEnabled) await expect(question).toBeFocused();
+      await question.press('Enter');
+      const answer = question.locator('..');
+      await expect(answer).toContainText('تجمع روابط أدلتك من المحاضرات السبعة');
+      await expect(answer).toContainText('لتخطط للعرض وتوثّق شو عرضت فعلًا');
+      await expect(answer).toContainText('بدون سجلاتك الخاصة');
+      await expect(answer).toContainText('index.html');
+      const link = answer.getByRole('link', { name: 'افتح قالب فهرس أدلة ملف الإنجاز' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+      const target = page.locator('summary#portfolio-sheet-source');
+      await expect(target).toBeFocused();
+      const panel = target.locator('..');
+      if (!javaScriptEnabled && !(await panel.evaluate(node => (node as HTMLDetailsElement).open))) await target.press('Enter');
+      await expect(panel.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
