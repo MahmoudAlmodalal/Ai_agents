@@ -5,7 +5,7 @@ import { ACCEPTANCE_SCENARIOS, reviewScenario } from './scenarioLab';
 
 test('each BorrowHub exercise checks a documented rule and has an observable acceptance case', () => {
   assert.equal(rules.length, 9);
-  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9]]);
+  assert.deepEqual(ACCEPTANCE_SCENARIOS.map(({ ruleNumbers }) => [...ruleNumbers]), [[4], [3], [7, 8], [6, 9], [1]]);
   for (const scenario of ACCEPTANCE_SCENARIOS) {
     assert.ok(scenario.ruleNumbers.every((number) => rules[number - 1]));
     assert.ok(Object.values(scenario.testCase).every((line) => line.length > 0));
@@ -30,4 +30,11 @@ test('overdue return is neither pickup expiry nor automatic account blocking', (
   assert.match(overdue.testCase.then, /تحتاج متابعة يدوية.*لا تُسجّل كانتهاء مهلة استلام.*لا يُحظر الحساب تلقائيًا/);
   assert.match(reviewScenario(overdue, 'review')!.explanation, /لا يعني قبول أي طلب جديد/);
   assert.equal(reviewScenario(overdue, 'block')?.matches, false);
+});
+
+test('manual approval of an account is an eligibility gate, not approval of the loan', () => {
+  const scenario = ACCEPTANCE_SCENARIOS.find(item => item.id === 'account-approval')!;
+  assert.match(scenario.testCase.then, /قبل الاعتماد لا يُنشأ طلب نشط.*بعد الاعتماد يصل الطلب للمراجعة فقط/);
+  assert.equal(reviewScenario(scenario, 'auto-review')?.matches, false);
+  assert.equal(reviewScenario(scenario, 'wait-approval')?.matches, true);
 });

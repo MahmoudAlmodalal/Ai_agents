@@ -167,3 +167,20 @@ test('the overdue BorrowHub case teaches manual follow-up and still exports an u
   await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('the manual account approval case distinguishes eligibility from approval of the loan', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/borrowhub#borrowhub-case-account-approval');
+  const card = page.getByRole('article', { name: 'حساب جديد مستني الاعتماد' });
+  await expect(card.getByRole('heading')).toBeFocused();
+  await card.getByRole('radio', { name: /لازم يعتمد المسؤول الحساب أولًا/ }).press('Space');
+  await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+  await expect(card.locator('[aria-live]')).toContainText('مش قرار موافقة على إعارة الكاميرا');
+  await expect(card).toContainText('القاعدة 1:');
+  await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const draft = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  await expect(draft).toHaveValue(/قبل الاعتماد لا يُنشأ طلب نشط.*بعد الاعتماد يصل الطلب للمراجعة فقط/);
+  await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
