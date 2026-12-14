@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.describe('Prompt Track (Build from Scratch) Journey', () => {
@@ -147,8 +148,8 @@ test('generator section links are bookmarkable without including local project d
   }
 });
 
-test('the generator link offers a manually copyable starter when JavaScript is disabled', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+test('the generator link offers the original backend starter for copy and download without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     await page.goto('/learn/python-backend-foundation');
@@ -164,7 +165,18 @@ test('the generator link offers a manually copyable starter when JavaScript is d
     await expect(source).not.toHaveValue(/BorrowHub/);
     await source.press('Control+a');
     expect(await source.evaluate((field: HTMLTextAreaElement) => field.selectionEnd - field.selectionStart)).toBe((await source.inputValue()).length);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    const download = fallback.getByRole('link', { name: 'نزّل نص قالب تخطيط الباك إند' });
+    await expect(download).toHaveAccessibleDescription(/نفس النص الأصلي.*ما فيه بيانات مشروعك/);
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await context.setOffline(true);
+    const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+    expect(file.suggestedFilename()).toBe('django-backend-planning.txt');
+    expect(await readFile(await file.path(), 'utf8')).toBe(await source.inputValue());
+    await expect(page).toHaveURL('/prompts#backend-generator');
+    await fallback.getByRole('link', { name: 'ارجع لكتالوج البرومبتات' }).press('Enter');
+    await expect(page).toHaveURL('/prompts#prompt-catalog');
+    await expect(page.locator('#prompt-catalog')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }

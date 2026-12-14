@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
-import { ArrowLeft, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
+import { ArrowLeft, Download, ListOrdered, LayoutGrid, Search, Sparkles, Sliders } from 'lucide-react';
 import type { PromptLibraryRecord, PromptSourceGroup } from '@/src/lib/promptLibrary';
 import { buildPromptSearchIndex, createPromptSearchMatcher } from '@/src/lib/promptLibrarySearch';
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
@@ -26,6 +26,9 @@ type CatalogueReturn = {
 // A single same-document handoff for a visit to a result. Do not put the search
 // in a URL or storage; a new tab or full reload starts with the public default.
 let pendingCatalogueReturn: CatalogueReturn | null = null;
+
+const backendStarterText = STUDENT_BACKEND_PROMPTS[0].rawTemplate;
+const backendStarterDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(backendStarterText)}`;
 
 const SOURCE_LABELS: Record<PromptSourceGroup, string> = {
   catalog: 'الكتالوج الأساسي',
@@ -257,8 +260,16 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <h2 id="plain-backend-prompt-title" className="text-xl font-black">قالب تخطيط الباك إند بدون JavaScript</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">المولّد التفاعلي يحتاج JavaScript. إذا كنت اخترت Django، انسخ أول قالب وحدّد فيه اسم مشروعك وفكرته وأدوار المستخدمين بعد لصقه. هذا النص للبدء بالخطة فقط، بدون تخصيص تلقائي أو حفظ بيانات.</p>
           <label htmlFor="plain-backend-prompt" className="mb-1 mt-3 block text-sm font-bold">نص برومبت التخطيط للنسخ اليدوي</label>
-          <textarea id="plain-backend-prompt" readOnly rows={8} dir="auto" defaultValue={STUDENT_BACKEND_PROMPTS[0].rawTemplate}
+          <textarea id="plain-backend-prompt" readOnly rows={8} dir="auto" defaultValue={backendStarterText}
             className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]" />
+          <p id="plain-backend-download-scope" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">التنزيل فيه نفس النص الأصلي. عبّي الحقول في نسختك؛ الملف ما فيه بيانات مشروعك.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <a href={backendStarterDownload} download="django-backend-planning.txt" aria-describedby="plain-backend-download-scope"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل نص قالب تخطيط الباك إند
+            </a>
+            <a href={`#${PROMPT_CATALOG_ID}`} className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لكتالوج البرومبتات</a>
+          </div>
         </section>
       </noscript>
 
