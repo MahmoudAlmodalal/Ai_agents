@@ -102,7 +102,7 @@ export const ToastContainer: React.FC<{
 
   return (
     <div
-      className="fixed bottom-6 left-6 z-[9999] flex flex-col gap-2 pointer-events-none max-w-sm w-full"
+      className="fixed bottom-3 left-3 right-3 z-[9999] flex max-w-sm flex-col gap-2 pointer-events-none sm:bottom-6 sm:left-6 sm:right-auto sm:w-full"
       dir="rtl"
       aria-live="polite"
       aria-atomic="true"
@@ -119,7 +119,7 @@ export const ToastContainer: React.FC<{
           }`}
           role="status"
         >
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             {toast.type === 'error' ? (
               <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
             ) : toast.type === 'info' ? (
@@ -127,12 +127,13 @@ export const ToastContainer: React.FC<{
             ) : (
               <CheckCircle2 className="w-5 h-5 text-[#c7f36b] shrink-0" />
             )}
-            <span className="text-sm font-medium">{toast.message}</span>
+            <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{toast.message}</span>
           </div>
           {onDismiss && (
             <button
               onClick={() => onDismiss(toast.id)}
-              className="text-slate-400 hover:text-white p-1 rounded-lg transition-colors focus:outline-none focus:ring-1 focus:ring-white/50 cursor-pointer"
+              type="button"
+              className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
               aria-label="إغلاق التنبيه"
             >
               <X className="w-4 h-4" />

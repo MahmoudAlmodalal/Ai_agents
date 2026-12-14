@@ -90,7 +90,19 @@ test('unavailable speech is explained without falsely pressing the catalog toggl
   await expect(opener).toBeFocused();
   await expect(opener).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' })).toHaveCount(0);
-  await expect(page.getByText('القراءة الصوتية غير متاحة في هذا المتصفح. تقدر تفتح الدرس وتقرأ النص.', { exact: true })).toBeVisible();
+  const toast = page.getByRole('status').filter({ hasText: 'القراءة الصوتية غير متاحة في هذا المتصفح. تقدر تفتح الدرس وتقرأ النص.' });
+  await expect(toast).toBeVisible();
+  const dismiss = toast.getByRole('button', { name: 'إغلاق التنبيه' });
+  for (const control of [toast, dismiss]) {
+    const box = (await control.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  const closeSize = (await dismiss.boundingBox())!;
+  expect(closeSize.width).toBeGreaterThanOrEqual(44);
+  expect(closeSize.height).toBeGreaterThanOrEqual(44);
+  await dismiss.press('Enter');
+  await expect(toast).toHaveCount(0);
   await page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true }).press('Enter');
   await expect(page).toHaveURL('/learn/project-idea-mvp');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
