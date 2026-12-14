@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ClipboardCheck, Lightbulb, Target } from 'lucide-react';
 import { BEGINNER_PROMPTS } from '@/src/data/projectPrompts';
 import { productionLessonPath } from '@/src/data/productionTrack';
+import { productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
 import styles from '../production.module.css';
@@ -42,10 +43,15 @@ export default function ProjectStarterPage() {
           <li>
             <ClipboardCheck size={20} aria-hidden="true" />
             <h3>٣. حدّد كيف تتأكّد</h3>
-            <p>أضف «واجب البرمجة» بموعد الخميس وتأكد إنه ظاهر بالقائمة. جرّب أيضًا الإضافة بدون اسم وتأكد إنها مرفوضة برسالة واضحة.</p>
+            <p><strong>حفظ صحيح:</strong> على نسخة تجربة، أضف «واجب البرمجة» بموعد الخميس. حدّث الصفحة وتأكد إن نفس الواجب ظاهر مرة واحدة وبالموعد نفسه.</p>
+            <p><strong>إدخال ناقص:</strong> جرّب الإضافة بدون اسم. لازم تظهر رسالة واضحة وتضلّ القائمة مثل ما كانت، حتى بعد تحديث الصفحة.</p>
           </li>
         </ol>
-        <p className={styles.starterTakeaway}><strong>دورك:</strong> اكتب في خانة الفكرة مين المستخدم وشو المشكلة اللي بتواجهه. اختيار التقنية بيجي بعد ما تحدّد شو بدك تبني.</p>
+        <p>هاي نتائج متوقّعة، مش نتائج اختبار مشروعك. سجّل شو شفت فعلًا؛ وإذا جرّبت ظهور الواجب بس قبل التحديث، اكتب إن بقاءه بعد التحديث ما تفحّص.</p>
+        <div className={styles.actions}>
+          <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق نتائج الاختبار</a>
+        </div>
+        <p className={`${styles.starterTakeaway} mt-4`}><strong>دورك:</strong> اكتب في خانة الفكرة مين المستخدم وشو المشكلة اللي بتواجهه. اختيار التقنية بيجي بعد ما تحدّد شو بدك تبني.</p>
       </section>
       <ProjectPromptWorkshop prompts={BEGINNER_PROMPTS} guided />
       <footer className={styles.lessonNav}>
