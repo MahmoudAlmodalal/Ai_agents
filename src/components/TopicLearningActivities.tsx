@@ -250,6 +250,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const quizQuestionId = (index: number) => `${instanceId}-quiz-question-${index + 1}`;
   const quizResultId = `${instanceId}-quiz-result`;
   const responseCount = content.quiz.questions.filter((question) => Boolean(answers[question.id])).length;
+  const firstUnansweredIndex = content.quiz.questions.findIndex((question) => !answers[question.id]);
 
   React.useEffect(() => {
     // Only a submission in this view moves focus. Restoring a saved attempt
@@ -429,6 +430,15 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
               إرسال الإجابات
             </button>
+            {responseCount > 0 && firstUnansweredIndex >= 0 && !displayedAttempt && (
+              <button type="button" onClick={() => {
+                const question = document.getElementById(quizQuestionId(firstUnansweredIndex));
+                question?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
+                question?.scrollIntoView({ block: 'start', behavior: 'instant' });
+              }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                انتقل للسؤال {firstUnansweredIndex + 1} بلا إجابة
+              </button>
+            )}
             {displayedAttempt && <>
               <button type="button" aria-describedby={`${instanceId}-retry-help`} onClick={(event) => {
                 const firstQuestion = event.currentTarget.form?.querySelector('fieldset');

@@ -821,3 +821,25 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(storageSection.getByText(/لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق/)).toBeVisible();
   });
 });
+
+test('before submitting, the learner can reach the first unanswered question without changing the draft or history', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const quiz = quizSection(page);
+  const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ }).getByRole('radio').first();
+  const remaining = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ }).getByRole('radio').first();
+  await first.check();
+  const jump = quiz.getByRole('button', { name: 'انتقل للسؤال 2 بلا إجابة', exact: true });
+  expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const before = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
+  await jump.press('Enter');
+  await expect(remaining).toBeFocused();
+  await expect(remaining).toBeInViewport();
+  await expect(remaining).not.toBeChecked();
+  await expect(first).toBeChecked();
+  expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(before);
+  await page.keyboard.press('Space');
+  await expect(remaining).toBeChecked();
+  await expect(jump).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
