@@ -818,11 +818,20 @@ test('lecture 19 preserves partial coverage in the downloaded report without scr
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('incident-coverage-example.md');
     expect(await readFile((await download.path())!, 'utf8')).toBe('# تقرير تغطية القياس (مثال افتراضي)\n\n' + await reading.innerText() + '\n');
+    const toBlank = report.getByRole('link', { name: 'افتح قالب سجل الحادث الفارغ' });
+    expect((await toBlank.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await toBlank.press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
     const worksheet = page.getByText('افتح قالب توثيق نسبة الفشل', { exact: true });
+    await expect(worksheet).toBeFocused();
     await worksheet.press('Enter');
     const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/تغطية القياس: \[اذكر عدد المحاولات/);
     await expect(blank).not.toHaveValue(/٦٠ من أصل ١٠٠/);
+    await worksheet.locator('..').getByRole('link', { name: 'ارجع لمثال تغطية القياس' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-coverage-example');
+    await expect(question).toBeFocused();
+    await expect(reading).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

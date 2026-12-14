@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -15,5 +15,6 @@ export function IncidentRunbookTemplate() {
       <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>افتح المثال المحلول لاستعادة البيانات</a>
     </div>
     <MarkdownTemplateCopy id="incident-runbook-template" template={PRODUCTION_WORKSHEET_TEXT[19]} filename="runbook.md" />
+    <a href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`} className={`${styles.secondary} mt-3`}>ارجع لمثال تغطية القياس</a>
   </details>;
 }

@@ -1,3 +1,5 @@
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const deviceMix = [
@@ -56,11 +58,16 @@ export function IncidentRateExample() {
         </dl>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>شو نكتب إذا جزء من نتائج الحفظ ما وصل؟</summary>
+        <summary id={INCIDENT_COVERAGE_EXAMPLE_ID} className={styles.jumpTarget}>شو نكتب إذا جزء من نتائج الحفظ ما وصل؟</summary>
+        <OpenDetailsFragment prefix={INCIDENT_COVERAGE_EXAMPLE_ID} />
         <p>العداد عند مدخل الخدمة سجّل ١٠٠ محاولة حفظ. سجلّ النتائج وصلته ٦٠ نتيجة، وكلها ناجحة. هذا مش معناه إن الـ١٠٠ محاولة نجحت.</p>
         <p>{coverageReport}</p>
         <p>قارن عداد الدخول بسجلّ النتائج لنفس الساعة. إذا ما عندك عداد مستقل لإجمالي المحاولات، اكتب «التغطية غير معروفة» بدل ما تخمّن النسبة.</p>
-        <a className={styles.secondary} download="incident-coverage-example.md" href={coverageDownload}>نزّل مثال التقرير (Markdown)</a>
+        <p>نزّل المثال إذا بدك تراجع الصياغة. لتوثّق قياسات مشروعك، افتح القالب الفارغ بدل نسخ أرقام المثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a className={styles.secondary} download="incident-coverage-example.md" href={coverageDownload}>نزّل مثال التقرير (Markdown)</a>
+          <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>افتح قالب سجل الحادث الفارغ</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary>كيف ترتفع النسبة الكلّية ونسبة الفشل ثابتة بكل نوع جهاز؟</summary>
