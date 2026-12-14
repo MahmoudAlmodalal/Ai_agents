@@ -15,6 +15,7 @@ for (const route of ['/course-link-that-does-not-exist', '/learn/topic-that-was-
 
     const nav = page.getByRole('navigation', { name: 'روابط تساعدك تكمل' });
     await expect(nav.getByRole('link', { name: /فهرس الموضوعات/ })).toHaveAttribute('href', '/#topics');
+    await expect(nav.getByRole('link', { name: /فهرس محاضرات الإنتاج/ })).toHaveAttribute('href', '/learn/production#lectures');
     await expect(nav.getByRole('link', { name: /مكتبة البرومبتات/ })).toHaveAttribute('href', '/prompts#prompt-catalog');
     await expect(nav.getByRole('link', { name: /خارطة المشروع/ })).toHaveAttribute('href', '/start#project-path');
     await expect(nav.getByRole('link', { name: /الأسئلة الشائعة/ })).toHaveAttribute('href', '/faq');
@@ -43,6 +44,19 @@ test('legacy course links resolve without using the recovery page', async ({ pag
   await expect(page).toHaveURL(/\/learn\/git-project-docs$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Git');
   await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
+});
+
+test('a failed interactive lecture search still offers the production index by keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/learn/missing-lecture-example');
+  await page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' }).fill('محاضرة ٩٩٩');
+  await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
+  const link = page.getByRole('navigation', { name: 'روابط تساعدك تكمل' }).getByRole('link', { name: /فهرس محاضرات الإنتاج/ });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/production#lectures');
+  await expect(page.locator('#lectures a[id^="production-lecture-"]')).toHaveCount(7);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('recovery focuses the verified result without navigating or opening an external pasted URL', async ({ page }) => {
