@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const anchor = '#incident-runbook-worksheet';
+
+test('new requests and a backlog are separate recovery checks without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-pending-before-recovery');
+    const question = page.locator('#incident-pending-before-recovery');
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer.getByText(/٥ من ٥ يصف العيّنة الجديدة/)).toBeVisible();
+    await expect(answer).toContainText('الطلبات الأربعة الباقية ما إلها نتيجة نهائية مؤكّدة');
+    await expect(answer).toContainText('لا تعيد إرسالها');
+    const worksheet = page.locator(anchor);
+    await worksheet.press('Enter');
+    const draft = worksheet.locator('..');
+    const field = draft.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الطلبات السابقة التي بقيت عالقة.*ما بقي بلا نتيجة/);
+    await expect(field).not.toHaveValue(/٨ ملفات صارت جاهزة/);
+    const [download] = await Promise.all([page.waitForEvent('download'), draft.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter')]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
 
 test('the incident deliverable opens and copies a blank observation record', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
