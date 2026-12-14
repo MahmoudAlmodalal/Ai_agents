@@ -36,9 +36,10 @@ type StorageStatus = keyof typeof storageMessages | 'normal';
 
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
-  const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' } | null>(null);
+  const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const copyAttempt = useRef(0);
   const manualSource = useRef<HTMLTextAreaElement>(null);
+  const autoSelectFrom = useRef<HTMLButtonElement | null>(null);
   const fieldPrefix = useId();
   const [expandedPrompts, setExpandedPrompts] = useState<Record<string, boolean>>({
     'backend-01-phased-plan': true,
@@ -48,14 +49,28 @@ export function PromptCustomizerWidget() {
   useEffect(() => () => { copyAttempt.current += 1; }, []);
 
   useEffect(() => {
-    if (copyStatus?.outcome === 'manual') {
-      manualSource.current?.focus();
-      manualSource.current?.select();
+    const button = autoSelectFrom.current;
+    autoSelectFrom.current = null;
+    if (copyStatus?.outcome === 'manual' && button && document.activeElement === button && selectManualSource()) {
+      setCopyStatus({ ...copyStatus, outcome: 'selected' });
     }
   }, [copyStatus]);
 
+  function selectManualSource() {
+    const source = manualSource.current;
+    if (!source || !source.value) return false;
+    try {
+      source.focus();
+      source.select();
+      return document.activeElement === source && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+    } catch {
+      return false;
+    }
+  }
+
   const clearCopyFeedback = () => {
     copyAttempt.current += 1;
+    autoSelectFrom.current = null;
     setCopyStatus(null);
   };
 
@@ -93,14 +108,16 @@ export function PromptCustomizerWidget() {
     }
   };
 
-  const copyToClipboard = async (promptId: string, text: string) => {
+  const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
     const id = ++copyAttempt.current;
+    autoSelectFrom.current = null;
     setCopyStatus(null);
     try {
       await navigator.clipboard.writeText(text);
       if (id === copyAttempt.current) setCopyStatus({ promptId, outcome: 'copied' });
     } catch {
       if (id !== copyAttempt.current) return;
+      autoSelectFrom.current = button;
       setExpandedPrompts(prev => ({ ...prev, [promptId]: true }));
       setCopyStatus({ promptId, outcome: 'manual' });
     }
@@ -300,7 +317,7 @@ export function PromptCustomizerWidget() {
           {prompts.map(({ template, rendered, missingVariables, unreplacedTokens }) => {
             const status = copyStatus?.promptId === template.id ? copyStatus.outcome : null;
             const isCopied = status === 'copied';
-            const manualCopy = status === 'manual';
+            const manualCopy = status === 'manual' || status === 'selected';
             const isReady = missingVariables.length === 0 && unreplacedTokens.length === 0;
             const isExpanded = expandedPrompts[template.id] ?? false;
             const panelId = `${fieldPrefix}-${template.id}`;
@@ -344,7 +361,7 @@ export function PromptCustomizerWidget() {
 
                     <button
                       type="button"
-                      onClick={() => copyToClipboard(template.id, rendered)}
+                      onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
                       className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         isCopied
                           ? 'bg-emerald-600 text-white'
@@ -379,7 +396,7 @@ export function PromptCustomizerWidget() {
                 </div>
 
                 <p role="status" aria-label={`حالة نسخ البرومبت ${template.number}`} className={manualCopy ? 'px-4 pb-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-                  {manualCopy ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
+                  {status === 'selected' ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : manualCopy ? 'تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
                 </p>
 
                 {/* Collapsible Content */}
@@ -396,6 +413,11 @@ export function PromptCustomizerWidget() {
                       </p>
                     )}
                     {manualCopy ? (
+                      <>
+                      <button type="button" className="mb-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                        onClick={() => setCopyStatus({ promptId: template.id, outcome: selectManualSource() ? 'selected' : 'manual' })}>
+                        تحديد نص البرومبت {template.number}
+                      </button>
                       <textarea
                         ref={manualSource}
                         value={rendered}
@@ -406,6 +428,7 @@ export function PromptCustomizerWidget() {
                         aria-label={`نص البرومبت ${template.number} للنسخ اليدوي`}
                         className="w-full resize-y rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 font-mono text-sm leading-6"
                       />
+                      </>
                     ) : (
                       <div className="relative rounded-xl border border-[var(--border-color)] bg-[#0d1117] p-4" dir="ltr">
                         <pre className="font-mono text-xs sm:text-sm leading-6 text-slate-100 whitespace-pre-wrap overflow-x-auto max-h-[350px]">
@@ -420,7 +443,7 @@ export function PromptCustomizerWidget() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => copyToClipboard(template.id, rendered)}
+                        onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
                         className="text-emerald-400 hover:underline font-bold"
                       >
                         نسخ هذا البرومبت

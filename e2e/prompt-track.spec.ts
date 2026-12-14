@@ -371,3 +371,38 @@ test('numbered prompt navigation keeps optional and final steps honest without J
     await context.close();
   }
 });
+// Clipboard behavior is simulated; the preview text and focus are read from the browser.
+for (const delayed of [false, true]) {
+  test(`the backend prompt manual fallback is honest and preserves newer focus (delayed ${delayed})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript((waitForSignal) => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => new Promise((_resolve, reject) => {
+        if (waitForSignal) window.addEventListener('fixture-clipboard-reject', () => reject(new Error('blocked')), { once: true });
+        else reject(new Error('blocked'));
+      }) } });
+      if (!waitForSignal) HTMLTextAreaElement.prototype.select = function () { this.setSelectionRange(0, 0); };
+    }, delayed);
+    await page.goto('/prompts#backend-generator');
+    const copy = page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true });
+    await expect(copy).toBeEnabled();
+    const panel = page.locator('#backend-generator');
+    const original = await panel.locator('pre code').first().textContent();
+    await copy.press('Enter');
+    const next = page.getByRole('button', { name: 'إخفاء النص', exact: true }).first();
+    if (delayed) {
+      await page.keyboard.press('Tab');
+      await expect(next).toBeFocused();
+      await page.evaluate(() => window.dispatchEvent(new Event('fixture-clipboard-reject')));
+    }
+    const source = page.getByRole('textbox', { name: 'نص البرومبت 1 للنسخ اليدوي', exact: true });
+    await expect(source).toHaveValue(original!);
+    const status = page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true });
+    await expect(status).toHaveText('تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.');
+    if (delayed) await expect(next).toBeFocused();
+    await page.getByRole('button', { name: 'تحديد نص البرومبت 1', exact: true }).press('Enter');
+    await expect(source).toBeFocused();
+    expect(await source.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(delayed ? original : '');
+    if (delayed) await expect(status).toHaveText('تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.');
+    else await expect(status).toHaveText('تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.');
+  });
+}
