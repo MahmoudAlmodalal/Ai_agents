@@ -1,6 +1,27 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('the QA worksheet separates a temporary list row from verified persistence without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const question = panel.getByText('الواجب ظهر بالقائمة. هل القراءة أكّدت حفظه؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(question.locator('..')).toContainText('من مصدر التخزين في بيئة الاختبار');
+    await expect(question.locator('..')).toContainText('الحفظ في قاعدة البيانات غير متحقّق منه');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/نسخة مؤقتة في المتصفح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('a scriptless QA example requires the right rejection and independently checks no write', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
