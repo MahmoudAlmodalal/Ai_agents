@@ -8,6 +8,7 @@ export function DemoCaseStudyTemplate() {
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={DEMO_CASE_STUDY_ID} className={styles.jumpTarget}>افتح قالب عرض الثلاث دقائق</summary>
     <OpenDetailsFragment prefix={DEMO_CASE_STUDY_ID} />
+    <OpenDetailsFragment prefix="step-portfolio" />
     <p>انسخه إلى <code dir="ltr">case-study.md</code>. عبّي الخطة قبل العرض، وبعده حدّث فقط ما ظهر فعليًا. إذا استخدمت تسجيلًا، اذكر إنه مسجّل وأي نسخة يبيّنها.</p>
     <MarkdownTemplateCopy id="demo-case-study-template" template={PRODUCTION_WORKSHEET_TEXT[20]} filename="case-study.md" />
     <section aria-labelledby="demo-contribution-example">
@@ -19,7 +20,10 @@ export function DemoCaseStudyTemplate() {
         <li><strong>الوكيل:</strong> اقترح خطوات للتحقق، وراجعت صياغتها.</li>
       </ul>
       <p>حالة الاختبار: لم تُنفّذ. كتابة الحالة أو تقديم العرض لا يعني إن الاختبار نجح، ولا إنك نفّذت الميزة.</p>
-      <p><a className={styles.secondary} href="/learn/project-portfolio-entry#topic-58-portfolio">راجع الموضوع ٥٨: كيف توثّق مساهمتك</a></p>
+      <div className={styles.evidenceSheetActions}>
+        <a className={styles.secondary} href="/learn/project-portfolio-entry#topic-58-portfolio">راجع الموضوع ٥٨: كيف توثّق مساهمتك</a>
+        <a className={styles.secondary} href="#step-portfolio">افتح برومبت مراجعة ملف الإنجاز</a>
+      </div>
     </section>
   </details>;
 }

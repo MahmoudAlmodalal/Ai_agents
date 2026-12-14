@@ -176,3 +176,34 @@ test('an optional rehearsal cue follows the current phase without moving keyboar
   await expect(timer.getByRole('status')).toHaveText('الآن: اعرض رحلة واحدة');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the demo credit example leads to the exact attribution prompt (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20');
+      const summary = page.locator('#demo-case-study-worksheet');
+      await summary.press('Enter');
+      const jump = summary.locator('..').getByRole('link', { name: 'افتح برومبت مراجعة ملف الإنجاز' });
+      await expect(jump).toBeVisible();
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#step-portfolio');
+      const target = page.locator('#step-portfolio');
+      if (javaScriptEnabled) await expect(target).toBeFocused();
+      else await target.press('Enter');
+      const prompt = target.locator('..').getByRole('textbox', { name: 'نص البرومبت' });
+      await expect(prompt).toHaveValue(/ما نفّذته أو اختبرته أنا، وما نفّذه الزملاء، وما اقترحه الوكيل/);
+      await expect(prompt).toHaveValue(/اسألني بدل التخمين/);
+      await expect(prompt).toHaveValue(/إذا لم يُشغّل الاختبار، اكتب لم يُنفّذ/);
+      await expect(prompt).toHaveValue(/لا تنشر ولا تشارك أي رابط أو ملف/);
+      const downloadLink = target.locator('..').getByRole('link', { name: /^تنزيل النص الأصلي/ });
+      const [file] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+      expect(file.suggestedFilename()).toBe('workshop-prompt-portfolio-original.txt');
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await prompt.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
