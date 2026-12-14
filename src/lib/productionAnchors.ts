@@ -1,4 +1,6 @@
 export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
+export const QA_STUB_EXAMPLE_ID = 'qa-proof-stubbed-response';
+export const QA_STUB_GLOSSARY_ID = 'term-test-stub';
 export const TEST_EVIDENCE_WORKSHEET_ID = 'qa-evidence-worksheet';
 export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
 export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;

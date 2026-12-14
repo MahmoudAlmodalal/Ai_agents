@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const choices = {
@@ -104,13 +105,14 @@ export function TestLevelPractice() {
       {/* The cards change the disclosure's offset as the exercise becomes ready. */}
       {ready && <OpenDetailsFragment prefix="qa-proof-" />}
       <details className={styles.releaseAnswer}>
-        <summary id="qa-proof-stubbed-response" className={styles.jumpTarget}>لو اختبار المتصفح نجح بردّ تمثيلي، شو أثبت؟</summary>
+        <summary id={QA_STUB_EXAMPLE_ID} className={styles.jumpTarget}>لو اختبار المتصفح نجح بردّ تمثيلي، شو أثبت؟</summary>
         <p>في مثال الواجبات، استبدل اختبار المتصفح ردّ خدمة الحفظ بردّ تمثيلي ناجح. ظهر الواجب في القائمة من غير تحديث الصفحة.</p>
         <dl className={styles.concepts}>
           <div><dt>الدليل المتاح</dt><dd>الواجهة استقبلت الردّ التمثيلي وحدثّت القائمة. اكتب إن الاختبار استخدم ردًا تمثيليًا، وما تسمّيه إثباتًا للرحلة الكاملة.</dd></div>
           <div><dt>اللي لسه ما ثبت</dt><dd>خدمة الحفظ الحقيقية وقاعدة البيانات ما انجرّبوا بهذا الفحص. لحتى تثبت الحفظ، اختبر الخدمة مع قاعدة اختبار معزولة واقرأ نفس الواجب بمعرّفه؛ ولإثبات الرحلة كاملة اختبر المسار المتصل من المتصفح أيضًا.</dd></div>
         </dl>
         <div className={styles.traceTakeaways}><p><Link href="/learn/production/14#save-preview-title" className="underline">ارجع لمحاكاة الصف المؤقت والتأكيد</Link> لتشوف سلوك الواجهة نفسه. المحاكاة ما بتتصل بقاعدة بيانات.</p></div>
+        <a href={`/glossary#${QA_STUB_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف الردّ التمثيلي</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-retry" className={styles.jumpTarget}>فشل الاختبار وبعدين نجح على نفس النسخة. شو نكتب؟</summary>

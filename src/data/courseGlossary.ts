@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { RELEASE_COMPATIBILITY_STATUS_ID } from '@/src/lib/productionAnchors';
+import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -264,6 +264,15 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     anchor: 'term-not-applicable',
     href: `/learn/production/18#${RELEASE_COMPATIBILITY_STATUS_ID}`,
     cta: 'شوف متى تكتب «لا ينطبق» في فحص الترحيل',
+  },
+  {
+    term: 'Test Stub',
+    label: 'ردّ تمثيلي في الاختبار (Test Stub)',
+    meaning: 'بديل للاعتماد الحقيقي يعطي ردًا محددًا أثناء الاختبار. ردّ حفظ تمثيلي يخلّيك تفحص إذا الواجهة عرضت الواجب، لكنه لا يفحص الخادم أو قاعدة البيانات. استخدام بيانات اصطناعية وحده مش ردّ تمثيلي؛ ممكن تحفظها فعلًا بخدمة حقيقية في بيئة الاختبار.',
+    aliases: ['Stub', 'رد تمثيلي', 'رد بديل', 'استجابة وهمية', 'mocked response'],
+    anchor: QA_STUB_GLOSSARY_ID,
+    href: `/learn/production/15#${QA_STUB_EXAMPLE_ID}`,
+    cta: 'شوف مثال ظهور الواجب مع ردّ تمثيلي',
   },
   {
     term: 'Skipped',
