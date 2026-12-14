@@ -79,6 +79,12 @@ export default function DiagramsPage() {
             </dl>
             <Link href={STATE_ERD_COMPARISON_PATH} className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مقارنة State وERD في المختبر</Link>
           </details>
+          <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary id="diagram-guide-undocumented-clock" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف نرسم انتهاء المهلة إذا بدايتها لسه مش موثّقة؟</summary>
+            <p>في مثال BorrowHub، القاعدة بتذكر ٤٨ ساعة من بداية الطلب الموثّقة. على مخطط الحالة، دوّن انتقالًا مقترحًا من «بانتظار الاستلام» عند انتهاء المهلة، وعلّم شرطه «بحاجة لتوضيح». لا تحوّل وقت الإرسال أو وقت الموافقة لشرط نهائي من عندك.</p>
+            <p className="mt-2 text-[var(--text-muted)]">قبل اعتماد الرسم أو كتابة اختبار: اسأل أي حدث تبدأ منه الساعة، وشو المتوقّع عند تمام ٤٨ ساعة. وجود حقلي وقت الإرسال ووقت الموافقة في قاعدة البيانات ما بحسم أيّهما تستخدم.</p>
+            <a href="/borrowhub#borrowhub-case-pickup-start-unknown" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح تمرين التحقق من بداية مهلة الاستلام</a>
+          </details>
         </section>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">

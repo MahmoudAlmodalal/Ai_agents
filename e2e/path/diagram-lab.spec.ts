@@ -1,6 +1,30 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
+test('the diagram guide marks an undocumented clock as unresolved without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-undocumented-clock');
+    const question = page.locator('#diagram-guide-undocumented-clock');
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer.getByText(/انتقالًا مقترحًا من «بانتظار الاستلام»/)).toBeVisible();
+    await expect(answer).toContainText('تمام ٤٨ ساعة');
+    await expect(answer).toContainText('ما بحسم أيّهما تستخدم');
+    const link = answer.getByRole('link', { name: 'افتح تمرين التحقق من بداية مهلة الاستلام' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/borrowhub#borrowhub-case-pickup-start-unknown');
+    await expect(page.getByRole('heading', { name: 'مهلة الاستلام وبدايتها مش واضحة', exact: true })).toBeInViewport();
+  } finally {
+    await context.close();
+  }
+});
+
 test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثمانية) E2E Journey', () => {
   test.beforeEach(async ({ context }) => {
     // Grant clipboard permissions for copy tests
@@ -729,7 +753,7 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/diagrams#diagram-guide-state-or-erd');
       const exercise = page.getByRole('region', { name: 'نفس طلب الاستعارة، بس سؤالين مختلفين' });
-      await exercise.locator('summary').press('Enter');
+      await exercise.getByText('أي سؤال إله State وأي سؤال إله ERD؟', { exact: true }).press('Enter');
       const direct = exercise.getByRole('link', { name: 'افتح مقارنة State وERD في المختبر', exact: true });
       await direct.press('Enter');
       await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
