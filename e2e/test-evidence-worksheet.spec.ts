@@ -122,3 +122,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a green unit run does not count an excluded browser case as executed', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-test-not-run');
+    const summary = page.locator('#qa-proof-test-not-run');
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example.getByText(/١٢ اختبار وحدة نجحوا/)).toBeVisible();
+    await expect(example.getByText(/لم يُنفّذ: خارج نطاق التشغيل/)).toBeVisible();
+    await expect(example.getByText(/تشغيل الحالة غير مؤكّد/)).toBeVisible();
+    await expect(example.getByText('الأرقام للتوضيح، مش نتيجة تشغيل لمشروعك.')).toBeVisible();
+    await example.getByRole('link', { name: 'افتح قالب تسجيل الحالة اللي ما انشغّلت' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (!(await worksheet.locator('..').evaluate((details: HTMLDetailsElement) => details.open))) await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/معرّف الحالة وأثرها في تقرير التشغيل:.*خارج الاختيار.*غير مؤكّدة/);
+    await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(field).not.toHaveValue(/١٢ اختبار وحدة نجحوا/);
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter')]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

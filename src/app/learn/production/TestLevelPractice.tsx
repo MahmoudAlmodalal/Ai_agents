@@ -22,6 +22,7 @@ const qaExamples = [
   ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
   ['qa-proof-blocked-setup', 'عائق قبل بدء الفحص'],
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
+  ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
 ] as const;
 
 function BackToQaExamples() {
@@ -189,6 +190,18 @@ export function TestLevelPractice() {
         <p>لا تحذف بيانات موجودة حتى يمرّ الاختبار. جهّز بيانات اصطناعية معزولة ودوّن ما جُرّب فعلًا. المثال ليس اختبارًا منفّذًا.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بيانات البداية</a>
         <a href="/glossary#term-synthetic-test-data" className={`${styles.secondary} mt-2`}>افتح تعريف بيانات الاختبار الاصطناعية</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-test-not-run" className={styles.jumpTarget}>التقرير أخضر، بس فحص حفظ الطالب مش موجود. شو ثبت؟</summary>
+        <p><strong>مثال افتراضي:</strong> شرط الإصدار إن الطالب يضيف واجبًا من المتصفح ويشوفه بالقائمة. تقرير النسخة المرشّحة بيقول إن ١٢ اختبار وحدة نجحوا، لكن إعداد التشغيل اختار اختبارات الوحدة فقط. حالة رحلة حفظ الطالب ما كانت ضمن التشغيل.</p>
+        <dl className={styles.concepts}>
+          <div><dt>لشو بنحسب النجاح؟</dt><dd>للـ١٢ اختبار وحدة اللي انشغّلوا في المثال. لحالة حفظ الطالب اكتب «لم يُنفّذ: خارج نطاق التشغيل»، مش ناجح ولا فاشل. العدد الأخضر ما بيثبت إن المتصفح جرّب الحفظ.</dd></div>
+          <div><dt>وشو لو التقرير حكى «متخطّى»؟</dt><dd>الحالة كانت ضمن الاختيار، لكن ما تنفّذت. سجّل سبب التخطي لو التقرير وضّحه. إذا الحالة مش ظاهرة والفلتر غير معروف، سجّل «تشغيل الحالة غير مؤكّد» لحدّ ما تراجع إعداد التشغيل.</dd></div>
+          <div><dt>شو تطلب قبل قرار الإصدار؟</dt><dd>شغّل حالة حفظ الطالب على النسخة نفسها ببيانات اصطناعية وبيئة معزولة، وتحقّق إن معرّفها ظهر بنتيجة فعلية في التقرير. إذا كانت شرطًا للإصدار، لا تعتبر الشرط مستوفى قبل ظهور الدليل.</dd></div>
+        </dl>
+        <p>الأرقام للتوضيح، مش نتيجة تشغيل لمشروعك.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
         <BackToQaExamples />
       </details>
     </section>
