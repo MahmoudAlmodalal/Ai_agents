@@ -35,7 +35,11 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
   }), [topic.slug, getSnapshot]);
   const { selected, storageStatus } = React.useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_APPLICATION_CHECKLIST);
   const message = storageStatus in storageMessages ? storageMessages[storageStatus as keyof typeof storageMessages] : null;
-  const selectedCount = items.filter(item => selected.has(applicationChecklistItemKey(item))).length;
+  const selectedItems = items.filter(item => selected.has(applicationChecklistItemKey(item)));
+  const selectedCount = selectedItems.length;
+  const sessionCopy = ready && message && selectedCount > 0
+    ? ['اختيارات قائمة التطبيق: ' + topic.title, '', 'هذه الاختيارات الظاهرة في الجلسة فقط، ولا تثبت إنجاز التمرين. الملف للرجوع إليه يدويًا، وليس للاستيراد.', '', ...selectedItems.map(item => '- ' + item), ''].join('\n')
+    : null;
   const canRetry = storageStatus === 'read-error' || storageStatus === 'write-error';
 
   return (
@@ -64,6 +68,15 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
         );
       })}
       {message && <p role="status" className="text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
+      {sessionCopy && (
+        <div className="print:hidden">
+          <p className="text-xs leading-6 text-[var(--text-muted)]">قبل ما تعيد تحميل الصفحة، نزّل نسخة من اختياراتك الحالية إذا بدك ترجع لها يدويًا.</p>
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(sessionCopy)}`} download={`${topic.slug}-checklist.txt`}
+            className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+            نزّل اختيارات الجلسة
+          </a>
+        </div>
+      )}
       {canRetry && (
         <button ref={retryRef} type="button" onClick={retryApplicationChecklistStorage}
           className="min-h-11 rounded-lg border border-amber-300 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-950 print:hidden">

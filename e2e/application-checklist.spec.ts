@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 const checklist = (page: Page) => page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true });
@@ -23,6 +24,17 @@ test('shows checklist progress and lets a learner retry saving without leaving t
   await choices.first().check();
   await choices.nth(1).check();
   await expect(progress).toHaveText(`البنود المحدّدة: ٢ من ${total}`);
+  const exportLink = group.getByRole('link', { name: 'نزّل اختيارات الجلسة' });
+  expect((await exportLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [download] = await Promise.all([page.waitForEvent('download'), exportLink.press('Enter')]);
+  expect(download.suggestedFilename()).toBe('project-idea-mvp-checklist.txt');
+  const body = readFileSync((await download.path())!, 'utf8');
+  expect(body).toContain('ولا تثبت إنجاز التمرين');
+  expect(body).toContain(await choices.first().evaluate(el => el.closest('label')!.innerText.trim()));
+  expect(body).toContain(await choices.nth(1).evaluate(el => el.closest('label')!.innerText.trim()));
+  expect(body).not.toContain(await choices.nth(2).evaluate(el => el.closest('label')!.innerText.trim()));
+  await expect(choices.first()).toBeChecked();
+  await expect(group.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
   const retry = group.getByRole('button', { name: 'إعادة محاولة الحفظ' });
   await retry.focus();
   await page.keyboard.press('Enter');
@@ -33,6 +45,7 @@ test('shows checklist progress and lets a learner retry saving without leaving t
   });
   await page.keyboard.press('Enter');
   await expect(retry).toHaveCount(0);
+  await expect(exportLink).toHaveCount(0);
   await expect(progress).toBeFocused();
   await expect(group.getByRole('status')).toHaveCount(0);
   const persisted = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!)['project-idea-mvp'], storageKey);
