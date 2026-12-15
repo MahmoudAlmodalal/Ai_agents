@@ -18,6 +18,11 @@ interface SearchHeaderProps {
   onToggleFavoritesOnly: () => void;
 }
 
+const searchShell = 'flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] ps-3 focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]';
+const searchInput = 'h-[44px] min-w-0 flex-1 appearance-none border-0 bg-transparent px-1 text-start text-xs text-[var(--text-main)] outline-none placeholder:text-slate-400 [&::-webkit-search-cancel-button]:appearance-none';
+const clearSearch = 'size-[44px] shrink-0 rounded-lg text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--border-color)] hover:text-[var(--text-main)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const searchIcon = 'size-3.5 shrink-0 text-slate-400';
+
 export const SearchHeader: React.FC<SearchHeaderProps> = ({
   searchQuery,
   onSearchChange,
@@ -94,11 +99,12 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
 
           {/* Center Search on Desktop (Hidden on mobile) */}
           <div className="hidden md:flex flex-1 max-w-md lg:max-w-xl mx-4 items-center gap-2">
-            <form onSubmit={submit} role="search" aria-label="بحث المواضيع" className="relative flex-1 flex items-center">
-              <Search className="absolute right-3 text-slate-400 pointer-events-none w-3.5 h-3.5" aria-hidden="true" />
+            <form onSubmit={submit} role="search" aria-label="بحث المواضيع" className={`${searchShell} flex-1`}>
+              <Search className={searchIcon} aria-hidden="true" />
               <input
                 ref={desktopInput}
                 type="search"
+                dir="auto"
                 aria-label="ابحث في المواضيع"
                 aria-describedby="topic-search-query-help"
                 aria-keyshortcuts={shortcutReady ? "Alt+/" : undefined}
@@ -111,13 +117,14 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="مصطلح، عنوان، أو «درس ٣١»"
-                className="w-full h-9 pr-8 pl-12 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] placeholder-slate-400 text-xs focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary-light)] font-sans"
+                className={searchInput}
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => { onSearchChange(''); desktopInput.current?.focus(); }}
-                  className="absolute left-2 px-1.5 py-0.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-main)] bg-[var(--border-color)] rounded transition-colors font-medium cursor-pointer"
+                  className={clearSearch}
+                  aria-label="مسح عبارة البحث"
                 >
                   مسح
                 </button>
@@ -125,7 +132,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 <kbd dir="ltr" className="absolute left-2.5 px-1 text-[10px] text-slate-400 border border-slate-300 dark:border-slate-700 rounded font-mono select-none">
                   Alt+/
                 </kbd>
-              ) : null}
+              ) : <span aria-hidden="true" className="size-[44px] shrink-0" />}
             </form>
             <Link
               href="/glossary"
@@ -255,13 +262,14 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             className="mobile-search md:hidden overflow-hidden"
           >
             <form role="search" aria-label="بحث المواضيع" onSubmit={event => submit(event, true)} className="pb-2.5 pt-1 border-t border-[var(--border-color)]/60">
-              <div className="relative flex items-center">
-                <Search className="absolute right-3 text-slate-400 pointer-events-none w-3.5 h-3.5" aria-hidden="true" />
+              <div className={searchShell}>
+                <Search className={searchIcon} aria-hidden="true" />
                 <input
                   ref={mobileInput}
                   type="search"
+                  dir="auto"
                   aria-label="ابحث في المواضيع"
-                aria-describedby="topic-search-query-help"
+                  aria-describedby="topic-search-query-help"
                   onKeyDown={(event) => {
                     if (event.key === 'Escape') {
                       event.preventDefault();
@@ -271,17 +279,18 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="مصطلح، عنوان، أو «درس ٣١»"
-                  className="w-full h-10 pr-9 pl-12 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] placeholder-slate-400 text-xs focus:outline-none focus:border-[var(--primary)] font-sans"
+                  className={searchInput}
                 />
-                {searchQuery && (
+                {searchQuery ? (
                   <button
                     type="button"
                     onClick={() => { onSearchChange(''); mobileInput.current?.focus(); }}
-                    className="absolute left-2 px-2 py-1 text-xs text-[var(--text-muted)] bg-[var(--border-color)] rounded-md font-bold cursor-pointer"
+                    className={clearSearch}
+                    aria-label="مسح عبارة البحث"
                   >
                     مسح
                   </button>
-                )}
+                ) : <span aria-hidden="true" className="size-[44px] shrink-0" />}
               </div>
               <div className="mt-2 flex flex-wrap justify-between gap-2">
                 <button type="submit" className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 py-2 text-xs font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2">اعرض النتائج</button>

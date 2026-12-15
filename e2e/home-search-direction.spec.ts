@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+
+for (const width of [320, 1024]) {
+  test(`catalog search follows input direction while the controls stay clear (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto('/');
+    const subheader = page.locator('.site-header-sub');
+    // The advertised shortcut confirms the client search actions are ready.
+    if (width === 320) {
+      const open = subheader.getByRole('button', { name: 'البحث', exact: true });
+      await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+      await open.press('Enter');
+    }
+    const search = subheader.getByRole('search', { name: 'بحث المواضيع' });
+    const input = search.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    if (width >= 768) await expect(input).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    await expect(input).toHaveAttribute('dir', 'auto');
+    const clear = search.getByRole('button', { name: 'مسح عبارة البحث', exact: true });
+    const icon = search.locator('svg').first();
+    let originalClearSize: { width: number; height: number } | undefined;
+
+    for (const [query, direction] of [['user-flow · مخطط', 'ltr'], ['مخطط · user-flow', 'rtl']] as const) {
+      await input.fill(query);
+      await expect(input).toHaveValue(query);
+      await expect(input).toHaveCSS('direction', direction);
+      await expect(input).toHaveCSS('text-align', 'start');
+      await expect(search).toHaveCSS('direction', 'rtl');
+      const inputBox = (await input.boundingBox())!;
+      const iconBox = (await icon.boundingBox())!;
+      const clearBox = (await clear.boundingBox())!;
+      expect(iconBox.x).toBeGreaterThanOrEqual(inputBox.x + inputBox.width);
+      expect(clearBox.x + clearBox.width).toBeLessThanOrEqual(inputBox.x);
+      expect(clearBox.width).toBeGreaterThanOrEqual(44);
+      expect(clearBox.height).toBeGreaterThanOrEqual(44);
+      const clearSize = { width: clearBox.width, height: clearBox.height };
+      if (originalClearSize) expect(clearSize).toEqual(originalClearSize);
+      originalClearSize = clearSize;
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+
+    await clear.press('Enter');
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    await expect(clear).toHaveCount(0);
+    await input.fill('user-flow');
+    await expect(page.locator('article.topic-card h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
+  });
+}
