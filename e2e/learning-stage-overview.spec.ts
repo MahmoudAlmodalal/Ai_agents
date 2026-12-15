@@ -97,7 +97,7 @@ test.describe('stage comparisons without scripts', () => {
     const groups: string[] = [];
     for (const [stage] of targetGroups) {
       const article = page.locator(`#overview-stage-${stage}`).locator('xpath=ancestor::article[1]');
-      const summary = article.locator('summary');
+      const summary = article.locator('summary').filter({ hasText: /^مجموعات/ });
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await summary.press('Enter');
       await expect(summary).toBeFocused();
@@ -169,4 +169,40 @@ test.describe('stage deliverable directions without scripts', () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(320);
     }
   });
+});
+
+test('all 58 lesson links are available by stage without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn');
+    const published: string[] = [];
+    for (const [stage, , nums] of targetGroups) {
+      const heading = page.locator(`#overview-stage-${stage}`);
+      const card = heading.locator('xpath=ancestor::article[1]');
+      const summary = card.locator('summary').filter({ hasText: /^كل دروس/ });
+      await summary.press('Enter');
+      const nav = summary.locator('..').getByRole('navigation');
+      const links = nav.locator('ol').getByRole('link');
+      const [start, end] = nums.split('–').map(Number);
+      await expect(links).toHaveCount(end - start + 1);
+      for (const link of await links.all()) {
+        const url = (await link.getAttribute('href'))!;
+        expect(url).toMatch(/^\/learn\/[a-z0-9-]+$/);
+        published.push(url);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await nav.getByRole('link', { name: 'ارجع لبداية المرحلة' }).press('Enter');
+      await expect(heading).toBeFocused();
+    }
+    expect(new Set(published).size).toBe(58);
+    expect(published[30]).toBe('/learn/react-components-state');
+    const ui = page.getByRole('navigation', { name: 'دروس مرحلة التصميم والتنفيذ' });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await ui.locator('a[href="/learn/react-components-state"]').press('Enter');
+    await expect(page).toHaveURL('/learn/react-components-state');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('React');
+  } finally {
+    await context.close();
+  }
 });

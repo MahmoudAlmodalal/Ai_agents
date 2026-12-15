@@ -36,7 +36,9 @@ function StageDeliverable({ text }: { text: string }) {
 export default function LearnOverviewPage() {
   const stages = getLearningStageSummaries();
   const groupCount = getAllProposedGroups().length;
-  const topicCount = getAllTopics().length;
+  const topics = getAllTopics();
+  const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
+  const topicCount = topics.length;
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-3 sm:px-6 lg:px-8 py-8 sm:py-12" dir="rtl">
       <div className="max-w-6xl mx-auto">
@@ -130,6 +132,11 @@ export default function LearnOverviewPage() {
           </nav>
           <div className="space-y-6">
             {stages.map((stage) => {
+              const stageTopics = stage.groups.flatMap(group => group.topicSlugs).map(slug => {
+                const topic = topicBySlug.get(slug);
+                if (!topic) throw new Error(`Unknown topic in stage overview: ${slug}`);
+                return topic;
+              });
               return (
                 <article 
                   key={stage.stageNumber}
@@ -223,6 +230,23 @@ export default function LearnOverviewPage() {
                         </a>
                       </li>)}
                     </ul>
+                  </details>
+                  <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      كل دروس «{stage.shortTitle}» ({stageTopics.length})
+                    </summary>
+                    <nav aria-label={`دروس مرحلة ${stage.shortTitle}`} className="border-t border-[var(--border-color)] py-3">
+                      <p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اختَر درسًا من هذه المرحلة مباشرة، بدون ما تبدأ من أولها.</p>
+                      <ol className="grid gap-1 sm:grid-cols-2">
+                        {stageTopics.map(topic => <li key={topic.slug} className="min-w-0">
+                          <Link href={`/learn/${topic.slug}`} prefetch={false} className="flex min-h-[44px] items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                            <span className="sr-only">موضوع </span><bdi dir="ltr" className="shrink-0 font-mono text-xs">{topic.number}</bdi>
+                            <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={topic.title} /></span>
+                          </Link>
+                        </li>)}
+                      </ol>
+                      <a href={`#${stage.overviewId}`} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبداية المرحلة</a>
+                    </nav>
                   </details>
                   <a href="#learn-stage-index" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المراحل</a>
                 </article>
