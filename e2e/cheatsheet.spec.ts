@@ -527,3 +527,52 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a topic can return to its search without losing the phrase or open card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/cheatsheet');
+  const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+  const search = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+  await search.fill('docs/SRS.md');
+  const srs = directory.locator('details[data-cheatsheet-topic="srs"]');
+  const summary = srs.locator('summary');
+  await search.press('Enter');
+  await expect(summary).toBeFocused();
+  await summary.press('Enter');
+  const back = srs.getByRole('link', { name: 'ارجع لفهرس مخرجات الدروس' });
+  expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  const historyLength = await page.evaluate(() => history.length);
+  await back.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await expect(search).toHaveValue('docs/SRS.md');
+  await expect(srs).toHaveAttribute('open', '');
+  await expect(page).toHaveURL('/cheatsheet');
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  await search.press('Enter');
+  await expect(summary).toBeFocused();
+  await expect(srs).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the same return link reaches the directory heading in a scriptless topic without a custom prompt', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 760 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/cheatsheet');
+    const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+    const redis = directory.locator('details[data-cheatsheet-topic="redis-optional-infrastructure"]');
+    await redis.locator('summary').press('Enter');
+    await expect(redis.getByText('لا يوجد برومبت مخصص', { exact: true })).toBeVisible();
+    await redis.getByRole('link', { name: 'ارجع لفهرس مخرجات الدروس' }).press('Enter');
+    await expect(page).toHaveURL('/cheatsheet#cheatsheet-topics');
+    const heading = directory.getByRole('heading', { name: 'برومبت الموضوع ومخرجه' });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect(redis).toHaveAttribute('open', '');
+    await expect(directory.getByRole('searchbox')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

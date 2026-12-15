@@ -190,6 +190,10 @@ export default function CheatsheetPage() {
                         </li>)}
                       </ul>
                     </div>}
+                    <a href="#cheatsheet-topics" data-cheatsheet-return-to-finder
+                      className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      ارجع لفهرس مخرجات الدروس <span aria-hidden="true" className="ms-1">↑</span>
+                    </a>
                   </div>
                 </details>
               ),

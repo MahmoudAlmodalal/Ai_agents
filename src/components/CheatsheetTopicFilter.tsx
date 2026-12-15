@@ -60,15 +60,21 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
     return () => window.cancelAnimationFrame(frame);
   }, [returnTarget, hits]);
 
-  function rememberReference(event: MouseEvent<HTMLDivElement>) {
+  function handleDirectoryLink(event: MouseEvent<HTMLDivElement>) {
     const link = internalSameTabLink(event);
+    if (link?.hasAttribute('data-cheatsheet-return-to-finder') && input.current) {
+      event.preventDefault();
+      input.current.focus({ preventScroll: true });
+      input.current.scrollIntoView({ behavior: 'instant', block: 'center' });
+      return;
+    }
     const reference = link?.dataset.cheatsheetReference;
     const topic = link?.closest<HTMLElement>('details[data-cheatsheet-topic]')?.dataset.cheatsheetTopic;
     if (reference && topic) cheatsheetReturn.remember(window.location.href, { topic, reference, query });
   }
 
   return (
-    <div ref={directory} onClickCapture={rememberReference} className="mt-5 space-y-3">
+    <div ref={directory} onClickCapture={handleDirectoryLink} className="mt-5 space-y-3">
       {interactive && (
         <div role="search" aria-label="البحث في مخرجات الدروس" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <label htmlFor={id} className="flex items-center gap-2 text-sm font-bold text-[var(--text-main)]">
