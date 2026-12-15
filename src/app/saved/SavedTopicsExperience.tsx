@@ -339,6 +339,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <p id="saved-reading-destination" className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
               عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
             </p>
+            <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
+              <p className="pb-3 leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
+            </details>
             <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               شو أعمل لو ما زبط الحفظ؟
             </Link>

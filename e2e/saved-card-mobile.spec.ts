@@ -25,6 +25,18 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await context.setOffline(true);
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
 
+  const guide = page.getByText('ليش أحيانًا ما بيظهر «تابع من»؟', { exact: true });
+  const guideAnswer = guide.locator('..').locator('p');
+  await expect(guideAnswer).toBeHidden();
+  expect((await guide.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await guide.press('Enter');
+  await expect(guide).toBeFocused();
+  await expect(guideAnswer).toContainText('غياب الاختصار لحاله ما يعني إن الموضع انمسح');
+  await expect(guideAnswer).toContainText('إذا إصدار الموقع مختلف عن المحفوظ');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await guide.press('Enter');
+  await expect(guideAnswer).toBeHidden();
+
   const card = title.locator('xpath=ancestor::article[1]');
   const read = card.getByRole('link', { name: `قراءة الدرس : ${await title.innerText()}`, exact: true });
   const remove = card.getByRole('button', { name: /إزالة موضوع وكيل البرمجة/ });
