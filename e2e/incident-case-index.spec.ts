@@ -127,3 +127,21 @@ test('a low pooled failure rate does not prove consecutive recovery windows', as
     await context.close();
   }
 });
+
+test('partial telemetry shows possible bounds without claiming an observed failure rate', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-coverage-example');
+    const summary = page.locator('#incident-coverage-example');
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    await expect(example).toContainText('إذا النتائج الـ٦٠ تخص محاولات مختلفة');
+    await expect(example).toContainText('نطاق احتمالات من ٠٪ إلى ٤٠٪، مش قياس فعلي');
+    await expect(example).toContainText('ما في دليل كافٍ لإغلاق الحادث');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
