@@ -7,7 +7,7 @@ for (const width of [320, 360]) {
       let speaking = false;
       Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
         get speaking() { return speaking; },
-        speak() { speaking = true; },
+        speak(item: SpeechSynthesisUtterance) { speaking = true; item.dispatchEvent(new Event('start')); },
         cancel() { speaking = false; },
         pause() {},
         resume() {},
@@ -52,7 +52,7 @@ test('changing audio speed uses the selected rate and does not resume paused spe
     (window as Window & { audioRates?: () => number[] }).audioRates = () => utterances.map(item => item.rate);
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
       get speaking() { return speaking; },
-      speak(item: SpeechSynthesisUtterance) { utterances.push(item); speaking = true; },
+      speak(item: SpeechSynthesisUtterance) { utterances.push(item); speaking = true; item.dispatchEvent(new Event('start')); },
       cancel() {
         speaking = false;
         const cancelled = utterances.at(-1);
@@ -115,7 +115,7 @@ test('audio navigation distinguishes both course boundaries from filtered result
     Reflect.set(window, 'testAudioReadList', () => [...read]);
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
       speaking: true,
-      speak(item: SpeechSynthesisUtterance) { read.push(item.text); },
+      speak(item: SpeechSynthesisUtterance) { read.push(item.text); item.dispatchEvent(new Event('start')); },
       cancel() {},
       pause() {},
       resume() {},
@@ -153,5 +153,51 @@ test('audio navigation distinguishes both course boundaries from filtered result
   await expect(next).toBeEnabled();
   await expect(next).toHaveAccessibleDescription(/مش نتائج البحث/);
   expect(await played()).toHaveLength(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('queued audio is not announced as playing, and only the current failure offers its exact lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const utterances: SpeechSynthesisUtterance[] = [];
+    Reflect.set(window, 'emitTestSpeech', (index: number, kind: string) => {
+      utterances[index].dispatchEvent(new Event(kind));
+    });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speak(event: SpeechSynthesisUtterance) { utterances.push(event); },
+      cancel() {},
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/');
+  const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  await expect(player).toHaveCount(0);
+  await opener.press('Enter');
+  const status = player.getByRole('status');
+  await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
+  await expect(player.getByRole('button', { name: 'إيقاف مؤقت' })).toHaveCount(0);
+  const next = player.getByRole('button', { name: 'الموضوع التالي' });
+  await next.press('Enter');
+  await expect(next).toBeFocused();
+  const emit = (index: number, kind: string) => page.evaluate(([index, kind]) => Reflect.get(window, 'emitTestSpeech')(index, kind), [index, kind] as const);
+  await emit(0, 'error');
+  await emit(0, 'start');
+  await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
+  await expect(player.getByRole('link', { name: 'اقرأ نص هذا الدرس' })).toHaveCount(0);
+  await emit(1, 'error');
+  await expect(status).toHaveText('تعذّر تشغيل المقطع الصوتي لهذا الدرس.');
+  await expect(next).toBeFocused();
+  const text = player.getByRole('link', { name: 'اقرأ نص هذا الدرس' });
+  await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me');
+  expect((await text.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+
+  const retry = player.getByRole('button', { name: 'جرّب تشغيل القراءة مرة ثانية' });
+  await retry.press('Enter');
+  await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
+  await emit(2, 'start');
+  await expect(player.getByRole('button', { name: 'إيقاف مؤقت' })).toBeFocused();
+  await expect(status).toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

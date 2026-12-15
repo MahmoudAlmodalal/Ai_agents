@@ -4,9 +4,8 @@ import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
-  currentTopic: Pick<TopicItem, 'number' | 'title'> | null;
-  isPlaying: boolean;
-  isPaused: boolean;
+  currentTopic: Pick<TopicItem, 'slug' | 'number' | 'title'> | null;
+  status: 'idle' | 'pending' | 'playing' | 'paused' | 'failed';
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
@@ -22,8 +21,7 @@ const iconControl = `size-[44px] shrink-0 rounded-full border border-[var(--bord
 
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   currentTopic,
-  isPlaying,
-  isPaused,
+  status,
   onPlay,
   onPause,
   onStop,
@@ -35,9 +33,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 }) => {
   const speedHelpId = React.useId();
   const sequenceHelpId = React.useId();
-  if (!currentTopic && !isPlaying) return null;
-  const playing = isPlaying && !isPaused;
-  const playbackLabel = playing ? 'إيقاف مؤقت' : isPaused ? 'استئناف القراءة' : 'تشغيل القراءة';
+  const playing = status === 'playing';
+  const pending = status === 'pending';
+  const failed = status === 'failed';
+  if (!currentTopic && !playing) return null;
+  const playbackLabel = playing ? 'إيقاف مؤقت' : status === 'paused' ? 'استئناف القراءة' :
+    pending ? 'بانتظار بدء القراءة' : failed ? 'جرّب تشغيل القراءة مرة ثانية' : 'تشغيل القراءة';
   const sequenceHelp = !onPrev && !onNext ? 'ما في موضوع قبل أو بعد هذا الموضوع.' :
     !onPrev ? 'هذا أول موضوع بترتيب الدورة.' : !onNext ? 'هذا آخر موضوع بترتيب الدورة.' : 'السابق والتالي بيمشوا حسب ترتيب الدورة، مش نتائج البحث.';
 
@@ -56,17 +57,17 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         <div className="flex items-end gap-0.5 h-4 sm:h-5 w-5 shrink-0" aria-hidden="true">
           <span
             className={`w-0.5 sm:w-1 rounded-full bg-[var(--brand-primary)] ${
-              isPlaying && !isPaused ? 'equalizer-bar-1 h-4 sm:h-5' : 'h-1.5'
+              playing ? 'equalizer-bar-1 h-4 sm:h-5' : 'h-1.5'
             }`}
           />
           <span
             className={`w-0.5 sm:w-1 rounded-full bg-emerald-500 ${
-              isPlaying && !isPaused ? 'equalizer-bar-2 h-3 sm:h-4' : 'h-1'
+              playing ? 'equalizer-bar-2 h-3 sm:h-4' : 'h-1'
             }`}
           />
           <span
             className={`w-0.5 sm:w-1 rounded-full bg-[var(--brand-primary)] ${
-              isPlaying && !isPaused ? 'equalizer-bar-3 h-4 sm:h-5' : 'h-2'
+              playing ? 'equalizer-bar-3 h-4 sm:h-5' : 'h-2'
             }`}
           />
         </div>
@@ -96,10 +97,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
         <button
           type="button"
-          onClick={playing ? onPause : onPlay}
+          onClick={playing ? onPause : pending ? undefined : onPlay}
           title={playbackLabel}
           aria-label={playbackLabel}
-          className={`size-[44px] shrink-0 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center font-bold shadow-md cursor-pointer ${focusRing}`}
+          aria-disabled={pending}
+          className={`size-[44px] shrink-0 rounded-full bg-[#1e3a5f] dark:bg-[#162c46] hover:bg-blue-700 text-white flex items-center justify-center font-bold shadow-md cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-70 ${focusRing}`}
         >
           {playing ? <Pause aria-hidden="true" className="size-4 fill-current" /> : <Play aria-hidden="true" className="size-4 fill-current" />}
         </button>
@@ -150,6 +152,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         >
           <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
+      </div>
+      <div className={pending || failed ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
+        <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّر تشغيل المقطع الصوتي لهذا الدرس.' : ''}</p>
+        {failed && currentTopic && <a href={`/learn/${encodeURIComponent(currentTopic.slug)}`}
+          className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اقرأ نص هذا الدرس</a>}
       </div>
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
       <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>

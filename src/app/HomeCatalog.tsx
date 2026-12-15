@@ -253,8 +253,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // State: Audio TTS
   const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<HomeCatalogTopic | null>(null);
   const activeUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
-  const [isTTSPlaying, setIsTTSPlaying] = React.useState<boolean>(false);
-  const [isTTSPaused, setIsTTSPaused] = React.useState<boolean>(false);
+  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed'>('idle');
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
   const ttsIndex = ttsCurrentTopic ? TOPICS.findIndex(item => item.id === ttsCurrentTopic.id) : -1;
@@ -493,8 +492,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-    setIsTTSPlaying(false);
-    setIsTTSPaused(false);
+    setTTSStatus('idle');
   };
 
   const playTTSForTopic = (topic: HomeCatalogTopic, rate = ttsRate) => {
@@ -505,6 +503,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     stopTTS();
     setTtsCurrentTopic(topic);
     setIsTTSActive(true);
+    setTTSStatus('pending');
 
     const plainText = `${topic.title}. ${topic.subtitle}. ${topic.summary}. ${topic.searchBody.slice(0, 1500)}`;
     const utterance = new SpeechSynthesisUtterance(plainText);
@@ -512,37 +511,41 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     utterance.rate = rate;
     activeUtterance.current = utterance;
 
+    utterance.onstart = () => {
+      if (activeUtterance.current === utterance) setTTSStatus('playing');
+    };
     utterance.onend = () => {
       if (activeUtterance.current !== utterance) return;
       activeUtterance.current = null;
-      setIsTTSPlaying(false);
-      setIsTTSPaused(false);
+      setTTSStatus('idle');
     };
-
-    utterance.onerror = (e) => {
+    const fail = () => {
       if (activeUtterance.current !== utterance) return;
       activeUtterance.current = null;
-      console.warn('TTS error:', e);
-      setIsTTSPlaying(false);
-      setIsTTSPaused(false);
+      setTTSStatus('failed');
     };
+    utterance.onerror = fail;
 
-    window.speechSynthesis.speak(utterance);
-    setIsTTSPlaying(true);
-    setIsTTSPaused(false);
+    try {
+      const synthesis = window.speechSynthesis;
+      synthesis.speak(utterance);
+      if (activeUtterance.current === utterance && synthesis.paused) synthesis.resume();
+    } catch {
+      fail();
+    }
   };
 
   const pauseTTS = () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking) {
+    if (ttsStatus === 'playing' && window.speechSynthesis?.speaking) {
       window.speechSynthesis.pause();
-      setIsTTSPaused(true);
+      setTTSStatus('paused');
     }
   };
 
   const resumeTTS = () => {
-    if (typeof window !== 'undefined' && window.speechSynthesis && isTTSPaused && activeUtterance.current?.rate === ttsRate) {
+    if (window.speechSynthesis && ttsStatus === 'paused' && activeUtterance.current?.rate === ttsRate) {
       window.speechSynthesis.resume();
-      setIsTTSPaused(false);
+      setTTSStatus('playing');
     } else if (ttsCurrentTopic) {
       playTTSForTopic(ttsCurrentTopic);
     } else if (TOPICS.length > 0) {
@@ -741,7 +744,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onToggleTTS={() => {
-          if (isTTSActive && isTTSPlaying) {
+          if (isTTSActive) {
             stopTTS();
             setIsTTSActive(false);
           } else {
@@ -918,7 +921,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                     searchQuery={searchQuery}
                     onOpenTopic={handleOpenTopic}
                     onListenTopic={() => playTTSForTopic(topic)}
-                    isCurrentlySpeaking={isTTSPlaying && ttsCurrentTopic?.id === topic.id}
+                    isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}
                     isBookmarked={bookmarks.includes(topic.slug) || bookmarks.includes(topic.id)}
                     onToggleBookmark={handleToggleBookmark}
                   />
@@ -1062,7 +1065,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           opener={previewOpener.current}
           nextTopicPending={TOPICS[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
           onListen={(t) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic); }}
-          isCurrentlySpeaking={isTTSPlaying && ttsCurrentTopic?.id === activeTopic.id}
+          isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id}
           isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
           onToggleBookmark={handleToggleBookmark}
         />
@@ -1074,8 +1077,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       {isTTSActive && (
         <AudioPlayerBar
           currentTopic={ttsCurrentTopic}
-          isPlaying={isTTSPlaying}
-          isPaused={isTTSPaused}
+          status={ttsStatus}
           onPlay={resumeTTS}
           onPause={pauseTTS}
           onStop={stopTTS}
@@ -1088,7 +1090,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           rate={ttsRate}
           onRateChange={(newRate) => {
             setTtsRate(newRate);
-            if (isTTSPlaying && !isTTSPaused && ttsCurrentTopic) {
+            if ((ttsStatus === 'playing' || ttsStatus === 'pending') && ttsCurrentTopic) {
               playTTSForTopic(ttsCurrentTopic, newRate);
             }
           }}
