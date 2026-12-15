@@ -702,8 +702,19 @@ When generating or modifying frontend code:
             1. مهارات مات بوكوك (mattpocock/skills): دورة Idea-to-Ship
           </div>
           <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-6 mb-2">
-            حزمة مهارات برمجية لفرض الانضباط الهندسي ونقل الفكرة إلى كود مشحون عبر أوامر: <code>/grill-me</code> (استجواب الفكرة وتوثيق ADRs)، ثم <code>/to-spec</code> (صياغة المواصفة الرسمية)، ثم <code>/to-tickets</code> (تفكيك المهام لتذاكر رأسية)، ثم <code>/implement</code> (تنفيذ النطاق المحدّد مع TDD حيث أمكن).
+            حزمة مهارات برمجية لفرض الانضباط الهندسي ونقل الفكرة إلى كود مشحون عبر أوامر: <code>/grill-me</code> (استجواب الفكرة وتوثيق ADRs)، ثم <code>/to-spec</code> (صياغة المواصفة وإرسالها للمتتبّع المهيّأ)، ثم <code>/to-tickets</code> (تفكيك المهام لتذاكر رأسية)، ثم <code>/implement</code> (تنفيذ النطاق المحدّد مع TDD حيث أمكن).
           </p>
+          <section aria-labelledby="to-spec-draft-or-publish" class="my-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+            <h5 id="to-spec-draft-or-publish" tabindex="-1" class="scroll-mt-28 font-bold">قبل تشغيل <bdi dir="ltr">/to-spec</bdi>: بدك مسودّة ولا نشر؟</h5>
+            <p>المهارة الأصلية بتكتب المواصفة من النقاش، وبعدها بتحطّها في متتبّع مهام المشروع وتضيف وسْم <code dir="ltr">ready-for-agent</code> أو بديله المهيّأ. هذا مش بالضرورة ملف محلي ولا بالضرورة تذكرة على GitHub: المشروع ممكن يستعمل GitHub أو GitLab أو ملف مهام محلي بصيغة Markdown.</p>
+            <p><strong>قبل أي نشر:</strong> اقرأ <code dir="ltr" class="break-all">docs/agents/issue-tracker.md</code> إن كان موجودًا، وتأكّد من المتتبّع والمستودع ومين بشوف التذكرة. راجع النص بعينه وخذ موافقة على نشره؛ لا تعتمد على المهارة إنها توقف تلقائيًا بعد كتابة النص وتطلب مراجعة أخيرة. إذا الوجهة أو صلاحية النشر مش واضحة، لا تنشر.</p>
+            <p><strong>تمرين مسودّة فقط:</strong> «اعرض مسودّة مواصفة Markdown لإشعارات TeamFlow هون للمراجعة. لا تشغّل <bdi dir="ltr">/to-spec</bdi>، ولا تنشئ تذكرة أو ملفًا، ولا تضِف وسْمًا.» المعاينة نصّ للتدقيق، مش دليل إن في تذكرة منشورة.</p>
+            <div class="flex flex-wrap gap-x-4">
+              <a class="inline-flex min-h-[44px] items-center text-[var(--primary)] underline underline-offset-4" href="https://github.com/mattpocock/skills/blob/main/skills/engineering/to-spec/SKILL.md">راجع تعليمات مهارة كتابة المواصفة</a>
+              <a class="inline-flex min-h-[44px] items-center text-[var(--primary)] underline underline-offset-4" href="https://github.com/mattpocock/skills/blob/main/skills/engineering/setup-matt-pocock-skills/SKILL.md">راجع خيارات متتبّع المهام</a>
+            </div>
+            <p class="text-xs text-[var(--text-muted)]">راجعت التعليمات في <time datetime="2026-12-15">١٥ ديسمبر ٢٠٢٦</time>؛ ما شغّلنا المهارة ولا نشرنا تذكرة في هذا المثال.</p>
+          </section>
           <section aria-labelledby="implement-branch-scope" class="my-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
             <h5 id="implement-branch-scope" tabindex="-1" class="scroll-mt-28 font-bold">قبل تشغيل /implement: حدّد التذكرة والفرع</h5>
             <p>المهارة الأصلية تقبل مواصفة أو تذكرة أو مجموعة تذاكر. للتمرين اختَر تذكرة واحدة باسمها، مثل «إضافة نموذج إشعار»، وتحقّق إنك على فرع تدريب منفصل. التعليمات الأصلية بتطلب <bdi dir="ltr">commit</bdi> محلي على الفرع المفتوح <strong>قبل</strong> مراجعة الكود الداخلية، وبتطلب حفظ أي إصلاحات بعدها في <bdi dir="ltr">commit</bdi> إضافي.</p>

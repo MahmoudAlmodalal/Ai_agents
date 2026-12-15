@@ -50,7 +50,36 @@ test('the native skill note distinguishes its local commit from review and remot
     const source = note.getByRole('link', { name: 'راجع تعريف المهارة الأصلي' });
     await expect(source).toHaveAttribute('href', 'https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md');
     expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', '7');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the native specification note separates draft-only work from a configured tracker write', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/agent-skills#to-spec-draft-or-publish');
+    const note = page.getByRole('region', { name: 'قبل تشغيل /to-spec: بدك مسودّة ولا نشر؟' });
+    await expect(note.getByRole('heading')).toBeInViewport();
+    await expect(note).toContainText('ready-for-agent');
+    await expect(note).toContainText('docs/agents/issue-tracker.md');
+    await expect(note).toContainText('GitHub أو GitLab أو ملف مهام محلي');
+    await expect(note).toContainText('لا تعتمد على المهارة إنها توقف تلقائيًا');
+    await expect(note).toContainText('ولا تنشئ تذكرة أو ملفًا، ولا تضِف وسْمًا');
+    await expect(note).toContainText('مش دليل إن في تذكرة منشورة');
+    const skill = note.getByRole('link', { name: 'راجع تعليمات مهارة كتابة المواصفة' });
+    const tracker = note.getByRole('link', { name: 'راجع خيارات متتبّع المهام' });
+    await expect(skill).toHaveAttribute('href', 'https://github.com/mattpocock/skills/blob/main/skills/engineering/to-spec/SKILL.md');
+    await expect(tracker).toHaveAttribute('href', 'https://github.com/mattpocock/skills/blob/main/skills/engineering/setup-matt-pocock-skills/SKILL.md');
+    await skill.focus();
+    await expect(skill).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(tracker).toBeFocused();
+    for (const source of [skill, tracker]) expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', '7');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

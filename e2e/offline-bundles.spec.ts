@@ -1083,7 +1083,10 @@ test.describe('production offline bundles', () => {
     expect(selectedBrief).toBe(await brief.locator('pre code').textContent());
     expect(selectedBrief).toContain('<forbidden_scope>');
     expect(selectedBrief).toContain('</brief>');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
+    const specScope = fresh.getByRole('region', { name: 'قبل تشغيل /to-spec: بدك مسودّة ولا نشر؟' });
+    await expect(specScope).toContainText('ولا تنشئ تذكرة أو ملفًا');
+    await expect(specScope).toContainText('مش دليل إن في تذكرة منشورة');
     const scope = fresh.getByRole('region', { name: 'قبل تشغيل /implement: حدّد التذكرة والفرع' });
     await expect(scope).toContainText('قبل مراجعة الكود الداخلية');
     await expect(scope).toContainText('لا تشغّل المهارة الأصلية');
