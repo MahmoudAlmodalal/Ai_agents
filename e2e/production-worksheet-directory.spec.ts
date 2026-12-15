@@ -146,3 +146,36 @@ test('an exact production filename in reference search offers only the authored 
   await expect(page.getByRole('link', { name: 'تنزيل القالب: case-study.md' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the reference finder opens the blank portfolio evidence index by pasted filename', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const input = search.getByRole('searchbox');
+  const link = search.getByRole('link', { name: /افتح قالب فهرس أدلة ملف الإنجاز.*portfolio-evidence.md/ });
+  for (const wrong of ['https://example.invalid/portfolio-evidence.md', 'resources/portfolio/portfolio-evidence.md', 'portfolio-evidence.md.old']) {
+    await input.fill(wrong);
+    await expect(link).toHaveCount(0);
+  }
+  for (const filename of ['  PORTFOLIO-EVIDENCE.MD ', '`portfolio-evidence.md`']) {
+    await input.fill(filename);
+    await expect(search.getByRole('status')).toContainText('قالب منفصل عن قوالب المحاضرات');
+    await expect(link).toHaveAttribute('href', '/learn/production#portfolio-sheet-source');
+    await expect(search.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
+    await input.press('Enter');
+    await expect(link).toBeFocused();
+    await expect(page).toHaveURL('/templates');
+  }
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  let downloads = 0;
+  page.on('download', () => { downloads += 1; });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+  const summary = page.locator('summary#portfolio-sheet-source');
+  await expect(summary).toBeFocused();
+  const panel = summary.locator('..');
+  await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/لم يُشغّل/);
+  await expect(panel.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md' })).toBeVisible();
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
