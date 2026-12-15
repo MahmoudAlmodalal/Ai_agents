@@ -253,3 +253,43 @@ test('line coverage is not branch evidence and the QA worksheet remains blank', 
     await context.close();
   }
 });
+
+test('the worksheet only claims manual selection while its full text is selected and focused', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new DOMException('Blocked', 'NotAllowedError')) },
+    });
+  });
+  await page.goto('/learn/production/15#qa-evidence-worksheet');
+  const worksheet = page.locator('#qa-evidence-worksheet').locator('..');
+  const copy = worksheet.getByRole('button', { name: 'نسخ القالب' });
+  const select = worksheet.getByRole('button', { name: 'تحديد القالب للنسخ' });
+  const field = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+  const status = worksheet.getByRole('status');
+  const download = worksheet.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' });
+  const selected = 'تعذّر النسخ التلقائي. القالب محدّد لتنسخه يدويًا.';
+  const manual = 'تعذّر النسخ التلقائي. حدّد القالب وانسخه يدويًا.';
+
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(status).toHaveText(selected);
+  await expect.poll(() => field.evaluate((node: HTMLTextAreaElement) => node.selectionEnd - node.selectionStart)).toBe((await field.inputValue()).length);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => field.evaluate((node: HTMLTextAreaElement) => node.selectionEnd - node.selectionStart)).toBe(0);
+  await expect(status).toHaveText(manual);
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await expect(status).toHaveText(selected);
+  await page.keyboard.press('ArrowRight');
+  await expect(status).toHaveText(manual);
+
+  await select.press('Enter');
+  await expect(status).toHaveText(selected);
+  await download.focus();
+  await expect(status).toHaveText(manual);
+  await expect(download).toBeFocused();
+  await expect(worksheet.getByText('تم نسخ القالب.', { exact: true })).toHaveCount(0);
+});

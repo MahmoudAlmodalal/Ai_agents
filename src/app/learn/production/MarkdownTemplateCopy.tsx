@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
 
+function hasFullSelection(source: HTMLTextAreaElement) {
+  return document.activeElement === source && source.value.length > 0 &&
+    source.selectionStart === 0 && source.selectionEnd === source.value.length;
+}
+
 export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: { id: string; template: string; filename?: string; practiceHref?: string }) {
   const text = useRef<HTMLTextAreaElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
@@ -18,7 +23,7 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
     try {
       source.focus();
       source.select();
-      return document.activeElement === source && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+      return hasFullSelection(source);
     } catch {
       return false;
     }
@@ -53,7 +58,15 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
       <p id={`${id}-help`} className="text-xs leading-6 text-[var(--text-muted)]">
         النص هون للقراءة والنسخ. افتح نسخة القالب بمحرّر النصوص عشان تعبّيها. إذا عندك ملف بنفس الاسم في مشروعك، أضف له الحقول اللي بتنقصه بدل ما تستبدله بالقالب الفارغ.
       </p>
-      <textarea id={id} aria-describedby={`${id}-help`} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly />
+      <textarea id={id} aria-describedby={`${id}-help`} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly
+        onSelect={(event) => {
+          const fullySelected = hasFullSelection(event.currentTarget);
+          setStatus(current => current === 'selected' || current === 'manual'
+            ? (fullySelected ? 'selected' : 'manual')
+            : current);
+        }}
+        onBlur={() => setStatus(current => current === 'selected' ? 'manual' : current)}
+      />
       <div className={styles.evidenceSheetActions}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
         {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>}
