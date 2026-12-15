@@ -60,7 +60,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeInViewport();
       await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
-      await expect(index.getByRole('link')).toHaveCount(7);
+      await expect(index.getByRole('link')).toHaveCount(14);
       await page.keyboard.press('Tab');
       const first = index.getByRole('link').first();
       await expect(first).toBeFocused();
@@ -68,6 +68,38 @@ for (const javaScriptEnabled of [true, false]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await first.press('Enter');
       await expect(page).toHaveURL('/learn/production/14');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each lecture card has a separate link to its exact practice steps (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 740 } });
+    try {
+      const page = await context.newPage();
+      for (let lecture = 14; lecture <= 20; lecture++) {
+        const indexPath = `/learn/production#production-lecture-${lecture}`;
+        await page.goto(indexPath);
+        const card = page.locator(`#production-lecture-${lecture}`);
+        await expect(card).toBeFocused();
+        await expect(card).toHaveAttribute('href', `/learn/production/${lecture}`);
+        const practice = card.locator('..').getByRole('link', { name: `طبّق المحاضرة ${lecture}`, exact: true });
+        expect((await practice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await page.keyboard.press('Tab');
+        await expect(practice).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${lecture}#lab-title`);
+        const lab = page.getByRole('region', { name: 'طبّق على مشروعك', exact: true });
+        const heading = lab.getByRole('heading');
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(lab.getByRole('list')).toBeVisible();
+        await expect.poll(() => heading.evaluate(node => node.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
     } finally {
       await context.close();
     }

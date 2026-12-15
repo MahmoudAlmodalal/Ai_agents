@@ -21,6 +21,7 @@ export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
 export const PORTFOLIO_EVIDENCE_ID = 'portfolio-evidence';
 export const PORTFOLIO_EVIDENCE_PATH = `/learn/production#${PORTFOLIO_EVIDENCE_ID}`;
 export const PRODUCTION_LECTURE_INDEX_ID = 'lectures';
+export const PRODUCTION_LAB_ID = 'lab-title';
 export const PRODUCTION_LECTURE_INDEX_PATH = `/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`;
 export const PRODUCTION_NUMBERING_ID = 'production-numbering';
 export const PRODUCTION_NUMBERING_PATH = `/learn/production#${PRODUCTION_NUMBERING_ID}`;

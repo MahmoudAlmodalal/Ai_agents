@@ -8,7 +8,8 @@ test('the homepage entry leads to seven ordered lessons and a complete next/prev
   await expect(page).toHaveURL(/\/learn\/production$/);
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   const list = page.getByRole('region', { name: 'سبع خطوات لتسليم منتج' });
-  await expect(list.getByRole('link')).toHaveCount(7);
+  await expect(list.locator('a[id^="production-lecture-"]')).toHaveCount(7);
+  await expect(list.getByRole('link', { name: /^طبّق المحاضرة/ })).toHaveCount(7);
   await page.getByRole('link', { name: 'ابدأ بالمحاضرة ١٤' }).click();
   for (let number = 14; number <= 20; number++) {
     await expect(page).toHaveURL(new RegExp('/learn/production/' + number + '$'));
@@ -28,7 +29,7 @@ test('the track fits a 390px screen and exposes working lesson links', async ({ 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(await fits()).toBe(true);
-  await page.locator('#lectures').getByRole('link').last().click();
+  await page.locator('#production-lecture-20').click();
   await expect(page).toHaveURL(/\/learn\/production\/20$/);
   expect(await fits()).toBe(true);
   await page.getByRole('link', { name: 'العودة إلى المحاضرات' }).click();
@@ -1095,7 +1096,8 @@ test('the track cards show each learner deliverable and match the linked lesson'
   const list = page.getByRole('region', { name: 'سبع خطوات لتسليم منتج' });
   const files = ['integration-review.md', 'qa-evidence.md', 'ai-evaluation.md', 'local-deployment.md', 'release-checklist.md', 'runbook.md', 'case-study.md'];
   await expect(list.locator('code')).toHaveText(files);
-  await expect(list.getByRole('link')).toHaveCount(7);
+  await expect(list.locator('a[id^="production-lecture-"]')).toHaveCount(7);
+  await expect(list.getByRole('link', { name: /^طبّق المحاضرة/ })).toHaveCount(7);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   const release = list.getByRole('link').filter({ hasText: 'release-checklist.md' });

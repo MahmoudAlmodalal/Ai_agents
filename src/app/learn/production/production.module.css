@@ -76,6 +76,8 @@
 .sectionHead > p:last-child { color: var(--muted); margin-block-start: .45rem; max-width: 55rem; line-height: 1.8; }
 .lessonList { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .85rem; }
 .lessonCard { height: 100%; display: flex; flex-direction: column; gap: .65rem; border: 1px solid var(--line); border-radius: 1.15rem; padding: 1.05rem; background: var(--paper); scroll-margin-block-start: 6rem; }
+.lessonEntry { display: flex; min-width: 0; flex-direction: column; gap: .45rem; }
+.lessonEntry .lessonCard { height: auto; flex: 1; }
 .lessonCard:hover { border-color: var(--accent); }
 .cardTop, .cardBottom { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem; color: var(--muted); font-size: .78rem; }
 .cardTop svg { color: var(--accent); }

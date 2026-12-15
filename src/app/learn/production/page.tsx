@@ -4,7 +4,7 @@ import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfol
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { DEMO_REHEARSAL_PATH, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_REHEARSAL_PATH, PRODUCTION_LAB_ID, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata(
   'سلاح العصر: من الكود إلى الإنتاج',
@@ -77,13 +77,13 @@ export default function ProductionTrackPage() {
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
-          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك.</p>
+          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك. للمراجعة السريعة، رابط «طبّق المحاضرة» بيفتح خطوات التطبيق مباشرة.</p>
         </div>
         <ol className={styles.lessonList}>
           {PRODUCTION_LESSONS.map((lesson, index) => {
             const Icon = icons[index];
             return (
-              <li key={lesson.number}>
+              <li key={lesson.number} className={styles.lessonEntry}>
                 <Link id={productionLessonCardId(lesson.number)} href={productionLessonPath(lesson.number)} className={styles.lessonCard}>
                   <div className={styles.cardTop}>
                     <Icon size={20} aria-hidden="true" />
@@ -102,6 +102,9 @@ export default function ProductionTrackPage() {
                     <span className={styles.cardLink}>افتح المحاضرة <ArrowLeft size={15} aria-hidden="true" /></span>
                   </div>
                 </Link>
+                <a className={styles.secondary} href={`${productionLessonPath(lesson.number)}#${PRODUCTION_LAB_ID}`}>
+                  طبّق المحاضرة <bdi dir="ltr">{lesson.number}</bdi>
+                </a>
               </li>
             );
           })}

@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LAB_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -28,7 +28,7 @@ const lessonSections = [
   ['lesson-entry', 'من وين أبدأ؟'],
   ['lesson-concepts', 'المفاهيم'],
   ['lesson-example', 'المثال والتمرين'],
-  ['lab-title', 'التطبيق'],
+  [PRODUCTION_LAB_ID, 'التطبيق'],
   ['gate-title', 'قبل أن تسلّم'],
   ['evidence-title', 'مخرج المحاضرة'],
   ['project-prompts-title', 'البرومبتات'],
@@ -149,8 +149,8 @@ export default async function ProductionLessonPage({ params }: Props) {
       </section>
 
       <div className={styles.detailGrid}>
-        <section className={styles.panel} aria-labelledby="lab-title">
-          <h2 id="lab-title" tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
+        <section className={styles.panel} aria-labelledby={PRODUCTION_LAB_ID}>
+          <h2 id={PRODUCTION_LAB_ID} tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
           {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} mt-3 min-w-0 flex-wrap gap-x-1.5 no-print`}>
             <span>افتح قالب التطبيق:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
