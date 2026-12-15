@@ -1,15 +1,16 @@
 import React from 'react';
+import { compareSavedContentVersion } from '@/src/lib/savedContentVersion';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export function SavedLessonVersion({ saved, catalog, online, slug }: {
   saved: number; catalog?: number; online: boolean; slug: string;
 }) {
   if (!Number.isSafeInteger(saved) || saved < 1) return null;
-  const catalogHasNewer = typeof catalog === 'number' && Number.isSafeInteger(catalog) && catalog > saved;
+  const comparison = compareSavedContentVersion(saved, catalog);
   return (
     <div className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
       <p>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></p>
-      {catalogHasNewer && <div className="font-semibold text-[var(--text-main)]">
+      {comparison === 'opened-newer' && <div className="font-semibold text-[var(--text-main)]">
         <p>
           الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">{catalog}</bdi>.
           هاي النسخة لسه قابلة للقراءة. لتحديثها، افتح الدرس وأنت متصل واختَر «تحديث النسخة المحفوظة».
@@ -19,6 +20,10 @@ export function SavedLessonVersion({ saved, catalog, online, slug }: {
           افتح أدوات التحديث في الدرس
         </a>}
       </div>}
+      {comparison === 'opened-older' && <p className="font-semibold text-[var(--text-main)]">
+        الفهرس المفتوح يعرض إصدارًا أقدم من نسختك المحفوظة: <bdi dir="ltr">{catalog}</bdi>.
+        هاي مقارنة مع الفهرس المفتوح فقط، مش فحص لآخر إصدار على الموقع.
+      </p>}
     </div>
   );
 }

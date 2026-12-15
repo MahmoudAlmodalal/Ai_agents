@@ -16,11 +16,21 @@ test('saved reader labels an older readable version without claiming a live upda
   assert.match(online, /افتح أدوات التحديث في الدرس/);
 });
 
-test('same, unknown, or older catalog versions do not imply saved content is globally up to date', () => {
-  for (const catalog of [undefined, 3, 2, Infinity]) {
+test('same or unknown catalog versions do not imply saved content is globally up to date', () => {
+  for (const catalog of [undefined, 3, Infinity]) {
     const html = renderToStaticMarkup(<SavedLessonVersion saved={3} catalog={catalog} online slug="user-flow-modeling" />);
     assert.match(html, /إصدار المحتوى المحفوظ/);
     assert.doesNotMatch(html, /أحدث|تحديث|آخر إصدار/);
   }
   assert.equal(renderToStaticMarkup(<SavedLessonVersion saved={0} catalog={4} online slug="user-flow-modeling" />), '');
+});
+
+
+test('an older open catalog does not recommend replacing the newer saved copy', () => {
+  for (const online of [true, false]) {
+    const html = renderToStaticMarkup(<SavedLessonVersion saved={3} catalog={2} online={online} slug="user-flow-modeling" />);
+    assert.match(html, /الفهرس المفتوح يعرض إصدارًا أقدم من نسختك المحفوظة: <bdi dir="ltr">2<\/bdi>/);
+    assert.match(html, /مش فحص لآخر إصدار على الموقع/);
+    assert.doesNotMatch(html, /href=|تحديث/);
+  }
 });

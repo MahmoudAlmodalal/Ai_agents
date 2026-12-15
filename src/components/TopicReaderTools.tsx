@@ -37,6 +37,7 @@ import {
   type TopicStorageStatus,
 } from '@/src/lib/topicStorage';
 import { stripHtml } from '@/src/utils/searchUtils';
+import { compareSavedContentVersion } from '@/src/lib/savedContentVersion';
 import type { OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { CopyLessonLink } from '@/src/components/CopyLessonLink';
@@ -226,6 +227,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     </div>;
   }
 
+  const versionComparison = compareSavedContentVersion(offlineContentVersion, learningContent?.contentVersion);
   const networkAction = {
     'aria-disabled': disconnected || undefined,
     'aria-describedby': disconnected ? connectionNoticeId : undefined,
@@ -355,9 +357,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           {offlineQuizSaved
             ? 'الاختبار محفوظ ضمن إصدار المحتوى ' + offlineContentVersion + '؛ أي نتيجة محفوظة ذاتياً وليست اعتماداً مستقلاً.'
             : 'لا يتضمن الإصدار المحفوظ اختباراً. الفيديوهات الخارجية تتطلب اتصالاً بالإنترنت.'}
-          {learningContent && offlineContentVersion !== learningContent.contentVersion
-            ? ' يوجد إصدار أحدث من الدرس أو الاختبار؛ حدّث النسخة عند الاتصال.'
-            : ''}
+          {versionComparison === 'opened-newer' && ' الصفحة المفتوحة تعرض إصدارًا أحدث من النسخة المحفوظة. تقدر تحدّثها عند الاتصال.'}
+          {versionComparison === 'opened-older' && ' الصفحة المفتوحة تعرض إصدارًا أقدم من نسختك المحفوظة؛ هاد مش دليل إن نسختك بحاجة لتحديث.'}
         </span>
       )}
 
