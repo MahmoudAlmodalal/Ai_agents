@@ -1,3 +1,4 @@
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
@@ -22,6 +23,18 @@ const reviewCases = [
   },
 ] as const;
 
+const draftCaseIndex = 'draft-case-index';
+const draftCases = [
+  ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
+  ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
+  ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
+  ['draft-case-omission', 'شرط مفقود من الاقتراح'],
+  ['draft-case-ambiguous', 'موعد لسه مش محسوم'],
+  ['draft-case-selection', 'حفظ المسودات المحدّدة فقط'],
+  ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
+  ['draft-case-edited', 'موعد أضافه الطالب'],
+] as const;
+
 export function DraftReviewExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="draft-review-title">
@@ -43,8 +56,13 @@ export function DraftReviewExample() {
         <p><strong>سجّل دليلك:</strong> في <code dir="ltr">ai-evaluation.md</code> اكتب المدخل والمتوقّع واللي شفته فعليًا بعد التجربة. إذا ما جرّبت حالة، اكتب «لم تُختبر» بدل ما تحسبها نجحت.</p>
       </div>
       <p><strong>سؤال إضافي:</strong> لو الخدمة رجّعت تاريخًا بصيغة صحيحة، بس الطالب ما كتب تاريخًا أصلًا، هل نجاح فحص الصيغة يكفي لتعبئة الحقل؟</p>
+      <OpenDetailsFragment prefix="draft-case-" />
+      <nav className={styles.lessonContents} aria-labelledby={draftCaseIndex}>
+        <h3 id={draftCaseIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة مراجعة اقتراح الذكاء</h3>
+        <ul>{draftCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>
       <details className={styles.releaseAnswer}>
-        <summary>JSON صحيح، بس هل الموعد صحيح؟</summary>
+        <summary id="draft-case-format" className={styles.jumpTarget}>JSON صحيح، بس هل الموعد صحيح؟</summary>
         <pre className={styles.evidenceTemplate} dir="ltr">{`{
   "title": "جهّز ٣ شرائح عن الـ API",
   "dueDate": "2026-12-17"
@@ -54,18 +72,20 @@ export function DraftReviewExample() {
           <div><dt>فحص المعلومة</dt><dd>العنوان مدعوم بالنص الأصلي، لكن التاريخ مش مذكور فيه. اترك خانة الموعد فارغة. إذا الموعد إلزامي، اطلب من الطالب اختياره قبل الحفظ بدل اعتماد التخمين.</dd></div>
           <div><dt>شو تسجّل في الدليل؟</dt><dd>دوّن نتيجتين منفصلتين: «فحص الصيغة نجح» و«الموعد غير مدعوم بالنص». تحقق أن المسودة ما أنشأت واجبًا، وأن الحفظ ما صار إلا باختيار الطالب.</dd></div>
         </dl>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>
+        <summary id="draft-case-stale" className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>
         <p><strong>مثال افتراضي:</strong> أرسل الطالب النص «جهّز ٣ شرائح عن الـ API»، وبعدين عدّله إلى «جهّز ٥ شرائح» قبل ما يرجع الاقتراح الأول.</p>
         <dl className={styles.concepts}>
           <div><dt>الاقتراح صحيح للنص القديم</dt><dd>لما يرجع «جهّز ٣ شرائح»، لا تستبدل نص الطالب ولا تعرضه كاقتراح للنص الحالي. صحّة الاقتراح على المدخل الأول ما بتخليه مناسبًا بعد التعديل.</dd></div>
           <div><dt>شو تعمل الواجهة؟</dt><dd>أبقِ «جهّز ٥ شرائح» كما كتبها الطالب. خلّيه يكمل يدويًا أو يطلب اقتراحًا للنص الحالي بنفسه. لا تحفظ واجبًا قبل اختياره الصريح.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>في الاختبار، أخّر الرد الأول عمدًا لحد ما تغيّر النص. بعد وصوله، تحقّق إن النص الحالي ما تغيّر وإن القائمة ما زاد فيها واجب. سجّل النتيجة اللي شفتها، مش اللي توقعتها.</dd></div>
         </dl>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>ألغى الطالب الاقتراح قبل ما يرجع الرد. شو يصير؟</summary>
+        <summary id="draft-case-cancelled" className={styles.jumpTarget}>ألغى الطالب الاقتراح قبل ما يرجع الرد. شو يصير؟</summary>
         <p><strong>مثال افتراضي:</strong> الطالب طلب اقتراحًا للنص «جهّز ٣ شرائح عن الـ API»، وبعدين اختار «ألغِ الاقتراح» وكمل يدويًا. النص ما تغيّر، لكن الرد وصل بعد الإلغاء.</p>
         <dl className={styles.concepts}>
           <div><dt>الإلغاء قرار، حتى لو النص نفسه</dt><dd>لا تفتح نافذة الاقتراح من جديد. اترك النص في المسار اليدوي، ولا تحفَظ واجبًا بسبب الرد المتأخر. إذا طلب الطالب اقتراحًا جديدًا، اعرض رد الطلب الجديد فقط.</dd></div>
@@ -73,45 +93,50 @@ export function DraftReviewExample() {
           <div><dt>شو تفحص؟</dt><dd>أخّر الرد في الاختبار، وألغِ الاقتراح قبل وصوله من غير تغيير النص. خلّي الرد يوصل بعدها وتحقّق إن المراجعة ما انفتحت، وإن النص واللائحة بقوا كما هم. هذا تصميم اختبار، مش نتيجة تشغيل.</dd></div>
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الإلغاء والرد المتأخر</a>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>الاقتراح ما اخترع معلومة، بس أسقط شرطًا. هل هو كامل؟</summary>
+        <summary id="draft-case-omission" className={styles.jumpTarget}>الاقتراح ما اخترع معلومة، بس أسقط شرطًا. هل هو كامل؟</summary>
         <p><strong>مثال افتراضي:</strong> كتب الطالب «جهّز ٣ شرائح عن الـ API بدون أسماء طلاب». رجع الاقتراح «جهّز ٣ شرائح عن الـ API». العدد والموضوع صحيحين، لكن شرط «بدون أسماء طلاب» اختفى.</p>
         <dl className={styles.concepts}>
           <div><dt>فحص الالتزام بالمصدر</dt><dd>ما في معلومة مخترعة، لكن الاقتراح ناقص. فحص إن كل كلمة مدعومة ما بكفي؛ قارن أيضًا الشروط اللي كانت موجودة بالنص وما رجعت.</dd></div>
           <div><dt>شو تعمل الواجهة؟</dt><dd>اعرض النص الأصلي جنب المسودة. إذا العنوان مختصر، خلّي الشرط موجودًا في وصف المهمة أو خلّي الطالب يضيفه قبل التأكيد. لا تعتبر اختصار العنوان موافقة على حذف الشرط.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>استخدم مدخلًا اصطناعيًا فيه شرط نفي، وتحقّق إن الشرط ظل في المهمة بعد حفظ صريح أو إن الواجهة كشفت الفرق وخلّت الطالب يراجعه. سجّل الشرط المحذوف حتى لو باقي النص صحيح.</dd></div>
         </dl>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>النص ذكر موعدين. هل نعتمد آخر واحد؟</summary>
+        <summary id="draft-case-ambiguous" className={styles.jumpTarget}>النص ذكر موعدين. هل نعتمد آخر واحد؟</summary>
         <p><strong>مثال افتراضي:</strong> كتب الطالب «جهّز ٣ شرائح عن الـ API. يمكن أسلّم الاثنين أو الثلاثاء، لسه مش متأكد». رجعت المسودة بعنوان صحيح واختارت الثلاثاء لأنه آخر يوم ذُكر.</p>
         <dl className={styles.concepts}>
           <div><dt>الموعد مذكور، بس مش محسوم</dt><dd>الثلاثاء مش تاريخ مخترَع؛ المشكلة إن المسودة حوّلت احتمالًا إلى قرار. ترتيب الكلمات ما بيحسم أي موعد اختاره الطالب.</dd></div>
           <div><dt>كيف نعالج الغموض؟</dt><dd>اعرض العنوان للمراجعة واترك الموعد فارغًا مع سؤال عن اليوم المقصود. لو الطالب قال بوضوح «عدّل الموعد من الاثنين للثلاثاء»، هاد تصحيح صريح، مش تخمين. الحفظ يظل بعد تأكيده.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>جرّب مدخلًا مترددًا ومدخلًا فيه تصحيح واضح. في الأول لازم يظل الموعد غير محسوم؛ في الثاني راجع إن المسودة استخدمت الموعد المصحّح، وإن ولا حالة حفظت الواجب قبل التأكيد.</dd></div>
         </dl>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>الطالب اختار مهمة وحدة من اقتراحين. شو بينحفظ؟</summary>
+        <summary id="draft-case-selection" className={styles.jumpTarget}>الطالب اختار مهمة وحدة من اقتراحين. شو بينحفظ؟</summary>
         <p><strong>مثال افتراضي:</strong> كتب «جهّز الشرائح وراجع المثال». رجعت مسودتان صحيحتان: «جهّز الشرائح» و«راجع المثال». الطالب اختار الأولى بس وضغط «احفظ المحدّد».</p>
         <dl className={styles.concepts}>
           <div><dt>قبل الضغط على الحفظ</dt><dd>الاختيار لحاله ما بضيف واجبًا للقائمة. اعرض شو المحدّد وخلي الطالب يقدر يغيّر رأيه.</dd></div>
           <div><dt>بعد التأكيد</dt><dd>المتوقّع حفظ «جهّز الشرائح» فقط. «راجع المثال» بتظل مسودة غير محدّدة؛ كون اقتراحها صحيحًا ما يعني إن الطالب وافق على حفظها.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>ابدأ في اختبار معزول، وتأكد إن ما انضاف ولا واجب عند عرض الاقتراحين أو اختيار واحد. بعد الحفظ اقرأ القائمة من جديد وتحقّق من عنوان الواجب اللي انضاف، مش بس العدد. جرّب أيضًا التأكيد من دون تحديد أي مسودة: ما لازم ينحفظ إشي. هذه نتائج متوقّعة، مش اختبار منفّذ.</dd></div>
         </dl>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>صياغة ثانية لنفس المهمة. هل لازم نرفضها؟</summary>
+        <summary id="draft-case-paraphrase" className={styles.jumpTarget}>صياغة ثانية لنفس المهمة. هل لازم نرفضها؟</summary>
         <p><strong>مثال افتراضي:</strong> المصدر «جهّز ٣ شرائح عن الـ API». قارن بين «حضّر ثلاث شرائح عن واجهة برمجة التطبيقات» و«جهّز ٤ شرائح عن الـ API».</p>
         <dl className={styles.concepts}>
           <div><dt>اختلاف مسموح</dt><dd>الأولى غيّرت الكلمات وطريقة كتابة العدد، لكنها حافظت على المهمة والموضوع وعدد الشرائح. إذا المواصفة ما بتطلب نسخ النص حرفيًا، تطابق المعنى يكفي لعرض المسودة للمراجعة.</dd></div>
           <div><dt>تغيير لازم ينكشف</dt><dd>الثانية تشبه النص حرفيًا أكثر، لكنها غيّرت العدد من ثلاثة إلى أربعة. ما تعتبرها اقتراحًا مطابقًا. اعرض الفرق للطالب وخلي الحفظ بعد تأكيده.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>حدّد قبل الاختبار شو ممكن يتغيّر في الصياغة وشو لازم يظل ثابتًا. جرّب الصياغة المكافئة وتغيير العدد كل حالة لحالها، وسجّل النتيجة الفعلية عند التشغيل. الحالتان هون للتوضيح ومش تجربتين منفّذتين.</dd></div>
         </dl>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>الطالب أضاف موعدًا للمسودة. هل الموعد من النموذج؟</summary>
+        <summary id="draft-case-edited" className={styles.jumpTarget}>الطالب أضاف موعدًا للمسودة. هل الموعد من النموذج؟</summary>
         <p><strong>مثال افتراضي:</strong> اقترح النموذج واجب «جهّز ٣ شرائح عن الـ API» وترك الموعد فارغًا مثل المصدر. الطالب اختار الخميس في شاشة المراجعة قبل الضغط على الحفظ.</p>
         <dl className={styles.concepts}>
           <div><dt>قيّم الاقتراح قبل تعديل الطالب</dt><dd>الموعد الفارغ هو النتيجة الصحيحة للنموذج في هذا المثال. الخميس اختيار الطالب، فلا تنسبه للنموذج ولا تحسبه نجاحًا في استخراج تاريخ.</dd></div>
@@ -119,6 +144,7 @@ export function DraftReviewExample() {
           <div><dt>شو تفحص؟</dt><dd>في حالة تأكيد وحالة إلغاء منفصلتين، قارن الاقتراح الأصلي مع القيم الظاهرة قبل التأكيد، ثم اقرأ القائمة بعد تحديث الصفحة. افحص الموعد الفعلي أو عدم وجود واجب جديد. هون بنوصف المتوقع، مش اختبارًا منفّذًا.</dd></div>
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب يفصل الاقتراح عن تعديل الطالب</a>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <aside className={styles.noAiDecision} aria-label="مثال توثيق قرار بدون نموذج">
         <strong>اخترت الحل الأبسط؟ وثّقه بنفس الملف.</strong>

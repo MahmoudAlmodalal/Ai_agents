@@ -444,7 +444,11 @@ test('lecture 16 explains approval, unsupported details, and manual fallback', a
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/16');
   const example = page.getByRole('region', { name: 'من اقتراح إلى واجب يختار الطالب حفظه' });
-  await expect(example.getByRole('heading', { level: 3 })).toHaveCount(3);
+  const caseHeadings = example.getByRole('heading', {
+    level: 3,
+    name: /^(مسودة مطابقة للنص|موعد غير موجود في النص|خدمة الاقتراح غير متاحة)$/,
+  });
+  await expect(caseHeadings).toHaveCount(3);
   const caseCard = (title: string) => example.getByRole('heading', { name: title }).locator('xpath=..');
   await expect(caseCard('مسودة مطابقة للنص')).toContainText('بعد الحفظ الصريح');
   await expect(caseCard('موعد غير موجود في النص')).toContainText('اترك الحقل فارغًا');
@@ -453,7 +457,7 @@ test('lecture 16 explains approval, unsupported details, and manual fallback', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  const tops = await example.getByRole('heading', { level: 3 }).evaluateAll(headings =>
+  const tops = await caseHeadings.evaluateAll(headings =>
     headings.map(heading => Math.round(heading.getBoundingClientRect().top))
   );
   expect(new Set(tops).size).toBe(1);
