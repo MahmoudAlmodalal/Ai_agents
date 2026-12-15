@@ -107,3 +107,51 @@ test('unavailable speech is explained without falsely pressing the catalog toggl
   await expect(page).toHaveURL('/learn/project-idea-mvp');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+test('audio navigation distinguishes both course boundaries from filtered results', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    const read: string[] = [];
+    Reflect.set(window, 'testAudioReadList', () => [...read]);
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: true,
+      speak(item: SpeechSynthesisUtterance) { read.push(item.text); },
+      cancel() {},
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/');
+  const played = () => page.evaluate(() => Reflect.get(window, 'testAudioReadList')() as string[]);
+  await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const previous = player.getByRole('button', { name: 'الموضوع السابق', exact: true });
+  const next = player.getByRole('button', { name: 'الموضوع التالي', exact: true });
+  await expect(previous).toBeDisabled();
+  await expect(previous).toHaveAccessibleDescription('هذا أول موضوع بترتيب الدورة.');
+  await previous.focus();
+  await page.keyboard.press('Enter');
+  expect(await played()).toHaveLength(1);
+  await next.press('Enter');
+  await expect(previous).toBeEnabled();
+  await previous.press('Enter');
+  await expect(previous).toBeFocused();
+  await expect(previous).toBeDisabled();
+  expect(await played()).toHaveLength(3);
+
+  await page.locator('.site-header-sub').getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('درس ٥٨');
+  await page.getByRole('button', { name: 'الاستماع الصوتي للموضوع 58', exact: true }).press('Enter');
+  await expect(next).toBeDisabled();
+  await expect(next).toHaveAccessibleDescription('هذا آخر موضوع بترتيب الدورة.');
+  await expect(player.getByText('هذا آخر موضوع بترتيب الدورة.', { exact: true })).toBeVisible();
+  await next.focus();
+  await page.keyboard.press('Enter');
+  expect(await played()).toHaveLength(4);
+  await previous.press('Enter');
+  await expect(player).toContainText('موضوع 57');
+  await expect(next).toBeEnabled();
+  await expect(next).toHaveAccessibleDescription(/مش نتائج البحث/);
+  expect(await played()).toHaveLength(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

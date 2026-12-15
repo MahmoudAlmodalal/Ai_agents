@@ -257,6 +257,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const [isTTSPaused, setIsTTSPaused] = React.useState<boolean>(false);
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
+  const ttsIndex = ttsCurrentTopic ? TOPICS.findIndex(item => item.id === ttsCurrentTopic.id) : -1;
+  const previousAudioTopic = ttsIndex > 0 ? TOPICS[ttsIndex - 1] : null;
+  const nextAudioTopic = ttsIndex >= 0 ? TOPICS[ttsIndex + 1] ?? null : null;
 
   // Follow the global Navbar theme without overwriting it when returning home.
   React.useEffect(() => {
@@ -1076,16 +1079,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           onPlay={resumeTTS}
           onPause={pauseTTS}
           onStop={stopTTS}
-          onNext={() => {
-            if (!ttsCurrentTopic) return;
-            const idx = TOPICS.findIndex((t) => t.id === ttsCurrentTopic.id);
-            if (idx + 1 < TOPICS.length) playTTSForTopic(TOPICS[idx + 1]);
-          }}
-          onPrev={() => {
-            if (!ttsCurrentTopic) return;
-            const idx = TOPICS.findIndex((t) => t.id === ttsCurrentTopic.id);
-            if (idx - 1 >= 0) playTTSForTopic(TOPICS[idx - 1]);
-          }}
+          onNext={nextAudioTopic ? () => playTTSForTopic(nextAudioTopic) : undefined}
+          onPrev={previousAudioTopic ? () => playTTSForTopic(previousAudioTopic) : undefined}
           onClose={() => {
             stopTTS();
             setIsTTSActive(false);

@@ -10,8 +10,8 @@ interface AudioPlayerBarProps {
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
-  onNext: () => void;
-  onPrev: () => void;
+  onNext?: () => void;
+  onPrev?: () => void;
   onClose: () => void;
   rate: number;
   onRateChange: (rate: number) => void;
@@ -34,9 +34,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onRateChange,
 }) => {
   const speedHelpId = React.useId();
+  const sequenceHelpId = React.useId();
   if (!currentTopic && !isPlaying) return null;
   const playing = isPlaying && !isPaused;
   const playbackLabel = playing ? 'إيقاف مؤقت' : isPaused ? 'استئناف القراءة' : 'تشغيل القراءة';
+  const sequenceHelp = !onPrev && !onNext ? 'ما في موضوع قبل أو بعد هذا الموضوع.' :
+    !onPrev ? 'هذا أول موضوع بترتيب الدورة.' : !onNext ? 'هذا آخر موضوع بترتيب الدورة.' : 'السابق والتالي بيمشوا حسب ترتيب الدورة، مش نتائج البحث.';
 
   return (
     <motion.aside
@@ -83,7 +86,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         <button
           onClick={onPrev}
           type="button"
-          className={iconControl}
+          aria-disabled={!onPrev}
+          aria-describedby={sequenceHelpId}
+          className={`${iconControl} aria-disabled:cursor-default aria-disabled:opacity-50`}
           title="الموضوع السابق"
         >
           <SkipBack aria-hidden="true" className="w-3.5 h-3.5" />
@@ -111,7 +116,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         <button
           onClick={onNext}
           type="button"
-          className={iconControl}
+          aria-disabled={!onNext}
+          aria-describedby={sequenceHelpId}
+          className={`${iconControl} aria-disabled:cursor-default aria-disabled:opacity-50`}
           title="الموضوع التالي"
         >
           <SkipForward aria-hidden="true" className="w-3.5 h-3.5" />
@@ -144,6 +151,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
+      <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
       <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>
     </motion.aside>
   );
