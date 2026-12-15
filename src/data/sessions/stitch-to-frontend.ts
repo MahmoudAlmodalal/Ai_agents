@@ -368,7 +368,7 @@ export const sessionAuditHtml = `
     <p class="text-sm leading-7 text-[var(--text-muted)]">
       الهدف: معرفة حالة المشروع دون تعديل الكود. استخدمه في وكيل يقرأ المستودع فعليًا، واطلب أدلة من الملفات.
     </p>
-    <div class="code-container" id="prompt-repo-audit">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-repo-audit" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 01 — Repository Audit</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Act as a Senior Next.js Architect and Frontend Auditor.
 
@@ -410,6 +410,7 @@ Finish with:
 
 Do not implement fixes yet.</code></pre>
     </div>
+    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
   </div>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">ماذا نراجع في النتيجة؟</h3>
@@ -437,7 +438,7 @@ Do not implement fixes yet.</code></pre>
     <p class="text-sm leading-7 text-[var(--text-muted)]">
       بعد قراءة تقرير الفحص وحالة Git، استخدم هذا البرومبت لتحديد ما يمكن تشغيله بأمان وما هو محجوب.
     </p>
-    <div class="code-container" id="prompt-project-health">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-project-health" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 02 — Project Health Check</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Act as a Senior Frontend QA Engineer.
 
@@ -459,6 +460,7 @@ Report every command and its actual exit status. Separate passed, failed, skippe
 
 Recommend the minimum safe verification sequence for this repository. Do not implement fixes.</code></pre>
     </div>
+    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
   </div>
 
   <div class="callout note">
@@ -524,7 +526,7 @@ export const sessionStitchHtml = `
       لماذا نبدأ بهذا؟ لأن جودة التصميم تعتمد على فهم المنتج. لو طلبنا من Stitch تصميم شاشة لوحة تحكم
       قبل أن نحدد المستخدم الذي سيستخدمها، فقد نحصل على تصميم جميل لكنه غير مناسب للوظيفة.
     </p>
-    <div class="code-container" id="prompt-design-brief">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-design-brief" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 03 — Project Design Brief</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Act as a Senior Product Designer and UX Strategist.
 
@@ -548,6 +550,7 @@ Save the result as docs/PROJECT_CONTEXT.md if that file does not already exist. 
 
 Include a section named &quot;Open Questions&quot; for unresolved decisions. Do not design screens or modify application code yet.</code></pre>
     </div>
+    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
   </div>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">البرومبتات 4–11: من الرحلات إلى DESIGN.md</h3>
@@ -844,7 +847,7 @@ export const sessionSpecKitHtml = `
       <h3 class="text-lg font-black text-[var(--text-main)] m-0">البرومبت 21 — Converge وإغلاق المرحلة</h3>
       <span class="step-pill">Inline · لا توسيع للنطاق</span>
     </div>
-    <div class="code-container" id="prompt-converge">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-converge" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT 21 — Converge the feature</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Review the completed current frontend feature against its approved specification, implementation plan, tasks, and DESIGN.md.
 
@@ -872,6 +875,7 @@ Produce:
 
 Do not expand scope. If acceptance criteria fail, identify the smallest corrective task rather than rewriting the feature.</code></pre>
     </div>
+    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
   </div>
 
   <p class="leading-8 text-[var(--text-muted)]">
@@ -1047,7 +1051,7 @@ export const sessionQualityHtml = `
       <h3 class="text-lg font-black text-[var(--text-main)] m-0">مراجعة التغييرات قبل Commit</h3>
       <span class="step-pill">Inline · لا تنفيذ تلقائي</span>
     </div>
-    <div class="code-container" id="prompt-diff-review">
+    <div class="code-container scroll-mt-32 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id="prompt-diff-review" tabindex="-1">
       <div class="code-header"><span class="code-lang">PROMPT — Review the diff before commit</span><button class="copy-btn">نسخ</button></div>
       <pre class="code-content"><code>Review the current Git diff before committing this frontend task.
 
@@ -1063,6 +1067,7 @@ Do not stage, commit, discard, reset, or clean anything automatically.
 
 Report the relevant changed files, suspicious changes, and recommended next action. Preserve all existing user work.</code></pre>
     </div>
+    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
   </div>
 
   <div class="step-card mt-4">

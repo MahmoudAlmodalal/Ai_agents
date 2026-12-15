@@ -137,3 +137,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('each inline Stitch prompt is reachable and returns to its index with no JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const path = '/learn/stitch-to-frontend';
+    await page.goto(path);
+    await page.getByRole('link', { name: 'انتقل لفهرس برومبتات الجلسة' }).press('Enter');
+    const index = page.getByRole('navigation', { name: 'فهرس البرومبتات' });
+    const heading = index.getByRole('heading');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    for (const link of await index.getByRole('link').all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
+    const internal = index.locator('a[href^="#prompt-"]');
+    await expect(internal).toHaveCount(5);
+    for (const link of await internal.all()) {
+      const hash = (await link.getAttribute('href'))!;
+      await link.press('Enter');
+      await expect(page).toHaveURL(path + hash);
+      const target = page.locator(hash);
+      await expect(target).toBeFocused();
+      await expect(target.locator('pre')).toBeVisible();
+      await expect.poll(() => target.evaluate(el => el.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      const back = target.locator('xpath=following-sibling::a[1]');
+      await expect(back).toHaveText('ارجع لفهرس برومبتات الجلسة');
+      await back.press('Enter');
+      await expect(heading).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

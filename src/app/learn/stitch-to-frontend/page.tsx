@@ -20,6 +20,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 
 const SESSION_SLUG = 'stitch-to-frontend';
 const contentsJumpClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const promptJumpClass = 'flex min-h-[44px] items-center gap-2 rounded-lg px-2 py-1 text-xs leading-5 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export async function generateMetadata() {
   const session = getLearningSession(SESSION_SLUG);
@@ -79,7 +80,10 @@ export default function StitchToFrontendSessionPage() {
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl">{session.title}</h1>
         <p className="mt-2 text-base font-semibold text-[var(--brand-primary)] sm:text-lg">{session.subtitle}</p>
         <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-muted)]">{session.summary}</p>
-        <a href="#stitch-session-contents" className={`${contentsJumpClass} mt-4`}>انتقل لمحتويات الجلسة</a>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a href="#stitch-session-contents" className={contentsJumpClass}>انتقل لمحتويات الجلسة</a>
+          <a href="#stitch-session-prompts" className={contentsJumpClass}>انتقل لفهرس برومبتات الجلسة</a>
+        </div>
 
         <p className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-xs leading-6 text-[var(--text-muted)]">
           <strong className="font-black text-[var(--text-main)]">المصدر: </strong>
@@ -201,8 +205,8 @@ export default function StitchToFrontendSessionPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
+          <nav aria-labelledby="stitch-session-prompts" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+            <h2 id="stitch-session-prompts" tabIndex={-1} className="mb-3 flex scroll-mt-32 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] items-center gap-2 text-base font-black text-[var(--text-main)]">
               <Sparkles className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               فهرس البرومبتات
             </h2>
@@ -211,10 +215,10 @@ export default function StitchToFrontendSessionPage() {
                 <Link
                   key={`${prompt.id}-${prompt.librarySlug}`}
                   href={`/prompts/${prompt.librarySlug}`}
-                  className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-5 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
+                  className={promptJumpClass}
                 >
-                  <span className="font-mono font-bold text-[var(--text-faint)]">{prompt.number}</span>
-                  <span className="flex-1">{prompt.title}</span>
+                  <span className="font-mono font-bold text-[var(--text-faint)]"><bdi dir="ltr">{prompt.number}</bdi></span>
+                  <span dir="auto" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{prompt.title}</span>
                   <ExternalLink className="mt-0.5 h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
                 </Link>
               ))}
@@ -227,14 +231,14 @@ export default function StitchToFrontendSessionPage() {
                 <a
                   key={prompt.id}
                   href={`#${prompt.id}`}
-                  className="flex items-start gap-2 rounded-lg px-2 py-1 text-[11px] leading-5 text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)] hover:text-[var(--primary)]"
+                  className={promptJumpClass}
                 >
-                  <span className="font-mono font-bold text-[var(--text-faint)]">{prompt.number}</span>
-                  <span>{prompt.title}</span>
+                  <span className="font-mono font-bold text-[var(--text-faint)]"><bdi dir="ltr">{prompt.number}</bdi></span>
+                  <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{prompt.title}</span>
                 </a>
               ))}
             </div>
-          </section>
+          </nav>
 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
