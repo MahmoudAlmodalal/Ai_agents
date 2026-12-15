@@ -29,7 +29,7 @@ function ScenarioDraft({ scenario, interactive }: { scenario: BorrowHubScenario;
   const draft = scenarioAcceptanceDraft(scenario);
   const id = `${scenario.id}-${interactive ? 'interactive' : 'reading'}-draft`;
   const filename = `borrowhub-${scenario.id}-acceptance.md`;
-  return <details className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
+  return <details suppressHydrationWarning className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
     <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>افتح مسودة اختبار القبول</summary>
     <p className="text-sm leading-7 text-[var(--text-muted)]">عدّلها لمشروعك، واترك النتيجة الفعلية فارغة إلى أن تنفّذ الاختبار.</p>
     <label htmlFor={id} className="mt-2 block text-xs font-bold">نص مسودة اختبار القبول</label>
@@ -53,6 +53,14 @@ const scenarioLessons: Partial<Record<BorrowHubScenario['id'], { href: string; l
 function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenario; position: number; ready: boolean }) {
   const [selected, setSelected] = useState('');
   const [checked, setChecked] = useState(false);
+  const [reading, setReading] = useState(true);
+  const readingAnswer = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (!ready) return;
+    const answer = readingAnswer.current;
+    // A keyboard reader may open or focus the native answer while scripts load.
+    if (!answer?.open && !answer?.contains(document.activeElement)) setReading(false);
+  }, [ready]);
   const review = checked ? reviewScenario(scenario, selected) : null;
   const statusId = `${scenario.id}-feedback`;
   const lesson = scenarioLessons[scenario.id];
@@ -62,16 +70,18 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
     <span className="text-xs font-bold text-[var(--primary)]">حالة {position}</span>
     <h3 id={borrowHubCaseId(scenario.id)} tabIndex={-1} className={`mt-1 scroll-mt-28 text-lg font-black ${focusRing}`}>{scenario.title}</h3>
     <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{scenario.setup}</p>
-    <noscript>
+    {ready && <button type="button" aria-pressed={reading} onClick={() => setReading(value => !value)}
+      className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>وضع القراءة</button>}
+    {reading && <>
       <p className="mt-3 text-sm font-bold">{scenario.question}</p>
-      <details className="mt-2">
+      <details ref={readingAnswer} suppressHydrationWarning className="mt-2">
         <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>اقرأ الحل واختبار القبول</summary>
         <p className="text-sm leading-7"><strong>{expected?.label}</strong> {expected?.explanation}</p>
         <ScenarioAcceptanceEvidence scenario={scenario} />
         <ScenarioDraft scenario={scenario} interactive={false} />
       </details>
-    </noscript>
-    {ready && <>
+    </>}
+    {ready && !reading && <>
       <fieldset aria-describedby={statusId} className="mt-4 min-w-0">
         <legend className="text-sm font-bold">{scenario.question}</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
@@ -145,7 +155,7 @@ export default function BorrowHubScenarioLab() {
     <span className="text-xs font-bold text-[var(--primary)]">تطبيق اختياري</span>
     <h2 id="borrowhub-scenario-lab" ref={headingRef} tabIndex={-1} className={`mt-1 scroll-mt-28 text-xl font-black ${focusRing}`}>مختبر BorrowHub: من قاعدة إلى اختبار</h2>
     <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">توقّع قرار النظام في كل حالة، ثم راجع القاعدة وشوف كيف تكتب اختبارًا لها. الاختبار يصف الحالة قبل الإجراء، وما يحدث، والنتيجة التي تتوقعها. هذا تمرين ذاتي ولا تُحفظ فيه درجات أو اختيارات.</p>
-    <noscript><p className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7"><strong>وضع القراءة:</strong> ما في تصحيح تفاعلي بدون JavaScript. فكّر بإجابتك، ثم افتح الحل لتقارنها بالقاعدة والنتيجة المتوقعة.</p></noscript>
+    {!ready && <p className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7"><strong>وضع القراءة:</strong> إذا التصحيح التفاعلي مش متاح، فكّر بإجابتك، ثم افتح الحل لتقارنها بالقاعدة والنتيجة المتوقعة.</p>}
     <nav aria-label="التنقل بين حالات BorrowHub" className="mt-3">
       <ul className="flex flex-wrap gap-2">
         {ACCEPTANCE_SCENARIOS.map(scenario => <li key={scenario.id}>

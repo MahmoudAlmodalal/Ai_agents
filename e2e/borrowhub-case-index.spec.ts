@@ -139,3 +139,44 @@ test('handover and damage link to distinct state diagram examples without script
     await context.close();
   }
 });
+
+test('a BorrowHub solution opened before scripts arrive stays open with its keyboard focus', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block', viewport: { width: 320, height: 800 } });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  try {
+    const page = await context.newPage();
+    await page.route('**/_next/static/**/*.js', async route => { await gate; await route.continue(); });
+    await page.goto('/borrowhub#borrowhub-case-calendar-limit', { waitUntil: 'commit' });
+    const card = page.locator('#borrowhub-case-calendar-limit').locator('..');
+    const solution = card.getByText('اقرأ الحل واختبار القبول', { exact: true });
+    await expect(solution).toBeVisible();
+    await expect(card.getByRole('radio')).toHaveCount(0);
+    await solution.press('Enter');
+    await expect(solution).toBeFocused();
+    const draft = card.getByText('افتح مسودة اختبار القبول', { exact: true });
+    await draft.press('Enter');
+    await expect(draft).toBeFocused();
+    await expect(card.getByRole('textbox')).toHaveValue(/لم يُنفّذ/);
+
+    release();
+    const toggle = card.getByRole('button', { name: 'وضع القراءة', exact: true });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(solution.locator('..')).toHaveAttribute('open', '');
+    await expect(draft).toBeFocused();
+    await expect(card.getByRole('textbox')).toBeVisible();
+    await expect(card.getByRole('radio')).toHaveCount(0);
+    await expect(page.locator('#borrowhub-case-active-limit').locator('..').getByRole('radio')).toHaveCount(2);
+
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(card.getByRole('radio')).toHaveCount(2);
+    await expect(card.locator(':checked')).toHaveCount(0);
+    await expect(card.getByRole('button', { name: 'راجع اختياري' })).toBeDisabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    release();
+    await context.close();
+  }
+});
