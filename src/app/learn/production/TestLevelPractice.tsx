@@ -22,6 +22,7 @@ const qaExamples = [
   ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
   ['qa-proof-blocked-setup', 'عائق قبل بدء الفحص'],
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
+  ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
 ] as const;
 
@@ -190,6 +191,18 @@ export function TestLevelPractice() {
         <p>لا تحذف بيانات موجودة حتى يمرّ الاختبار. جهّز بيانات اصطناعية معزولة ودوّن ما جُرّب فعلًا. المثال ليس اختبارًا منفّذًا.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بيانات البداية</a>
         <a href="/glossary#term-synthetic-test-data" className={`${styles.secondary} mt-2`}>افتح تعريف بيانات الاختبار الاصطناعية</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-filtered-record" className={styles.jumpTarget}>الواجب ما ظهر في قائمة «هذا الأسبوع». هل فشل الحفظ؟</summary>
+        <p><strong>مثال افتراضي:</strong> الطالب أضاف واجبًا اصطناعيًا موعده الأسبوع الجاي. ظلّ فلتر «هذا الأسبوع» مفعّلًا، فالواجب ما ظهر بالقائمة. قراءة مستقلة من خدمة الاختبار رجّعت الواجب نفسه بمعرّف <bdi dir="ltr">QA-NEXT-WEEK</bdi> وموعده الصحيح.</p>
+        <dl className={styles.concepts}>
+          <div><dt>فحص الحفظ</dt><dd>قراءة الواجب نفسه من الخدمة بعد الحفظ تثبت إنه صار متاحًا من الخدمة في هذه التجربة. غيابه عن قائمة مفلترة مش دليل إنه ضاع. لا ترسل طلب الحفظ مرة ثانية لمجرد إنه مش ظاهر.</dd></div>
+          <div><dt>فحص العرض</dt><dd>افحصه كحالتين: المفروض ما يظهر تحت «هذا الأسبوع»، ويظهر بنفس المعرّف تحت «كل الواجبات». ما بنحسب العرض ناجحًا قبل تجربة الحالتين؛ القراءة من الخدمة ما بتفحص الفلتر في الواجهة.</dd></div>
+          <div><dt>فحص رسالة التأكيد</dt><dd>إذا المواصفة بتطلب توضيح سبب غياب السجل، افحص إن الرسالة تقول «انحفظ الواجب، بس موعده خارج هذا الأسبوع» من غير تغيير الفلتر بصمت. سجّل الرسالة كما ظهرت، مش كما توقّعتها.</dd></div>
+        </dl>
+        <p>اكتب دليل الحفظ ودليل العرض بشكل منفصل. المثال لتصميم اختبار، مش نتيجة تشغيل لمشروعك.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الحفظ والفلتر</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
