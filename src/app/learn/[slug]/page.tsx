@@ -20,7 +20,7 @@ import {
   LEGACY_ROUTE_DESTINATIONS,
 } from '@/src/lib/topicRegistry';
 import { getGroupForTopic, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
-import { projectGroupAnchor } from '@/src/lib/learningStageMap';
+import { getLearningStageForTopic, projectGroupAnchor, stageTopicListAnchor } from '@/src/lib/learningStageMap';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
 import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
@@ -66,6 +66,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const next = position >= 0 && position < allTopics.length - 1 ? allTopics[position + 1] : undefined;
   const status = getTopicImprovementStatus(topic.slug);
   const group = getGroupForTopic(topic.slug);
+  const stage = getLearningStageForTopic(topic.slug);
   const learningContent = getTopicLearningContent(topic.slug);
   const relatedSession = getSessionForTopic(topic.slug);
   const linkedPrompts = [...new Set(topic.promptRefs ?? [])]
@@ -155,15 +156,24 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         <section aria-labelledby="reader-roadmap-heading" className="no-print mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-3">
           <h2 id="reader-roadmap-heading" className="text-base font-black text-[var(--text-main)]">موقع الدرس في خارطة المشروع</h2>
           <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]"><BidiText text={group.titleAr} /></p>
-          <Link
-            href={`/start#${projectGroupAnchor(group.id)}`}
-            prefetch={false}
-            className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-          >
-            <Map className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>افتح المجموعة <bdi dir="ltr">{group.number}</bdi> في الخارطة</span>
-          </Link>
-          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">فتح الخارطة يحتاج اتصالًا بالإنترنت.</p>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <Link
+              href={`/start#${projectGroupAnchor(group.id)}`}
+              prefetch={false}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              <Map className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>افتح المجموعة <bdi dir="ltr">{group.number}</bdi> في الخارطة</span>
+            </Link>
+            {stage && <a href={`/learn#${stageTopicListAnchor(stage.stageNumber)}`} aria-describedby="reader-stage-list-online"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>افتح دروس مرحلة {stage.shortTitle}</span>
+            </a>}
+          </div>
+          <p id="reader-stage-list-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+            {stage ? 'فتح خارطة المشروع أو قائمة دروس المرحلة يحتاج اتصالًا بالإنترنت.' : 'فتح الخارطة يحتاج اتصالًا بالإنترنت.'}
+          </p>
         </section>
       )}
 

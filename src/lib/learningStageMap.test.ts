@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getLearningStageSummaries } from './learningStageMap';
+import { getLearningStageForTopic, getLearningStageSummaries, stageTopicListAnchor } from './learningStageMap';
 import { getAllProposedGroups } from './educationalRoadmap';
 import { getAllTopics } from './topicRegistry';
 
@@ -20,4 +20,19 @@ test('the six overview stages partition the actual nineteen groups and fifty-eig
     assert.equal(stage.groups[0].topicSlugs[0], stage.firstTopic.slug);
     assert.equal(stage.projectPathHref, `/start#project-${stage.groups[0].id}`);
   }
+});
+
+test('every reader resolves the lesson-list anchor of its exact canonical stage', () => {
+  const stages = getLearningStageSummaries();
+  const anchors = new Set<string>();
+  for (const stage of stages) {
+    anchors.add(stageTopicListAnchor(stage.stageNumber));
+    for (const group of stage.groups) {
+      for (const slug of group.topicSlugs) {
+        assert.equal(getLearningStageForTopic(slug)?.stageNumber, stage.stageNumber, slug);
+      }
+    }
+  }
+  assert.equal(anchors.size, 6);
+  assert.equal(getLearningStageForTopic('missing-topic'), undefined);
 });

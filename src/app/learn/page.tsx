@@ -8,7 +8,7 @@ import {
   Clock,
   GraduationCap
 } from 'lucide-react';
-import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
+import { getLearningStageSummaries, projectGroupAnchor, stageTopicListAnchor } from '@/src/lib/learningStageMap';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
@@ -232,7 +232,7 @@ export default function LearnOverviewPage() {
                     </ul>
                   </details>
                   <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
-                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <summary id={stageTopicListAnchor(stage.stageNumber)} className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                       كل دروس «{stage.shortTitle}» ({stageTopics.length})
                     </summary>
                     <nav aria-label={`دروس مرحلة ${stage.shortTitle}`} className="border-t border-[var(--border-color)] py-3">

@@ -206,3 +206,38 @@ test('all 58 lesson links are available by stage without JavaScript', async ({ b
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a deep-linked lesson opens the right stage list and keeps its group link (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const [source, name, stage, group, another] of [
+        ['github-docs-collaboration', 'الفكرة والتوثيق', '01', '03', 'project-idea-mvp'],
+        ['mermaid-syntax', 'مسارات المستخدم', '02', '04', 'user-flow-modeling'],
+        ['project-portfolio-entry', 'التشغيل والتسليم', '06', '19', 'linux-server-operations'],
+      ]) {
+        await page.goto(`/learn/${source}`);
+        const region = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
+        await expect(region.getByRole('link', { name: `افتح المجموعة ${group} في الخارطة`, exact: true })).toHaveAttribute('href', `/start#project-group-${group}`);
+        const stageLink = region.getByRole('link', { name: `افتح دروس مرحلة ${name}`, exact: true });
+        await expect(stageLink).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت/);
+        expect((await stageLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await stageLink.press('Enter');
+        await expect(page).toHaveURL(`/learn#overview-stage-${stage}-lessons`);
+        const summary = page.locator(`#overview-stage-${stage}-lessons`);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        await summary.press('Enter');
+        const currentStage = summary.locator('..').getByRole('navigation', { name: `دروس مرحلة ${name}` });
+        await expect(currentStage.locator(`a[href="/learn/${source}"]`)).toBeVisible();
+        await currentStage.locator(`a[href="/learn/${another}"]`).press('Enter');
+        await expect(page).toHaveURL(`/learn/${another}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
