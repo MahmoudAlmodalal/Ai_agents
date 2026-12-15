@@ -923,3 +923,26 @@ test('the four matching guide cards open the right worked example without script
     await context.close();
   }
 });
+
+test('the state preparation example distinguishes names from transition rules without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-index');
+    const summary = page.getByText('عندي أسماء الحالات بس. بكفّوا عشان أرسم؟', { exact: true });
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('الحالة الحالية، الحدث، مين بينفّذه');
+    await expect(example).toContainText('صاحب الموافقة: سؤال مفتوح');
+    const link = example.getByRole('link', { name: 'اقرأ مدخلات مخطط الحالة قبل الرسم', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/diagrams#diagram-guide-state-inputs');
+    const inputs = page.locator('#diagram-guide-state-inputs');
+    await expect(inputs).toBeFocused();
+    await expect(inputs).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

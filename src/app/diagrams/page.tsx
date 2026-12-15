@@ -59,6 +59,12 @@ export default function DiagramsPage() {
               </li>)}
             </ul>
           </nav>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
+            <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 font-bold`}>عندي أسماء الحالات بس. بكفّوا عشان أرسم؟</summary>
+            <p><strong>مثال تدريبي:</strong> عندك «قيد المراجعة» و«بانتظار الاستلام». الأسماء لحالها ما بتقول مين بيغيّر الحالة أو بأي حدث. للانتقال بينهما اكتب: الحالة الحالية، الحدث، مين بينفّذه، والشرط إن وُجد.</p>
+            <p className="mt-1">إذا عرفت إن الحدث هو الموافقة ولسه ما حُسم مين بوافق، سجّل «صاحب الموافقة: سؤال مفتوح» بدل ما تفترض إن أي مستخدم عنده الصلاحية. بعد حسم القاعدة، ارسم الانتقال وراجعها مع صاحب القرار.</p>
+            <a href="#diagram-guide-state-inputs" className={`mt-2 ${exampleLinkClass}`}>اقرأ مدخلات مخطط الحالة قبل الرسم</a>
+          </details>
         </section>
 
         <nav aria-labelledby={exampleIndexId} className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
@@ -169,7 +175,7 @@ export default function DiagramsPage() {
                   </div>
 
                   <div className="mt-4">
-                    <h3 className="mb-2 text-sm font-bold text-[var(--text-main)]">
+                    <h3 id={item.id === 'state' ? 'diagram-guide-state-inputs' : undefined} tabIndex={item.id === 'state' ? -1 : undefined} className="mb-2 scroll-mt-28 rounded-md text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                       المدخلات المطلوبة قبل الرسم:
                     </h3>
                     <div className="flex flex-wrap gap-2">
