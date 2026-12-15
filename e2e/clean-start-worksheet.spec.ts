@@ -8,7 +8,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(7);
+      await expect(links).toHaveCount(8);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -24,7 +24,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(7);
+      expect(seen.size).toBe(8);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -174,3 +174,29 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+
+test('the handoff keeps a successful startup separate from an unrun reset', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-reset-scope');
+    const summary = page.locator('#clean-start-reset-scope');
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('مشتركة أو نوعها غير مؤكّد، ما يعيد تهيئتها');
+    await expect(example).toContainText('إعادة التهيئة لم تُجرّب');
+    await example.getByRole('link', { name: 'افتح قالب توثيق حدود إعادة التهيئة' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const card = worksheet.locator('..');
+    const field = card.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إعادة تهيئة بيانات الاختبار.*العزل والإذن والمسؤول.*لم تُنفّذ/);
+    await expect(field).not.toHaveValue(/واجب تجربة التسليم/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
