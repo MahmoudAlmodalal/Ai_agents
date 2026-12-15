@@ -145,3 +145,21 @@ test('partial telemetry shows possible bounds without claiming an observed failu
     await context.close();
   }
 });
+
+test('a faster successful mean does not hide timed-out attempts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-latency');
+    const summary = page.locator('#incident-example-latency');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const answer = summary.locator('..');
+    await expect(answer).toContainText('اكتملت ٨ من ١٠ بنصف ثانية');
+    await expect(answer).toContainText('طلعت من ٠ من ١٠ إلى ٢ من ١٠');
+    await expect(answer).toContainText('انتهاء المهلة عند المستخدم ما بحسم إذا الخدمة حفظت السجل');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
