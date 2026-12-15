@@ -85,6 +85,7 @@ function SavedReaderPlace({ item, isOnline, current }: {
 
 export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
   const [query, setQuery] = useState('');
+  const [order, setOrder] = useState<'recent' | 'course'>('recent');
   const [linkedLesson, setLinkedLesson] = useState<string | null>(null);
   const handledFragment = useRef<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -113,11 +114,15 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
   const searchTerm = query.trim();
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
-  const matchedTopics = searchTerm ? savedTopics.filter((item) =>
+  const filteredTopics = searchTerm ? savedTopics.filter((item) =>
     queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
       : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
+  const numberForOrder = (item: SavedTopicMetadata) => Number(normalizeTopicNumber(item.number) ?? Number.MAX_SAFE_INTEGER);
+  const matchedTopics = order === 'course'
+    ? [...filteredTopics].sort((a, b) => numberForOrder(a) - numberForOrder(b))
+    : filteredTopics;
   const readableMatches = matchedTopics.filter(item => !unverifiedSlugs.includes(item.slug));
 
   const clearSearch = () => {
@@ -453,6 +458,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               >
                 مسح البحث
               </button>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <label htmlFor="saved-lesson-order" className="text-sm font-bold text-[var(--text-main)]">رتّب الدروس</label>
+              <select id="saved-lesson-order" value={order} onChange={event => setOrder(event.currentTarget.value === 'course' ? 'course' : 'recent')}
+                aria-describedby="saved-lesson-order-help"
+                className="min-h-[44px] min-w-0 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2">
+                <option value="recent">الأحدث حفظًا</option>
+                <option value="course">حسب تسلسل الدورة</option>
+              </select>
+              <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">الترتيب يغيّر عرض النتائج فقط، وما بيغيّر النسخ المحفوظة.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
               <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط.

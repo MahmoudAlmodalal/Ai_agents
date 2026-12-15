@@ -2885,3 +2885,51 @@ test.describe('production offline bundles', () => {
     });
   });
 });
+
+
+test('saved lesson order works offline and search Enter follows the selected order', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const first = 'project-idea-mvp';
+  const later = 'git-project-docs';
+  for (const slug of [first, later]) {
+    await page.goto(`/learn/${slug}`);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+  }
+  const originalBundles = await Promise.all([first, later].map(slug => activeBundle(page, slug)));
+  expect(originalBundles.every(bundle => bundle?.manifest.complete)).toBe(true);
+  await page.goto('/saved');
+  const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
+  const cards = page.getByRole('region', { name: 'المحفوظات المحلية' }).getByRole('article');
+  await expect(cards).toHaveCount(2);
+  await disableHttpCache(context, page);
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(order).toHaveValue('recent');
+  await expect(cards.first().locator('h2')).toHaveId(`saved-lesson-${later}`);
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  await search.fill('project');
+  await expect(cards).toHaveCount(2);
+  await order.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(order).toHaveValue('course');
+  await expect(order).toBeFocused();
+  expect((await order.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(search).toHaveValue('project');
+  await expect(cards.first().locator('h2')).toHaveId(`saved-lesson-${first}`);
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(order).toHaveValue('course');
+  await search.fill('project');
+  await search.press('Enter');
+  const firstRead = cards.first().locator('a[data-saved-lesson-read]');
+  await expect(firstRead).toBeFocused();
+  await expect(firstRead).toHaveAttribute('href', `/learn/${first}`);
+  const afterBundles = await Promise.all([first, later].map(slug => activeBundle(page, slug)));
+  expect(afterBundles).toEqual(originalBundles);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await firstRead.press('Enter');
+  await expect(page).toHaveURL(`/learn/${first}`);
+  await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+});
