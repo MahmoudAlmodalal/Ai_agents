@@ -75,7 +75,7 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`each lecture card has a separate link to its exact practice steps (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`each lecture card supports a keyboard round trip through its practice steps (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 740 } });
     try {
       const page = await context.newPage();
@@ -99,6 +99,21 @@ for (const javaScriptEnabled of [true, false]) {
         await expect.poll(() => heading.evaluate(node => node.getBoundingClientRect().top >=
           (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+        const worksheet = lab.getByRole('link', { name: /^افتح قالب التطبيق:/ });
+        const back = lab.getByRole('link', { name: `ارجع للخريطة عند محاضرة ${lecture}`, exact: true });
+        await expect(back).toHaveAttribute('href', indexPath);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await page.keyboard.press('Tab');
+        await expect(worksheet).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(back).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(indexPath);
+        await expect(card).toBeFocused();
+        await expect(card).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(practice).toBeFocused();
       }
     } finally {
       await context.close();

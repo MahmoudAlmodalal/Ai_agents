@@ -152,9 +152,12 @@ export default async function ProductionLessonPage({ params }: Props) {
         <section className={styles.panel} aria-labelledby={PRODUCTION_LAB_ID}>
           <h2 id={PRODUCTION_LAB_ID} tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
-          {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} mt-3 min-w-0 flex-wrap gap-x-1.5 no-print`}>
-            <span>افتح قالب التطبيق:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
-          </a>}
+          <div className={`${styles.actions} mt-3 no-print`}>
+            {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>
+              <span>افتح قالب التطبيق:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+            </a>}
+            <a href={productionLessonCardPath(lesson.number)} className={styles.secondary}>ارجع للخريطة عند محاضرة <bdi dir="ltr">{lesson.number}</bdi></a>
+          </div>
         </section>
         <section className={styles.panel} aria-labelledby="gate-title">
           <h2 id="gate-title" tabIndex={-1} className={styles.jumpTarget}><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>
