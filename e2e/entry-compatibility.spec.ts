@@ -313,3 +313,26 @@ test('starting the entry exercise before scripts load preserves the open choice 
     releaseScripts();
   }
 });
+
+test('returning from a filtered topic restores the lookup and exact keyboard opener', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const button = page.getByRole('button', { name: 'البحث', exact: true });
+  await button.press('Enter');
+  await expect(input).toBeVisible();
+  await input.fill('discovery-grill-me');
+  await input.press('Enter');
+  const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+  const link = grid.getByRole('link', { name: 'قراءة الموضوع كاملاً' });
+  await expect(link).toHaveAttribute('href', '/learn/discovery-grill-me');
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/discovery-grill-me');
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  await expect(grid.locator('.topic-card')).toHaveCount(1);
+  if (await button.isVisible()) await button.press('Enter');
+  await expect(input).toHaveValue('discovery-grill-me');
+});

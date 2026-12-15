@@ -144,7 +144,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
 
         {/* 1. Element 1 & 2: Topic Number & Title with Tech Term Tooltips */}
         <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] group-hover:text-[var(--brand-primary)] transition-colors leading-snug mb-1 [word-break:normal] break-words">
-          <Link href={`/learn/${topic.slug}`}>
+          <Link href={`/learn/${topic.slug}`} data-catalog-result={`${topic.slug}:title`}>
             {renderBidiWithTechTerms(topic.title, searchQuery, false)}
           </Link>
         </h3>
@@ -214,6 +214,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         {/* Action Buttons: Touch Target >= 40px */}
         <Link
           href={`/learn/${topic.slug}`}
+          data-catalog-result={`${topic.slug}:read`}
           className="w-full min-h-10 h-10 px-3 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--brand-primary)] text-[var(--text-main)] hover:text-white border border-[var(--border-color)] hover:border-[var(--brand-primary)] text-xs font-bold transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 relative z-10"
         >
           <span>قراءة الموضوع كاملاً</span>

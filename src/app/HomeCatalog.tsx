@@ -47,7 +47,12 @@ import { isTopicSearchFragment, readTopicSearchFragment } from '@/src/lib/topicS
 import { TopicSearchShare } from '@/src/components/TopicSearchShare';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
+
 const INITIAL_TOPIC_COUNT = 9;
+const catalogReturn = createLocalNavigationReturn<{
+  query: string; category: TopicCategory; contentType: ContentType; favorites: boolean; target: string;
+}>();
 
 type PreviewModule = typeof import('@/src/components/TopicDetailModal');
 type PreviewFeedback = { state: 'loading' | 'error'; slug: string; section?: 'diagram' };
@@ -104,6 +109,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
   const topicGrid = React.useRef<HTMLDivElement>(null);
   const moveTopicGridFocus = React.useRef(false);
+  const [returnTarget, setReturnTarget] = React.useState<string | null>(null);
   const [pendingSharedSearch, setPendingSharedSearch] = React.useState<string | null>(null);
 
   // State: Bookmarks / Favorites (stored in localStorage via canonical slugs adapter)
@@ -335,6 +341,36 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     return filteredTopics.slice(0, INITIAL_TOPIC_COUNT);
   }, [filteredTopics, isFiltered, isExpanded]);
 
+
+  React.useEffect(() => {
+    const restored = catalogReturn.take(window.location.href);
+    if (!restored) return;
+    setSearchQuery(restored.query);
+    setSelectedCategory(restored.category);
+    setSelectedContentType(restored.contentType);
+    setShowFavoritesOnly(restored.favorites);
+    setReturnTarget(restored.target);
+  }, []);
+
+  React.useEffect(() => {
+    if (!returnTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const links = topicGrid.current?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]');
+      const target = Array.from(links ?? []).find(link => link.dataset.catalogResult === returnTarget);
+      if (target) restoreResultFocus(target);
+      setReturnTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [returnTarget, visibleTopics]);
+
+  function rememberFilteredResult(event: React.MouseEvent<HTMLDivElement>) {
+    if (!isFiltered) return;
+    const target = internalSameTabLink(event)?.dataset.catalogResult;
+    if (target) catalogReturn.remember(window.location.href, {
+      query: searchQuery, category: selectedCategory, contentType: selectedContentType,
+      favorites: showFavoritesOnly, target,
+    });
+  }
 
   // Keep the reader in the catalog when the expand/collapse control is replaced.
   React.useEffect(() => {
@@ -868,7 +904,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                 روابط القراءة تعمل بدون JavaScript. لتصفّح بقية المواضيع، افتح <Link href="/learn" className="font-bold underline">مسار التعلم</Link>.
               </p>
             </noscript>
-            <div ref={topicGrid} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <div ref={topicGrid} onClickCapture={rememberFilteredResult} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {visibleTopics.map((topic) => (
                 <div key={topic.id}>
                   <TopicCard
