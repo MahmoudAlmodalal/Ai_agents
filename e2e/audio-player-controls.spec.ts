@@ -14,7 +14,8 @@ for (const width of [320, 360]) {
       } });
     });
     await page.goto('/');
-    await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
+    const toggle = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+    await toggle.press('Enter');
     const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
     await expect(player).toBeVisible();
     const speed = player.getByRole('combobox', { name: 'سرعة القراءة' });
@@ -41,6 +42,7 @@ for (const width of [320, 360]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await player.getByRole('button', { name: 'إغلاق المشغل', exact: true }).press('Enter');
     await expect(player).toHaveCount(0);
+    await expect(toggle).toBeFocused();
   });
 }
 
@@ -84,6 +86,7 @@ test('unavailable speech is explained without falsely pressing the catalog toggl
   await page.setViewportSize({ width: 320, height: 760 });
   await page.addInitScript(() => Reflect.deleteProperty(window, 'speechSynthesis'));
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
   const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
   await expect(opener).toHaveAttribute('aria-pressed', 'false');
   await opener.press('Enter');
@@ -200,4 +203,31 @@ test('queued audio is not announced as playing, and only the current failure off
   await expect(player.getByRole('button', { name: 'إيقاف مؤقت' })).toBeFocused();
   await expect(status).toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('closing audio returns to its card or the catalog toggle when the card is filtered out', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: true,
+      speak(item: SpeechSynthesisUtterance) { item.dispatchEvent(new Event('start')); },
+      cancel() {},
+    } });
+  });
+  await page.goto('/');
+  const trigger = page.getByRole('button', { name: 'الاستماع الصوتي للموضوع 01', exact: true });
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const close = player.getByRole('button', { name: 'إغلاق المشغل', exact: true });
+  await trigger.press('Enter');
+  await close.press('Escape');
+  await expect(player).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  await trigger.press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('درس ٥٨');
+  await expect(trigger).toHaveCount(0);
+  await close.press('Enter');
+  await expect(player).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeFocused();
+  await expect(search).toHaveValue('درس ٥٨');
 });

@@ -24,7 +24,7 @@ interface TopicDetailModalProps {
   openDiagramInitially?: boolean;
   opener?: HTMLElement | null;
   nextTopicPending?: boolean;
-  onListen: (topic: TopicItem) => void;
+  onListen: (topic: TopicItem, opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (topicId: string) => void;
@@ -309,7 +309,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
             {/* Audio Listen Button */}
             <button
-              onClick={() => onListen(topic)}
+              onClick={(event) => onListen(topic, event.currentTarget)}
               className={`min-h-11 px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 ${
                 isCurrentlySpeaking
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'

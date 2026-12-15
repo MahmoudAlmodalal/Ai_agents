@@ -257,6 +257,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed'>('idle');
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
+  const audioToggle = React.useRef<HTMLButtonElement>(null);
+  const audioOpener = React.useRef<HTMLButtonElement | null>(null);
   const ttsIndex = ttsCurrentTopic ? TOPICS.findIndex(item => item.id === ttsCurrentTopic.id) : -1;
   const previousAudioTopic = ttsIndex > 0 ? TOPICS[ttsIndex - 1] : null;
   const nextAudioTopic = ttsIndex >= 0 ? TOPICS[ttsIndex + 1] ?? null : null;
@@ -521,11 +523,25 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     setTTSStatus('idle');
   };
 
-  const playTTSForTopic = (topic: HomeCatalogTopic, rate = ttsRate) => {
+  const closeTTS = (returnFocus = false) => {
+    stopTTS();
+    setIsTTSActive(false);
+    if (returnFocus) {
+      for (const target of [audioOpener.current, audioToggle.current]) {
+        if (!target?.isConnected || target.disabled || target.closest('[inert], [hidden]') || !target.getClientRects().length) continue;
+        target.focus();
+        if (document.activeElement === target) break;
+      }
+    }
+    audioOpener.current = null;
+  };
+
+  const playTTSForTopic = (topic: HomeCatalogTopic, rate = ttsRate, opener?: HTMLButtonElement | null) => {
     if (typeof window === 'undefined' || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
       showGlobalToast('القراءة الصوتية غير متاحة في هذا المتصفح. تقدر تفتح الدرس وتقرأ النص.', 'info', 6500);
       return;
     }
+    if (opener) audioOpener.current = opener;
     stopTTS();
     setTtsCurrentTopic(topic);
     setIsTTSActive(true);
@@ -769,13 +785,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         onSubmitSearch={handleSubmitSearch}
         isDark={isDark}
         onToggleTheme={toggleTheme}
+        audioToggleRef={audioToggle}
         onToggleTTS={() => {
-          if (isTTSActive) {
-            stopTTS();
-            setIsTTSActive(false);
-          } else {
-            playTTSForTopic((activeTopic && findTopic(activeTopic.slug)) || firstTopic);
-          }
+          if (isTTSActive) closeTTS();
+          else playTTSForTopic((activeTopic && findTopic(activeTopic.slug)) || firstTopic, ttsRate, audioToggle.current);
         }}
         isTTSActive={isTTSActive}
         isMobileSearchOpen={isMobileSearchOpen}
@@ -946,7 +959,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                     topic={topic}
                     searchQuery={searchQuery}
                     onOpenTopic={handleOpenTopic}
-                    onListenTopic={() => playTTSForTopic(topic)}
+                    onListenTopic={(opener) => playTTSForTopic(topic, ttsRate, opener)}
                     isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}
                     isBookmarked={bookmarks.includes(topic.slug) || bookmarks.includes(topic.id)}
                     onToggleBookmark={handleCatalogBookmark}
@@ -1090,7 +1103,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           openDiagramInitially={previewDiagramRequested}
           opener={previewOpener.current}
           nextTopicPending={TOPICS[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
-          onListen={(t) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic); }}
+          onListen={(t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); }}
           isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id}
           isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
           onToggleBookmark={handleToggleBookmark}
@@ -1109,10 +1122,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           onStop={stopTTS}
           onNext={nextAudioTopic ? () => playTTSForTopic(nextAudioTopic) : undefined}
           onPrev={previousAudioTopic ? () => playTTSForTopic(previousAudioTopic) : undefined}
-          onClose={() => {
-            stopTTS();
-            setIsTTSActive(false);
-          }}
+          onClose={() => closeTTS(true)}
           rate={ttsRate}
           onRateChange={(newRate) => {
             setTtsRate(newRate);

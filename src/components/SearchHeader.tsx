@@ -10,6 +10,7 @@ interface SearchHeaderProps {
   isDark?: boolean;
   onToggleTheme?: () => void;
   onToggleTTS: () => void;
+  audioToggleRef?: React.Ref<HTMLButtonElement>;
   isTTSActive: boolean;
   isMobileSearchOpen: boolean;
   onToggleMobileSearch: () => void;
@@ -30,6 +31,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
   isDark = false,
   onToggleTheme,
   onToggleTTS,
+  audioToggleRef,
   isTTSActive,
   isMobileSearchOpen,
   onToggleMobileSearch,
@@ -197,6 +199,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
 
             {/* Audio TTS Button */}
             <button
+              ref={audioToggleRef}
               onClick={onToggleTTS}
               className={`h-9 px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer ${
                 isTTSActive

@@ -14,7 +14,7 @@ interface TopicCardProps {
   topic: CatalogCardTopic;
   searchQuery: string;
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
-  onListenTopic: () => void;
+  onListenTopic: (opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
   onToggleBookmark: (topicId: string, opener: HTMLButtonElement) => void;
@@ -92,7 +92,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onListenTopic();
+                onListenTopic(e.currentTarget);
               }}
               type="button"
               className={`min-h-9 h-9 px-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1 relative z-10 ${

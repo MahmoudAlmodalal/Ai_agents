@@ -50,6 +50,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       transition={{ type: "spring", stiffness: 300, damping: 30 }}
       className="fixed bottom-2.5 left-1/2 z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 sm:px-4 sm:py-3 backdrop-blur-md flex flex-wrap items-center justify-between gap-1 sm:gap-2 transition-[bottom] no-print audio-player-bar"
       aria-label="مشغل القراءة الصوتية الذكية"
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onClose();
+      }}
     >
       {/* Left: Indicator & Title */}
       <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 basis-full sm:basis-0 sm:flex-1">
