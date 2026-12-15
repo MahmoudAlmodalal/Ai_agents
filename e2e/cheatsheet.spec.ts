@@ -608,3 +608,29 @@ test('two open topic cards expose distinct copy and lesson targets at 320px', as
   for (const [slug] of cases) await expect(page.locator(`details[data-cheatsheet-topic="${slug}"]`)).toHaveAttribute('open', '');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a missing rule leads to a single decision question and the blank log without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/cheatsheet#cheatsheet-prompts');
+    const question = page.getByText('شو أطلب لو قاعدة العمل لسه مفتوحة؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    const example = question.locator('..');
+    await expect(example).toContainText('مين بعتمد طلب تمديد الإعارة؟');
+    await expect(example).toContainText('لا تطلب من الوكيل يبرمج التمديد');
+    await expect(example).toContainText('سجّل السؤال كـ«مفتوح»');
+    const link = example.getByRole('link', { name: 'افتح مسودة سجلّ القرارات' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const summary = page.locator('#starter-decisions-log');
+    await expect(summary).toBeFocused();
+    await summary.press('Enter');
+    await expect(summary.locator('..').locator('pre')).not.toContainText('طلب تمديد الإعارة');
+  } finally {
+    await context.close();
+  }
+});

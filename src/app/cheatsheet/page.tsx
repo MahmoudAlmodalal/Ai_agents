@@ -84,6 +84,12 @@ export default function CheatsheetPage() {
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختر التنفيذ ثم المراجعة ثم ملاحظة التسليم. هذه الثلاثة لأي مشروع؛ أما مثال Django أدناه فاختياري ومشروط. التنزيل يأخذ النص الأصلي المعروض مع الأقواس، مش تفاصيل مشروعك أو تخصيصاتك المحفوظة.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">مثال: بدّل <code dir="ltr">[NEXT_DELIVERABLE]</code> في برومبت التنفيذ بـ«جدول لحالات قبول طلب استعارة واحد»، مش بـ«ابنِ نظام الاستعارة كاملًا».</p>
           <div className="mt-5 space-y-4">
+            <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold">شو أطلب لو قاعدة العمل لسه مفتوحة؟</summary>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">في مثال تدريبي، تمديد الإعارة لسه بلا قرار. لا تطلب من الوكيل يبرمج التمديد أو يختار مدته. بدل هيك، خلّي المخرج التالي سؤالًا واحدًا مكتوبًا: «مين بعتمد طلب تمديد الإعارة؟»</p>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل السؤال كـ«مفتوح» واكتب مين لازم يجاوب. لما تتوثّق الإجابة، حوّلها لحالة قبول واحدة. السؤال مش قرار معتمد، وما بننفّذ الميزة قبل ما تتوضّح القاعدة.</p>
+              <a href="/templates#starter-decisions-log" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجلّ القرارات</a>
+            </details>
             <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
             <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt} />
             <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
