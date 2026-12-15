@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 const lessons = [
@@ -35,3 +36,28 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('the optional action card downloads blank and works without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start#start-first-steps');
+    const entry = page.getByText('اختَر خطوة وحدة بتقدر تتحقّق منها', { exact: true });
+    await entry.press('Enter');
+    const card = entry.locator('..');
+    await expect(card).toContainText('هذا دليل على التصميم، مش إن التطبيق فعلاً رفض الطلب');
+    await expect(card.locator('form, input, textarea')).toHaveCount(0);
+    const link = card.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('course-next-action.txt');
+    const body = readFileSync((await download.path())!, 'utf8');
+    expect(body).toContain('الدليل اللي رح أراجعه بعدها: ____________________');
+    expect(body).toContain('لم تُنفّذ الخطوة بعد');
+    expect(body).not.toContain('استعارة');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

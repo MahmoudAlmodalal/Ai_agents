@@ -27,6 +27,16 @@ const steps = [
   { description: 'سلّم المشروع ووثائقه واعرض النتيجة وما تحقق فعليًا.', label: 'حضّر عرض مشروعك', slug: 'project-demo-day' },
 ];
 
+const nextActionCard = [
+  'بطاقة خطوتي الجاية',
+  '',
+  'فكرة وحدة فهمتها بكلماتي: ____________________',
+  'إجراء واحد رح أعمله على مشروعي: ____________________',
+  'الدليل اللي رح أراجعه بعدها: ____________________',
+  'ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد',
+  '',
+].join('\n');
+
 const prereqs = [
   'معرفة أساسيات البرمجة؛ لا تحتاج خبرة سابقة في AI Agents.',
   'فكرة أو مشكلة تريد فهمها، ومحرر نصوص أو ورقة لكتابة سياقها.',
@@ -139,6 +149,17 @@ export default function StartPage() {
               </li>
             ))}
           </ol>
+          <details className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر خطوة وحدة بتقدر تتحقّق منها</summary>
+            <div className="space-y-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">
+              <p>اكتب فكرة وحدة فهمتها، وإجراء واحد رح تعمله على مشروعك، ودليل تقدر تراجعه بعده. استخدم ورقة أو نزّل البطاقة الفارغة. ما في إرسال أو تسجيل بالموقع.</p>
+              <p><strong className="text-[var(--text-main)]">مثال:</strong> فهمت إن الرسم ما بيثبت تنفيذ الرحلة. رح أرسم شو بصير إذا أرسل الطالب طلب استعارة ببيانات ناقصة. دليلي: المخطط بيبيّن مكان رسالة الخطأ وطريق الرجوع للنموذج. هذا دليل على التصميم، مش إن التطبيق فعلاً رفض الطلب.</p>
+              <a download="course-next-action.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(nextActionCard)}`}
+                className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                نزّل بطاقة خطوتك الجاية
+              </a>
+            </div>
+          </details>
         </section>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
