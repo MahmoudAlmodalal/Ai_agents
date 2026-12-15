@@ -406,3 +406,27 @@ for (const delayed of [false, true]) {
     else await expect(status).toHaveText('تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.');
   });
 }
+
+test('prompt details link to their exact numbered or reference card without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const [slug, section] of [
+      ['prompt-22-stitch-mcp-connection-verification', 'prompt-build-path'],
+      ['cheatsheet-a-prepare-and-execute', 'prompt-templates'],
+      ['stage-example-prd-planning', 'prompt-examples'],
+    ]) {
+      await page.goto(`/prompts/${slug}`);
+      const link = page.getByRole('link', { name: 'شوف مكان هذا البرومبت في المكتبة' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/prompts#catalog-card-${slug}`);
+      const card = page.locator(`section[aria-labelledby="${section}"] #catalog-card-${slug}`);
+      await expect(card).toHaveAttribute('href', `/prompts/${slug}`);
+      await expect(card).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});

@@ -8,7 +8,7 @@ import { buildPromptSearchIndex, createPromptSearchMatcher } from '@/src/lib/pro
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
 import { PromptCustomizerWidget } from '@/src/components/PromptCustomizerWidget';
 import { STUDENT_BACKEND_PROMPTS } from '@/src/lib/promptCustomizer';
-import { BACKEND_GENERATOR_ID, PROMPT_CATALOG_ID, PROMPT_LIBRARY_ANCHORS } from '@/src/lib/promptLibrarySections';
+import { BACKEND_GENERATOR_ID, PROMPT_CATALOG_ID, PROMPT_LIBRARY_ANCHORS, promptCatalogCardId } from '@/src/lib/promptLibrarySections';
 
 type TopicFilter = 'all' | 'available' | 'pending';
 type ViewMode = 'list' | 'grid';
@@ -59,7 +59,7 @@ function topicStatus(availability: PromptLibraryRecord['topicRefs'][number]['ava
 
 function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
   return (
-    <Link href={`/prompts/${prompt.slug}`} className="group flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+    <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}`} className="group scroll-mt-28 target:border-[var(--primary)] flex flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 transition hover:border-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <PromptIdentityBadges prompt={prompt} />
         <span className="text-xs text-[var(--text-muted)]">{SOURCE_LABELS[prompt.sourceGroup]}</span>
@@ -394,7 +394,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                 <ol className="space-y-2" aria-label="مسار البرومبتات لبناء المشروع خطوة بخطوة">
                   {visibleSteps.map((prompt) => (
                     <li key={prompt.slug}>
-                      <Link href={`/prompts/${prompt.slug}`} className="group flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
+                      <Link id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}`} className="group scroll-mt-28 target:border-[var(--primary)] flex items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3.5 transition hover:border-emerald-400 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:items-center sm:gap-4">
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-base font-black text-[var(--text-main)] group-hover:text-emerald-600">{prompt.titleAr}</span>
@@ -413,7 +413,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {visibleSteps.map((prompt) => (
-                    <Link key={prompt.slug} href={`/prompts/${prompt.slug}`} className="group flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
+                    <Link key={prompt.slug} id={promptCatalogCardId(prompt.slug)} href={`/prompts/${prompt.slug}`} className="group scroll-mt-28 target:border-[var(--primary)] flex min-h-52 flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <PromptIdentityBadges prompt={prompt} />
                         <span className="rounded-full bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs text-[var(--text-muted)]">{prompt.difficulty}</span>

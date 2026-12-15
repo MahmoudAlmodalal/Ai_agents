@@ -1,3 +1,4 @@
+import { promptCatalogCardId } from '@/src/lib/promptLibrarySections';
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -68,7 +69,10 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <nav aria-label="داخل صفحة البرومبت" className="mt-3 flex flex-wrap gap-2">
           <a href="#prompt-text-tools" className={jumpLinkClass}>انتقل إلى نص البرومبت</a>
           <a href="#prompt-use-details" className={jumpLinkClass}>راجع المدخلات والمخرجات</a>
+          <a href={`/prompts#${promptCatalogCardId(prompt.slug)}`} className={jumpLinkClass}
+            aria-describedby="prompt-catalog-position-help">شوف مكان هذا البرومبت في المكتبة</a>
         </nav>
+        <p id="prompt-catalog-position-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">رابط مكان البرومبت بيفتح المكتبة كاملة بدون فلاتر.</p>
         <a download={`${prompt.slug}.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(prompt.body)}`}
           aria-describedby="original-prompt-file-scope"
           className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
