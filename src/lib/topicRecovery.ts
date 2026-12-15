@@ -2,6 +2,21 @@ import { normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureN
 import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 
 export type RecoveryTopic = { slug: string; title: string; number: string };
+export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
+
+export function matchPromptRecovery(input: string, prompts: readonly RecoveryPrompt[]) {
+  const segment = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?\/prompts\/([a-z0-9%-]+)\/?(?:[?#][^\s]*)?$/i)?.[1];
+  if (!segment) return null;
+  try {
+    // Only the single slug segment is read. The input is never used as a destination.
+    const slug = decodeURIComponent(segment).toLowerCase();
+    const prompt = /^[a-z0-9-]+$/.test(slug) ? prompts.find(item => item.slug === slug) : undefined;
+    return { prompt: prompt ?? null };
+  } catch {
+    return { prompt: null };
+  }
+}
+
 
 function productionNumberFromPastedPath(input: string) {
   const segment = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?\/learn\/production\/((?:[0-9٠-٩۰-۹]|%[0-9a-f]{2})+)\/?(?:[?#][^\s]*)?$/i)?.[1];

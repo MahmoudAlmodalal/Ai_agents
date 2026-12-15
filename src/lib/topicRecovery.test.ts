@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { matchProductionRecoveryLecture, matchRecoveryTopics } from './topicRecovery';
+import { matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
@@ -51,5 +51,18 @@ test('a pasted production link accepts localized digits without interpreting enc
   }
   for (const suffix of ['?redirect=', '#']) {
     assert.equal(matchProductionRecoveryLecture(`https://example.invalid${suffix}/learn/production/٢٠`), null);
+  }
+});
+
+test('pasted prompt URLs look up an exact public slug without using the host or route suffix', () => {
+  const prompt = { slug: 'prompt-04-demo', title: 'عرض المشروع' };
+  for (const input of ['/prompts/prompt-04-demo', ' HTTPS://example.invalid/prompts/%70rompt-04-demo/?private=value#draft ']) {
+    assert.deepEqual(matchPromptRecovery(input, [prompt]), { prompt });
+  }
+  for (const input of ['/prompts/unknown', '/prompts/%ZZ', '/prompts/prompt-04-demo%2f', '/prompts/prompt-04-demo%00']) {
+    assert.deepEqual(matchPromptRecovery(input, [prompt]), { prompt: null });
+  }
+  for (const input of ['04', '/learn/prompt-04-demo', 'javascript:/prompts/prompt-04-demo', 'https://example.invalid/?url=/prompts/prompt-04-demo', '/prompts/prompt-04-demo/child']) {
+    assert.equal(matchPromptRecovery(input, [prompt]), null);
   }
 });

@@ -159,3 +159,34 @@ test.describe('production recovery without JavaScript', () => {
     await expect(page).toHaveURL(/\/learn\/production\/20$/);
   });
 });
+
+test('a pasted prompt link recovers the exact local prompt without forwarding private URL parts', async ({ page }) => {
+  const externalRequests: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).hostname === 'example.invalid') externalRequests.push(request.url());
+  });
+  await page.setViewportSize({ width: 320, height: 780 });
+  const stale = '/prompts/missing-prompt-example';
+  expect((await page.goto(stale))?.status()).toBe(404);
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  await search.fill('/prompts/no-exact-prompt');
+  await expect(page.getByRole('status').filter({ hasText: 'لم نجد برومبت منشورًا' })).toBeVisible();
+  const catalog = page.getByRole('link', { name: 'افتح فهرس البرومبتات', exact: true });
+  await search.press('Enter');
+  await expect(catalog).toBeFocused();
+  await expect(catalog).toHaveAttribute('href', '/prompts#prompt-catalog');
+  await expect(page).toHaveURL(stale);
+
+  await search.fill('https://example.invalid/prompts/%70rompt-04-github-documentation-setup/?private=marker#draft');
+  const prompt = page.getByRole('link', { name: 'برومبت · إعداد توثيق GitHub', exact: true });
+  await search.press('Enter');
+  await expect(prompt).toBeFocused();
+  await expect(prompt).toHaveAttribute('href', '/prompts/prompt-04-github-documentation-setup');
+  await expect(page.getByRole('list', { name: 'الدروس المطابقة' })).toHaveCount(0);
+  await expect(page).toHaveURL(stale);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await prompt.press('Enter');
+  await expect(page).toHaveURL('/prompts/prompt-04-github-documentation-setup');
+  await expect(page.getByRole('heading', { name: 'إعداد توثيق GitHub', exact: true })).toBeVisible();
+  expect(externalRequests).toEqual([]);
+});

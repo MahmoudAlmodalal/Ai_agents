@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
-import { matchProductionRecoveryLecture, matchRecoveryTopics, type RecoveryTopic } from '@/src/lib/topicRecovery';
+import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
+import { matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
+export function TopicRecoverySearch({ topics, prompts }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[] }) {
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
   const firstResult = useRef<HTMLAnchorElement>(null);
@@ -19,12 +20,15 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
     searchInput.current?.focus();
   }
   useEffect(() => setReady(true), []);
-  const lecture = matchProductionRecoveryLecture(query);
-  const results = lecture ? [] : matchRecoveryTopics(query, topics);
-  const status = lecture
+  const promptLookup = matchPromptRecovery(query, prompts);
+  const lecture = promptLookup ? null : matchProductionRecoveryLecture(query);
+  const results = promptLookup || lecture ? [] : matchRecoveryTopics(query, topics);
+  const status = promptLookup
+    ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
+    : lecture
     ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.'
     : !query.trim()
-    ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو محاضرة الإنتاج.'
+    ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : results.length > MAX_SHOWN
       ? `وجدنا ${results.length} درسًا؛ نعرض أول ${MAX_SHOWN}. أضف كلمة لتضييق النتائج.`
       : results.length
@@ -59,6 +63,11 @@ export function TopicRecoverySearch({ topics }: { topics: RecoveryTopic[] }) {
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     <p hidden={ready} className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش ظاهر، افتح <Link href="/#topics" className={`font-bold text-[var(--primary)] underline ${focusRing}`}>فهرس الموضوعات</Link> للدروس العادية أو <Link href={PRODUCTION_LECTURE_INDEX_PATH} className={`font-bold text-[var(--primary)] underline ${focusRing}`}>فهرس محاضرات الإنتاج</Link> للمحاضرات ١٤–٢٠.</p>
+    {promptLookup && <Link ref={firstResult}
+      href={promptLookup.prompt ? `/prompts/${promptLookup.prompt.slug}` : `/prompts#${PROMPT_CATALOG_ID}`}
+      className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+      <span className="min-w-0 break-words">{promptLookup.prompt ? `برومبت · ${promptLookup.prompt.title}` : 'افتح فهرس البرومبتات'}</span>
+    </Link>}
     {lecture && <Link ref={firstResult} href={lecture.href} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 break-words">محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</span>
     </Link>}
