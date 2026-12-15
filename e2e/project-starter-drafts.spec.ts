@@ -466,3 +466,28 @@ test('handoff keeps access to source separate from access to test evidence witho
     await context.close();
   }
 });
+
+test('the results draft explains partially checked acceptance criteria without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#template-test-results-title');
+    const question = page.getByText('ظهرت رسالة الخطأ، بس ما فحصنا التخزين. شو بنكتب؟', { exact: true });
+    await question.press('Enter');
+    const example = question.locator('..');
+    await expect(example).toContainText('رسالة الخطأ: طابقت المتوقع');
+    await expect(example).toContainText('عدم إنشاء سجل: لم يُفحص');
+    await expect(example).toContainText('لا تعطي الحالة كلها نجاح');
+    const link = example.getByRole('link', { name: 'ارجع للمسودة وسجّل حدود الفحص' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const summary = page.locator('#starter-test-results');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await expect(summary.locator('..').locator('pre')).not.toContainText('عدم إنشاء سجل: لم يُفحص');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

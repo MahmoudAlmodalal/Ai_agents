@@ -118,6 +118,12 @@ export default function TemplatesPage() {
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
         <ProjectDraftDetails draft={PROJECT_TEST_RESULTS_DRAFT} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>ظهرت رسالة الخطأ، بس ما فحصنا التخزين. شو بنكتب؟</summary>
+          <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المطلوب من طلب استعارة تجريبي ناقص حقل: تظهر رسالة الخطأ وما ينضاف سجل جديد. في المثال ظهرت الرسالة المتوقّعة، بس فحص سجلّ الطلبات في قاعدة الاختبار ما انشغّل.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل «رسالة الخطأ: طابقت المتوقع» و«عدم إنشاء سجل: لم يُفحص». لا تعطي الحالة كلها نجاح، ولا تمحُ الجزء اللي فحصته بكلمة «لم يُشغّل». اكتب شو اكتمل وشو لسه بده تحقق.</p>
+          <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل حدود الفحص</a>
+        </details>
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={QA_RETEST_EXAMPLE_ID} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟</summary>
           <div className="space-y-3 text-sm leading-7 text-[var(--text-muted)]">
             <p><strong>مثال افتراضي من BorrowHub:</strong> المعيار نفسه في كل محاولة: بعد حفظ طلب استعارة صالح ببيانات تجريبية، يظهر الطلب مرة واحدة بقائمة الطالب.</p>
