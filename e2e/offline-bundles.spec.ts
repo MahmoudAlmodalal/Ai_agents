@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 
 const TOPIC = '/learn/user-flow-modeling';
@@ -2244,9 +2245,26 @@ test.describe('production offline bundles', () => {
     expect(appScriptChunks.length).toBeGreaterThan(0);
     await page.evaluate(() => Reflect.deleteProperty(window, 'localStorage'));
 
+    expect(saved!.payload.diagramSources.sequence).toBe(sequenceSource);
+    // Simulate a complete bundle written before inline source identity was added.
+    // Its saved page contains the exact source, so it remains readable unchanged.
+    await page.evaluate(async ({ cacheName, bundleId }) => {
+      const cache = await caches.open(cacheName);
+      const url = '/__ai_agents_offline_v2__/bundle/' + encodeURIComponent(bundleId) + '/payload.json';
+      const response = (await cache.match(url))!;
+      const payload = await response.json();
+      delete payload.diagramSources;
+      await cache.put(url, new Response(JSON.stringify(payload), { headers: response.headers }));
+    }, saved!.pointer);
+
     await page.close();
     await context.setOffline(true);
     const fresh = await context.newPage();
+    // This Chromium harness disables HTTP caching through CDP below. Its
+    // navigator.onLine can read true even while requests fail offline.
+    await fresh.addInitScript(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    });
     const diagnostics = observeWorker(context, fresh);
     const failedStaticRequests: string[] = [];
     fresh.on('requestfailed', (request) => {
@@ -2295,6 +2313,12 @@ test.describe('production offline bundles', () => {
     const offlineSource = offlineViewer.locator('pre').filter({ hasText: 'sequenceDiagram' });
     await expect(offlineSource).toBeVisible();
     expect(await offlineSource.textContent()).toBe(sequenceSource);
+    const exportSvg = offlineViewer.getByRole('button', { name: 'تنزيل كصورة SVG' });
+    await expect(exportSvg).toBeEnabled();
+    const [diagramFile] = await Promise.all([fresh.waitForEvent('download'), exportSvg.press('Enter')]);
+    expect(diagramFile.suggestedFilename()).toBe(saved!.payload.topic.id + '-sequence-diagram.svg');
+    expect((await readFile(await diagramFile.path(), 'utf8')) === saved!.payload.diagramSnapshots.sequence).toBe(true);
+
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
     expect(diagnostics.pageErrors).toEqual([]);
     const serviceWorkerStaticResponses = new Set(diagnostics.serviceWorkerResponses

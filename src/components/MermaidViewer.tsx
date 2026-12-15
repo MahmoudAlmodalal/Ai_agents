@@ -7,11 +7,12 @@ import {
   DIAGRAM_PERSPECTIVES,
   type DiagramSources,
 } from '@/src/utils/diagramPerspectives';
-import { getSavedTopicOfflinePayload } from '@/src/lib/offlineStorage';
+import { getMatchingSavedTopicDiagram } from '@/src/lib/offlineStorage';
 
 interface MermaidViewerProps {
   topic: Pick<TopicItem, 'id' | 'slug'>;
   sources: DiagramSources;
+  contentVersion: number | null;
   initialPerspective?: DiagramPerspective;
   deferUntilVisible?: boolean;
   className?: string;
@@ -27,12 +28,13 @@ function selectDiagramSource(field: HTMLTextAreaElement | null) {
 export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   topic,
   sources,
+  contentVersion,
   initialPerspective = 'architecture',
   deferUntilVisible = false,
   className = '',
 }) => {
   const [perspective, setPerspective] = useState<DiagramPerspective>(initialPerspective);
-  const [rendered, setRendered] = useState<{ slug: string; perspective: DiagramPerspective; source: string; svg: string } | null>(null);
+  const [rendered, setRendered] = useState<{ slug: string; perspective: DiagramPerspective; version: number | null; source: string; svg: string } | null>(null);
   const [previewRequested, setPreviewRequested] = useState(!deferUntilVisible);
   const [isRendering, setIsRendering] = useState(!deferUntilVisible);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -101,7 +103,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const currentDiagramCode = sources[perspective];
   // A late or previous view must not be displayed or downloaded as the selected one.
   const svgContent = rendered?.slug === topic.slug && rendered.perspective === perspective
-    && rendered.source === currentDiagramCode ? rendered.svg : '';
+    && rendered.version === contentVersion && rendered.source === currentDiagramCode ? rendered.svg : '';
   const waitingForPreview = previewRequested && (isRendering || (!svgContent && !renderError));
 
   // Render diagram whenever topic, perspective, or dark mode changes
@@ -111,17 +113,15 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     setRenderError(null);
 
     const publish = (svg: string) => {
-      if (!isCancelled) setRendered({ slug: topic.slug, perspective, source: currentDiagramCode, svg });
+      if (!isCancelled) setRendered({ slug: topic.slug, perspective, version: contentVersion, source: currentDiagramCode, svg });
     };
     const renderDiagram = async () => {
       // 1. If an offline snapshot is available, load it immediately
-      const offline = await getSavedTopicOfflinePayload(topic.slug);
+      const savedSvg = await getMatchingSavedTopicDiagram(topic.slug, contentVersion, perspective, currentDiagramCode).catch(() => null);
       if (isCancelled) return;
-      if (offline?.diagramSnapshots?.[perspective]) {
-        if (!isCancelled) {
-          publish(offline.diagramSnapshots[perspective]);
-          setIsRendering(false);
-        }
+      if (savedSvg) {
+        publish(savedSvg);
+        setIsRendering(false);
         if (!previewRequested || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
       }
 
@@ -146,8 +146,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           setIsRendering(false);
         }
       } catch (err: unknown) {
-        if (offline?.diagramSnapshots?.[perspective] && !isCancelled) {
-          publish(offline.diagramSnapshots[perspective]);
+        if (savedSvg && !isCancelled) {
+          publish(savedSvg);
           setIsRendering(false);
           return;
         }
@@ -164,7 +164,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [topic, perspective, currentDiagramCode, isDark, previewRequested]);
+  }, [topic, perspective, currentDiagramCode, contentVersion, isDark, previewRequested]);
 
   // Reset view feedback when the displayed perspective changes.
   useEffect(() => {

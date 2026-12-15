@@ -174,3 +174,38 @@ test('a failed diagram renderer leaves the exact selected source downloadable', 
   expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('an unverified old saved SVG cannot appear or download as the currently open source', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver;
+    const slug = 'user-flow-modeling';
+    localStorage.setItem('ai_agents_offline_topic_v1:' + slug, JSON.stringify({
+      metadata: { slug, version: '1', contentVersion: 1 },
+      topic: { slug },
+      contentVersion: 1,
+      diagramSnapshots: { sequence: '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="48"><text x="5" y="20">Synthetic old edition A</text></svg>' },
+    }));
+  });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await diagram.getByRole('button', { name: 'تسلسل التفاعلات' }).press('Enter');
+  await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+  const source = diagram.locator('pre');
+  await expect(source).toContainText('sequenceDiagram');
+  await expect(source).not.toContainText('Synthetic old edition A');
+  const expected = await source.textContent();
+
+  const svg = diagram.getByRole('button', { name: 'تنزيل كصورة SVG' });
+  await expect(svg).toBeDisabled();
+  await expect(diagram.locator('.mermaid-zoombox svg')).toHaveCount(0);
+  await page.route(url => /\/_next\/static\/chunks\/.*\.js$/.test(url.pathname), route => route.abort());
+  await diagram.getByRole('button', { name: 'اعرض المخطط الآن' }).press('Enter');
+  await expect(diagram.getByText('تعذّر عرض الصورة', { exact: false }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(svg).toBeDisabled();
+  await expect(diagram.locator('.mermaid-zoombox svg')).toHaveCount(0);
+  const link = diagram.getByRole('link', { name: 'نزّل مصدر Mermaid بدل الصورة' });
+  const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+  expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_agents_offline_topic_v1:user-flow-modeling'))).toContain('Synthetic old edition A');
+});

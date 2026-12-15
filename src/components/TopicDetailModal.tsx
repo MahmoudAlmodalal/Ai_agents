@@ -515,7 +515,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             </div>
 
             {showDiagram ? (
-              <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} />
+              <MermaidViewer topic={topic} sources={getTopicDiagramSources(topic)} contentVersion={learningContent?.contentVersion ?? null} />
             ) : (
               <button
                 type="button"

@@ -242,7 +242,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               </div>
               <LessonDiagramWithoutScripts slug={topic.slug} sources={diagramSources} />
               <div data-lesson-mermaid-interactive>
-                <MermaidViewer key={topic.slug} topic={{ id: topic.id, slug: topic.slug }} sources={diagramSources} deferUntilVisible />
+                <MermaidViewer key={topic.slug} topic={{ id: topic.id, slug: topic.slug }} sources={diagramSources} contentVersion={learningContent?.contentVersion ?? null} deferUntilVisible />
               </div>
               {hasContents && <BackToReaderContents />}
             </section>

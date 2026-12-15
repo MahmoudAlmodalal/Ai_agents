@@ -1,5 +1,5 @@
 import type { TopicItem } from '@/src/types/topic';
-import { DIAGRAM_PERSPECTIVES, type DiagramSources } from '@/src/utils/diagramPerspectives';
+import { DIAGRAM_PERSPECTIVES, type DiagramPerspective, type DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
 import { offlineSaveFailure, type OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
@@ -37,6 +37,7 @@ export interface OfflineTopicPayload {
   metadata: SavedTopicMetadata;
   topic: TopicItem;
   diagramSnapshots?: Record<string, string>;
+  diagramSources?: DiagramSources;
   learningContent?: TopicLearningContent;
   contentVersion: number;
   bundleId?: string;
@@ -82,6 +83,7 @@ interface OfflineBundlePointer {
 }
 
 interface VerifiedBundle {
+  html: string;
   pointer: OfflineBundlePointer;
   payload: OfflineTopicPayload;
   cache: Cache;
@@ -391,7 +393,7 @@ async function verifyBundleSafe(
 
     return {
       status: 'valid',
-      bundle: { cache, payload, pointer: { slug, bundleId, cacheName, savedAt: payload.savedAt, metadata: payload.metadata } },
+      bundle: { cache, html, payload, pointer: { slug, bundleId, cacheName, savedAt: payload.savedAt, metadata: payload.metadata } },
     };
   } catch (error) {
     return { status: 'error', error };
@@ -487,6 +489,38 @@ export async function getSavedTopicOfflinePayload(
   if (bundleId) return (await readHistoricalBundle(slug, bundleId))?.payload ?? readLegacyPayload(slug);
   const active = await readActiveBundleSafe(slug, repairCopies);
   return active.status === 'valid' ? active.bundle.payload : readLegacyPayload(slug);
+}
+
+/** Only use a saved image if the opened lesson and this perspective's source both match. */
+export async function getMatchingSavedTopicDiagram(
+  slug: string, version: number | null, perspective: DiagramPerspective, source: string,
+): Promise<string | null> {
+  if (version === null) return null;
+  const active = await readActiveBundleSafe(slug, false);
+  if (active.status !== 'valid' || active.bundle.payload.contentVersion !== version) return null;
+  const { html, payload } = active.bundle;
+  const svg = payload.diagramSnapshots?.[perspective];
+  if (!svg) return null;
+  if (payload.diagramSources) return payload.diagramSources[perspective] === source ? svg : null;
+
+  // Existing complete bundles may not store the source alongside the image.
+  // Compare the exact native source download in their saved lesson instead.
+  const filename = slug + '-' + perspective + '.mmd';
+  try {
+    const template = document.createElement('template');
+    for (const section of html.matchAll(/<noscript\b[^>]*>([\s\S]*?)<\/noscript>/gi)) {
+      if (!section[1].includes(filename)) continue;
+      template.innerHTML = section[1];
+      const link = Array.from(template.content.querySelectorAll('a[download]'))
+        .find(anchor => anchor.getAttribute('download') === filename);
+      if (link?.getAttribute('href') === 'data:text/plain;charset=utf-8,' + encodeURIComponent(source)) {
+        return svg;
+      }
+    }
+  } catch {
+    // Do not show an image whose saved source could not be established.
+  }
+  return null;
 }
 
 function makeBundleId(contentVersion: number): string {
@@ -833,7 +867,7 @@ export async function saveTopicOffline(
 
     const contentVersion = learningContent ? learningContent.contentVersion : 1;
     bundleId = makeBundleId(contentVersion);
-    const payloadText = JSON.stringify({ topic, diagramSnapshots, learningContent });
+    const payloadText = JSON.stringify({ topic, diagramSnapshots, diagramSources: options.diagramSources ?? undefined, learningContent });
     const savedAt = Date.now();
     const quiz = learningContent && learningContent.quiz ? {
       id: learningContent.quiz.id,
@@ -864,6 +898,7 @@ export async function saveTopicOffline(
       metadata,
       topic,
       diagramSnapshots,
+      diagramSources: options.diagramSources ?? undefined,
       learningContent,
       contentVersion,
       bundleId,
