@@ -10,6 +10,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
     ['MCP–STITCH', 'without-mcp'],
     ['مفتاح api-key', 'secrets'],
     ['فشل تنزيل الدرس', 'offline-recovery'],
+    ['حالة الحفظ غير مؤكدة', 'offline-unverified'],
+    ['unverified offline save', 'offline-unverified'],
     ['تصدير SVG', 'diagram-source-file'],
     ['زر تنزيل svg معطل', 'diagram-download-wait'],
     ['SVG download disabled', 'diagram-download-wait'],

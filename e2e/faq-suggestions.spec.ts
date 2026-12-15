@@ -398,3 +398,22 @@ test('stage shortcuts preview matching counts and disclose when opening will cle
   expect(await page.evaluate(() => history.length)).toBe(historyLength);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('an unverified-save message has its own FAQ result and safe recheck destination', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('حالة الحفظ غير مؤكدة');
+  await search.press('Enter');
+  const summary = page.locator('#faq-question-offline-unverified');
+  await expect(summary).toBeFocused();
+  const answer = summary.locator('..');
+  if (await answer.getAttribute('open') === null) await summary.press('Enter');
+  await expect(answer).toContainText('ما بتعني إن الدرس انحفظ أو انحذف');
+  await expect(answer).toContainText('إذا ظهر الخيار');
+  const link = answer.getByRole('link', { name: 'افحص النسخ في المحفوظات' });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/saved');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

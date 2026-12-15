@@ -338,6 +338,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         </button>
       )}
 
+      {offlineStatus === 'unverified' && <a href="/faq#faq-question-offline-unverified" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو يعني الحفظ غير مؤكد؟</a>}
+
       {offlineStatus === 'unsupported' && (
         <span
           className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-medium text-[var(--text-muted)]"
