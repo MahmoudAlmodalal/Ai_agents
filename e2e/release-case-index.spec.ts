@@ -143,6 +143,15 @@ test('a release candidate with a changed confirmation button does not inherit th
     await example.getByRole('link', { name: 'افتح قالب توثيق النسخة المشاهَدة' }).press('Enter');
     await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
     await expect(page.locator('#release-decision-worksheet')).toBeFocused();
+    const worksheet = page.locator('#release-decision-worksheet').locator('..');
+    if (await worksheet.getAttribute('open') === null) await page.locator('#release-decision-worksheet').press('Enter');
+    const review = worksheet.getByRole('link', { name: 'راجع مثال النسخة اللي فحصتها فعلًا' });
+    expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await review.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-observed-build');
+    await expect(summary).toBeFocused();
+    await expect(example).toHaveAttribute('open', '');
+    await expect(worksheet).toHaveAttribute('open', '');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

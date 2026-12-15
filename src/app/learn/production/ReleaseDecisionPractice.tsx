@@ -33,6 +33,7 @@ const cases = [
 ] as const;
 
 const decisionIndex = 'release-case-index';
+const observedBuildId = 'release-observed-build';
 const decisionCases = [
   [RELEASE_CODE_ROLLBACK_ID, 'رجوع الكود ومخطط القاعدة'],
   ['release-rollback-new-write', 'قراءة تعديل جديد بعد الرجوع'],
@@ -42,7 +43,7 @@ const decisionCases = [
   ['release-student-role', 'صلاحية الطالب'],
   [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
-  ['release-observed-build', 'النسخة التي خدمت الاختبار'],
+  [observedBuildId, 'النسخة التي خدمت الاختبار'],
   ['release-cohort-expansion', 'قرار توسيع التجربة'],
   ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
   ['release-restore-missing-write', 'نسخة احتياطية لا تشمل حفظًا أحدث'],
@@ -166,7 +167,7 @@ export function ReleaseDecisionPractice() {
       </details>
 
       <details className={styles.releaseAnswer}>
-        <summary id="release-observed-build" className={styles.jumpTarget}>رابط التجربة شغّال، بس أي نسخة فحصنا؟</summary>
+        <summary id={observedBuildId} className={styles.jumpTarget}>رابط التجربة شغّال، بس أي نسخة فحصنا؟</summary>
         <p><strong>مثال افتراضي:</strong> بناء النسخة <bdi dir="ltr">B</bdi> نجح. على رابط بيئة التجربة ظهر واجب جديد بعد الحفظ، لكن معرّف النسخة اللي رجّعته الخدمة في نفس التجربة كان <bdi dir="ltr">A</bdi>.</p>
         <dl className={styles.concepts}>
           <div><dt>شو ثبت؟</dt><dd>الحفظ اشتغل على النسخة A في هذا المثال. نجاح بناء B ما بثبت إنها النسخة اللي خَدَمت الطلب أو إن فحص الحفظ عليها نجح.</dd></div>
@@ -221,7 +222,10 @@ export function ReleaseDecisionPractice() {
 
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
         <MarkdownTemplateCopy practiceHref="#lab-title" id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
-        <a href="#release-cohort-expansion" className={`${styles.secondary} mt-3`}>راجع مثال قرار توسيع التجربة</a>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${observedBuildId}`} className={styles.secondary}>راجع مثال النسخة اللي فحصتها فعلًا</a>
+          <a href="#release-cohort-expansion" className={styles.secondary}>راجع مثال قرار توسيع التجربة</a>
+        </div>
       </details>
     </section>
   );
