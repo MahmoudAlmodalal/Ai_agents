@@ -796,3 +796,49 @@ test('diagram worked examples are keyboard destinations on a narrow screen witho
     await context.close();
   }
 });
+
+test('Tab and Shift+Tab leave a term definition at its original reading position', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/');
+  const card = page.locator('.home-lesson-card');
+  const term = card.getByRole('button', { name: 'MVP', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: /MVP/ });
+  await term.focus();
+  await term.press('Tab');
+  await page.evaluate(() => document.activeElement?.setAttribute('data-next-after-term', ''));
+  await term.focus();
+  await term.press('Shift+Tab');
+  await page.evaluate(() => document.activeElement?.setAttribute('data-previous-before-term', ''));
+
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  const close = dialog.getByRole('button', { name: 'إغلاق التلميح' });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Tab');
+  const glossary = dialog.getByRole('link', { name: 'القاموس الكامل' });
+  await expect(glossary).toBeFocused();
+  for (const control of [close, glossary]) {
+    const bounds = await control.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-next-after-term]')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-previous-before-term]')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-previous-before-term]')).toBeFocused();
+  await expect(dialog).toHaveCount(0);
+});

@@ -102,7 +102,7 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
       if (!isInside(event.target as Node)) setMode('closed');
     }
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
       if (isInside(document.activeElement)) {
         event.preventDefault();
         closeAndRestoreFocus();
@@ -163,6 +163,19 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
           aria-label={def.label}
           dir="rtl"
           onClick={(e) => e.stopPropagation()}
+          onKeyDown={(event) => {
+            if (event.key !== 'Tab' || event.defaultPrevented || event.nativeEvent.isComposing ||
+                event.altKey || event.ctrlKey || event.metaKey) return;
+            const panel = event.currentTarget;
+            const [first, last] = panel.querySelectorAll<HTMLElement>('[data-term-panel-control]');
+            const leavesPanel = event.shiftKey
+              ? event.target === panel || event.target === first
+              : event.target === last;
+            if (!leavesPanel) return;
+            // The panel is portaled to the end of the body. Resume native Tab
+            // from the inline term, not from the portal's position.
+            closeAndRestoreFocus();
+          }}
           onPointerEnter={clearHoverTimer}
           onPointerLeave={scheduleHoverClose}
           className="fixed z-[90] overflow-y-auto p-3 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 rounded-xl shadow-xl border border-zinc-200 dark:border-zinc-800 text-right pointer-events-auto"
@@ -180,7 +193,8 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
               type="button"
               onClick={closeAndRestoreFocus}
               aria-label="إغلاق التلميح"
-              className="p-0.5 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 rounded-sm transition-colors cursor-pointer"
+              data-term-panel-control
+              className="inline-flex size-[44px] shrink-0 items-center justify-center text-zinc-500 hover:text-zinc-700 dark:text-zinc-400 dark:hover:text-zinc-200 rounded-md transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -190,14 +204,15 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
             {def.description}
           </p>
 
-          <div className="flex items-center justify-between pt-1 border-t border-zinc-100 dark:border-zinc-800/60 text-[11px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 pt-1 border-t border-zinc-100 dark:border-zinc-800/60 text-[11px]">
             <span className="text-emerald-600 dark:text-emerald-400 font-medium">
               شرح مبسط للمبتدئين
             </span>
             <Link
               href={def.href}
               onClick={() => setMode('closed')}
-              className="inline-flex items-center gap-1 text-zinc-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors font-semibold"
+              data-term-panel-control
+              className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 rounded-sm text-zinc-500 hover:text-emerald-600 dark:text-zinc-400 dark:hover:text-emerald-400 transition-colors font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
               <span>القاموس الكامل</span>
               <ExternalLink className="w-3 h-3" />
