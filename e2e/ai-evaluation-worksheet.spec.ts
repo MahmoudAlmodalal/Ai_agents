@@ -237,3 +237,26 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the AI worksheet distinguishes a correct reply from an incorrect displayed date', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#ai-evaluation-worksheet');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const summary = panel.getByText('الموديل ترك الموعد مجهولًا، بس الشاشة اختارت يومًا. وين الفشل؟', { exact: true });
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('طابق المطلوب في هاي الحالة: ما اخترع موعدًا');
+    await expect(example).toContainText('ما طابقت المطلوب');
+    await expect(example).toContainText('المثال ما شغّل خطوة الحفظ');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/بطاقة الاقتراح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
