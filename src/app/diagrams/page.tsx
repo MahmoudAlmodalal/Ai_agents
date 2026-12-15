@@ -8,6 +8,18 @@ export const metadata = coursePageMetadata(
   'المخططات الهندسية الثمانية: السؤال المحوري، أسئلة القرار، المدخلات المطلوبة، والمحررات المعتمدة لكل مرحلة.',
 );
 
+const exampleIndexId = 'diagram-guide-example-index';
+const diagramExampleLinks = [
+  ['diagram-guide-branch-example', 'مساران بعد فحص الطلب'],
+  ['diagram-guide-state-or-erd', 'حالة الطلب ولا علاقات الجداول؟'],
+  ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
+] as const;
+const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function BackToDiagramExamples() {
+  return <a href={`#${exampleIndexId}`} className={`mt-2 ${exampleLinkClass}`}>ارجع لفهرس أمثلة المخططات</a>;
+}
+
 export default function DiagramsPage() {
   const diagrams = getAllDiagramLabItems();
 
@@ -49,6 +61,13 @@ export default function DiagramsPage() {
           </nav>
         </section>
 
+        <nav aria-labelledby={exampleIndexId} className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+          <h2 id={exampleIndexId} tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أمثلة اختيار المخطط</h2>
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+            {diagramExampleLinks.map(([id, label]) => <li key={id}><a href={`#${id}`} className={exampleLinkClass}>{label}</a></li>)}
+          </ul>
+        </nav>
+
         <section aria-labelledby="diagram-guide-branch-example" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
           <h2 id="diagram-guide-branch-example" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: كيف نرسم مسارين بعد فحص الطلب؟</h2>
           <p className="mt-2">في مثال BorrowHub تدريبي، إذا بيانات طلب الاستعارة ناقصة يرجع للطالب ليكملها، وإذا كانت كاملة ينتقل للمراجعة. المطلوب نبيّن شرط القرار والمسارين، مش ترتيب الرسائل بين الواجهة والخادم.</p>
@@ -58,6 +77,7 @@ export default function DiagramsPage() {
             <p className="mt-2 text-[var(--text-muted)]">جرّبها بمشروعك: اكتب شرط القرار ونتيجة كل مسار. إذا الشرط مش معتمد، سجّله كسؤال مفتوح بدل رسمه كقاعدة نهائية.</p>
             <a href="#diagram-guide-activity" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط النشاط</a>
           </details>
+          <BackToDiagramExamples />
         </section>
 
         <section aria-labelledby="diagram-guide-state-or-erd" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
@@ -84,7 +104,9 @@ export default function DiagramsPage() {
             <p>في مثال BorrowHub، القاعدة بتذكر ٤٨ ساعة من بداية الطلب الموثّقة. على مخطط الحالة، دوّن انتقالًا مقترحًا من «بانتظار الاستلام» عند انتهاء المهلة، وعلّم شرطه «بحاجة لتوضيح». لا تحوّل وقت الإرسال أو وقت الموافقة لشرط نهائي من عندك.</p>
             <p className="mt-2 text-[var(--text-muted)]">قبل اعتماد الرسم أو كتابة اختبار: اسأل أي حدث تبدأ منه الساعة، وشو المتوقّع عند تمام ٤٨ ساعة. وجود حقلي وقت الإرسال ووقت الموافقة في قاعدة البيانات ما بحسم أيّهما تستخدم.</p>
             <a href="/borrowhub#borrowhub-case-pickup-start-unknown" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح تمرين التحقق من بداية مهلة الاستلام</a>
+            <BackToDiagramExamples />
           </details>
+          <BackToDiagramExamples />
         </section>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">

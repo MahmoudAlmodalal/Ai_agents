@@ -763,3 +763,36 @@ test('FAQ Back reopens the exact answer and restores its search and link focus',
   await expect(search).toHaveValue('');
   await expect(answer).not.toHaveAttribute('open', '');
 });
+
+test('diagram worked examples are keyboard destinations on a narrow screen without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    const links = index.getByRole('link');
+    await expect(links).toHaveCount(3);
+    for (const link of await links.all()) {
+      const hash = (await link.getAttribute('href'))!;
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/diagrams' + hash);
+      const destination = page.locator(hash);
+      await expect(destination).toBeFocused();
+      if (hash.endsWith('undocumented-clock')) {
+        await destination.press('Enter');
+        const panel = destination.locator('..');
+        const back = panel.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' });
+        await expect(back).toBeVisible();
+        await back.press('Enter');
+        await expect(panel).toHaveAttribute('open', '');
+      } else {
+        await destination.locator('..').getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' }).last().press('Enter');
+      }
+      await expect(index.getByRole('heading')).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
