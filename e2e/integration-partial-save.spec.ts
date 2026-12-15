@@ -64,3 +64,29 @@ test.describe('save simulation during hydration', () => {
     }
   });
 });
+
+test('a saved edit and a stale visible list have separate outcomes in the worksheet', async ({ page }) => {
+  await page.goto('/learn/production/14');
+  const contents = page.getByRole('navigation', { name: 'داخل المحاضرة' });
+  await contents.getByRole('link', { name: 'قالب المحاضرة: integration-review.md', exact: true }).press('Enter');
+  await expect(page).toHaveURL('/learn/production/14#integration-review-worksheet');
+  const summary = page.locator('#integration-review-worksheet');
+  await expect(summary).toBeFocused();
+  if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+  const panel = summary.locator('..');
+  const example = panel.getByRole('region', { name: 'مثال افتراضي: القراءة رجّعت التعديل، لكن القائمة عرضت القيمة القديمة' });
+  await expect(example).toContainText('HW-42');
+  await expect(example).toContainText('ردّ طلب القائمة احتوى الأربعاء');
+  await expect(example).toContainText('حفظ الموعد تأكّد في المثال. عرض الموعد المحدّث فشل');
+  await expect(example).toContainText('لا تعِد إرسال التعديل');
+  await expect(example).toContainText('الدليل ما بيثبت سببًا محددًا');
+  const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(worksheet).toHaveValue(/إذا اختلف الحفظ عن العرض:.*القيمة في قراءة التخزين وردّ القائمة وعلى الشاشة/);
+  await expect(worksheet).not.toHaveValue(/HW-42|الأربعاء/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await worksheet.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
