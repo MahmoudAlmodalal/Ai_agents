@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AUTHORED_PROJECT_DRAFTS, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
 import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
@@ -90,8 +90,8 @@ export default function TemplatesPage() {
         <div className="mt-4 space-y-3">
           {PROJECT_STARTER_DRAFTS.map((draft, index) => <ProjectDraftDetails key={draft.path} draft={draft} number={index + 1} />)}
         </div>
-        <section aria-labelledby="starter-context-worked-example" className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
-          <h3 id="starter-context-worked-example" tabIndex={-1} className={`scroll-mt-28 rounded-md font-black text-[var(--text-main)] ${focusRing}`}>مثال تعبئة مسودة سياق المشروع</h3>
+        <section aria-labelledby={PROJECT_CONTEXT_EXAMPLE_ID} className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
+          <h3 id={PROJECT_CONTEXT_EXAMPLE_ID} tabIndex={-1} className={`scroll-mt-28 rounded-md font-black text-[var(--text-main)] ${focusRing}`}>مثال تعبئة مسودة سياق المشروع</h3>
           <p className="mt-1">مثال تدريبي من <bdi dir="ltr">BorrowHub</bdi>، مش نتيجة مقابلة أو فحص اتعمل.</p>
           <dl className="mt-2 space-y-2">
             <div><dt className="font-bold text-[var(--text-main)]">المشكلة والمستخدم</dt><dd>الطالب بده يعرف إذا الكاميرا متاحة قبل ما يروح للمختبر.</dd></div>
@@ -235,6 +235,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
       </summary>
       <div className="space-y-3 border-t border-[var(--border-color)] p-3 sm:p-4">
         <p className="text-sm leading-7 text-[var(--text-muted)]">{draft.guidance}</p>
+        {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
         <p className="text-sm leading-7 text-[var(--text-muted)]">نزّل نسخة من المسودة، وافتحها بمحرّر نصوص. المسار <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi> إلك داخل مشروعك، مش مجلّد بينعمل بالتنزيل. إذا عندك ملف بنفس المسار، انقل الحقول اللي بتحتاجها بدل ما تستبدل محتواه.</p>
         <noscript><p className="text-sm leading-7 text-[var(--text-muted)]">زر النسخ التلقائي بحاجة لجافاسكربت. التنزيل بشتغل بدونه، أو انسخ من النص المعروض يدويًا.</p></noscript>
         <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>

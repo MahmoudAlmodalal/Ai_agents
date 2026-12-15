@@ -155,6 +155,20 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(blank).toContainText('[دور المستخدم]');
       await expect(blank).not.toContainText('الكاميرا');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+      await page.keyboard.press('Tab');
+      const readExample = panel.getByRole('link', { name: 'شوف مثال تعبئة مسودة السياق', exact: true });
+      await expect(readExample).toBeFocused();
+      expect((await readExample.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-context-worked-example');
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(panel).toHaveAttribute('open', '');
+      await page.keyboard.press('Tab');
+      await expect(blankLink).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(panel).toHaveAttribute('open', '');
     } finally {
       await context.close();
     }
