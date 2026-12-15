@@ -1,6 +1,7 @@
 import type { ProjectContext } from '@/src/data/projectPrompts';
 
 export const BEGINNER_WORKSHOP_KEY = 'ai-agents:beginner-workshop:v1';
+export const WORKSHOP_MARK_SCOPE = 'علامات التحقق بتبقى إذا عدّلت الفكرة أو التقنيات. إذا غيّرت المشروع أو شرطًا كان أساس الفحص، راجع العلامات المعنيّة وألغِ اللي ما عاد ينطبق.';
 export const PROJECT_FIELD_LIMITS = { idea: 240, stack: 120, status: 600 } as const;
 export const EMPTY_PROJECT_CONTEXT: ProjectContext = { idea: '', stack: '', status: '' };
 

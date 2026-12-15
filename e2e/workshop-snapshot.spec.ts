@@ -65,3 +65,33 @@ test('does not claim a download when blobs are blocked and keeps manual selectio
   await expect(remember).not.toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
 });
+
+test('changing the project retains manual marks and includes their scope in the actual download', async ({ page }) => {
+  const { workshop, remember, summary, panel } = await openWorkshop(page);
+  const idea = workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+  await idea.fill('مشروع ألف: مواعيد المختبر');
+  const first = workshop.locator('details[data-prompt-step]').first();
+  await first.getByRole('button', { name: 'تحققت من النتيجة، كمّل', exact: true }).press('Enter');
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '1');
+  await idea.fill('مشروع باء: قائمة قراءة');
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '1');
+  await expect(workshop.getByRole('progressbar')).toHaveAccessibleDescription(/إذا غيّرت المشروع أو شرطًا كان أساس الفحص/);
+  await summary.press('Enter');
+  const preview = panel.getByRole('textbox', { name: 'نص ملخّص الورشة' });
+  await expect(preview).toHaveValue(/مشروع باء: قائمة قراءة/);
+  await expect(preview).not.toHaveValue(/مشروع ألف/);
+  await expect(preview).toHaveValue(/راجع العلامات المعنيّة وألغِ اللي ما عاد ينطبق\.[\s\S]*\[✓\]/);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('button', { name: 'تنزيل الملخّص النصي' }).press('Enter'),
+  ]);
+  const parts: Uint8Array[] = [];
+  for await (const part of await file.createReadStream()) parts.push(part);
+  expect(Buffer.concat(parts).toString('utf8')).toBe(await preview.inputValue());
+  await first.locator('summary').press('Enter');
+  await first.getByRole('button', { name: 'إلغاء علامة التحقق' }).press('Enter');
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '0');
+  await expect(remember).not.toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

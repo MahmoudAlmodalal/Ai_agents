@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
-import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
+import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, WORKSHOP_MARK_SCOPE, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
 import { WorkshopSnapshot } from './WorkshopSnapshot';
 import styles from './production.module.css';
 
@@ -61,7 +61,7 @@ function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt;
     <details ref={details} data-prompt-step={item.id} suppressHydrationWarning className={styles.promptStep} open={guide ? guide.open : openFirst || undefined}>
       <summary id={`step-${item.id}`} onClick={guide ? event => { event.preventDefault(); guide.toggle(); } : undefined}>
         {item.title}
-        {guide?.completed && <span className={styles.done}><Check size={15} aria-hidden="true" /> تم التحقق</span>}
+        {guide?.completed && <span className={styles.done}><Check size={15} aria-hidden="true" /> علامة تحقق</span>}
       </summary>
       <div className={styles.promptBody} id={`step-${item.id}-content`}>
         <p><strong>المخرج:</strong> {item.output}</p>
@@ -286,10 +286,11 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         : <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص المخصّص كملف. إذا بدك تشارك التمرين بدون تفاصيل مشروعك، نزّل النص الأصلي. أي تنزيل لا يشغّل حفظ التقدّم. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>}
       {guided && ready && <div className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
-          <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات تحقّقت منها</strong>
+          <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات عليها علامة تحقق</strong>
           {!next && ' · راجع تعليمات التشغيل ثم تابع إلى المحاضرة ١٤.'}
         </p>
-        <progress value={completed.length} max={prompts.length} aria-label="تقدّمك في مسار المبتدئين" />
+        <progress value={completed.length} max={prompts.length} aria-label="تقدّمك في مسار المبتدئين" aria-describedby="workshop-marks-scope" />
+        <p id="workshop-marks-scope" className="text-sm leading-6">{WORKSHOP_MARK_SCOPE}</p>
         {nextPrompt && <div className={styles.workshopNext}>
           <div>
             <span>الخطوة المقترحة الآن</span>

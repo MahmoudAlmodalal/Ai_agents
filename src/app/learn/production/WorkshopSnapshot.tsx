@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type Ref } from 'react';
 import type { ProjectContext, ProjectPrompt } from '@/src/data/projectPrompts';
+import { WORKSHOP_MARK_SCOPE } from '@/src/lib/beginnerWorkshop';
 import styles from './production.module.css';
 
 const fields = [['idea', 'فكرة المشروع'], ['stack', 'التقنيات'], ['status', 'آخر خطوة أنجزتها']] as const;
@@ -16,6 +17,7 @@ export function WorkshopSnapshot({ context, completed, prompts, summaryRef }: { 
     'ملخّص ورشة البداية', '',
     ...fields.flatMap(([key, label]) => [label + ':', context[key].trim() ? context[key] : '(لم يُكتب بعد)', '']),
     'علامات التحقق الذاتي في الورشة:',
+    WORKSHOP_MARK_SCOPE,
     ...prompts.map(step => `[${completed.includes(step.id) ? '✓' : ' '}] ${step.title}`),
     '', 'هذا ملخّص للقراءة. لا يستعيد التقدّم في الموقع، ولا يثبت نتيجة اختبار أو اعتمادًا.', '',
   ].join('\n');
