@@ -40,7 +40,7 @@ export function generateStaticParams() {
 
 function BackToReaderContents() {
   return (
-    <a href={`#${READER_ANCHORS.contents}`} className="no-print inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-[var(--text-main)] underline decoration-[var(--border-color)] underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+    <a href={`#${READER_ANCHORS.contents}`} className="no-print inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 text-sm font-bold text-[var(--text-main)] underline decoration-[var(--border-color)] underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       <ArrowUp className="h-4 w-4" aria-hidden="true" />
       <span>الرجوع إلى فهرس الدرس</span>
     </a>
@@ -210,7 +210,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         <article className="content-area min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm sm:p-8 space-y-6">
           {/* Practical Steps for the Student's Project */}
           {topic.steps && topic.steps.length > 0 && (
-            <section className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 sm:p-7">
+            <section aria-labelledby="reader-steps" className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 sm:p-7">
               <h2 id="reader-steps" tabIndex={-1} className={`mb-4 text-lg sm:text-xl font-black text-emerald-950 dark:text-emerald-100 flex items-center gap-2 ${jumpTarget}`}>
                 <ListOrdered className="w-5 h-5 text-emerald-600" />
                 <span>خطوات التطبيق على مشروعك</span>
@@ -225,6 +225,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </li>
                 ))}
               </ol>
+              {hasContents && <div className="no-print mt-3"><BackToReaderContents /></div>}
             </section>
           )}
 
@@ -290,12 +291,13 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
         {/* Aside Sidebar */}
         <aside className="min-w-0 space-y-4">
-          {hasChecklist && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+          {hasChecklist && <section aria-labelledby={READER_ANCHORS.checklist} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 id={READER_ANCHORS.checklist} tabIndex={-1} className={`mb-3 text-base font-black text-[var(--text-main)] flex items-center gap-2 ${jumpTarget}`}>
               <CheckSquare className="w-4 h-4 text-emerald-600" />
               <span>قائمة تحقق التطبيق</span>
             </h2>
             <ApplicationChecklist topic={topic} items={topic.checklist} />
+            {hasContents && <div className="no-print mt-3"><BackToReaderContents /></div>}
           </section>}
 
           {relatedSession && (

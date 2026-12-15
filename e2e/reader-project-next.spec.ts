@@ -25,3 +25,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`project steps and checklist each return to the lesson contents (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/project-idea-mvp';
+      await page.goto(route);
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      const sections = [
+        ['reader-steps', 'خطوات التطبيق على مشروعك'],
+        ['reader-checklist', 'قائمة تحقق التطبيق'],
+      ];
+      for (const [id, name] of sections) {
+        await contents.locator(`a[href="#${id}"]`).press('Enter');
+        await expect(page).toHaveURL(`${route}#${id}`);
+        const section = page.getByRole('region', { name, exact: true });
+        await expect(section.getByRole('heading', { name, exact: true })).toBeFocused();
+        const back = section.getByRole('link', { name: 'الرجوع إلى فهرس الدرس', exact: true });
+        expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(route + '#reader-contents');
+        await expect(contents).toBeFocused();
+        await expect(contents).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(contents.getByRole('link').first()).toBeFocused();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      for (const [, name] of sections) {
+        const section = page.getByRole('region', { name, exact: true });
+        await expect(section.getByRole('heading', { name, exact: true })).toBeVisible();
+        await expect(section.getByRole('link', { name: 'الرجوع إلى فهرس الدرس', exact: true })).toBeHidden();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

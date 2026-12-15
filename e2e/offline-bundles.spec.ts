@@ -295,6 +295,12 @@ test.describe('production offline bundles', () => {
     await expect(fresh).toHaveURL(route + '#reader-checklist');
     await expect(fresh.locator('#reader-checklist')).toBeFocused();
     await expect(fresh.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
+    const checklist = fresh.getByRole('region', { name: 'قائمة تحقق التطبيق' });
+    const backToContents = checklist.getByRole('link', { name: 'الرجوع إلى فهرس الدرس' });
+    await backToContents.press('Enter');
+    await expect(fresh).toHaveURL(route + '#reader-contents');
+    await expect(fresh.getByRole('navigation', { name: 'داخل الموضوع' })).toBeFocused();
+    await expect(offlinePicker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toHaveAttribute('href', '#reader-checklist');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const saved = await context.newPage();
