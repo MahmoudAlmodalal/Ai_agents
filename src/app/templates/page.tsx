@@ -95,7 +95,12 @@ export default function TemplatesPage() {
           <p className="mt-1">مثال تدريبي من <bdi dir="ltr">BorrowHub</bdi>، مش نتيجة مقابلة أو فحص اتعمل.</p>
           <dl className="mt-2 space-y-2">
             <div><dt className="font-bold text-[var(--text-main)]">المشكلة والمستخدم</dt><dd>الطالب بده يعرف إذا الكاميرا متاحة قبل ما يروح للمختبر.</dd></div>
-            <div><dt className="font-bold text-[var(--text-main)]">ما نفترضه ولسه بدّه تحقق</dt><dd>نفترض إن قائمة المعدات بتقلّل المشاوير غير الضرورية. نسأل طالبًا كيف بيتأكد من التوفّر اليوم، ونسجّل إجابته قبل ما نكتبها كملاحظة.</dd></div>
+            <div><dt className="font-bold text-[var(--text-main)]">ما نفترضه ولسه بدّه تحقق</dt><dd>نفترض إن قائمة المعدات بتقلّل المشاوير غير الضرورية. قبل ما نعرض الحل، نسأل عن موقف صار فعلًا ونوثّق الردّ ومصدره.</dd></div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]">كيف تسأل من غير ما تلقّن الإجابة؟</dt>
+              <dd><strong>بدل:</strong> «مش أحسن لو عملنا قائمة توفر عليك المشوار؟» <strong>اسأل:</strong> «آخر مرة احتجت كاميرا، شو عملت عشان تعرف إذا كانت متاحة؟»</dd>
+              <dd className="mt-1">لو قال طالب في المثال «سألت مسؤول المختبر»، سجّلها كإجابة طالب واحد عن هالموقف، مش قاعدة لكل الطلاب. وإذا ما قابلت حدا، خلّيها فرضية بحاجة للتحقّق؛ لا تكتب جوابًا من عندك.</dd>
+            </div>
             <div><dt className="font-bold text-[var(--text-main)]">حدود النسخة الأولى ودليل النجاح</dt><dd>القائمة تعرض توفّر المعدات فقط. طلب الاستعارة مؤجّل. في بيانات تجريبية فيها كاميرا متاحة وأخرى غير متاحة، افتح القائمة وتحقّق إنك بتقدر تميّز بينهم. حالة الفحص الآن: لم يُنفّذ.</dd></div>
           </dl>
           <a href="#starter-project-context" className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة الفارغة واكتب سياق مشروعك</a>

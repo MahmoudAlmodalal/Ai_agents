@@ -135,6 +135,11 @@ for (const javaScriptEnabled of [true, false]) {
       const example = page.getByRole('region', { name: 'مثال تعبئة مسودة سياق المشروع', exact: true });
       await expect(example.getByRole('heading')).toBeFocused();
       await expect(example).toContainText('مش نتيجة مقابلة أو فحص اتعمل');
+      const question = example.getByText('كيف تسأل من غير ما تلقّن الإجابة؟', { exact: true }).locator('..');
+      await expect(question).toContainText('مش أحسن لو عملنا قائمة توفر عليك المشوار؟');
+      await expect(question).toContainText('آخر مرة احتجت كاميرا، شو عملت عشان تعرف إذا كانت متاحة؟');
+      await expect(question).toContainText('كإجابة طالب واحد عن هالموقف، مش قاعدة لكل الطلاب');
+      await expect(question).toContainText('خلّيها فرضية بحاجة للتحقّق');
       await expect(example).toContainText('حالة الفحص الآن: لم يُنفّذ');
       await page.keyboard.press('Tab');
       const blankLink = example.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
