@@ -121,3 +121,37 @@ test('a learner without a project idea gets one bounded first version without sc
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the finished example leads to an unchanged blank context draft (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start');
+      const link = page.getByRole('link', { name: 'شوف كيف بتنكتب الفكرة في المسودة', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-context-worked-example');
+      const example = page.getByRole('region', { name: 'مثال تعبئة مسودة سياق المشروع', exact: true });
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example).toContainText('مش نتيجة مقابلة أو فحص اتعمل');
+      await expect(example).toContainText('حالة الفحص الآن: لم يُنفّذ');
+      await page.keyboard.press('Tab');
+      const blankLink = example.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
+      await expect(blankLink).toBeFocused();
+      expect((await blankLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-project-context');
+      const summary = page.locator('#starter-project-context');
+      await expect(summary).toBeFocused();
+      const panel = summary.locator('..');
+      if (await panel.getAttribute('open') === null) await summary.press('Enter');
+      const blank = panel.locator('pre');
+      await expect(blank).toContainText('[دور المستخدم]');
+      await expect(blank).not.toContainText('الكاميرا');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

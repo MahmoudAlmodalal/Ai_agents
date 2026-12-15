@@ -90,6 +90,16 @@ export default function TemplatesPage() {
         <div className="mt-4 space-y-3">
           {PROJECT_STARTER_DRAFTS.map((draft, index) => <ProjectDraftDetails key={draft.path} draft={draft} number={index + 1} />)}
         </div>
+        <section aria-labelledby="starter-context-worked-example" className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
+          <h3 id="starter-context-worked-example" tabIndex={-1} className={`scroll-mt-28 rounded-md font-black text-[var(--text-main)] ${focusRing}`}>مثال تعبئة مسودة سياق المشروع</h3>
+          <p className="mt-1">مثال تدريبي من <bdi dir="ltr">BorrowHub</bdi>، مش نتيجة مقابلة أو فحص اتعمل.</p>
+          <dl className="mt-2 space-y-2">
+            <div><dt className="font-bold text-[var(--text-main)]">المشكلة والمستخدم</dt><dd>الطالب بده يعرف إذا الكاميرا متاحة قبل ما يروح للمختبر.</dd></div>
+            <div><dt className="font-bold text-[var(--text-main)]">ما نفترضه ولسه بدّه تحقق</dt><dd>نفترض إن قائمة المعدات بتقلّل المشاوير غير الضرورية. نسأل طالبًا كيف بيتأكد من التوفّر اليوم، ونسجّل إجابته قبل ما نكتبها كملاحظة.</dd></div>
+            <div><dt className="font-bold text-[var(--text-main)]">حدود النسخة الأولى ودليل النجاح</dt><dd>القائمة تعرض توفّر المعدات فقط. طلب الاستعارة مؤجّل. في بيانات تجريبية فيها كاميرا متاحة وأخرى غير متاحة، افتح القائمة وتحقّق إنك بتقدر تميّز بينهم. حالة الفحص الآن: لم يُنفّذ.</dd></div>
+          </dl>
+          <a href="#starter-project-context" className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة الفارغة واكتب سياق مشروعك</a>
+        </section>
       </section>
 
       <section aria-labelledby="template-design-evidence-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
