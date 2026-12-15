@@ -18,11 +18,20 @@ interface MermaidViewerProps {
   className?: string;
 }
 
+function hasFullDiagramSelection(field: HTMLTextAreaElement) {
+  return document.activeElement === field && field.value.length > 0 &&
+    field.selectionStart === 0 && field.selectionEnd === field.value.length;
+}
+
 function selectDiagramSource(field: HTMLTextAreaElement | null) {
   if (!field?.value) return false;
-  field.focus();
-  field.select();
-  return field.selectionStart === 0 && field.selectionEnd === field.value.length;
+  try {
+    field.focus();
+    field.select();
+    return hasFullDiagramSelection(field);
+  } catch {
+    return false;
+  }
 }
 
 export const MermaidViewer: React.FC<MermaidViewerProps> = ({
@@ -202,6 +211,17 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     }
   };
 
+  const updateManualSelection = (fullySelected: boolean) => {
+    setCopyFeedback(current => {
+      if (!current || current.attempt !== latestCopy.current || current.result === 'copied') return current;
+      const result = fullySelected ? 'selected' : 'manual';
+      // A selection change or blur ends any pending automatic focus attempt.
+      return current.result === result && !current.autoSelectFrom
+        ? current
+        : { result, attempt: current.attempt };
+    });
+  };
+
   const toggleCodePanel = () => {
     latestCopy.current += 1;
     setShowRawSyntax(!codePanelOpen);
@@ -364,14 +384,12 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
               </button>
               {manualCopy && <button type="button"
                 className={`${toolButton} rounded-lg border border-slate-500 px-3 text-slate-100`}
-                onClick={() => {
-                  if (selectDiagramSource(manualSource.current)) {
-                    setCopyFeedback({ result: 'selected', attempt: latestCopy.current });
-                  }
-                }}>تحديد كود المخطط للنسخ</button>}
+                onClick={() => updateManualSelection(selectDiagramSource(manualSource.current))}>تحديد كود المخطط للنسخ</button>}
             </div>
             {manualCopy ? (
               <textarea ref={manualSource} readOnly value={currentDiagramCode} dir="ltr" rows={5} aria-label="كود المخطط للنسخ اليدوي"
+                onSelect={event => updateManualSelection(hasFullDiagramSelection(event.currentTarget))}
+                onBlur={() => updateManualSelection(false)}
                 className="w-full min-w-0 text-xs text-emerald-300 font-mono overflow-auto p-2 bg-slate-950 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" />
             ) : (
               <pre className="text-xs text-emerald-300 font-mono overflow-x-auto p-2 bg-slate-950 rounded-lg max-h-48 text-left" dir="ltr">{currentDiagramCode}</pre>

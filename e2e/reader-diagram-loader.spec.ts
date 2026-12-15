@@ -114,7 +114,24 @@ test('late clipboard denial preserves keyboard focus and lets the learner select
   await select.press('Enter');
   await expect(field).toBeFocused();
   expect(await field.evaluate((area: HTMLTextAreaElement) => [area.selectionStart, area.selectionEnd])).toEqual([0, (await field.inputValue()).length]);
-  await expect(status).toHaveText('تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.');
+  const selected = 'تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.';
+  const manual = 'تعذّر النسخ التلقائي. حدّد كود المخطط وانسخه يدويًا.';
+  const original = await field.inputValue();
+  await expect(status).toHaveText(selected);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => field.evaluate((area: HTMLTextAreaElement) => area.selectionEnd - area.selectionStart)).toBe(0);
+  await expect(status).toHaveText(manual);
+  await expect(field).toHaveValue(original);
+  await expect(field).toBeFocused();
+  await select.press('Enter');
+  await expect(status).toHaveText(selected);
+  await expect(field).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(field).not.toBeFocused();
+  await expect(status).toHaveText(manual);
+  await expect(field).toBeVisible();
+  await expect(field).toHaveValue(original);
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
