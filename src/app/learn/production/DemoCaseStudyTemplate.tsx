@@ -10,7 +10,7 @@ export function DemoCaseStudyTemplate() {
     <OpenDetailsFragment prefix={DEMO_CASE_STUDY_ID} />
     <OpenDetailsFragment prefix="step-portfolio" />
     <p>انسخه إلى <code dir="ltr">case-study.md</code>. عبّي الخطة قبل العرض، وبعده حدّث فقط ما ظهر فعليًا. إذا استخدمت تسجيلًا، اذكر إنه مسجّل وأي نسخة يبيّنها.</p>
-    <MarkdownTemplateCopy id="demo-case-study-template" template={PRODUCTION_WORKSHEET_TEXT[20]} filename="case-study.md" />
+    <MarkdownTemplateCopy practiceHref="#lab-title" id="demo-case-study-template" template={PRODUCTION_WORKSHEET_TEXT[20]} filename="case-study.md" />
     <div className={`${styles.traceTakeaways} no-print`}>
       <p>بعد ما تكتب الخطة، جرّب تحكيها بثلاث دقائق. المؤقّت اختياري وما بسجّل العرض. إذا ما اشتغل، استخدم التقسيم الزمني المكتوب.</p>
       <a className={styles.secondary} href={`#${DEMO_REHEARSAL_ID}`}>انتقل من القالب إلى التدريب</a>

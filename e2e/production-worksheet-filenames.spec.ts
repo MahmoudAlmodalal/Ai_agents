@@ -20,5 +20,14 @@ for (const { lesson, id, artifact } of PRODUCTION_WORKSHEETS) {
     const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
     expect(download.suggestedFilename()).toBe(artifact);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await worksheet.getByRole('textbox', { name: 'قالب Markdown' }).inputValue());
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Tab');
+    const practice = worksheet.getByRole('link', { name: 'انتقل لخطوات التطبيق على مشروعك' });
+    await expect(practice).toBeFocused();
+    expect((await practice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(`/learn/production/${lesson}#lab-title`);
+    await expect(page.getByRole('heading', { name: 'طبّق على مشروعك', exact: true })).toBeFocused();
+    await expect(worksheet).toHaveAttribute('open', '');
   });
 }

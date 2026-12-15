@@ -22,6 +22,6 @@ export function AiEvaluationTemplate() {
       <p>قبل الضبط، خصّص أمثلة اصطناعية ما بتعرضها على النموذج داخل البرومبت. بعد ما تثبّت نسخته، جرّب مثلًا «موعد التسليم الاثنين أو الثلاثاء». المتوقّع يترك الموعد غير محسوم بدل اختيار يوم من عنده.</p>
       <p>إذا عدّلت البرومبت بناءً على النتيجة، احتفظ بسجلّها واعتبر المثال جزءًا من الضبط في الجولة الجاية. خصّص مثالًا جديدًا للتقييم المستقل. النتيجة هون لم تُختبر.</p>
     </section>
-    <MarkdownTemplateCopy id="ai-evaluation-template" template={PRODUCTION_WORKSHEET_TEXT[16]} filename="ai-evaluation.md" />
+    <MarkdownTemplateCopy practiceHref="#lab-title" id="ai-evaluation-template" template={PRODUCTION_WORKSHEET_TEXT[16]} filename="ai-evaluation.md" />
   </details>;
 }

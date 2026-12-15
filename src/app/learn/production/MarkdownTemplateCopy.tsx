@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
 
-export function MarkdownTemplateCopy({ id, template, filename }: { id: string; template: string; filename?: string }) {
+export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: { id: string; template: string; filename?: string; practiceHref?: string }) {
   const text = useRef<HTMLTextAreaElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
@@ -66,6 +66,7 @@ export function MarkdownTemplateCopy({ id, template, filename }: { id: string; t
         </a>}
         <span role="status">{notice}</span>
       </div>
+      {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}
     </>
   );

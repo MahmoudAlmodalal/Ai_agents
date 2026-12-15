@@ -117,7 +117,7 @@ export function CleanStartExample() {
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
-        <MarkdownTemplateCopy id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
+        <MarkdownTemplateCopy practiceHref="#lab-title" id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
         {' '}<a href="#clean-start-cases" className={`${styles.secondary} mt-3`}>ارجع لفهرس أمثلة التشغيل</a>

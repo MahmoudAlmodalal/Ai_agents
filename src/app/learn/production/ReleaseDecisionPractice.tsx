@@ -173,7 +173,7 @@ export function ReleaseDecisionPractice() {
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
 
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
-        <MarkdownTemplateCopy id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
+        <MarkdownTemplateCopy practiceHref="#lab-title" id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
         <a href="#release-cohort-expansion" className={`${styles.secondary} mt-3`}>راجع مثال قرار توسيع التجربة</a>
       </details>
     </section>

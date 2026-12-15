@@ -14,6 +14,6 @@ export function TestEvidenceTemplate() {
       <p><strong>مثال افتراضي:</strong> بعد الضغط على «حفظ»، القائمة عرضت الواجب من نسخة مؤقتة في المتصفح. هذا دليل إن الصف ظهر، مش دليل إنه انكتب في قاعدة البيانات.</p>
       <p>إذا شرط الاختبار إن الواجب ينحفظ عند الخادم، اقرأ السجل نفسه بمعرّفه من مصدر التخزين في بيئة الاختبار. اكتب مصدر القراءة واللي شفته. إذا اكتفيت بالقائمة، سجّل «الحفظ في قاعدة البيانات غير متحقّق منه» بدل ما تفترض إنه نجح أو فشل.</p>
     </details>
-    <MarkdownTemplateCopy id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
+    <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
   </details>;
 }
