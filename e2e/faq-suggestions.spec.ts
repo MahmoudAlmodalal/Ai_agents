@@ -352,6 +352,7 @@ for (const mode of ['normal', 'disabled', 'blocked'] as const) {
         await expect(answer.getByRole('button', { name: 'ارجع للبحث' })).toBeVisible();
       } else {
         await expect(search).toHaveCount(0);
+        await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' })).not.toContainText(/الأسئلة المطابقة|فتح المرحلة يمسح عبارة البحث/);
       }
       await page.keyboard.press('Tab');
       await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' }).getByRole('link').first()).toBeFocused();
@@ -361,3 +362,39 @@ for (const mode of ['normal', 'disabled', 'blocked'] as const) {
     }
   });
 }
+
+test('stage shortcuts preview matching counts and disclose when opening will clear the search', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  const index = page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' });
+  const verify = index.getByRole('link', { name: /^الفحص والمتابعة/ });
+  const start = index.getByRole('link', { name: /^ابدأ المشروع/ });
+  await expect(verify).not.toContainText('الأسئلة المطابقة');
+  await search.fill('كيف أرجع للمثال؟');
+  await expect(verify).toContainText(/الأسئلة المطابقة:\s*1 من \d+/);
+  await expect(start).toContainText('ما في نتائج هون. فتح المرحلة يمسح عبارة البحث.');
+  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await verify.press('Enter');
+  await expect(page).toHaveURL('/faq#faq-stage-verify');
+  await expect(page.locator('#faq-stage-verify')).toBeFocused();
+  await expect(search).toHaveValue('كيف أرجع للمثال؟');
+  await expect(page.locator('#faq-question-reading-place')).toBeVisible();
+  await expect(page.locator('#faq-question-grill-me')).toBeHidden();
+
+  await start.press('Enter');
+  await expect(page).toHaveURL('/faq#faq-stage-start');
+  await expect(page.locator('#faq-stage-start')).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(page.locator('#faq-question-grill-me')).toBeVisible();
+  await expect(index.getByText(/فتح المرحلة يمسح عبارة البحث/)).toHaveCount(0);
+
+  await search.fill('كيف أرجع للمثال؟');
+  const historyLength = await page.evaluate(() => history.length);
+  await start.press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(page.locator('#faq-stage-start')).toBeFocused();
+  await expect(page).toHaveURL('/faq#faq-stage-start');
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

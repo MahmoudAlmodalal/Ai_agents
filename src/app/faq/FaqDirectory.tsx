@@ -137,12 +137,18 @@ export function FaqDirectory() {
         <h2 id="faq-stages-title" tabIndex={-1} className={`scroll-mt-28 rounded-md text-lg font-black ${focusRing}`}>اختَر المرحلة اللي أنت فيها</h2>
         {!ready && <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش متاح، اختَر مرحلة وافتح السؤال من القائمة. تقدر ترجع للمراحل من أي إجابة.</p>}
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {FAQ_GROUPS.map((group) => <li key={group.id}>
-            <a href={`#${group.id}`} onClick={revisitCurrentFragment} className={`flex h-full min-h-[44px] flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
-              <span className="flex items-start justify-between gap-2 text-sm font-black"><span>{group.title}</span><ArrowDownLeft className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" /></span>
-              <span className="text-xs leading-6 text-[var(--text-muted)]">{group.cue}</span>
-            </a>
-          </li>)}
+          {FAQ_GROUPS.map((group) => {
+            const count = group.questions.filter(faq => matches.has(faq.id)).length;
+            return <li key={group.id} className="min-w-0">
+              <a href={`#${group.id}`} onClick={revisitCurrentFragment} className={`flex h-full min-h-[44px] flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
+                <span className="flex items-start justify-between gap-2 text-sm font-black"><span>{group.title}</span><ArrowDownLeft className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" /></span>
+                <span className="text-xs leading-6 text-[var(--text-muted)]">{group.cue}</span>
+                {ready && query.trim() && <span className="mt-auto text-xs font-semibold leading-6 text-[var(--text-main)]">
+                  {count > 0 ? <>الأسئلة المطابقة: <bdi>{count}</bdi> من <bdi>{group.questions.length}</bdi></> : 'ما في نتائج هون. فتح المرحلة يمسح عبارة البحث.'}
+                </span>}
+              </a>
+            </li>;
+          })}
         </ul>
       </nav>
 
