@@ -108,6 +108,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const [isMobileSearchOpen, setIsMobileSearchOpen] = React.useState<boolean>(false);
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
   const topicGrid = React.useRef<HTMLDivElement>(null);
+  const lectureResult = React.useRef<HTMLAnchorElement>(null);
   const moveTopicGridFocus = React.useRef(false);
   const [returnTarget, setReturnTarget] = React.useState<string | null>(null);
   const [pendingSharedSearch, setPendingSharedSearch] = React.useState<string | null>(null);
@@ -356,14 +357,16 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     if (!returnTarget) return;
     const frame = window.requestAnimationFrame(() => {
       const links = topicGrid.current?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]');
-      const target = Array.from(links ?? []).find(link => link.dataset.catalogResult === returnTarget);
+      const lectureLink = lectureResult.current;
+      const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget
+        ? lectureLink : Array.from(links ?? []).find(link => link.dataset.catalogResult === returnTarget);
       if (target) restoreResultFocus(target);
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics]);
+  }, [returnTarget, visibleTopics, productionLecture]);
 
-  function rememberFilteredResult(event: React.MouseEvent<HTMLDivElement>) {
+  function rememberFilteredResult(event: React.MouseEvent<HTMLElement>) {
     if (!isFiltered) return;
     const target = internalSameTabLink(event)?.dataset.catalogResult;
     if (target) catalogReturn.remember(window.location.href, {
@@ -893,9 +896,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           <section aria-labelledby="production-lecture-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">محاضرة من مسار الإنتاج</h3>
             <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ترقيم المحاضرات مستقل عن ترقيم المواضيع وفلاترها.</p>
-            <a id="production-lecture-search-result" href={productionLecture.href} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
+            <Link ref={lectureResult} id="production-lecture-search-result" href={productionLecture.href} prefetch={false} data-catalog-result={`production:${productionLecture.number}`} onClickCapture={rememberFilteredResult} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
               <span>محاضرة <bdi dir="ltr">{productionLecture.number}</bdi> · {productionLecture.title}</span>
-            </a>
+            </Link>
           </section>
         ) : visibleTopics.length > 0 ? (
           <>

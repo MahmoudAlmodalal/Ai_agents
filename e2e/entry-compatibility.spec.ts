@@ -255,6 +255,16 @@ test('mobile home search opens a production lecture only when asked for a lectur
   await expect(page).toHaveURL('/');
   await lecture.press('Enter');
   await expect(page).toHaveURL(/\/learn\/production\/20$/);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(lecture).toBeFocused();
+  await expect(lecture).toBeInViewport();
+  await expect(topic).toHaveCount(0);
+  await toggle.press('Enter');
+  await expect(input).toHaveValue('محاضرة ۲۰');
+  await input.fill('درس ٢٠');
+  await expect(topic).toBeVisible();
+  await expect(lecture).toHaveCount(0);
 });
 
 test('the entry question reveals an explanation and next action without JavaScript on both pages', async ({ browser, baseURL }) => {
