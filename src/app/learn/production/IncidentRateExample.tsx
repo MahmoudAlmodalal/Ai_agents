@@ -30,6 +30,7 @@ const incidentExamples = [
   ['incident-pending-before-recovery', 'الطلبات العالقة'],
   ['incident-example-latency', 'متوسط السرعة والمحاولات البطيئة'],
   ['incident-example-visibility', 'نجاح الخادم وظهور الواجب'],
+  ['incident-example-late-measurement', 'نتيجة وصلت بعد إغلاق الفترة'],
 ] as const;
 
 export function IncidentRateExample() {
@@ -158,6 +159,19 @@ export function IncidentRateExample() {
           <div><dt>شو تسجّل؟</dt><dd>اربط رد الخادم وما ظهر بالمتصفح بمعرّف تجريبي غير حساس. اكتب قاعدة النجاح والمهلة لكل قياس. إذا ما فحصت المتصفح، اكتب «نتيجة الرحلة غير معروفة»، ولا تستنتج سبب اختفاء السجل من ردّ الحفظ وحده.</dd></div>
         </dl>
         <a href={`#${incidentCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-late-measurement" className={styles.jumpTarget}>نتيجة وصلت متأخرة. ننسبها لأي فترة؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> الفريق اتفق يحسب المحاولة في الفترة اللي بلّشت فيها. بدأ ٢٠ حفظًا من ١٠:٠٠ إلى قبل ١٠:١٥. عند قراءة التقرير أول مرة، وصلته ١٨ نتيجة ناجحة فقط. بعد خمس دقايق وصلته نتيجتا فشل لمحاولتين بدأتا قبل ١٠:١٥، وتطابقت معرّفاتهما مع المحاولتين الناقصتين.</p>
+        <dl className={styles.concepts}>
+          <div><dt>القراءة الأولى مؤقتة</dt><dd>٠ فشل من ١٨ نتيجة وصلت، ونتيجتان غير معروفتين وقتها. هاي مش نتيجة نهائية للفترة.</dd></div>
+          <div><dt>بعد اكتمال النتائج</dt><dd>صحّح تقرير نفس الفترة إلى ٢ فشل من ٢٠. ما تنقل الفشل للفترة التالية لمجرد إن القياس وصل فيها، ولا تحسب نفس المحاولة مرتين.</dd></div>
+          <div><dt>شو توثّق؟</dt><dd>اكتب فترة بدء المحاولات ووقت كل قراءة للتقرير، ووضّح ليش صحّحت الرقم. إذا وقت البدء أو مطابقة المعرّف مش مؤكّدة، سجّل النتيجة كمعلّقة بدل توزيعها بالتخمين.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق وصول القياس المتأخر</a>
+          <a href={`#${incidentCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
       </details>
       <div className={styles.traceTakeaways}>
         <p><strong>شو لاحظنا؟</strong> عدد المحاولات الفاشلة نزل، بس احتمال فشل الحفظ في العيّنة صار ثلاثة أضعاف. عدد المحاولات الكلي تغيّر، فلا تقارن الأعداد لوحدها.</p>

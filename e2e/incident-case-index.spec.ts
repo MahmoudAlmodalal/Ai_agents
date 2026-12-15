@@ -8,7 +8,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(8);
+      await expect(links).toHaveCount(9);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -33,3 +33,26 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('late measurement corrects the same window and the runbook remains blank without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-late-measurement');
+    const summary = page.locator('#incident-example-late-measurement');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('٠ فشل من ١٨ نتيجة وصلت');
+    await expect(example).toContainText('نفس الفترة إلى ٢ فشل من ٢٠');
+    await example.getByRole('link', { name: 'افتح قالب توثيق وصول القياس المتأخر' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/إذا وصل القياس متأخرًا.*وقت قراءة التقرير/);
+    await expect(template).not.toHaveValue(/٢ فشل من ٢٠/);
+  } finally {
+    await context.close();
+  }
+});
