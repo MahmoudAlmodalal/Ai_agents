@@ -25,3 +25,42 @@ test('integration distinguishes a saved assignment from its failed attachment an
   expect(readFileSync(await download.path(), 'utf8')).toBe(source);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test.describe('save simulation during hydration', () => {
+  test.use({ javaScriptEnabled: true });
+  test('the native save cases stay open and focused when the simulation becomes available', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    let unblock!: () => void;
+    const gate = new Promise<void>(resolve => { unblock = resolve; });
+    let heldChunk = false;
+    await page.route(url => url.pathname.startsWith('/_next/static/chunks/app/learn/production/') && /\/page-[^/]+\.js$/.test(url.pathname), async route => {
+      heldChunk = true;
+      await gate;
+      await route.continue();
+    });
+    try {
+      await page.goto('/learn/production/14', { waitUntil: 'commit' });
+      const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+      const start = exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' });
+      const written = exercise.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true });
+      await expect.poll(() => heldChunk).toBe(true);
+      await expect(start).toHaveCount(0);
+      expect((await written.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await written.press('Enter');
+      const reading = written.locator('..');
+      await expect(written).toBeFocused();
+      await expect(reading).toHaveAttribute('open', '');
+      await expect(reading).toContainText('إذا لقيت نفس العنوان من طلب مختلف');
+      unblock();
+      await expect(start).toBeEnabled({ timeout: 15000 });
+      await expect(reading).toHaveAttribute('open', '');
+      await expect(written).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await start.press('Enter');
+      await expect(exercise.getByRole('status')).toContainText('الخادم لسه ما أكّد الحفظ');
+    } finally {
+      unblock();
+    }
+  });
+});

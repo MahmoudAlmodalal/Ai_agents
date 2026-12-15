@@ -1029,8 +1029,14 @@ test('storage, release, incident and demo evidence remain readable with JavaScri
     const page = await context.newPage();
     await page.goto('/learn/production/14');
     const savePreview = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
-    await expect(savePreview.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toBeDisabled();
-    await expect(savePreview).toContainText('عند قبول صريح، ثبّت الصف؛ وعند رفض صريح، أزل الصف المؤقت واترك المدخلات.');
+    await expect(savePreview.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toHaveCount(0);
+    const written = savePreview.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true });
+    await written.press('Enter');
+    const notes = written.locator('..');
+    await expect(notes.locator('dt').filter({ hasText: /^قبول صريح$/ })).toBeVisible();
+    await expect(notes.locator('dt').filter({ hasText: /^رفض صريح$/ })).toBeVisible();
+    await expect(notes.locator('dt').filter({ hasText: /^انقطاع الرد$/ })).toBeVisible();
+    await expect(notes).toContainText('بدون إرسال جديد');
     const review = page.getByText('افتح قالب توثيق رحلة الحفظ', { exact: true });
     await review.press('Enter');
     await expect(review.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
@@ -1418,7 +1424,7 @@ test('the title-matching warning and the blank integration worksheet work withou
     await page.goto('/learn/production/14');
     const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
     await expect(exercise).toContainText('تطابق العنوان مش دليل');
-    await expect(exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toBeDisabled();
+    await expect(exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' })).toHaveCount(0);
     const summary = page.locator('#integration-review-worksheet');
     await summary.press('Enter');
     const template = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });

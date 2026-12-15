@@ -40,6 +40,18 @@ export function SavePreviewPractice() {
     <p className={styles.eyebrow}>تمرين تفاعلي · محاكاة محلية فقط</p>
     <h2 id="save-preview-title" tabIndex={-1} className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
     <p>بعض الواجهات بتعرض الواجب فور الضغط عشان تكون أسرع، قبل وصول ردّ الخادم. جرّب الفرق بين الصف المؤقت والسجل المؤكّد. المحاكاة لا ترسل طلبًا ولا تحفظ بيانات.</p>
+    {!ready && <p className="mt-2 text-sm">إذا المحاكاة مش ظاهرة، تقدر تتبع الحالات المكتوبة بالكيبورد أو باللمس.</p>}
+    <details className={styles.releaseAnswer}>
+      <summary className="flex min-h-[44px] cursor-pointer items-center rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اقرأ حالات تأكيد الحفظ بدون المحاكاة</summary>
+      <p><strong>البداية:</strong> الطالب ضغط حفظ وظهر صف مؤقت. في هذه اللحظة ما بنحسبه واجبًا محفوظًا.</p>
+      <dl className={styles.concepts}>
+        <div><dt>قبول صريح</dt><dd>ثبّت الصف عند تأكيد الخادم لنفس الطلب. هسا بيظهر واجب واحد مؤكّد.</dd></div>
+        <div><dt>رفض صريح</dt><dd>أزل الصف المؤقت واترك النص في النموذج حتى يعدّله الطالب. ما انحفظ واجب.</dd></div>
+        <div><dt>انقطاع الرد</dt><dd>خلّي الحالة غير مؤكّدة واعمل قراءة متابعة بدل إعادة الإرسال مباشرة. إذا لقيت نفس العنوان من طلب مختلف أو ما لقيت السجل، النتيجة لسه غير مؤكّدة. إذا لقيت سجلًا مرتبطًا بمعرّف نفس الطلب، تأكّد الحفظ بدون إرسال جديد.</dd></div>
+      </dl>
+      <p>هاي نتائج الحالات الافتراضية، مش طلبات أو سجلات حقيقية.</p>
+    </details>
+    {ready && <>
     <p ref={result} tabIndex={-1} role="status" className={`${styles.jumpTarget} mt-3 rounded-lg border border-current px-3 py-2 text-sm font-bold`}>{step.message}</p>
     <dl className={`${styles.concepts} mt-3`}>
       <div><dt>مسودة الإدخال</dt><dd>{phase === 'confirmed' || phase === 'found' ? 'أُغلقت بعد التأكيد' : 'واجب البرمجة'}</dd></div>
@@ -47,7 +59,7 @@ export function SavePreviewPractice() {
       <div><dt>واجبات أكّدها الخادم</dt><dd>{step.count}</dd></div>
     </dl>
     <div className={styles.actions}>
-      {phase === 'idle' && <button type="button" className={`${styles.primary} disabled:opacity-50`} disabled={!ready} onClick={() => show('pending')}>حاكِ ضغط زر الحفظ</button>}
+      {phase === 'idle' && <button type="button" className={styles.primary} onClick={() => show('pending')}>حاكِ ضغط زر الحفظ</button>}
       {phase === 'pending' && <>
         <button type="button" className={styles.primary} onClick={() => show('confirmed')}>حاكِ قبول الخادم</button>
         <button type="button" className={styles.secondary} onClick={() => show('rejected')}>حاكِ رفض الخادم</button>
@@ -61,7 +73,7 @@ export function SavePreviewPractice() {
       {phase !== 'idle' && <button type="button" className={styles.secondary} aria-describedby="save-preview-reset-scope" onClick={() => show('idle')}>ارجع لبداية المحاكاة</button>}
     </div>
     {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
-    {!ready && <p className="mt-2 text-sm">التمرين التفاعلي يحتاج JavaScript. عند قبول صريح، ثبّت الصف؛ وعند رفض صريح، أزل الصف المؤقت واترك المدخلات.</p>}
+    </>}
     <div className={styles.traceTakeaways}>
       <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
       <a href="/glossary#term-request-id" className={styles.secondary}>افتح تعريف معرّف الطلب</a>
