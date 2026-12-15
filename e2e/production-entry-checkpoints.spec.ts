@@ -91,3 +91,25 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('a docs-only project has a useful review path before integration is testable', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#lesson-entry');
+    const entry = page.getByRole('region', { name: 'من وين أبدأ؟' });
+    await expect(entry).toContainText('فحص الربط يظل «لم يُنفّذ»');
+    await expect(entry.getByRole('link', { name: 'افتح خطوات بناء أول ميزة' })).toBeVisible();
+    const example = entry.getByRole('link', { name: 'شوف مثال المتطلّب الناقص من المهام' });
+    expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await example.press('Enter');
+    await expect(page).toHaveURL('/learn/spec-kit-workflow#spec-kit-analysis-example-title');
+    const heading = page.locator('#spec-kit-analysis-example-title');
+    await expect(heading).toContainText('المواصفة طلبت زر إعادة المحاولة');
+    await expect(heading).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

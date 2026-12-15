@@ -85,6 +85,11 @@ export default async function ProductionLessonPage({ params }: Props) {
         <h2 id="lesson-entry" tabIndex={-1} className={styles.jumpTarget}>من وين أبدأ؟</h2>
         <p><strong>جهّز أولًا:</strong> {entry.bring}</p>
         <p><strong>إذا لسه ما عندك:</strong> {entry.recover}</p>
+        {lesson.number === 14 && <div className={styles.traceTakeaways}>
+          <p><strong>عندك مواصفة وخطة ومهام، بس لسه ما في كود؟</strong> خُد متطلبًا واحدًا وتتبّعه من المواصفة للمهمة اللي رح تنفّذه. إذا المهمة ناقصة، سجّلها كملاحظة على الخطة، مش كعطل في التطبيق.</p>
+          <p>دوّن «مراجعة الوثائق: تمت» بس بعد المقارنة. فحص الربط يظل «لم يُنفّذ» لحد ما تجرّب الإجراء في تطبيق شغّال.</p>
+          <a className={styles.secondary} href="/learn/spec-kit-workflow#spec-kit-analysis-example-title">شوف مثال المتطلّب الناقص من المهام</a>
+        </div>}
         <div className={styles.actions}>
           {previous ? <a className={`${styles.secondary} min-w-0 flex-wrap justify-start`} href={`${productionLessonPath(previous.number)}#evidence-title`}>
             {lesson.number === 17 ? 'راجع قرار الميزة السابق (اختياري)' : 'راجع مخرج المحاضرة السابقة'}
