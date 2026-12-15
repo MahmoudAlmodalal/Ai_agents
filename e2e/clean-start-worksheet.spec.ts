@@ -8,7 +8,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(8);
+      await expect(links).toHaveCount(9);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -24,7 +24,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(8);
+      expect(seen.size).toBe(9);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -195,6 +195,34 @@ test('the handoff keeps a successful startup separate from an unrun reset', asyn
     const field = card.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إعادة تهيئة بيانات الاختبار.*العزل والإذن والمسؤول.*لم تُنفّذ/);
     await expect(field).not.toHaveValue(/واجب تجربة التسليم/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the same record count after restart does not prove its latest edit survived', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+    await index.getByRole('link', { name: 'بقاء التعديل بعد إعادة التشغيل' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-restart-value');
+    const summary = page.locator('#clean-start-restart-value');
+    await expect(summary).toBeFocused();
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('شرط بقاء آخر تعديل فشل في المثال');
+    await expect(example).toContainText('سبب رجوع القيمة غير مؤكد');
+    await example.getByRole('link', { name: 'افتح قالب توثيق بقاء التعديل' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    await worksheet.press('Enter');
+    const card = worksheet.locator('..');
+    const field = card.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/بقاء تعديل سجل بعد إعادة التشغيل:.*القيمة قبل وبعد، وطريقة القراءة/);
+    await expect(field).not.toHaveValue(/قراءة الفصل الثاني/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

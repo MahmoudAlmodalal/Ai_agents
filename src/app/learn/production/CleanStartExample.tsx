@@ -29,6 +29,7 @@ const caseLinks = [
   ['clean-start-fresh-install', 'تثبيت الاعتماديات'],
   ['clean-start-effective-config', 'الإعداد الفعلي'],
   ['clean-start-reset-scope', 'حدود إعادة التهيئة'],
+  ['clean-start-restart-value', 'بقاء التعديل بعد إعادة التشغيل'],
 ] as const;
 
 export function CleanStartExample() {
@@ -124,6 +125,16 @@ export function CleanStartExample() {
           <div><dt>شو يسجّل في التسليم؟</dt><dd>افصل «التشغيل والحفظ نجحا في المثال» عن «إعادة التهيئة لم تُجرّب». لما يُسمح بالتجربة المعزولة، حدّد بيانات البداية المتوقّعة واقرأ النتيجة بعد الإجراء وقارنها. اكتب مين مسؤول عن الخطوة بدل افتراض إن أي زميل يقدر يعملها.</dd></div>
         </dl>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حدود إعادة التهيئة</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-restart-value" className={styles.jumpTarget}>بقي نفس عدد الواجبات. هل بقي آخر تعديل؟</summary>
+        <p><strong>مثال افتراضي:</strong> في بيئة اختبار معزولة، غيّر الطالب عنوان واجب تجريبي من «قراءة الفصل» إلى «قراءة الفصل الثاني». قرأ العنوان الجديد من خدمة الحفظ قبل إعادة تشغيل التطبيق. بعد إعادة التشغيل ظهر نفس المعرّف ونفس عدد الواجبات، لكن عنوان نفس السجل رجع إلى «قراءة الفصل».</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>السجل بقي موجود، لكن شرط بقاء آخر تعديل فشل في المثال. تطابق العدد أو المعرّف وحده ما بيثبت إن قيمة الحقل بقيت.</dd></div>
+          <div><dt>شو تسجّل؟</dt><dd>سجّل المعرّف التجريبي، والقيمة المؤكدة قبل إعادة التشغيل، والقيمة المقروءة بعده، وأي خدمة أُعيد تشغيلها. إذا فحصت الشاشة فقط، ما تنسب المشكلة للتخزين قبل قراءة مستقلة من الخدمة.</dd></div>
+          <div><dt>شو لسه مجهول؟</dt><dd>سبب رجوع القيمة غير مؤكد. راجع مصدر القراءة وإجراءات بدء التشغيل في بيئة الاختبار قبل تسمية السبب. لا تمسح بيانات أو تعِد التهيئة لمجرد إن العنوان رجع.</dd></div>
+        </dl>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بقاء التعديل</a>
       </details>
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
