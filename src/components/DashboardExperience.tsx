@@ -255,6 +255,9 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   }, [collect]);
 
   const validRecent = snapshot.recentlyViewed.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
+  // Don't promote an older known visit if the actual latest key is unresolved.
+  const latestVisitedTopic = snapshot.loaded && snapshot.recentStatus === 'available' && snapshot.recentlyViewed[0]
+    ? topicBySlug.get(snapshot.recentlyViewed[0]) : undefined;
   const unresolvedRecent = snapshot.recentlyViewed.filter((slug) => !topicBySlug.has(slug));
   const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   const unresolvedBookmarks = snapshot.bookmarks.filter((slug) => !topicBySlug.has(slug));
@@ -397,6 +400,15 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
+          {latestVisitedTopic && <div className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <Link href={`/learn/${latestVisitedTopic.slug}`} prefetch={false} aria-describedby="dashboard-last-visit-help"
+              className="inline-flex min-h-[44px] max-w-full items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <span>افتح آخر موضوع زرته: {latestVisitedTopic.title}</span>
+            </Link>
+            <p id="dashboard-last-visit-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+              الرابط بيفتح بداية الموضوع. إذا حفظت موضع القراءة بنفسك، بتلاقي رابط المتابعة في سجل الزيارات.
+            </p>
+          </div>}
         </div>
         <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
           <h2 id="dashboard-downloads-title" className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>

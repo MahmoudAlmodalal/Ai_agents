@@ -99,3 +99,25 @@ test('unmatched historical records are not mistaken for an empty dashboard or as
   expect(await page.evaluate(key => localStorage.getItem(key), checklistKey)).toBe('true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the dashboard shortcut opens the actual latest visit without claiming a saved position', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/discovery-grill-me');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('engineering_guide_recently_viewed'))).toContain('discovery-grill-me');
+  await page.goto('/learn/project-idea-mvp');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_recently_viewed') ?? '[]')[0])).toBe('project-idea-mvp');
+  await page.goto('/dashboard');
+  const recent = page.getByRole('link', { name: /^افتح آخر موضوع زرته:/ });
+  await expect(recent).toHaveAttribute('href', '/learn/project-idea-mvp');
+  await expect(recent).toHaveAccessibleDescription(/بيفتح بداية الموضوع/);
+  expect((await recent.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await recent.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify(['legacy-unresolved-latest', 'project-idea-mvp'])));
+  await page.goto('/dashboard');
+  const history = page.getByTestId('section-recent-views');
+  await expect(history.getByText(/legacy-unresolved-latest/)).toBeVisible();
+  await expect(recent).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
