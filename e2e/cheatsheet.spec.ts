@@ -235,30 +235,48 @@ test.describe('Cheatsheet Page E2E', () => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('blocked')) } });
     });
-    await page.goto('/cheatsheet');
-    const django = page.getByRole('region', { name: 'حالة خاصة: مراجعة معمارية Django' });
-    const prompt = (await django.locator('pre').textContent())!;
-    expect(prompt).toContain('[ARCHITECTURE_DOC]');
+    let releaseScripts!: () => void;
+    const gate = new Promise<void>(resolve => { releaseScripts = resolve; });
+    await page.route('**/_next/**', async route => {
+      if (route.request().resourceType() === 'script') await gate;
+      await route.continue();
+    });
+    try {
+      await page.goto('/cheatsheet', { waitUntil: 'commit' });
+      const django = page.getByRole('region', { name: 'حالة خاصة: مراجعة معمارية Django' });
+      const prompt = (await django.locator('pre').textContent())!;
+      expect(prompt).toContain('[ARCHITECTURE_DOC]');
 
-    const copy = django.getByRole('button', { name: /نسخ البرومبت: Prompt D/ });
-    await copy.focus();
-    await page.keyboard.press('Enter');
-    await expect(copy).toBeFocused();
-    await expect(django.getByRole('status')).toContainText('تعذر النسخ التلقائي');
-    await expect(django.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
+      const copy = django.getByRole('button', { name: /نسخ البرومبت: Prompt D/ });
+      await expect(copy).toBeDisabled();
+      // Before hydration, the real control cannot take focus. Release scripts
+      // and wait for readiness before emulating a keyboard user.
+      await copy.focus();
+      await expect(copy).not.toBeFocused();
+      releaseScripts();
+      await expect(copy).toBeEnabled();
+      await copy.focus();
+      await expect(copy).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(copy).toBeFocused();
+      await expect(django.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+      await expect(django.getByText('تم النسخ ✓', { exact: true })).toHaveCount(0);
 
-    const select = django.getByRole('button', { name: 'تحديد نص البرومبت' });
-    await page.keyboard.press('Tab');
-    await expect(select).toBeFocused();
-    expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await page.keyboard.press('Enter');
+      const select = django.getByRole('button', { name: 'تحديد نص البرومبت' });
+      await page.keyboard.press('Tab');
+      await expect(select).toBeFocused();
+      expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
 
-    const manual = django.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' });
-    await expect(manual).toBeFocused();
-    await expect(manual).toHaveAttribute('readonly', '');
-    await expect(manual).toHaveValue(prompt);
-    await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(prompt);
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      const manual = django.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' });
+      await expect(manual).toBeFocused();
+      await expect(manual).toHaveAttribute('readonly', '');
+      await expect(manual).toHaveValue(prompt);
+      await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(prompt);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    } finally {
+      releaseScripts();
+    }
   });
 
   test('missing Clipboard API leaves touch selection in the chosen topic only', async ({ browser }) => {
