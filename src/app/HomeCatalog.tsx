@@ -1061,6 +1061,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
               {' '}<a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
             </p>}
+            {hasSearchQuery && !showFavoritesOnly && /\.md`?$/i.test(searchQuery.trim()) && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+              شكله اسم ملف. فهرس القوالب بيفصل المسودات المتاحة عن الملفات المرجعية غير المرفوعة.
+              {' '}<a href="/templates#project-drafts-file-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المسودات</a>
+            </p>}
           </div>
         )}
       </div>

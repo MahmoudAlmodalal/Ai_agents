@@ -59,7 +59,7 @@ export default function TemplatesPage() {
             <a href="#template-starters" className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>مسودات لبدء المشروع</a>
             <a href={`#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`} className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قوالب محاضرات الإنتاج</a>
           </div>
-          <h3 id="project-drafts-file-index" className="mt-2 text-sm font-bold">أسماء مسودات المشروع</h3>
+          <h3 id="project-drafts-file-index" tabIndex={-1} className={`mt-2 scroll-mt-28 rounded-md text-sm font-bold ${focusRing}`}>أسماء مسودات المشروع</h3>
           <ul aria-labelledby="project-drafts-file-index" className="mt-2 grid gap-2 sm:grid-cols-2">
             {AUTHORED_PROJECT_DRAFTS.map(draft => <li key={draft.id} className="min-w-0">
               <a id={draftIndexLinkId(draft.id)} href={`#${draft.id}`} className={`flex min-h-[44px] min-w-0 scroll-mt-28 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>

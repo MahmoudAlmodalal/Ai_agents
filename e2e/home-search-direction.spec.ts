@@ -65,3 +65,25 @@ test('an unmatched home query can lead to the native stage index', async ({ page
   await expect(page.locator('#learn-stage-index')).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a missing Markdown filename points to the draft index without sending the query', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const subheader = page.locator('.site-header-sub');
+  const open = subheader.getByRole('button', { name: 'البحث', exact: true });
+  await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await open.press('Enter');
+  const search = subheader.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const query = '`docs/not-a-course-file-xyzzy.MD`';
+  await search.fill(query);
+  const fileIndex = page.getByRole('link', { name: 'افتح فهرس أسماء المسودات', exact: true });
+  await expect(fileIndex).toBeVisible();
+  await expect(fileIndex).toHaveAttribute('href', '/templates#project-drafts-file-index');
+  expect((await fileIndex.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(search).toHaveValue(query);
+  await fileIndex.press('Enter');
+  await expect(page).toHaveURL('/templates#project-drafts-file-index');
+  await expect(page.locator('#project-drafts-file-index')).toBeFocused();
+  await expect(page.getByRole('list', { name: 'أسماء مسودات المشروع' }).getByRole('link')).toHaveCount(6);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
