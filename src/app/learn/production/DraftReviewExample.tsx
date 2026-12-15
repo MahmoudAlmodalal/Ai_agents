@@ -35,6 +35,7 @@ const draftCases = [
   ['draft-case-edited', 'موعد أضافه الطالب'],
   ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
   ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
+  ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
   ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
 ] as const;
 
@@ -178,6 +179,19 @@ export function DraftReviewExample() {
         <p>الأرقام للتوضيح فقط؛ ما شغّلنا نموذجًا في هذا المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل المحاولات لنفس المدخل</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-missing-output" className={styles.jumpTarget}>٧ اقتراحات مطابقة. بنحسبها من ٨ ردود ولا من ١٠ محاولات؟</summary>
+        <p><strong>مثال افتراضي:</strong> جرّبنا ١٠ نصوص اصطناعية مرة واحدة لكل نص، بمعيار محدّد: اقتراح عنوان مطابق للنص، بدون إضافة موعد، خلال ٥ ثوانٍ. وصل ٨ اقتراحات ضمن المهلة: ٧ مطابقة وواحد اخترع موعدًا. المحاولتان الباقيتان انتهت مهلتهما بدون اقتراح.</p>
+        <dl className={styles.concepts}>
+          <div><dt>جودة الاقتراحات اللي وصلت</dt><dd>٧ من ٨ ردود طابقت المعيار. ما في نص نقيم معناه للمحاولتين اللي انتهت مهلتهما؛ لا نسجّلهما كموعدين خاطئين ولا نخفيهما من التقرير.</dd></div>
+          <div><dt>نتيجة التجربة للطالب</dt><dd>٧ من ١٠ محاولات أعطت اقتراحًا مطابقًا ضمن المهلة. سجّل عدم وصول اقتراح بحالتين منفصلًا عن الرد المخالف. نجاح المسار اليدوي، لو اختبرته، نتيجة ثانية؛ ما بتحوّل محاولة بلا رد لاقتراح ناجح.</dd></div>
+          <div><dt>شو تكتب بالقالب؟</dt><dd>افصل عدد المحاولات المبدوءة والردود ضمن المهلة والمطابقة منها، واذكر نتيجة المسار اليدوي أو «لم يُفحص». لا تسمّي أي نسبة دقّة النموذج بشكل عام. الأرقام لتوضيح المقام؛ ما شغّلنا نموذجًا فعليًا هون.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المحاولات بلا رد</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>

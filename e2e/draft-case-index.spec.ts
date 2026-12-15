@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -82,6 +82,42 @@ test('draft review separates what is visible from what the request carries', asy
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/نطاق بيانات الاقتراح:.*الحقول المسموحة، نقطة فحص الإرسال/);
     await expect(field).not.toHaveValue(/DEMO-NOTE-17/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('missing AI responses stay in the journey denominator but are not scored as wrong text', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    await index.getByRole('link', { name: 'تقييم الجودة عند غياب الرد' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-missing-output');
+    const summary = page.locator('#draft-case-missing-output');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('٧ من ٨ ردود طابقت المعيار');
+    await expect(example).toContainText('٧ من ١٠ محاولات أعطت اقتراحًا مطابقًا ضمن المهلة');
+    await expect(example).toContainText('لا نسجّلهما كموعدين خاطئين');
+    await expect(example).toContainText('نتيجة ثانية');
+    await expect(example).toContainText('ما شغّلنا نموذجًا فعليًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق المحاولات بلا رد' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا قيّمت وصول الاقتراح:.*المهلة.*عدد المحاولات والردود.*من دون رد.*المسار اليدوي/);
+    await expect(field).not.toHaveValue(/٧ من (٨|١٠)/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
