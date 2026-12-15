@@ -53,3 +53,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('model cards show the same fields as the table without horizontal scrolling or scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 820 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    const jump = page.getByRole('link', { name: 'اقرأ بطاقات الموديلات بدون تمرير أفقي ↓', exact: true });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    const heading = page.getByRole('heading', { name: 'بطاقات الموديلات', exact: true });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    const cards = page.getByRole('region', { name: 'بطاقات الموديلات', exact: true });
+    await expect(cards).toContainText('القيم مش قياس جديد');
+    await expect(cards.getByRole('article')).toHaveCount(MODELS.length);
+    const table = page.getByRole('region', { name: 'جدول الموديلات قابل للتمرير' }).getByRole('table');
+    for (const [index, model] of MODELS.entries()) {
+      const card = cards.getByRole('article', { name: model.modelAr, exact: true });
+      const disclosure = card.locator('summary');
+      await expect(disclosure).toHaveAccessibleName(`تفاصيل الجدول: ${model.modelAr}`);
+      expect((await disclosure.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await disclosure.press('Enter');
+      await expect(disclosure).toBeFocused();
+      await expect(card.locator('dt')).toHaveText(['الشركة', 'السياق', 'البرمجة', 'العربية', 'الاستدلال', 'التكلفة', 'المجاني']);
+      await expect(card.locator('dd')).toHaveText(await table.getByRole('row').nth(index + 1).getByRole('cell').allTextContents());
+      const provider = card.getByRole('link', { name: `مرجع المزوّد: ${model.modelAr} (يفتح في تبويب جديد)` });
+      await expect(provider).toHaveAttribute('href', model.officialUrl);
+      await expect(provider).toHaveAttribute('target', '_blank');
+      expect((await provider.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (model.retired) await expect(card.getByText('إصدار قديم', { exact: true })).toBeVisible();
+      await disclosure.press('Enter');
+      await expect(card.locator('dl')).toBeHidden();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await cards.getByRole('link', { name: 'ارجع لجدول المقارنة بين الموديلات' }).press('Enter');
+    await expect(page.getByRole('heading', { name: /جدول المقارنة الكامل/ })).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});

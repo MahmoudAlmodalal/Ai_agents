@@ -64,6 +64,7 @@ export default function ModelsPage() {
       <div className="mt-5 flex flex-wrap gap-2 text-sm">
         <a href="#model-trial-template" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary)] px-4 py-2 font-bold text-white">انتقل لقالب المقارنة ↓</a>
         <a href="#model-comparison-title" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لجدول الموديلات ↓</a>
+        <a href="#model-cards-title" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ بطاقات الموديلات بدون تمرير أفقي ↓</a>
         <Link href="/tools" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)]">قارن الوكلاء في /tools ←</Link>
       </div>
       <div className="mt-4 flex flex-wrap gap-2 text-xs">
@@ -153,8 +154,41 @@ export default function ModelsPage() {
       </div>
       <a href="#model-trial-template" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لقالب تجربة موديلين على مهمّتك</a>
     </section>
-    <section className="mt-6 grid gap-4 md:grid-cols-2">
-      {MODELS.map((m) => (<article key={m.slug} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><h3 className="font-black text-[var(--text-main)]">{m.modelAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span></h3>{m.retired && <p className="mt-1 text-xs font-bold text-[var(--text-muted)]">إصدار قديم</p>}<p className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><strong className="text-emerald-700 dark:text-emerald-300">الأنسب لـ:</strong> {m.bestForAr}</p><a href={m.officialUrl} target="_blank" rel="noreferrer" className="mt-2 block text-xs font-bold text-emerald-600 [overflow-wrap:anywhere]" dir="ltr">{m.officialUrl} ← الرسمي</a></article>))}
+    <section aria-labelledby="model-cards-title" className="mt-6 min-w-0">
+      <h2 id="model-cards-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بطاقات الموديلات</h2>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">في كل بطاقة نفس القيم المرجعية اللي بالجدول. افتح التفاصيل لقراءة الحقول عموديًا. القيم مش قياس جديد ولا تأكيد إن الإصدار أو السعر متاح لحسابك.</p>
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {MODELS.map(m => <article key={m.slug} aria-labelledby={`model-card-${m.slug}`} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+          <h3 className="font-black text-[var(--text-main)] [overflow-wrap:anywhere]">
+            <bdi id={`model-card-${m.slug}`} dir="auto">{m.modelAr}</bdi>
+            <span className="mt-1 block text-xs font-normal text-[var(--text-muted)]"><bdi dir="ltr" className="font-mono">{m.model}</bdi></span>
+          </h3>
+          {m.retired && <p className="mt-1 text-xs font-bold text-[var(--text-muted)]">إصدار قديم</p>}
+          <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><strong className="text-emerald-700 dark:text-emerald-300">الأنسب لـ:</strong> {m.bestForAr}</p>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+            <summary aria-labelledby={`model-fields-${m.slug} model-card-${m.slug}`} className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <span id={`model-fields-${m.slug}`}>تفاصيل الجدول:</span>
+            </summary>
+            <dl className="space-y-2 border-t border-[var(--border-color)] py-3 text-sm leading-6 text-[var(--text-muted)]">
+              {[
+                ['الشركة', <bdi dir="ltr" key="vendor">{m.vendor}</bdi>],
+                ['السياق', m.contextAr],
+                ['البرمجة', m.coding],
+                ['العربية', m.arabic],
+                ['الاستدلال', m.reasoning],
+                ['التكلفة', m.costAr],
+                ['المجاني', m.freeAccessAr],
+              ].map(([label, value]) => <div key={String(label)} className="min-w-0 [overflow-wrap:anywhere]">
+                <dt className="font-bold text-[var(--text-main)]">{label}</dt>
+                <dd>{value}</dd>
+              </div>)}
+            </dl>
+          </details>
+          <a href={m.officialUrl} target="_blank" rel="noreferrer" aria-label={`مرجع المزوّد: ${m.modelAr} (يفتح في تبويب جديد)`}
+            className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مرجع المزوّد <span aria-hidden="true" className="ms-1">↗</span></a>
+        </article>)}
+      </div>
+      <a href="#model-comparison-title" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول المقارنة بين الموديلات</a>
     </section>
     <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-7 text-amber-950 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-100"><strong>منهجية وحدود:</strong> أوصاف المقارنة الأصلية تقديرية وليست نتائج قياس مستقلة. تحديث حالة بعض الإصدارات لا يعني إعادة فحص كل الأسعار والحصص؛ راجع رابط المزود قبل الدفع. <a className="underline" href="https://ollama.com/privacy">يوضّح Ollama الفرق بين التشغيل المحلي والخدمة السحابية</a>؛ راجع أيضًا إعدادات الوكيل نفسه، ولا ترفع أسرارًا أو مفاتيح API لأي خدمة.</section>
   </div></div>);
