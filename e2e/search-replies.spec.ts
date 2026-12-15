@@ -55,3 +55,44 @@ test('an old failure cannot hide newer loading; clearing prevents late repopulat
   await expect(activity.getByRole('status')).toContainText('لسّه ما أرسلت أي طلب');
   await expect(activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true })).toHaveCount(0);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`written reply ordering works by keyboard before scripts and keeps its state (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 820 } });
+    try {
+      const page = await context.newPage();
+      let release = () => {};
+      const scripts = new Promise<void>(resolve => { release = resolve; });
+      if (javaScriptEnabled) await page.route('**/_next/static/**/*.js', async route => {
+        await scripts;
+        await route.continue();
+      });
+      const practice = page.getByRole('region', { name: title });
+      const cue = practice.getByText('اقرأ ترتيب الردود بدون تشغيل المحاكاة', { exact: true });
+      const details = cue.locator('..');
+      try {
+        await page.goto(route + '#react-search-practice', { waitUntil: 'commit' });
+        await expect(practice.getByText(/المثال المكتوب متاح الآن/)).toBeVisible();
+        await expect(practice.getByRole('button')).toHaveCount(0);
+        expect((await cue.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await cue.press('Enter');
+        await expect(cue).toBeFocused();
+        await expect(details.getByRole('listitem')).toHaveCount(4);
+        await expect(details.getByRole('listitem').nth(2)).toContainText('وصل الطلب ٢ أولًا');
+        await expect(details).toContainText('الواجهة تتجاهل ردّ ١');
+        await expect(details).toContainText('ما في طلب شبكة أو نتيجة محفوظة');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      } finally {
+        release();
+      }
+      if (javaScriptEnabled) {
+        await expect(practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true })).toBeEnabled();
+        await expect(details).toHaveAttribute('open', '');
+        await expect(cue).toBeFocused();
+        await expect(practice.getByRole('status')).toHaveText('لسّه ما أرسلت أي طلب.');
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

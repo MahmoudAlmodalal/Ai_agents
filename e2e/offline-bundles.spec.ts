@@ -1278,6 +1278,11 @@ test.describe('production offline bundles', () => {
     await resume.press('Enter');
     await expect(fresh).toHaveURL(/#react-search-practice$/);
     const practice = fresh.getByRole('region', { name: 'جرّب توصل ردود البحث بترتيب مختلف' });
+    const steps = practice.getByText('اقرأ ترتيب الردود بدون تشغيل المحاكاة', { exact: true });
+    await steps.press('Enter');
+    await expect(steps).toBeFocused();
+    await expect(steps.locator('..')).toContainText('الواجهة تتجاهل ردّ ١');
+    await steps.press('Enter');
     const start = practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true });
     await expect(start).toBeEnabled();
     await start.press('Enter');
@@ -1285,7 +1290,7 @@ test.describe('production offline bundles', () => {
     await practice.getByRole('button', { name: 'وصّل الخطأ للطلب 1' }).press('Enter');
     await expect(practice.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('لا يوجد بحث نشط');
     await expect(practice.getByRole('group', { name: 'بدون فحص رقم الطلب' })).toContainText('تعذّر تحميل نتائج «كام»');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

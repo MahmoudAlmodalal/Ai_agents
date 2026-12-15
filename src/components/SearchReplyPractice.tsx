@@ -34,12 +34,28 @@ export function SearchReplyPractice() {
     <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · محاكاة محلية فقط</p>
     <h2 id={REACT_SEARCH_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_SEARCH_PRACTICE[1]}</h2>
     <p className="mt-2 leading-7">ابدأ بـ«كام» ثم «كاميرا». وصّل النجاح للطلب الثاني قبل الأول وقارن القائمتين. الأزرار تمثّل ردوداً افتراضية؛ ما في شبكة ولا حفظ بيانات.</p>
+    {!ready && <p className="mt-2 text-sm">التفاعل يحتاج JavaScript. المثال المكتوب متاح الآن.</p>}
+    <details suppressHydrationWarning className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+      <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ ترتيب الردود بدون تشغيل المحاكاة</summary>
+      <p className="border-t border-[var(--border-color)] pt-2 text-sm leading-7">توقّع شو لازم يظهر بالقائمة بعد الخطوة الأخيرة، وبعدين راجع الفرق بين الحالتين.</p>
+      <ol className="mt-2 list-decimal space-y-1 ps-6 text-sm leading-7">
+        <li>كتب الطالب «كام»، فانبعث الطلب ١.</li>
+        <li>كمّل الكلمة إلى «كاميرا»، فانبعث الطلب ٢.</li>
+        <li>وصل الطلب ٢ أولًا وعرض «كاميرا رقمية».</li>
+        <li>وصل ردّ الطلب ١ متأخر، وفيه «كاميرا رقمية» و«كامكودر للتصوير».</li>
+      </ol>
+      <dl className="space-y-2 py-3 text-sm leading-7">
+        <div><dt className="font-bold">بدون فحص رقم الطلب</dt><dd>الرد القديم بيستبدل القائمة، مع إن النص الحالي «كاميرا».</dd></div>
+        <div><dt className="font-bold">مع فحص رقم الطلب</dt><dd>الطلب ٢ هو الأحدث، فالواجهة تتجاهل ردّ ١ وبتضل نتيجة «كاميرا رقمية» وحدها.</dd></div>
+      </dl>
+      <p className="pb-3 text-sm leading-7">هاد ترتيب افتراضي للقراءة؛ ما في طلب شبكة أو نتيجة محفوظة.</p>
+    </details>
+    {ready && <>
     <div className="mt-3 flex flex-wrap gap-2 print:hidden">
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كام'} onClick={() => dispatch({ type: 'search', query: 'كام' })}>ابدأ بحث «كام»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كاميرا'} onClick={() => dispatch({ type: 'search', query: 'كاميرا' })}>ابدأ بحث «كاميرا»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={!state.query} onClick={() => dispatch({ type: 'clear' })}>امسح البحث</button>
     </div>
-    {!ready && <p className="mt-2 text-sm">التفاعل يحتاج JavaScript؛ القاعدة: ما بيغيّر القائمة ولا الخطأ ولا التحميل إلا الرد الأحدث.</p>}
     <p className="mt-3 text-sm"><strong>النص الحالي:</strong> {state.query ? '«' + state.query + '»' : 'فارغ'}</p>
     <p role="status" aria-atomic="true" className="mt-1 text-sm font-bold leading-7">{state.notice}</p>
     <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -59,6 +75,7 @@ export function SearchReplyPractice() {
       </ul>
     </div>}
     <button type="button" className={`${button} mt-2 print:hidden`} disabled={!ready} aria-disabled={!state.requests.length} onClick={() => { if (state.requests.length) dispatch({ type: 'reset' }); }}>ابدأ التجربة من جديد</button>
+    </>}
     <p className="mt-3 text-sm leading-7">جرّب كمان توصل خطأ البحث الأول والثاني لسه عم يحمّل، أو تمسح النص قبل وصول الرد. فحص الرقم لازم يشمل النتيجة والخطأ وحالة التحميل.</p>
   </section>;
 }
