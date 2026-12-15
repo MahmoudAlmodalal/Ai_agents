@@ -531,6 +531,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         ) : (
           <div className="grid gap-4">
             {matchedTopics.map((item) => {
+              const verified = !unverifiedSlugs.includes(item.slug);
               const candidate = rollbackCandidates[item.slug];
               const rollbackTarget = candidate?.fromBundleId === item.bundleId ? candidate?.target : undefined;
               const rollbackBundleId = rollbackTarget?.bundleId;
@@ -546,7 +547,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <span className="text-xs text-[var(--text-muted)] font-medium">
                       {item.categoryName}
                     </span>
-                    {item.diagramCount > 0 && (
+                    {verified && item.diagramCount > 0 && (
                       <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-bold">
                         مخطط تفاعلي
                       </span>
@@ -563,36 +564,40 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   )}
 
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-muted)]">
-                    <span>حُفظ بتاريخ: {new Date(item.savedAt).toLocaleDateString('ar-EG')}</span>
-                    {item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
+                    <span>{verified ? 'حُفظ بتاريخ:' : 'آخر تاريخ حفظ مسجّل:'} {new Date(item.savedAt).toLocaleDateString('ar-EG')}</span>
+                    {verified && !!item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
-                  {!unverifiedSlugs.includes(item.slug) && <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} />}
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-                    {item.quiz ? (
-                      <>
-                        <span className="rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-1 font-bold text-emerald-800 dark:text-emerald-300">
-                          اختبار هذه النسخة محفوظ · {item.quiz.questionCount} أسئلة
-                        </span>
-                        {item.quiz.approvalState === 'proposed' && (
-                          <span className="rounded-full border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-2.5 py-1 font-medium text-amber-800 dark:text-amber-300">
-                            معاينة تعليمية · سياسة التقييم مقترحة
+                  {verified ? <>
+                    <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} />
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
+                      {item.quiz ? (
+                        <>
+                          <span className="rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 px-2.5 py-1 font-bold text-emerald-800 dark:text-emerald-300">
+                            اختبار هذه النسخة محفوظ · {item.quiz.questionCount} أسئلة
                           </span>
-                        )}
-                      </>
-                    ) : (
-                      <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2.5 py-1 text-[var(--text-muted)]">
-                        لا يتضمن هذا الحفظ اختباراً
-                      </span>
-                    )}
-                    {!!item.onlineOnlyVideoCount && (
-                      <span className="text-[var(--text-muted)]" data-testid="saved-video-scope">
-                        مراجع فيديو خارجية: <bdi dir="ltr">{item.onlineOnlyVideoCount}</bdi>. الفيديو نفسه مش جزء من الحفظ، وفتح الرابط المعتمد يحتاج اتصالًا.
-                      </span>
-                    )}
-                  </div>
+                          {item.quiz.approvalState === 'proposed' && (
+                            <span className="rounded-full border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-2.5 py-1 font-medium text-amber-800 dark:text-amber-300">
+                              معاينة تعليمية · سياسة التقييم مقترحة
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2.5 py-1 text-[var(--text-muted)]">
+                          لا يتضمن هذا الحفظ اختباراً
+                        </span>
+                      )}
+                      {!!item.onlineOnlyVideoCount && (
+                        <span className="text-[var(--text-muted)]" data-testid="saved-video-scope">
+                          مراجع فيديو خارجية: <bdi dir="ltr">{item.onlineOnlyVideoCount}</bdi>. الفيديو نفسه مش جزء من الحفظ، وفتح الرابط المعتمد يحتاج اتصالًا.
+                        </span>
+                      )}
+                    </div>
+                  </> : (
+                    <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">العنوان من آخر بيانات محفوظة. محتوى النسخة مش مؤكّد قبل ما ينجح الفحص.</p>
+                  )}
                 </div>
 
-                {unverifiedSlugs.includes(item.slug) ? (
+                {!verified ? (
                   <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
                 ) : <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {rollbackTarget && rollbackBundleId && (
