@@ -33,6 +33,7 @@ const draftCases = [
   ['draft-case-selection', 'حفظ المسودات المحدّدة فقط'],
   ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
   ['draft-case-edited', 'موعد أضافه الطالب'],
+  ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
 ] as const;
 
 export function DraftReviewExample() {
@@ -145,6 +146,19 @@ export function DraftReviewExample() {
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب يفصل الاقتراح عن تعديل الطالب</a>
         <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-duplicates" className={styles.jumpTarget}>رجع اقتراحان متشابهان. هل نحذف واحدًا؟</summary>
+        <p><strong>مثال افتراضي:</strong> في نص «راجع مثال ٢»، رجع «راجع المثال الثاني» و«ارجع لمثال ٢» كمهمتين. لكن لو المصدر قال «راجع مثال ٢ في الفصل الأول ومثال ٢ في الفصل الثاني»، تشابه الاسم ما يعني إنها مهمة وحدة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ارجع للمصدر</dt><dd>في الحالة الأولى الاقتراحان يشيران لنفس المهمة. علّمهم كمكرّرين محتملين واترك القرار للطالب. في الحالة الثانية، حافظ على الفصل مع كل مهمة حتى ما يضيع الفرق.</dd></div>
+          <div><dt>ما تحذف أو تحفظ تلقائيًا</dt><dd>المسودات تظل للمراجعة. لا تحذف واجبًا موجودًا لأن عنوانه مشابه، ولا تحفظ مسودتين متكررتين قبل تأكيد الطالب شو بده يحفظ.</dd></div>
+          <div><dt>افحص الحالتين منفصلتين</dt><dd>استخدم مدخلين اصطناعيين، وسجّل شو ظهر للمراجعة أولًا، وشو انحفظ بعد التأكيد. اقرأ تفاصيل السجل أو السجلين وما تعتمد على العدد وحده. هاي نتائج متوقّعة، مش اختبار منفّذ.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تكرار الاقتراحات</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
       </details>
       <aside className={styles.noAiDecision} aria-label="مثال توثيق قرار بدون نموذج">
         <strong>اخترت الحل الأبسط؟ وثّقه بنفس الملف.</strong>
