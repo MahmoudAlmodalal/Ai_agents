@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { COURSE_GLOSSARY } from '@/src/data/courseGlossary';
-import { PROJECT_CONTEXT_EXAMPLE_ID } from '@/src/data/projectStarterDrafts';
+import { PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { BidiText } from '@/src/components/BidiText';
@@ -173,6 +173,8 @@ export default function StartPage() {
                 className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 نزّل بطاقة خطوتك الجاية
               </a>
+              <p>البطاقة لتختار شو رح تجرّب. بعد تشغيل الفحص، بتقدر تنقل المتوقّع والمشاهَد ورقم النسخة لسجلّ الاختبارات في مشروعك. إذا ما شغّلته، سجّل السبب بدل كتابة نتيجة.</p>
+              <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق نتيجة الفحص</a>
             </div>
           </details>
         </section>

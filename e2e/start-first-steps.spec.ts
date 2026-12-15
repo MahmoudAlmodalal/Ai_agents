@@ -59,6 +59,19 @@ test('the optional action card downloads blank and works without scripts', async
     expect(body).toContain('لم تُنفّذ الخطوة بعد');
     expect(body).not.toContain('استعارة');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Tab');
+    const evidenceLink = card.getByRole('link', { name: 'افتح مسودة توثيق نتيجة الفحص', exact: true });
+    await expect(evidenceLink).toBeFocused();
+    expect((await evidenceLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const summary = page.locator('#starter-test-results');
+    await expect(summary).toBeFocused();
+    await summary.press('Enter');
+    const evidence = summary.locator('..').locator('pre');
+    await expect(evidence).toContainText('Not Run: لم يُشغّل');
+    await expect(evidence).not.toContainText('استعارة');
   } finally {
     await context.close();
   }
