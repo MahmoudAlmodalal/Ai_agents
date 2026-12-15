@@ -89,7 +89,8 @@ test('unmatched historical records are not mistaken for an empty dashboard or as
   const checklists = page.getByTestId('section-checklists');
   await expect(favorites).toContainText('في مفضلة محفوظة');
   await expect(favorites).toContainText(bookmark);
-  await expect(favorites.getByRole('link')).toHaveCount(0);
+  await expect(favorites.getByRole('link')).toHaveCount(1);
+  await expect(favorites.getByRole('link', { name: 'افتح قائمة الدروس المحفوظة بدون إنترنت', exact: true })).toHaveAttribute('href', '/saved');
   await expect(visits).toContainText('في زيارات محفوظة');
   await expect(visits).toContainText(visit);
   await expect(visits.getByRole('link')).toHaveCount(0);

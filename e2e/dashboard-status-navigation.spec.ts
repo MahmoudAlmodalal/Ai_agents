@@ -43,3 +43,20 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a bookmark leads to the separate saved-copy list without creating a copy', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/dashboard');
+  await page.evaluate(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp'])));
+  await page.reload();
+  const favorites = page.getByTestId('section-bookmarks');
+  await expect(favorites.locator('a[href="/learn/project-idea-mvp"]')).toBeVisible();
+  await expect(favorites).toContainText('المفضلة بتعرض روابط، مش نسخ');
+  const saved = favorites.getByRole('link', { name: 'افتح قائمة الدروس المحفوظة بدون إنترنت', exact: true });
+  expect((await saved.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await saved.press('Enter');
+  await expect(page).toHaveURL('/saved');
+  await expect(page.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
+});
