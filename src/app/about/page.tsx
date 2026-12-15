@@ -67,7 +67,11 @@ export default function AboutPage() {
           <h3 className="font-bold">{step.title}</h3>
           <p className="mb-3 mt-2 flex-1 text-sm leading-7 text-[var(--text-muted)]">{step.example}</p>
           <div><code className="break-all text-xs font-bold" dir="ltr">{step.artifact}</code></div>
-          <Link href={step.href} className="mt-1 inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{step.label}</Link>
+          {/* The case heading is in the initial HTML. Let the browser land there
+              directly, without depending on scroll timing in a client transition. */}
+          {step.href.startsWith('/borrowhub#')
+            ? <a href={step.href} className={`mt-1 ${action}`}>{step.label}</a>
+            : <Link href={step.href} className={`mt-1 ${action}`}>{step.label}</Link>}
         </li>)}
       </ol>
     </section>

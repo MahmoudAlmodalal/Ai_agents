@@ -180,3 +180,51 @@ test('a BorrowHub solution opened before scripts arrive stays open with its keyb
     await context.close();
   }
 });
+
+test('About opens the exact BorrowHub case as a native anchor before and after destination scripts arrive', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/about');
+  await expect(page.getByRole('button', { name: 'فتح قائمة التنقل الرئيسية' })).toBeEnabled();
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let nativeRequests = 0;
+  let heldScripts = 0;
+  page.on('request', request => {
+    if (request.isNavigationRequest() && new URL(request.url()).pathname === '/borrowhub') nativeRequests++;
+  });
+  await page.route('**/_next/static/chunks/**/*.js', async route => {
+    const referer = route.request().headers().referer;
+    if (referer && new URL(referer).pathname === '/borrowhub') {
+      heldScripts++;
+      await held;
+    }
+    await route.continue();
+  });
+  try {
+    const overview = page.getByRole('region', { name: 'شو بتطلع بإيدك من المسار؟' });
+    const link = overview.getByRole('link', { name: 'شوف الحالة ومسودة الاختبار' });
+    await link.press('Enter', { noWaitAfter: true });
+    await expect(page).toHaveURL('/borrowhub#borrowhub-case-calendar-limit');
+    const heading = page.getByRole('heading', { name: 'عند حدّ مدة الاستعارة', exact: true });
+    expect(nativeRequests).toBe(1);
+    await expect.poll(() => heldScripts).toBeGreaterThan(0);
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    const card = heading.locator('..');
+    await expect(card.getByText('اقرأ الحل واختبار القبول', { exact: true })).toBeVisible();
+    await expect(card.getByRole('radio')).toHaveCount(0);
+    release();
+    await expect(card.getByRole('radio').first()).toBeVisible();
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect.poll(() => heading.evaluate(element => element.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.goBack();
+    await expect(page).toHaveURL('/about');
+    await expect(overview.getByRole('link', { name: 'شوف الحالة ومسودة الاختبار' })).toBeVisible();
+  } finally {
+    release();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+});
