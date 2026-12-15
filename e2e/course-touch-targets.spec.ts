@@ -116,8 +116,14 @@ for (const width of [320, 360]) {
       await expectTouchTarget(tools.getByRole('button', { name, exact: true }));
     }
     const bookmark = tools.getByRole('button', { name: 'حفظ في المفضلة', exact: true });
+    await expect(bookmark).toHaveAccessibleDescription(/ما بتحفظ نسخة للقراءة بدون نت/);
     await bookmark.press('Enter');
-    await expect(tools.getByRole('button', { name: 'إزالة من المفضلة', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    const bookmarked = tools.getByRole('button', { name: 'إزالة من المفضلة', exact: true });
+    await expect(bookmarked).toHaveAttribute('aria-pressed', 'true');
+    await expect(bookmarked).toBeFocused();
+    await expect(bookmarked).toHaveAccessibleDescription(/ما بتحفظ نسخة للقراءة بدون نت/);
+    await expect(tools.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeEnabled();
+    await expect(tools.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toHaveCount(0);
     const place = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
     const summary = place.locator('summary');
     await expectTouchTarget(summary);

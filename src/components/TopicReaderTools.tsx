@@ -63,6 +63,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const [saveFailure, setSaveFailure] = React.useState<{ message: string; recovery: OfflineSaveRecovery; updating: boolean; previousVerified: boolean } | null>(null);
   const saveFailureId = React.useId();
   const connectionNoticeId = React.useId();
+  const bookmarkHelpId = React.useId();
   const [disconnected, setDisconnected] = React.useState(false);
   React.useEffect(() => {
     const sync = () => setDisconnected(!navigator.onLine);
@@ -361,7 +362,10 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         </span>
       )}
 
-      <button type="button" onClick={toggleBookmark} aria-pressed={isBookmarked} className={buttonClass}>
+      <p id={bookmarkHelpId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+        المفضلة بتضيف رابط الدرس لقائمتك، ما بتحفظ نسخة للقراءة بدون نت. لهالشي استخدم زر «حفظ للمطالعة بدون إنترنت» لما يكون متاحًا.
+      </p>
+      <button type="button" onClick={toggleBookmark} aria-pressed={isBookmarked} aria-describedby={bookmarkHelpId} className={buttonClass}>
         <Heart className={`h-4 w-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
         {isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
       </button>
