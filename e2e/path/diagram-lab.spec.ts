@@ -894,3 +894,28 @@ test('diagram clipboard fallback does not claim selection when the browser leave
   await expect(status).not.toContainText('تم نسخ');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the four matching guide cards open the right worked example without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const [cardId, exampleId] of [
+      ['activity', 'branch-example'], ['sequence', 'branch-example'],
+      ['state', 'state-or-erd'], ['erd', 'state-or-erd'],
+    ]) {
+      await page.goto(`/diagrams#diagram-guide-${cardId}`);
+      const heading = page.locator(`#diagram-guide-${cardId}`);
+      const card = heading.locator('xpath=ancestor::article[1]');
+      const example = card.getByRole('link', { name: /^مثال اختيار المخطط:/ });
+      expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await example.press('Enter');
+      await expect(page).toHaveURL(`/diagrams#diagram-guide-${exampleId}`);
+      await expect(page.locator(`#diagram-guide-${exampleId}`)).toBeFocused();
+      await expect(page.locator(`#diagram-guide-${exampleId}`)).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    await expect(page.getByRole('link', { name: /^مثال اختيار المخطط:/ })).toHaveCount(4);
+  } finally {
+    await context.close();
+  }
+});

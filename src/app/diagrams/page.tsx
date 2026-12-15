@@ -112,6 +112,9 @@ export default function DiagramsPage() {
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);
+            const relatedExample = item.id === 'activity' || item.id === 'sequence' ? diagramExampleLinks[0]
+              : item.id === 'state' || item.id === 'erd' ? diagramExampleLinks[1]
+              : null;
             return (
               <article
                 key={item.id}
@@ -219,6 +222,7 @@ export default function DiagramsPage() {
                   >
                     المختبر التفاعلي
                   </Link>
+                  {relatedExample && <a href={`#${relatedExample[0]}`} aria-label={`مثال اختيار المخطط: ${item.title}`} className={exampleLinkClass}>مثال: {relatedExample[1]}</a>}
                   <a href="#diagram-guide-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المخططات</a>
                 </div>
               </article>
