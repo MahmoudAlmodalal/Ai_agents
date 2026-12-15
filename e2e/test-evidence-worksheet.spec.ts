@@ -293,3 +293,26 @@ test('the worksheet only claims manual selection while its full text is selected
   await expect(download).toBeFocused();
   await expect(worksheet.getByText('تم نسخ القالب.', { exact: true })).toHaveCount(0);
 });
+
+test('the worksheet compares the observed result with an independently known expectation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const summary = panel.getByText('ليش ما نستخدم نفس الدالّة لحساب النتيجة المتوقّعة؟', { exact: true });
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example.locator('bdi')).toHaveText(['2', '3', '3', '3', '2']);
+    await expect(example).toContainText('خُد المتوقّع من القاعدة والمدخلات المعروفة');
+    await expect(example).toContainText('ما بيثبت إن الرقم ظهر صح بالواجهة');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/واحد مؤرشف/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
