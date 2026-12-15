@@ -77,6 +77,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const sections = readerSectionsForTopic(topic, Boolean(learningContent));
   const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
   const hasContents = sections.length > 1;
+  const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
@@ -252,6 +253,16 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <SearchReplyPractice />}
+          {!!topic.steps?.length && learningContent && (
+            <nav aria-labelledby="reader-project-next-title" className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <h2 id="reader-project-next-title" className="text-base font-black text-[var(--text-main)]">بعد الشرح: طبّق وراجع</h2>
+              <p className="text-sm leading-7 text-[var(--text-muted)]">إذا لسه ما طبّقت، ارجع للخطوات ونفّذها على مشروعك. إذا عندك مخرج من التمرين، افتحه وقارنه بمعايير المراجعة. إجابات فحص المفاهيم ما بتغني عن دليل من مشروعك.</p>
+              <div className="flex flex-wrap gap-2">
+                <a href="#reader-steps" className={projectActionClass}>ارجع لخطوات تطبيق الدرس</a>
+                <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع مخرجات تمرينك</a>
+              </div>
+            </nav>
+          )}
           {learningContent && (
             <div id={READER_ANCHORS.practice} tabIndex={-1} className={jumpTarget}>
               <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} readerAnchors />
