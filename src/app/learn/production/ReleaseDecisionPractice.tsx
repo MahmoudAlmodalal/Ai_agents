@@ -35,6 +35,7 @@ const cases = [
 const decisionIndex = 'release-case-index';
 const decisionCases = [
   [RELEASE_CODE_ROLLBACK_ID, 'رجوع الكود ومخطط القاعدة'],
+  ['release-rollback-new-write', 'قراءة تعديل جديد بعد الرجوع'],
   ['release-migration-preview', 'معاينة الترحيل دون تنفيذ'],
   [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
   ['release-pdf-locale', 'لغة ملف PDF'],
@@ -86,6 +87,20 @@ export function ReleaseDecisionPractice() {
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
 
+      <details className={styles.releaseAnswer}>
+        <summary id="release-rollback-new-write" className={styles.jumpTarget}>النسخة القديمة قرأت البيانات القديمة. هل بتقرأ التعديل الجديد بعد الرجوع؟</summary>
+        <p><strong>مثال افتراضي في بيئة اختبار معزولة:</strong> الموعد في الواجب الاصطناعي <bdi dir="ltr"><code>HW-72</code></bdi> كان يوم ١٠ يونيو في النسختين. الإصدار الجديد حفظه يوم ١٢ يونيو، وقراءته المستقلة من نفس الإصدار أكّدت الموعد الجديد. بعد تجربة رجوع الكود، فتحت النسخة القديمة نفس المعرّف وعرضت ١٠ يونيو.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو نجح؟</dt><dd>النسخة القديمة فتحت وقرأت نفس السجل. اختبار قراءة البيانات القديمة لحاله ما فحص أي تعديل حُفظ بالإصدار الجديد.</dd></div>
+          <div><dt>شو فشل؟</dt><dd>إذا شرط الرجوع إن المستخدم يشوف آخر تعديل مؤكّد، فشل فحص الرجوع في المثال: المفروض يظل الموعد ١٢ يونيو، لكن النسخة القديمة عرضت ١٠ يونيو. هذا يثبت اختلاف القيمة المعروضة، مش إن التعديل انحذف من قاعدة البيانات أو إننا عرفنا سبب الاختلاف.</dd></div>
+          <div><dt>شو بنعمل قبل النشر؟</dt><dd>أجّل الإصدار إذا كان هذا الشرط مطلوبًا. على بيانات اختبار مستقلة، وثّق نسخة الكتابة ونسخة القراءة، نفس معرّف السجل، والقيمة المتوقّعة والمشاهَدة قبل الرجوع وبعده. كرّر بالعكس إذا كانت النسختان ستكتبان أثناء التداخل. ما في داعي تجرّب الرجوع على بيانات حقيقية حتى توثّق هذا السيناريو.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فحص التعديل بعد الرجوع</a>
+          <a href="/learn/backend-database-deployment#compatible-column-rename" className={styles.secondary}>شوف كيف نختبر توافق النسختين وقت تغيير عمود</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
+      </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-migration-preview" className={styles.jumpTarget}>راجعنا خطة الترحيل. هل هيك انجرّب الترحيل؟</summary>
         <p><strong>مثال افتراضي:</strong> الفريق راجع خطة إضافة عمود لموعد الواجب. المعاينة عرضت الخطوات بدون تنفيذها. ما انطبّق الترحيل على قاعدة اختبار تحتوي سجلات من الإصدار القديم.</p>

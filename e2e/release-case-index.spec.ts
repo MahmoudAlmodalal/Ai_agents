@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -89,6 +89,40 @@ test('a successful app startup on restored data does not prove every acknowledge
     await casePanel.getByRole('link', { name: 'راجع مثال قياس هدف الاستعادة' }).press('Enter');
     await expect(page).toHaveURL('/learn/project-operations-runbook#restore-drill-title');
     await expect(page.getByRole('heading', { name: 'مثال محلول: هل تنجح الاستعادة ضمن الهدف؟' })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('reading an old value after rollback does not satisfy the latest confirmed edit', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'قراءة تعديل جديد بعد الرجوع' }).press('Enter');
+    const summary = page.locator('#release-rollback-new-write');
+    const example = summary.locator('..');
+    await expect(page).toHaveURL('/learn/production/18#release-rollback-new-write');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('HW-72');
+    await expect(example).toContainText('المفروض يظل الموعد ١٢ يونيو، لكن النسخة القديمة عرضت ١٠ يونيو');
+    await expect(example).toContainText('مش إن التعديل انحذف من قاعدة البيانات');
+    await example.getByRole('link', { name: 'افتح قالب فحص التعديل بعد الرجوع' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/قراءة تعديل جديد بعد الرجوع:.*نسخة الكتابة ونسخة القراءة.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/HW-72|١[٠٢] يونيو/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }
