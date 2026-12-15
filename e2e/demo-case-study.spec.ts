@@ -408,3 +408,55 @@ test('a repeated assisted demo is not evidence of independent first use', async 
     await context.close();
   }
 });
+
+test('a pending example jump does not steal focus from the return-to-index link', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/20');
+  await expect(page.getByRole('button', { name: 'ابدأ التدريب' })).toBeEnabled();
+  const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+  const link = index.getByRole('link', { name: 'عرض بمساعدة واستخدام أول مرة' });
+  await page.evaluate(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    const cancel = window.cancelAnimationFrame.bind(window);
+    let id = -1;
+    const callbacks = new Map<number, FrameRequestCallback>();
+    window.requestAnimationFrame = callback => {
+      const key = id--;
+      callbacks.set(key, callback);
+      return key;
+    };
+    window.cancelAnimationFrame = key => {
+      if (key < 0) callbacks.delete(key);
+      else cancel(key);
+    };
+    Object.assign(window, {
+      pendingDemoFrames: () => callbacks.size,
+      releaseDemoFrames: () => {
+        window.requestAnimationFrame = request;
+        window.cancelAnimationFrame = cancel;
+        for (const callback of callbacks.values()) callback(performance.now());
+        callbacks.clear();
+      },
+    });
+  });
+  try {
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-assisted-first-use');
+    const caseHeading = page.locator('#demo-assisted-first-use');
+    const details = caseHeading.locator('..');
+    await expect(details).toHaveAttribute('open', '');
+    await expect.poll(() => page.evaluate(() => Reflect.get(window, 'pendingDemoFrames')())).toBeGreaterThan(0);
+    const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض' });
+    await back.focus();
+    await expect(back).toBeFocused();
+    await page.evaluate(() => Reflect.get(window, 'releaseDemoFrames')());
+    await expect(back).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-case-index');
+    await expect(index.getByRole('heading')).toBeFocused();
+    await expect(details).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await page.evaluate(() => Reflect.get(window, 'releaseDemoFrames')());
+  }
+});

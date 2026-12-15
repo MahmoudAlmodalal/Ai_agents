@@ -13,9 +13,15 @@ export function OpenDetailsFragment({ prefix }: { prefix: string }) {
       const details = summary?.closest('details');
       if (!(summary instanceof HTMLElement) || summary.tagName !== 'SUMMARY' || !details) return;
       details.open = true;
+      const focusAtSchedule = document.activeElement;
       frame = window.requestAnimationFrame(() => {
         if (window.location.hash !== `#${fragment}`) return;
-        if (!fromNavigation && document.activeElement !== document.body && document.activeElement !== summary) return;
+        const active = document.activeElement;
+        if (active !== summary) {
+          // Native fragment navigation may already have let the reader move into
+          // the answer. A queued frame should not take focus back from that control.
+          if (fromNavigation ? active !== focusAtSchedule || details.contains(active) : active !== document.body) return;
+        }
         summary.focus({ preventScroll: true });
         summary.scrollIntoView({ block: 'start', behavior: 'instant' });
       });
