@@ -154,6 +154,8 @@ test('a scriptless diagram has native keyboard access to each exact Mermaid sour
       const field = fallback.getByRole('textbox', { name: `مصدر ${label}`, exact: true });
       await expect(field).toHaveValue(new RegExp(syntax));
       await expect(field).toHaveAttribute('readonly', '');
+      await expect(field).toHaveAttribute('wrap', 'soft');
+      await expect.poll(() => field.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
       const link = fallback.getByRole('link', { name: `تنزيل مصدر ${label}`, exact: true });
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
@@ -225,4 +227,46 @@ test('an unverified old saved SVG cannot appear or download as the currently ope
   const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
   expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
   await expect.poll(() => page.evaluate(() => localStorage.getItem('ai_agents_offline_topic_v1:user-flow-modeling'))).toContain('Synthetic old edition A');
+});
+
+test('wrapping makes diagram source readable at 320px without changing manual selection bytes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new DOMException('Blocked', 'NotAllowedError')) },
+    });
+  });
+  await page.goto('/learn/user-flow-modeling#reader-diagram');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled({ timeout: 20_000 });
+  await diagram.getByRole('button', { name: 'تسلسل التفاعلات' }).press('Enter');
+  await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+  const wrap = diagram.getByRole('button', { name: 'لفّ سطور كود المخطط' });
+  const code = diagram.locator('pre[aria-label="عرض كود المخطط"]');
+  const overflow = (element: HTMLElement) => element.scrollWidth - element.clientWidth;
+  await expect(code).toContainText('sequenceDiagram');
+  const exact = await code.textContent();
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+  expect((await wrap.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(() => code.evaluate(overflow)).toBeLessThanOrEqual(1);
+  await wrap.press('Enter');
+  await expect(wrap).toBeFocused();
+  await expect(wrap).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => code.evaluate(overflow)).toBeGreaterThan(10);
+  expect(await code.textContent()).toBe(exact);
+
+  await diagram.getByRole('button', { name: 'نسخ من لوحة الكود' }).press('Enter');
+  const field = diagram.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' });
+  await expect(field).toHaveAttribute('wrap', 'off');
+  await expect(field).toHaveValue(exact!);
+  await expect(field).toBeFocused();
+  await wrap.press('Enter');
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+  await expect(field).toHaveAttribute('wrap', 'soft');
+  await expect(field).toHaveValue(exact!);
+  await expect.poll(() => field.evaluate(overflow)).toBeLessThanOrEqual(1);
+  await diagram.getByRole('button', { name: 'تحديد كود المخطط للنسخ' }).press('Enter');
+  expect(await field.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(exact);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

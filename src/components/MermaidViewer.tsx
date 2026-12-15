@@ -49,6 +49,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const [renderError, setRenderError] = useState<string | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [showRawSyntax, setShowRawSyntax] = useState<boolean>(false);
+  const [wrapSource, setWrapSource] = useState(true);
   const [copyFeedback, setCopyFeedback] = useState<{
     result: 'copied' | 'manual' | 'selected';
     attempt: number;
@@ -378,8 +379,12 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           <div className="p-3 bg-slate-900 border-b border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-700 text-xs text-slate-300">
               <span>كود المخطط</span>
+              <button type="button" aria-pressed={wrapSource} onClick={() => setWrapSource(value => !value)}
+                className={`${toolButton} rounded-lg border border-slate-500 px-3 text-slate-100 aria-pressed:bg-slate-700`}>
+                لفّ سطور كود المخطط
+              </button>
               <button type="button" onClick={handleCopyCode}
-                className="min-h-9 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs focus-visible:outline-2 focus-visible:outline-offset-2">
+                className={`${toolButton} px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs`}>
                 نسخ من لوحة الكود
               </button>
               {manualCopy && <button type="button"
@@ -387,12 +392,12 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
                 onClick={() => updateManualSelection(selectDiagramSource(manualSource.current))}>تحديد كود المخطط للنسخ</button>}
             </div>
             {manualCopy ? (
-              <textarea ref={manualSource} readOnly value={currentDiagramCode} dir="ltr" rows={5} aria-label="كود المخطط للنسخ اليدوي"
+              <textarea ref={manualSource} readOnly value={currentDiagramCode} dir="ltr" rows={5} wrap={wrapSource ? 'soft' : 'off'} aria-label="كود المخطط للنسخ اليدوي"
                 onSelect={event => updateManualSelection(hasFullDiagramSelection(event.currentTarget))}
                 onBlur={() => updateManualSelection(false)}
-                className="w-full min-w-0 text-xs text-emerald-300 font-mono overflow-auto p-2 bg-slate-950 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2" />
+                className={`w-full min-w-0 text-xs text-emerald-300 font-mono overflow-auto p-2 bg-slate-950 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 ${wrapSource ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}`} />
             ) : (
-              <pre className="text-xs text-emerald-300 font-mono overflow-x-auto p-2 bg-slate-950 rounded-lg max-h-48 text-left" dir="ltr">{currentDiagramCode}</pre>
+              <pre tabIndex={0} aria-label="عرض كود المخطط" className={`text-xs text-emerald-300 font-mono overflow-auto p-2 bg-slate-950 rounded-lg max-h-48 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${wrapSource ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}`} dir="ltr">{currentDiagramCode}</pre>
             )}
           </div>
         )}

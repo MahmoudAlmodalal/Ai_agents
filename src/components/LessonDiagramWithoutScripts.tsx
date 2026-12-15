@@ -16,8 +16,8 @@ export function LessonDiagramWithoutScripts({ slug, sources }: { slug: string; s
             </summary>
             <div className="space-y-2 px-3 pb-3">
               <label htmlFor={`static-mermaid-${id}`} className="block text-xs font-bold">مصدر {label}</label>
-              <textarea id={`static-mermaid-${id}`} className="w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] p-2 text-left font-mono text-xs"
-                dir="ltr" rows={5} value={sources[id]} readOnly />
+              <textarea id={`static-mermaid-${id}`} className="w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-body)] p-2 text-left font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]"
+                dir="ltr" rows={5} wrap="soft" value={sources[id]} readOnly />
               <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(sources[id])}`}
                 download={`${slug}-${id}.mmd`}
                 className="inline-flex min-h-[44px] items-center rounded-lg text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
