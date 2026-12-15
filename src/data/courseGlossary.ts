@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
+import { CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -210,6 +210,15 @@ export const SUPPLEMENTAL_API_GLOSSARY = {
 
 /** Lesson examples added separately from the 35 terms in the source. */
 export const SUPPLEMENTAL_LESSON_TERMS = [
+  {
+    term: 'Code Rollback',
+    label: 'الرجوع عن إصدار الكود (Code Rollback)',
+    meaning: 'تشغيل نسخة سابقة من كود التطبيق بدل النسخة الحالية. رجوع الكود لحاله ما بيرجع أعمدة قاعدة البيانات أو البيانات التي تغيّرت، وما بيسحب إشعارًا وصل. قبل الاعتماد على الرجوع، افحص إن النسخة السابقة بتشتغل مع الحالة الحالية للبيانات في بيئة تجربة.',
+    aliases: ['rollback', 'رول باك', 'التراجع عن الإصدار', 'رجوع الكود', 'استعادة الإصدار'],
+    anchor: CODE_ROLLBACK_GLOSSARY_ID,
+    href: `/learn/production/18#${RELEASE_CODE_ROLLBACK_ID}`,
+    cta: 'شوف مثال رجوع الكود ومخطط القاعدة',
+  },
   {
     term: 'Synthetic Test Data',
     label: 'بيانات اختبار اصطناعية (Synthetic Test Data)',

@@ -223,3 +223,29 @@ test('synthetic test data is findable and links to the exact readback example', 
   await expect(page.locator('#term-synthetic-test-data')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('rollback definition and its release example link in both directions without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-code-rollback');
+    const summary = page.locator('#release-code-rollback');
+    await summary.press('Enter');
+    const glossaryLink = summary.locator('..').getByRole('link', { name: 'اقرأ تعريف الرجوع عن إصدار الكود' });
+    expect((await glossaryLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await glossaryLink.press('Enter');
+    await expect(page).toHaveURL('/glossary#term-code-rollback');
+    const heading = page.locator('#term-code-rollback');
+    await expect(heading).toBeInViewport();
+    const definition = heading.locator('..');
+    await expect(definition).toContainText('ما بيرجع أعمدة قاعدة البيانات');
+    await expect(definition).toContainText('ما بيسحب إشعارًا وصل');
+    await definition.getByRole('link', { name: 'شوف مثال رجوع الكود ومخطط القاعدة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-code-rollback');
+    await expect(summary).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

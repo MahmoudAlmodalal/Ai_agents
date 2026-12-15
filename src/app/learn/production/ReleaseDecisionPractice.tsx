@@ -1,7 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -34,7 +34,7 @@ const cases = [
 
 const decisionIndex = 'release-case-index';
 const decisionCases = [
-  ['release-code-rollback', 'رجوع الكود ومخطط القاعدة'],
+  [RELEASE_CODE_ROLLBACK_ID, 'رجوع الكود ومخطط القاعدة'],
   ['release-migration-preview', 'معاينة الترحيل دون تنفيذ'],
   [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
   ['release-pdf-locale', 'لغة ملف PDF'],
@@ -74,12 +74,14 @@ export function ReleaseDecisionPractice() {
       </nav>
       <p><strong>جرّب قرارًا ثانيًا:</strong> النسخة الجديدة بتشتغل في Staging، بس ترحيلها حذف العمود القديم اللي بتحتاجه نسخة الرجوع. هل رقم النسخة القديمة وحده بكفي كخطة رجوع؟</p>
       <details className={styles.releaseAnswer}>
-        <summary id="release-code-rollback" className={styles.jumpTarget}>شو بيصير لو رجّعنا الكود لحاله؟</summary>
+        <summary id={RELEASE_CODE_ROLLBACK_ID} className={styles.jumpTarget}>شو بيصير لو رجّعنا الكود لحاله؟</summary>
         <dl className={styles.concepts}>
           <div><dt>قبل الإصدار</dt><dd>النسخة القديمة من تطبيق الواجبات تقرأ الموعد من <code dir="ltr">due_on</code>.</dd></div>
           <div><dt>بعد الترحيل</dt><dd>النسخة الجديدة تقرأ من <code dir="ltr">due_date</code>، والعمود <code dir="ltr">due_on</code> انحذف في المثال. رجوع الكود ما بيرجّع العمود؛ النسخة القديمة ما رح تلاقيه.</dd></div>
           <div><dt>القرار</dt><dd>أجّل النشر إذا كانت خطة الرجوع شرطًا وما ثبتت. اختبر القديم والجديد على مخطط بيئة اختبار مماثل، أو اختر ترحيلًا يحافظ على التوافق. ما تعتبر استرجاع نسخة احتياطية حلًا فوريًا: افحصه منفصلًا، وراجع أثره على البيانات اللي انكتبت بعدها.</dd></div>
         </dl>
+        <a href={`/glossary#${CODE_ROLLBACK_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>اقرأ تعريف الرجوع عن إصدار الكود</a>
+        {' '}
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
 
