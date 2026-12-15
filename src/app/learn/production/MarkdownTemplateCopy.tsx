@@ -50,7 +50,10 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
   return (
     <>
       <label className={styles.evidenceSheetLabel} htmlFor={id}>قالب Markdown</label>
-      <textarea id={id} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly />
+      <p id={`${id}-help`} className="text-xs leading-6 text-[var(--text-muted)]">
+        النص هون للقراءة والنسخ. افتح نسخة القالب بمحرّر النصوص عشان تعبّيها. إذا عندك ملف بنفس الاسم في مشروعك، أضف له الحقول اللي بتنقصه بدل ما تستبدله بالقالب الفارغ.
+      </p>
+      <textarea id={id} aria-describedby={`${id}-help`} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly />
       <div className={styles.evidenceSheetActions}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
         {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>}
