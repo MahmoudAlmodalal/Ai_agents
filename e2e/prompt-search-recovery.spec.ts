@@ -78,3 +78,22 @@ test('a prompt search with no results lets the learner clear only the phrase or 
   await expect(empty).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the prompt library points to a read-only review choice without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/prompts');
+    const guide = page.getByRole('complementary', { name: 'بدك مراجعة، مش تنفيذ؟' });
+    await expect(guide).toContainText('ما بيغيّر صلاحيات الوكيل');
+    const link = guide.getByRole('link', { name: 'افتح برومبت مراجعة المتطلبات' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/prompts/prompt-03-prd-review');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('مراجعة PRD');
+    await expect(page.getByText('تحليل فقط', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
