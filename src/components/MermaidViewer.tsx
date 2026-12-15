@@ -405,9 +405,17 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             </span>
           </div>
         ) : renderError ? (
-          <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs max-w-md text-center">
-            <p className="font-bold mb-1">تعذر تصيير المخطط:</p>
-            <p className="font-mono text-[11px] opacity-80">{renderError}</p>
+          <div dir="rtl" className="w-full min-w-0 max-w-md rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm leading-7 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+            <p className="font-bold" role="status">تعذّر عرض الصورة. كود المنظور المختار لسه متاح.</p>
+            <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(currentDiagramCode)}`}
+              download={`${topic.slug}-${perspective}.mmd`}
+              className={`${toolButton} mt-2 inline-flex items-center rounded-lg border border-current px-3 font-bold underline underline-offset-4`}>
+              نزّل مصدر Mermaid بدل الصورة
+            </a>
+            <details className="mt-2 text-xs">
+              <summary className={`${toolButton} cursor-pointer py-2 font-bold`}>تفاصيل خطأ المعاينة</summary>
+              <p dir="ltr" className="font-mono [overflow-wrap:anywhere]">{renderError}</p>
+            </details>
           </div>
         ) : (
           <div

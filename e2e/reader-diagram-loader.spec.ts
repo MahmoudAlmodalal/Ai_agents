@@ -148,3 +148,29 @@ test('a scriptless diagram has native keyboard access to each exact Mermaid sour
     await context.close();
   }
 });
+
+test('a failed diagram renderer leaves the exact selected source downloadable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof IntersectionObserver;
+  });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await diagram.getByRole('button', { name: 'تسلسل التفاعلات' }).press('Enter');
+  await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+  const source = diagram.locator('pre');
+  await expect(source).toContainText('sequenceDiagram');
+  const expected = await source.textContent();
+
+  // No preview was requested yet. Block its lazy-loaded scripts, not the page.
+  await page.route(url => /\/_next\/static\/chunks\/.*\.js$/.test(url.pathname), route => route.abort());
+  await diagram.getByRole('button', { name: 'اعرض المخطط الآن' }).press('Enter');
+  await expect(diagram.getByRole('status', { name: '' }).filter({ hasText: 'تعذّر عرض الصورة' })).toBeVisible({ timeout: 20_000 });
+  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeDisabled();
+  const link = diagram.getByRole('link', { name: 'نزّل مصدر Mermaid بدل الصورة' });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+  expect(file.suggestedFilename()).toBe('user-flow-modeling-sequence.mmd');
+  expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
