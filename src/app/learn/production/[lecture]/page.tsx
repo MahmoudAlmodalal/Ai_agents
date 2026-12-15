@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LAB_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LAB_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -99,6 +99,7 @@ export default async function ProductionLessonPage({ params }: Props) {
             {lesson.number === 17 ? 'راجع قرار الميزة السابق (اختياري)' : 'راجع مخرج المحاضرة السابقة'}
             <code dir="ltr" className="min-w-0 break-all">{previous.artifact}</code>
           </a> : <a className={styles.secondary} href="/learn/production/start">افتح خطوات بناء أول ميزة</a>}
+          {lesson.number === 14 && <a className={styles.secondary} href={`#${SAVE_PREVIEW_ID}`}>جرّب الفرق بين ظهور الصف وتأكيد الحفظ</a>}
           <a className={styles.secondary} href="#gate-title">شوف شروط التسليم</a>
         </div>
       </section>

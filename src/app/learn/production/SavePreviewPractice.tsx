@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SAVE_PREVIEW_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
 import styles from './production.module.css';
 
@@ -36,9 +37,9 @@ export function SavePreviewPractice() {
     setPhase(next);
   }
 
-  return <section className={styles.workedTrace} aria-labelledby="save-preview-title">
+  return <section className={styles.workedTrace} aria-labelledby={SAVE_PREVIEW_ID}>
     <p className={styles.eyebrow}>تمرين تفاعلي · محاكاة محلية فقط</p>
-    <h2 id="save-preview-title" tabIndex={-1} className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
+    <h2 id={SAVE_PREVIEW_ID} tabIndex={-1} className={styles.jumpTarget}>ظهر الصف فورًا. هل تأكّد الحفظ؟</h2>
     <p>بعض الواجهات بتعرض الواجب فور الضغط عشان تكون أسرع، قبل وصول ردّ الخادم. جرّب الفرق بين الصف المؤقت والسجل المؤكّد. المحاكاة لا ترسل طلبًا ولا تحفظ بيانات.</p>
     {!ready && <p className="mt-2 text-sm">إذا المحاكاة مش ظاهرة، تقدر تتبع الحالات المكتوبة بالكيبورد أو باللمس.</p>}
     <details className={styles.releaseAnswer}>

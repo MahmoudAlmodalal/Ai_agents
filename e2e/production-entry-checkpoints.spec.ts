@@ -114,3 +114,26 @@ test('a docs-only project has a useful review path before integration is testabl
     await context.close();
   }
 });
+
+test('lecture 14 entry opens the save explanation by keyboard without running a simulation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#lesson-entry');
+    const entry = page.getByRole('region', { name: 'من وين أبدأ؟' });
+    const shortcut = entry.getByRole('link', { name: 'جرّب الفرق بين ظهور الصف وتأكيد الحفظ', exact: true });
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL('/learn/production/14#save-preview-title');
+    const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+    await expect(exercise.locator('#save-preview-title')).toBeFocused();
+    await expect(exercise).toContainText('المحاكاة لا ترسل طلبًا ولا تحفظ بيانات');
+    await page.keyboard.press('Tab');
+    await expect(exercise.locator('summary').first()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(exercise.getByText('في هذه اللحظة ما بنحسبه واجبًا محفوظًا.', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
