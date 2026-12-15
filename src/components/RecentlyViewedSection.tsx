@@ -21,7 +21,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   onToggleBookmark,
 }) => {
   const [clearState, setClearState] = React.useState<'idle' | 'confirm' | 'failed' | 'cleared'>('idle');
-  const confirmedSlugs = React.useRef<readonly string[]>([]);
+  const [confirmedTopics, setConfirmedTopics] = React.useState<readonly RecentTopic[]>([]);
   const clearButton = React.useRef<HTMLButtonElement>(null);
   const cancelButton = React.useRef<HTMLButtonElement>(null);
   const result = React.useRef<HTMLParagraphElement>(null);
@@ -45,7 +45,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   };
 
   const notice = clearState === 'cleared' ? (
-      <p ref={result} tabIndex={-1} className="mb-5 rounded-xl border border-[var(--border-color)] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+      <p ref={result} tabIndex={-1} className="no-print mb-5 rounded-xl border border-[var(--border-color)] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
         تم مسح القراءات الأخيرة التي اخترتها. القراءات الجديدة والمفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.
       </p>
     ) : null;
@@ -81,7 +81,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
           ref={clearButton}
           type="button"
           onClick={() => {
-            confirmedSlugs.current = topics.map((topic) => topic.slug);
+            setConfirmedTopics([...topics]);
             setClearState('confirm');
           }}
           title="مسح سجل المشاهدات الأخيرة"
@@ -121,8 +121,11 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         >
           <p id={confirmationId} className="text-sm font-bold">تمسح القراءات الأخيرة؟</p>
           <p id={scopeId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-            رح تمسح القراءات اللي كانت ظاهرة عند فتح التأكيد فقط. المفضلة ونسخ الدروس بدون إنترنت ما بتتغيّر. لو انضاف موضوع مختلف من تبويب آخر بعد فتح التأكيد، رح يظل موجود.
+            رح تمسح المواضيع المذكورة تحت فقط. المفضلة ونسخ الدروس بدون إنترنت ما بتتغيّر. لو انضاف موضوع مختلف من تبويب آخر بعد فتح التأكيد، رح يظل موجود.
           </p>
+          <ul aria-label="الدروس المحددة للمسح" className="mt-2 list-disc space-y-1 ps-5 text-xs leading-6 text-[var(--text-main)]">
+            {confirmedTopics.map(({ slug, title }) => <li key={slug}><bdi className="wrap-anywhere">{title}</bdi></li>)}
+          </ul>
           {clearState === 'failed' && (
             <p role="alert" className="mt-1 text-xs leading-6 text-rose-700 dark:text-rose-300">
               تعذّر مسح السجل من تخزين المتصفح. السجل ما تغيّر؛ جرّب مرة ثانية.
@@ -132,7 +135,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
             <button ref={cancelButton} type="button" onClick={cancelClear} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               إلغاء
             </button>
-            <button type="button" onClick={() => setClearState(onClear(confirmedSlugs.current) ? 'cleared' : 'failed')} className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <button type="button" onClick={() => setClearState(onClear(confirmedTopics.map(({ slug }) => slug)) ? 'cleared' : 'failed')} className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               تأكيد المسح
             </button>
           </div>

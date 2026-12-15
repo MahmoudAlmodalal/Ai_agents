@@ -196,7 +196,7 @@ test('a failed history clear leaves recent lessons visible and allows a retry', 
   await expect(page.getByText(/تم مسح القراءات الأخيرة/)).toBeVisible();
 });
 
-test('a visit added in another tab while confirming history clear stays in the list', async ({ page, context }) => {
+test('history confirmation titles stay fixed until explicitly cancelled and reopened', async ({ page, context }) => {
   const history = 'engineering_guide_recently_viewed';
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/');
@@ -210,7 +210,37 @@ test('a visit added in another tab while confirming history clear stays in the l
   await recent.getByRole('button', { name: 'مسح السجل', exact: true }).press('Enter');
   const confirm = recent.getByRole('group', { name: 'تمسح القراءات الأخيرة؟' });
   await expect(confirm.getByRole('button', { name: 'إلغاء' })).toBeFocused();
+  const removalScope = confirm.getByRole('list', { name: 'الدروس المحددة للمسح' });
+  await expect(removalScope.getByRole('listitem')).toHaveText(['اختيار فكرة المشروع وتحديد MVP']);
 
+  const other = await context.newPage();
+  await other.goto('/learn/user-flow-modeling');
+  await expect(newVisit).toBeVisible();
+  await expect(removalScope.getByRole('listitem')).toHaveText(['اختيار فكرة المشروع وتحديد MVP']);
+  await expect(confirm.getByRole('button', { name: 'إلغاء' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  const clear = recent.getByRole('button', { name: 'مسح السجل', exact: true });
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(removalScope.getByRole('listitem')).toHaveCount(2);
+  await expect(removalScope.getByRole('listitem').first()).toContainText('User Flow');
+  await page.keyboard.press('Escape');
+  await expect(initial).toBeVisible();
+  await expect(newVisit).toBeVisible();
+});
+
+// The persistence path is independent of the displayed confirmation titles.
+test('confirming the open history snapshot still keeps a different visit added later', async ({ page, context }) => {
+  const history = 'engineering_guide_recently_viewed';
+  await page.goto('/');
+  await page.evaluate((key) => localStorage.setItem(key, '["project-idea-mvp","topic-04"]'), history);
+  await page.reload();
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  const initial = recent.locator('a[href="/learn/project-idea-mvp"]');
+  const newVisit = recent.locator('a[href="/learn/user-flow-modeling"]');
+  await recent.getByRole('button', { name: 'مسح السجل', exact: true }).press('Enter');
+  const confirm = recent.getByRole('group', { name: 'تمسح القراءات الأخيرة؟' });
+  await expect(confirm.getByRole('button', { name: 'إلغاء' })).toBeFocused();
   const other = await context.newPage();
   await other.goto('/learn/user-flow-modeling');
   await expect(newVisit).toBeVisible();
