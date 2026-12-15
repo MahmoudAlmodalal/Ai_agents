@@ -856,3 +856,41 @@ test('diagram comparison and filters wait for scripts without hiding readable ca
   await expect(page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('diagram clipboard fallback does not claim selection when the browser leaves it collapsed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new DOMException('Blocked', 'NotAllowedError'); } },
+    });
+    const select = HTMLTextAreaElement.prototype.select;
+    HTMLTextAreaElement.prototype.select = function () {
+      if (document.documentElement.hasAttribute('data-test-selection-enabled')) select.call(this);
+      else this.setSelectionRange(0, 0);
+    };
+  });
+  await page.goto('/learn/diagram-lab');
+  const erd = page.locator('article#diagram-erd');
+  const copy = erd.getByRole('button', { name: /نسخ كود/ });
+  const manual = erd.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' });
+  const status = erd.getByRole('status', { name: 'حالة النسخ' });
+  await copy.press('Enter');
+  await expect(manual).toBeFocused();
+  await expect(status).toContainText('الكود ظاهر بالأسفل');
+  await expect(status).not.toContainText('تم تحديد الكود');
+  expect(await manual.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, 0]);
+  const select = erd.getByRole('button', { name: 'حدّد كود المخطط' });
+  expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => document.documentElement.setAttribute('data-test-selection-enabled', 'true'));
+  await select.press('Enter');
+  await expect(manual).toBeFocused();
+  await expect(status).toContainText('تم تحديد الكود؛ انسخه يدويًا');
+  expect(await manual.evaluate((field: HTMLTextAreaElement) => field.value.slice(field.selectionStart, field.selectionEnd))).toBe(await manual.inputValue());
+  await manual.press('Escape');
+  await expect(manual).toHaveCount(0);
+  await expect(copy).toBeFocused();
+  await expect(status).not.toContainText('تم نسخ');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

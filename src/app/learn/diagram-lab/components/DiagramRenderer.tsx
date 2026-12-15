@@ -31,6 +31,17 @@ const sourceExtensions: Record<DiagramFamily, string> = {
 
 type RenderResult = { key: string; svg: string } | { key: string; error: string };
 
+function trySelectDiagramSource(source: HTMLTextAreaElement | null) {
+  if (!source) return false;
+  try {
+    source.focus();
+    source.select();
+    return source.value.length > 0 && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+  } catch {
+    return false;
+  }
+}
+
 interface DiagramRendererProps {
   item: DiagramLabItem;
 }
@@ -42,6 +53,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const [renderResult, setRenderResult] = useState<RenderResult | null>(null);
   const [hasApproachedPreview, setHasApproachedPreview] = useState(false);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [manualSelected, setManualSelected] = useState(false);
   const [copyStatus, setCopyStatus] = useState<{ outcome: 'copied' | 'manual'; id: number } | null>(null);
   const [download, setDownload] = useState<{ name: string; source: string; href: string } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
@@ -49,6 +61,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
   const previewPanel = useRef<HTMLDivElement>(null);
   const manualSource = useRef<HTMLTextAreaElement>(null);
+  const sourceCopyButton = useRef<HTMLButtonElement>(null);
   const copyAttempt = useRef(0);
   const sourceGuideId = React.useId();
   const copied = copyStatus?.outcome === 'copied';
@@ -85,8 +98,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
   useEffect(() => {
     if (copyStatus?.outcome !== 'manual') return;
-    manualSource.current?.focus();
-    manualSource.current?.select();
+    setManualSelected(trySelectDiagramSource(manualSource.current));
   }, [copyStatus]);
 
   // Detect dark mode
@@ -154,6 +166,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
   const handleCopy = async () => {
     const id = ++copyAttempt.current;
+    setManualSelected(false);
     setCopyStatus(null);
     try {
       await navigator.clipboard.writeText(activeCode);
@@ -257,6 +270,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           <button
             type="button"
             aria-describedby={item.sourceGuide ? sourceGuideId : undefined}
+            ref={sourceCopyButton}
             onClick={handleCopy}
             className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
               copied
@@ -307,10 +321,17 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
       )}
 
       <p role="status" aria-label="حالة النسخ" className={manualCopy ? 'px-4 pt-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-        {manualCopy ? 'تعذّر النسخ التلقائي. الكود محدّد ويمكنك نسخه يدويًا.' : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
+        {manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : 'تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛ حدّده وانسخه يدويًا أو نزّل المصدر.') : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
       </p>
       {manualCopy && (
-        <div className="px-4 pb-3 pt-2">
+        <div className="px-4 pb-3 pt-2" onKeyDown={event => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          setCopyStatus(null);
+          sourceCopyButton.current?.focus();
+        }}>
+          <button type="button" onClick={() => setManualSelected(trySelectDiagramSource(manualSource.current))}
+            className="mb-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">حدّد كود المخطط</button>
           <textarea
             ref={manualSource}
             value={activeCode}
@@ -319,7 +340,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
             rows={6}
             spellCheck={false}
             aria-label="كود المخطط للنسخ اليدوي"
-            className="w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 font-mono text-xs"
+            className="w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           />
         </div>
       )}
