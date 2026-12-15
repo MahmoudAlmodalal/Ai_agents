@@ -17,14 +17,14 @@ export const metadata = coursePageMetadata(
 );
 
 const steps = [
-  'ابدأ بالمشكلة والمستخدم والقيمة ونطاق MVP واكتب سياق مشروعك.',
-  'استخدم Grill Me لحسم الأسئلة ثم اكتب PRD وراجع المتطلبات.',
-  'احفظ الوثائق محليًا في Git، وشارك فرعًا على GitHub فقط عند الحاجة وبعد الإذن. ثم ارسم مسارات المستخدم والمخططات اللازمة.',
-  'حلّل UX وصمّم شاشة مرجعية ونظام تصميم و Prototype.',
-  'عند بدء كود الفرونت جهّز وكيل البرمجة و Skills و MCP ثم خطط ونفذ تدريجيًا.',
-  'ابنِ الخادم وقاعدة البيانات وفق عقد API والصلاحيات واربط الواجهة بهما.',
-  'اختبر رحلة Full-Stack والبيانات والأخطاء ثم جهّز النشر والتشغيل.',
-  'سلّم المشروع ووثائقه واعرض النتيجة وما تحقق فعليًا.',
+  { description: 'ابدأ بالمشكلة والمستخدم والقيمة ونطاق MVP واكتب سياق مشروعك.', label: 'حدّد فكرة مشروعك', slug: 'project-idea-mvp' },
+  { description: 'استخدم Grill Me لحسم الأسئلة ثم اكتب PRD وراجع المتطلبات.', label: 'افتح درس حسم الأسئلة', slug: 'discovery-grill-me' },
+  { description: 'احفظ الوثائق محليًا في Git، وشارك فرعًا على GitHub فقط عند الحاجة وبعد الإذن. ثم ارسم مسارات المستخدم والمخططات اللازمة.', label: 'احفظ أول وثيقة بـ Git', slug: 'git-project-docs' },
+  { description: 'حلّل UX وصمّم شاشة مرجعية ونظام تصميم و Prototype.', label: 'خطّط تجربة أول شاشة', slug: 'ux-blueprint' },
+  { description: 'عند بدء كود الفرونت جهّز وكيل البرمجة و Skills و MCP ثم خطط ونفذ تدريجيًا.', label: 'افهم دور وكيل البرمجة', slug: 'ai-coding-agent' },
+  { description: 'ابنِ الخادم وقاعدة البيانات وفق عقد API والصلاحيات واربط الواجهة بهما.', label: 'حدّد عقد الواجهة والخادم', slug: 'backend-architecture-api-contracts' },
+  { description: 'اختبر رحلة Full-Stack والبيانات والأخطاء ثم جهّز النشر والتشغيل.', label: 'افحص أول رحلة متكاملة', slug: 'full-stack-journey-testing' },
+  { description: 'سلّم المشروع ووثائقه واعرض النتيجة وما تحقق فعليًا.', label: 'حضّر عرض مشروعك', slug: 'project-demo-day' },
 ];
 
 const prereqs = [
@@ -112,23 +112,30 @@ export default function StartPage() {
             <Link href="/start#project-path" className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
               خارطة المشروع <span aria-hidden="true">↓</span>
             </Link>
+            <a href="#start-first-steps" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              خطوات الطالب الأولى
+            </a>
           </section>
           <EntryQuestion />
         </header>
 
         <InteractiveWorkflowExample className="mt-6" />
 
-        <section className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
-          <h2 className="text-xl font-black">خطوات الطالب الأولى</h2>
+        <section aria-labelledby="start-first-steps" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6">
+          <h2 id="start-first-steps" tabIndex={-1} className="scroll-mt-28 rounded text-xl font-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">خطوات الطالب الأولى</h2>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">الروابط بتفتح درس البداية لكل خطوة، مش كل دروس المرحلة.</p>
           <ol className="mt-4 grid gap-3 md:grid-cols-2">
-            {steps.map((s, i) => (
-              <li key={i} className="flex gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--action-bg)] font-mono text-sm font-black text-[var(--action-text)]">
+            {steps.map(({ description, label, slug }, i) => (
+              <li key={slug} className="flex gap-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--action-bg)] font-mono text-sm font-black text-[var(--action-text)]">
                   {i + 1}
                 </span>
-                <span className="text-sm leading-7">
-                  <BidiText text={s} />
-                </span>
+                <div className="min-w-0 text-sm leading-7">
+                  <p><BidiText text={description} /></p>
+                  <Link href={`/learn/${slug}`} className="mt-1 inline-flex min-h-[44px] items-center rounded text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <BidiText text={label} />
+                  </Link>
+                </div>
               </li>
             ))}
           </ol>
