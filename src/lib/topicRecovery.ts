@@ -34,8 +34,9 @@ function productionNumberFromPastedPath(input: string) {
 export function matchProductionRecoveryLecture(input: string) {
   // Pasted links are lookup text only. Never visit the pasted host or carry over its query/fragment.
   const number = productionNumberFromPastedPath(input) ?? parseProductionLectureNumber(input);
+  if (number === null) return null;
   const lecture = PRODUCTION_LESSONS.find(item => String(item.number) === number);
-  return lecture ? { number: lecture.number, title: lecture.title, href: productionLessonPath(lecture.number) } : null;
+  return { lecture: lecture ? { number: lecture.number, title: lecture.title, href: productionLessonPath(lecture.number) } : null };
 }
 
 

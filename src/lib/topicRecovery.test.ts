@@ -25,28 +25,31 @@ test('empty and unknown input never produces a new or guessed destination', () =
 
 test('explicit production lecture wording does not change core number lookups', () => {
   for (const query of ['محاضرة ٢٠', 'محاضرة رقم ۰۲۰', 'Lecture #20']) {
-    assert.equal(matchProductionRecoveryLecture(query)?.href, '/learn/production/20');
+    assert.equal(matchProductionRecoveryLecture(query)?.lecture?.href, '/learn/production/20');
   }
-  for (const query of ['٢٠', 'درس ٢٠', 'موضوع ٢٠', 'محاضرة ٢١', 'نص محاضرة ٢٠ إضافي']) {
+  for (const query of ['٢٠', 'درس ٢٠', 'موضوع ٢٠', 'نص محاضرة ٢٠ إضافي']) {
     assert.equal(matchProductionRecoveryLecture(query), null);
   }
+  assert.deepEqual(matchProductionRecoveryLecture('محاضرة ٢١'), { lecture: null });
   assert.deepEqual(slugs('درس ٢٠'), ['screen-inventory']);
 });
 
 test('production links resolve only to a published course lecture, discarding host, query and fragment', () => {
   for (const query of ['/learn/production/20', ' https://example.invalid/learn/production/20/?draft=example#old ']) {
-    assert.equal(matchProductionRecoveryLecture(query)?.href, '/learn/production/20');
+    assert.equal(matchProductionRecoveryLecture(query)?.lecture?.href, '/learn/production/20');
   }
-  for (const query of ['/learn/production/21', '/learn/production/20/unpublished', 'https://example.invalid/?url=/learn/production/20', 'javascript:/learn/production/20']) {
+  assert.deepEqual(matchProductionRecoveryLecture('/learn/production/21'), { lecture: null });
+  for (const query of ['/learn/production/20/unpublished', 'https://example.invalid/?url=/learn/production/20', 'javascript:/learn/production/20']) {
     assert.equal(matchProductionRecoveryLecture(query), null);
   }
 });
 
 test('a pasted production link accepts localized digits without interpreting encoded separators', () => {
   for (const digits of ['020', '٠٢٠', '۰۲۰', '0٢0', '%D9%A2%D9%A0', '%DB%B2%DB%B0', '%32%30']) {
-    assert.equal(matchProductionRecoveryLecture(`https://example.invalid/learn/production/${digits}?old=1#part`)?.href, '/learn/production/20');
+    assert.equal(matchProductionRecoveryLecture(`https://example.invalid/learn/production/${digits}?old=1#part`)?.lecture?.href, '/learn/production/20');
   }
-  for (const segment of ['٢١', '20%2F', '20%3F', '20%23', '20%00', '%D9', '%25D9%25A2', '20%ZZ', '٢٠/١٤']) {
+  assert.deepEqual(matchProductionRecoveryLecture('/learn/production/٢١'), { lecture: null });
+  for (const segment of ['20%2F', '20%3F', '20%23', '20%00', '%D9', '%25D9%25A2', '20%ZZ', '٢٠/١٤']) {
     assert.equal(matchProductionRecoveryLecture(`/learn/production/${segment}`), null);
   }
   for (const suffix of ['?redirect=', '#']) {

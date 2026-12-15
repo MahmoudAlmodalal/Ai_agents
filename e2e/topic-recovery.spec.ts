@@ -46,15 +46,24 @@ test('legacy course links resolve without using the recovery page', async ({ pag
   await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
 });
 
-test('a failed interactive lecture search still offers the production index by keyboard', async ({ page }) => {
+test('an unlisted production lecture offers the right index without opening it automatically', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   await page.goto('/learn/missing-lecture-example');
-  await page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' }).fill('محاضرة ٩٩٩');
-  await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
-  const link = page.getByRole('navigation', { name: 'روابط تساعدك تكمل' }).getByRole('link', { name: /فهرس محاضرات الإنتاج/ });
-  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  const link = page.getByRole('link', { name: 'افتح فهرس محاضرات الإنتاج', exact: true });
+  for (const query of ['محاضرة ٩٩٩', '/learn/production/٢١?old=draft#example']) {
+    await search.fill(query);
+    await expect(page.getByRole('status').filter({ hasText: 'لم نجد محاضرة إنتاج بهذا الرقم' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'الدروس المطابقة' })).toHaveCount(0);
+    await search.press('Enter');
+    await expect(link).toBeFocused();
+    await expect(link).toHaveAttribute('href', '/learn/production#lectures');
+    await expect(page).toHaveURL('/learn/missing-lecture-example');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
   await link.press('Enter');
   await expect(page).toHaveURL('/learn/production#lectures');
+  await expect(page.locator('#lectures')).toBeFocused();
   await expect(page.locator('#lectures a[id^="production-lecture-"]')).toHaveCount(7);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -131,7 +140,8 @@ test('a pasted production lecture URL recovers the canonical local page without 
   await page.goto('/learn/typo-in-production-link');
   const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
   await search.fill('https://example.invalid/learn/production/%D9%A2%D9%A1?draft=example#old');
-  await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'لم نجد محاضرة إنتاج بهذا الرقم' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'افتح فهرس محاضرات الإنتاج', exact: true })).toHaveAttribute('href', '/learn/production#lectures');
   const result = page.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
   for (const segment of ['٢٠', '%D9%A0%D9%A2%D9%A0', '020']) {
     await search.fill(`https://example.invalid/learn/production/${segment}?draft=example#old`);

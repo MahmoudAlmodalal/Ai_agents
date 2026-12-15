@@ -21,12 +21,13 @@ export function TopicRecoverySearch({ topics, prompts }: { topics: RecoveryTopic
   }
   useEffect(() => setReady(true), []);
   const promptLookup = matchPromptRecovery(query, prompts);
-  const lecture = promptLookup ? null : matchProductionRecoveryLecture(query);
-  const results = promptLookup || lecture ? [] : matchRecoveryTopics(query, topics);
+  const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query);
+  const lecture = lectureLookup?.lecture;
+  const results = promptLookup || lectureLookup ? [] : matchRecoveryTopics(query, topics);
   const status = promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
-    : lecture
-    ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.'
+    : lectureLookup
+    ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
     : !query.trim()
     ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : results.length > MAX_SHOWN
@@ -68,8 +69,8 @@ export function TopicRecoverySearch({ topics, prompts }: { topics: RecoveryTopic
       className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 break-words">{promptLookup.prompt ? `برومبت · ${promptLookup.prompt.title}` : 'افتح فهرس البرومبتات'}</span>
     </Link>}
-    {lecture && <Link ref={firstResult} href={lecture.href} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
-      <span className="min-w-0 break-words">محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</span>
+    {lectureLookup && <Link ref={firstResult} href={lecture?.href ?? PRODUCTION_LECTURE_INDEX_PATH} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+      <span className="min-w-0 break-words">{lecture ? <>محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</> : 'افتح فهرس محاضرات الإنتاج'}</span>
     </Link>}
     {results.length > 0 && <ul className="mt-3 space-y-2" aria-label="الدروس المطابقة">
       {results.slice(0, MAX_SHOWN).map((topic, index) => <li key={topic.slug}>
