@@ -417,9 +417,20 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                   }}
                 >مسح إجابة هذا السؤال</button>
               )}
-              {feedback && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7" role="status" aria-live="polite">
-                <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
-                <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
+              {feedback && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+                <div role="status" aria-live="polite">
+                  <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
+                  <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
+                </div>
+                {reviewIndex === questionIndex && (
+                  <button type="button" onClick={() => {
+                    const result = quizResultRef.current;
+                    result?.focus({ preventScroll: true });
+                    result?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                  }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    ارجع لملخّص نتيجة الفحص
+                  </button>
+                )}
               </div>}
             </fieldset>;
           })}

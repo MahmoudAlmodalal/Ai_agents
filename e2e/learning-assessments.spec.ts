@@ -18,7 +18,7 @@ test.describe('objective quiz and practical self-assessment', () => {
   test.describe.configure({ timeout: 90_000 });
 
   test('keyboard submission focuses the new result and offers the first question that needs review', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(`/learn/${topicSlug}`);
     const quiz = quizSection(page);
     const evidence = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
@@ -40,11 +40,18 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(journey).toBeFocused();
     await expect(journey.getByRole('status')).toContainText('لم تُجب عن هذا السؤال');
     await expect(selected).toBeChecked();
+    const returnToResult = journey.getByRole('button', { name: 'ارجع لملخّص نتيجة الفحص', exact: true });
+    expect((await returnToResult.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await returnToResult.press('Enter');
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport();
+    await expect(selected).toBeChecked();
+    await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
 
     await page.reload();
     await expect(result).toBeVisible();
     await expect(result).not.toBeFocused();
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('keyboard can leave one selected answer blank without losing the other answers', async ({ page }) => {
