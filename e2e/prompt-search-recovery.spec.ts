@@ -93,6 +93,16 @@ test('the prompt library points to a read-only review choice without scripts', a
     await expect(page.getByRole('heading', { level: 1 })).toContainText('مراجعة PRD');
     await expect(page.getByText('تحليل فقط', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const output = page.getByRole('region', { name: 'وين تكتب ملاحظة المراجعة؟' });
+    await expect(output).toContainText('اقتراح الوكيل مش قرار معتمد');
+    const draft = output.getByRole('link', { name: 'افتح مسودة توثيق ملاحظات المراجعة', exact: true });
+    expect((await draft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await draft.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-prd-review');
+    const summary = page.locator('#starter-prd-review');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await expect(summary.locator('..').locator('pre')).toContainText('صاحب القرار ومصدره');
   } finally {
     await context.close();
   }
