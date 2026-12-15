@@ -255,6 +255,12 @@ export default function LearnOverviewPage() {
           </div>
         </section>
 
+        <section aria-labelledby="learn-production-bridge" className="mt-10 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
+          <h2 id="learn-production-bridge" className="text-lg font-black">عندك ميزة جاهزة للفحص؟</h2>
+          <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">خُد رحلة واحدة من نفس مشروعك للمحاضرة ١٤. مثلًا: جرّب حفظ واجب تجريبي وقارن اللي ظهر في الشاشة باللي رجع من الخادم. إذا اللي عندك مواصفة وخطة بس، راجع ارتباط المتطلب بمهمة التنفيذ وسجّل فحص الربط «لم يُنفّذ».</p>
+          <a href="/learn/production/14#lesson-entry" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح نقطة بداية المحاضرة ١٤</a>
+        </section>
+
         {/* Footer Navigation CTA */}
         <div className="mt-12 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8 text-center">
           <h3 className="text-lg sm:text-xl font-black text-[var(--text-main)] mb-2">

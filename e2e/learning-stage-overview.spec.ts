@@ -241,3 +241,22 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the end of the learning map points to the production entry check without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn');
+    const bridge = page.getByRole('region', { name: 'عندك ميزة جاهزة للفحص؟' });
+    await expect(bridge).toContainText('سجّل فحص الربط «لم يُنفّذ»');
+    const next = bridge.getByRole('link', { name: 'افتح نقطة بداية المحاضرة ١٤', exact: true });
+    expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await next.press('Enter');
+    await expect(page).toHaveURL('/learn/production/14#lesson-entry');
+    await expect(page.locator('#lesson-entry')).toBeFocused();
+    await expect(page.getByText('عندك مواصفة وخطة ومهام، بس لسه ما في كود؟', { exact: true })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
