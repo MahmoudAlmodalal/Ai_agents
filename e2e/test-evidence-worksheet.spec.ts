@@ -180,3 +180,38 @@ test('a weakened check does not replace evidence of a failed acceptance criterio
     await context.close();
   }
 });
+
+test('test order evidence separates blocked setup from an observed product failure', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    await index.getByRole('link', { name: 'اختبار يعتمد على حالة سابقة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-test-order');
+    const summary = page.locator('#qa-proof-test-order');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('ما وصلنا لخطوة الأرشفة أصلًا');
+    await expect(example).toContainText('ما أثبت إن زر الأرشفة معطّل');
+    await expect(example).toContainText('رحلة واحدة معلنة بخطوتين');
+    await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب الاختبارات' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/اعتماد الحالة على ترتيب الاختبارات:.*نتيجتها منفردة وضمن المجموعة/);
+    await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(field).not.toHaveValue(/زر الأرشفة/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

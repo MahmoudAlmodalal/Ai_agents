@@ -41,7 +41,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
       const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
-      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-expected-rejection', 'qa-proof-blocked-setup', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-test-not-run', 'qa-proof-weakened-check'];
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-expected-rejection', 'qa-proof-blocked-setup', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-test-not-run', 'qa-proof-weakened-check', 'qa-proof-test-order'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       for (const target of targets) {
         const jump = navigation.locator(`a[href="#${target}"]`);
