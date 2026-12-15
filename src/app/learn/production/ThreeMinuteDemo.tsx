@@ -1,3 +1,4 @@
+import { DEMO_CASE_STUDY_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import Link from 'next/link';
@@ -52,6 +53,16 @@ export function ThreeMinuteDemo() {
           <div><dt>شو ما تدّعي؟</dt><dd>التسجيل ما بيثبت إن الحفظ تم على B. وانقطاع الاتصال لحاله ما بيثبت إنه فشل. نتيجة الحفظ على النسخة الحالية غير مؤكدة.</dd></div>
           <div><dt>شو توثّق بعد العرض؟</dt><dd>سجّل شو ظهر مباشرة على B، وشو عرضت من تسجيل A، وافصل دليل النسخة السابقة عن فحص B اللي لازم تعيده.</dd></div>
         </dl>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-edited-evidence" className={styles.jumpTarget}>قصّيت جزء من التسجيل. شو بيضل دليل؟</summary>
+        <p><strong>مثال افتراضي:</strong> بالمقطع الأول ضغطت «حفظ». بعد قصّة بالمونتاج، بتظهر قائمة فيها واجب بنفس العنوان، من دون رسالة التأكيد أو معرّف يربطه بمحاولة الحفظ.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو بيبين المقطع؟</dt><dd>بيبين الضغطة وبيبين واجبًا بنفس العنوان. ما بيأكد إن هالضغطة أنشأت الواجب، ولا قديش أخذ ظهوره. ممكن السجل كان موجود قبل.</dd></div>
+          <div><dt>كيف تعرضه بأمانة؟</dt><dd>سمّه «تسجيل مختصر» واذكر شو انقصّ. إذا الدليل المطلوب هو نجاح الحفظ، اعرض تسجيلًا واضحًا من نفس النسخة ببيانات اصطناعية، أو دليلًا مسموحًا يربط معرّف السجل الجديد بالمحاولة ويبيّن قراءته بعد الحفظ.</dd></div>
+          <div><dt>إذا الدليل مش متاح</dt><dd>قل «عرضت الواجهة؛ الحفظ غير مؤكّد من هالمقطع». وسجّل الجزء المحذوف والدليل اللي رح تحتاجه. لا تحسب زمن الاستجابة من فيديو فيه قصّ.</dd></div>
+        </dl>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التسجيل المختصر</a>
       </details>
       <p><strong>قبل المشاركة:</strong> بالمثال الافتراضي، اسم الواجب تجريبي، بس تسجيل الشاشة بيبيّن بريد طالب حقيقي في قائمة الحساب. كمان رابط نتيجة الاختبار بيفتح بحسابك فقط. أي دليل فيك تشاركه؟</p>
       <details className={styles.releaseAnswer}>

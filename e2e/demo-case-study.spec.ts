@@ -240,3 +240,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('the demo separates a cut recording from proof of the operation without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-edited-evidence');
+    const summary = page.locator('#demo-edited-evidence');
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('الحفظ غير مؤكّد من هالمقطع');
+    await expect(example).toContainText('لا تحسب زمن الاستجابة من فيديو فيه قصّ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق التسجيل المختصر' }).press('Enter');
+    const sheet = page.locator('#demo-case-study-worksheet');
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const template = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/إذا التسجيل مختصر:.*شو انقصّ.*الدليل المتاح/);
+    await expect(template).not.toHaveValue(/بيبين الضغطة/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
