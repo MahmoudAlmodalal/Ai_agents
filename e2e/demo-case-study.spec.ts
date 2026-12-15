@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(4);
+      await expect(links).toHaveCount(5);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -300,3 +300,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('Demo Day separates fictional input from a mocked service and keeps the worksheet download blank', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+    await index.getByRole('link', { name: 'عرض ببيانات اصطناعية أو ردّ تمثيلي', exact: true }).press('Enter');
+    const summary = page.locator('#demo-mocked-service');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (!(await example.evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+    await expect(example).toContainText('المدخلات اصطناعية بالعرضين');
+    await expect(example).toContainText('ما جرّبنا الحفظ بالخادم هون');
+    await expect(example).toContainText('النتيجة ما بتثبت نشرًا أو حفظًا على الإنتاج');
+    await expect(example).toContainText('مش نتائج تشغيل حقيقية');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق الأجزاء المتّصلة' });
+    await worksheetLink.press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (!(await worksheet.locator('..').evaluate(el => (el as HTMLDetailsElement).open))) await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الأجزاء المتّصلة في العرض.*وما الذي قرأته فعلًا بعد الحفظ/);
+    await expect(field).toHaveValue(/طريقة العرض: لم يُعرض بعد/);
+    await expect(field).not.toHaveValue(/واجب برمجة تجريبي|هاي معاينة للواجهة/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.getByRole('link', { name: 'راجع مثال فحص الردّ التمثيلي' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-stubbed-response');
+    await expect(page.locator('#qa-proof-stubbed-response')).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});

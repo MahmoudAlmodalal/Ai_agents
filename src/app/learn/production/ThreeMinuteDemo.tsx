@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, QA_STUB_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import Link from 'next/link';
@@ -32,6 +32,7 @@ const demoSteps = [
 const demoCases = [
   ['demo-older-recording', 'تسجيل من نسخة أقدم'],
   ['demo-edited-evidence', 'فيديو مقصوص'],
+  ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
   ['demo-sharing-check', 'أمان مشاركة التسجيل'],
   ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
 ] as const;
@@ -55,6 +56,7 @@ export function ThreeMinuteDemo() {
       </div>
       <OpenDetailsFragment prefix="demo-older-recording" />
       <OpenDetailsFragment prefix="demo-edited-evidence" />
+      <OpenDetailsFragment prefix="demo-mocked-service" />
       <OpenDetailsFragment prefix="demo-sharing-check" />
       <OpenDetailsFragment prefix="demo-follow-up-experiment" />
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
@@ -80,6 +82,19 @@ export function ThreeMinuteDemo() {
           <div><dt>إذا الدليل مش متاح</dt><dd>قل «عرضت الواجهة؛ الحفظ غير مؤكّد من هالمقطع». وسجّل الجزء المحذوف والدليل اللي رح تحتاجه. لا تحسب زمن الاستجابة من فيديو فيه قصّ.</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التسجيل المختصر</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-mocked-service" className={styles.jumpTarget}>الواجب ظهر بالديمو. شو كان متّصلًا فعلًا؟</summary>
+        <p><strong>مثال افتراضي:</strong> في العرضين الطالب بيدخل «واجب برمجة تجريبي» وبيشوفه بالقائمة. المدخلات اصطناعية بالعرضين؛ اللي اختلف هو مصدر الرد.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ردّ تمثيلي بدل الخدمة</dt><dd>قل للجمهور: «هاي معاينة للواجهة. الردّ الجاهز خلّاها تعرض الواجب، وما جرّبنا الحفظ بالخادم هون». لا تسجّل إن البيانات انكتبت أو إن حدا يقدر يسترجعها بجلسة جديدة.</dd></div>
+          <div><dt>خدمة وقاعدة اختبار متّصلتان</dt><dd>إذا عرضت الواجب الجديد، وبعدها قرأت السجل نفسه بمعرّفه من قاعدة الاختبار المعزولة، تقدر تقول إنك تحقّقت من حفظه في هاي البيئة. البيانات الاصطناعية ما بتجعل الخدمة تمثيلية، والنتيجة ما بتثبت نشرًا أو حفظًا على الإنتاج.</dd></div>
+          <div><dt>كيف تكتبه؟</dt><dd>اذكر تحت الرحلة شو كان متّصلًا وشو استبدلته، واربط وصف النتيجة بالقراءة اللي عملتها فعليًا. إذا ما قرأت السجل أو ما قدرت تتحقّق من المسار، اكتب شو بقي غير متحقّق منه.</dd></div>
+        </dl>
+        <p>هاي طريقتان لوصف عرض افتراضي، مش نتائج تشغيل حقيقية.</p>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
+        <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <p><strong>قبل المشاركة:</strong> بالمثال الافتراضي، اسم الواجب تجريبي، بس تسجيل الشاشة بيبيّن بريد طالب حقيقي في قائمة الحساب. كمان رابط نتيجة الاختبار بيفتح بحسابك فقط. أي دليل فيك تشاركه؟</p>
