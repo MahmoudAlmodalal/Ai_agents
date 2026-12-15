@@ -395,7 +395,15 @@ test('all six project filenames have direct native bookmarks when template searc
       await expect(summary).toBeFocused();
       await expect(summary).toBeInViewport();
       if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
-      await expect(summary.locator('..').getByLabel(`نص مسودة ${title}`, { exact: true })).toBeVisible();
+      const panel = summary.locator('..');
+      await expect(panel.getByLabel(`نص مسودة ${title}`, { exact: true })).toBeVisible();
+      const back = panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/templates#project-draft-index-' + id);
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
+      await expect(panel).toHaveAttribute('open', '');
     }
     expect(downloads).toBe(0);
     await expect(page.getByRole('article')).toHaveCount(14);
@@ -403,4 +411,31 @@ test('all six project filenames have direct native bookmarks when template searc
   } finally {
     await context.close();
   }
+});
+
+test('returning from a searched draft leaves its text open and continues at the exact filename', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = search.getByRole('searchbox');
+  await field.fill('DECISIONS_LOG.md');
+  await field.press('Enter');
+  const result = search.getByRole('link', { name: /^افتح مسودة المشروع/ });
+  await expect(result).toBeFocused();
+  await page.keyboard.press('Enter');
+  const summary = page.locator('#starter-decisions-log');
+  const panel = summary.locator('..');
+  await expect(summary).toBeFocused();
+  await panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات' }).press('Enter');
+  const index = page.getByRole('list', { name: 'أسماء مسودات المشروع' });
+  const item = index.getByRole('link', { name: 'سجل القرارات: docs/DECISIONS_LOG.md' });
+  await expect(page).toHaveURL('/templates#project-draft-index-starter-decisions-log');
+  await expect(item).toBeFocused();
+  await expect.poll(() => item.evaluate(node => node.getBoundingClientRect().top >=
+    (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+  await expect(panel).toHaveAttribute('open', '');
+  await expect(field).toHaveValue('DECISIONS_LOG.md');
+  await page.keyboard.press('Tab');
+  await expect(index.getByRole('link', { name: 'مراجعة PRD: docs/PRD_REVIEW.md' })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -14,6 +14,7 @@ export const metadata = coursePageMetadata(
 );
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
+const draftIndexLinkId = (id: string) => `project-draft-index-${id}`;
 
 export default function TemplatesPage() {
   return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
@@ -61,7 +62,7 @@ export default function TemplatesPage() {
           <h3 id="project-drafts-file-index" className="mt-2 text-sm font-bold">أسماء مسودات المشروع</h3>
           <ul aria-labelledby="project-drafts-file-index" className="mt-2 grid gap-2 sm:grid-cols-2">
             {AUTHORED_PROJECT_DRAFTS.map(draft => <li key={draft.id} className="min-w-0">
-              <a href={`#${draft.id}`} className={`flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+              <a id={draftIndexLinkId(draft.id)} href={`#${draft.id}`} className={`flex min-h-[44px] min-w-0 scroll-mt-28 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
                 <span>{draft.title}:</span> <bdi dir="ltr" className="min-w-0 break-all">{draft.path}</bdi>
               </a>
             </li>)}
@@ -233,6 +234,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
           {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
+          <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>
         </div>
       </div>
     </details>
