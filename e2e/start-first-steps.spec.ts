@@ -47,6 +47,8 @@ test('the optional action card downloads blank and works without scripts', async
     await entry.press('Enter');
     const card = entry.locator('..');
     await expect(card).toContainText('هذا دليل على التصميم، مش إن التطبيق فعلاً رفض الطلب');
+    await expect(card).toContainText('جرّب طلبًا اصطناعيًا واحدًا ناقص حقل مطلوب');
+    await expect(card).toContainText('إذا ما فحصت قاعدة الاختبار، ما بتقدر تقول إن الطلب ما انحفظ');
     await expect(card.locator('form, input, textarea')).toHaveCount(0);
     const link = card.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

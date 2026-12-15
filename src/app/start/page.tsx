@@ -168,6 +168,7 @@ export default function StartPage() {
             <div className="space-y-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">
               <p>اكتب فكرة وحدة فهمتها، وإجراء واحد رح تعمله على مشروعك، ودليل تقدر تراجعه بعده. استخدم ورقة أو نزّل البطاقة الفارغة. ما في إرسال أو تسجيل بالموقع.</p>
               <p><strong className="text-[var(--text-main)]">مثال:</strong> فهمت إن الرسم ما بيثبت تنفيذ الرحلة. رح أرسم شو بصير إذا أرسل الطالب طلب استعارة ببيانات ناقصة. دليلي: المخطط بيبيّن مكان رسالة الخطأ وطريق الرجوع للنموذج. هذا دليل على التصميم، مش إن التطبيق فعلاً رفض الطلب.</p>
+              <p><strong className="text-[var(--text-main)]">إذا عندك تطبيق شغّال:</strong> بدل «أتأكد إن كل طلبات الاستعارة شغّالة»، جرّب طلبًا اصطناعيًا واحدًا ناقص حقل مطلوب. اكتب شو توقعت، وبعد التجربة سجّل رسالة الخطأ اللي ظهرت وشو صار للقائمة. إذا ما فحصت قاعدة الاختبار، ما بتقدر تقول إن الطلب ما انحفظ. قبل التجربة اكتب «لم تُنفّذ الخطوة بعد».</p>
               <a download="course-next-action.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent(nextActionCard)}`}
                 className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 نزّل بطاقة خطوتك الجاية
