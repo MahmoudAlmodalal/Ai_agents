@@ -54,10 +54,16 @@ export function MarkdownTemplateCopy({ id, template, filename }: { id: string; t
       <div className={styles.evidenceSheetActions}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
         {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>}
-        {filename && <a className={styles.secondary}
+        {filename && <a className={`${styles.secondary} ${styles.worksheetDownload}`}
           download={filename}
           href={`data:text/plain;charset=utf-8,${encodeURIComponent(template)}`}
-          aria-label={`تنزيل القالب: ${filename}`}><Download size={16} aria-hidden="true" /> تنزيل القالب</a>}
+          aria-label={`تنزيل القالب: ${filename}`}>
+          <Download size={16} className={styles.worksheetDownloadIcon} aria-hidden="true" />
+          <span className={styles.worksheetDownloadLabel}>
+            تنزيل القالب
+            <bdi dir="ltr" className={styles.worksheetFilename}>{filename}</bdi>
+          </span>
+        </a>}
         <span role="status">{notice}</span>
       </div>
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}

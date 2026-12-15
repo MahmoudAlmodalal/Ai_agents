@@ -560,7 +560,7 @@ test('lecture 17 distinguishes clean-start proof and exposes a usable evidence t
   await expect(template).toBeVisible();
   await expect(template).toHaveValue(/النتيجة الفعلية قبل إعادة التشغيل وبعدها: لم تُنفّذ التجربة/);
   await expect(template).toHaveValue(/والخدمة التي أعدت تشغيلها فعليًا/);
-  await expect(example.getByText('local-deployment.md', { exact: true })).toBeVisible();
+  await expect(example.locator('code').getByText('local-deployment.md', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
@@ -637,7 +637,7 @@ test('lecture 18 reveals a separate decision for each staging scenario', async (
   await expect(waiting).toBeVisible();
   await expect(skipped).toContainText('«لم يُفحص»، مش «ناجح» ولا «فشل»');
   await expect(skipped).toContainText('نفس النسخة المرشّحة في بيئة التجربة');
-  await expect(practice.getByText('release-checklist.md', { exact: true })).toBeVisible();
+  await expect(practice.locator('code').getByText('release-checklist.md', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const rows = () => cards.evaluateAll(items => {
     const tops = items.map(item => Math.round(item.getBoundingClientRect().top));
