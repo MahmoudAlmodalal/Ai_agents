@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -8,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(10);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -24,7 +25,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(9);
+      expect(seen.size).toBe(10);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -223,6 +224,41 @@ test('the same record count after restart does not prove its latest edit survive
     const field = card.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/بقاء تعديل سجل بعد إعادة التشغيل:.*القيمة قبل وبعد، وطريقة القراءة/);
     await expect(field).not.toHaveValue(/قراءة الفصل الثاني/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a responding local address does not prove the new app started', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+    await index.getByRole('link', { name: 'المنفذ مستخدم والصفحة تفتح' }).press('Enter');
+    const summary = page.locator('#clean-start-port-conflict');
+    const example = summary.locator('..');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-port-conflict');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('EADDRINUSE');
+    await expect(example).toContainText('عنوان 3100 ردّ من النسخة A');
+    await expect(example).toContainText('بدء B على 3100 فشل، وفحص حفظ واجب على B لم يُنفّذ');
+    await expect(example).toContainText('لا توقف برنامجًا ما بتعرف مين صاحبه');
+    await example.getByRole('link', { name: 'افتح قالب توثيق عنوان التشغيل' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/عند التباس عنوان التشغيل:.*العنوان المقصود.*النسخة اللذان ردّا فعليًا.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/EADDRINUSE|3100/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
