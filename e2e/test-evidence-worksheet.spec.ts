@@ -215,3 +215,41 @@ test('test order evidence separates blocked setup from an observed product failu
     await context.close();
   }
 });
+
+test('line coverage is not branch evidence and the QA worksheet remains blank', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    const link = index.getByRole('link', { name: 'تغطية السطور مش تغطية الفروع' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const summary = page.locator('#qa-proof-line-coverage');
+    const example = summary.locator('..');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-line-coverage');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('pre')).toHaveAttribute('dir', 'ltr');
+    await expect(example).toContainText('تشغيل السطر ما يعني إن الفرعين انجرّبوا');
+    await expect(example).toContainText('اختبار الوحدة أكّد قيمة active فقط');
+    await expect(example).toContainText('الناتج يساوي archived فعلًا');
+    await expect(example).toContainText('مش قياس تغطية حقيقي');
+    await example.getByRole('link', { name: 'افتح قالب توثيق التغطية والحالات' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا سجّلت تغطية:.*نوعها ونطاقها.*الحالات التي لم تُنفّذ/);
+    await expect(field).not.toHaveValue(/active|archived/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -24,6 +24,7 @@ const qaExamples = [
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
+  ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
   ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
   ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
 ] as const;
@@ -217,6 +218,18 @@ export function TestLevelPractice() {
         </dl>
         <p>الأرقام للتوضيح، مش نتيجة تشغيل لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-line-coverage" className={styles.jumpTarget}>التقرير قال إن كل سطور الدالّة اشتغلت. هل جرّبنا كل حالات الواجب؟</summary>
+        <p><strong>مثال افتراضي:</strong> دالّة من سطر واحد تختار شارة الواجب. اختبار واحد مرّر <code dir="ltr">false</code> وتأكّد إن الشارة «نشط». تقرير تغطية السطور عدّ سطر الدالّة مشغّلًا، لكن الاختبار ما مرّر <code dir="ltr">true</code>.</p>
+        <pre dir="ltr" className="my-3 overflow-x-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm"><code>{'const badge = archived => archived ? "archived" : "active";'}</code></pre>
+        <dl className={styles.concepts}>
+          <div><dt>شو أثبت تشغيل السطر؟</dt><dd>في تقرير المثال، السطر انشغّل. اختبار الوحدة أكّد قيمة <code dir="ltr">active</code> فقط. تشغيل السطر ما يعني إن الفرعين انجرّبوا، وما يثبت إن واجهة الأرشيف نفسها بتشتغل.</dd></div>
+          <div><dt>شو الحالة الناقصة؟</dt><dd>مرّر <code dir="ltr">true</code> وتحقّق إن الناتج يساوي <code dir="ltr">archived</code> فعلًا، مش بس إن الدالّة ما رمت خطأ. سجّل الحالة الناقصة «لم تُنفّذ» قبل تجربتها.</dd></div>
+          <div><dt>شو توثّق؟</dt><dd>اكتب نوع التغطية ونطاقها: سطور هاي الدالّة، مش كل المشروع. دوّن المدخل والناتج اللي فحصته، والحالات الناقصة. وحتى لو غطّيت الفرعين، فحص الشارة لا يثبت نجاح الأرشفة أو حفظها. هاد شرح لتقرير افتراضي، مش قياس تغطية حقيقي.</dd></div>
+        </dl>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التغطية والحالات</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
