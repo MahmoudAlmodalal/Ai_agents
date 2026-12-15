@@ -329,3 +329,47 @@ test('a change to the acceptance criterion does not inherit the old passing resu
     await context.close();
   }
 });
+
+test('reference search opens only the matching published project draft without downloading', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = search.getByRole('searchbox');
+  const result = search.getByRole('link', { name: /^افتح مسودة المشروع/ });
+  for (const wrong of ['https://example.invalid/docs/DECISIONS_LOG.md', '../docs/DECISIONS_LOG.md', 'notes/DECISIONS_LOG.md', 'DECISIONS_LOG.md.old']) {
+    await field.fill(wrong);
+    await expect(result).toHaveCount(0);
+  }
+  for (const { id, path } of AUTHORED_PROJECT_DRAFTS) {
+    const file = path.split('/').at(-1)!;
+    for (const query of ['  ' + file.toUpperCase() + '  ', '`' + path + '`']) {
+      await field.fill(query);
+      await expect(result).toHaveAttribute('href', '#' + id);
+      await expect(result.locator('bdi')).toHaveText(path);
+      await expect(result.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await field.press('Enter');
+      await expect(result).toBeFocused();
+      await expect(page).toHaveURL('/templates');
+    }
+  }
+  await field.fill('decisions_log.MD');
+  await expect(search.getByRole('status')).toContainText('مسودة مشروع فارغة، مش بطاقة مرجعية أو قالب محاضرة');
+  expect((await result.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await field.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-decisions-log');
+  const summary = page.locator('#starter-decisions-log');
+  const panel = summary.locator('..');
+  await expect(summary).toBeFocused();
+  const blank = panel.getByLabel('نص مسودة سجل القرارات', { exact: true });
+  await expect(blank).toContainText('صاحب القرار');
+  expect(downloads).toBe(0);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل المسودة: DECISIONS_LOG.md', exact: true }).press('Enter'),
+  ]);
+  expect(await readFile(await download.path(), 'utf8')).toBe(await blank.textContent());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

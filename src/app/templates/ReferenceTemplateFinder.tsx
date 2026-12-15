@@ -8,7 +8,7 @@ import { findReferenceTemplates, referenceCardId } from '@/src/lib/templateStage
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
 
-export function ReferenceTemplateFinder() {
+export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: readonly { id: string; path: string }[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
@@ -53,11 +53,18 @@ export function ReferenceTemplateFinder() {
   if (!ready) return null;
 
   const results = findReferenceTemplates(query);
-  // Accept a name copied from an inline Markdown code span, not paths or URLs.
-  const fileQuery = query.trim().replace(/^`([a-z0-9.-]+)`$/i, '$1').toLowerCase();
+  // Only match published filenames or an exact published project draft path.
+  const fileQuery = query.trim().replace(/^`([a-z0-9_./-]+)`$/i, '$1').toLowerCase();
+  const exactProjectDraft = projectDrafts.find(({ path }) => {
+    const canonical = path.toLowerCase();
+    return fileQuery === canonical || fileQuery === canonical.split('/').at(-1);
+  });
   const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => item.artifact === fileQuery);
   const isPortfolioSheet = fileQuery === PORTFOLIO_SHEET_FILENAME;
-  const fileMatch = isPortfolioSheet ? {
+  const fileMatch = exactProjectDraft ? {
+    href: `#${exactProjectDraft.id}`, label: 'افتح مسودة المشروع', filename: exactProjectDraft.path,
+    status: 'الاسم يطابق مسودة مشروع فارغة، مش بطاقة مرجعية أو قالب محاضرة.',
+  } : isPortfolioSheet ? {
     href: PORTFOLIO_SHEET_PATH, label: 'افتح قالب فهرس أدلة ملف الإنجاز', filename: PORTFOLIO_SHEET_FILENAME,
     status: 'اسم الملف يطابق فهرس أدلة ملف الإنجاز. هو قالب منفصل عن قوالب المحاضرات.',
   } : exactWorksheet ? {
@@ -70,7 +77,7 @@ export function ReferenceTemplateFinder() {
   }
 
   return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3">
-    <label htmlFor="reference-template-query" className="block text-sm font-bold">ابحث باسم المرجع أو اختصاره</label>
+    <label htmlFor="reference-template-query" className="block text-sm font-bold">ابحث باسم المرجع أو اختصاره أو اسم الملف</label>
     <div className="mt-2 flex flex-wrap gap-2">
       <input ref={field} type="search" id="reference-template-query" value={query} dir="auto"
         aria-describedby="reference-template-keys" aria-keyshortcuts="Enter Escape"

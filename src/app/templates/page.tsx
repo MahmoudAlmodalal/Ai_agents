@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { AUTHORED_PROJECT_DRAFTS, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
 import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
@@ -36,7 +36,7 @@ export default function TemplatesPage() {
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
         <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">البحث هون ضمن البطاقات المرجعية الأربعة عشر فقط. نتائجه بتفتح البطاقة داخل الصفحة، مش ملف تنزيل.</p>
-        <ReferenceTemplateFinder />
+        <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
           <nav aria-label="روابط بطاقات القوالب المرجعية" className="grid gap-4 border-t border-[var(--border-color)] py-3 sm:grid-cols-2">
