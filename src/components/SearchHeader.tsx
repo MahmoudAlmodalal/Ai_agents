@@ -98,7 +98,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
           </div>
 
           {/* Center Search on Desktop (Hidden on mobile) */}
-          <div className="hidden md:flex flex-1 max-w-md lg:max-w-xl mx-4 items-center gap-2">
+          <div className="mx-1 hidden min-w-0 flex-1 items-center gap-2 md:flex lg:mx-4 lg:max-w-xl">
             <form onSubmit={submit} role="search" aria-label="بحث المواضيع" className={`${searchShell} flex-1`}>
               <Search className={searchIcon} aria-hidden="true" />
               <input
@@ -138,9 +138,10 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               href="/glossary"
               className="h-9 px-3 rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5"
               title="قاموس المصطلحات البرمجية والهندسية"
+              aria-label="قاموس المصطلحات"
             >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              <span>قاموس المصطلحات</span>
+              <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <span className="hidden lg:inline">قاموس المصطلحات</span>
             </Link>
           </div>
 
