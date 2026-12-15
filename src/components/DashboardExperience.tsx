@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, getSavedRecentlyViewedStatus, subscribeTopicStorage } from '@/src/lib/topicStorage';
+import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
 import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
 import { listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
@@ -514,19 +515,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         {sortedAttempts.length ? <ol className="space-y-3">{sortedAttempts.map((attempt) => {
           const topic = topicBySlug.get(attempt.topicSlug);
           const currentQuiz = topic?.quiz;
-          const currentQuestionVersions = currentQuiz
-            ? new Map(currentQuiz.questions.map((question) => [question.id, question.version]))
-            : null;
-          const quizMatchesCurrent = Boolean(currentQuiz && currentQuestionVersions
-            && currentQuiz.id === attempt.quizId
-            && currentQuiz.version === attempt.quizVersion
-            && currentQuiz.scoringPolicy.id === attempt.policyId
-            && currentQuiz.scoringPolicy.version === attempt.policyVersion
-            && attempt.answers.length === currentQuiz.questions.length
-            && attempt.answers.every((answer) => currentQuestionVersions.get(answer.questionId) === answer.questionVersion));
-          const quizTitle = quizMatchesCurrent ? currentQuiz!.title : `اختبار محفوظ لإصدار سابق (${attempt.quizId})`;
+          const edition = compareQuizAttemptEdition(attempt, currentQuiz);
+          const quizMatchesCurrent = edition === 'current';
           return <li key={`${attempt.topicSlug}-${attempt.quizId}-${attempt.attemptId}`} data-testid="quiz-attempt-row" className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : attempt.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{quizTitle} · نسخة الاختبار {attempt.quizVersion}</p></div><strong className="text-lg font-black" dir="ltr">{attempt.score} / {attempt.maxScore}</strong></div>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : attempt.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{quizMatchesCurrent ? currentQuiz!.title : <>اختبار محفوظ (<bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi>) · {QUIZ_ATTEMPT_EDITION_LABEL[edition]}</>} · نسخة الاختبار {attempt.quizVersion}</p></div><strong className="text-lg font-black" dir="ltr">{attempt.score} / {attempt.maxScore}</strong></div>
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">صحيح: {attempt.correctCount} · غير صحيح: {attempt.incorrectCount} · بلا إجابة: {attempt.unansweredCount} · {formatDate(attempt.submittedAt)}</p>
             <p className="mt-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs leading-6">{attempt.previewOnly ? 'نتيجة معاينة لفحصك الذاتي وفق سياسة التصحيح المعتمدة، وبانتظار المراجعة التعليمية للموضوع.' : 'نتيجة فحص ذاتي معتمدة ومحفوظة.'} لا تعني هذه النتيجة إكمال العمل العملي أو إتقانه، والتقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
             {topic && currentQuiz && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.quiz} label={quizMatchesCurrent ? 'افتح الفحص الذاتي' : 'افتح الإصدار الحالي من الفحص'} />}

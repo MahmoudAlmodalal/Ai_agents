@@ -559,7 +559,7 @@ test.describe('Learner dashboard and export', () => {
     await isolatedPage.close();
   });
 
-  test('dashboard marks attempts prior when their saved policy or question versions no longer match', async ({ page }) => {
+  test('dashboard and reader distinguish older, newer and same-number mismatched attempts', async ({ page }) => {
     type FixtureAnswer = { questionId: string; questionVersion: number; selectedOptionId: string | null; correctness: 'correct' | 'incorrect' | 'unanswered' };
     const currentAnswers = [
       { questionId: 'idea-mvp-q-evidence', questionVersion: 1, selectedOptionId: 'answer-a', correctness: 'correct' as const },
@@ -590,6 +590,8 @@ test.describe('Learner dashboard and export', () => {
       };
     };
     const current = makeAttempt('current-attempt');
+    const older = makeAttempt('lower-quiz-version', { quizVersion: 0 });
+    const newer = makeAttempt('higher-quiz-version', { quizVersion: 2 });
     const policyIdChanged = makeAttempt('policy-id-changed', { policyId: 'retired-policy' });
     const policyVersionChanged = makeAttempt('policy-version-changed', { policyVersion: 0 });
     const questionIdChanged = makeAttempt('question-id-changed', {
@@ -604,13 +606,28 @@ test.describe('Learner dashboard and export', () => {
         schemaVersion: 1,
         byTopic: { 'project-idea-mvp': attempts },
       }));
-    }, { attempts: [current, policyIdChanged, policyVersionChanged, questionIdChanged, questionVersionChanged, questionCountChanged] });
+    }, { attempts: [current, older, newer, policyIdChanged, policyVersionChanged, questionIdChanged, questionVersionChanged, questionCountChanged] });
 
     await page.goto('/dashboard');
     const quizRows = page.getByTestId('quiz-attempt-row');
-    await expect(quizRows).toHaveCount(6);
+    await expect(quizRows).toHaveCount(8);
     await expect(quizRows.filter({ hasText: 'فحص ذاتي للمفاهيم' })).toHaveCount(1);
-    await expect(quizRows.filter({ hasText: 'اختبار محفوظ لإصدار سابق' })).toHaveCount(5);
+    const mismatch = 'رقم النسخة نفسه لكن الأسئلة أو سياسة التصحيح مختلفة';
+    await expect(quizRows.filter({ hasText: mismatch })).toHaveCount(5);
+    await expect(quizRows.filter({ hasText: 'نسخة أقدم من المعروضة' })).toHaveCount(1);
+    const newerRow = quizRows.filter({ hasText: 'نسخة أحدث من المعروضة' });
+    await expect(newerRow).toContainText('نسخة الاختبار 2');
+    await expect(newerRow).not.toContainText('نسخة أقدم');
+    const key = 'ai-agents-quiz-attempts-v1';
+    const savedBytes = await page.evaluate(key => localStorage.getItem(key), key);
+    const openCurrent = newerRow.getByRole('link', { name: /افتح الإصدار الحالي من الفحص/ });
+    await openCurrent.press('Enter');
+    await expect(page).toHaveURL('/learn/project-idea-mvp#reader-quiz');
+    const section = page.locator('section[aria-labelledby="reader-quiz"]');
+    await section.getByText('عرض سجل المحاولات (8)', { exact: true }).press('Enter');
+    await expect(section.getByText(/نسخة أحدث من المعروضة/)).toBeVisible();
+    await expect(section.getByText(new RegExp(mismatch))).toHaveCount(5);
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(savedBytes);
   });
 
   test('malformed browser data is marked unconfirmed in the dashboard and exported manifest', async ({ page }) => {

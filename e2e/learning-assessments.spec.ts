@@ -270,15 +270,15 @@ test.describe('objective quiz and practical self-assessment', () => {
 
     await page.goto(`/learn/${topicSlug}`);
     const quiz = quizSection(page);
-    await expect(quiz.getByText(/محاولات من اختبارات أو نسخ سابقة/)).toBeVisible();
+    await expect(quiz.getByText(/محاولات لا تطابق الفحص المعروض/)).toBeVisible();
     await expect(quiz.getByText(/آخر نتيجة محفوظة|آخر نتيجة في هذه الجلسة/)).toHaveCount(0);
     await quiz.getByText(/عرض سجل المحاولات \(1\)/).click();
-    await expect(quiz.getByText(new RegExp(`اختبار سابق: ${topicSlug}-previous-objective-quiz`))).toBeVisible();
-    await expect(quiz.getByText(/نسخة سابقة/)).toBeVisible();
+    await expect(quiz.getByText(`${topicSlug}-previous-objective-quiz`, { exact: true })).toBeVisible();
+    await expect(quiz.getByText(/معرّف اختبار مختلف/)).toBeVisible();
     await quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true }).click();
     await expect(quiz.getByText(/صحيح: 0 · غير صحيح: 0 · بلا إجابة: 2/)).toBeVisible();
     await expect(quiz.getByText(/عرض سجل المحاولات \(2\)/)).toBeVisible();
-    await expect(quiz.getByText(new RegExp(`اختبار سابق: ${topicSlug}-previous-objective-quiz`))).toBeVisible();
+    await expect(quiz.getByText(`${topicSlug}-previous-objective-quiz`, { exact: true })).toBeVisible();
     await expect(page.locator(activitySelector).getByText(/أحكام من نسخة rubric سابقة/)).toBeVisible();
     await expect(page.locator(activitySelector).getByRole('group', { name: 'صياغة المشكلة ودليلها' }).getByLabel('اختيارك للتقييم الذاتي')).toHaveValue('');
     expect(await page.evaluate(({ key, slug }) => {
@@ -415,15 +415,15 @@ test.describe('objective quiz and practical self-assessment', () => {
     await page.goto(`/learn/${topicSlug}`);
     const quiz = quizSection(page);
 
-    // Prior version attempt should be recognized as older, not current
-    await expect(quiz.getByText(/محاولات من اختبارات أو نسخ سابقة/)).toBeVisible();
+    // The same quiz number does not make a different question edition current
+    await expect(quiz.getByText(/محاولات لا تطابق الفحص المعروض/)).toBeVisible();
     await expect(quiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toHaveCount(0);
     // Radio buttons must be unselected for the new version
     await expect(quiz.locator('input[type="radio"]:checked')).toHaveCount(0);
 
     // Expand history to see the prior attempt preserved
     await quiz.getByText(/عرض سجل المحاولات \(1\)/).click();
-    await expect(quiz.getByText(/نسخة سابقة/)).toBeVisible();
+    await expect(quiz.getByText(/رقم النسخة نفسه لكن الأسئلة أو سياسة التصحيح مختلفة/)).toBeVisible();
     await expect(quiz.getByText('1/2')).toBeVisible();
 
     // Now answer the current question version and submit

@@ -51,7 +51,8 @@ test('historical dashboard records remain readable on a 320px phone', async ({ p
   await expect(legacyBookmark).toBeVisible();
   const quiz = page.getByTestId('quiz-attempt-row');
   const oldQuiz = quiz.getByText(new RegExp(quizId));
-  await expect(oldQuiz).toContainText('إصدار سابق');
+  await expect(oldQuiz).toBeVisible();
+  await expect(quiz).toContainText('معرّف اختبار مختلف؛ لا يمكن ترتيب النسختين');
   await expect(quiz.getByRole('link', { name: /افتح الإصدار الحالي من الفحص/ })).toHaveAttribute('href', /#reader-quiz$/);
   const rubric = page.getByTestId('practical-assessment-row');
   const oldRubric = rubric.getByText(assessmentId, { exact: true });

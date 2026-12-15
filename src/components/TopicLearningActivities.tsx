@@ -10,6 +10,7 @@ import {
   subscribeLearningRecords,
 } from '@/src/lib/learningRecords';
 import { isLearningPolicyEnabled } from '@/src/lib/learningPolicy';
+import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
@@ -232,15 +233,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
     setPracticalStorageStatus(snapshot.storageStatus);
   }
 
-  const currentQuestionVersions = new Map(content.quiz.questions.map((question) => [question.id, question.version]));
-  const isCurrentAttempt = (attempt: QuizAttemptRecord) => attempt.quizId === content.quiz.id
-    && attempt.quizVersion === content.quiz.version
-    && attempt.policyId === content.quiz.scoringPolicy.id
-    && attempt.policyVersion === content.quiz.scoringPolicy.version
-    && attempt.answers.length === content.quiz.questions.length
-    && attempt.answers.every((answer) => currentQuestionVersions.get(answer.questionId) === answer.questionVersion);
-  const currentAttempts = quizAttempts.filter(isCurrentAttempt);
-  const olderAttempts = quizAttempts.filter((attempt) => !isCurrentAttempt(attempt));
+  const attemptEdition = (attempt: QuizAttemptRecord) => compareQuizAttemptEdition(attempt, content.quiz);
+  const currentAttempts = quizAttempts.filter(attempt => attemptEdition(attempt) === 'current');
+  const hasNonmatchingAttempts = currentAttempts.length !== quizAttempts.length;
   const latestAttempt = currentAttempts[currentAttempts.length - 1];
   const displayedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId)
     ?? (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
@@ -490,12 +485,12 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-1 text-xs text-[var(--text-muted)]">نسخة الاختبار {latestAttempt.quizVersion} · {formatTimestamp(latestAttempt.submittedAt)}{latestAttempt.previewOnly ? ' · معاينة' : ''}</p>
         </div>}
         {quizAttempts.length > 0 && <div className="border-t border-[var(--border-color)] pt-2">
-          {olderAttempts.length > 0 && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات من اختبارات أو نسخ سابقة؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
+          {hasNonmatchingAttempts && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات لا تطابق الفحص المعروض؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
           <details className="text-sm text-[var(--text-muted)]">
             <summary className="min-h-11 cursor-pointer py-2 font-semibold">عرض سجل المحاولات ({quizAttempts.length})</summary>
             <ul className="space-y-1 ps-5">
               {[...quizAttempts].reverse().map((attempt) => <li key={attempt.attemptId}>
-                {attempt.score}/{attempt.maxScore} · {attempt.quizId === content.quiz.id ? 'نسخة الاختبار' : `اختبار سابق: ${attempt.quizId}`} {attempt.quizVersion} · {isCurrentAttempt(attempt) ? 'النسخة الحالية' : 'نسخة سابقة'} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}
+                {attempt.score}/{attempt.maxScore} · {attempt.quizId !== content.quiz.id && <>اختبار محفوظ: <bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi> · </>}نسخة الاختبار {attempt.quizVersion} · {QUIZ_ATTEMPT_EDITION_LABEL[attemptEdition(attempt)]} · {formatTimestamp(attempt.submittedAt)}{attempt.previewOnly ? ' · معاينة' : ''}
               </li>)}
             </ul>
           </details>
