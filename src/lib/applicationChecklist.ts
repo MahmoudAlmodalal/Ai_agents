@@ -88,15 +88,15 @@ export function createApplicationChecklistStore(getStorage: () => ChecklistStora
     }
   }
 
-  function reconcile(saved: SavedState) {
+  function reconcile(saved: SavedState, pendingStatus?: ChecklistStorageStatus) {
     for (const [slug, entry] of entries) {
       const selected = new Set(saved[slug] ?? []);
       entry.pending.forEach((checked, key) => checked ? selected.add(key) : selected.delete(key));
-      publish(entry, selected, entry.pending.size ? entry.snapshot.storageStatus : 'available');
+      publish(entry, selected, entry.pending.size ? pendingStatus ?? entry.snapshot.storageStatus : 'available');
     }
   }
 
-  function refresh() {
+  function refresh(persistPending = true) {
     const result = read();
     if ('error' in result) {
       entries.forEach((entry) => publish(entry, entry.snapshot.selected, result.error));
@@ -106,6 +106,13 @@ export function createApplicationChecklistStore(getStorage: () => ChecklistStora
     const pendingEntries = [...entries].filter(([, entry]) => entry.pending.size > 0);
     if (pendingEntries.length === 0) {
       reconcile(result.saved);
+      return;
+    }
+
+    if (!persistPending) {
+      // A passive refresh may show another tab's saved choices, but cannot
+      // publish edits from this tab that failed an earlier save.
+      reconcile(result.saved, 'write-error');
       return;
     }
 
@@ -133,18 +140,18 @@ export function createApplicationChecklistStore(getStorage: () => ChecklistStora
     listSnapshots(slugs: string[]) {
       const uniqueSlugs = [...new Set(slugs)];
       uniqueSlugs.forEach(getEntry);
-      refresh();
+      refresh(false);
       return Object.fromEntries(uniqueSlugs.map((slug) => [slug, getEntry(slug).snapshot]));
     },
     subscribe(slug: string, listener: () => void) {
       const entry = getEntry(slug);
       entry.listeners.add(listener);
-      refresh();
+      refresh(false);
       return () => { entry.listeners.delete(listener); };
     },
     subscribeAll(listener: () => void) {
       globalListeners.add(listener);
-      refresh();
+      refresh(false);
       return () => { globalListeners.delete(listener); };
     },
     toggle(slug: string, item: string, checked: boolean) {
@@ -165,26 +172,28 @@ export function createApplicationChecklistStore(getStorage: () => ChecklistStora
 const store = createApplicationChecklistStore(() => window.localStorage);
 let subscriptions = 0;
 
+function onFocus() { store.refresh(false); }
+
 function onStorage(event: StorageEvent) {
-  if (event.key === null || event.key === APPLICATION_CHECKLIST_STORAGE_KEY) store.refresh();
+  if (event.key === null || event.key === APPLICATION_CHECKLIST_STORAGE_KEY) store.refresh(false);
 }
 
 function onVisible() {
-  if (document.visibilityState === 'visible') store.refresh();
+  if (document.visibilityState === 'visible') store.refresh(false);
 }
 
 export function subscribeApplicationChecklist(slug: string, listener: () => void) {
   const unsubscribe = store.subscribe(slug, listener);
   if (subscriptions++ === 0) {
     window.addEventListener('storage', onStorage);
-    window.addEventListener('focus', store.refresh);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
   }
   return () => {
     unsubscribe();
     if (--subscriptions === 0) {
       window.removeEventListener('storage', onStorage);
-      window.removeEventListener('focus', store.refresh);
+      window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
     }
   };
@@ -194,20 +203,20 @@ export const getApplicationChecklistSnapshot = store.getSnapshot;
 /** Read dashboard snapshots in one storage pass, including in-memory selections after a write failure. */
 export const listApplicationChecklistSnapshots = store.listSnapshots;
 export const toggleApplicationChecklistItem = store.toggle;
-export const retryApplicationChecklistStorage = store.refresh;
+export const retryApplicationChecklistStorage = () => store.refresh();
 
 export function subscribeAllApplicationChecklists(listener: () => void) {
   const unsubscribe = store.subscribeAll(listener);
   if (subscriptions++ === 0) {
     window.addEventListener('storage', onStorage);
-    window.addEventListener('focus', store.refresh);
+    window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
   }
   return () => {
     unsubscribe();
     if (--subscriptions === 0) {
       window.removeEventListener('storage', onStorage);
-      window.removeEventListener('focus', store.refresh);
+      window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
     }
   };

@@ -162,6 +162,10 @@ for (const method of ['getItem', 'setItem'] as const) {
       (window as Window & { checklistStorageBlocked?: boolean }).checklistStorageBlocked = false;
       window.dispatchEvent(new Event('focus'));
     });
+    const retry = checklist(page).getByRole('button', { name: 'إعادة محاولة الحفظ' });
+    await expect(retry).toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBeNull();
+    await retry.press('Enter');
     await expect(checklist(page).getByRole('status')).toHaveCount(0);
     await expect(checklist(page).getByRole('checkbox').first()).not.toBeChecked();
     await expect(checklist(page).getByRole('checkbox').nth(1)).toBeChecked();
@@ -238,4 +242,39 @@ test('print keeps selected and blank checklist marks but not the controls', asyn
   await expect(choices.first()).toBeChecked();
   await expect(choices.nth(1)).not.toBeChecked();
   await expect(marks.first()).toBeHidden();
+});
+
+test('another tab updates saved checks without silently publishing pending edits', async ({ page, context }) => {
+  const route = '/learn/project-idea-mvp';
+  await page.addInitScript(key => {
+    const original = Storage.prototype.setItem;
+    const state = window as Window & { checklistWritesBlocked?: boolean };
+    state.checklistWritesBlocked = true;
+    Storage.prototype.setItem = function (name: string, value: string) {
+      if (name === key && state.checklistWritesBlocked) throw new Error('Storage quota');
+      return original.call(this, name, value);
+    };
+  }, storageKey);
+  await page.goto(route);
+  const first = checklist(page);
+  const localItems = first.getByRole('checkbox');
+  await localItems.first().check();
+  await expect(first.getByRole('status')).toContainText('تعذر حفظ الاختيارات');
+  await page.evaluate(() => { (window as Window & { checklistWritesBlocked?: boolean }).checklistWritesBlocked = false; });
+
+  const other = await context.newPage();
+  await other.goto(route);
+  const remoteItems = checklist(other).getByRole('checkbox');
+  await remoteItems.nth(1).check();
+  await expect(localItems.nth(1)).toBeChecked();
+  await expect(localItems.first()).toBeChecked();
+  await expect(remoteItems.first()).not.toBeChecked();
+  const stored = () => other.evaluate(key => JSON.parse(localStorage.getItem(key)!)['project-idea-mvp'], storageKey);
+  expect(await stored()).toHaveLength(1);
+
+  await first.getByRole('button', { name: 'إعادة محاولة الحفظ' }).press('Enter');
+  await expect(first.getByRole('status')).toHaveCount(0);
+  await expect(remoteItems.first()).toBeChecked();
+  expect(await stored()).toHaveLength(2);
+  await other.close();
 });
