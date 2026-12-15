@@ -158,3 +158,42 @@ test('without scripts the original workshop stays readable without inactive prog
     await context.close();
   }
 });
+
+test('a prompt opened before scripts arrive keeps focus while saved progress becomes available', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const draft = JSON.stringify({ context: { idea: 'مشروع تجريبي للقراءة', stack: '', status: '' }, completed: [] });
+  await page.addInitScript(raw => localStorage.setItem('ai-agents:beginner-workshop:v1', raw), draft);
+  let release = () => {};
+  const delayed = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/_next/static/**/*.js', async route => {
+    await delayed;
+    await route.continue();
+  });
+  await page.goto('/learn/production/start#project-prompts', { waitUntil: 'commit' });
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  const scope = workshop.locator('#step-scope');
+  const card = scope.locator('..');
+  try {
+    await expect(workshop.getByText(/هذه نسخة للقراءة/)).toBeVisible();
+    await expect(workshop.getByRole('progressbar')).toHaveCount(0);
+    await expect(workshop.getByRole('textbox', { name: 'فكرة المشروع' })).toHaveCount(0);
+    await expect(workshop.getByRole('button', { name: /نسخ البرومبت|تحققت من النتيجة/ })).toHaveCount(0);
+    await scope.press('Enter');
+    await expect(scope).toBeFocused();
+    await expect(card.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/اختر رحلة واحدة يمكن تنفيذها أولًا/);
+    const original = card.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ });
+    await expect(original).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent('download'), original.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('workshop-prompt-scope-original.txt');
+    await scope.focus();
+  } finally {
+    release();
+  }
+  await expect(workshop.getByRole('textbox', { name: 'فكرة المشروع' })).toHaveValue('مشروع تجريبي للقراءة');
+  await expect(workshop.getByRole('progressbar')).toBeVisible();
+  await expect(card).toHaveAttribute('open', '');
+  await expect(scope).toBeFocused();
+  await expect(workshop.getByText(/هذه نسخة للقراءة/)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBe(draft);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
