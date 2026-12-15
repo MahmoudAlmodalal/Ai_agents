@@ -206,6 +206,10 @@ for (const javaScriptEnabled of [true, false]) {
       if (!(await answer.evaluate(el => (el as HTMLDetailsElement).open))) await reveal.press('Enter');
       await expect(answer).toContainText('محاولتان من ثلاث طابقتا المعيار لنفس المدخل');
       await expect(answer).toContainText('الثانية اقترحت أربع شرائح');
+      await expect(answer.getByRole('heading', { name: 'كيف تفرّق بين إعادة الاختبار وتصحيح الرد؟' })).toBeVisible();
+      await expect(answer.getByText(/جلسة جديدة ما فيها الردّ السابق ولا تصحيحه/)).toContainText('ثبّت التعليمات والمرفقات والإعدادات');
+      await expect(answer.getByText(/نافذة جديدة لحالها/)).toContainText('دوّن هالحدّ');
+      await expect(answer.getByText(/أنا طلبت ثلاث، مش أربع/)).toContainText('النتيجة بتظل محاولتين من ثلاث');
       await expect(answer).toContainText('ما شغّلنا نموذجًا');
       const toWorksheet = answer.getByRole('link', { name: 'افتح قالب تسجيل المحاولات لنفس المدخل' });
       expect((await toWorksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -217,7 +221,7 @@ for (const javaScriptEnabled of [true, false]) {
       const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toHaveValue(/عدد المحاولات المحدّد مسبقًا.*معرّف ونتيجة كل محاولة.*عدد المطابق من الإجمالي/);
       await expect(source).toHaveValue(/الحالة: لم تُختبر/);
-      await expect(source).not.toHaveValue(/محاولتان من ثلاث|عن الشبكات/);
+      await expect(source).not.toHaveValue(/محاولتان من ثلاث|عن الشبكات|أنا طلبت ثلاث، مش أربع/);
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         panel.locator('a[download="ai-evaluation.md"]').press('Enter'),
