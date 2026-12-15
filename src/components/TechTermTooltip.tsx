@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useLayoutEffect, useId, ReactNode } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useId, useSyncExternalStore, ReactNode } from 'react';
 import Link from 'next/link';
 import { createPortal } from 'react-dom';
 import { BookOpen, ExternalLink, X } from 'lucide-react';
@@ -15,16 +15,21 @@ interface TechTermTooltipProps {
   className?: string;
 }
 
+const subscribeToHydration = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
 export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
   term,
   definition: customDef,
   children,
   className = '',
 }) => {
+  const interactive = useSyncExternalStore(subscribeToHydration, onClient, onServer);
   const [mode, setMode] = useState<'closed' | 'preview' | 'open'>('closed');
   const isOpen = mode !== 'closed';
   const containerRef = useRef<HTMLSpanElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLAnchorElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
   const tooltipId = useId();
   const hoverTimer = useRef<number | null>(null);
@@ -128,31 +133,47 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
       ref={containerRef}
       className={`relative inline-block ${className}`}
       onPointerEnter={(event) => {
-        if (event.pointerType !== 'mouse') return;
+        if (!interactive || event.pointerType !== 'mouse') return;
         clearHoverTimer();
         setMode(current => current === 'closed' ? 'preview' : current);
       }}
-      onPointerLeave={scheduleHoverClose}
+      onPointerLeave={interactive ? scheduleHoverClose : undefined}
       onBlur={(event) => {
         if (!isInside(event.relatedTarget as Node | null)) setMode('closed');
       }}
     >
-      <button
+      <a
         ref={triggerRef}
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
+        href={def.href}
+        role={interactive ? 'button' : undefined}
+        onClick={(event) => {
+          // The same element is a native link until the popover is ready.
+          // Modified clicks can still open the definition directly.
+          if (!interactive || event.defaultPrevented || event.button !== 0 ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          event.stopPropagation();
           setMode(current => current === 'open' ? 'closed' : 'open');
         }}
-        aria-expanded={isOpen}
-        aria-haspopup="dialog"
+        onKeyDown={(event) => {
+          if (interactive && event.key === ' ' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+          }
+        }}
+        onKeyUp={(event) => {
+          if (interactive && event.key === ' ' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        }}
+        aria-expanded={interactive ? isOpen : undefined}
+        aria-haspopup={interactive ? 'dialog' : undefined}
         aria-controls={isOpen ? tooltipId : undefined}
         title={`${def.term}: ${def.label}`}
         className="inline-flex items-center gap-0.5 border-b border-dashed border-emerald-500/70 dark:border-emerald-400/70 hover:border-solid hover:border-emerald-600 dark:hover:border-emerald-300 text-inherit font-inherit cursor-help transition-colors rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
       >
         <span>{children}</span>
-      </button>
+      </a>
 
       {isOpen && createPortal(
         <div

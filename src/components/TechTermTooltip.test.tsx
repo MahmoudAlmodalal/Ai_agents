@@ -22,22 +22,24 @@ test('getGlossaryTerm correctly resolves terms case-insensitively', () => {
   assert.strictEqual(unknown, undefined);
 });
 
-test('TechTermTooltip renders button with aria attributes for defined term', () => {
+test('TechTermTooltip renders an exact glossary link before hydration', () => {
   const html = renderToStaticMarkup(
     <TechTermTooltip term="MVP">MVP</TechTermTooltip>
   );
-  assert.ok(html.includes('aria-haspopup="dialog"'));
+  assert.match(html, /<a href="\/glossary#mvp"/);
   assert.ok(html.includes('MVP'));
+  assert.doesNotMatch(html, /aria-haspopup|aria-expanded|role="button"/);
 });
 
-test('renderWithTechTerms wraps acronyms in interactive tooltips', () => {
+test('renderWithTechTerms emits separate native links for different acronyms', () => {
   const text = 'بناء MVP وتحديد نطاق المشروع مع وثيقة PRD';
   const element = renderWithTechTerms(text);
   const html = renderToStaticMarkup(<div>{element}</div>);
 
   assert.ok(html.includes('MVP'));
   assert.ok(html.includes('PRD'));
-  assert.ok(html.includes('aria-haspopup="dialog"'));
+  assert.match(html, /<a href="\/glossary#mvp"/);
+  assert.match(html, /<a href="\/glossary#prd"/);
 });
 
 test('renderWithTechTerms returns original text if no term is present', () => {

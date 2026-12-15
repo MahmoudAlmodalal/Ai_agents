@@ -842,3 +842,25 @@ test('Tab and Shift+Tab leave a term definition at its original reading position
   await expect(page.locator('[data-previous-before-term]')).toBeFocused();
   await expect(dialog).toHaveCount(0);
 });
+
+test('catalog technical terms open their exact glossary definitions without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+  try {
+    const page = await context.newPage();
+    for (const [term, slug] of [['MVP', 'mvp'], ['PRD', 'prd']]) {
+      await page.goto('/');
+      const link = page.getByRole('main').getByRole('link', { name: term, exact: true }).first();
+      await expect(link).toHaveAttribute('href', `/glossary#${slug}`);
+      await expect(link).not.toHaveAttribute('aria-haspopup');
+      await link.focus();
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/glossary#${slug}`);
+      const heading = page.locator(`#${slug}`);
+      await expect(heading).toHaveText(term);
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});
