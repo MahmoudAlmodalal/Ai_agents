@@ -151,3 +151,32 @@ test('a green unit run does not count an excluded browser case as executed', asy
     await context.close();
   }
 });
+
+test('a weakened check does not replace evidence of a failed acceptance criterion', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    await index.getByRole('link', { name: 'الاختبار نجح بعد حذف شرط منه' }).press('Enter');
+    const summary = page.locator('#qa-proof-weakened-check');
+    await expect(summary).toBeFocused();
+    const details = summary.locator('..');
+    if (!(await details.evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
+    await expect(details).toContainText('ما بيميز صفًا واحدًا من صفّين');
+    await expect(details).toContainText('ما بيمحو دليل الفشل الأول');
+    await expect(details).toContainText('ترفض حالة صفّين من نفس المحاولة وتقبل حالة الصف الواحد');
+    await details.getByRole('link', { name: 'افتح قالب مراجعة شرط الاختبار' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (!(await panel.evaluate(el => (el as HTMLDetailsElement).open))) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا تغيّر الاختبار.*الشرط الذي كان يفحصه قبل وبعد.*يكشف مخالفة المعيار/);
+    await expect(source).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(source).not.toHaveValue(/أول صف ظاهر|لقي صفّين/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

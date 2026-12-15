@@ -24,6 +24,7 @@ const qaExamples = [
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
+  ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
 ] as const;
 
 function BackToQaExamples() {
@@ -215,6 +216,18 @@ export function TestLevelPractice() {
         </dl>
         <p>الأرقام للتوضيح، مش نتيجة تشغيل لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-weakened-check" className={styles.jumpTarget}>الوكيل عدّل الاختبار وخلاه يمرّ. هل أصلح المشكلة؟</summary>
+        <p><strong>مثال افتراضي:</strong> معيار القبول لسه نفسه: ضغطة حفظ واحدة تضيف واجبًا واحدًا. الفحص الأصلي لقى صفّين لنفس المحاولة التجريبية وفشل. التعديل ما لمس الحفظ؛ بدّل «تأكّد إن العدد واحد» بـ«أول صف ظاهر»، فمرّ الاختبار الأخف.</p>
+        <dl className={styles.concepts}>
+          <div><dt>اقرأ شو تغيّر</dt><dd>فحص أول صف ما بيميز صفًا واحدًا من صفّين. نجاحه ما بيمحو دليل الفشل الأول، ولا بيحقّق شرط عدم التكرار.</dd></div>
+          <div><dt>متى تعديل الاختبار مفيد؟</dt><dd>إذا تغيّر اسم الزر، ممكن تعدّل طريقة الوصول إله، بس خلّي فحص العدد مرتبطًا بمحاولة الحفظ نفسها. راجع شرط القبول قبل اعتماد أي تغيير في الفحص.</dd></div>
+          <div><dt>كيف تتأكد من قوة الفحص؟</dt><dd>في تجربة معزولة ببيانات اصطناعية، افحص إن خطّة الاختبار ترفض حالة صفّين من نفس المحاولة وتقبل حالة الصف الواحد. بعدها أعد فحص الحفظ على النسخة المصحّحة، وسجّل النتيجة الجديدة بجانب القديمة.</dd></div>
+        </dl>
+        <p>هاي طريقة مراجعة مقترحة، مش نتيجة تشغيل لمشروعك.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب مراجعة شرط الاختبار</a>
         <BackToQaExamples />
       </details>
     </section>
