@@ -115,3 +115,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('handover and damage link to distinct state diagram examples without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const [card, linkName, fragment, wording] of [
+      ['طلب موافَق عليه ولسه ما تسلّم', 'في درس مخطط الحالات: شو شرط الانتقال بعد الموافقة؟', 'state-guard-handover-title', 'الطالب حضر'],
+      ['إرجاع وحدة تالفة', 'في درس مخطط الحالات: كيف نفصل الإرجاع عن توافر القطعة؟', 'state-return-inventory-proof', 'هل القطعة صارت متاحة'],
+    ]) {
+      await page.goto('/borrowhub');
+      const link = page.getByRole('article', { name: card, exact: true }).getByRole('link', { name: linkName, exact: true });
+      await expect(link).toHaveAttribute('href', `/learn/state-diagram#${fragment}`);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/learn/state-diagram#${fragment}`);
+      const heading = page.locator('#' + fragment);
+      await expect(heading).toContainText(wording);
+      await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});

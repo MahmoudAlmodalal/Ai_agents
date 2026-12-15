@@ -45,11 +45,17 @@ function ScenarioDraft({ scenario, interactive }: { scenario: BorrowHubScenario;
   </details>;
 }
 
+const scenarioLessons: Partial<Record<BorrowHubScenario['id'], { href: string; label: string }>> = {
+  'confirmed-handover': { href: '/learn/state-diagram#state-guard-handover-title', label: 'في درس مخطط الحالات: شو شرط الانتقال بعد الموافقة؟' },
+  'damaged-return': { href: '/learn/state-diagram#state-return-inventory-proof', label: 'في درس مخطط الحالات: كيف نفصل الإرجاع عن توافر القطعة؟' },
+};
+
 function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenario; position: number; ready: boolean }) {
   const [selected, setSelected] = useState('');
   const [checked, setChecked] = useState(false);
   const review = checked ? reviewScenario(scenario, selected) : null;
   const statusId = `${scenario.id}-feedback`;
+  const lesson = scenarioLessons[scenario.id];
   const expected = scenario.choices.find(choice => choice.id === scenario.expected);
 
   return <article aria-labelledby={borrowHubCaseId(scenario.id)} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
@@ -92,7 +98,10 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
         <ScenarioDraft scenario={scenario} interactive />
       </>}
     </>}
-    <a href="#borrowhub-scenario-lab" className={`mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لفهرس الحالات</a>
+    <div className="mt-3 flex flex-wrap gap-x-3">
+      {lesson && <Link href={lesson.href} prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{lesson.label}</Link>}
+      <a href="#borrowhub-scenario-lab" className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لفهرس الحالات</a>
+    </div>
   </article>;
 }
 
