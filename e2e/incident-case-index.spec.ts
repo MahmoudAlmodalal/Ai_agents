@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -8,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(10);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -52,6 +53,40 @@ test('late measurement corrects the same window and the runbook remains blank wi
     const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/إذا وصل القياس متأخرًا.*وقت قراءة التقرير/);
     await expect(template).not.toHaveValue(/٢ فشل من ٢٠/);
+  } finally {
+    await context.close();
+  }
+});
+
+test('duplicate telemetry rows do not turn one failed attempt into three', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+    await index.getByRole('link', { name: 'تكرار سطر القياس' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-duplicate-events');
+    const summary = page.locator('#incident-example-duplicate-events');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('٣ من ١٢ سطرًا');
+    await expect(example).toContainText('١ فشل من ١٠ محاولات مختلفة، أي ١٠٪');
+    await expect(example).toContainText('سجّل نتيجة المحاولة غير مؤكّدة');
+    await example.getByRole('link', { name: 'افتح قالب توثيق تكرار القياس' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تكرّر القياس:.*قاعدة الدمج، عدد الأسطر وعدد المحاولات المختلفة/);
+    await expect(field).not.toHaveValue(/٣ من ١٢|١ فشل من ١٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }

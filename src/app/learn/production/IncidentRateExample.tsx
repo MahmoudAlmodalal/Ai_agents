@@ -31,6 +31,7 @@ const incidentExamples = [
   ['incident-example-latency', 'متوسط السرعة والمحاولات البطيئة'],
   ['incident-example-visibility', 'نجاح الخادم وظهور الواجب'],
   ['incident-example-late-measurement', 'نتيجة وصلت بعد إغلاق الفترة'],
+  ['incident-example-duplicate-events', 'تكرار سطر القياس'],
 ] as const;
 
 export function IncidentRateExample() {
@@ -170,6 +171,20 @@ export function IncidentRateExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق وصول القياس المتأخر</a>
+          <a href={`#${incidentCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-duplicate-events" className={styles.jumpTarget}>ثلاثة أسطر فشل. هل فشلت ثلاث محاولات؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> في سجل الاختبار ٩ نجاحات لمعرّفات محاولات مختلفة، و٣ أسطر فشل. الأسطر الثلاثة نسخة مكرّرة من نفس القياس: نفس معرّف محاولة الحفظ ونفس النتيجة النهائية بحسب مصدر القياس.</p>
+        <dl className={styles.concepts}>
+          <div><dt>عدّ الأسطر</dt><dd>٣ من ١٢ سطرًا فيها فشل. هذا وصف للسجل الخام، مش نسبة فشل محاولات الحفظ.</dd></div>
+          <div><dt>عدّ المحاولات</dt><dd>١ فشل من ١٠ محاولات مختلفة، أي ١٠٪ في المثال. محاولتا شبكة مختلفتان تظلان محاولتين حتى لو تخصّان واجبًا واحدًا. السطر المكرّر ما بزيد عدد المحاولات.</dd></div>
+          <div><dt>إذا الهوية أو النتيجة مش مؤكّدة</dt><dd>لا تدمج أسطرًا لأن نص الخطأ متشابه. وإذا نفس المعرّف له نتيجتان نهائيتان متناقضتان وما قدرت تتحقّق، سجّل نتيجة المحاولة غير مؤكّدة، مش نجاح أو فشل بالتخمين.</dd></div>
+        </dl>
+        <p>احتفظ بعدّ السجل الخام واذكر قاعدة إزالة التكرار في التقرير. سبب وصول القياس أكثر من مرة مش ثابت هون، وما تغيّر أي سجل حقيقي في المثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تكرار القياس</a>
           <a href={`#${incidentCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
         </div>
       </details>
