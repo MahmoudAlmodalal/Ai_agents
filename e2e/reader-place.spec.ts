@@ -198,3 +198,37 @@ test('an unconfirmed reading choice is distinct from the saved place and can be 
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(record);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a reading picker without a draft follows saved changes in another tab without moving the reader', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox');
+  await field.selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+  await field.focus();
+
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const second = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await second.locator('summary').press('Enter');
+    await second.getByRole('combobox').selectOption('reader-explanation');
+    await second.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
+    await expect(field).toHaveValue('reader-explanation');
+    await expect(field).not.toHaveAccessibleDescription(/اختيارك الحالي مش محفوظ/);
+    await expect(page).toHaveURL(route);
+
+    await second.getByRole('button', { name: 'امسح الموضع' }).press('Enter');
+    await expect(field).toHaveValue('');
+    await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await expect(page).toHaveURL(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await other.close();
+  }
+});

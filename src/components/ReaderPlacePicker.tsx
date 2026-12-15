@@ -19,7 +19,8 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const selectRef = useRef<HTMLSelectElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
-  const [selected, setSelected] = useState('');
+  // A null draft follows the saved place. Only local choices or section jumps override it.
+  const [draft, setDraft] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const getStored = useCallback(() => {
     try {
@@ -32,13 +33,14 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
 
   useEffect(() => {
     const sync = () => setStored(getStored());
-    const selectCurrent = () => {
+    const selectCurrent = (savedPlace: ReaderPlace) => {
       const hash = window.location.hash.slice(1);
       if (sections.some(([id]) => id === hash)) {
-        setSelected(hash);
+        setDraft(savedPlace.state === 'saved' && savedPlace.anchor === hash ? null : hash);
         setMessage('');
       }
     };
+    const selectHash = () => selectCurrent(getStored());
     const syncOnOtherTab = (event: StorageEvent) => {
       if (event.key === null || event.key === readerPlaceKey(slug)) {
         sync();
@@ -47,18 +49,18 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     };
     const initial = getStored();
     setStored(initial);
-    if (initial.state === 'saved') setSelected(initial.anchor);
-    selectCurrent();
-    window.addEventListener('hashchange', selectCurrent);
+    selectCurrent(initial);
+    window.addEventListener('hashchange', selectHash);
     window.addEventListener('storage', syncOnOtherTab);
     return () => {
-      window.removeEventListener('hashchange', selectCurrent);
+      window.removeEventListener('hashchange', selectHash);
       window.removeEventListener('storage', syncOnOtherTab);
     };
   }, [slug, sections, getStored]);
 
   if (!stored) return null;
   const saved = stored.state === 'saved' ? sections.find(([id]) => id === stored.anchor) : undefined;
+  const selected = draft ?? saved?.[0] ?? '';
   const pending = selected ? sections.find(([id]) => id === selected && id !== saved?.[0]) : undefined;
   const regularSections = sections.filter(([id]) => id.startsWith('reader-'));
   const authoredPlaces = sections.filter(([id]) => !id.startsWith('reader-'));
@@ -72,6 +74,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     try {
       window.localStorage.setItem(readerPlaceKey(slug), JSON.stringify({ anchor: section[0], version: contentVersion }));
       setStored({ state: 'saved', anchor: section[0] });
+      setDraft(null);
       setMessage(`انحفظ موضعك: ${section[1]}.`);
     } catch {
       setMessage('تعذّر حفظ الموضع. ما تغيّر الموضع المحفوظ.');
@@ -121,7 +124,8 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
             <label htmlFor={fieldId} className="block text-sm font-bold">القسم اللي بدك ترجع له</label>
             <div className="flex flex-wrap gap-2">
               <select ref={selectRef} id={fieldId} aria-describedby={pending ? `${hintId} ${pendingId}` : hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => {
-                setSelected(event.target.value);
+                const anchor = event.target.value;
+                setDraft(anchor === (saved?.[0] ?? '') ? null : anchor);
                 setMessage('');
               }}>
                 <option value="">اختَر قسمًا</option>
@@ -132,7 +136,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
               </select>
               <button type="submit" className={controlClass}>احفظ الموضع</button>
               {saved && pending && <button type="button" className={controlClass} onClick={() => {
-                setSelected(saved[0]);
+                setDraft(null);
                 setMessage('');
                 selectRef.current?.focus();
               }}>ارجع للاختيار المحفوظ</button>}
