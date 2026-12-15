@@ -896,6 +896,14 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(settings.locator('..')).toContainText('ما طابق معيار المهمة بهالإعداد');
       await expect(settings.locator('..')).toContainText('ما بتنسب فرق هالتجربة للموديل');
       await expect(settings.locator('..')).toContainText('السبب غير مؤكّد');
+      const privacy = example.getByText('ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(privacy).toBeFocused();
+      expect((await privacy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(privacy.locator('..')).toContainText('لا ترفع الملف الحقيقي');
+      await expect(privacy.locator('..')).toContainText('نفس الملف الاصطناعي ونفس الطلب');
+      await expect(privacy.locator('..')).toContainText('خلّي المقارنة معلّقة');
       const source = panel.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
       await page.keyboard.press('Tab');
       await expect(source).toBeFocused();
@@ -928,6 +936,8 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).toContain('عدد المحاولات المخطّط لكل خيار قبل البدء');
       expect(text).toContain('اذكر المتعذّرة منفصلة');
       expect(text).not.toContain('٢ من ٣');
+      expect(text).toContain('نسخة مادة الاختبار المسموح بمشاركتها:');
+      expect(text).not.toContain('DEMO-01');
       await expect(page).toHaveURL('/models');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
