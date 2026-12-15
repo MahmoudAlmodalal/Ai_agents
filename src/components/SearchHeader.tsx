@@ -129,7 +129,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                   مسح
                 </button>
               ) : shortcutReady ? (
-                <kbd dir="ltr" className="absolute left-2.5 px-1 text-[10px] text-slate-400 border border-slate-300 dark:border-slate-700 rounded font-mono select-none">
+                <kbd dir="ltr" className="grid size-[44px] shrink-0 place-items-center text-[10px] text-[var(--text-muted)] font-mono select-none">
                   Alt+/
                 </kbd>
               ) : <span aria-hidden="true" className="size-[44px] shrink-0" />}

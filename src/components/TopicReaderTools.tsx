@@ -7,7 +7,6 @@ import {
   Heart,
   Pause,
   Play,
-  Printer,
   Square,
   Download,
   CheckCircle2,
@@ -221,8 +220,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   };
 
   if (!interactive) {
-    return <div aria-label="أدوات قراءة الموضوع" className="no-print mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
-      <p>أزرار الحفظ والمفضلة والنسخ تحتاج JavaScript. الشرح والفهرس بيضلّوا متاحين، وللطباعة تقدر تستخدم قائمة المتصفح.</p>
+    return <div className="no-print mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+      <p>أزرار الحفظ والمفضلة والنسخ تحتاج JavaScript. الشرح والفهرس بيضلّوا متاحين.</p>
       <a href="#reader-explanation" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للشرح بدون JavaScript</a>
     </div>;
   }
@@ -235,7 +234,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const buttonClass = 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2 no-print" aria-label="أدوات قراءة الموضوع">
+    <div className="mt-6 flex flex-wrap items-center gap-2 no-print">
       {/* Offline Reading Controls */}
       {disconnected && offlineStatus !== 'unsupported' && (
         <p id={connectionNoticeId} role="status" className="basis-full text-sm leading-6 text-[var(--text-muted)]">
@@ -365,9 +364,6 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       <button type="button" onClick={toggleBookmark} aria-pressed={isBookmarked} className={buttonClass}>
         <Heart className={`h-4 w-4 ${isBookmarked ? 'fill-rose-500 text-rose-500' : ''}`} aria-hidden="true" />
         {isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
-      </button>
-      <button type="button" onClick={() => window.print()} className={buttonClass}>
-        <Printer className="h-4 w-4" aria-hidden="true" /> طباعة كملف PDF
       </button>
       <CopyLessonLink slug={topic.slug} buttonClass={buttonClass} />
       <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />

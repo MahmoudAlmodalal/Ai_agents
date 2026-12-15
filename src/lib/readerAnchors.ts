@@ -2,6 +2,7 @@
 export const READER_ANCHORS = {
   contents: 'reader-contents',
   saveTools: 'reader-save-tools',
+  print: 'reader-print',
   diagram: 'reader-diagram',
   practice: 'reader-practice',
   quiz: 'reader-quiz',

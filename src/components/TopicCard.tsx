@@ -6,6 +6,7 @@ import { TopicItem } from '@/src/types/topic.ts';
 import { normalizeArabic, formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { renderBidiWithTechTerms } from '@/src/components/TechTermTooltip.tsx';
 import { BidiText } from '@/src/components/BidiText.tsx';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | 'summary' | 'number' | 'stageTag' | 'categoryName' | 'readingTimeMinutes' | 'diagramCount' | 'promptCount' | 'codeSnippetCount' | 'checklistCount'>;
 
@@ -125,20 +126,16 @@ export const TopicCard: React.FC<TopicCardProps> = ({
               </button>
             )}
 
-            {/* Quick Print PDF Button */}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenTopic(topic.id, undefined, e.currentTarget);
-                setTimeout(() => window.print(), 350);
-              }}
-              type="button"
-              className="min-w-9 min-h-9 w-9 h-9 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors cursor-pointer flex items-center justify-center no-print relative z-10"
-              title="طباعة أو تصدير كملف PDF"
-              aria-label={`طباعة الموضوع ${topic.number} كملف PDF`}
+            {/* Open the full lesson before offering a print action. */}
+            <a
+              href={`/learn/${topic.slug}#${READER_ANCHORS.print}`}
+              data-catalog-result={`${topic.slug}:print`}
+              className="size-[44px] shrink-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors flex items-center justify-center no-print focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              title="افتح الدرس الكامل للطباعة"
+              aria-label={`افتح الموضوع ${topic.number} للطباعة`}
             >
-              <Printer className="w-3.5 h-3.5" />
-            </button>
+              <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
           </div>
         </div>
 

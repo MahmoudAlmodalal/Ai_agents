@@ -6,6 +6,7 @@ import { TopicLearningActivities } from '@/src/components/TopicLearningActivitie
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { ReaderPlacePicker } from '@/src/components/ReaderPlacePicker';
 import { TopicReaderTools } from '@/src/components/TopicReaderTools';
+import { PrintLessonControl } from '@/src/components/PrintLessonControl';
 import { LessonNeighbors } from '@/src/components/LessonNeighbors';
 import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
 import { MermaidViewer } from '@/src/components/MermaidViewer';
@@ -140,7 +141,13 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </div>
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">
-          <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
+          <div role="group" aria-label="أدوات قراءة الموضوع">
+            <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
+            <div id={READER_ANCHORS.print} tabIndex={-1} role="group" aria-label="طباعة هذا الدرس"
+              className={`${jumpTarget} no-print mt-3 rounded-lg`}>
+              <PrintLessonControl />
+            </div>
+          </div>
         </div>
       </header>
 
