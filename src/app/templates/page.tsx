@@ -113,7 +113,19 @@ export default function TemplatesPage() {
             </dl>
             <p>معرّف الحالة <bdi dir="ltr"><code>TEST-001</code></bdi> بضل نفسه لأن معيار القبول ما تغيّر. أعطِ كل تشغيل معرّفًا مستقلًا: سجّل فشل النسخة أ باسم <bdi dir="ltr"><code>RUN-01</code></bdi>، ونجاح إعادة الاختبار على النسخة ب باسم <bdi dir="ltr"><code>RUN-02</code></bdi>. بخانة «المحاولة السابقة» في <bdi dir="ltr"><code>RUN-02</code></bdi> حطّ رابط سجل <bdi dir="ltr"><code>RUN-01</code></bdi>، مش نفس معرّف التشغيل.</p>
             <p>نجاح Chromium ما بيثبت نتيجة Safari. وقت تسليم النسخة ب، اذكر شو اتفحص عليها وشو بقي مفتوح. نتيجة النسخة أ بتضل بالسجل، ما بتنتقل للنسخة ب.</p>
-            <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة تسجيل المحاولات ↑</a>
+            <div className="flex flex-wrap gap-x-3">
+              <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة تسجيل المحاولات ↑</a>
+              <a href="#qa-criterion-change" className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>طيب، شو لو المعيار نفسه تغيّر؟</a>
+            </div>
+          </div>
+        </details>
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary id="qa-criterion-change" className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>مثال: المعيار نفسه تغيّر بعد ما نجح الاختبار</summary>
+          <div className="space-y-3 text-sm leading-7 text-[var(--text-muted)]">
+            <p><strong>مثال افتراضي من تطبيق واجبات:</strong> كان المطلوب إن الواجب يظهر بالقائمة مباشرة بعد الحفظ. في تجربة المثال ظهر، فسجّلنا نجاح المعيار الأول. بعدين اتّفق الفريق إن نفس الواجب لازم يظل ظاهرًا بعد تحديث الصفحة، بنفس المعرّف والموعد.</p>
+            <p>نجاح المعيار الأول بضل في سجله. الفحص السابق ما حدّث الصفحة، فلا تنقل نجاحه للمعيار الجديد ولا تسجّل فشلًا من غير تجربة. الحالة الجديدة <strong>لم تُنفّذ</strong> لحد ما تجرّب خطوة التحديث وتتحقّق من السجل نفسه.</p>
+            <p>وثّق صيغة معيار القبول القديمة والجديدة، واربط كل تشغيل بالصيغة اللي فحصها. ممكن تحتفظ بمعرّف الحالة وتزيد رقم نسختها، أو تعمل حالة مرتبطة جديدة حسب طريقة فريقك. المهم ما تغيّر وصف النتيجة القديمة بأثر رجعي.</p>
+            <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل نسخة المعيار</a>
           </div>
         </details>
       </section>

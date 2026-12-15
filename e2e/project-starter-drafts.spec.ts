@@ -296,3 +296,36 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
     await context.close();
   }
 });
+
+test('a change to the acceptance criterion does not inherit the old passing result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates');
+    const section = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
+    await section.getByText('مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟', { exact: true }).press('Enter');
+    const jump = section.getByRole('link', { name: 'طيب، شو لو المعيار نفسه تغيّر؟' });
+    expect((await jump.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/templates#qa-criterion-change');
+    const summary = page.locator('#qa-criterion-change');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (!(await example.evaluate((node: HTMLDetailsElement) => node.open))) await summary.press('Enter');
+    await expect(example.getByText(/نجاح المعيار الأول بضل في سجله/)).toContainText('لم تُنفّذ');
+    await expect(example.getByText(/وثّق صيغة معيار القبول القديمة والجديدة/)).toBeVisible();
+
+    await example.getByRole('link', { name: 'ارجع للمسودة وسجّل نسخة المعيار' }).press('Enter');
+    const draft = page.locator('#starter-test-results');
+    await expect(draft).toBeFocused();
+    const panel = draft.locator('..');
+    if (!(await panel.evaluate((node: HTMLDetailsElement) => node.open))) await draft.press('Enter');
+    const source = panel.getByLabel('نص مسودة نتائج الاختبارات', { exact: true });
+    await expect(source).toContainText('مرجع الصيغة السابقة والجديدة، وما يتطلب فحصًا جديدًا');
+    await expect(source).not.toContainText('الفحص السابق ما حدّث الصفحة');
+    await expect(example).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
