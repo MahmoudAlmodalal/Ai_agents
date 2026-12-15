@@ -158,6 +158,12 @@ export default function TemplatesPage() {
         <h2 id="template-handoff-title" className="text-xl font-black">مسودة للتسليم</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">وقت يكون عندك نسخة بدك تسلّمها، انسخ المسودة واكتب أدلة الفحص وحدودها. هذه خطوة مختلفة عن مسودات البداية.</p>
         <ProjectDraftDetails draft={PROJECT_HANDOFF_DRAFT} />
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟</summary>
+          <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المستلم فتح نسخة الكود المقصودة، لكن رابط تقرير الاختبار طلب صلاحية مش عنده. سجّل «الوصول للكود: تأكّد» و«الوصول لدليل الاختبار: متعذّر». هاد مش فشل للاختبار، ومش تأكيد إن المستلم قدر يراجع النتيجة.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اطلب من صاحب الدليل يوافق على طريقة مشاركة مناسبة للمستلم، وبعدين أعد فحص الرابط بصلاحيته. لا تفتح الرابط للجميع لمجرّد إنه ما فتح معه.</p>
+          <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>
+        </details>
       </section>
 
       <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>

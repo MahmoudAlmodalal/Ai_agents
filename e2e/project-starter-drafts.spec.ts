@@ -118,7 +118,7 @@ test('the handoff lesson points to a separate copyable evidence draft', async ({
   await page.getByRole('link', { name: /افتح مسودة تسليم المشروع/ }).press('Enter');
   await expect(page).toHaveURL('/templates#starter-handoff');
   const section = page.getByRole('region', { name: 'مسودة للتسليم' });
-  const summary = section.locator('summary');
+  const summary = section.locator('#starter-handoff');
   await expect(summary).toBeFocused();
   await expect(summary).toBeInViewport();
   const draft = section.locator('pre');
@@ -438,4 +438,31 @@ test('returning from a searched draft leaves its text open and continues at the 
   await page.keyboard.press('Tab');
   await expect(index.getByRole('link', { name: 'مراجعة PRD: docs/PRD_REVIEW.md' })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('handoff keeps access to source separate from access to test evidence without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#template-handoff-title');
+    const section = page.getByRole('region', { name: 'مسودة للتسليم', exact: true });
+    const answer = section.getByText('المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟', { exact: true });
+    expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await answer.press('Enter');
+    const example = answer.locator('..');
+    await expect(example).toContainText('الوصول للكود: تأكّد');
+    await expect(example).toContainText('الوصول لدليل الاختبار: متعذّر');
+    await expect(example).toContainText('هاد مش فشل للاختبار');
+    await expect(example).toContainText('لا تفتح الرابط للجميع');
+    await example.getByRole('link', { name: 'ارجع لمسودة التسليم وسجّل شو تأكّد' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-handoff');
+    const blank = page.locator('#starter-handoff');
+    await expect(blank).toBeFocused();
+    const panel = blank.locator('..');
+    if (await panel.getAttribute('open') === null) await blank.press('Enter');
+    await expect(panel.locator('pre')).not.toContainText('الوصول للكود: تأكّد');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
