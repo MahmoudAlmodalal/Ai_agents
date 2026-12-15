@@ -361,7 +361,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           )}
 
           <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">
-            راجع مخرجاتك للتقييم الذاتي، وانتقل للموضوع التالي وقت ما يناسبك.
+            {next
+              ? 'راجع مخرجاتك للتقييم الذاتي، وانتقل للموضوع التالي وقت ما يناسبك.'
+              : 'راجع مخرجاتك للتقييم الذاتي. خيارات متابعة مشروعك موجودة في آخر الصفحة.'}
           </p>
         </aside>
       </div>

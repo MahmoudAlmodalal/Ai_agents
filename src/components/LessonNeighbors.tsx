@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { PORTFOLIO_EVIDENCE_PATH, PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { getTopicOfflineStatus, OFFLINE_STORAGE_CHANGE_EVENT, subscribeOfflineChangesFromOtherTabs, type TopicOfflineStatus } from '@/src/lib/offlineStorage';
 
 type Neighbor = { slug: string; title: string; legacyPending?: boolean };
@@ -102,7 +103,19 @@ export function LessonNeighbors({ previous, next, position, total }: { previous?
       {previous ? renderNeighbor(previous, 'previous') :
         <p className="p-4 text-sm text-[var(--text-muted)]">هذا أول موضوع في المسار.</p>}
       {next ? renderNeighbor(next, 'next') :
-        <p className="p-4 text-sm text-[var(--text-muted)]">هذا آخر موضوع متاح في المسار.</p>}
+        <div className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">
+          <p className="font-bold text-[var(--text-main)]">هذا آخر موضوع متاح في فهرس التعلّم.</p>
+          <p className="mt-1">لو بتجهّز ملف إنجازك، اجمع أدلتك. ولو ناقصك دليل اختبار أو نشر أو عرض، راجع المحاضرة اللي بتساعدك.</p>
+          <div className="no-print mt-2">
+            {offline ? <p>روابط قالب الأدلة ومحاضرات الإنتاج تحتاج اتصالًا بالإنترنت.</p> : <>
+              <p className="text-xs">محاضرات الإنتاج إلها ترقيم منفصل عن مواضيع الفهرس.</p>
+              <div className="mt-1 flex flex-wrap gap-x-2">
+                <Link href={PORTFOLIO_EVIDENCE_PATH} prefetch={false} className="inline-flex min-h-[44px] items-center rounded px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">قالب أدلة ملف الإنجاز</Link>
+                <Link href={PRODUCTION_LECTURE_INDEX_PATH} prefetch={false} className="inline-flex min-h-[44px] items-center rounded px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">فهرس محاضرات الإنتاج</Link>
+              </div>
+            </>}
+          </div>
+        </div>}
       {!offline && <p className="no-print text-sm leading-7 sm:col-span-2">
         <Link href="/learn" prefetch={false} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
           افتح فهرس مواضيع المسار

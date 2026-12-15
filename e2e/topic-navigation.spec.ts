@@ -69,6 +69,49 @@ test.describe('Topic Navigation Journey', () => {
     await expect(navigation).toContainText('آخر موضوع متاح');
   });
 
+  for (const javaScriptEnabled of [true, false]) {
+    test(`the final topic connects to evidence and the separate lecture index (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+      try {
+        const page = await context.newPage();
+        const route = '/learn/project-portfolio-entry';
+        await page.goto(route);
+        const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+        await expect(nav).toContainText('58 من 58');
+        await expect(nav).toContainText('محاضرات الإنتاج إلها ترقيم منفصل');
+        await expect(nav.getByRole('link', { name: /الموضوع التالي/ })).toHaveCount(0);
+        const evidence = nav.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' });
+        const lectures = nav.getByRole('link', { name: 'فهرس محاضرات الإنتاج' });
+        for (const link of [evidence, lectures]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await evidence.press('Enter');
+        await expect(page).toHaveURL('/learn/production#portfolio-evidence');
+        await expect(page.locator('#portfolio-evidence')).toBeFocused();
+        await expect(page.getByRole('heading', { name: 'اجمع أدلة مشروعك لملف الإنجاز' })).toBeVisible();
+        await page.goto(route);
+        await lectures.press('Enter');
+        await expect(page).toHaveURL('/learn/production#lectures');
+        await expect(page.locator('#lectures')).toBeFocused();
+        await expect(page.getByRole('heading', { name: 'سبع خطوات لتسليم منتج' })).toBeVisible();
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test('the last topic hides online-only continuation links while disconnected', async ({ page, context }) => {
+    await page.goto('/learn/project-portfolio-entry');
+    const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+    const template = nav.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' });
+    await expect(template).toBeVisible();
+    await context.setOffline(true);
+    await expect(nav).toContainText('روابط قالب الأدلة ومحاضرات الإنتاج تحتاج اتصالًا بالإنترنت');
+    await expect(template).toHaveCount(0);
+    await expect(nav.getByRole('link', { name: 'عرض الدروس المحفوظة' })).toHaveAttribute('href', '/saved');
+    await context.setOffline(false);
+    await expect(template).toBeVisible();
+  });
+
   test('the mobile reader distinguishes lesson order from progress and links to the catalog without scripts', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
     try {
