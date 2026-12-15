@@ -35,6 +35,7 @@ const draftCases = [
   ['draft-case-edited', 'موعد أضافه الطالب'],
   ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
   ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
+  ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
 ] as const;
 
 export function DraftReviewExample() {
@@ -177,6 +178,19 @@ export function DraftReviewExample() {
         <p>الأرقام للتوضيح فقط؛ ما شغّلنا نموذجًا في هذا المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل المحاولات لنفس المدخل</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-input-scope" className={styles.jumpTarget}>الملاحظة مخفية عن الشاشة. هل انرسلت مع اقتراح العنوان؟</summary>
+        <p><strong>مثال افتراضي:</strong> الطالب طلب عنوانًا من نص «جهّز ٣ شرائح عن الشبكات». نموذج الاختبار فيه كمان ملاحظة اصطناعية منفصلة، اسمها <bdi dir="ltr"><code>DEMO-NOTE-17</code></bdi>. إخفاء الملاحظة عن شاشة الاقتراح ما بيثبت إنها مش موجودة في الطلب.</p>
+        <dl className={styles.concepts}>
+          <div><dt>حدّد شو مسموح يطلع</dt><dd>في هذا المثال، الاقتراح يحتاج نص المهمة اللي اختاره الطالب فقط. ابعث الحقل المطلوب بدل إرسال كائن الواجب كاملًا. إذا الميزة فعلًا تحتاج نصًا إضافيًا، وضّح المطلوب وخلي الطالب يختاره قبل الإرسال.</dd></div>
+          <div><dt>افحص عند نقطة الإرسال</dt><dd>استخدم بيانات اصطناعية ووجهة اختبار محلية بدل المزوّد الحقيقي. افحص الطلب اللي استلمته وجهة الاختبار: لازم تلاقي النص المختار وما تلاقي الملاحظة الاصطناعية. جرّب المسار اليدوي لحاله وتحقّق إنه ما طلب اقتراحًا.</dd></div>
+          <div><dt>شو حدّ الدليل؟</dt><dd>سجّل أي نقطة فحصتها. إذا فحصت طلب المتصفح لخادمك فقط، ما بتقدر تقول شو وصل للمزوّد. وما تعتبر غياب الملاحظة في الرد أو نجاح الحفظ دليلًا على غيابها في الطلب. المثال تصميم فحص، مش تجربة منفّذة.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نطاق البيانات المرسلة</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>

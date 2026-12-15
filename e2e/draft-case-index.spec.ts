@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -8,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -52,6 +53,41 @@ test('duplicate and similarly titled tasks stay distinct in the practice and bla
     const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/تكرار اقتراح أو تشابه مهمتين.*ما الذي يميّزهما في المصدر/);
     await expect(template).not.toHaveValue(/راجع مثال ٢/);
+  } finally {
+    await context.close();
+  }
+});
+
+test('draft review separates what is visible from what the request carries', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    await index.getByRole('link', { name: 'البيانات المرسلة للاقتراح' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-input-scope');
+    const summary = page.locator('#draft-case-input-scope');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('DEMO-NOTE-17');
+    await expect(example).toContainText('وجهة اختبار محلية بدل المزوّد الحقيقي');
+    await expect(example).toContainText('ما بتقدر تقول شو وصل للمزوّد');
+    await expect(example).toContainText('مش تجربة منفّذة');
+    await example.getByRole('link', { name: 'افتح قالب توثيق نطاق البيانات المرسلة' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/نطاق بيانات الاقتراح:.*الحقول المسموحة، نقطة فحص الإرسال/);
+    await expect(field).not.toHaveValue(/DEMO-NOTE-17/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }
