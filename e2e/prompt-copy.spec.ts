@@ -641,7 +641,7 @@ test('the private prompt download uses the unsaved text without changing stored 
   await expect(downloadLink).toBeDisabled();
   const expected = 'مسودة محلية لا تُشارك تلقائيًا\nKeep exact punctuation: 1 < 2.';
   await field.fill(expected);
-  await expect(downloadLink).toHaveAccessibleDescription(/التنزيل ما بيحفظ التخصيص بالمتصفح/);
+  await expect(downloadLink).toHaveAccessibleDescription(/سينزل تعديلك الحالي، حتى لو لسه ما حفظته.*التنزيل ما بيحفظ التخصيص بالمتصفح/);
   await context.setOffline(true);
   const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
   expect(download.suggestedFilename()).toBe(slug + '-private.txt');
@@ -653,5 +653,8 @@ test('the private prompt download uses the unsaved text without changing stored 
   await expect(edit).toBeEnabled();
   await edit.press('Enter');
   await expect(field).toHaveValue(original);
+  await expect(downloadLink).toHaveAccessibleDescription(/النص الحالي مطابق للأصل؛ لا يوجد تخصيص محفوظ/);
+  await page.getByRole('button', { name: /^تخصيص بالمتغيرات/ }).press('Enter');
+  await expect(downloadLink).toHaveAccessibleDescription(/سينزل النص بعد تعبئة المتغيّرات بقيمها الحالية/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
