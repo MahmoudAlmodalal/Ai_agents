@@ -268,6 +268,12 @@ export function PromptCopyPanel({
       setMessage('أضف نصًا إلى التخصيص قبل حفظه.');
       return;
     }
+    if (snapshot.status === 'available' && customization && !draftChanged) {
+      // An unchanged, confirmed record does not adopt the current original's revision.
+      // Storage-error states still take the normal retry path.
+      setMessage('التخصيص محفوظ من قبل. ما تغيّر النص ولا مرجع الأصل.');
+      return;
+    }
     const result = storeRef.current.save(promptSlug, draft, sourceRevision);
     announcePromptCustomizationChange();
     setSnapshot(result);

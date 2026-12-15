@@ -1622,3 +1622,41 @@ test('the extracted materials archive links to exact Mermaid files without netwo
     await context.close();
   }
 });
+
+test('saving an unchanged customization keeps old source provenance in the editor and personal ZIP', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'prompt-01-grill-me-product-discovery';
+  const key = 'ai-agents-prompt-customizations-v1';
+  const text = 'UNIQUE SYNTHETIC CUSTOMIZATION FROM EDITION A';
+  const record = { promptSlug: slug, text, sourceRevision: 'fnv1a-obsolete', updatedAt: '2026-10-20T10:00:00.000Z' };
+  const raw = JSON.stringify({ schemaVersion: 1, records: { [slug]: record } });
+  await page.goto(`/prompts/${slug}`);
+  const currentOriginal = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), { key, raw });
+  await page.reload();
+  const warning = page.getByRole('status').filter({ hasText: 'تغير النص الأصلي منذ حفظ هذا التخصيص' });
+  const editor = page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت');
+  await expect(editor).toHaveValue(text);
+  await expect(warning).toBeVisible();
+  await page.getByRole('button', { name: 'حفظ التخصيص', exact: true }).press('Enter');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(raw);
+  await expect(page.getByRole('status').filter({ hasText: 'التخصيص محفوظ من قبل. ما تغيّر النص ولا مرجع الأصل.' })).toBeVisible();
+  await expect(warning).toBeVisible();
+  await page.reload();
+  await expect(editor).toHaveValue(text);
+  await expect(warning).toBeVisible();
+  await page.goto('/dashboard');
+  const files = await downloadDashboardArchive(page);
+  const customizations = JSON.parse(files.get('prompts/customizations.json')!);
+  expect(customizations.records).toContainEqual({ ...record, sourcePromptAvailable: true, sourceRevisionMatches: false });
+  expect(files.get(`prompts/customized/${slug}.txt`)).toBe(text);
+  expect(files.get(`prompts/original/${slug}.txt`)).toBe(currentOriginal);
+  const [materials] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).press('Enter'),
+  ]);
+  const publicFiles = inspectWithPythonZipfile(await materials.path());
+  expect(publicFiles.has(`prompts/customized/${slug}.txt`)).toBe(false);
+  expect(publicFiles.has('prompts/customizations.json')).toBe(false);
+  expect(publicFiles.get(`prompts/original/${slug}.txt`)).toBe(currentOriginal);
+});

@@ -277,7 +277,7 @@ test.describe('Prompt Library Journey', () => {
     await page.addInitScript(() => {
       const originalSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (key: string, value: string) {
-        if (key === 'ai-agents-prompt-customizations-v1') {
+        if (key === 'ai-agents-prompt-customizations-v1' && !document.documentElement.hasAttribute('data-test-storage-writable')) {
           throw new DOMException('QuotaExceededError', 'QuotaExceededError');
         }
         return originalSetItem.call(this, key, value);
@@ -297,6 +297,12 @@ test.describe('Prompt Library Journey', () => {
 
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('In-session draft that fails to save to localStorage');
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBeNull();
+    await page.evaluate(() => document.documentElement.setAttribute('data-test-storage-writable', 'true'));
+    await page.getByRole('button', { name: 'حفظ التخصيص' }).press('Enter');
+    await expect(page.getByRole('status').filter({ hasText: 'حُفظ هذا التخصيص محليًا' })).toBeVisible();
+    await page.reload();
+    await expect(editor).toHaveValue('In-session draft that fails to save to localStorage');
   });
 
   test('reports malformed customization storage honestly without overwriting or crashing', async ({ page }) => {
