@@ -32,6 +32,19 @@ const cases = [
   },
 ] as const;
 
+const decisionIndex = 'release-case-index';
+const decisionCases = [
+  ['release-code-rollback', 'رجوع الكود ومخطط القاعدة'],
+  ['release-migration-preview', 'معاينة الترحيل دون تنفيذ'],
+  [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
+  ['release-pdf-locale', 'لغة ملف PDF'],
+  ['release-student-role', 'صلاحية الطالب'],
+  [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
+  [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
+  ['release-observed-build', 'النسخة التي خدمت الاختبار'],
+  ['release-cohort-expansion', 'قرار توسيع التجربة'],
+] as const;
+
 export function ReleaseDecisionPractice() {
   return (
     <section className={styles.workedTrace} aria-labelledby="release-practice-title">
@@ -53,16 +66,22 @@ export function ReleaseDecisionPractice() {
         <p>إذا دليل النجاح من نسخة أقدم، ما تحسبه للنسخة المرشّحة. <Link href={QA_RETEST_EXAMPLE_PATH} className={styles.secondary}>افتح مثال توثيق إعادة الاختبار</Link></p>
         <p>إذا الإصدار يغيّر قاعدة البيانات، <Link href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</Link> قبل كتابة خطة الرجوع.</p>
       </div>
+      <OpenDetailsFragment prefix="release-" />
+      <nav className={styles.lessonContents} aria-labelledby={decisionIndex}>
+        <h3 id={decisionIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرار الإصدار</h3>
+        <ul>{decisionCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>
       <p><strong>جرّب قرارًا ثانيًا:</strong> النسخة الجديدة بتشتغل في Staging، بس ترحيلها حذف العمود القديم اللي بتحتاجه نسخة الرجوع. هل رقم النسخة القديمة وحده بكفي كخطة رجوع؟</p>
       <details className={styles.releaseAnswer}>
-        <summary>شو بيصير لو رجّعنا الكود لحاله؟</summary>
+        <summary id="release-code-rollback" className={styles.jumpTarget}>شو بيصير لو رجّعنا الكود لحاله؟</summary>
         <dl className={styles.concepts}>
           <div><dt>قبل الإصدار</dt><dd>النسخة القديمة من تطبيق الواجبات تقرأ الموعد من <code dir="ltr">due_on</code>.</dd></div>
           <div><dt>بعد الترحيل</dt><dd>النسخة الجديدة تقرأ من <code dir="ltr">due_date</code>، والعمود <code dir="ltr">due_on</code> انحذف في المثال. رجوع الكود ما بيرجّع العمود؛ النسخة القديمة ما رح تلاقيه.</dd></div>
           <div><dt>القرار</dt><dd>أجّل النشر إذا كانت خطة الرجوع شرطًا وما ثبتت. اختبر القديم والجديد على مخطط بيئة اختبار مماثل، أو اختر ترحيلًا يحافظ على التوافق. ما تعتبر استرجاع نسخة احتياطية حلًا فوريًا: افحصه منفصلًا، وراجع أثره على البيانات اللي انكتبت بعدها.</dd></div>
         </dl>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
-      <OpenDetailsFragment prefix="release-migration-preview" />
+
       <details className={styles.releaseAnswer}>
         <summary id="release-migration-preview" className={styles.jumpTarget}>راجعنا خطة الترحيل. هل هيك انجرّب الترحيل؟</summary>
         <p><strong>مثال افتراضي:</strong> الفريق راجع خطة إضافة عمود لموعد الواجب. المعاينة عرضت الخطوات بدون تنفيذها. ما انطبّق الترحيل على قاعدة اختبار تحتوي سجلات من الإصدار القديم.</p>
@@ -72,36 +91,40 @@ export function ReleaseDecisionPractice() {
         </dl>
         <p>إذا الترحيل شرط للإصدار، المعاينة وحدها ما بتكفي. المثال لتصميم الفحص، مش نتيجة تنفيذ.</p>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-3`}>افتح قالب توثيق معاينة الترحيل وتطبيقه</a>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <p><strong>فحص منفصل:</strong> فتحنا تطبيق الواجبات بنسختين مدعومتين على API الجديدة في Staging. النسخة الجديدة أظهرت الموعد. نسخة أقدم بتبويب مفتوح استلمت ردّ <code dir="ltr">200</code> لنفس الواجب، بس الموعد اختفى. ما في ترحيل قاعدة بيانات في هاي الحالة.</p>
       <details className={styles.releaseAnswer}>
         <summary id={RELEASE_COMPATIBILITY_STATUS_ID} className={styles.jumpTarget}>إذا اشتغلت النسخة الجديدة، هل نتجاهل التبويب القديم؟</summary>
-        <OpenDetailsFragment prefix={RELEASE_COMPATIBILITY_STATUS_ID} />
+
         <p><strong>لا. فحص التوافق فشل.</strong> الواجهة القديمة ما زالت مدعومة، وغياب الموعد نتيجة شفناها، مش حالة «لم تُفحص». أوقف النشر، راجع اسم الحقل في العقد، وأعد نفس الفحص على النسختين مع API المصحّحة. سجّل النتيجتين في خانة توافق الواجهة، مش في خانة ترحيل القاعدة.</p>
         <p><strong>خانة ترحيل القاعدة:</strong> اكتب «لا ينطبق» مع السبب: هذا الإصدار لا يتضمن ترحيلًا. لو فيه ترحيل مطلوب لكن ما جرّبته، اكتب «لم يُفحص» مع السبب. ولا وحدة تعني إن الفحص نجح.</p>
         <p><Link href="/learn/backend-architecture-api-contracts#api-old-client-example">شوف كيف تغيير اسم حقل JSON يكسر واجهة أقدم</Link>.</p>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>القائمة بالعربي، هل هيك تأكّدنا من ملف PDF؟</summary>
+        <summary id="release-pdf-locale" className={styles.jumpTarget}>القائمة بالعربي، هل هيك تأكّدنا من ملف PDF؟</summary>
         <p><strong>مثال افتراضي:</strong> في بيئة التجربة ظهرت قائمة الواجبات بالعربي، وتحقّقنا من زر التنزيل. الإصدار يشترط إن قائمة الواجبات قابلة للقراءة بالعربي في <bdi dir="ltr">PDF</bdi>، بس لسه ما فتحنا الملف الناتج.</p>
         <dl className={styles.concepts}>
           <div><dt>شو ثبت؟</dt><dd>القائمة على الشاشة ظهرت بالعربي. فتح صفحة أو وجود ملف منزّل ما بثبت لغة محتوى الملف ولا اتجاهه.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>افتح ملف PDF الناتج من نفس النسخة بواجب اصطناعي. طابق عنوان الواجب وموعده ومعرّفه مثل <bdi dir="ltr">HW-17/A</bdi>. راجع اتجاه القراءة واتصال الحروف وأي نص مقصوص، وسجّل النتيجة لكل لغة مطلوبة.</dd></div>
           <div><dt>قرار الإصدار</dt><dd>اكتب «الواجهة فُحصت؛ ملف PDF لم يُفحص». إذا المستند شرط للإصدار، خلّي القرار معلّقًا حتى تشوف نتيجة الملف نفسه. لو بعد فتحه بان اتجاه أو نص غلط، وقتها الفحص فشل، مش «لم يُفحص».</dd></div>
         </dl>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>الحفظ نجح للمشرف. هل جرّبنا رحلة الطالب؟</summary>
+        <summary id="release-student-role" className={styles.jumpTarget}>الحفظ نجح للمشرف. هل جرّبنا رحلة الطالب؟</summary>
         <p><strong>مثال افتراضي:</strong> شرط الإصدار إن الطالب يضيف واجبًا لقائمته. في بيئة التجربة، الحفظ اشتغل بحساب مشرف تجريبي، لكن الفريق ما جرّب حساب طالب.</p>
         <dl className={styles.concepts}>
           <div><dt>شو ثبت؟</dt><dd>الحفظ اشتغل مع دور المشرف. رحلة الطالب «لم تُفحص»، حتى لو فتح نفس الشاشة.</dd></div>
           <div><dt>لو جرّبنا ودخلنا بحساب طالب؟</dt><dd>إذا الطالب المصرّح بإضافة واجب لقائمته استلم <bdi dir="ltr">403</bdi> وما انحفظ الواجب، الفحص فشل لهذا الدور. ما تخلط بين رفض متوقّع في اختبار صلاحيات ورفض عملية مسموحة حسب المتطلب.</dd></div>
           <div><dt>القرار</dt><dd>خلّي قرار الإصدار معلّق إذا رحلة الطالب ما انجرّبت. إذا انجرّبت وفشلت، أوقف النشر وراجع قاعدة الصلاحيات؛ لا تعطِ الطالب دور المشرف عشان يمرّ الاختبار. سجّل الدور المتوقع والنتيجة الفعلية لكل حساب اختبار.</dd></div>
         </dl>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={RELEASE_FLAG_EXAMPLE_ID} className={styles.jumpTarget}>اختبار الحفظ نجح والميزة مطفّية. هل نفعّلها؟</summary>
-        <OpenDetailsFragment prefix={RELEASE_FLAG_EXAMPLE_ID} />
+
         <p><strong>مثال افتراضي:</strong> للإصدار زر جديد لحفظ عدة واجبات معًا. إعداد التفعيل بيخفي الزر لحين اختباره. في بيئة التجربة كان الإعداد مطفّيًا، والاختبار حفظ واجبًا واحدًا بالطريقة القديمة ونجح.</p>
         <dl className={styles.concepts}>
           <div><dt>شو ثبت؟</dt><dd>الحفظ الفردي اشتغل والميزة الجديدة مطفّية. الحفظ الجماعي «لم يُفحص»؛ نفس رقم الإصدار ما بيعني إن المسارين اشتغلوا.</dd></div>
@@ -109,18 +132,20 @@ export function ReleaseDecisionPractice() {
           <div><dt>لو احتجنا نطفيها</dt><dd>إطفاء زر الحفظ الجماعي ما بحذف الواجبات اللي انحفظت قبل الإطفاء. افحص أثر الإطفاء على المسار القديم وعلى السجلات الموجودة بشكل منفصل.</dd></div>
         </dl>
         <a href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</a>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={RELEASE_SIDE_EFFECT_ID} className={styles.jumpTarget}>رجع الإصدار القديم. هل اختفت الإشعارات اللي أرسلها الجديد؟</summary>
-        <OpenDetailsFragment prefix={RELEASE_SIDE_EFFECT_ID} />
+
         <p><strong>مثال افتراضي:</strong> في بيئة اختبار مع صندوق بريد تجريبي معزول، وصل إشعار موعد واجب اصطناعي، وإشعار ثاني لسه ظاهر في طابور الإرسال. بعدها رجعنا لإصدار التطبيق القديم، وما أجرينا أي فحص للطابور بعد الرجوع.</p>
         <dl className={styles.concepts}>
           <div><dt>اللي وصل</dt><dd>رجوع الكود ما بسحب الرسالة من الصندوق. وصولها للصندوق التجريبي لا يعني إنها وصلت لمستخدم حقيقي.</dd></div>
           <div><dt>اللي كان بالطابور</dt><dd>مصيره بعد الرجوع غير مؤكّد. لا تفترض إنه انلغى، ولا تعيد إرساله بلا تحقق. طابق معرّف الإشعار مع سجلّ الإرسال وصندوق الاختبار قبل تسجيل النتيجة.</dd></div>
           <div><dt>دليل التراجع</dt><dd>سجّل نتيجة رجوع التطبيق منفصلة عن حالة كل إشعار. إذا شرط الرجوع منع الإرسال المكرّر أو المتأخر، ما تعتبره ناجحًا قبل فحصه في بيئة اختبار معزولة.</dd></div>
         </dl>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
-      <OpenDetailsFragment prefix="release-observed-build" />
+
       <details className={styles.releaseAnswer}>
         <summary id="release-observed-build" className={styles.jumpTarget}>رابط التجربة شغّال، بس أي نسخة فحصنا؟</summary>
         <p><strong>مثال افتراضي:</strong> بناء النسخة <bdi dir="ltr">B</bdi> نجح. على رابط بيئة التجربة ظهر واجب جديد بعد الحفظ، لكن معرّف النسخة اللي رجّعته الخدمة في نفس التجربة كان <bdi dir="ltr">A</bdi>.</p>
@@ -131,8 +156,9 @@ export function ReleaseDecisionPractice() {
         </dl>
         <p>هاد مثال لتسجيل الدليل، مش فحص نشر حقيقي.</p>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
-      <OpenDetailsFragment prefix="release-cohort-expansion" />
+
       <details className={styles.releaseAnswer}>
         <summary id="release-cohort-expansion" className={styles.jumpTarget}>الأخطاء قليلة بالمجموع. هل نوسّع تجربة الإصدار؟</summary>
         <p><strong>مثال افتراضي في بيئة اختبار:</strong> من ١٠٠ رحلة حفظ ببيانات اصطناعية، ٥ اشتغلت على النسخة المرشّحة و٩٥ ظلّت على النسخة الحالية. اتفق الفريق قبل التجربة إن أي فشل حفظ مرصود على المرشّحة يوقّف التوسيع للمراجعة.</p>
@@ -141,10 +167,11 @@ export function ReleaseDecisionPractice() {
           <div><dt>الجزء اللي جرّب النسخة المرشّحة</dt><dd>فشل واحد من ٥، أي ٢٠٪ من هذه العيّنة. على النسخة الحالية: صفر من ٩٥. المقارنة الصغيرة ما بتثبت سبب الفشل ولا إن النسبة رح تظل نفسها لما يتوسّع الإصدار.</dd></div>
           <div><dt>قرار التوسيع</dt><dd>وقّف التوسيع حسب الشرط المتّفق عليه. سجّل النسخة والنتيجة لكل مجموعة وراجع رحلة الفشل بدون بيانات حساسة. ما تستبدل شرط التوسيع بمتوسط عام مريح.</dd></div>
         </dl>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <details className={styles.workshopHelp}>
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
-        <OpenDetailsFragment prefix={RELEASE_WORKSHEET_ID} />
+
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
         <MarkdownTemplateCopy id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
         <a href="#release-cohort-expansion" className={`${styles.secondary} mt-3`}>راجع مثال قرار توسيع التجربة</a>

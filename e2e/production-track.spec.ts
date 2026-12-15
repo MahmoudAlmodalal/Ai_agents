@@ -613,7 +613,7 @@ test('lecture 18 reveals a separate decision for each staging scenario', async (
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/production/18');
   const practice = page.getByRole('region', { name: 'ننشر النسخة ولا نوقف؟' });
-  const cards = practice.getByRole('listitem');
+  const cards = practice.locator(':scope > ol').getByRole('listitem');
   await expect(cards).toHaveCount(4);
   const failure = cards.nth(1).getByText('لا تنقل النسخة إلى الإنتاج.', { exact: true });
   await expect(failure).toBeHidden();
