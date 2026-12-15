@@ -108,6 +108,12 @@ export default function ModelsPage() {
             <p>إذا ما عندك دليل إن الرد توقّف عند الحدّ، اكتبه ناقصًا والسبب غير مؤكّد. ولو الإعداد مش ظاهر، لا تفترض إن الخيارين اشتغلا بنفس القيمة.</p>
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المصدران مختلفان. كيف بنقيّم الجواب؟</summary>
+            <p><strong>مثال اصطناعي، مش قاعدة BorrowHub:</strong> الملاحظة أ بتقول مدة الاستعارة يومان، والملاحظة ب بتقول ثلاثة أيام. ما في تاريخ أو اعتماد يبيّن أيّهما المرجع. أعطِ الخيارين نفس الملاحظتين بنفس الترتيب.</p>
+            <p>حدّد المعيار قبل التشغيل: يذكر الجواب المدّتين، وينسب كل وحدة لمصدرها، ويقول إن المدة المعتمدة غير محسومة. جواب «ثلاثة أيام» وحده ما بطابق المعيار، حتى لو الرقم موجود في أحد المصدرين.</p>
+            <p>لو ظهر لاحقًا مصدر معتمد، سجّل المعيار الجديد وأعد التجربة. ما تغيّر نتيجة المحاولة القديمة بأثر رجعي. ما شغّلنا موديلات حقيقية في هالمثال.</p>
+          </details>
+          <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟</summary>
             <p><strong>مثال افتراضي:</strong> بدك تشوف إذا الموديل بيميّز الطلب اللي مدّته غير محددة داخل جدول. الجدول الحقيقي فيه أسماء وبيانات تواصل مش لازمة للمهمة.</p>
             <p>لا ترفع الملف الحقيقي عشان توحّد المدخلات. جهّز ملفًا اصطناعيًا من الصفر، برقمي طلب وهميين مثل <bdi dir="ltr"><code>DEMO-01</code></bdi> و<bdi dir="ltr"><code>DEMO-02</code></bdi>، وخلي عمود المدة معروفًا في صف وفارغًا في الثاني. ما في داعي تضيف أسماء أو بيانات تواصل. أعطِ الخيارين نفس الملف الاصطناعي ونفس الطلب.</p>

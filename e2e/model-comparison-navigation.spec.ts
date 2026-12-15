@@ -93,3 +93,25 @@ test('model cards show the same fields as the table without horizontal scrolling
     await context.close();
   }
 });
+
+test('the model trial preserves conflicting sources as unresolved without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.locator("#model-trial-template").press("Enter");
+    await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+    const question = page.getByText('المصدران مختلفان. كيف بنقيّم الجواب؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const example = question.locator('..');
+    await expect(example).toContainText('وينسب كل وحدة لمصدرها');
+    await expect(example).toContainText('المدة المعتمدة غير محسومة');
+    await expect(example).toContainText('ما شغّلنا موديلات حقيقية');
+    await expect(page.getByLabel('نص قالب مقارنة الموديلات')).not.toContainText('ثلاثة أيام');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
