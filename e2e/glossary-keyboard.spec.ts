@@ -13,6 +13,14 @@ test('Enter focuses the first matching glossary definition, including supplement
     await expect(heading).toBeInViewport();
     await expect(page).toHaveURL('/glossary');
     await expect(search).toHaveValue(query);
+    const back = heading.locator('xpath=ancestor::*[self::article or self::aside][1]').getByRole('button', { name: 'ارجع لتعديل البحث' });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toBeInViewport();
+    await expect(search).toHaveValue(query);
+    await expect(heading).toBeVisible();
+    await expect(page).toHaveURL('/glossary');
   }
   await search.fill('غير موجود zzyxx');
   await search.press('Enter');
@@ -26,6 +34,7 @@ test('the glossary keeps native definition and lesson links without presenting a
     const page = await context.newPage();
     await page.goto('/glossary#term-design-token');
     await expect(page.getByRole('searchbox')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'ارجع لتعديل البحث' })).toHaveCount(0);
     await expect(page.getByText(/بحث في الصفحة/)).toBeVisible();
     await expect(page.locator('main article')).toHaveCount(35);
     const term = page.locator('#term-design-token');

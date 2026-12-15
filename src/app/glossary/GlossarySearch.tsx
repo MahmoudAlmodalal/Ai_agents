@@ -39,6 +39,7 @@ export default function GlossarySearch() {
   const additionalCount = additionalResults.length === 1 ? 'تعريف إضافي واحد'
     : additionalResults.length > 1 ? `تعريفات إضافية: ${additionalResults.length}` : '';
   const resultLabel = [primaryCount, additionalCount].filter(Boolean).join(' · ') || 'لا توجد نتائج؛ جرّب كلمة أخرى.';
+  const firstMatchAnchor = query.trim() ? visible[0]?.anchor ?? additionalResults[0]?.anchor : undefined;
   const noMatches = query.trim().length > 0 && visible.length === 0 && additionalResults.length === 0;
   function changeLookup(value: string) {
     setQuery(value);
@@ -93,6 +94,16 @@ export default function GlossarySearch() {
     return () => window.cancelAnimationFrame(frame);
   }, [returnAnchor]);
 
+  function renderEditSearch() {
+    return <button type="button" onClick={() => {
+      const input = search.current;
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }} className="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+      ارجع لتعديل البحث
+    </button>;
+  }
+
   function rememberResult(event: React.MouseEvent<HTMLElement>) {
     const link = internalSameTabLink(event);
     if (link?.dataset.glossaryResult) glossaryReturn.remember(window.location.href, { anchor: link.dataset.glossaryResult, query });
@@ -109,8 +120,7 @@ export default function GlossarySearch() {
             changeLookup('');
           }
           if (event.key === 'Enter' && query.trim()) {
-            const firstAnchor = visible[0]?.anchor ?? additionalResults[0]?.anchor;
-            const heading = firstAnchor && document.getElementById(firstAnchor);
+            const heading = firstMatchAnchor && document.getElementById(firstMatchAnchor);
             if (!heading || !section.current?.contains(heading)) return;
             event.preventDefault();
             heading.focus({ preventScroll: true });
@@ -158,6 +168,7 @@ export default function GlossarySearch() {
             >
               {item.example.label}
             </Link>}
+            {firstMatchAnchor === item.anchor && renderEditSearch()}
           </div>
         </article>
       ))}
@@ -169,7 +180,10 @@ export default function GlossarySearch() {
             <p className="mb-1 text-xs font-bold text-[var(--text-muted)]">تعريف إضافي من شروحات الدروس</p>
             <h2 id={item.anchor} tabIndex={-1} className={`font-bold text-[var(--primary)] ${anchorClass}`}>{item.label}</h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
-            <Link href={item.href} data-glossary-result={item.anchor} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              <Link href={item.href} data-glossary-result={item.anchor} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
+              {firstMatchAnchor === item.anchor && renderEditSearch()}
+            </div>
           </aside>
         ))}
       </section>
