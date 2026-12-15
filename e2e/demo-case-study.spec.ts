@@ -460,3 +460,27 @@ test('a pending example jump does not steal focus from the return-to-index link'
     await page.evaluate(() => Reflect.get(window, 'releaseDemoFrames')());
   }
 });
+
+test('the demo script points to the handoff access check without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-case-study-worksheet');
+    const summary = page.locator('#demo-case-study-worksheet');
+    await summary.press('Enter');
+    const draft = summary.locator('..');
+    await expect(draft).toContainText('التسليم خطوة ثانية');
+    const link = draft.getByRole('link', { name: 'شوف مثال التسليم إذا دليل الاختبار ما فتح للمستلم', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#handoff-access-example');
+    const example = page.locator('#handoff-access-example');
+    await expect(example).toBeFocused();
+    await example.press('Enter');
+    await expect(example.locator('..')).toContainText('الوصول لدليل الاختبار: متعذّر');
+    await expect(example.locator('..')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

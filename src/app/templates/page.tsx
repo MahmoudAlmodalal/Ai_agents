@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -159,7 +159,7 @@ export default function TemplatesPage() {
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">وقت يكون عندك نسخة بدك تسلّمها، انسخ المسودة واكتب أدلة الفحص وحدودها. هذه خطوة مختلفة عن مسودات البداية.</p>
         <ProjectDraftDetails draft={PROJECT_HANDOFF_DRAFT} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
-          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟</summary>
+          <summary id={HANDOFF_ACCESS_EXAMPLE_ID} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المستلم فتح نسخة الكود المقصودة، لكن رابط تقرير الاختبار طلب صلاحية مش عنده. سجّل «الوصول للكود: تأكّد» و«الوصول لدليل الاختبار: متعذّر». هاد مش فشل للاختبار، ومش تأكيد إن المستلم قدر يراجع النتيجة.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اطلب من صاحب الدليل يوافق على طريقة مشاركة مناسبة للمستلم، وبعدين أعد فحص الرابط بصلاحيته. لا تفتح الرابط للجميع لمجرّد إنه ما فتح معه.</p>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>

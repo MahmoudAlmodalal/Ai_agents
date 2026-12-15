@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, HANDOFF_ACCESS_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -14,6 +14,8 @@ export function DemoCaseStudyTemplate() {
     <div className={`${styles.traceTakeaways} no-print`}>
       <p>بعد ما تكتب الخطة، جرّب تحكيها بثلاث دقائق. المؤقّت اختياري وما بسجّل العرض. إذا ما اشتغل، استخدم التقسيم الزمني المكتوب.</p>
       <a className={styles.secondary} href={`#${DEMO_REHEARSAL_ID}`}>انتقل من القالب إلى التدريب</a>
+      <p className="mt-3">العرض بيبيّن شو اشتغل قدّام الجمهور. التسليم خطوة ثانية: تأكّد إن المستلم نفسه بقدر يفتح النسخة وأدلة الفحص.</p>
+      <a className={styles.secondary} href={HANDOFF_ACCESS_EXAMPLE_PATH}>شوف مثال التسليم إذا دليل الاختبار ما فتح للمستلم</a>
     </div>
     <section aria-labelledby="demo-contribution-example">
       <h3 id="demo-contribution-example">مثال افتراضي: عرضت الميزة، بس مين نفّذها؟</h3>
