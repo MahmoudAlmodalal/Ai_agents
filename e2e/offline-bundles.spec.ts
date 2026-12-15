@@ -2010,6 +2010,45 @@ test.describe('production offline bundles', () => {
     }
   });
 
+  test('an unverified reader opens exact offline help without losing the saved copy', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      const open = CacheStorage.prototype.open;
+      CacheStorage.prototype.open = function (name: string) {
+        if (location.pathname.startsWith('/learn/') && name === 'ai-agents-topic-index-v2' &&
+            sessionStorage.getItem('test-reader-index-denied') === 'yes') {
+          return Promise.reject(new DOMException('Blocked reader index in test', 'SecurityError'));
+        }
+        return open.call(this, name);
+      };
+    });
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const original = await activeBundle(page);
+    expect(original?.manifest.complete).toBe(true);
+    await page.evaluate(() => sessionStorage.setItem('test-reader-index-denied', 'yes'));
+    await page.reload();
+
+    const toolbar = page.getByRole('group', { name: 'قسم حفظ نسخة الدرس' });
+    await expect(toolbar.getByRole('button', { name: /^حالة الحفظ غير مؤكدة/ })).toBeVisible();
+    const help = toolbar.getByRole('link', { name: 'شو يعني الحفظ غير مؤكد؟', exact: true });
+    expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await help.press('Enter');
+    await expect(page).toHaveURL('/faq#faq-question-offline-unverified');
+    const question = page.locator('#faq-question-offline-unverified');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer).toHaveAttribute('open', '');
+    await expect(answer).toContainText('ما بتعني إن الدرس انحفظ أو انحذف');
+    await answer.getByRole('link', { name: 'افحص النسخ في المحفوظات' }).press('Enter');
+    await expect(page).toHaveURL('/saved');
+    await expect(page.locator(`#saved-lesson-${TOPIC_SLUG}`)).toBeVisible();
+    const recovered = await activeBundle(page);
+    expect(recovered?.pointer.bundleId).toBe(original?.pointer.bundleId);
+    expect(recovered?.manifest.complete).toBe(true);
+  });
+
   test('saved list distinguishes a blocked index from empty and retries without deleting a bundle', async ({ page }) => {
     await page.addInitScript(() => {
       const open = CacheStorage.prototype.open;
