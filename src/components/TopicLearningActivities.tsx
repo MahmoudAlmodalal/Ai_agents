@@ -340,7 +340,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]" dir="auto">{content.quiz.instructions}</p>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]" dir="auto">{content.quiz.scoringPolicy.summary}</p>
         </div>
-        {ready && content.quiz.questions.length > 0 && <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {ready && content.quiz.questions.length > 0 && <div className="no-print flex flex-wrap items-center gap-x-3 gap-y-2">
           <button type="button" aria-pressed={readingQuiz} aria-describedby={`${instanceId}-quiz-mode-help`}
             onClick={() => setReadingQuizSlug(readingQuiz ? null : topic.slug)}
             className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] aria-pressed:border-[var(--primary)] aria-pressed:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -352,14 +352,14 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </div>}
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
           <div ref={quizReadingRef} className="space-y-3">
-            <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>وضع المراجعة:</strong> فكّر في إجابتك، وبعدين افتح تفسير السؤال. هذا الوضع لا يسجّل محاولة أو نتيجة.</p>
+            <p className="no-print text-sm leading-7 text-[var(--text-muted)]"><strong>وضع المراجعة:</strong> فكّر في إجابتك، وبعدين افتح تفسير السؤال. هذا الوضع لا يسجّل محاولة أو نتيجة.</p>
             {content.quiz.questions.map((question, index) => (
               <section id={quizQuestionId(index)} tabIndex={-1} key={question.id} className="scroll-mt-28 space-y-2 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2">
                 <h4 className="text-sm font-bold leading-7" dir="auto">{index + 1}. {question.prompt}</h4>
                 <ul className="list-disc space-y-1 ps-5 text-sm leading-6 text-[var(--text-muted)]">
                   {question.options.map(option => <li key={option.id} dir="auto">{option.text}</li>)}
                 </ul>
-                <details suppressHydrationWarning>
+                <details className="no-print" suppressHydrationWarning>
                   <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2">اقرأ تفسير السؤال {index + 1}</summary>
                   <p className="text-sm leading-7" dir="auto">{question.explanation}</p>
                 </details>
@@ -412,7 +412,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                   }}
                 >مسح إجابة هذا السؤال</button>
               )}
-              {feedback && <div className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
+              {feedback && <div className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
                 <div role="status" aria-live="polite">
                   <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
                   <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
@@ -429,10 +429,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               </div>}
             </fieldset>;
           })}
-          <p aria-live="polite" className="text-sm leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-progress`}>
+          <p aria-live="polite" className="no-print text-sm leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-progress`}>
             اخترت إجابة لـ {responseCount} من {content.quiz.questions.length}. الأسئلة المتروكة تُسجّل بلا إجابة.
           </p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="no-print flex flex-wrap items-center gap-3">
             <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
               إرسال الإجابات
             </button>
@@ -461,7 +461,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           </div>
         </form>}
 
-        {!readingQuiz && displayedAttempt && <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+        {!readingQuiz && displayedAttempt && <div className="no-print rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/40">
           <div ref={quizResultRef} role="status" aria-labelledby={`${quizResultId}-title`} aria-describedby={`${quizResultId}-counts`} tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
             <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
             <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
@@ -477,14 +477,14 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           )}
         </div>}
 
-        {latestAttempt && <div className="border-t border-[var(--border-color)] pt-3">
+        {latestAttempt && <div className="no-print border-t border-[var(--border-color)] pt-3">
           <p className="text-sm font-bold text-[var(--text-main)]">
             {quizStorageStatus === 'available' ? 'آخر نتيجة محفوظة في هذا المتصفح:' : 'آخر نتيجة في هذه الجلسة، وقد لا تبقى بعد إعادة التحميل:'}
             {' '}{latestAttempt.score} / {latestAttempt.maxScore}
           </p>
           <p className="mt-1 text-xs text-[var(--text-muted)]">نسخة الاختبار {latestAttempt.quizVersion} · {formatTimestamp(latestAttempt.submittedAt)}{latestAttempt.previewOnly ? ' · معاينة' : ''}</p>
         </div>}
-        {quizAttempts.length > 0 && <div className="border-t border-[var(--border-color)] pt-2">
+        {quizAttempts.length > 0 && <div className="no-print border-t border-[var(--border-color)] pt-2">
           {hasNonmatchingAttempts && <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">توجد محاولات لا تطابق الفحص المعروض؛ تبقى محفوظة بهويتها وإصداراتها ولا تُحتسب كإجابات للنسخة الحالية.</p>}
           <details className="text-sm text-[var(--text-muted)]">
             <summary className="min-h-11 cursor-pointer py-2 font-semibold">عرض سجل المحاولات ({quizAttempts.length})</summary>
@@ -495,7 +495,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             </ul>
           </details>
         </div>}
-        {quizStorageStatus in statusMessages && <p className="text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
+        {quizStorageStatus in statusMessages && <p className="no-print text-xs leading-6 text-amber-800 dark:text-amber-200" role="status" aria-live="polite">{statusMessages[quizStorageStatus as keyof typeof statusMessages]}</p>}
       </section>
 
       <section aria-labelledby={rubricHeadingId} className="space-y-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
@@ -540,10 +540,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           })}
         </div>
 
-        {retiredRatings.length > 0 && <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
+        {retiredRatings.length > 0 && <div className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 text-[var(--text-muted)]">
           توجد أحكام من نسخة rubric سابقة. تبقى في سجلها التاريخي ولا تُنقل تلقائيًا إلى المعايير أو المقياس الحالي.
         </div>}
-        <p className="text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
+        <p className="no-print text-xs leading-6 text-[var(--text-muted)]" role="status" aria-live="polite">
           {!ready ? 'المعايير قابلة للقراءة، واختيار تقييم أو قراءة تقييم محفوظ بحاجة إلى JavaScript.'
             : practicalStorageStatus === 'available'
             ? 'تُحفظ اختيارات التقييم الذاتي في هذا المتصفح على هذا الجهاز فقط.'
