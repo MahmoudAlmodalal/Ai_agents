@@ -15,6 +15,7 @@ export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
 export const INCIDENT_COVERAGE_EXAMPLE_ID = 'incident-coverage-example';
+export const DEMO_EXAMPLES_ID = 'demo-case-index';
 export const DEMO_REHEARSAL_ID = 'demo-rehearsal-title';
 export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
 export const PRODUCTION_LECTURE_INDEX_ID = 'lectures';

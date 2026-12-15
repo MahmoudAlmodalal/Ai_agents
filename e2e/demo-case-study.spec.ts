@@ -248,7 +248,7 @@ test('the demo separates a cut recording from proof of the operation without scr
     const page = await context.newPage();
     await page.goto('/learn/production/20#demo-edited-evidence');
     const summary = page.locator('#demo-edited-evidence');
-    await summary.press('Enter');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const example = summary.locator('..');
     await expect(example).toContainText('الحفظ غير مؤكّد من هالمقطع');
     await expect(example).toContainText('لا تحسب زمن الاستجابة من فيديو فيه قصّ');
@@ -264,3 +264,39 @@ test('the demo separates a cut recording from proof of the operation without scr
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lecture contents jumps to the demo example index (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20');
+      await page.getByRole('navigation', { name: 'داخل المحاضرة' }).getByRole('link', { name: 'أمثلة قرارات العرض' }).press('Enter');
+      const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+      const heading = index.getByRole('heading');
+      await expect(heading).toBeFocused();
+      const links = index.getByRole('link');
+      await expect(links).toHaveCount(4);
+      await page.keyboard.press('Tab');
+      await expect(links.first()).toBeFocused();
+      for (const link of await links.all()) {
+        const fragment = (await link.getAttribute('href'))!;
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        const summary = page.locator('summary' + fragment);
+        await expect(summary).toBeFocused();
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && await details.getAttribute('open') === null) await summary.press('Enter');
+        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض' });
+        await expect(back).toBeVisible();
+        await back.press('Enter');
+        await expect(heading).toBeFocused();
+        await expect(details).toHaveAttribute('open', '');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

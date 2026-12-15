@@ -1,4 +1,5 @@
-import { DEMO_CASE_STUDY_ID } from '@/src/lib/productionAnchors';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import Link from 'next/link';
@@ -28,6 +29,13 @@ const demoSteps = [
   },
 ] as const;
 
+const demoCases = [
+  ['demo-older-recording', 'تسجيل من نسخة أقدم'],
+  ['demo-edited-evidence', 'فيديو مقصوص'],
+  ['demo-sharing-check', 'أمان مشاركة التسجيل'],
+  ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
+] as const;
+
 export function ThreeMinuteDemo() {
   return (
     <section className={styles.workedTrace} aria-labelledby="three-minute-demo">
@@ -45,14 +53,23 @@ export function ThreeMinuteDemo() {
         <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
         <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. ارجع إلى <Link href={productionLessonPath(15)}>تمرين اختيار نوع الاختبار</Link> لو بدك تختار دليل أقوى، أو <Link href="/learn/production#portfolio-evidence">افتح قالب أدلة ملف الإنجاز</Link> لترتّب أدلة المحاضرات.</p>
       </div>
+      <OpenDetailsFragment prefix="demo-older-recording" />
+      <OpenDetailsFragment prefix="demo-edited-evidence" />
+      <OpenDetailsFragment prefix="demo-sharing-check" />
+      <OpenDetailsFragment prefix="demo-follow-up-experiment" />
+      <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
+        <h3 id={DEMO_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرارات العرض</h3>
+        <ul>{demoCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+      </nav>
       <details className={styles.releaseAnswer}>
-        <summary className={styles.jumpTarget}>لو التسجيل من نسخة أقدم، شو أحكي للجمهور؟</summary>
+        <summary id="demo-older-recording" className={styles.jumpTarget}>لو التسجيل من نسخة أقدم، شو أحكي للجمهور؟</summary>
         <p><strong>حالة افتراضية:</strong> بالعرض الحي للنسخة <code dir="ltr">B</code> ضغطت «حفظ»، بس الاتصال انقطع قبل ما يظهر تأكيد. معك تسجيل سابق من النسخة <code dir="ltr">A</code> بيبيّن واجبًا ظهر بالقائمة.</p>
         <dl className={styles.concepts}>
           <div><dt>شو تورجي؟</dt><dd>إذا التسجيل مسموح للمشاركة، اعرضه وقل: «هذا تسجيل من النسخة A. بيبيّن إن الواجب ظهر بالقائمة على A».</dd></div>
           <div><dt>شو ما تدّعي؟</dt><dd>التسجيل ما بيثبت إن الحفظ تم على B. وانقطاع الاتصال لحاله ما بيثبت إنه فشل. نتيجة الحفظ على النسخة الحالية غير مؤكدة.</dd></div>
           <div><dt>شو توثّق بعد العرض؟</dt><dd>سجّل شو ظهر مباشرة على B، وشو عرضت من تسجيل A، وافصل دليل النسخة السابقة عن فحص B اللي لازم تعيده.</dd></div>
         </dl>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-edited-evidence" className={styles.jumpTarget}>قصّيت جزء من التسجيل. شو بيضل دليل؟</summary>
@@ -63,6 +80,7 @@ export function ThreeMinuteDemo() {
           <div><dt>إذا الدليل مش متاح</dt><dd>قل «عرضت الواجهة؛ الحفظ غير مؤكّد من هالمقطع». وسجّل الجزء المحذوف والدليل اللي رح تحتاجه. لا تحسب زمن الاستجابة من فيديو فيه قصّ.</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التسجيل المختصر</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <p><strong>قبل المشاركة:</strong> بالمثال الافتراضي، اسم الواجب تجريبي، بس تسجيل الشاشة بيبيّن بريد طالب حقيقي في قائمة الحساب. كمان رابط نتيجة الاختبار بيفتح بحسابك فقط. أي دليل فيك تشاركه؟</p>
       <details className={styles.releaseAnswer}>
@@ -72,15 +90,17 @@ export function ThreeMinuteDemo() {
           <div><dt>نتيجة الاختبار</dt><dd>لا تفتح المستودع أو سجل التشغيل الأصلي للجميع. شارك ملخصًا مسموحًا يذكر ما اختبرته والنسخة والنتيجة دون نسخ بيانات خاصة، أو اذكر أن الدليل غير متاح للمراجعة الخارجية.</dd></div>
           <div><dt>الفحص قبل المشاركة</dt><dd>جرّب النسخة المخصّصة للعرض من حساب بصلاحيات المشاهد. إذا الرابط مطلوب للجمهور وما قدر يفتحه، لا تعتبره دليلًا متاحًا.</dd></div>
         </dl>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary>كيف تحوّل ملاحظة من العرض لتجربة صغيرة؟</summary>
+        <summary id="demo-follow-up-experiment" className={styles.jumpTarget}>كيف تحوّل ملاحظة من العرض لتجربة صغيرة؟</summary>
         <p><strong>مثال افتراضي:</strong> بعد الديمو، طالب سأل: «لما أضغط حفظ، الواجب بيروح للدكتور؟». التطبيق بيضيفه لقائمة الطالب الخاصة فقط.</p>
         <dl className={styles.concepts}>
           <div><dt>الملاحظة، مش السبب</dt><dd>الطالب ما عرف وين بيروح الواجب. ممكن اسم الزر مبهم، بس ملاحظة واحدة ما بتثبت السبب ولا بتطلب ميزة إرسال.</dd></div>
           <div><dt>تغيير واحد للتجربة</dt><dd>جرّب نص «احفظ بقائمتي» بدل «حفظ»، بدون تغيير طريقة الحفظ أو إضافة إرسال. استخدم واجبًا وحسابًا تجريبيين.</dd></div>
           <div><dt>شو تقيس؟</dt><dd>قبل الضغط اسأل المتعلّم «وين بتتوقّع تلاقي الواجب؟» من غير تلميح. بعد الضغط، شوف إذا قدر يلاقيه في قائمته بدون مساعدة. سجّل المتوقع والملاحظ، ولا تقل إن النص الجديد أفضل إذا لسه ما جرّبته.</dd></div>
         </dl>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
     </section>
   );
