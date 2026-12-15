@@ -61,3 +61,35 @@ test('the optional action card downloads blank and works without scripts', async
     await context.close();
   }
 });
+
+test('a draft PRD leads to one decision question before an approved flow', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const draft = page.getByRole('region', { name: 'معك مسودّة متطلبات ولسه ما اعتمدتوها؟' });
+    await expect(draft).toContainText('مش دليل إن قواعده اتّفقتم عليها');
+    await expect(draft).toContainText('اترك مسار الإلغاء مفتوحًا');
+    await expect(draft).toContainText('بعد ما ينحسم، ارسم أول رحلة');
+    const example = draft.getByRole('link', { name: 'شوف مثال حسم سؤال واحد' });
+    const review = draft.getByRole('link', { name: 'سجّل القرار المفتوح في مسودة مراجعة المتطلبات' });
+    for (const link of [example, review]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await example.press('Enter');
+    await expect(page).toHaveURL('/learn/discovery-grill-me#grill-me-one-question-example');
+    await expect(page.locator('#grill-me-one-question-example')).toBeInViewport();
+    await page.goBack();
+    await expect(page).toHaveURL('/start');
+    await review.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-prd-review');
+    const summary = page.locator('#starter-prd-review');
+    const panel = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const blank = panel.getByLabel('نص مسودة مراجعة PRD', { exact: true });
+    await expect(blank).toContainText('صاحب القرار ومصدره');
+    await expect(blank).not.toContainText('هل الطالب بقدر يلغي الطلب');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

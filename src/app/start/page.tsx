@@ -93,7 +93,14 @@ export default function StartPage() {
                 <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر رحلة وحدة من وثيقة المتطلبات. مثال: طالب يرسل طلب استعارة؛ ارسم طريقه للمراجعة وشو بصير إذا بياناته ناقصة. وثّق أي قرار لسه مفتوح قبل ما ترسمه كقاعدة.</p>
                 <Link href="/learn/user-flow-modeling" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ارسم أول رحلة مستخدم</Link>
                 <Link href="/templates#reference-user-flow" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف حقول مرجع رحلة المستخدم</Link>
-                <a href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل القرار المفتوح في مسودة مراجعة المتطلبات</a>
+                <section aria-labelledby="start-draft-prd" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
+                  <h4 id="start-draft-prd" className="text-sm font-black text-[var(--text-main)]">معك مسودّة متطلبات ولسه ما اعتمدتوها؟</h4>
+                  <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">وجود ملف <bdi dir="ltr">PRD</bdi> مش دليل إن قواعده اتّفقتم عليها، حتى لو الوكيل كتبه كامل. اختَر قرارًا واحدًا يغيّر الرحلة. مثلًا: «هل الطالب بقدر يلغي الطلب قبل المراجعة؟» سجّل السؤال ومين بحسمه، واترك مسار الإلغاء مفتوحًا بدل ما ترسمه كقرار معتمد. بعد ما ينحسم، ارسم أول رحلة مبنية عليه.</p>
+                  <div className="flex flex-wrap gap-x-2">
+                    <a href="/learn/discovery-grill-me#grill-me-one-question-example" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال حسم سؤال واحد</a>
+                    <a href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل القرار المفتوح في مسودة مراجعة المتطلبات</a>
+                  </div>
+                </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 className="font-black text-[var(--text-main)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
