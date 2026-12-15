@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(6);
+      await expect(links).toHaveCount(7);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -363,6 +363,41 @@ test('the timing example does not treat different start points as measured savin
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/بداية ونهاية موحّدتان، شرط صحة النتيجة، أزمنة المحاولات وحالاتها/);
     await expect(field).not.toHaveValue(/٤٥ ثانية|١٥ ثانية|وفّر ٣٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a repeated assisted demo is not evidence of independent first use', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+    await index.getByRole('link', { name: 'عرض بمساعدة واستخدام أول مرة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-assisted-first-use');
+    const summary = page.locator('#demo-assisted-first-use');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('طالب واحد كمّل أول محاولة بعد تلميح، وكمل الإعادة دون تلميح جديد');
+    await expect(example).toContainText('حساب جديد مش طالب جديد');
+    await expect(example).toContainText('ما بتحسبها تجربة استخدام أولى بلا مساعدة');
+    await expect(example).toContainText('الفحص التالي لم يُنفّذ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق المساعدة أثناء العرض' }).press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إن جرّب مشارك المهمة:.*أول استخدام أو إعادة.*التلميح إن حصل.*بدون بيانات شخصية/);
+    await expect(field).not.toHaveValue(/اختَر قائمتي|طالب واحد كمّل/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),

@@ -36,6 +36,7 @@ const demoCases = [
   ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
   ['demo-sharing-check', 'أمان مشاركة التسجيل'],
   ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
+  ['demo-assisted-first-use', 'عرض بمساعدة واستخدام أول مرة'],
 ] as const;
 
 export function ThreeMinuteDemo() {
@@ -61,6 +62,7 @@ export function ThreeMinuteDemo() {
       <OpenDetailsFragment prefix="demo-timing-comparison" />
       <OpenDetailsFragment prefix="demo-sharing-check" />
       <OpenDetailsFragment prefix="demo-follow-up-experiment" />
+      <OpenDetailsFragment prefix="demo-assisted-first-use" />
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
         <h3 id={DEMO_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرارات العرض</h3>
         <ul>{demoCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
@@ -128,6 +130,17 @@ export function ThreeMinuteDemo() {
           <div><dt>تغيير واحد للتجربة</dt><dd>جرّب نص «احفظ بقائمتي» بدل «حفظ»، بدون تغيير طريقة الحفظ أو إضافة إرسال. استخدم واجبًا وحسابًا تجريبيين.</dd></div>
           <div><dt>شو تقيس؟</dt><dd>قبل الضغط اسأل المتعلّم «وين بتتوقّع تلاقي الواجب؟» من غير تلميح. بعد الضغط، شوف إذا قدر يلاقيه في قائمته بدون مساعدة. سجّل المتوقع والملاحظ، ولا تقل إن النص الجديد أفضل إذا لسه ما جرّبته.</dd></div>
         </dl>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-assisted-first-use" className={styles.jumpTarget}>طالب حفظ الواجب بعد تلميح، وبعدين أعادها لحاله. شو ثبت؟</summary>
+        <p><strong>مثال افتراضي:</strong> أول مرة طالب جرّب التطبيق، كتب واجبًا اصطناعيًا وتوقّف عند اختيار مكان الحفظ. قلت له «اختَر قائمتي»، فكمّل ولقى الواجب. لما أعاد المهمة بحساب تجربة ثاني في نفس الجلسة، لقى المسار من غير تلميح جديد.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو بتقدر تقول في العرض؟</dt><dd>«طالب واحد كمّل أول محاولة بعد تلميح، وكمل الإعادة دون تلميح جديد». سجّل وين توقّف وشو قلت له؛ هاي ملاحظة عن التجربة، مش تشخيص لسبب التوقّف.</dd></div>
+          <div><dt>شو ما بتقول؟</dt><dd>الإعادة كانت مع نفس الطالب بعد ما تعلّم المسار. حساب جديد مش طالب جديد. ما بتحسبها تجربة استخدام أولى بلا مساعدة، وما بتقول إن كل الطلاب رح يلاقوا مكان الحفظ من حالهم.</dd></div>
+          <div><dt>شو تفحص بعدين؟</dt><dd>على نفس إصدار الاختبار، أعطِ متطوّعًا جديدًا الهدف بدون شرح الخطوات: «احفظ واجبًا تجريبيًا واعثر عليه». حدّد مسبقًا متى تعتبره اكتمل، وسجّل المحاولة والتلميح إذا احتاجه، بدون بيانات شخصية. الفحص التالي لم يُنفّذ في هذا المثال.</dd></div>
+        </dl>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المساعدة أثناء العرض</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
     </section>
