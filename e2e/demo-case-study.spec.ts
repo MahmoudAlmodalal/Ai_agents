@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(5);
+      await expect(links).toHaveCount(6);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -335,6 +335,40 @@ test('Demo Day separates fictional input from a mocked service and keeps the wor
     await example.getByRole('link', { name: 'راجع مثال فحص الردّ التمثيلي' }).press('Enter');
     await expect(page).toHaveURL('/learn/production/15#qa-proof-stubbed-response');
     await expect(page.locator('#qa-proof-stubbed-response')).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});
+
+test('the timing example does not treat different start points as measured savings', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const examples = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+    await examples.getByRole('link', { name: 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-timing-comparison');
+    const summary = page.locator('#demo-timing-comparison');
+    await expect(summary).toBeFocused();
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('ما بنقدر نحكي إن الوكيل وفّر ٣٠ ثانية');
+    await expect(example).toContainText('انتظار المسودة ومراجعتها وتصحيحها');
+    await expect(example).toContainText('فرق الزمن غير متحقّق');
+    await example.getByRole('link', { name: 'افتح قالب توثيق مقارنة الزمن' }).press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/بداية ونهاية موحّدتان، شرط صحة النتيجة، أزمنة المحاولات وحالاتها/);
+    await expect(field).not.toHaveValue(/٤٥ ثانية|١٥ ثانية|وفّر ٣٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }

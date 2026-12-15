@@ -33,6 +33,7 @@ const demoCases = [
   ['demo-older-recording', 'تسجيل من نسخة أقدم'],
   ['demo-edited-evidence', 'فيديو مقصوص'],
   ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
+  ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
   ['demo-sharing-check', 'أمان مشاركة التسجيل'],
   ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
 ] as const;
@@ -57,6 +58,7 @@ export function ThreeMinuteDemo() {
       <OpenDetailsFragment prefix="demo-older-recording" />
       <OpenDetailsFragment prefix="demo-edited-evidence" />
       <OpenDetailsFragment prefix="demo-mocked-service" />
+      <OpenDetailsFragment prefix="demo-timing-comparison" />
       <OpenDetailsFragment prefix="demo-sharing-check" />
       <OpenDetailsFragment prefix="demo-follow-up-experiment" />
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
@@ -95,6 +97,17 @@ export function ThreeMinuteDemo() {
         <p>هاي طريقتان لوصف عرض افتراضي، مش نتائج تشغيل حقيقية.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
         <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-timing-comparison" className={styles.jumpTarget}>اليدوي ٤٥ ثانية وبمساعدة الوكيل ١٥. هل وفّرنا ٣٠؟</summary>
+        <p><strong>مثال افتراضي:</strong> سجلت ٤٥ ثانية من فتح نص الواجب إلى التحقّق من حفظه يدويًا. وسجلت ١٥ ثانية بالمسار الثاني، بس بدأت الساعة بعد ما الوكيل جهّز المسودة. المساران ما انقاسا من نفس نقطة البداية.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ممكن تحكي؟</dt><dd>«قسنا رحلتين بنقطتي بداية مختلفتين». ما بنقدر نحكي إن الوكيل وفّر ٣٠ ثانية؛ وقت إعداد المسودة مش محسوب في الرقم الثاني.</dd></div>
+          <div><dt>كيف تعيد المقارنة؟</dt><dd>ابدأ المسارين من نفس نص الواجب التجريبي، وانهِ القياس لما تتحقّق من حفظ سجل صحيح بنفس شروط القبول. احسب انتظار المسودة ومراجعتها وتصحيحها وأي إعادة محاولة. سجّل المحاولات اللي ما وصلت للنتيجة بدل حذفها من التقرير.</dd></div>
+          <div><dt>شو تكتب في العرض؟</dt><dd>اذكر نطاق القياس وعدد المحاولات وشروطها. نتيجة محاولة واحدة تخص المثال، وما بتثبت توفير الوقت لكل المستخدمين. إذا لسه ما قست المسارين بنفس الشروط، اكتب «فرق الزمن غير متحقّق».</dd></div>
+        </dl>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مقارنة الزمن</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <p><strong>قبل المشاركة:</strong> بالمثال الافتراضي، اسم الواجب تجريبي، بس تسجيل الشاشة بيبيّن بريد طالب حقيقي في قائمة الحساب. كمان رابط نتيجة الاختبار بيفتح بحسابك فقط. أي دليل فيك تشاركه؟</p>
