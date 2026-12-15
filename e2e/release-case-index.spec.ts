@@ -127,3 +127,24 @@ test('reading an old value after rollback does not satisfy the latest confirmed 
     await context.close();
   }
 });
+
+test('a release candidate with a changed confirmation button does not inherit the earlier pass', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-observed-build');
+    const summary = page.locator('#release-observed-build');
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('ولو فحصنا B فعلًا، وبعدها تغيّر زر التأكيد؟');
+    await expect(example).toContainText('سجّل فحص الرحلة المعدّلة على C «لم يُفحص بعد»');
+    await expect(example).toContainText('لا تعتبر C فاشلة قبل تجربتها');
+    await example.getByRole('link', { name: 'افتح قالب توثيق النسخة المشاهَدة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+    await expect(page.locator('#release-decision-worksheet')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

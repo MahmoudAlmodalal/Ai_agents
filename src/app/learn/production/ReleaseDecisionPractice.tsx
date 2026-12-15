@@ -174,6 +174,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>إذا ما في معرّف ظاهر؟</dt><dd>اكتب «النسخة المشاهَدة غير مؤكّدة» إلى أن تربط الفحص بمعرّف نشر موثوق. لا تستنتج النسخة من عنوان الرابط أو وقت تشغيل البناء.</dd></div>
         </dl>
         <p>هاد مثال لتسجيل الدليل، مش فحص نشر حقيقي.</p>
+        <p><strong>ولو فحصنا B فعلًا، وبعدها تغيّر زر التأكيد؟</strong> نجاح رحلة الحفظ على <bdi dir="ltr">B</bdi> بضل موثّق لها. سجّل فحص الرحلة المعدّلة على <bdi dir="ltr">C</bdi> «لم يُفحص بعد». راجع أثر تغيير الزر وأعد رحلة التأكيد والحفظ على المرشّحة الجديدة. لا تنقل نتيجة <bdi dir="ltr">B</bdi> إلى <bdi dir="ltr">C</bdi>، ولا تعتبر <bdi dir="ltr">C</bdi> فاشلة قبل تجربتها.</p>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
