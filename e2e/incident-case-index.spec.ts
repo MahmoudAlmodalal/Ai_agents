@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -81,6 +81,42 @@ test('duplicate telemetry rows do not turn one failed attempt into three', async
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا تكرّر القياس:.*قاعدة الدمج، عدد الأسطر وعدد المحاولات المختلفة/);
     await expect(field).not.toHaveValue(/٣ من ١٢|١ فشل من ١٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a low pooled failure rate does not prove consecutive recovery windows', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+    await index.getByRole('link', { name: 'التعافي في فترتين متتاليتين' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-recovery-consecutive');
+    const summary = page.locator('#incident-example-recovery-consecutive');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('٤ من ٣٠٠، أي حوالي ١٫٣٣٪');
+    await expect(example).toContainText('فوق الحد، فانقطع التسلسل');
+    await expect(example).toContainText('أول فترة مؤهّلة بعد الانقطاع');
+    await expect(example).toContainText('لا تغلق الحادث بناءً على الإجمالي');
+    await expect(example).toContainText('مش توصية عامة أو مراقبة نفّذناها');
+    await example.getByRole('link', { name: 'افتح قالب توثيق فترات التعافي' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا اشترطت فترات تعافٍ متتالية:.*الحد الأدنى للقياس.*نتيجة كل فترة.*هل بقيت متتالية/);
+    await expect(field).not.toHaveValue(/٤ من ٣٠٠|١٫٣٣٪/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),

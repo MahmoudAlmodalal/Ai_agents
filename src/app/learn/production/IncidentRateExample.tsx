@@ -26,6 +26,7 @@ const incidentExamples = [
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
+  ['incident-example-recovery-consecutive', 'التعافي في فترتين متتاليتين'],
   ['incident-example-attempts', 'محاولة فاشلة أو عملية فاشلة'],
   ['incident-pending-before-recovery', 'الطلبات العالقة'],
   ['incident-example-latency', 'متوسط السرعة والمحاولات البطيئة'],
@@ -118,6 +119,19 @@ export function IncidentRateExample() {
           <div><dt>بعد مراقبة فترة قابلة للمقارنة</dt><dd>٢ فشل من ٢٠٠ (١٪). النسبة نزلت، لكن لسه في حالات فشل. راجع معايير التعافي المتفق عليها قبل الإغلاق.</dd></div>
         </dl>
         <p><strong>شو تكتب؟</strong> سجّل وقت الإجراء، النتيجة المرصودة، والشروط اللي لازم تتحقق قبل الإغلاق. نجاح التخفيف مش إثبات لسبب العطل. تابع فحص السبب حتى لو رجعت الخدمة ضمن الحدود المتفق عليها.</p>
+        <a href={`#${incidentCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-recovery-consecutive" className={styles.jumpTarget}>النسبة الكلّية تحت الحد. هل تحقق شرط التعافي؟</summary>
+        <p><strong>مثال افتراضي:</strong> لهذا التمرين، اتفق الفريق قبل المراقبة إن نسبة فشل الحفظ تكون ٢٪ أو أقل في فترتين متتاليتين، كل فترة ١٥ دقيقة وفيها ١٠٠ محاولة على الأقل وصلت نتائجها. راقبوا نفس العملية في نفس بيئة الاختبار، ووصلت نتائج المحاولات كلها.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الفترة الأولى</dt><dd>١ فشل من ١٠٠ (١٪): ضمن الحد.</dd></div>
+          <div><dt>الفترة الثانية</dt><dd>٣ حالات فشل من ١٠٠ (٣٪): فوق الحد، فانقطع التسلسل.</dd></div>
+          <div><dt>الفترة الثالثة</dt><dd>٠ فشل من ١٠٠ (٠٪): ضمن الحد، لكنها أول فترة مؤهّلة بعد الانقطاع.</dd></div>
+        </dl>
+        <p>الإجمالي ٤ من ٣٠٠، أي حوالي ١٫٣٣٪. هذا يوصف كل المحاولات المجمّعة، بس ما بيثبت إن فترتين متتاليتين حققتا الشرط. لا تغلق الحادث بناءً على الإجمالي، وكمل المراقبة. إذا الفترة التالية ناقصة البيانات أو ما فيها العدد المطلوب، ما بتحسبها فترة مؤهّلة.</p>
+        <p>سجّل حدّ كل فترة وشروط العدّ وقرار الإغلاق منفصلًا عن معرفة السبب. هاي شروط متفق عليها داخل المثال فقط، مش توصية عامة أو مراقبة نفّذناها فعلًا.</p>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق فترات التعافي</a>
         <a href={`#${incidentCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
       </details>
       <details className={styles.releaseAnswer}>
