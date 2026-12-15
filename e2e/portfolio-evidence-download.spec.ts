@@ -21,6 +21,15 @@ for (const javaScriptEnabled of [true, false]) {
       expect(template).toContain('integration-review.md');
       expect(template).toContain('case-study.md');
       expect(template).not.toContain('في المثال ظهر واجب واحد بالقائمة');
+      expect(template.match(/إتاحة الدليل للمراجع المقصود/g)).toHaveLength(7);
+      expect(template).toContain('لم تُتحقّق الإتاحة');
+      expect(template).not.toContain('تقريره الخاص ما فتح للمراجع');
+      const access = sheet.getByRole('complementary', { name: 'إتاحة الدليل للمراجع' });
+      await expect(access).toContainText('خَلّي نتيجة الفحص كما هي');
+      await expect(access).toContainText('لا تغيّر صلاحيات الملف');
+      const check = access.getByRole('link', { name: 'شوف مثال فحص الرابط بصلاحيات المشاهد' });
+      await expect(check).toHaveAttribute('href', '/learn/production/20#demo-sharing-check');
+      expect((await check.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       await expect(sheet.getByText(/الحالة ما اختبرت الحفظ بعد انقطاع الاتصال/)).toBeVisible();
       const report = sheet.getByRole('link', { name: 'افتح قالب توثيق الاختبار نفسه' });
       await expect(report).toHaveAttribute('href', '/learn/production/15#qa-evidence-worksheet');

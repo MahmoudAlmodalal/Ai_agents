@@ -24,6 +24,11 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           </dl>
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق الاختبار نفسه</a>
         </div>
+        <aside className={styles.traceTakeaways} aria-label="إتاحة الدليل للمراجع">
+          <p><strong>الرابط بيفتح عندك بس؟</strong> في المثال، الاختبار انشغّل، لكن تقريره الخاص ما فتح للمراجع. خَلّي نتيجة الفحص كما هي، وسجّل إتاحة الدليل «غير متاح للمراجع». وإذا ما جرّبت صلاحياته، اكتب «لم تُتحقّق الإتاحة» بدل ما تفترض إنه فتح.</p>
+          <p>لا تغيّر صلاحيات الملف عشان تمرّر التسليم. لو مسموح تشارك ملخّصًا منقّحًا، اربطه بنفس النسخة والنتيجة واختبر وصول الشخص المقصود. لا تضع رابطًا خاصًا في ملف إنجاز للنشر، ولا تشارك رموز وصول أو بيانات أشخاص.</p>
+          <a href={productionWorksheetPath(20, 'demo-sharing-check')} className={styles.secondary}>شوف مثال فحص الرابط بصلاحيات المشاهد</a>
+        </aside>
         <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
