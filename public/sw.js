@@ -420,6 +420,8 @@ function unavailableResponse(pathname, kind) {
         };
 
   const savedLink = kind === 'saved' ? '' : '<a href="/saved">استعراض المواضيع المحفوظة محلياً</a>';
+  // Empty href reopens the current address without interpolating request data.
+  const retryLink = '<a href="">أعد فتح الصفحة بعد رجوع الاتصال</a>';
   const homeLink = pathname === '/' ? '' : '<a href="/">العودة للرئيسية</a>';
   const html = `<!doctype html><html lang="ar" dir="rtl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -438,7 +440,7 @@ function unavailableResponse(pathname, kind) {
   <p>بدون اتصال بالإنترنت</p>
   <h1>${copy.heading}</h1>
   <p>${copy.description}</p>
-  <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${homeLink}</nav>
+  <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${retryLink}${homeLink}</nav>
 </main></html>`;
   return new Response(html, {
     status: 200,
