@@ -43,6 +43,7 @@ const decisionCases = [
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
   ['release-observed-build', 'النسخة التي خدمت الاختبار'],
   ['release-cohort-expansion', 'قرار توسيع التجربة'],
+  ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
 ] as const;
 
 export function ReleaseDecisionPractice() {
@@ -168,6 +169,19 @@ export function ReleaseDecisionPractice() {
           <div><dt>قرار التوسيع</dt><dd>وقّف التوسيع حسب الشرط المتّفق عليه. سجّل النسخة والنتيجة لكل مجموعة وراجع رحلة الفشل بدون بيانات حساسة. ما تستبدل شرط التوسيع بمتوسط عام مريح.</dd></div>
         </dl>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-keyboard-save" className={styles.jumpTarget}>الحفظ نجح بالماوس. هل رحلة الكيبورد جاهزة؟</summary>
+        <p><strong>مثال افتراضي في بيئة اختبار:</strong> على النسخة المرشّحة، الطالب فتح مراجعة الواجب وضغط «تأكيد» بالماوس، وظهر الواجب في القائمة. لما أعاد الرحلة بالكيبورد، تجاوز <bdi dir="ltr">Tab</bdi> زر «تأكيد»، فما قدر يوصل للحفظ. المواصفة بتطلب إكمال نفس الرحلة بالكيبورد.</p>
+        <dl className={styles.concepts}>
+          <div><dt>سجّل النتيجتين منفصلتين</dt><dd>رحلة الماوس نجحت في المثال. رحلة الكيبورد فشلت عند زر التأكيد؛ مش «لم تُفحص» لأنها انجرّبت فعلًا. هاد ما بيثبت إن طلب الحفظ وصل للخادم في محاولة الكيبورد.</dd></div>
+          <div><dt>قرار الإصدار</dt><dd>أجّل نشر التغيير حسب شرط الوصول المتفق عليه. لا تعتبر نجاح الماوس بديلًا عن نجاح مسار مطلوب، ولا تعطي مسارًا ثانيًا للمستخدم يغيّر طريقة الحفظ لمجرد إنه يستخدم الكيبورد.</dd></div>
+          <div><dt>شو تعيد فحصه؟</dt><dd>بنفس الدور وعلى النسخة المرشّحة المحدّثة، جرّب الوصول لزر «تأكيد» بالكيبورد وشوف وين التركيز. فعّل الزر وتحقّق إن الواجب التجريبي ظهر مرة واحدة. سجّل أول خطوة وقف عندها الفحص إن بقي عائق. هاد مثال تعليمي، مش نتيجة فحص لمشروعك.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الكيبورد</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
       </details>
       <details className={styles.workshopHelp}>
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
