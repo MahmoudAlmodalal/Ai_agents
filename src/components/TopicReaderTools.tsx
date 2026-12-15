@@ -62,6 +62,18 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const [offlineQuizSaved, setOfflineQuizSaved] = React.useState(false);
   const [saveFailure, setSaveFailure] = React.useState<{ message: string; recovery: OfflineSaveRecovery; updating: boolean; previousVerified: boolean } | null>(null);
   const saveFailureId = React.useId();
+  const connectionNoticeId = React.useId();
+  const [disconnected, setDisconnected] = React.useState(false);
+  React.useEffect(() => {
+    const sync = () => setDisconnected(!navigator.onLine);
+    sync();
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, []);
   const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
   const [audioState, setAudioState] = React.useState<'stopped' | 'playing' | 'paused'>('stopped');
   const [audioSupported, setAudioSupported] = React.useState(false);
@@ -166,6 +178,10 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   };
 
   async function saveOffline(updating: boolean) {
+    if (!navigator.onLine) {
+      setDisconnected(true);
+      return;
+    }
     setSaveFailure(null);
     setOfflineStatus(updating ? 'updating' : 'saving');
     const result = await saveTopicOffline(topic, { learningContent, diagramSources, isUpdate: updating });
@@ -210,15 +226,25 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     </div>;
   }
 
-  const buttonClass = 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer';
+  const networkAction = {
+    'aria-disabled': disconnected || undefined,
+    'aria-describedby': disconnected ? connectionNoticeId : undefined,
+  };
+  const buttonClass = 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)] transition-colors cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-not-allowed';
 
   return (
     <div className="mt-6 flex flex-wrap items-center gap-2 no-print" aria-label="أدوات قراءة الموضوع">
       {/* Offline Reading Controls */}
+      {disconnected && offlineStatus !== 'unsupported' && (
+        <p id={connectionNoticeId} role="status" className="basis-full text-sm leading-6 text-[var(--text-muted)]">
+          المتصفح بدون اتصال. تقدر تكمّل قراءة الصفحة المفتوحة، بس حفظ أو تحديث نسخة الدرس يحتاج إنترنت.
+        </p>
+      )}
       {offlineStatus === 'unsaved' && (
         <button
           type="button"
           onClick={handleSaveOffline}
+          {...networkAction}
           className={buttonClass}
           aria-label="حفظ للمطالعة بدون إنترنت"
         >
@@ -254,6 +280,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           <button
             type="button"
             onClick={handleUpdateOffline}
+            {...networkAction}
             className={buttonClass}
             aria-label="تحديث النسخة المحفوظة"
             title="تحديث نص ومخططات الموضوع مع الحفاظ على النسخة السابقة في حال فشل التحديث"
@@ -288,7 +315,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => window.location.reload()} className={buttonClass} aria-describedby={saveFailureId}><RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس</button>}
             {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
             {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <Link href={`/saved#${savedLessonFragment(topic.slug)}`} prefetch={false} className={buttonClass}>عرض النسخة في المحفوظات</Link>}
-            {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-describedby={saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
+            {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-disabled={disconnected || undefined} aria-describedby={disconnected ? `${saveFailureId} ${connectionNoticeId}` : saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
               <AlertCircle className="h-4 w-4" aria-hidden="true" /> إعادة المحاولة
             </button>}
           </div>
@@ -299,6 +326,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         <button
           type="button"
           onClick={handleSaveOffline}
+          {...networkAction}
           className={`${buttonClass} border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 bg-amber-50/80 dark:bg-amber-950/30`}
           aria-label="حالة الحفظ غير مؤكدة - انقر لإعادة المحاولة"
           title="تعذر التحقق من اكتمال النسخة المحفوظة بسبب خطأ مؤقت في التخزين. انقر لإعادة التأكيد أو الحفظ."
