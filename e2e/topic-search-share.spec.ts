@@ -251,3 +251,63 @@ test('a shared production lecture opens the same result without carrying private
   await page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة' }).press('Enter');
   await expect(idea.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
 });
+
+test('removing a favorite by keyboard focuses the following title, then the empty-state heading', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const cards = page.locator('article.topic-card');
+  const first = cards.nth(0);
+  const second = cards.nth(1);
+  for (const card of [first, second]) {
+    const save = card.getByRole('button', { name: 'حفظ في المفضلة', exact: true });
+    await save.press('Enter');
+    await expect(card.getByRole('button', { name: 'إزالة من المفضلة', exact: true })).toBeFocused();
+  }
+  const toggle = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await toggle.press('Enter');
+  await expect(cards).toHaveCount(2);
+  const remainingHref = await second.locator('h3 a').getAttribute('href');
+  await first.getByRole('button', { name: 'إزالة من المفضلة', exact: true }).press('Enter');
+  await expect(cards).toHaveCount(1);
+  const remainingTitle = cards.first().locator('h3 a');
+  await expect(remainingTitle).toHaveAttribute('href', remainingHref!);
+  await expect(remainingTitle).toBeFocused();
+  await expect(remainingTitle).toBeInViewport();
+
+  await cards.first().getByRole('button', { name: 'إزالة من المفضلة', exact: true }).press('Enter');
+  const empty = page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً', exact: true });
+  await expect(empty).toBeFocused();
+  await expect(empty).toBeInViewport();
+  await page.keyboard.press('Tab');
+  const recover = page.getByRole('button', { name: 'استعراض كافة المواضيع', exact: true });
+  await expect(recover).toBeFocused();
+  await recover.press('Enter');
+  await expect(page.getByRole('group', { name: 'المواضيع', exact: true })).toBeFocused();
+});
+
+test('removing the last visible favorite keeps other saved topics and the current query', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const cards = page.locator('article.topic-card');
+  await cards.nth(0).getByRole('button', { name: 'حفظ في المفضلة', exact: true }).press('Enter');
+  await cards.nth(1).getByRole('button', { name: 'حفظ في المفضلة', exact: true }).press('Enter');
+  const favorite = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await favorite.press('Enter');
+  const opener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(opener).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await opener.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+  await input.fill('درس ١');
+  await expect(cards).toHaveCount(1);
+  await cards.first().getByRole('button', { name: 'إزالة من المفضلة', exact: true }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'لا توجد مواضيع مفضلة مطابقة', exact: true })).toBeFocused();
+  await expect(input).toHaveValue('درس ١');
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_bookmarks') ?? '[]'));
+  expect(saved).toHaveLength(1);
+  expect(saved).not.toContain('project-idea-mvp');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة', exact: true })).toBeFocused();
+});

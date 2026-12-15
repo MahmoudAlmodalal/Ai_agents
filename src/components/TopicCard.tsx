@@ -17,7 +17,7 @@ interface TopicCardProps {
   onListenTopic: () => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
-  onToggleBookmark: (topicId: string) => void;
+  onToggleBookmark: (topicId: string, opener: HTMLButtonElement) => void;
 }
 
 export const TopicCard: React.FC<TopicCardProps> = ({
@@ -60,7 +60,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
             <button
               onClick={(e) => {
                 e.stopPropagation();
-                onToggleBookmark(topic.id);
+                onToggleBookmark(topic.id, e.currentTarget);
               }}
               type="button"
               className={`min-w-9 min-h-9 w-9 h-9 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative z-10 ${

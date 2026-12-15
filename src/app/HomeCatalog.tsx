@@ -110,6 +110,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const topicGrid = React.useRef<HTMLDivElement>(null);
   const lectureResult = React.useRef<HTMLAnchorElement>(null);
   const moveTopicGridFocus = React.useRef(false);
+  const favoriteRemovalFocus = React.useRef<{ opener: HTMLButtonElement; index: number } | null>(null);
   const [returnTarget, setReturnTarget] = React.useState<string | null>(null);
   const [pendingSharedSearch, setPendingSharedSearch] = React.useState<string | null>(null);
 
@@ -344,6 +345,31 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     return filteredTopics.slice(0, INITIAL_TOPIC_COUNT);
   }, [filteredTopics, isFiltered, isExpanded]);
 
+
+  function handleCatalogBookmark(topicId: string, opener: HTMLButtonElement) {
+    const slug = resolveCanonicalSlug(topicId);
+    if (showFavoritesOnly && document.activeElement === opener && bookmarks.includes(slug)) {
+      const index = visibleTopics.findIndex(topic => topic.slug === slug);
+      if (index >= 0) favoriteRemovalFocus.current = { opener, index };
+    }
+    handleToggleBookmark(topicId);
+  }
+
+  React.useEffect(() => {
+    const pending = favoriteRemovalFocus.current;
+    if (!pending) return;
+    favoriteRemovalFocus.current = null;
+    const activeElement = document.activeElement;
+    if (!showFavoritesOnly || pending.opener.isConnected || (activeElement !== document.body && activeElement !== document.documentElement)) return;
+
+    // Move to a reading link, not another Remove button. If filters leave
+    // no visible cards, focus the actual empty or no-match explanation.
+    const next = topicGrid.current?.children[Math.min(pending.index, visibleTopics.length - 1)]
+      ?.querySelector<HTMLAnchorElement>('h3 a[href]');
+    const target = next ?? document.getElementById('catalog-empty-results-title');
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ behavior: 'instant', block: 'center' });
+  }, [showFavoritesOnly, visibleTopics]);
 
   React.useEffect(() => {
     const restored = catalogReturn.take(window.location.href);
@@ -923,7 +949,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                     onListenTopic={() => playTTSForTopic(topic)}
                     isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}
                     isBookmarked={bookmarks.includes(topic.slug) || bookmarks.includes(topic.id)}
-                    onToggleBookmark={handleToggleBookmark}
+                    onToggleBookmark={handleCatalogBookmark}
                   />
                 </div>
               ))}
@@ -968,7 +994,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           </>
         ) : showFavoritesOnly && bookmarks.length === 0 && storageStatus !== 'available' ? (
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
-            <h3 className="font-bold text-[var(--text-main)]">
+            <h3 id="catalog-empty-results-title" tabIndex={-1} className="rounded-md font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {storageStatus === 'loading' ? 'جارٍ التحقق من المفضلة' : 'تعذّر التحقق من المفضلة'}
             </h3>
             {storageStatus !== 'loading' && <p className="mt-2 text-sm text-[var(--text-muted)]">ما قدرنا نقرأ قائمة المفضلة الآن. هذا لا يعني أنها فارغة.</p>}
@@ -982,7 +1008,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             <div aria-hidden="true" className="mb-3 flex justify-center">
               <HeartCrack className="w-10 h-10 text-rose-400" />
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] mb-1">
+            <h3 id="catalog-empty-results-title" tabIndex={-1} className="mb-1 rounded-md text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-base">
               قائمة المفضلة فارغة حالياً
             </h3>
             <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto mb-4 leading-normal">
@@ -1002,7 +1028,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             <div aria-hidden="true" className="mb-2 flex justify-center">
               <Search className="w-10 h-10 text-[var(--text-faint)]" />
             </div>
-            <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] mb-1">
+            <h3 id="catalog-empty-results-title" tabIndex={-1} className="mb-1 rounded-md text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-base">
               {showFavoritesOnly ? 'لا توجد مواضيع مفضلة مطابقة' : 'لم نعثر على نتائج مطابقة'}
             </h3>
             <p className="mx-auto mb-4 max-w-sm break-words text-xs leading-6 text-[var(--text-muted)]">
