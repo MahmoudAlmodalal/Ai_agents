@@ -373,3 +373,34 @@ test('reference search opens only the matching published project draft without d
   expect(await readFile(await download.path(), 'utf8')).toBe(await blank.textContent());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('all six project filenames have direct native bookmarks when template search cannot run', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#reference-template-finder-title');
+    await expect(page.getByRole('search')).toHaveCount(0);
+    const index = page.getByRole('list', { name: 'أسماء مسودات المشروع' });
+    await expect(index.getByRole('link')).toHaveCount(6);
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    for (const { id, path, title } of AUTHORED_PROJECT_DRAFTS) {
+      const link = index.getByRole('link', { name: `${title}: ${path}`, exact: true });
+      await expect(link).toHaveAttribute('href', '#' + id);
+      await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#' + id);
+      const summary = page.locator('summary#' + id);
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      await expect(summary.locator('..').getByLabel(`نص مسودة ${title}`, { exact: true })).toBeVisible();
+    }
+    expect(downloads).toBe(0);
+    await expect(page.getByRole('article')).toHaveCount(14);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

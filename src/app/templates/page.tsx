@@ -35,7 +35,7 @@ export default function TemplatesPage() {
 
       <section aria-labelledby="reference-template-finder-title" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
         <h2 id="reference-template-finder-title" tabIndex={-1} className={`scroll-mt-28 text-lg font-black ${focusRing}`}>بدك بطاقة مرجع معيّنة؟</h2>
-        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">البحث هون ضمن البطاقات المرجعية الأربعة عشر فقط. نتائجه بتفتح البطاقة داخل الصفحة، مش ملف تنزيل.</p>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابحث عن واحدة من البطاقات المرجعية الأربعة عشر، أو اكتب اسم ملف مطابق لفتح مسودة مشروع أو قالب محاضرة أو فهرس ملف الإنجاز. البحث بيفتح الوجهة للمراجعة وما بنزّل أي ملف لحاله.</p>
         <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
@@ -52,12 +52,20 @@ export default function TemplatesPage() {
             </div>)}
           </nav>
         </details>
-        <nav aria-label="قوالب قابلة للتنزيل خارج البحث" className="mt-4 border-t border-[var(--border-color)] pt-3">
-          <p className="text-sm leading-7 text-[var(--text-muted)]">بدك ملف قابل للتنزيل؟ هالقسمين مش ضمن البحث أعلاه:</p>
+        <nav aria-label="تصفّح الملفات المتاحة بدون بحث" className="mt-4 border-t border-[var(--border-color)] pt-3">
+          <p className="text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش شغّال، بتقدر تفتح المسودات حسب اسم الملف أو تروح لقائمة قوالب المحاضرات:</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <a href="#template-starters" className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>مسودات لبدء المشروع</a>
             <a href={`#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`} className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قوالب محاضرات الإنتاج</a>
           </div>
+          <h3 id="project-drafts-file-index" className="mt-2 text-sm font-bold">أسماء مسودات المشروع</h3>
+          <ul aria-labelledby="project-drafts-file-index" className="mt-2 grid gap-2 sm:grid-cols-2">
+            {AUTHORED_PROJECT_DRAFTS.map(draft => <li key={draft.id} className="min-w-0">
+              <a href={`#${draft.id}`} className={`flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+                <span>{draft.title}:</span> <bdi dir="ltr" className="min-w-0 break-all">{draft.path}</bdi>
+              </a>
+            </li>)}
+          </ul>
         </nav>
       </section>
 

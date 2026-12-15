@@ -173,7 +173,7 @@ test('reference card bookmarks and the direct template index work without JavaSc
     await page.keyboard.press('Tab');
     await expect(index).toBeFocused();
     await index.press('Enter');
-    const downloadNav = page.getByRole('navigation', { name: 'قوالب قابلة للتنزيل خارج البحث' });
+    const downloadNav = page.getByRole('navigation', { name: 'تصفّح الملفات المتاحة بدون بحث' });
     for (const link of await downloadNav.getByRole('link').all()) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
@@ -1046,7 +1046,7 @@ test('agent results from another category are revealed without changing the shar
 });
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`the reference finder points learners to downloadable files outside the search (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`the reference finder offers a reading path to downloadable files (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
@@ -1058,7 +1058,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق ضمن البطاقات');
         await expect(finder.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
       }
-      const nav = page.getByRole('navigation', { name: 'قوالب قابلة للتنزيل خارج البحث' });
+      const nav = page.getByRole('navigation', { name: 'تصفّح الملفات المتاحة بدون بحث' });
       const starters = nav.getByRole('link', { name: 'مسودات لبدء المشروع' });
       expect((await starters.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await starters.press('Enter');
