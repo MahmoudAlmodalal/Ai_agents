@@ -1,10 +1,11 @@
+import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 import { expect, test } from '@playwright/test';
 
 test('the footer of each production lesson returns to that exact card without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
-    for (const number of [14, 15, 16, 17, 18, 19, 20]) {
+    for (const { lesson: number } of PRODUCTION_WORKSHEETS) {
       await page.goto(`/learn/production/${number}`);
       const footer = page.getByRole('navigation', { name: 'التنقل بين المحاضرات' });
       const path = `/learn/production#production-lecture-${number}`;
@@ -51,11 +52,11 @@ for (const javaScriptEnabled of [true, false]) {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
-      for (const number of [14, 15, 16, 17, 18, 19, 20]) {
+      for (const { lesson: number, artifact } of PRODUCTION_WORKSHEETS) {
         const path = `/learn/production/${number}`;
         await page.goto(path);
         const contents = page.getByRole('navigation', { name: 'داخل المحاضرة', exact: true });
-        const sheet = contents.getByRole('link', { name: 'قالب المحاضرة', exact: true });
+        const sheet = contents.getByRole('link', { name: `قالب المحاضرة: ${artifact}`, exact: true });
         expect((await sheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const fragment = await sheet.getAttribute('href');
         await sheet.press('Enter');

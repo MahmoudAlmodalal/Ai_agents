@@ -73,7 +73,11 @@ export default async function ProductionLessonPage({ params }: Props) {
         <h2 id="production-lesson-contents" tabIndex={-1} className={styles.jumpTarget}>داخل المحاضرة</h2>
         <ul>
           {lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
-          {worksheet && <li><a href={`#${worksheet.id}`}>قالب المحاضرة</a></li>}
+          {worksheet && <li className="min-w-0">
+            <a href={`#${worksheet.id}`} className="flex-wrap gap-x-1.5">
+              <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+            </a>
+          </li>}
           {lesson.number === 20 && <>
             <li><a href={`#${DEMO_REHEARSAL_ID}`}>مؤقّت التدريب</a></li>
             <li><a href={`#${DEMO_EXAMPLES_ID}`}>أمثلة قرارات العرض</a></li>
@@ -148,6 +152,9 @@ export default async function ProductionLessonPage({ params }: Props) {
         <section className={styles.panel} aria-labelledby="lab-title">
           <h2 id="lab-title" tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
+          {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} mt-3 min-w-0 flex-wrap gap-x-1.5 no-print`}>
+            <span>افتح قالب التطبيق:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+          </a>}
         </section>
         <section className={styles.panel} aria-labelledby="gate-title">
           <h2 id="gate-title" tabIndex={-1} className={styles.jumpTarget}><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>

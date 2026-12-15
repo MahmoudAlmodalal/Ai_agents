@@ -65,7 +65,8 @@ for (const javaScriptEnabled of [true, false]) {
         const path = `/learn/production/${item.lesson}`;
         await page.goto(path);
         const nav = page.getByRole('navigation', { name: 'داخل المحاضرة' });
-        const link = nav.getByRole('link', { name: 'قالب المحاضرة', exact: true });
+        const link = nav.getByRole('link', { name: `قالب المحاضرة: ${item.artifact}`, exact: true });
+        await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
         await expect(link).toHaveAttribute('href', `#${item.id}`);
         await link.press('Enter');
         await expect(page).toHaveURL(`${path}#${item.id}`);
