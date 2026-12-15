@@ -93,3 +93,31 @@ test('a draft PRD leads to one decision question before an approved flow', async
     await context.close();
   }
 });
+
+test('a learner without a project idea gets one bounded first version without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+    await expect(choices.getByRole('article')).toHaveCount(4);
+    const fallback = choices.getByRole('region', { name: 'لسه ما عندك فكرة؟' });
+    await expect(fallback).toContainText('الطالب يشوف قائمة المعدات ويعرف شو المتاح');
+    await expect(fallback).toContainText('أجّل طلب الاستعارة والإشعارات بهاي النسخة التدريبية');
+    const example = fallback.getByRole('link', { name: 'شوف دراسة الحالة الكاملة: BorrowHub', exact: true });
+    expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.press('Enter');
+    await expect(page).toHaveURL('/borrowhub');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('BorrowHub');
+    await expect(page.getByText('مثال تعليمي — ليس مشروعًا إلزاميًا')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('/start');
+    const draft = choices.getByRole('link', { name: 'افتح مسودة سياق المشروع', exact: true });
+    await draft.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-project-context');
+    await expect(page.locator('#starter-project-context')).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});
