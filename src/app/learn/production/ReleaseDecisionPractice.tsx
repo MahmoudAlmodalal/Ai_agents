@@ -44,6 +44,7 @@ const decisionCases = [
   ['release-observed-build', 'النسخة التي خدمت الاختبار'],
   ['release-cohort-expansion', 'قرار توسيع التجربة'],
   ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
+  ['release-restore-missing-write', 'نسخة احتياطية لا تشمل حفظًا أحدث'],
 ] as const;
 
 export function ReleaseDecisionPractice() {
@@ -182,6 +183,20 @@ export function ReleaseDecisionPractice() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الكيبورد</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-restore-missing-write" className={styles.jumpTarget}>الاستعادة فتحت التطبيق. هل رجع كل واجب كان محفوظًا؟</summary>
+        <p><strong>مثال افتراضي في بيئة اختبار معزولة:</strong> أخد الفريق نسخة احتياطية وكان الواجب التجريبي <bdi dir="ltr"><code>A-101</code></bdi> موجودًا. بعد أخذ النسخة حفظ واجبًا آخر وتحقّق من قراءته: <bdi dir="ltr"><code>A-102</code></bdi>. لما فتح تطبيق الاختبار بعد الاستعادة، ظهر الأول، لكن قراءة المعرّف الثاني من القاعدة المستعادة ما رجّعت سجلًا.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>فتح التطبيق ورجع الواجب الأول في المثال. الواجب المحفوظ بعد أخذ النسخة مش موجود في البيانات المستعادة. لا تعتبر فتح التطبيق أو وجود ملف النسخة دليلًا على استرجاع كل الحفظ.</dd></div>
+          <div><dt>شو قرار الإصدار؟</dt><dd>إذا الشرط المتفق عليه هو ألّا يضيع أي حفظ مؤكّد، خطة الرجوع بهاي النسخة وحدها ما حقّقت الشرط. أجّل القرار إلى أن تتفق على طريقة لحفظ أو استرجاع السجلات الأحدث وتتحقّق منها في بيئة اختبار منفصلة.</dd></div>
+          <div><dt>شو تسجّل؟</dt><dd>وقت أخذ النسخة، ومعرّفات اصطناعية محفوظة قبلها وبعدها، وما رجع فعليًا. اجعل فحص فتح التطبيق منفصلًا عن فحص البيانات. لا تسترجع فوق قاعدة الإنتاج لتجربة الفكرة، ولا تفترض إن السجل مفقود في كل مكان. هذا تمرين قرار، مش نتيجة استعادة فعلية.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود الاستعادة</a>
+          <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>راجع مثال قياس هدف الاستعادة</a>
           <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
         </div>
       </details>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -8,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -50,6 +51,44 @@ test('the release worksheet records keyboard and mouse checks separately', async
     const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/طرق التفاعل المطلوبة.*آخر خطوة جُرّبت.*لم يُفحص/);
     await expect(template).not.toHaveValue(/رحلة الكيبورد فشلت/);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a successful app startup on restored data does not prove every acknowledged save returned', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'نسخة احتياطية لا تشمل حفظًا أحدث' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-restore-missing-write');
+    const summary = page.locator('#release-restore-missing-write');
+    const casePanel = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await casePanel.getAttribute('open') === null) await summary.press('Enter');
+    await expect(casePanel).toContainText('ظهر الأول');
+    await expect(casePanel).toContainText('ما رجّعت سجلًا');
+    await expect(casePanel).toContainText('خطة الرجوع بهاي النسخة وحدها ما حقّقت الشرط');
+    await expect(casePanel).toContainText('مش نتيجة استعادة فعلية');
+    await casePanel.getByRole('link', { name: 'افتح قالب توثيق حدود الاستعادة' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الاستعادة جزءًا من خطة الرجوع:.*دليل السجلات قبلها وبعدها، ما عاد فعليًا/);
+    await expect(field).not.toHaveValue(/A-10[12]/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await casePanel.getByRole('link', { name: 'راجع مثال قياس هدف الاستعادة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/project-operations-runbook#restore-drill-title');
+    await expect(page.getByRole('heading', { name: 'مثال محلول: هل تنجح الاستعادة ضمن الهدف؟' })).toBeVisible();
   } finally {
     await context.close();
   }
