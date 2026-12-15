@@ -14,6 +14,10 @@ test('the diagram guide marks an undocumented clock as unresolved without script
     await expect(answer.getByText(/انتقالًا مقترحًا من «بانتظار الاستلام»/)).toBeVisible();
     await expect(answer).toContainText('تمام ٤٨ ساعة');
     await expect(answer).toContainText('ما بحسم أيّهما تستخدم');
+    await expect(answer).toContainText('من الإرسال: مرّت ٥٠ ساعة');
+    await expect(answer).toContainText('من الموافقة: مرّت ٢٦ ساعة');
+    await expect(answer).toContainText('نتيجتان مشروطتان، مش قرار');
+    await expect(answer).toContainText('قبل الحدّ وعنده وبعده');
     const link = answer.getByRole('link', { name: 'افتح تمرين التحقق من بداية مهلة الاستلام' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

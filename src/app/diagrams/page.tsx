@@ -103,6 +103,14 @@ export default function DiagramsPage() {
             <summary id="diagram-guide-undocumented-clock" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف نرسم انتهاء المهلة إذا بدايتها لسه مش موثّقة؟</summary>
             <p>في مثال BorrowHub، القاعدة بتذكر ٤٨ ساعة من بداية الطلب الموثّقة. على مخطط الحالة، دوّن انتقالًا مقترحًا من «بانتظار الاستلام» عند انتهاء المهلة، وعلّم شرطه «بحاجة لتوضيح». لا تحوّل وقت الإرسال أو وقت الموافقة لشرط نهائي من عندك.</p>
             <p className="mt-2 text-[var(--text-muted)]">قبل اعتماد الرسم أو كتابة اختبار: اسأل أي حدث تبدأ منه الساعة، وشو المتوقّع عند تمام ٤٨ ساعة. وجود حقلي وقت الإرسال ووقت الموافقة في قاعدة البيانات ما بحسم أيّهما تستخدم.</p>
+            <div className="my-2 rounded-lg border border-[var(--border-color)] p-3">
+              <p><strong>ليش الاختيار بغيّر النتيجة؟</strong> في نفس التمرين، أُرسل الطلب الاثنين <bdi dir="ltr">10:00</bdi>، واتوافق عليه الثلاثاء <bdi dir="ltr">10:00</bdi>. الفحص الأربعاء <bdi dir="ltr">12:00</bdi>، وكل الأوقات بنفس التوقيت.</p>
+              <ul className="mt-1 list-disc pe-5">
+                <li>لو البداية من الإرسال: مرّت ٥٠ ساعة، يعني تجاوزنا ٤٨ ساعة.</li>
+                <li>لو البداية من الموافقة: مرّت ٢٦ ساعة، يعني لسه ما وصلنا لـ٤٨ ساعة.</li>
+              </ul>
+              <p className="mt-1">هاي نتيجتان مشروطتان، مش قرار إن الطلب انتهى أو لسه بانتظار الاستلام. سمِّ الحدث المعتمد أولًا، وبعدين افحص قبل الحدّ وعنده وبعده.</p>
+            </div>
             <a href="/borrowhub#borrowhub-case-pickup-start-unknown" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح تمرين التحقق من بداية مهلة الاستلام</a>
             <BackToDiagramExamples />
           </details>
