@@ -126,6 +126,6 @@ export const LEARNING_CONTENT_GROUP_A_09: Record<string, TopicLearningContent> =
   ...groupA09Content,
   'ai-coding-agent': { ...groupA09Content['ai-coding-agent'], contentVersion: 5 },
   'google-ai-studio': { ...groupA09Content['google-ai-studio'], contentVersion: 3 },
-  'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 5 },
+  'agent-skills': { ...groupA09Content['agent-skills'], contentVersion: 6 },
   'mcp-protocol': { ...groupA09Content['mcp-protocol'], contentVersion: 4 },
 };

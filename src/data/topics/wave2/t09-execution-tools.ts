@@ -702,8 +702,15 @@ When generating or modifying frontend code:
             1. مهارات مات بوكوك (mattpocock/skills): دورة Idea-to-Ship
           </div>
           <p class="text-xs sm:text-sm text-[var(--text-muted)] leading-6 mb-2">
-            حزمة مهارات برمجية لفرض الانضباط الهندسي ونقل الفكرة إلى كود مشحون عبر أوامر: <code>/grill-me</code> (استجواب الفكرة وتوثيق ADRs)، ثم <code>/to-spec</code> (صياغة المواصفة الرسمية)، ثم <code>/to-tickets</code> (تفكيك المهام لتذاكر رأسية)، ثم <code>/implement</code> (التنفيذ بأسلوب TDD).
+            حزمة مهارات برمجية لفرض الانضباط الهندسي ونقل الفكرة إلى كود مشحون عبر أوامر: <code>/grill-me</code> (استجواب الفكرة وتوثيق ADRs)، ثم <code>/to-spec</code> (صياغة المواصفة الرسمية)، ثم <code>/to-tickets</code> (تفكيك المهام لتذاكر رأسية)، ثم <code>/implement</code> (تنفيذ النطاق المحدّد مع TDD حيث أمكن).
           </p>
+          <section aria-labelledby="implement-branch-scope" class="my-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+            <h5 id="implement-branch-scope" tabindex="-1" class="scroll-mt-28 font-bold">قبل تشغيل /implement: حدّد التذكرة والفرع</h5>
+            <p>المهارة الأصلية تقبل مواصفة أو تذكرة أو مجموعة تذاكر. للتمرين اختَر تذكرة واحدة باسمها، مثل «إضافة نموذج إشعار»، وتحقّق إنك على فرع تدريب منفصل. التعليمات الأصلية بتطلب <bdi dir="ltr">commit</bdi> محلي على الفرع المفتوح <strong>قبل</strong> مراجعة الكود الداخلية، وبتطلب حفظ أي إصلاحات بعدها في <bdi dir="ltr">commit</bdi> إضافي.</p>
+            <p>إذا بدك مسودة بدون أي <bdi dir="ltr">commit</bdi>، لا تشغّل المهارة الأصلية؛ اطلب اقتراح تغيير للمراجعة بدون كتابة أو حفظ. نجاح الفحص أو وجود <bdi dir="ltr">commit</bdi> لا يعني إن المراجعة المستقلة تمت، ولا إن التذكرة تسكّرت أو الفرع انرفع أو اندمج.</p>
+            <a class="inline-flex min-h-[44px] items-center text-[var(--primary)] underline underline-offset-4" href="https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md">راجع تعريف المهارة الأصلي</a>
+            <span class="text-xs text-[var(--text-muted)]"> · راجعت التعليمات في <time datetime="2026-12-15">١٥ ديسمبر ٢٠٢٦</time>؛ تشغيل المهارة مش جزء من هذا المثال.</span>
+          </section>
           <div class="code-container my-2" dir="ltr">
             <div class="code-header">
               <span class="code-lang">Bash · أمر التثبيت الشامل لمهارات Matt Pocock</span>

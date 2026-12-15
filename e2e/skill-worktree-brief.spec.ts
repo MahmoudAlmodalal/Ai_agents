@@ -34,3 +34,25 @@ test('the worktree brief displays literal XML and copies all scope boundaries ve
   expect(text).toContain('إذا احتجت ملفًا خارج النطاق، توقف');
   expect(text).not.toContain('API.md');
 });
+
+test('the native skill note distinguishes its local commit from review and remote actions', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/agent-skills#implement-branch-scope');
+    const note = page.getByRole('region', { name: 'قبل تشغيل /implement: حدّد التذكرة والفرع' });
+    await expect(note.getByRole('heading')).toBeInViewport();
+    await expect(note).toContainText('تذكرة واحدة باسمها');
+    await expect(note).toContainText('فرع تدريب منفصل');
+    await expect(note).toContainText('قبل مراجعة الكود الداخلية');
+    await expect(note).toContainText('لا تشغّل المهارة الأصلية');
+    await expect(note).toContainText('ولا إن التذكرة تسكّرت أو الفرع انرفع أو اندمج');
+    const source = note.getByRole('link', { name: 'راجع تعريف المهارة الأصلي' });
+    await expect(source).toHaveAttribute('href', 'https://github.com/mattpocock/skills/blob/main/skills/engineering/implement/SKILL.md');
+    expect((await source.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('[data-offline-content-version]')).toHaveAttribute('data-offline-content-version', '6');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
