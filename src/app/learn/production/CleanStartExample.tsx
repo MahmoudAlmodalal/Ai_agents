@@ -89,6 +89,7 @@ export function CleanStartExample() {
           <div><dt>شو تسجّل؟</dt><dd>اذكر أول خطوة وقف عندها ومجلد تنفيذ الأمر. أضف المجلد لتعليمات التشغيل وصِف النتيجة المتوقعة، بدون نسخ إعدادات شخصية من جهازك.</dd></div>
           <div><dt>متى تعتبره تحقق؟</dt><dd>أعد التجربة من مجلد نظيف بالاعتماد على التعليمات المحدّثة فقط، وسجّل النسخة والنتيجة. إذا الإعادة لسه ما صارت، اكتب «إعادة التشغيل من الدليل وحده: لم تُنفّذ».</dd></div>
         </dl>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-readiness" className={styles.jumpTarget}>الحاوية اشتغلت. هل صار حفظ الواجب جاهز؟</summary>
@@ -152,6 +153,7 @@ export function CleanStartExample() {
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
         <MarkdownTemplateCopy practiceHref="#lab-title" id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
+        {' '}<a href="#clean-start-assisted" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بمساعدة</a>
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
         {' '}<a href="#clean-start-cases" className={`${styles.secondary} mt-3`}>ارجع لفهرس أمثلة التشغيل</a>
       </details>

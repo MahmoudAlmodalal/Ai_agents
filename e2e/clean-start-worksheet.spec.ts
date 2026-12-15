@@ -264,3 +264,32 @@ test('a responding local address does not prove the new app started', async ({ b
     await context.close();
   }
 });
+
+test('the assisted-start example and worksheet support a keyboard round trip', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-assisted');
+    const summary = page.locator('#clean-start-assisted');
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('إعادة التشغيل من الدليل وحده: لم تُنفّذ');
+    const toDraft = example.getByRole('link', { name: 'افتح قالب توثيق المساعدة وإعادة التشغيل' });
+    expect((await toDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await toDraft.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-worksheet');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const back = panel.getByRole('link', { name: 'راجع مثال التشغيل بمساعدة' });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example).toHaveAttribute('open', '');
+    await expect(panel).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
