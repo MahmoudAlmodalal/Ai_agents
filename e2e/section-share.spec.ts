@@ -95,3 +95,51 @@ test('manual lesson and section selection target separate public links and repor
   await expect(tools.getByText(/تم نسخ رابط/)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('each manual link panel closes independently and returns keyboard focus to its opener', async ({ page }) => {
+  await page.addInitScript(() => {
+    let sectionCopies = 0;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (url: string) => {
+        if (url.includes('#') && ++sectionCopies === 2) {
+          return new Promise<void>((_resolve, reject) => {
+            Reflect.set(window, 'rejectPendingSectionCopy', () => reject(new DOMException('Denied', 'NotAllowedError')));
+          });
+        }
+        return Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+      },
+    } });
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`${route}?learner=private-marker#${section}`);
+  const tools = page.getByLabel('أدوات قراءة الموضوع');
+  const lesson = tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true });
+  const part = tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  const lessonField = tools.getByRole('textbox', { name: 'رابط الدرس للنسخ اليدوي' });
+  const partField = tools.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
+  await lesson.press('Enter');
+  await part.press('Enter');
+  await expect(partField).toHaveValue(new URL(page.url()).origin + route + '#' + section);
+  await expect(lessonField).toBeVisible();
+
+  await part.press('Enter');
+  await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, 'rejectPendingSectionCopy'))).toBe('function');
+  await partField.press('Escape');
+  await expect(part).toBeFocused();
+  await expect(partField).toHaveCount(0);
+  await page.evaluate(async () => {
+    Reflect.get(window, 'rejectPendingSectionCopy')();
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  await expect(partField).toHaveCount(0);
+  await expect(lessonField).toBeVisible();
+
+  const close = tools.getByRole('button', { name: 'إغلاق النسخ اليدوي: رابط الدرس', exact: true });
+  expect((await close.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await close.press('Enter');
+  await expect(lesson).toBeFocused();
+  await expect(lessonField).toHaveCount(0);
+  await expect(tools.getByText(/تم نسخ رابط/)).toHaveCount(0);
+  await expect(page).toHaveURL(`${route}?learner=private-marker#${section}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

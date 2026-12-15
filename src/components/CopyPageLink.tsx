@@ -25,6 +25,14 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
     }
   }
 
+  function dismissManualLink() {
+    // A pending copy reply must not reopen a panel the learner dismissed.
+    request.current += 1;
+    setState({ kind: 'idle' });
+    setSelectionFailed(false);
+    button.current?.focus();
+  }
+
   async function copy() {
     const revision = ++request.current;
     setSelectionFailed(false);
@@ -53,7 +61,13 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
           : 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.')}
       </div>
       {state.kind === 'manual' && (
-        <div className="basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
+          onKeyDown={event => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismissManualLink();
+          }}>
           <label htmlFor={id} className="text-xs font-bold text-[var(--text-main)]">{label} للنسخ اليدوي</label>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <input
@@ -73,6 +87,8 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
             >
               تحديد {label}
             </button>
+            <button type="button" className={buttonClass} onClick={dismissManualLink}
+              aria-label={`إغلاق النسخ اليدوي: ${label}`}>إغلاق النسخ اليدوي</button>
           </div>
         </div>
       )}
