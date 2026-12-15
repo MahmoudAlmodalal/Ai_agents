@@ -108,10 +108,10 @@ test.describe('Cheatsheet Page E2E', () => {
     await expect(activityPre).toContainText('Act as a Senior Business Process Analyst');
     const expectedActivityPrompt = await activityPre.textContent();
 
-    const copyButton = activityDetails.getByRole('button', { name: 'نسخ البرومبت' });
+    const copyButton = activityDetails.getByRole('button', { name: 'نسخ البرومبت: مخطط النشاط', exact: true });
     await expect(copyButton).toBeVisible();
     await copyButton.click();
-    await expect(activityDetails.getByRole('button')).toHaveText('تم النسخ ✓');
+    await expect(activityDetails.getByRole('status')).toHaveText('تم نسخ البرومبت.');
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expectedActivityPrompt);
     await expect(activityDetails.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' })).toHaveCount(0);
 
@@ -272,9 +272,9 @@ test.describe('Cheatsheet Page E2E', () => {
       const activity = page.locator('details').filter({ hasText: 'مخطط النشاط وسير العمليات' });
       await activity.locator('summary').tap();
       const source = (await activity.locator('pre').textContent())!;
-      await activity.getByRole('button', { name: 'نسخ البرومبت' }).tap();
-      await activity.getByRole('button', { name: 'تحديد نص البرومبت' }).tap();
-      const manual = activity.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' });
+      await activity.getByRole('button', { name: 'نسخ البرومبت: مخطط النشاط', exact: true }).tap();
+      await activity.getByRole('button', { name: /^تحديد نص البرومبت\s*: مخطط النشاط$/ }).tap();
+      const manual = activity.getByRole('textbox', { name: /^نص البرومبت للنسخ اليدوي\s*: مخطط النشاط$/ });
       await expect(manual).toBeFocused();
       await expect.poll(() => manual.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(source);
       await expect(page.getByRole('textbox', { name: 'نص البرومبت للنسخ اليدوي' })).toHaveCount(1);
@@ -308,7 +308,7 @@ test('a multi-prompt topic offers its additional prompts without changing the qu
   await expect(card).toContainText('للنسخ السريع: خطة Next.js للواجهة فقط');
   await expect(list.getByRole('link', { name: 'اختيار مرحلة التنفيذ التالية' })).toHaveAttribute('href', '/prompts/prompt-26-select-next-implementation-phase');
   const contents = await card.locator('pre').textContent();
-  await card.getByRole('button', { name: 'نسخ البرومبت' }).press('Enter');
+  await card.getByRole('button', { name: 'نسخ البرومبت: خطة Next.js للواجهة فقط', exact: true }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(contents);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await list.getByRole('link', { name: 'خطة تنفيذ الواجهة على مراحل' }).press('Enter');
@@ -347,7 +347,7 @@ test('the quick-copy prompt also opens its own editor without replacing the orig
   await expect(search).toHaveValue('درس ٣٤');
   await expect(card).toHaveAttribute('open', '');
   await expect(library).toBeFocused();
-  await card.getByRole('button', { name: 'نسخ البرومبت', exact: true }).press('Enter');
+  await card.getByRole('button', { name: 'نسخ البرومبت: خطة Next.js للواجهة فقط', exact: true }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(original);
   await expect(card.locator('pre')).not.toContainText(customText);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -575,4 +575,36 @@ test('the same return link reaches the directory heading in a scriptless topic w
   } finally {
     await context.close();
   }
+});
+
+test('two open topic cards expose distinct copy and lesson targets at 320px', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/cheatsheet#cheatsheet-topics');
+  const cases = [
+    ['activity-diagram', 'مخطط النشاط', /فتح الموضوع الكامل: مخطط النشاط وسير العمليات/],
+    ['discovery-grill-me', 'Grill Me: استكشاف المنتج', /فتح الموضوع الكامل: استجواب الفكرة/],
+  ] as const;
+  const sources: string[] = [];
+  for (const [slug, name, lessonName] of cases) {
+    const card = page.locator(`details[data-cheatsheet-topic="${slug}"]`);
+    await card.locator('summary').press('Enter');
+    await page.keyboard.press('Tab');
+    const lesson = card.getByRole('link', { name: lessonName });
+    await expect(lesson).toBeFocused();
+    await expect(lesson).toHaveAttribute('href', `/learn/${slug}`);
+    expect((await lesson.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Tab');
+    const copy = card.getByRole('button', { name: `نسخ البرومبت: ${name}`, exact: true });
+    await expect(copy).toBeFocused();
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copy.press('Enter');
+    await expect(card.getByRole('status')).toHaveText('تم نسخ البرومبت.');
+    const source = (await card.locator('pre').textContent())!;
+    sources.push(source);
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  }
+  expect(sources[0]).not.toBe(sources[1]);
+  for (const [slug] of cases) await expect(page.locator(`details[data-cheatsheet-topic="${slug}"]`)).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

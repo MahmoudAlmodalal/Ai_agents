@@ -151,11 +151,11 @@ export default function CheatsheetPage() {
                       <strong className="text-[var(--text-main)]">المخرج:</strong> {outputs.join('، ')}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                      <Link href={`/learn/${topic.slug}`} data-cheatsheet-reference="lesson" className="text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
+                      <Link href={`/learn/${topic.slug}`} data-cheatsheet-reference="lesson" aria-label={`فتح الموضوع الكامل: ${topic.title}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                         فتح الموضوع الكامل ←
                       </Link>
                       {prompt ? (
-                        <CopyTextWithFallback text={prompt.body} />
+                        <CopyTextWithFallback text={prompt.body} contextLabel={prompt.titleAr} />
                       ) : (
                         <span className="text-xs text-[var(--text-muted)]">لا يوجد برومبت مخصص</span>
                       )}
