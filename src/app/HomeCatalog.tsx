@@ -1057,6 +1057,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             >
               {showFavoritesOnly ? 'إزالة الفلاتر وعرض المفضلة' : 'إعادة ضبط الفلاتر'}
             </button>
+            {hasSearchQuery && !showFavoritesOnly && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+              إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
+              {' '}<a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
+            </p>}
           </div>
         )}
       </div>

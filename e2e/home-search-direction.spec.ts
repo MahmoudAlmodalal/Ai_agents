@@ -46,3 +46,22 @@ for (const width of [320, 1024]) {
     await expect(page.locator('article.topic-card h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
   });
 }
+
+test('an unmatched home query can lead to the native stage index', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const subheader = page.locator('.site-header-sub');
+  const open = subheader.getByRole('button', { name: 'البحث', exact: true });
+  await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await open.press('Enter');
+  const search = subheader.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('no-such-course-phrase-xyzzy');
+  const link = page.getByRole('link', { name: 'تصفّح الدروس حسب المرحلة', exact: true });
+  await expect(link).toBeVisible();
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(search).toHaveValue('no-such-course-phrase-xyzzy');
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn#learn-stage-index');
+  await expect(page.locator('#learn-stage-index')).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
