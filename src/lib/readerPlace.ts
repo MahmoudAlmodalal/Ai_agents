@@ -43,7 +43,7 @@ export function readerPlaceKey(slug: string) {
 }
 
 export type ReaderPlace =
-  | { state: 'empty' | 'stale' | 'invalid' | 'unavailable' }
+  | { state: 'empty' | 'stale' | 'newer' | 'invalid' | 'unavailable' }
   | { state: 'saved'; anchor: string };
 
 export function readReaderPlace(
@@ -66,7 +66,8 @@ export function readReaderPlace(
     if (typeof anchor !== 'string' || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1) {
       return { state: 'invalid' };
     }
-    if (version !== contentVersion || !sections.some(([id]) => id === anchor)) return { state: 'stale' };
+    if (version > contentVersion) return { state: 'newer' };
+    if (version < contentVersion || !sections.some(([id]) => id === anchor)) return { state: 'stale' };
     return { state: 'saved', anchor };
   } catch {
     return { state: 'invalid' };

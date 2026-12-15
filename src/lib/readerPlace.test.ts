@@ -14,6 +14,7 @@ test('a reading place is limited to one topic, its current content version and a
   assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 3, sections), { state: 'saved', anchor: 'reader-checklist' });
   assert.deepEqual(readReaderPlace(store, 'discovery-grill-me', 3, sections), { state: 'empty' });
   assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 4, sections), { state: 'stale' });
+  assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 2, sections.slice(0, 1)), { state: 'newer' });
   assert.deepEqual(readReaderPlace(store, 'project-idea-mvp', 3, sections.slice(0, 1)), { state: 'stale' });
   assert.equal(records.size, 1);
 });

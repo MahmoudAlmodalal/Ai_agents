@@ -18,6 +18,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const pendingId = useId();
   const selectRef = useRef<HTMLSelectElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
   // A null draft follows the saved place. Only local choices or section jumps override it.
   const [draft, setDraft] = useState<string | null>(null);
@@ -64,8 +65,21 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const pending = selected ? sections.find(([id]) => id === selected && id !== saved?.[0]) : undefined;
   const regularSections = sections.filter(([id]) => id.startsWith('reader-'));
   const authoredPlaces = sections.filter(([id]) => !id.startsWith('reader-'));
+  const canChangePlace = () => {
+    // Re-read at the action, even if the storage event hasn't updated this tab.
+    // localStorage offers no atomic compare-and-write across simultaneous tabs.
+    const current = getStored();
+    if (current.state !== 'newer' && current.state !== 'unavailable') return true;
+    setStored(current);
+    setMessage(current.state === 'newer'
+      ? 'ما تغيّر الموضع: الموضع المحفوظ يخص نسخة أحدث من هذا الدرس.'
+      : 'ما تغيّر الموضع: تعذّر التحقّق منه قبل إجراء التغيير.');
+    window.requestAnimationFrame(() => statusRef.current?.focus());
+    return false;
+  };
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!canChangePlace()) return;
     const section = sections.find(([id]) => id === selected);
     if (!section || !document.getElementById(section[0])) {
       setMessage('اختَر قسمًا موجودًا في هذا الدرس.');
@@ -81,6 +95,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     }
   };
   const clear = () => {
+    if (!canChangePlace()) return;
     try {
       window.localStorage.removeItem(readerPlaceKey(slug));
       setStored({ state: 'empty' });
@@ -100,6 +115,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
         تابع من: {saved[1]}
       </a>}
       {stored.state === 'stale' && <p className={quietNotice}>الموضع المحفوظ من نسخة ثانية أو القسم لم يعد موجودًا. اختَر موضعًا جديدًا.</p>}
+      {stored.state === 'newer' && <p className={quietNotice}>في موضع محفوظ لنسخة أحدث من هذا الدرس. من النسخة الحالية تقدر تقرأ وتختار قسم، بس الحفظ والمسح متاحين من النسخة الأحدث حتى ما يضيع موضعك.</p>}
       {stored.state === 'invalid' && <p className={quietNotice}>تعذّر قراءة الموضع المحفوظ. ما تغيّر شيء؛ يمكنك اختيار موضع جديد.</p>}
       {stored.state === 'unavailable' && <>
         <p className={quietNotice}>المتصفح منع الوصول لموضع الرجوع المحفوظ. تقدر تتنقّل من الفهرس عادي.</p>
@@ -134,13 +150,13 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
                   {authoredPlaces.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </optgroup>}
               </select>
-              <button type="submit" className={controlClass}>احفظ الموضع</button>
+              <button type="submit" disabled={stored.state === 'newer'} className={`${controlClass} disabled:opacity-60`}>احفظ الموضع</button>
               {saved && pending && <button type="button" className={controlClass} onClick={() => {
                 setDraft(null);
                 setMessage('');
                 selectRef.current?.focus();
               }}>ارجع للاختيار المحفوظ</button>}
-              {stored.state !== 'empty' && <button type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
+              {stored.state !== 'empty' && stored.state !== 'newer' && <button type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
             </div>
             {pending && <p id={pendingId} className={quietNotice}>
               اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'}
@@ -148,7 +164,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           </form>
         </details>
       )}
-      <p role="status" className={`mt-1 ${quietNotice}`}>{message}</p>
+      <p ref={statusRef} role="status" tabIndex={-1} className={`mt-1 ${quietNotice}`}>{message}</p>
     </section>
   );
 }

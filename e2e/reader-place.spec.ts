@@ -47,12 +47,13 @@ test('explicitly saves one section, resumes by keyboard after reload, and clears
   await expect(check).toBeChecked();
 });
 
-test('bad or stale positions never auto-jump and a suggested place is not saved without confirmation', async ({ page }) => {
+test('a marker from a newer edition never auto-jumps or writes a suggested place', async ({ page }) => {
   const original = '{"version":999,"anchor":"reader-diagram"}';
   await page.addInitScript(({ key, original }) => localStorage.setItem(key, original), { key, original });
   await page.goto(route + '#reader-explanation');
   const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
-  await expect(picker).toContainText('الموضع المحفوظ من نسخة ثانية');
+  await expect(picker).toContainText('في موضع محفوظ لنسخة أحدث من هذا الدرس');
+  await expect(picker.getByRole('button', { name: 'امسح الموضع' })).toHaveCount(0);
   await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
   await expect(page).toHaveURL(route + '#reader-explanation');
   await picker.locator('summary').press('Enter');
@@ -231,4 +232,60 @@ test('a reading picker without a draft follows saved changes in another tab with
   } finally {
     await other.close();
   }
+});
+
+for (const action of ['احفظ الموضع', 'امسح الموضع']) {
+  test(`an earlier reader cannot replace or clear a newer stored edition: ${action}`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript((key) => {
+      // Keep edition A's displayed controls stale until the button is pressed.
+      window.addEventListener('storage', (event) => {
+        if (event.key === key) event.stopImmediatePropagation();
+      }, true);
+    }, key);
+    await page.goto(route);
+    const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    const field = picker.getByRole('combobox');
+    await field.selectOption('reader-checklist');
+    await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    const earlier = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
+    await field.selectOption('reader-quiz');
+
+    const other = await context.newPage();
+    try {
+      await other.goto(route);
+      // Simulate the exact bytes written by edition B; both tabs share real localStorage.
+      const newer = `{ "anchor": "reader-explanation", "version": ${earlier.version + 1} }`;
+      await other.evaluate(({ key, newer }) => localStorage.setItem(key, newer), { key, newer });
+      await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+      await picker.getByRole('button', { name: action, exact: true }).press('Enter');
+      await expect(picker.getByRole('status')).toContainText('ما تغيّر الموضع');
+      expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(newer);
+      expect(await other.evaluate(key => localStorage.getItem(key), key)).toBe(newer);
+      await expect(picker.getByRole('status')).toBeFocused();
+      await expect(picker).toContainText('نسخة أحدث من هذا الدرس');
+      await expect(picker.getByRole('button', { name: 'احفظ الموضع' })).toBeDisabled();
+      await expect(field).toHaveValue('reader-quiz');
+      await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+      await expect(page).toHaveURL(route);
+      await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await other.close();
+    }
+  });
+}
+
+test('the current reader can explicitly replace a bookmark from an earlier edition', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, '{"version":1,"anchor":"reader-checklist"}'), key);
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await expect(picker).toContainText('الموضع المحفوظ من نسخة ثانية');
+  await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('reader-explanation');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBeGreaterThan(1);
 });
