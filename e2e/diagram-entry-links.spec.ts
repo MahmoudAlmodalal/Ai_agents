@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test';
+
+const choices = [
+  { name: 'دليل اختيار المخططات', href: '/diagrams', heading: 'دليل اختيار المخططات الثمانية' },
+  { name: 'مختبر المخططات التفاعلي', href: '/learn/diagram-lab', heading: 'مختبر المخططات الثمانية' },
+] as const;
+
+for (const width of [1366, 320]) {
+  test(`diagram choice and practice are separate in the ${width}px keyboard menu`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 820 });
+    for (const choice of choices) {
+      await page.goto('/');
+      const mobile = width === 320;
+      const opener = page.getByRole('button', { name: mobile ? 'فتح قائمة التنقل الرئيسية' : 'عرض المزيد من أقسام Ai_agents', exact: true });
+      await expect(opener).toBeEnabled();
+      await opener.press('Enter');
+      await expect(opener).toHaveAttribute('aria-expanded', 'true');
+      const nav = mobile ? page.getByRole('dialog', { name: 'قائمة التنقل الجانبية' }) : page.locator('#desktop-more-navigation');
+      const link = nav.getByRole('link', { name: new RegExp(`^${choice.name}`) });
+      await expect(link).toHaveAttribute('href', choice.href);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(choice.href);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(choice.heading);
+    }
+  });
+}
+
+test('diagram paths on the homepage match the action labels and fit a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  for (const [index, label] of ['افتح دليل اختيار المخططات', 'جرّب مختبر المخططات التفاعلي'].entries()) {
+    await page.goto('/');
+    const choice = choices[index];
+    const link = page.getByRole('main').getByRole('link', { name: label, exact: true });
+    await expect(link).toHaveAttribute('href', choice.href);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL(choice.href);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(choice.heading);
+  }
+});
+
+test('diagram destinations are distinct in the native navigation and footer with JavaScript off', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 820 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    for (const choice of choices) {
+      await page.goto('/');
+      const footerLink = page.getByRole('contentinfo').getByRole('link', { name: choice.name, exact: true });
+      await expect(footerLink).toHaveAttribute('href', choice.href);
+      expect((await footerLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await footerLink.press('Enter');
+      await expect(page).toHaveURL(choice.href);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(choice.heading);
+
+      await page.goto('/');
+      const disclosure = page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true });
+      await disclosure.press('Enter');
+      await expect(disclosure).toBeFocused();
+      const native = page.getByRole('navigation', { name: 'أقسام الموقع دون JavaScript' }).getByRole('link', { name: choice.name, exact: true });
+      await expect(native).toHaveAttribute('href', choice.href);
+      expect((await native.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await native.press('Enter');
+      await expect(page).toHaveURL(choice.href);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(choice.heading);
+      if (choice.href === '/learn/diagram-lab') await expect(page.getByText(/المقارنة الجانبية تحتاج JavaScript/)).toBeVisible();
+    }
+  } finally {
+    await context.close();
+  }
+});

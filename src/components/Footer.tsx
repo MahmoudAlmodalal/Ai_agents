@@ -146,9 +146,17 @@ export const Footer: React.FC = () => {
               <li>
                 <Link
                   href="/diagrams"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
-                  <span className="text-slate-600">›</span> مختبر الـ8 مخططات (<bdi dir="ltr">Mermaid</bdi>)
+                  <span aria-hidden="true" className="text-slate-600">›</span> دليل اختيار المخططات
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/learn/diagram-lab"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span aria-hidden="true" className="text-slate-600">›</span> مختبر المخططات التفاعلي
                 </Link>
               </li>
               <li>

@@ -692,9 +692,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                   </Link>
                   <Link
                     href="/diagrams"
-                    className="w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
-                    <span>استكشف مخططات المعمارية والبيانات ←</span>
+                    <span>افتح دليل اختيار المخططات <span aria-hidden="true">←</span></span>
                   </Link>
                 </div>
               </div>
@@ -724,10 +724,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                     <ArrowLeft className="w-3.5 h-3.5" />
                   </Link>
                   <Link
-                    href="/diagrams"
-                    className="w-full inline-flex items-center justify-center gap-1 py-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-main)] font-semibold"
+                    href="/learn/diagram-lab"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-center text-xs font-semibold text-[var(--text-muted)] underline-offset-4 hover:text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
-                    <span>مختبر المخططات التفاعلية (8 مخططات) ←</span>
+                    <span>جرّب مختبر المخططات التفاعلي <span aria-hidden="true">←</span></span>
                   </Link>
                 </div>
               </div>

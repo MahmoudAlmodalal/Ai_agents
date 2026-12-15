@@ -47,7 +47,8 @@ export const NAV_ITEMS: NavItem[] = [
   { title: 'خارطة تنفيذ المشروع', href: '/start#project-path', icon: Workflow, badge: 'مسار متسلسل', isPrimary: true },
   { title: 'Cheatsheet البرومبتات', href: '/cheatsheet', icon: Sparkles, badge: 'نسخ مباشر', isPrimary: false },
   { title: 'مكتبة البرومبتات', href: '/prompts', icon: Sparkles, badge: 'بحث ونسخ', isPrimary: true },
-  { title: 'مختبر المخططات', href: '/diagrams', icon: Workflow, badge: '8 مخططات', isPrimary: false },
+  { title: 'دليل اختيار المخططات', href: '/diagrams', icon: BookOpen, badge: 'اختيار', isPrimary: false, description: 'حدّد المخطط المناسب لسؤالك ومدخلاته' },
+  { title: 'مختبر المخططات التفاعلي', href: '/learn/diagram-lab', icon: Workflow, badge: 'تجربة', isPrimary: false, description: 'عاين المخططات وقارن بينها وجرّب مصادرها' },
   { title: 'ورشة BorrowHub', href: '/borrowhub', icon: FolderGit2, badge: 'حالة عملية', isPrimary: false },
   { title: 'المحتوى المحفوظ', href: '/saved', icon: Download, badge: 'أوفلاين', isPrimary: false },
   { title: 'الأدوات والتثبيت', href: '/tools', icon: Wrench, badge: '13 وكيلا', isPrimary: false },
@@ -424,7 +425,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         <details className="no-print mx-auto w-full max-w-7xl border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-1">
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الأقسام بدون JavaScript</summary>
           <nav aria-label="أقسام الموقع دون JavaScript" className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
-            {['/start', '/learn', '/learn/production', '/prompts', '/tools', '/templates', '/glossary', '/faq'].map(href => {
+            {['/start', '/learn', '/learn/production', '/prompts', '/diagrams', '/learn/diagram-lab', '/tools', '/templates', '/glossary', '/faq'].map(href => {
               const item = navItems.find(entry => entry.href === href);
               return item ? <Link key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.title}</Link> : null;
             })}

@@ -527,7 +527,9 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
   test('the comparator explains its active pair and never leaves a previous explanation on a custom pair', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto('/learn/diagram-lab');
-    await page.getByRole('tab', { name: /المقارنة المزدوجة/ }).press('Enter');
+    const comparator = page.getByRole('tab', { name: /المقارنة المزدوجة/ });
+    await expect(comparator).toBeEnabled();
+    await comparator.press('Enter');
     const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
     const preset = panel.getByRole('button', { name: 'Sequence مقابل State', exact: true });
     const first = panel.getByRole('combobox', { name: 'المخطط الأول:' });
@@ -789,6 +791,8 @@ test('opening a known diagram hash restores its card, not an unrelated filter or
   await expect(sequence).toBeFocused();
   const filter = page.getByRole('group', { name: 'تصفية المخططات حسب الصيغة' });
   const plant = filter.getByRole('button', { name: 'PlantUML (1)', exact: true });
+  // The browser can focus a fragment before React enables the filter.
+  await expect(plant).toBeEnabled();
   await plant.press('Enter');
   await expect(sequence).toHaveCount(0);
   const matrix = page.getByRole('tab', { name: /جدول المقارنة الشاملة/ });
