@@ -192,3 +192,44 @@ test('the AI evaluation worksheet separates tuning inputs from unseen evidence w
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the repeatability example keeps every attempt and downloads a blank worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16');
+      await page.getByRole('link', { name: 'نتائج مختلفة لنفس المدخل' }).press('Enter');
+      const reveal = page.locator('#draft-case-repeatability');
+      await expect(reveal).toBeFocused();
+      const answer = reveal.locator('..');
+      if (!(await answer.evaluate(el => (el as HTMLDetailsElement).open))) await reveal.press('Enter');
+      await expect(answer).toContainText('محاولتان من ثلاث طابقتا المعيار لنفس المدخل');
+      await expect(answer).toContainText('الثانية اقترحت أربع شرائح');
+      await expect(answer).toContainText('ما شغّلنا نموذجًا');
+      const toWorksheet = answer.getByRole('link', { name: 'افتح قالب تسجيل المحاولات لنفس المدخل' });
+      expect((await toWorksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toWorksheet.press('Enter');
+      const worksheet = page.locator('#ai-evaluation-worksheet');
+      await expect(worksheet).toBeFocused();
+      const panel = worksheet.locator('..');
+      if (!(await panel.evaluate(el => (el as HTMLDetailsElement).open))) await worksheet.press('Enter');
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/عدد المحاولات المحدّد مسبقًا.*معرّف ونتيجة كل محاولة.*عدد المطابق من الإجمالي/);
+      await expect(source).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(source).not.toHaveValue(/محاولتان من ثلاث|عن الشبكات/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.locator('a[download="ai-evaluation.md"]').press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('ai-evaluation.md');
+      const stream = await download.createReadStream();
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of stream) chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(await source.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

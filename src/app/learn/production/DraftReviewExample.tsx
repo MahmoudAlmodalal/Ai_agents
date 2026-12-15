@@ -34,6 +34,7 @@ const draftCases = [
   ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
   ['draft-case-edited', 'موعد أضافه الطالب'],
   ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
+  ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
 ] as const;
 
 export function DraftReviewExample() {
@@ -157,6 +158,20 @@ export function DraftReviewExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تكرار الاقتراحات</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-repeatability" className={styles.jumpTarget}>نفس النص أعطى ردودًا مختلفة. أي نتيجة نسجّل؟</summary>
+        <p><strong>مثال افتراضي:</strong> في ثلاث محاولات مستقلة لنص «جهّز ٣ شرائح عن الشبكات»، ثبّتنا نسخة البرومبت والنموذج والإعدادات. معيارنا: يحافظ الاقتراح على العدد ثلاثة وما يضيف موعدًا من عنده.</p>
+        <dl className={styles.concepts}>
+          <div><dt>محاولتان طابقتا المعيار</dt><dd>الأولى والثالثة اقترحتا ثلاث شرائح بدون موعد. الاختلاف في الصياغة ما غيّر المطلوب.</dd></div>
+          <div><dt>محاولة خالفت المعيار</dt><dd>الثانية اقترحت أربع شرائح. نسجّلها حتى لو المحاولة اللي بعدها أعطت العدد الصحيح.</dd></div>
+          <div><dt>النتيجة وحدودها</dt><dd>محاولتان من ثلاث طابقتا المعيار لنفس المدخل. مش ثلاث حالات مستقلة بنصوص مختلفة، ومش قياس لدقّة النموذج عمومًا. في مشروعك، حدّد عدد المحاولات قبل البدء وسجّل كل محاولة وإعداداتها؛ إذا غيّرت البرومبت، افتح جولة جديدة بدل ما تستبدل السجل القديم.</dd></div>
+        </dl>
+        <p>الأرقام للتوضيح فقط؛ ما شغّلنا نموذجًا في هذا المثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل المحاولات لنفس المدخل</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>
