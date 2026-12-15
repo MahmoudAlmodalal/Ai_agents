@@ -69,6 +69,29 @@ test.describe('Topic Navigation Journey', () => {
     await expect(navigation).toContainText('آخر موضوع متاح');
   });
 
+  test('the mobile reader distinguishes lesson order from progress and links to the catalog without scripts', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/project-idea-mvp');
+      const navigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      await expect(navigation).toContainText('1 من 58');
+      await expect(navigation).toContainText('مش تقدّمك بالدورة');
+      const next = navigation.getByRole('link', { name: /الموضوع التالي/ });
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.press('Enter');
+      await expect(page).toHaveURL('/learn/discovery-grill-me');
+      await expect(navigation).toContainText('2 من 58');
+      const catalog = navigation.getByRole('link', { name: 'افتح فهرس مواضيع المسار' });
+      expect((await catalog.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await catalog.press('Enter');
+      await expect(page).toHaveURL('/learn');
+    } finally {
+      await context.close();
+    }
+  });
+
   test('optional preview traps keyboard focus and restores its opener', async ({ page }) => {
     await page.goto('/');
     const previewButton = page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' });

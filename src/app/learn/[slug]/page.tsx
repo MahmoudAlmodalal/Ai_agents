@@ -361,6 +361,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
       <LessonNeighbors
         key={topic.slug}
+        position={position + 1}
+        total={allTopics.length}
         previous={previous && { slug: previous.slug, title: previous.title }}
         next={next && { slug: next.slug, title: next.title, legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
       />

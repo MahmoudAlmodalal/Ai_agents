@@ -15,7 +15,7 @@ function statusLabel(status?: TopicOfflineStatus) {
   return 'لم يتم التحقّق من النسخة المحلية';
 }
 
-export function LessonNeighbors({ previous, next }: { previous?: Neighbor; next?: Neighbor }) {
+export function LessonNeighbors({ previous, next, position, total }: { previous?: Neighbor; next?: Neighbor; position: number; total: number }) {
   const [offline, setOffline] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
   const previousSlug = previous?.slug;
@@ -77,13 +77,13 @@ export function LessonNeighbors({ previous, next }: { previous?: Neighbor; next?
             window.location.assign(href);
           }
         }}
-        className={`group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-xs transition-colors hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${isNext ? 'text-left' : ''}`}
+        className={`group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-xs transition-colors hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] min-w-0 text-start`}
       >
-        <span className={`flex items-center gap-1 text-xs text-[var(--text-muted)] ${isNext ? 'justify-end' : ''}`}>
+        <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
           <Arrow className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
           <span>{isNext ? 'الموضوع التالي' : 'الموضوع السابق'}</span>
         </span>
-        <strong className="mt-1 block text-[var(--text-main)] transition-colors group-hover:text-emerald-600">{neighbor.title}</strong>
+        <strong className="mt-1 block [overflow-wrap:anywhere] text-[var(--text-main)] transition-colors group-hover:text-emerald-600">{neighbor.title}</strong>
         {neighbor.legacyPending && <span className="mt-2 block text-xs leading-6 text-amber-700 dark:text-amber-300">القراءة متاحة؛ خطوات التطبيق والمخرجات قيد الاستكمال</span>}
         {offline && (
           <span className={`no-print mt-2 inline-block rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 text-xs ${status === 'saved' ? 'font-bold text-emerald-800 dark:text-emerald-300' : 'text-[var(--text-muted)]'}`}>
@@ -96,10 +96,18 @@ export function LessonNeighbors({ previous, next }: { previous?: Neighbor; next?
 
   return (
     <nav className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بين المواضيع">
+      <p className="text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
+        ترتيب هذا الموضوع في المسار: <bdi>{position}</bdi> من <bdi>{total}</bdi>. هاد ترتيب الدرس، مش تقدّمك بالدورة.
+      </p>
       {previous ? renderNeighbor(previous, 'previous') :
         <p className="p-4 text-sm text-[var(--text-muted)]">هذا أول موضوع في المسار.</p>}
       {next ? renderNeighbor(next, 'next') :
-        <p className="p-4 text-sm text-[var(--text-muted)]">وصلت إلى آخر موضوع متاح. <Link href="/" className="font-bold text-[var(--brand-primary)] hover:underline">العودة إلى الفهرس</Link></p>}
+        <p className="p-4 text-sm text-[var(--text-muted)]">هذا آخر موضوع متاح في المسار.</p>}
+      {!offline && <p className="no-print text-sm leading-7 sm:col-span-2">
+        <Link href="/learn" prefetch={false} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+          افتح فهرس مواضيع المسار
+        </Link>
+      </p>}
       {offline && (
         <p className="no-print text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
           أنت بدون اتصال.{' '}
