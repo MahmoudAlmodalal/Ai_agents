@@ -82,6 +82,7 @@ export default function LearnOverviewPage() {
               </p>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
               <a href="#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل مباشرة لاختصارات المراحل</a>
+              <a href="/start#start-route-title" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</a>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">

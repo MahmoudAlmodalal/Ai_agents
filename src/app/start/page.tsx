@@ -80,10 +80,23 @@ export default function StartPage() {
             <bdi dir="ltr">Ai_agents</bdi> مسار عملي مدته الرسمية 40 ساعة. ابنِ مشروعًا تختاره ضمن رحلة متدرجة من الفكرة إلى الواجهات والخادم وقاعدة البيانات والاختبار والنشر والتسليم. ابدأ بمشروع واحد وسر معه على مراحل. احتفظ بمخرجاتك في وثائق مشروعك ولا تعتمد قرار <bdi dir="ltr">AI</bdi> قبل فهمه.
           </p>
           <section aria-labelledby="start-route-title" className="mt-6">
-            <h2 id="start-route-title" className="text-lg font-black text-[var(--text-main)]">اختَر نقطة البداية حسب مشروعك</h2>
+            <h2 id="start-route-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</h2>
+            <nav aria-label="اختصارات حسب مرحلة مشروعك" className="mt-2">
+              <p className="text-xs leading-6 text-[var(--text-muted)]">وين وصل مشروعك؟ الاختصار بيفتح شرح المرحلة هون، مش كل دروسها.</p>
+              <ul className="mt-1 flex flex-wrap gap-2">
+                {([
+                  ['start-idea-route', 'عندي فكرة أو لسه بختارها'],
+                  ['start-requirements-route', 'معي متطلبات'],
+                  ['start-design-route', 'الشاشات معتمدة'],
+                  ['start-working-route', 'عندي ميزة شغّالة'],
+                ] as const).map(([id, label]) => <li key={id}>
+                  <a href={`#${id}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>
+                </li>)}
+              </ul>
+            </nav>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                <h3 className="font-black text-[var(--text-main)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
+                <h3 id="start-idea-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">ابدأ بالمسار الكامل: حدّد المشكلة والمستخدم وأول نسخة قبل اختيار الأدوات.</p>
                 <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   ابدأ بالموضوع الأول
@@ -103,7 +116,7 @@ export default function StartPage() {
                 </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                <h3 className="font-black text-[var(--text-main)]">عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟</h3>
+                <h3 id="start-requirements-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر رحلة وحدة من وثيقة المتطلبات. مثال: طالب يرسل طلب استعارة؛ ارسم طريقه للمراجعة وشو بصير إذا بياناته ناقصة. وثّق أي قرار لسه مفتوح قبل ما ترسمه كقاعدة.</p>
                 <Link href="/learn/user-flow-modeling" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ارسم أول رحلة مستخدم</Link>
                 <Link href="/templates#reference-user-flow" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف حقول مرجع رحلة المستخدم</Link>
@@ -117,7 +130,7 @@ export default function StartPage() {
                 </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                <h3 className="font-black text-[var(--text-main)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
+                <h3 id="start-design-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت. <Link href="/learn/screen-inventory#screen-reference-scope" className="rounded px-0.5 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>.</p>
                 <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   خطّط أول مهمة للواجهة
@@ -127,7 +140,7 @@ export default function StartPage() {
                 </Link>}
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                <h3 className="font-black text-[var(--text-main)]">عندك ميزة بتشتغل على جهازك؟</h3>
+                <h3 id="start-working-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك ميزة بتشتغل على جهازك؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">خُد نفس مشروعك لمسار الإنتاج: افحص رحلة مهمة، جهّز نسخة تجريبية، واعرض نتيجة عندك دليل عليها.</p>
                 <Link href="/learn/production" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   افتح مسار الإنتاج

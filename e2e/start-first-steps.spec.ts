@@ -293,3 +293,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the curriculum links to the exact starting choices (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads++; });
+      await page.goto('/learn');
+      await page.getByRole('link', { name: 'اختَر نقطة البداية حسب مشروعك', exact: true }).press('Enter');
+      const chooser = '/start#start-route-title';
+      await expect(page).toHaveURL(chooser);
+      const title = page.locator('#start-route-title');
+      await expect(title).toBeInViewport();
+      const index = page.getByRole('navigation', { name: 'اختصارات حسب مرحلة مشروعك', exact: true });
+      await expect(index.getByRole('link')).toHaveCount(4);
+      for (const [label, id, href] of [
+        ['عندي فكرة أو لسه بختارها', 'start-idea-route', '/learn/project-idea-mvp'],
+        ['معي متطلبات', 'start-requirements-route', '/learn/user-flow-modeling'],
+        ['الشاشات معتمدة', 'start-design-route', '/learn/frontend-architecture-planning'],
+        ['عندي ميزة شغّالة', 'start-working-route', '/learn/production'],
+      ]) {
+        const link = index.getByRole('link', { name: label, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/start#${id}`);
+        const heading = page.locator(`#${id}`);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(heading.locator('..').locator(`a[href="${href}"]`)).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(chooser);
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
