@@ -502,3 +502,21 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the exact offline version warning points to safe manual recovery', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  await page.getByRole('searchbox').fill('نسخة الدرس المفتوحة تختلف عن النسخة المتاحة للحفظ');
+  const question = page.locator('summary#faq-question-offline-recovery');
+  await expect(question).toBeVisible();
+  await question.press('Enter');
+  const answer = question.locator('..');
+  await expect(answer).toHaveAttribute('open', '');
+  await expect(answer).toContainText('أعد تحميل صفحة الدرس وأنت متصل');
+  await expect(answer).toContainText('«تحديث النسخة المحفوظة» إذا عندك نسخة');
+  await expect(answer).toContainText('«حفظ للمطالعة بدون إنترنت» إذا هذا أول حفظ');
+  await expect(answer).toContainText('انتظر تأكيد الحفظ');
+  await expect(answer).toContainText('النسخة السابقة ما زالت قابلة للفتح');
+  await expect(answer.getByRole('link', { name: 'إدارة النسخ المحفوظة' })).toHaveAttribute('href', '/saved');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
