@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -158,6 +158,41 @@ test('a faster successful mean does not hide timed-out attempts', async ({ brows
     await expect(answer).toContainText('اكتملت ٨ من ١٠ بنصف ثانية');
     await expect(answer).toContainText('طلعت من ٠ من ١٠ إلى ٢ من ١٠');
     await expect(answer).toContainText('انتهاء المهلة عند المستخدم ما بحسم إذا الخدمة حفظت السجل');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a healthy request metric does not count journeys blocked before sending a request', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const link = page.getByRole('link', { name: 'تعطّل قبل وصول طلب الحفظ', exact: true });
+    await link.press('Enter');
+    const summary = page.locator('#incident-example-before-request');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    await expect(example).toContainText('٠ فشل من ٨٠ طلبًا وصلوا');
+    await expect(example).toContainText('٢٠ من ١٠٠ رحلة توقّفت قبل الإرسال');
+    await expect(example).toContainText('مش كرفض أو فشل من الخادم');
+    await expect(example).toContainText('خلّي الحادث مفتوحًا');
+    await expect(example).toContainText('عدد المتوقفين قبل الإرسال غير معروف');
+    await example.getByRole('link', { name: 'افتح قالب توثيق التعطّل قبل الإرسال' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/تعطّل قبل إرسال الطلب.*مصدر عدّ الرحلات والطلبات/);
+    await expect(template).not.toHaveValue(/٢٠ من ١٠٠|٨٠ طلبًا/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

@@ -23,6 +23,7 @@ const coverageDownload = 'data:text/plain;charset=utf-8,' + encodeURIComponent('
 const incidentCaseIndex = 'incident-case-index';
 const incidentExamples = [
   ['incident-example-no-errors', 'صفر أخطاء أو لا بيانات'],
+  ['incident-example-before-request', 'تعطّل قبل وصول طلب الحفظ'],
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
@@ -77,6 +78,18 @@ export function IncidentRateExample() {
           <div><dt>٠ فشل من ٠ محاولة</dt><dd>ما في محاولات مسجّلة، فالنسبة غير قابلة للحساب. ما تكتب ٠٪.</dd></div>
           <div><dt>بيانات القياس ما وصلت</dt><dd>ما بنعرف كم محاولة حصلت أصلًا. سجّل «لا توجد بيانات»، وافحص وصول القياس قبل اعتبار الخدمة سليمة.</dd></div>
         </dl>
+        <a href={`#${incidentCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-before-request" className={styles.jumpTarget}>الخادم ما سجّل أخطاء. هل كل الطلاب وصلوا للحفظ؟</summary>
+        <p><strong>مثال افتراضي في بيئة اختبار:</strong> كرّر الفريق ١٠٠ رحلة بمدخلات صالحة. في ٢٠ منها بقي زر الحفظ غير متاح وما خرج أي طلب. في الـ٨٠ الباقية وصل الطلب وظهر الواجب مرة واحدة كما كان متوقعًا.</p>
+        <dl className={styles.concepts}>
+          <div><dt>من جهة الخادم</dt><dd>٠ فشل من ٨٠ طلبًا وصلوا، مش ٠ فشل من ١٠٠. الرحلات العشرين ما دخلت في عدّاد الخادم أصلًا؛ مش طلبات ضاع قياس نتيجتها.</dd></div>
+          <div><dt>من جهة المستخدم</dt><dd>٢٠ من ١٠٠ رحلة توقّفت قبل الإرسال. سجّلها كتعطّل للرحلة في هذه العيّنة، مش كرفض أو فشل من الخادم.</dd></div>
+          <div><dt>شو نراجع قبل الإغلاق؟</dt><dd>إذا الشرط عودة رحلة الحفظ كاملة، خلّي الحادث مفتوحًا. افحص في بيئة اختبار متى بقي الزر غير متاح، وقارن نتائج الرحلة مع الطلبات اللي وصلت. لو ما عندك دليل مستقل لبداية الرحلة، اكتب إن عدد المتوقفين قبل الإرسال غير معروف.</dd></div>
+        </dl>
+        <p>الأرقام تعليمية؛ ما قسنا رحلة حقيقية، وسبب بقاء الزر غير متاح مش محسوم.</p>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التعطّل قبل الإرسال</a>
         <a href={`#${incidentCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
       </details>
       <details className={styles.releaseAnswer}>
