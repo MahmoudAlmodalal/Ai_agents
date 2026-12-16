@@ -302,3 +302,32 @@ test('improved results from a two-change comparison do not identify the cause', 
     await context.close();
   }
 });
+
+test('a short draft title is not an omitted requirement if the description retains it', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const summary = page.locator('summary#draft-case-omission');
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    const fields = example.getByRole('region', { name: 'العنوان مختصر. وين لازم نلاقي الشرط؟' });
+    await expect(fields).toContainText('فالشرط موجود بالمسودة حتى لو مش ظاهر في العنوان');
+    await expect(fields).toContainText('المراجعة بتكشف الحذف، لكنها ما بتصلحه لحالها');
+    await expect(fields).toContainText('بقاءه بعد الحفظ لم يُختبر');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق بقاء الشرط', exact: true });
+    expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await worksheetLink.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+    const sheet = page.locator('summary#ai-evaluation-worksheet');
+    const panel = sheet.locator('..');
+    await expect(sheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الشرط الأصلي، الحقل الذي احتفظ به، ما ظهر بعد قراءة المهمة المحفوظة/);
+    await expect(field).not.toHaveValue(/بدون أسماء طلاب|جهّز ٣ شرائح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
