@@ -199,11 +199,16 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <ul className="flex flex-wrap items-center gap-2">
             {sections.map(([id, label]) => (
               <li key={id}>
-                <a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <a href={`#${id}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   {label}
                 </a>
               </li>
             ))}
+            <li>
+              <a href={`#${READER_ANCHORS.neighbors}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                التنقّل بين الدروس
+              </a>
+            </li>
           </ul>
           {exampleSections.length > 0 && (
             <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
@@ -358,7 +363,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                       <Link
                         href={`/prompts/${prompt.slug}`}
                         prefetch={false}
-                        className="flex min-h-11 items-center gap-2 rounded-lg py-1 text-sm font-bold leading-6 text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                        className="flex min-h-[44px] items-center gap-2 rounded-lg py-1 text-sm font-bold leading-6 text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
                         <span dir="auto">{prompt.titleAr}</span>
@@ -389,7 +394,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                         href={`/glossary#${item.anchor}`}
                         prefetch={false}
                         dir="ltr"
-                        className="inline-flex min-h-11 items-center rounded-lg font-mono text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                        className="inline-flex min-h-[44px] items-center rounded-lg font-mono text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         {item.term}
                       </Link>
@@ -414,6 +419,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         key={topic.slug}
         position={position + 1}
         total={allTopics.length}
+        hasContents={hasContents}
         previous={previous && { slug: previous.slug, title: previous.title }}
         next={next && { slug: next.slug, title: next.title, legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
       />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PORTFOLIO_EVIDENCE_PATH, PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { getTopicOfflineStatus, OFFLINE_STORAGE_CHANGE_EVENT, subscribeOfflineChangesFromOtherTabs, type TopicOfflineStatus } from '@/src/lib/offlineStorage';
 
@@ -16,7 +17,7 @@ function statusLabel(status?: TopicOfflineStatus) {
   return 'لم يتم التحقّق من النسخة المحلية';
 }
 
-export function LessonNeighbors({ previous, next, position, total }: { previous?: Neighbor; next?: Neighbor; position: number; total: number }) {
+export function LessonNeighbors({ previous, next, position, total, hasContents }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean }) {
   const [offline, setOffline] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
   const previousSlug = previous?.slug;
@@ -96,7 +97,7 @@ export function LessonNeighbors({ previous, next, position, total }: { previous?
   }
 
   return (
-    <nav className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="التنقل بين المواضيع">
+    <nav id={READER_ANCHORS.neighbors} tabIndex={-1} className="mt-8 grid scroll-mt-24 gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-2" aria-label="التنقل بين المواضيع">
       <p className="text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
         ترتيب هذا الموضوع في المسار: <bdi>{position}</bdi> من <bdi>{total}</bdi>. هاد ترتيب الدرس، مش تقدّمك بالدورة.
       </p>
@@ -124,11 +125,16 @@ export function LessonNeighbors({ previous, next, position, total }: { previous?
       {offline && (
         <p className="no-print text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
           أنت بدون اتصال.{' '}
-          <a href="/saved" className="font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+          <a href="/saved" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
             عرض الدروس المحفوظة
           </a>
         </p>
       )}
+      {hasContents && <div className="no-print sm:col-span-2">
+        <a href={`#${READER_ANCHORS.contents}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          الرجوع إلى فهرس الدرس
+        </a>
+      </div>}
     </nav>
   );
 }

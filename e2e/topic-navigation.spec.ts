@@ -385,3 +385,39 @@ test.describe('Topic Navigation Journey', () => {
     expect(errors).toEqual([]);
   });
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`mobile reader jumps to neighbor navigation and back without altering a reading marker (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/discovery-grill-me';
+      await page.goto(route);
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      const jump = contents.getByRole('link', { name: 'التنقّل بين الدروس' });
+      const neighbors = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      const back = neighbors.getByRole('link', { name: 'الرجوع إلى فهرس الدرس' });
+      for (const link of [jump, back]) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-neighbors');
+      await expect(neighbors).toBeFocused();
+      await expect.poll(() => neighbors.evaluate(node => node.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      await page.keyboard.press('Tab');
+      await expect(neighbors.getByRole('link', { name: /الموضوع السابق/ })).toBeFocused();
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-contents');
+      await expect(contents).toBeFocused();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:discovery-grill-me'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(jump).toBeHidden();
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
