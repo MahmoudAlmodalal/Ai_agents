@@ -145,7 +145,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     if (!background) setLoading(true);
     const { topics: list, status, unverifiedSlugs: unverified } = await readSavedTopicsOffline({ repairCopies: !background });
     if (id !== readId.current) return;
-    if (retryTrigger && status === 'ready' && document.activeElement === retryTrigger) {
+    const searchRetryWillDisappear = retryTrigger?.hasAttribute('data-saved-search-retry') && list.length === 0;
+    if (retryTrigger && (status === 'ready' || searchRetryWillDisappear) && document.activeElement === retryTrigger) {
       recoverRetryFocus.current = true;
     }
     setReadStatus(status);
@@ -554,10 +555,25 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 {`المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
                 {searchTerm && readableMatches.length < matchedTopics.length &&
                   <span className="mt-1 block leading-6">{readableMatches.length === 0
-                    ? 'في نتائج مطابقة، بس ما في منها نسخة جاهزة للقراءة. اختَر «أعد فحص المحفوظات» عشان تتأكد.'
+                    ? 'في نتائج مطابقة، بس ما في منها نسخة جاهزة للقراءة. أعد الفحص من هون عشان تتأكد.'
                     : `الجاهز للقراءة من النتائج: ${readableMatches.length} من ${matchedTopics.length}.`}</span>}
               </>}
             </p>
+            {searchTerm && readStatus !== 'ready' && (
+              <div className="mt-2">
+                <button
+                  data-saved-search-retry=""
+                  type="button"
+                  aria-describedby="saved-search-retry-help"
+                  aria-disabled={loading}
+                  onClick={(event) => { if (!loading) void loadTopics(false, event.currentTarget); }}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-start text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60"
+                >
+                  <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" /> أعد الفحص بدون مسح البحث
+                </button>
+                <p id="saved-search-retry-help" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">يفحص النسخ في هذا المتصفح من جديد، وبيترك عبارة البحث والترتيب مثل ما هم.</p>
+              </div>
+            )}
           </div>
         )}
         {!localCheckStarted ? (
