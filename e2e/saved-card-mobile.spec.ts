@@ -75,7 +75,12 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(page).toHaveURL('/saved');
   await search.press('Enter');
   await expect(read).toBeFocused();
-  await read.press('Enter');
+  const [response] = await Promise.all([
+    page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === lesson),
+    read.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  expect(response.request().resourceType()).toBe('document');
   await expect(page).toHaveURL(lesson);
   await expect(page.getByRole('heading', { name: 'قبل ما تكمّل: شو ضاع من ملخص الجلسة؟' })).toBeVisible();
   await page.goBack();

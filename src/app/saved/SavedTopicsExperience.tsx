@@ -765,7 +765,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     </button>
                   )}
 
-                  <Link
+                  {/* A document navigation can use the saved HTML even when
+                      the network dropped before the connection indicator changed. */}
+                  <a
                     href={`/learn/${item.slug}`}
                     aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)}
                     data-saved-lesson-read=""
@@ -774,7 +776,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   >
                     <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>قراءة الدرس</span><span className="sr-only">: {item.title}</span>
-                  </Link>
+                  </a>
 
                   <SavedReaderPlace key={`${item.bundleId ?? item.contentVersion}:${isOnline}`} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 
