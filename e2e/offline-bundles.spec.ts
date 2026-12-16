@@ -2531,10 +2531,22 @@ test.describe('production offline bundles', () => {
       if (search.includes('quota')) {
         await expect(tools.getByRole('link', { name: 'إدارة النسخ المحفوظة' })).toHaveAttribute('href', '/saved');
         await expect(tools.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })).toBeVisible();
+        await expect(tools.getByRole('link', { name: 'افتح شرح اختلاف نسخة الدرس', exact: true })).toHaveCount(0);
       } else {
         await expect(tools.getByRole('button', { name: 'أعد تحميل الدرس' })).toBeVisible();
         await expect(tools.getByRole('button', { name: 'فشل الحفظ - انقر لإعادة المحاولة', exact: true })).toHaveCount(0);
         await expect(tools.getByRole('link', { name: 'عرض النسخة في المحفوظات' })).toHaveAttribute('href', '/saved#saved-lesson-user-flow-modeling');
+        const help = tools.getByRole('link', { name: 'افتح شرح اختلاف نسخة الدرس', exact: true });
+        await expect(help).toHaveAttribute('href', '/faq#faq-question-offline-recovery');
+        expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        if (search.includes('source-version')) {
+          await help.press('Enter');
+          await expect(page).toHaveURL('/faq#faq-question-offline-recovery');
+          const answer = page.locator('#faq-question-offline-recovery');
+          await expect(answer).toBeFocused();
+          await expect(answer.locator('..')).toContainText('انتظر تأكيد الحفظ');
+          expect((await activeBundle(page))?.pointer.bundleId).toBe(original!.pointer.bundleId);
+        }
       }
     }
 

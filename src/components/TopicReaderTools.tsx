@@ -318,6 +318,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => window.location.reload()} className={buttonClass} aria-describedby={saveFailureId}><RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس</button>}
+            {saveFailure?.recovery === 'reload' && !disconnected &&
+              <a href="/faq#faq-question-offline-recovery" className={buttonClass}>افتح شرح اختلاف نسخة الدرس</a>}
             {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
             {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>عرض النسخة في المحفوظات</a>}
             {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-disabled={disconnected || undefined} aria-describedby={disconnected ? `${saveFailureId} ${connectionNoticeId}` : saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
