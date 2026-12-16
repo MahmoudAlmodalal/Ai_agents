@@ -311,16 +311,18 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     ]));
   }, [hasTextSearch, TOPICS]);
 
-  const searchScopedTopics = React.useMemo(() => {
+  const searchMatches = React.useMemo(() => {
     return TOPICS.filter((topic) => {
-      if (showFavoritesOnly && !bookmarks.includes(topic.slug) && !bookmarks.includes(topic.id)) return false;
-
       if (productionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
       return !searchFields || topicMatches(searchQuery, searchFields);
     });
-  }, [searchQuery, showFavoritesOnly, bookmarks, searchableTopics, requestedLesson, productionLecture, TOPICS]);
+  }, [searchQuery, searchableTopics, requestedLesson, productionLecture, TOPICS]);
+
+  const searchScopedTopics = React.useMemo(() => showFavoritesOnly
+    ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
+    : searchMatches, [showFavoritesOnly, searchMatches, bookmarks]);
 
   const candidateTopics = React.useMemo(() => selectedContentType === 'all'
     ? searchScopedTopics
@@ -336,6 +338,11 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     if (selectedCategory === 'all') return candidateTopics;
     return candidateTopics.filter((topic) => topic.category === selectedCategory);
   }, [candidateTopics, selectedCategory]);
+
+  const canSearchOutsideFavorites = showFavoritesOnly && hasSearchQuery && !filteredTopics.length
+    && !productionLectures.some(lecture => lecture.number === lectureNumber)
+    && searchMatches.some(topic => (selectedCategory === 'all' || topic.category === selectedCategory)
+      && (selectedContentType === 'all' || topic.contentTypes.includes(selectedContentType)));
 
   const isFiltered =
     selectedCategory !== 'all' ||
@@ -1082,6 +1089,15 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             >
               {showFavoritesOnly ? 'إزالة الفلاتر وعرض المفضلة' : 'إعادة ضبط الفلاتر'}
             </button>
+            {canSearchOutsideFavorites && <div className="mt-3">
+              <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">في دروس بتطابق البحث والفلاتر الحالية خارج المفضلة. عرضها ما بيمسح عبارة البحث أو أي درس محفوظ.</p>
+              <button type="button" onClick={() => {
+                setShowFavoritesOnly(false);
+                focusTopicGrid();
+              }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                اعرض النتائج خارج المفضلة
+              </button>
+            </div>}
             {hasSearchQuery && !showFavoritesOnly && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
               إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
               {' '}<a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>

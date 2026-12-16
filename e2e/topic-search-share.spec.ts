@@ -337,3 +337,32 @@ test('hidden catalog matches can be revealed without losing the query or favorit
   expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('searching outside favorites preserves the query, current content filter and stored bookmarks', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp'])));
+  await page.goto('/');
+  const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await favorites.press('Enter');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+  const outside = page.getByRole('button', { name: 'اعرض النتائج خارج المفضلة', exact: true });
+  await diagrams.press('Enter');
+  await search.fill('مصطلح-تجريبي-مش-موجود');
+  await expect(outside).toHaveCount(0);
+  await search.fill('درس ١');
+  await expect(outside).toHaveCount(0);
+  await search.fill('user-flow-modeling');
+  await expect(page.getByRole('heading', { name: 'لا توجد مواضيع مفضلة مطابقة' })).toBeVisible();
+  await expect(outside).toBeVisible();
+  expect((await outside.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await outside.press('Enter');
+  await expect(page.getByRole('group', { name: 'المواضيع', exact: true })).toBeFocused();
+  await expect(search).toHaveValue('user-flow-modeling');
+  await expect(diagrams).toHaveAttribute('aria-pressed', 'true');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('article.topic-card h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
