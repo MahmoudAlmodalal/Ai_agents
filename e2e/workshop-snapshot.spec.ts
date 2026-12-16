@@ -95,3 +95,55 @@ test('changing the project retains manual marks and includes their scope in the 
   expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const conflict of [false, true]) {
+  test(`explicit retry preserves workshop text and checks the stored revision (conflict ${conflict})`, async ({ page }) => {
+    const key = 'ai-agents:beginner-workshop:v1';
+    await page.addInitScript((key) => {
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name: string, value: string) {
+        if (name === key && sessionStorage.getItem('test-workshop-write-block') === 'yes') {
+          throw new DOMException('Test refusal', 'QuotaExceededError');
+        }
+        return save.call(this, name, value);
+      };
+    }, key);
+    const { workshop, remember } = await openWorkshop(page);
+    const idea = workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+    await idea.fill('نسخة محفوظة أولى');
+    await remember.check();
+    await expect.poll(() => page.evaluate(key => localStorage.getItem(key), key)).toContain('نسخة محفوظة أولى');
+    await page.evaluate(() => sessionStorage.setItem('test-workshop-write-block', 'yes'));
+    await idea.fill('تعديل أحدث في الجلسة');
+    const retry = workshop.getByRole('button', { name: 'أعد محاولة حفظ التغييرات' });
+    await expect(retry).toBeVisible();
+    expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await retry.press('Enter');
+    await expect(retry).toBeFocused();
+    await expect(workshop.getByRole('alert')).toContainText('آخر تعديل ظاهر هون بس');
+    await expect(idea).toHaveValue('تعديل أحدث في الجلسة');
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toContain('نسخة محفوظة أولى');
+    await page.evaluate(({ key, conflict }) => {
+      sessionStorage.removeItem('test-workshop-write-block');
+      if (!conflict) return;
+      const draft = JSON.parse(localStorage.getItem(key)!);
+      draft.context.idea = 'نسخة أخرى محفوظة';
+      localStorage.setItem(key, JSON.stringify(draft));
+    }, { key, conflict });
+    await retry.press('Enter');
+    await expect(retry).toHaveCount(0);
+    await expect(idea).toHaveValue('تعديل أحدث في الجلسة');
+    if (conflict) {
+      await expect(workshop.getByRole('alert')).toContainText('في نسخة أحدث محفوظة');
+      await expect(workshop.getByRole('button', { name: 'افتح ملخّص الجلسة الحالية' })).toBeFocused();
+      expect(await page.evaluate(key => localStorage.getItem(key), key)).toContain('نسخة أخرى محفوظة');
+    } else {
+      await expect(remember).toBeFocused();
+      await expect(workshop.getByText('انحفظت التغييرات على هذا المتصفح.', { exact: true })).toBeVisible();
+      expect(await page.evaluate(key => localStorage.getItem(key), key)).toContain('تعديل أحدث في الجلسة');
+      await page.reload();
+      await expect(idea).toHaveValue('تعديل أحدث في الجلسة');
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

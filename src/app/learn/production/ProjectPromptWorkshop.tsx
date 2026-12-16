@@ -114,12 +114,14 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
   const [remember, setRemember] = useState(false);
   const [storageIssue, setStorageIssue] = useState<'read' | 'write' | 'remove' | 'invalid' | null>(null);
   const [removedSavedCopy, setRemovedSavedCopy] = useState(false);
+  const [retriedSave, setRetriedSave] = useState(false);
   const [externalChange, setExternalChange] = useState<'other-tab' | 'missing' | 'updated' | null>(null);
   const [ready, setReady] = useState(false);
   const stepsRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLParagraphElement>(null);
   const snapshotSummary = useRef<HTMLElement>(null);
   const rememberField = useRef<HTMLInputElement>(null);
+  const snapshotButton = useRef<HTMLButtonElement>(null);
   const mayCreateSavedCopy = useRef(false);
   // Compare before writes and removals; localStorage is not a cross-tab transaction.
   const savedRevision = useRef<string | null>(null);
@@ -198,7 +200,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
     return () => window.removeEventListener('storage', onExternalChange);
   }, [guided, remember, pauseForNewerDraft, pauseForUnreadableDraft]);
 
-  useEffect(() => {
+  const saveProgress = useCallback(() => {
     if (!guided || !ready || !remember) return;
     try {
       const storage = window.localStorage;
@@ -206,24 +208,41 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
       if (raw !== null && raw !== savedRevision.current) {
         if (readBeginnerWorkshop(raw, beginnerIds)) pauseForNewerDraft();
         else pauseForUnreadableDraft();
-        return;
+        return 'blocked';
       }
       // A tab with a previously saved draft should not recreate it after it goes missing.
       if (!mayCreateSavedCopy.current && raw === null) {
         savedRevision.current = null;
         setRemember(false);
         setExternalChange(current => current ?? 'missing');
-        return;
+        return 'blocked';
       }
       const nextRevision = JSON.stringify({ context, completed });
       if (raw !== nextRevision) storage.setItem(BEGINNER_WORKSHOP_KEY, nextRevision);
       savedRevision.current = nextRevision;
       mayCreateSavedCopy.current = false;
       setStorageIssue(null);
+      return 'saved';
     } catch {
+      setRetriedSave(false);
       setStorageIssue('write');
+      return 'failed';
     }
   }, [guided, ready, remember, context, completed, pauseForNewerDraft, pauseForUnreadableDraft]);
+
+  useEffect(() => {
+    saveProgress();
+  }, [saveProgress]);
+
+  function retrySaveProgress() {
+    const result = saveProgress();
+    if (result === 'saved') {
+      setRetriedSave(true);
+      rememberField.current?.focus();
+    } else if (result === 'blocked') {
+      snapshotButton.current?.focus();
+    }
+  }
 
   function removeSavedProgress(fromRetry = false) {
     try {
@@ -247,6 +266,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
   }
 
   function changeRemember(value: boolean) {
+    setRetriedSave(false);
     mayCreateSavedCopy.current = value;
     setRemember(value);
     if (value) {
@@ -328,13 +348,17 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           <button type="button" className={styles.secondary} onClick={() => removeSavedProgress(true)}>أعد محاولة مسح النسخة المحفوظة</button>
         </> : storageIssue === 'invalid' ? <p role="alert">النسخة المحفوظة غير قابلة للقراءة؛ تُركت كما هي. فيك تكمّل بهاي الجلسة وتنسخ أو تنزّل ملخّص النص اللي كتبته.</p>
           : storageIssue === 'read' ? <p role="alert">المتصفح ما سمح بقراءة النسخة المحفوظة. هذا لا يعني أنها انحذفت.</p>
-          : storageIssue === 'write' ? <p role="alert">المتصفح ما سمح بحفظ التغييرات الجديدة. ممكن تظل النسخة السابقة متاحة.</p>
+          : storageIssue === 'write' ? <>
+            <p role="alert">المتصفح ما سمح بحفظ التغييرات الجديدة. آخر تعديل ظاهر هون بس، وممكن تظل النسخة السابقة محفوظة. إذا استمر العطل، نزّل ملخّص هاي الجلسة قبل ما تسكّر الصفحة.</p>
+            <button type="button" className={styles.secondary} onClick={retrySaveProgress}>أعد محاولة حفظ التغييرات</button>
+          </>
           : removedSavedCopy ? <p role="status">انمسحت النسخة المحفوظة. اللي كتبته في هالجلسة لسه ظاهر.</p>
           : externalChange === 'updated' ? <p role="alert">في نسخة أحدث محفوظة. وقفنا الحفظ هون حتى ما نستبدلها. نزّل ملخّص هاي الجلسة قبل إعادة فتح الورشة إذا بدك تراجع النسخة الأحدث.</p>
           : externalChange === 'other-tab' ? <p role="status">انمسحت النسخة المحفوظة بتبويب ثاني. اللي كتبته هنا ما تغيّر، والحفظ متوقّف.</p>
           : externalChange === 'missing' ? <p role="status">ما عدنا لقينا النسخة المحفوظة. وقفنا الحفظ، واللي كتبته هون ما تغيّر.</p>
+          : retriedSave ? <p role="status">انحفظت التغييرات على هذا المتصفح.</p>
           : <p>الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يوقف الحفظ ويطلب مسح النسخة القديمة.</p>}
-        {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
+        {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} ref={snapshotButton} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
       </div>}
       {ready && <fieldset className={styles.context}>
         <legend>خصّص البرومبتات</legend>
