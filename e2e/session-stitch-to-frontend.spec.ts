@@ -205,3 +205,35 @@ test('the first Stitch assignment task separates empty and failed mock results b
     await context.close();
   }
 });
+
+test('the Stitch assignment checks unique accessible names and exact destinations without overclaiming', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/stitch-to-frontend#assignment');
+    const question = page.getByText('مثال: رابطان بنفس الاسم. كيف أعرف أي طلب رح يفتح؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer).toContainText('افتح الطلب ١٧');
+    await expect(answer).toContainText('افتح الطلب ٢٤');
+    await expect(answer).toContainText('شجرة الوصول في المتصفح');
+    await expect(answer).toContainText('معرّف السجل اللي فتح');
+    await expect(answer).toContainText('لا تسجّل نجاح الخادم أو اختبار قارئ الشاشة');
+    await expect(answer).toContainText('نتيجة المثال «لم يُنفّذ»');
+    const next = answer.getByRole('link', { name: 'افتح مسودة توثيق أسماء الروابط والتنقّل' });
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const draft = page.locator('#starter-test-results');
+    await expect(draft).toBeFocused();
+    const panel = draft.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await draft.press('Enter');
+    await expect(panel.locator('pre')).toHaveText(PROJECT_TEST_RESULTS_DRAFT.markdown, { useInnerText: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -1203,6 +1203,17 @@ export const sessionClosingHtml = `
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة نتائج اختبار أول مهمة</a>
   </details>
 
+  <details class="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+    <summary class="min-h-[44px] cursor-pointer rounded-md py-2 font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: رابطان بنفس الاسم. كيف أعرف أي طلب رح يفتح؟</summary>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>حالة افتراضية في BorrowHub:</strong> في شاشة «طلباتي» رابط «افتح الطلب» بكل بطاقة. تصميم البطاقتين واضح بصريًا، لكن لما تُقرأ الروابط لوحدها، اسم الرابطين نفسه. واحد يخص الطلب التجريبي ١٧ والثاني يخص ٢٤.</p>
+    <dl class="my-3 grid gap-2 text-sm leading-7">
+      <div><dt class="font-bold">المهمة المحدودة</dt><dd>خلّي اسم الرابط يميّز السجل، مثل «افتح الطلب ١٧» و«افتح الطلب ٢٤». أبقِ عبارة «افتح الطلب» ضمن الاسم، وما تحتاج تضيف اسم طالب أو بيانات خاصة.</dd></div>
+      <div><dt class="font-bold">فحص قبل التسليم</dt><dd>في عرض ضيّق، تنقّل بين البطاقتين بمفتاح <bdi dir="ltr">Tab</bdi> وتحقّق إن التركيز ظاهر. افحص الاسم اللي بتعرضه شجرة الوصول في المتصفح، وبعد تفعيل كل رابط تأكّد من معرّف السجل اللي فتح، مش بس إن صفحة التفاصيل ظهرت.</dd></div>
+      <div><dt class="font-bold">اكتب شو جرّبت فقط</dt><dd>إذا اعتمدت على بيانات تمثيلية، الفحص يخص تسمية الروابط وتنقّل الواجهة. لا تسجّل نجاح الخادم أو اختبار قارئ الشاشة إذا ما شغّلته. نتيجة المثال «لم يُنفّذ».</dd></div>
+    </dl>
+    <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق أسماء الروابط والتنقّل</a>
+  </details>
+
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">معايير التسليم</h3>
   <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
     <li>تقرير فحص مدعوم بأدلة من المشروع.</li>
