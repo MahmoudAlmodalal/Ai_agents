@@ -1223,6 +1223,8 @@ html:has(.topic-authored-html :is(section, h2, h3, h4)[id]:target) { scroll-beha
 html:has(#production-lesson-contents) { scroll-behavior: auto; }
 /* Dashboard fragment links move keyboard focus immediately, so keep scroll in sync. */
 html:has(#dashboard-activity-summary) { scroll-behavior: auto; }
+/* Restoring a filtered prompt result must not fight animated catalog-anchor scrolling. */
+html:has(#prompt-catalog) { scroll-behavior: auto; }
 html:has(#faq-stages-title:target, #stitch-session-contents:target) { scroll-behavior: auto; }
 /* Keep BorrowHub's focused native anchors in view on rapid Back/forward and without scripts. */
 html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target, li[id^="borrowhub-rule-"]:target) { scroll-behavior: auto; }

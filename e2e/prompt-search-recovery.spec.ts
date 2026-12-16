@@ -107,3 +107,38 @@ test('the prompt library points to a read-only review choice without scripts', a
     await context.close();
   }
 });
+
+test('at the end of restored results, refine the prompt query without resetting the catalog', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  const grid = page.getByRole('button', { name: 'شبكة', exact: true });
+  const refine = page.getByRole('button', { name: 'ارجع لعبارة البحث', exact: true });
+  await expect(refine).toHaveCount(0);
+  await operation.selectOption('تحليل فقط');
+  await grid.press('Enter');
+  await search.fill('برومبت ٢٢');
+  const result = page.locator('#prompt-catalog a[href="/prompts/prompt-22-stitch-mcp-connection-verification"]');
+  await search.press('Enter');
+  await expect(result).toBeFocused();
+  await result.press('Enter');
+  await page.getByRole('link', { name: 'ارجع لقائمة البرومبتات', exact: true }).press('Enter');
+  await expect(page).toHaveURL('/prompts#prompt-catalog');
+  await expect(result).toBeFocused();
+  await expect(result).toBeInViewport();
+  expect((await refine.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  await expect(refine).toBeFocused();
+  await refine.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await expect(search).toHaveValue('برومبت ٢٢');
+  await expect(operation).toHaveValue('تحليل فقط');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await search.fill('برومبت ٣');
+  await search.press('Enter');
+  await expect(page.locator('#prompt-catalog a[href="/prompts/prompt-03-prd-review"]')).toBeFocused();
+  await expect(page).toHaveURL('/prompts#prompt-catalog');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

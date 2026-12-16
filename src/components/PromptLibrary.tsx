@@ -84,6 +84,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const catalogue = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [returnSlug, setReturnSlug] = useState<string | null>(null);
+  const restoringResult = useRef(false);
 
   useEffect(() => {
     setReady(true);
@@ -92,6 +93,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     const targetAnchor = readLibraryAnchor();
     if (!saved || targetAnchor === BACKEND_GENERATOR_ID) return;
 
+    restoringResult.current = true;
     setQuery(saved.query);
     setCategory(saved.category);
     setOperation(saved.operation);
@@ -113,6 +115,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         result.focus({ preventScroll: true });
         result.scrollIntoView({ behavior: 'instant', block: 'center' });
       }
+      restoringResult.current = false;
       setReturnSlug(null);
     });
     return () => cancelAnimationFrame(frame);
@@ -128,9 +131,10 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   }
 
   useEffect(() => {
-    if (!anchor) return;
+    if (!anchor || restoringResult.current) return;
     const frame = requestAnimationFrame(() => {
-      if (readLibraryAnchor() !== anchor) return;
+      // The restored result takes precedence over the generic catalog anchor.
+      if (restoringResult.current || readLibraryAnchor() !== anchor) return;
       const target = document.getElementById(anchor);
       const action = keyboardNavigation.current;
       keyboardNavigation.current = null;
@@ -468,6 +472,17 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               </div>
             </section>
           )}
+          {ready && (query.trim() || hasActiveFilters) && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--border-color)] pt-3">
+            <button type="button" onClick={() => {
+              const input = searchInput.current;
+              input?.focus({ preventScroll: true });
+              input?.scrollIntoView({ behavior: 'instant', block: 'center' });
+            }} className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+              ارجع لعبارة البحث
+            </button>
+            <p className="text-xs leading-6 text-[var(--text-muted)]">عدّل العبارة من غير ما تعيد ضبط الفلاتر أو طريقة العرض.</p>
+          </div>}
         </>
       ) : (
         <section className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] px-6 py-12 text-center" aria-labelledby="prompt-no-results-title">
