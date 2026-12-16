@@ -117,7 +117,7 @@ function ReaderActivityLink({ topic, anchor, label }: { topic: DashboardTopic; a
   </a>;
 }
 
-function RecentReaderPlace({ topic, placeInfo }: { topic: DashboardTopic; placeInfo: NonNullable<DashboardTopic['readingPlace']> }) {
+function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: DashboardTopic; placeInfo: NonNullable<DashboardTopic['readingPlace']>; latest?: boolean }) {
   const [place, setPlace] = useState<{ id: string; label: string } | null>(null);
   useEffect(() => {
     const { sections, version } = placeInfo;
@@ -143,8 +143,8 @@ function RecentReaderPlace({ topic, placeInfo }: { topic: DashboardTopic; placeI
     };
   }, [topic, placeInfo]);
   if (!place) return null;
-  return <a href={`/learn/${topic.slug}#${place.id}`} className="mt-1 inline-flex min-h-11 max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-    تابع من: {place.label}<span className="sr-only">، الدرس: {topic.title}</span>
+  return <a href={`/learn/${topic.slug}#${place.id}`} className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+    <span className="min-w-0 [overflow-wrap:anywhere]">{latest ? 'تابع آخر موضوع من:' : 'تابع من:'} <bdi dir="auto">{place.label}</bdi><span className="sr-only">، الدرس: {topic.title}</span></span>
   </a>;
 }
 
@@ -421,8 +421,9 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               <span>افتح آخر موضوع زرته: {latestVisitedTopic.title}</span>
             </Link>
             <p id="dashboard-last-visit-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-              الرابط بيفتح بداية الموضوع. إذا حفظت موضع القراءة بنفسك، بتلاقي رابط المتابعة في سجل الزيارات.
+              الرابط بيفتح بداية الموضوع. رابط المتابعة بيظهر هون بس إذا حفظت قسمًا من هذه النسخة بنفسك.
             </p>
+            {latestVisitedTopic.readingPlace && <RecentReaderPlace topic={latestVisitedTopic} placeInfo={latestVisitedTopic.readingPlace} latest />}
           </div>}
         </div>
         <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">

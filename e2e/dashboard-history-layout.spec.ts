@@ -146,3 +146,40 @@ test('a recent visit offers the same lesson review without recording a rating', 
   await expect(visits).toContainText('زيارة محفوظة');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the latest-visit shortcut resumes an explicitly saved current section without treating visits as progress', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'project-idea-mvp';
+  const route = '/learn/' + slug;
+  const key = 'ai-agents-reader-place-v1:' + slug;
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  const original = await page.evaluate(key => localStorage.getItem(key), key);
+  expect(original).not.toBeNull();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('engineering_guide_recently_viewed'))).toContain(slug);
+
+  await page.goto('/dashboard');
+  const latest = page.getByRole('link', { name: /^افتح آخر موضوع زرته:/ });
+  const resume = page.getByRole('link', { name: /^تابع آخر موضوع من: قائمة التحقق/ });
+  await expect(latest).toHaveAttribute('href', route);
+  await expect(resume).toHaveAttribute('href', route + '#reader-checklist');
+  expect((await resume.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await resume.press('Enter');
+  await expect(page).toHaveURL(route + '#reader-checklist');
+  await expect(page.locator('#reader-checklist')).toBeFocused();
+  await expect(page.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(original);
+
+  await page.evaluate(({ key, original }) => {
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(original), version: 999 }));
+  }, { key, original: original! });
+  await page.goto('/dashboard');
+  await expect(latest).toHaveAttribute('href', route);
+  await expect(resume).toHaveCount(0);
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(999);
+});
