@@ -520,6 +520,14 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         {validRecent.some(topic => topic.assessment) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">فتح معايير المراجعة بيوصلك للتمرين. ما بيسجّل تقييمًا؛ الحكم ينحفظ بس لما تختاره أنت.</p>}
+        <details className="mt-3 rounded-xl border border-[var(--border-color)] px-3 text-sm leading-6 text-[var(--text-muted)]">
+          <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الزيارة وموضع القراءة والمحاولة؟</summary>
+          <ul className="list-disc space-y-2 pb-3 ps-5">
+            <li><strong>فتحت درسًا:</strong> بتظهر زيارة، حتى لو ما قرأته كله.</li>
+            <li><strong>حفظت موضع قراءة:</strong> رابط «تابع من» بيرجعك للقسم اللي اخترته، مش دليل إنك خلّصت الأقسام قبله.</li>
+            <li><strong>ما أرسلت فحص المفاهيم:</strong> ما في محاولة جديدة مسجّلة من هالزيارة. هذا ما بيحكي إذا جرّبت من جهاز أو متصفح ثاني.</li>
+          </ul>
+        </details>
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.recentStatus)}.</p>
         {unresolvedRecent.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedRecent.join('، ')}. حُفظت كما هي ولم تُنسب إلى موضوع مختلف.</div>}
       </ActivitySection>

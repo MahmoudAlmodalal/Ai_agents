@@ -183,3 +183,25 @@ test('the latest-visit shortcut resumes an explicitly saved current section with
   await expect(resume).toHaveCount(0);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBe(999);
 });
+
+test('the visit explanation distinguishes reading position and submitting a quiz without changing records', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify(['project-idea-mvp']));
+  });
+  await page.goto('/dashboard');
+  const visits = page.getByTestId('section-recent-views');
+  await expect(visits.getByText('زيارة محفوظة', { exact: true })).toBeVisible();
+  const help = visits.getByText('شو الفرق بين الزيارة وموضع القراءة والمحاولة؟', { exact: true });
+  expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  await help.press('Enter');
+  await expect(help).toBeFocused();
+  const answer = help.locator('..');
+  await expect(answer).toHaveAttribute('open', '');
+  await expect(answer).toContainText('حتى لو ما قرأته كله');
+  await expect(answer).toContainText('مش دليل إنك خلّصت الأقسام قبله');
+  await expect(answer).toContainText('ما في محاولة جديدة مسجّلة من هالزيارة');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
