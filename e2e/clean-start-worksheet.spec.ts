@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -25,7 +25,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(10);
+      expect(seen.size).toBe(11);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -288,6 +288,40 @@ test('the assisted-start example and worksheet support a keyboard round trip', a
     await expect(summary).toBeFocused();
     await expect(example).toHaveAttribute('open', '');
     await expect(panel).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a local fixture outside the delivered revision is a setup blocker rather than a failed journey', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const link = page.getByRole('link', { name: 'ملف موجود على جهازك بس مش في النسخة', exact: true });
+    await link.press('Enter');
+    const summary = page.locator('#clean-start-missing-fixture');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    await expect(example).toContainText('شجرة الملفات لمعرّف التغيير المسلّم تحديدًا');
+    await expect(example).toContainText('بيانات اصطناعية مصرح بمشاركتها');
+    await expect(example).toContainText('رحلة الحفظ لم تُنفّذ');
+    await expect(example).toContainText('بدون نسخ ملف من جهازك');
+    await example.getByRole('link', { name: 'افتح قالب توثيق مصدر بيانات التجربة' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/مصدر بيانات البداية.*ضمن أي نسخة.*لم يُفحص/);
+    await expect(template).not.toHaveValue(/demo-assignments\.json/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
