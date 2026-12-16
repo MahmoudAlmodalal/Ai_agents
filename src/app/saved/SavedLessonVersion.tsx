@@ -12,7 +12,11 @@ export function SavedLessonVersion({ saved, catalog, online, slug }: {
   const comparison = compareSavedContentVersion(saved, catalog);
   return (
     <div className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-      <p id={savedLessonVersionLabelId(slug)}>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></p>
+      <p id={savedLessonVersionLabelId(slug)} className="flex flex-wrap gap-x-2">
+        <span>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></span>
+        {comparison === 'same' && <span>رقم الإصدار مطابق للفهرس المفتوح، من غير فحص مباشر للموقع.</span>}
+        {comparison === 'unknown' && <span>ما في رقم إصدار من الفهرس المفتوح للمقارنة.</span>}
+      </p>
       {comparison === 'opened-newer' && <div className="font-semibold text-[var(--text-main)]">
         <p>
           الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">{catalog}</bdi>.

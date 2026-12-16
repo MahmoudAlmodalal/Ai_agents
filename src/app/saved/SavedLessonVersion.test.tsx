@@ -22,7 +22,12 @@ test('same or unknown catalog versions do not imply saved content is globally up
   for (const catalog of [undefined, 3, Infinity]) {
     const html = renderToStaticMarkup(<SavedLessonVersion saved={3} catalog={catalog} online slug="user-flow-modeling" />);
     assert.match(html, /إصدار المحتوى المحفوظ/);
-    assert.doesNotMatch(html, /أحدث|تحديث|آخر إصدار/);
+    if (catalog === 3) assert.match(html, /رقم الإصدار مطابق للفهرس المفتوح، من غير فحص مباشر للموقع/);
+    else {
+      assert.match(html, /ما في رقم إصدار من الفهرس المفتوح للمقارنة/);
+      assert.doesNotMatch(html, /مطابق/);
+    }
+    assert.doesNotMatch(html, /أحدث|تحديث|آخر إصدار|href=/);
   }
   assert.equal(renderToStaticMarkup(<SavedLessonVersion saved={0} catalog={4} online slug="user-flow-modeling" />), '');
 });
