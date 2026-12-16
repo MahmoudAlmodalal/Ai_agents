@@ -111,6 +111,10 @@ export default function CourseToolsGuide({
         <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
           مراجعة المصادر: 21 أكتوبر 2026. «مراجعة المصدر» تؤكد النص الموثق، ولا تعني تجربة التثبيت أو الحساب أو الاتصال. راجع تعليمات نظامك وإصدارك قبل تشغيل الأوامر.
         </p>
+        <nav aria-label="من وين أبدأ في دليل الأدوات؟" className="mt-4 flex flex-wrap gap-2">
+          <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرف شو تحتاج بمرحلتك</a>
+          <a href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع بطاقات أدوات المسار</a>
+        </nav>
         <Link href="/templates" className="mt-4 inline-block font-bold text-[var(--primary)]">
           القوالب المرجعية وحالة توفرها ←
         </Link>
@@ -164,7 +168,7 @@ export default function CourseToolsGuide({
       {/* جدول قرار الأداة — أي أداة في أي مرحلة */}
       <section aria-label="جدول قرار الأداة — أي أداة في أي مرحلة" className="mt-8">
         <div className="mb-3">
-          <h2 className="text-xl font-black text-[var(--text-main)] sm:text-2xl">
+          <h2 id="course-tools-stage-table" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:text-2xl">
             جدول قرار الأداة — أي أداة في أي مرحلة
           </h2>
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">

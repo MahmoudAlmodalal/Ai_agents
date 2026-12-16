@@ -1188,3 +1188,32 @@ test('tool results repeat the selected stage decision without requiring horizont
   await expect(search).toHaveValue('مافي-مطابقة-zz');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`tool guide start choices distinguish stage decisions from tool cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools');
+      const nav = page.getByRole('navigation', { name: 'من وين أبدأ في دليل الأدوات؟' });
+      for (const [label, id] of [
+        ['اعرف شو تحتاج بمرحلتك', 'course-tools-stage-table'],
+        ['راجع بطاقات أدوات المسار', 'course-tool-results-heading'],
+      ] as const) {
+        const link = nav.getByRole('link', { name: label, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/tools#${id}`);
+        const heading = page.locator(`#${id}`);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect.poll(() => heading.evaluate(node => node.getBoundingClientRect().top -
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
+      }
+      await expect(page.getByRole('table', { name: 'جدول قرار الأداة — أي أداة في أي مرحلة' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
