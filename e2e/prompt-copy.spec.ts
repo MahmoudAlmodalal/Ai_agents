@@ -269,9 +269,25 @@ test.describe('Prompt Library Journey', () => {
     const staleNotice = page.getByRole('status').filter({ hasText: 'تغير النص الأصلي منذ حفظ هذا التخصيص' });
     await expect(staleNotice).toBeVisible();
 
+    const storageBefore = await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'));
+    const unsaved = 'Changed in this editor, not saved';
+    await editor.fill(unsaved);
+    const compare = page.getByText('اعرض الأصل الحالي بجانب تخصيصك', { exact: true });
+    expect((await compare.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await compare.press('Enter');
+    await expect(compare).toBeFocused();
+    const preview = page.getByLabel('معاينة الأصل الحالي للمقارنة', { exact: true });
+    await expect(preview).toBeVisible();
+    const previewText = await preview.textContent();
+    expect(previewText).not.toContain(staleCustomText);
+    expect(previewText).not.toContain(unsaved);
+    await expect(editor).toHaveValue(unsaved);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(storageBefore);
+    await compare.press('Enter');
+    await expect(preview).toBeHidden();
+    await expect(editor).toHaveValue(unsaved);
     await page.getByRole('button', { name: 'الأصل', exact: true }).click();
-    const originalText = await page.locator('pre').last().textContent();
-    expect(originalText).not.toBe(staleCustomText);
+    await expect(page.getByLabel('نص البرومبت الأصلي', { exact: true })).toHaveText(previewText!);
   });
 
   test('reports storage failure honestly when saving customization fails due to quota or storage error', async ({ page, context }) => {
