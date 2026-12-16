@@ -947,6 +947,10 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).not.toContain('عائق الصلاحيات');
       expect(text).toContain('عدد المحاولات المخطّط لكل خيار قبل البدء');
       expect(text).toContain('اذكر المتعذّرة منفصلة');
+      expect(text).toContain('طابق المعيار / لم يطابقه / تعذّرت المقارنة / لم تبدأ');
+      expect(text).toContain('| الخيار ورقم المحاولة | الحالة | الدليل أو السبب |\n| --- | --- | --- |\n| ___ | ___ | ___ |');
+      expect(text.match(/المخطّط ___؛ القابل للمقارنة ___؛ المطابق ___؛ المتعذّر ___؛ لم يبدأ ___\./g)).toHaveLength(2);
+      expect(text).not.toContain('٣ من ٣');
       expect(text).not.toContain('٢ من ٣');
       expect(text).toContain('نسخة مادة الاختبار المسموح بمشاركتها:');
       expect(text).not.toContain('DEMO-01');
