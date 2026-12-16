@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
-import { PRODUCTION_WORKSHEETS, productionLessonCardPath } from '@/src/lib/productionAnchors';
+import { PRODUCTION_GATE_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath } from '@/src/lib/productionAnchors';
 
 function hasFullSelection(source: HTMLTextAreaElement) {
   return document.activeElement === source && source.value.length > 0 &&
@@ -85,6 +85,7 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         <span role="status">{notice}</span>
       </div>
       {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
+      {lecture && <a href={`#${PRODUCTION_GATE_ID}`} className={`${styles.secondary} no-print`}>راجع شروط تسليم المحاضرة</a>}
       {lecture && <a href={productionLessonCardPath(lecture)} className={`${styles.secondary} no-print`}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{lecture}</bdi> في الخريطة</a>}
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}
     </>

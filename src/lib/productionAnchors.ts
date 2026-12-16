@@ -29,6 +29,7 @@ export const productionLessonCardId = (number: number) => `production-lecture-${
 export const productionLessonCardPath = (number: number) => `/learn/production#${productionLessonCardId(number)}`;
 export const PRODUCTION_LECTURE_INDEX_ID = 'lectures';
 export const PRODUCTION_LAB_ID = 'lab-title';
+export const PRODUCTION_GATE_ID = 'gate-title';
 export const PRODUCTION_LECTURE_INDEX_PATH = `/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`;
 export const PRODUCTION_NUMBERING_ID = 'production-numbering';
 export const PRODUCTION_NUMBERING_PATH = `/learn/production#${PRODUCTION_NUMBERING_ID}`;

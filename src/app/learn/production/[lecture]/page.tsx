@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LAB_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -29,7 +29,7 @@ const lessonSections = [
   ['lesson-concepts', 'المفاهيم'],
   ['lesson-example', 'المثال والتمرين'],
   [PRODUCTION_LAB_ID, 'التطبيق'],
-  ['gate-title', 'قبل أن تسلّم'],
+  [PRODUCTION_GATE_ID, 'قبل أن تسلّم'],
   ['evidence-title', 'مخرج المحاضرة'],
   ['project-prompts-title', 'البرومبتات'],
 ] as const;
@@ -100,7 +100,7 @@ export default async function ProductionLessonPage({ params }: Props) {
             <code dir="ltr" className="min-w-0 break-all">{previous.artifact}</code>
           </a> : <a className={styles.secondary} href="/learn/production/start">افتح خطوات بناء أول ميزة</a>}
           {lesson.number === 14 && <a className={styles.secondary} href={`#${SAVE_PREVIEW_ID}`}>جرّب الفرق بين ظهور الصف وتأكيد الحفظ</a>}
-          <a className={styles.secondary} href="#gate-title">شوف شروط التسليم</a>
+          <a className={styles.secondary} href={`#${PRODUCTION_GATE_ID}`}>شوف شروط التسليم</a>
         </div>
       </section>
 
@@ -160,9 +160,14 @@ export default async function ProductionLessonPage({ params }: Props) {
             <a href={productionLessonCardPath(lesson.number)} className={styles.secondary}>ارجع للخريطة عند محاضرة <bdi dir="ltr">{lesson.number}</bdi></a>
           </div>
         </section>
-        <section className={styles.panel} aria-labelledby="gate-title">
-          <h2 id="gate-title" tabIndex={-1} className={styles.jumpTarget}><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>
+        <section className={styles.panel} aria-labelledby={PRODUCTION_GATE_ID}>
+          <h2 id={PRODUCTION_GATE_ID} tabIndex={-1} className={styles.jumpTarget}><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>
           <ul>{lesson.gate.map(check => <li key={check}>{check}</li>)}</ul>
+          {worksheet && <div className={`${styles.actions} mt-3 no-print`}>
+            <a href={`#${worksheet.id}`} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>
+              <span>وثّق اللي تحقّقت منه في:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+            </a>
+          </div>}
         </section>
       </div>
 
