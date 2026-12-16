@@ -100,6 +100,15 @@ export default function ModelsPage() {
             <p><strong>تكملة افتراضية:</strong> اتفقنا من البداية على ٣ محاولات لكل خيار، كل مرة بجلسة جديدة ونفس ملاحظة الكاميرا والمعيار. أ طابق المعيار في الأولى والثالثة. ب طابقه في الثانية والثالثة.</p>
             <p>سجّل ٢ من ٣ لكل خيار مع نتيجة كل محاولة. الأولى وحدها كانت بتوحي إن أ أفضل، والثانية وحدها بتوحي بالعكس. ما تختار أحسن جواب لكل خيار وتترك الباقي. هذه العينة الصغيرة ما بتثبت إن الخيارين متساويين بكل المهام.</p>
             <p>لو تعذّر فتح المرفق في محاولة، سجّلها منفصلة مع السبب؛ لا تحسبها جوابًا مطابقًا أو غير مطابق.</p>
+            <section aria-labelledby="model-trial-mixed-coverage" className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+              <h3 id="model-trial-mixed-coverage" className="font-bold">لما عدد المحاولات القابلة للمقارنة يختلف</h3>
+              <p>خلّينا نغيّر المثال: خطّطنا لخمس محاولات لكل خيار بنفس المرفق ومعيار مدة الاستعارة.</p>
+              <dl className="mt-2 grid gap-2">
+                <div><dt className="font-bold">الخيار أ</dt><dd>٣ من ٥ أجوبة طابقت المعيار؛ جوابان لم يطابقاه، وما تعذّرت أي محاولة.</dd></div>
+                <div><dt className="font-bold">الخيار ب</dt><dd>٣ من ٣ أجوبة قابلة للمقارنة طابقت المعيار؛ محاولتان تعذّر فيهما فتح المرفق.</dd></div>
+              </dl>
+              <p className="mt-2">«٣ من ٣» مش «نجح بكل المحاولات الخمس»، والدليل ما بكفي نحكم إن ب أفضل بجودة الإجابة. إذا الوصول للمرفق شرط للاستخدام، سجّل التعذّر كمشكلة تشغيل منفصلة. أعد التجربة بصلاحيات متكافئة إذا كانت مسموحة، أو خلّي حكم الجودة معلّق.</p>
+            </section>
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس الموديل بإعدادين. ليش جواب واحد ناقص؟</summary>

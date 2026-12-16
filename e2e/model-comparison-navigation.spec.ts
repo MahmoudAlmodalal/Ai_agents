@@ -115,3 +115,29 @@ test('the model trial preserves conflicting sources as unresolved without script
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`unequal model trial coverage separates blocked access from answer quality (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/models');
+      const template = page.locator('summary#model-trial-template');
+      await template.press('Enter');
+      await expect(template.locator('..')).toHaveAttribute('open', '');
+      await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+      await page.getByText('إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟', { exact: true }).press('Enter');
+      const mixed = page.getByRole('region', { name: 'لما عدد المحاولات القابلة للمقارنة يختلف' });
+      await expect(mixed).toBeVisible();
+      await expect(mixed.locator('dd')).toHaveText([
+        '٣ من ٥ أجوبة طابقت المعيار؛ جوابان لم يطابقاه، وما تعذّرت أي محاولة.',
+        '٣ من ٣ أجوبة قابلة للمقارنة طابقت المعيار؛ محاولتان تعذّر فيهما فتح المرفق.',
+      ]);
+      await expect(mixed).toContainText('خلّي حكم الجودة معلّق');
+      await expect(page.getByLabel('نص قالب مقارنة الموديلات')).not.toContainText('٣ من ٣');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
