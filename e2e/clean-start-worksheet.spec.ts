@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -25,7 +25,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(11);
+      expect(seen.size).toBe(12);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -322,6 +322,41 @@ test('a local fixture outside the delivered revision is a setup blocker rather t
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a differently spelled fixture path is recorded apart from an absent file or untested save', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+    await index.getByRole('link', { name: 'الملف موجود بس كتابة المسار مختلفة', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-path-case');
+    const summary = page.locator('#clean-start-path-case');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['fixtures/tasks.json', 'fixtures/Tasks.json']);
+    await expect(example).toContainText('المسار الحرفي في الرسالة بمسار الملف في نفس النسخة');
+    await expect(example).toContainText('نجاح جهاز المطوّر لحاله ما بيثبت ليش اختلفت النتيجة');
+    await expect(example).toContainText('رحلة الحفظ لم تُنفّذ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق المسار المستخدم' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(draft).toHaveValue(/مجلد تنفيذ الخطوة، المسار المطلوب حرفيًا، المسار في النسخة المسلّمة، ونتيجة الإعادة أو لم تُنفّذ/);
+    await expect(draft).not.toHaveValue(/fixtures\/[Tt]asks\.json/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await draft.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

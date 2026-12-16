@@ -29,6 +29,7 @@ const caseLinks = [
   ['clean-start-port-conflict', 'المنفذ مستخدم والصفحة تفتح'],
   ['clean-start-fresh-install', 'تثبيت الاعتماديات'],
   ['clean-start-missing-fixture', 'ملف موجود على جهازك بس مش في النسخة'],
+  ['clean-start-path-case', 'الملف موجود بس كتابة المسار مختلفة'],
   ['clean-start-effective-config', 'الإعداد الفعلي'],
   ['clean-start-reset-scope', 'حدود إعادة التهيئة'],
   ['clean-start-restart-value', 'بقاء التعديل بعد إعادة التشغيل'],
@@ -129,6 +130,16 @@ export function CleanStartExample() {
           <div><dt>افصل التجهيز عن تشغيل الميزة</dt><dd>سجّل «تجهيز بيانات التجربة تعذّر» و«رحلة الحفظ لم تُنفّذ». بعد تعديل الدليل أو النسخة، أعد التجهيز من مجلد نظيف بدون نسخ ملف من جهازك، ثم جرّب الحفظ بشكل منفصل. الإعادة المقترحة لم تُنفّذ هنا.</dd></div>
         </dl>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مصدر بيانات التجربة</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-path-case" className={styles.jumpTarget}>الملف موجود في النسخة. ليش مسار التجهيز ما لاقاه؟</summary>
+        <p><strong>مثال افتراضي:</strong> الفريق يستخدم نفس معرّف النسخة. خطوة تجهيز الواجبات طلبت <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">fixtures/tasks.json</code></bdi>، بينما شجرة الملفات في النسخة المسلّمة فيها <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">fixtures/Tasks.json</code></bdi>. عند زميلك ظهر خطأ «الملف غير موجود» للمسار المطلوب.</p>
+        <dl className={styles.concepts}>
+          <div><dt>سجّل الفرق اللي شفته</dt><dd>الملف مش غايب عن النسخة، بس المساران مش مكتوبين بنفس الطريقة. قارن المسار الحرفي في الرسالة بمسار الملف في نفس النسخة، بما فيه الأحرف الكبيرة والصغيرة. سجّل كمان من أي مجلّد نُفّذت الخطوة.</dd></div>
+          <div><dt>اختبر التصحيح بدل ما تفترض السبب</dt><dd>خلّي الدليل ومرجع التشغيل يطابقوا المسار المُسلّم. أعد نفس خطوة التجهيز من نسخة نظيفة في بيئة الاختبار اللي ظهر فيها العائق، بدون نسخ ملف من جهازك. نجاح جهاز المطوّر لحاله ما بيثبت ليش اختلفت النتيجة.</dd></div>
+          <div><dt>افصل نتيجة التجهيز عن حفظ الواجب</dt><dd>في هذا المثال التجهيز تعذّر، ورحلة الحفظ لم تُنفّذ. بعد نجاح التجهيز، سجّل الحفظ والقراءة كفحص منفصل. إعادة الفحص المقترحة لم تُنفّذ هنا.</dd></div>
+        </dl>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار المستخدم</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-effective-config" className={styles.jumpTarget}>نفس النسخة ونفس الدليل، ليش القائمة مختلفة؟</summary>
