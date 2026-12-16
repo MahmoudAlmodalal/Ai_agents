@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const choices = {
@@ -20,7 +20,7 @@ const qaExamples = [
   ['qa-proof-retry', 'فشل ثم نجاح عند الإعادة'],
   ['qa-proof-deadline', 'قبل الموعد أو عنده'],
   ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
-  ['qa-proof-blocked-setup', 'عائق قبل بدء الفحص'],
+  [QA_BLOCKED_SETUP_EXAMPLE_ID, 'عائق قبل بدء الفحص'],
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
@@ -174,7 +174,7 @@ export function TestLevelPractice() {
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="qa-proof-blocked-setup" className={styles.jumpTarget}>توقّف تجهيز الاختبار قبل الضغط على «حفظ». شو بنسجّل؟</summary>
+        <summary id={QA_BLOCKED_SETUP_EXAMPLE_ID} className={styles.jumpTarget}>توقّف تجهيز الاختبار قبل الضغط على «حفظ». شو بنسجّل؟</summary>
         <p><strong>مثال افتراضي:</strong> كان المطلوب تجربة حفظ واجب من المتصفح. برنامج الاختبار أخفق بتجهيز حساب التجربة وتوقّف قبل ما يفتح النموذج. تقرير التشغيل أحمر، لكن زر «حفظ» ما انضغط.</p>
         <dl className={styles.concepts}>
           <div><dt>شو فشل فعلًا؟</dt><dd>فشل تجهيز الاختبار. اكتب آخر خطوة تمت ورسالة خطأ التجهيز بعد استبعاد البيانات الخاصة.</dd></div>

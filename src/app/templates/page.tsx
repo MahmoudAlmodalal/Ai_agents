@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -117,6 +117,10 @@ export default function TemplatesPage() {
         <h2 id="template-test-results-title" className="text-xl font-black">مسودة لتوثيق الاختبارات</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
         <ProjectDraftDetails draft={PROJECT_TEST_RESULTS_DRAFT} />
+        <div className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+          <p><strong>الفحص وقف قبل الإجراء؟</strong> اكتب «لم يُشغّل» للحالة، وسجّل آخر خطوة تمت والعائق تحت «الدليل أو سبب عدم التشغيل». فشل التجهيز مش نتيجة فشل للميزة.</p>
+          <a href={'/learn/production/15#' + QA_BLOCKED_SETUP_EXAMPLE_ID} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال توثيق عائق التجهيز</a>
+        </div>
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>ظهرت رسالة الخطأ، بس ما فحصنا التخزين. شو بنكتب؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المطلوب من طلب استعارة تجريبي ناقص حقل: تظهر رسالة الخطأ وما ينضاف سجل جديد. في المثال ظهرت الرسالة المتوقّعة، بس فحص سجلّ الطلبات في قاعدة الاختبار ما انشغّل.</p>

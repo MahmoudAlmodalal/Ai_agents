@@ -497,3 +497,36 @@ test('the results draft explains partially checked acceptance criteria without s
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`test-results points to the exact setup blocker example without filling the draft (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/templates#starter-test-results');
+      const region = page.getByRole('region', { name: 'مسودة لتوثيق الاختبارات' });
+      await expect(region.getByText(/الفحص وقف قبل الإجراء/).locator('..')).toContainText('فشل التجهيز مش نتيجة فشل للميزة');
+      const summary = region.locator('#starter-test-results');
+      if (javaScriptEnabled) await expect(summary.locator('..')).toHaveAttribute('open', '');
+      else if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const preview = summary.locator('..').locator('pre');
+      const draft = AUTHORED_PROJECT_DRAFTS.find(draft => draft.id === 'starter-test-results')!;
+      await expect(preview).toHaveText(draft.markdown, { useInnerText: true });
+      const link = region.getByRole('link', { name: 'شوف مثال توثيق عائق التجهيز', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-blocked-setup');
+      const target = page.locator('#qa-proof-blocked-setup');
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      const disclosure = target.locator('..');
+      if (javaScriptEnabled) await expect(disclosure).toHaveAttribute('open', '');
+      else if (await disclosure.getAttribute('open') === null) await target.press('Enter');
+      await expect(disclosure.getByText(/النتيجة غير معروفة/)).toBeVisible();
+      await expect(disclosure).toContainText('احتفظ بسجل محاولة التجهيز');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
