@@ -278,7 +278,10 @@ test('a save on a mixed rollout identifies both versions, not the planned pair',
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/نسخة الواجهة ونسخة الخدمة المشاهَدتان ودليل كل واحدة، التركيبة المطلوبة/);
+    await expect(field).toHaveValue(/البيئة المقصودة ووقت الاختبار:\n- البيئة التي استقبلت طلب الاختبار فعلًا: \[اسم بيئة أو معرّف غير حسّاس \/ غير مؤكّدة \/ لم يُفحص\]/);
+    await expect(field).toHaveValue(/دليل ربط نفس الطلب بالبيئة: \[مرجع مسموح بمشاركته، بدون أسرار؛ فتح صفحة الواجهة وحده لا يثبت بيئة الخدمة\]/);
     await expect(field).not.toHaveValue(/UI-2|API-[12]/);
+    await context.setOffline(true);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
