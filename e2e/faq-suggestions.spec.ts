@@ -463,3 +463,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the upload-versus-preview FAQ opens the exact release evidence case (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const question = page.locator('#faq-question-branch-preview');
+      await page.goto(javaScriptEnabled ? '/faq' : '/faq#faq-question-branch-preview');
+      if (javaScriptEnabled) {
+        const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+        await search.fill('رفعت بس الموقع ما تغير');
+        await search.press('Enter');
+        await expect(question).toBeFocused();
+        await expect(page.locator('#faq-question-remote-branch')).toBeHidden();
+      }
+      expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const answer = question.locator('..');
+      if (await answer.getAttribute('open') === null) await question.press('Enter');
+      await expect(answer).toContainText('وجود معرّف التعديل على الفرع الصحيح يثبت الرفع');
+      await expect(answer).toContainText('حالة النشر المرتبطة بنفس المعرّف');
+      await expect(answer).toContainText('الشخص المقصود يقدر يفتحها');
+      await expect(answer).toContainText('ما تدمج الفرع لمجرد إن المعاينة ما ظهرت');
+      const next = answer.getByRole('link', { name: 'افتح مثال التحقق من النسخة التي يعرضها الموقع', exact: true });
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-observed-build');
+      const summary = page.locator('#release-observed-build');
+      await expect(summary).toBeFocused();
+      const example = summary.locator('..');
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      await expect(example).toContainText('فحص الحفظ على B لم يُنفّذ');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -5,7 +5,7 @@ import { PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
 import { FAQ_GROUPS } from './faqContent';
 
 test('FAQ keeps one stable question destination and a usable next step for each entry', () => {
-  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [5, 6, 5, 15]);
+  assert.deepEqual(FAQ_GROUPS.map(({ questions }) => questions.length), [5, 6, 5, 16]);
   const entries = FAQ_GROUPS.flatMap(({ questions }) => [...questions]);
   const ids = new Set(entries.map(({ id }) => id));
   assert.equal(ids.size, entries.length);
@@ -16,6 +16,7 @@ test('FAQ keeps one stable question destination and a usable next step for each 
     if (href.startsWith('/learn/')) {
       const slug = href.slice('/learn/'.length).split('#')[0];
       if (slug === 'production/15') assert.equal(href, '/learn/production/15#qa-proof-stubbed-response');
+      else if (slug === 'production/18') assert.equal(href, '/learn/production/18#release-observed-build');
       else if (slug === 'production') assert.equal(href, PORTFOLIO_SHEET_PATH);
       else if (slug !== 'diagram-lab') {
         const topic = getTopicBySlug(slug);
