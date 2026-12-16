@@ -75,3 +75,34 @@ test('portfolio evidence points to the exact test inside a mixed report without 
     await context.close();
   }
 });
+
+test('portfolio evidence narrows a broad claim and leaves the downloadable sheet unfilled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-sheet-source');
+    const summary = page.locator('#portfolio-sheet-source');
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const caseExample = panel.getByRole('region', { name: 'شو الجملة اللي بيدعمها الدليل فعلًا؟' });
+    await expect(caseExample).toContainText('الحفظ شغّال على كل الأجهزة');
+    await expect(caseExample).toContainText('الجوال وإعادة التحميل لم يُفحصا');
+    await expect(caseExample).toContainText('لا توسّع الجملة الأولى');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/الادّعاء الذي يدعمه الدليل:.*للدور والبيئة والنسخة/);
+    await expect(source).not.toHaveValue(/ظهر الواجب في قائمة الطالب|كل الأجهزة/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await source.inputValue());
+    const related = caseExample.getByRole('link', { name: 'راجع مثال خطوة نجحت وخطوة لم تُفحص' });
+    expect((await related.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await related.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-partial-journey');
+    await expect(page.locator('#qa-proof-partial-journey')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
