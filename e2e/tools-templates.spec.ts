@@ -896,6 +896,17 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(settings.locator('..')).toContainText('ما طابق معيار المهمة بهالإعداد');
       await expect(settings.locator('..')).toContainText('ما بتنسب فرق هالتجربة للموديل');
       await expect(settings.locator('..')).toContainText('السبب غير مؤكّد');
+      const conflicting = example.getByText('المصدران مختلفان. كيف بنقيّم الجواب؟', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(conflicting).toBeFocused();
+      expect((await conflicting.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const conflictAnswer = conflicting.locator('..').locator('p').first();
+      await expect(conflictAnswer).toBeHidden();
+      await page.keyboard.press('Enter');
+      await expect(conflictAnswer).toBeVisible();
+      await expect(conflictAnswer).toContainText('الملاحظة أ بتقول مدة الاستعارة يومان، والملاحظة ب بتقول ثلاثة أيام');
+      await expect(conflicting.locator('..')).toContainText('ينسب كل وحدة لمصدرها، ويقول إن المدة المعتمدة غير محسومة');
+      await expect(conflicting.locator('..')).toContainText('ما شغّلنا موديلات حقيقية في هالمثال');
       const privacy = example.getByText('ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(privacy).toBeFocused();
@@ -909,6 +920,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(source).toBeFocused();
       await expect(source).toContainText('جلستان جديدتان بنفس التعليمات والأدوات');
       await expect(source).not.toContainText('٧ أيام');
+      await expect(source).not.toContainText('المدة المعتمدة غير محسومة');
       if (javaScriptEnabled) {
         await panel.getByRole('button', { name: 'نسخ المسودة' }).click();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
