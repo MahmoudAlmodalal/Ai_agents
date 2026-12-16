@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from './topicRegistry';
-import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from './readerPlace';
+import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, withReaderHeadingTargets, type ReaderSection } from './readerPlace';
 
 const sections = [
   ['reader-explanation', 'الشرح الكامل'],
@@ -49,4 +49,10 @@ test('the separately rendered React exercise is offered only for its own lesson'
   const exercise = ['react-search-practice', 'جرّب توصل ردود البحث بترتيب مختلف'];
   assert.deepEqual(sections('react-components-state').filter(([id]) => id === exercise[0]), [exercise]);
   assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === exercise[0]));
+});
+
+test('native focus is added only to indexed authored headings without changing their source text', () => {
+  const html = `<h3 id="example">مثال</h3><h4 id='already' tabindex="-1">قائم</h4><h4 id="other">غير مفهرس</h4><section id="exercise">تمرين</section>`;
+  assert.equal(withReaderHeadingTargets(html, [['example', 'مثال'], ['already', 'قائم'], ['exercise', 'تمرين']]),
+    `<h3 id="example" tabindex="-1">مثال</h3><h4 id='already' tabindex="-1">قائم</h4><h4 id="other">غير مفهرس</h4><section id="exercise">تمرين</section>`);
 });

@@ -23,7 +23,7 @@ import { getGroupForTopic, getTopicImprovementStatus } from '@/src/lib/education
 import { getLearningStageForTopic, projectGroupAnchor, stageTopicAnchor } from '@/src/lib/learningStageMap';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
-import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
+import { readerPlacesForTopic, readerSectionsForTopic, withReaderHeadingTargets } from '@/src/lib/readerPlace';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
@@ -79,7 +79,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const jumpTarget = 'scroll-mt-24 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
   const sections = readerSectionsForTopic(topic, Boolean(learningContent));
   const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
-  const hasContents = sections.length > 1;
+  const exampleSections = publicSections.slice(sections.length);
+  const hasContents = sections.length > 1 || exampleSections.length > 0;
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
@@ -204,6 +205,23 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               </li>
             ))}
           </ul>
+          {exampleSections.length > 0 && (
+            <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+              <summary className="min-h-[44px] cursor-pointer rounded-lg py-2 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                أمثلة وتمارين داخل الدرس <bdi dir="ltr">({exampleSections.length})</bdi>
+              </summary>
+              <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة.</p>
+              <ul className="mb-2 mt-1 grid gap-1 sm:grid-cols-2">
+                {exampleSections.map(([id, label]) => (
+                  <li key={id} className="min-w-0">
+                    <a href={`#${id}`} className="flex min-h-[44px] items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      <span className="min-w-0"><BidiText text={label} /></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           {learningContent && (
             <ReaderPlacePicker key={`${topic.slug}:${learningContent.contentVersion}`} slug={topic.slug} contentVersion={learningContent.contentVersion} sections={publicSections} />
           )}
@@ -273,7 +291,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
 
           {/* Preserved HTML Content */}
           <section id={READER_ANCHORS.explanation} aria-label="الشرح الكامل" tabIndex={-1} className={jumpTarget}>
-            <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
+            <TopicHtmlContent key={topic.slug} html={withReaderHeadingTargets(topic.htmlContent, exampleSections)} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <SearchReplyPractice />}
           {!!topic.steps?.length && learningContent && (

@@ -38,6 +38,14 @@ export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: bo
   return sections;
 }
 
+/** Give known authored heading links a native focus target before hydration. */
+export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[]) {
+  const targets = new Set(sections.map(([id]) => id));
+  if (targets.size === 0) return html;
+  return html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
+    targets.has(id) && !/\stabindex\s*=/i.test(tag) ? tag.slice(0, -1) + ' tabindex="-1">' : tag);
+}
+
 export function readerPlaceKey(slug: string) {
   return `ai-agents-reader-place-v1:${slug}`;
 }
