@@ -63,6 +63,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const [saveFailure, setSaveFailure] = React.useState<{ message: string; recovery: OfflineSaveRecovery; updating: boolean; previousVerified: boolean } | null>(null);
   const saveFailureId = React.useId();
   const connectionNoticeId = React.useId();
+  const updateScopeId = React.useId();
   const bookmarkHelpId = React.useId();
   const [disconnected, setDisconnected] = React.useState(false);
   React.useEffect(() => {
@@ -285,13 +286,15 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             {...networkAction}
             className={buttonClass}
             aria-label="تحديث النسخة المحفوظة"
+            aria-describedby={disconnected ? `${updateScopeId} ${connectionNoticeId}` : updateScopeId}
             title="تحديث نص ومخططات الموضوع مع الحفاظ على النسخة السابقة في حال فشل التحديث"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            <span>تحديث</span>
+            <span>تحديث النسخة المحفوظة</span>
           </button>
           {/* Use the cached document rather than a client-side route payload when offline. */}
           <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>اعرض نسخة هذا الدرس في المحفوظات</a>
+          <p id={updateScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.</p>
         </>
       )}
 
@@ -316,7 +319,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           <div className="mt-2 flex flex-wrap gap-2">
             {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => window.location.reload()} className={buttonClass} aria-describedby={saveFailureId}><RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس</button>}
             {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
-            {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <Link href={`/saved#${savedLessonFragment(topic.slug)}`} prefetch={false} className={buttonClass}>عرض النسخة في المحفوظات</Link>}
+            {saveFailure?.previousVerified && saveFailure.recovery !== 'storage' && <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>عرض النسخة في المحفوظات</a>}
             {saveFailure?.recovery !== 'reload' && <button type="button" onClick={saveFailure?.updating ? handleUpdateOffline : handleSaveOffline} className={buttonClass} aria-disabled={disconnected || undefined} aria-describedby={disconnected ? `${saveFailureId} ${connectionNoticeId}` : saveFailureId} aria-label="فشل الحفظ - انقر لإعادة المحاولة">
               <AlertCircle className="h-4 w-4" aria-hidden="true" /> إعادة المحاولة
             </button>}

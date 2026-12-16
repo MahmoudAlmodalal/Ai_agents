@@ -27,9 +27,11 @@ test('losing the connection pauses only network save actions and a saved lesson 
   await expect(save).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(remove).toBeVisible({ timeout: 60_000 });
+  await expect(update).toHaveAccessibleDescription(/فتح أدوات الحفظ ما بيحدّث النسخة لحاله.*انتظر تأكيد اكتمالها/);
   await update.focus();
   await context.setOffline(true);
   await expect(update).toBeDisabled();
+  await expect(update).toHaveAccessibleDescription(/المتصفح بدون اتصال/);
   await expect(update).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(tools.getByRole('alert')).toHaveCount(0);
