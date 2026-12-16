@@ -158,9 +158,14 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
               }}>ارجع للاختيار المحفوظ</button>}
               {stored.state !== 'empty' && stored.state !== 'newer' && <button type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
             </div>
-            {pending && <p id={pendingId} className={quietNotice}>
-              اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'}
-            </p>}
+            {pending && <div className="space-y-1">
+              <p id={pendingId} className={quietNotice}>
+                اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'}
+              </p>
+              <a href={`#${pending[0]}`} aria-describedby={pendingId} className={`${controlClass} text-[var(--primary)] underline underline-offset-4`}>
+                افتح القسم المختار بدون حفظ
+              </a>
+            </div>}
           </form>
         </details>
       )}

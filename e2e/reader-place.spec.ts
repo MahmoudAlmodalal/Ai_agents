@@ -289,3 +289,34 @@ test('the current reader can explicitly replace a bookmark from an earlier editi
   await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key)).toBeGreaterThan(1);
 });
+
+test('checking a selected reading destination leaves the saved location intact', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/srs');
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox', { name: 'القسم اللي بدك ترجع له' });
+  await field.selectOption('reader-explanation');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  const storageKey = 'ai-agents-reader-place-v1:srs';
+  const saved = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  expect(JSON.parse(saved!).anchor).toBe('reader-explanation');
+
+  await field.selectOption('srs-trace-evidence-title');
+  const preview = picker.getByRole('link', { name: 'افتح القسم المختار بدون حفظ', exact: true });
+  await expect(preview).toHaveAccessibleDescription(/اختيارك الحالي مش محفوظ.*رابط الرجوع ما تغيّر/);
+  expect((await preview.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await preview.press('Enter');
+  await expect(page).toHaveURL('/learn/srs#srs-trace-evidence-title');
+  const heading = page.locator('#srs-trace-evidence-title');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toHaveAttribute('href', '#reader-explanation');
+  await expect(field).toHaveValue('srs-trace-evidence-title');
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(saved);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await picker.getByRole('button', { name: 'ارجع للاختيار المحفوظ' }).press('Enter');
+  await expect(field).toHaveValue('reader-explanation');
+  await expect(preview).toHaveCount(0);
+});
