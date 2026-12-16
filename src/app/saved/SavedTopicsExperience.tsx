@@ -93,6 +93,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const clearButton = useRef<HTMLButtonElement>(null);
   const clearDialog = useRef<HTMLDialogElement>(null);
   const clearCancel = useRef<HTMLButtonElement>(null);
+  const removeDialog = useRef<HTMLDialogElement>(null);
+  const removeCancel = useRef<HTMLButtonElement>(null);
+  const removeOpener = useRef<HTMLButtonElement | null>(null);
+  const removeAfter = useRef<string[] | null>(null);
+  const removeInFlight = useRef(false);
+  const [removeCandidate, setRemoveCandidate] = useState<SavedTopicMetadata | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeFailed, setRemoveFailed] = useState(false);
   const savedHeading = useRef<HTMLHeadingElement>(null);
   const actionFocusTargets = useRef<string[] | null>(null);
   const recoverRetryFocus = useRef(false);
@@ -233,22 +241,68 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     if (document.activeElement === document.body) (searchInput.current ?? savedHeading.current)?.focus();
   }, [loading, savedTopics]);
 
-  const handleRemove = async (slug: string, title: string, trigger: HTMLButtonElement) => {
-    const res = await removeTopicOffline(slug);
-    if (res.success) {
-      if (document.activeElement === trigger) {
-        const index = matchedTopics.findIndex(item => item.slug === slug);
-        actionFocusTargets.current = index < 0 ? [] : [
-          ...matchedTopics.slice(index + 1).map(item => item.slug),
-          ...matchedTopics.slice(0, index).reverse().map(item => item.slug),
-        ];
-      }
-      showToast(`تمت إزالة "${title}" من التخزين بدون إنترنت`);
-      await loadTopics();
-    } else {
-      showToast('تعذرت إزالة الموضوع من التخزين المحلي', 'error');
+  const currentRemoveCandidate = removeCandidate
+    && readableMatches.find(item => item.slug === removeCandidate.slug && item.bundleId === removeCandidate.bundleId);
+
+  function openRemoveDialog(item: SavedTopicMetadata, trigger: HTMLButtonElement) {
+    const dialog = removeDialog.current;
+    if (!dialog || dialog.open || removeInFlight.current || clearInFlight.current) return;
+    if (typeof dialog.showModal !== 'function') {
+      showToast('تعذّر فتح نافذة تأكيد إزالة النسخة في هذا المتصفح.', 'error');
+      return;
     }
-  };
+    setRemoveCandidate(item);
+    setRemoveFailed(false);
+    removeAfter.current = null;
+    removeOpener.current = trigger;
+    dialog.showModal();
+    removeCancel.current?.focus();
+  }
+
+  function restoreRemoveFocus() {
+    const opener = removeOpener.current;
+    const targets = removeAfter.current;
+    removeOpener.current = null;
+    removeAfter.current = null;
+    window.requestAnimationFrame(() => {
+      if (removeDialog.current?.open) return;
+      const active = document.activeElement;
+      if (active !== document.body && active !== opener && !removeDialog.current?.contains(active)) return;
+      const nextHeading = targets?.map(slug => document.getElementById(savedLessonFragment(slug))).find(Boolean);
+      (nextHeading ?? (!targets && opener?.isConnected ? opener : null) ?? searchInput.current ?? savedHeading.current)?.focus();
+    });
+  }
+
+  async function confirmRemove() {
+    if (!removeDialog.current?.open || !currentRemoveCandidate || removeInFlight.current || loading) return;
+    const { slug, title } = currentRemoveCandidate;
+    removeInFlight.current = true;
+    setRemoving(true);
+    setRemoveFailed(false);
+    const index = matchedTopics.findIndex(item => item.slug === slug);
+    const next = [
+      ...matchedTopics.slice(index + 1).map(item => item.slug),
+      ...matchedTopics.slice(0, index).reverse().map(item => item.slug),
+    ];
+    try {
+      const result = await removeTopicOffline(slug);
+      await loadTopics();
+      if (!result.success) {
+        setRemoveFailed(true);
+        removeCancel.current?.focus();
+        return;
+      }
+      removeAfter.current = next;
+      removeDialog.current?.close();
+      showToast(`تمت إزالة "${title}" من التخزين بدون إنترنت`);
+    } catch {
+      setRemoveFailed(true);
+      removeCancel.current?.focus();
+    } finally {
+      removeInFlight.current = false;
+      setRemoving(false);
+    }
+  }
 
   const handleRollback = async (slug: string, targetBundleId: string, title: string, trigger: HTMLButtonElement) => {
     if (inFlightRollbacks.current.has(slug)) return;
@@ -394,6 +448,24 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         <div className="mt-4 flex flex-wrap gap-2">
           <button ref={clearCancel} type="button" disabled={clearing} onClick={() => clearDialog.current?.close()} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إلغاء</button>
           <button type="button" disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إفراغ النسخ فقط</button>
+        </div>
+      </dialog>
+
+      <dialog ref={removeDialog} aria-labelledby="remove-saved-title" aria-describedby="remove-saved-scope"
+        onCancel={event => { if (removeInFlight.current) event.preventDefault(); }}
+        onClose={restoreRemoveFocus}
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 text-[var(--text-main)] shadow-xl backdrop:bg-black/60 sm:p-6">
+        <h2 id="remove-saved-title" className="text-lg font-black">إزالة النسخة المحفوظة لهذا الدرس؟</h2>
+        <div id="remove-saved-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+          <p className="font-bold [overflow-wrap:anywhere]">{removeCandidate?.title}</p>
+          <p>بتنحذف النسخ المحلية لهذا الدرس فقط. المفضلة وموضع القراءة وإجاباتك ما بتنحذف. لقراءته بدون نت مرة ثانية، احفظه وأنت متصل.</p>
+        </div>
+        {removing && <p role="status" className="mt-2 text-sm">جارٍ إزالة النسخة…</p>}
+        {removeFailed && <p role="alert" className="mt-2 text-sm">لم تتأكد إزالة النسخة. راجع القائمة بعد إغلاق النافذة.</p>}
+        {!currentRemoveCandidate && !removing && !removeFailed && <p className="mt-2 text-sm">تغيّرت حالة النسخة. ألغِ وراجع بطاقة الدرس قبل إعادة المحاولة.</p>}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button ref={removeCancel} type="button" aria-disabled={removing} onClick={() => { if (!removeInFlight.current) removeDialog.current?.close(); }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إلغاء</button>
+          <button type="button" aria-disabled={removing || loading || !currentRemoveCandidate} onClick={() => void confirmRemove()} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إزالة نسخة هذا الدرس</button>
         </div>
       </dialog>
 
@@ -647,7 +719,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
                   <button
                     type="button"
-                    onClick={(event) => void handleRemove(item.slug, item.title, event.currentTarget)}
+                    aria-haspopup="dialog"
+                    onClick={(event) => openRemoveDialog(item, event.currentTarget)}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors"
                     title="إزالة من المحفوظات المحلية"
                     aria-label={`إزالة موضوع ${item.title}`}
