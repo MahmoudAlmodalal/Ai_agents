@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type MouseEventHandler } from 'react';
 import Link from 'next/link';
 import {
   Trash2,
@@ -34,10 +34,13 @@ import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, to
 
 export type CurrentReaderPlaces = Record<string, { version: number; sections: ReaderSection[] }>;
 
-function SavedReaderPlace({ item, isOnline, current }: {
+const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
+
+function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   item: SavedTopicMetadata;
   isOnline: boolean;
   current?: CurrentReaderPlaces[string];
+  onOpen: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const [place, setPlace] = useState<readonly [id: string, label: string] | null>(null);
   useEffect(() => {
@@ -79,7 +82,7 @@ function SavedReaderPlace({ item, isOnline, current }: {
   }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
 
   if (!place) return null;
-  return <a href={`/learn/${item.slug}#${place[0]}`} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+  return <a href={`/learn/${item.slug}#${place[0]}`} onClick={onOpen} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
   </a>;
 }
@@ -134,8 +137,36 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     : filteredTopics;
   const readableMatches = matchedTopics.filter(item => !unverifiedSlugs.includes(item.slug));
 
+  useEffect(() => {
+    const restore = () => {
+      if (window.location.pathname.replace(/\/$/, '') !== '/saved') return;
+      const entry = window.history.state?.[SAVED_SEARCH_HISTORY_KEY];
+      setQuery(typeof entry?.query === 'string' ? entry.query : '');
+      setOrder(entry?.order === 'course' ? 'course' : 'recent');
+    };
+    restore();
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
+  const keepSearchInCurrentEntry = (nextQuery: string) => {
+    try {
+      // The query stays in this history entry, not the URL or course storage.
+      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order } };
+      window.history.replaceState(state, '');
+    } catch {
+      // Browsers can restrict history writes. Reading the lesson still works.
+    }
+  };
+
+  const rememberSearchBeforeReading: MouseEventHandler<HTMLAnchorElement> = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    keepSearchInCurrentEntry(query);
+  };
+
   const clearSearch = () => {
     setQuery('');
+    if (window.history.state?.[SAVED_SEARCH_HISTORY_KEY]) keepSearchInCurrentEntry('');
     searchInput.current?.focus();
   };
 
@@ -551,7 +582,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">الترتيب يغيّر عرض النتائج فقط، وما بيغيّر النسخ المحفوظة.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط.
+              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. بعد القراءة، زر الرجوع في نفس التبويب بيرجعك لنفس البحث إذا المتصفح حفظه.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -737,13 +768,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     href={`/learn/${item.slug}`}
                     aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)}
                     data-saved-lesson-read=""
+                    onClick={rememberSearchBeforeReading}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
                   >
                     <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>قراءة الدرس</span><span className="sr-only">: {item.title}</span>
                   </Link>
 
-                  <SavedReaderPlace key={`${item.bundleId ?? item.contentVersion}:${isOnline}`} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} />
+                  <SavedReaderPlace key={`${item.bundleId ?? item.contentVersion}:${isOnline}`} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 
                   <button
                     type="button"

@@ -68,9 +68,36 @@ test('long saved titles stay readable and reading and removal are touch-sized on
     expect(rect?.width).toBeGreaterThanOrEqual(44);
   }
   await expect(remove.getByText('إزالة', { exact: true })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const sort = page.getByRole('combobox', { name: 'رتّب الدروس' });
+  await search.fill('ai-coding-agent');
+  await sort.selectOption('course');
+  await expect(page).toHaveURL('/saved');
+  await search.press('Enter');
+  await expect(read).toBeFocused();
   await read.press('Enter');
   await expect(page).toHaveURL(lesson);
   await expect(page.getByRole('heading', { name: 'قبل ما تكمّل: شو ضاع من ملخص الجلسة؟' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue('ai-coding-agent');
+  await expect(sort).toHaveValue('course');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await read.press('Enter');
+  await expect(page).toHaveURL(lesson);
+  await page.goBack();
+  await expect(search).toHaveValue('');
+  await expect(sort).toHaveValue('course');
+
+  const fresh = await context.newPage();
+  try {
+    expect((await fresh.goto('/saved'))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' })).toHaveValue('');
+    await expect(fresh.getByRole('combobox', { name: 'رتّب الدروس' })).toHaveValue('recent');
+  } finally {
+    await fresh.close();
+  }
 });
 
 test('the empty saved list leads to the first lesson save controls without saving automatically', async ({ page, context }) => {
@@ -94,10 +121,16 @@ test('the empty saved list leads to the first lesson save controls without savin
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
   const save = group.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
   await expect(save).toBeVisible();
+  // Wait for the lesson content to load after reconnecting, not just the toolbar.
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', /^\d+$/);
+  await group.focus();
   await page.keyboard.press('Tab');
   await expect(save).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(group.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 75_000 });
+  const saved = group.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true });
+  const error = group.getByRole('alert');
+  await expect(saved.or(error)).toBeVisible({ timeout: 75_000 });
+  if (await error.isVisible()) throw new Error('Offline save was refused: ' + await error.innerText());
   await group.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات', exact: true }).press('Enter');
   await expect(page).toHaveURL('/saved#saved-lesson-project-idea-mvp');
   await expect(page.locator('#saved-lesson-project-idea-mvp')).toBeFocused();
