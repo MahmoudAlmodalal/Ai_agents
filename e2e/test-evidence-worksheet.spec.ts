@@ -348,3 +348,34 @@ test('a failed journey step leaves later assertions unrun instead of failing the
     await context.close();
   }
 });
+
+test('stopping a QA group after one failure does not score the unrun cases', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-test-not-run');
+    const summary = page.locator('#qa-proof-test-not-run');
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const scope = example.getByRole('region', { name: 'المجموعة وقفت عند أول فشل. شو وضع باقي الحالات؟' });
+    await expect(scope).toContainText('حالة واحدة انشغّلت وفشلت، وحالتان لم تُنفّذا');
+    await expect(scope).toContainText('سجّل تشغيلها «غير مؤكّد»');
+    await expect(scope).toContainText('تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول');
+    await example.getByRole('link', { name: 'افتح قالب تسجيل الحالة اللي ما انشغّلت' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا توقّفت المجموعة مبكرًا:.*ما بدأ ونتيجته.*مرجع الإعادة المنفصلة/);
+    await expect(field).not.toHaveValue(/حالة واحدة انشغّلت وفشلت/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
