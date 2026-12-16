@@ -47,3 +47,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('portfolio evidence points to the exact test inside a mixed report without filling the template', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-sheet-source');
+    const summary = page.locator('#portfolio-sheet-source');
+    const panel = summary.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    const example = panel.getByRole('region', { name: 'تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟' });
+    await expect(example).toContainText('QA-11');
+    await expect(example).toContainText('QA-12');
+    await expect(example).toContainText('حالته «لم يُشغّل»');
+    await expect(example).toContainText('لا تنقل نجاح الأولى إلى الثانية');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    expect((await template.inputValue()).match(/موضع الدليل داخل التقرير/g)).toHaveLength(7);
+    await expect(template).toHaveValue(/معرّف الحالة أو عنوان القسم أو رقم الصفحة، والنسخة/);
+    await expect(template).not.toHaveValue(/QA-11|QA-12/);
+    const link = example.getByRole('link', { name: 'افتح مسودة لتوثيق كل حالة في تقرير الاختبار' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    await expect(page.locator('#starter-test-results')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

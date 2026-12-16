@@ -1,6 +1,7 @@
 import { PORTFOLIO_SHEET_FILENAME, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 import { PORTFOLIO_EVIDENCE_ID, PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
+import { PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -24,6 +25,13 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           </dl>
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق الاختبار نفسه</a>
         </div>
+        <section className={styles.traceTakeaways} aria-labelledby="portfolio-exact-evidence">
+          <h3 id="portfolio-exact-evidence">تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟</h3>
+          <p><strong>مثال افتراضي:</strong> في تقرير النسخة «أ»، الحالة <bdi dir="ltr"><code>QA-11</code></bdi> نجحت في إظهار الواجب بعد الحفظ. فحص ظهور الواجب بعد تحديث الصفحة مسجّل تحت <bdi dir="ltr"><code>QA-12</code></bdi>، وحالته «لم يُشغّل».</p>
+          <p>اكتب <bdi dir="ltr"><code>QA-11</code></bdi> وروابط القسم أو اسم عنوانه ورقم النسخة بجانب النتيجة اللي يدعمها. فتح التقرير لحاله ما بيثبت كل الحالات؛ لا تنقل نجاح الأولى إلى الثانية. إذا الرابط ما بيوصل لعنوان محدّد، اذكر رقم الصفحة أو معرّف الحالة حتى يلاقيها المراجع.</p>
+          <p>إذا ما عندك دليل مناسب، خلّي النتيجة غير مؤكّدة أو «لم يُشغّل» حسب اللي صار. الأرقام في المثال معرّفات تدريبية، مش نتائج مشروعك.</p>
+          <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={styles.secondary}>افتح مسودة لتوثيق كل حالة في تقرير الاختبار</a>
+        </section>
         <aside className={styles.traceTakeaways} aria-label="إتاحة الدليل للمراجع">
           <p><strong>الرابط بيفتح عندك بس؟</strong> في المثال، الاختبار انشغّل، لكن تقريره الخاص ما فتح للمراجع. خَلّي نتيجة الفحص كما هي، وسجّل إتاحة الدليل «غير متاح للمراجع». وإذا ما جرّبت صلاحياته، اكتب «لم تُتحقّق الإتاحة» بدل ما تفترض إنه فتح.</p>
           <p>لا تغيّر صلاحيات الملف عشان تمرّر التسليم. لو مسموح تشارك ملخّصًا منقّحًا، اربطه بنفس النسخة والنتيجة واختبر وصول الشخص المقصود. لا تضع رابطًا خاصًا في ملف إنجاز للنشر، ولا تشارك رموز وصول أو بيانات أشخاص.</p>
