@@ -868,3 +868,24 @@ test('catalog technical terms open their exact glossary definitions without scri
     await context.close();
   }
 });
+
+test('the offline preparation answer distinguishes diagram source and external tools', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/faq#faq-question-offline-preflight');
+    const question = page.locator('#faq-question-offline-preflight');
+    const panel = question.locator('..');
+    if (await panel.getAttribute('open') === null) await question.press('Enter');
+    await expect(panel).toContainText('افتح تبويب المصدر وتأكد إن النص ظاهر وقابل للتحديد');
+    await expect(panel).toContainText('الفيديو والمحرّر الخارجيان يحتاجان اتصالًا');
+    await expect(panel).toContainText('من نفس ملف المتصفح افتح صفحة المحفوظات من جديد');
+    const back = panel.getByRole('link', { name: 'ارجع لقائمة الدروس المحفوظة', exact: true });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL('/saved');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
