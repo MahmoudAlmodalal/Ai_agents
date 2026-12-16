@@ -719,6 +719,17 @@ body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.authored-code-scroll-hint {
+  padding: 0.35rem 1rem;
+  text-align: right;
+  background: var(--code-header-bg);
+  color: #cbd5e1;
+  font-size: 0.75rem;
+}
+pre.code-content[data-code-overflow]:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: -3px;
+}
 pre.code-content {
   padding: 1.25rem 1.25rem;
   overflow-x: auto;

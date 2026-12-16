@@ -19,12 +19,35 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
     toggle.setAttribute('aria-pressed', 'false');
     toggle.hidden = true;
     header.append(toggle);
+    const managesScroll = !['tabindex', 'role', 'aria-label', 'aria-labelledby', 'aria-describedby'].some(attr => pre.hasAttribute(attr));
+    const hint = doc.createElement('p');
+    hint.id = pre.id + '-scroll-help';
+    hint.className = 'no-print authored-code-scroll-hint';
+    hint.dir = 'rtl';
+    hint.textContent = 'لسّه في جزء من السطر: مرّر الكود جانبيًا أو استخدم الأسهم بعد التركيز عليه.';
+    hint.hidden = true;
+    if (managesScroll) pre.before(hint);
+
+    function resetScroll() {
+      if (!managesScroll) return;
+      for (const attr of ['tabindex', 'role', 'aria-label', 'aria-describedby', 'data-code-overflow']) pre.removeAttribute(attr);
+    }
 
     let wrapped = false;
     let previousScrollLeft = 0;
     function update() {
       const overflowing = pre.clientWidth > 0 && pre.scrollWidth > pre.clientWidth + 1;
       toggle.hidden = !wrapped && !overflowing && doc.activeElement !== toggle;
+      if (managesScroll) {
+        hint.hidden = !overflowing;
+        if (overflowing) {
+          pre.tabIndex = 0;
+          pre.setAttribute('role', 'region');
+          pre.setAttribute('aria-label', label ? 'كود قابل للتمرير: ' + label : 'مقطع كود قابل للتمرير ' + (index + 1));
+          pre.setAttribute('aria-describedby', hint.id);
+          pre.setAttribute('data-code-overflow', '');
+        } else resetScroll();
+      }
     }
     function onClick() {
       if (!wrapped) previousScrollLeft = pre.scrollLeft;
@@ -41,6 +64,8 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
       toggle.removeEventListener('click', onClick);
       toggle.removeEventListener('blur', update);
       toggle.remove();
+      hint.remove();
+      resetScroll();
       pre.classList.remove('code-lines-wrapped');
       if (!originalId) pre.removeAttribute('id');
     } }];

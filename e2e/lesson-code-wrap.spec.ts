@@ -19,6 +19,7 @@ test('wrapping a long diagram affects only reading, not the copied source', asyn
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => extraWidth(pre)).toBeLessThanOrEqual(1);
+  await expect(pre).not.toHaveAttribute('tabindex');
   await expect(pre.locator('code')).toHaveText(/<br\/>/);
   await copy.press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
@@ -41,6 +42,25 @@ test('wide code which already fits does not add a wrapping control to the tab or
   await expect(toggle).toHaveCount(1);
   expect(await extraWidth(pre)).toBeLessThanOrEqual(1);
   await expect(toggle).toBeHidden();
+  await expect(pre).not.toHaveAttribute('tabindex');
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(toggle).toBeVisible();
+});
+
+
+test('a long code block is reachable by Tab and scrolls horizontally with arrow keys', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/conceptual-domain-model');
+  const block = page.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي', exact: true })
+    .locator('xpath=ancestor::div[contains(@class,"code-container")][1]');
+  const pre = block.locator('pre');
+  const toggle = block.getByRole('button', { name: /^لفّ السطور:/ });
+  await expect(pre).toHaveAccessibleDescription(/استخدم الأسهم بعد التركيز عليه/);
+  await expect(pre).toHaveAttribute('tabindex', '0');
+  await toggle.focus();
+  await page.keyboard.press('Tab');
+  await expect(pre).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => pre.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
