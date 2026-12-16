@@ -141,6 +141,14 @@ export default function DiagramsPage() {
             </div>
           </dl>
           <p className="mt-3">إذا ما في قرار معتمد مين بيلغي الطلب، سجّله سؤالًا مفتوحًا. لا تضيف صلاحية من الرسم، ولا تعتبر إخفاء زر دليل إن النظام يمنع الإجراء.</p>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الطالب نفسه عنده طلبان. هل دوره وحده بكفّي؟</summary>
+            <div className="space-y-2 pb-3">
+              <p><strong>افتراض للتمرين فقط:</strong> الطالب يقدر يلغي طلبه هو ما دام بانتظار المراجعة. عنده طلب بانتظار المراجعة وطلب ثاني تمت الموافقة عليه.</p>
+              <p><strong>في <bdi dir="ltr">Use Case</bdi>:</strong> اكتب «الطالب يلغي طلبه» وسجّل الملكية وحالة «بانتظار المراجعة» كشرطين. خط بين الطالب والإلغاء ما بيحكي أي طلب مسموح.</p>
+              <p><strong>في <bdi dir="ltr">User Flow</bdi>:</strong> ارسم المسارين: يظهر تأكيد الإلغاء للطلب الأول، ويظهر سبب عدم السماح للطلب الموافق عليه. الرسم يوضح شو المفروض يصير؛ ما بيثبت إن التطبيق نفّذه.</p>
+            </div>
+          </details>
           <BackToDiagramExamples />
         </section>
 

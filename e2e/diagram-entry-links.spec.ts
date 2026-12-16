@@ -88,6 +88,15 @@ test('role boundaries and the student journey link to different diagram inputs w
     await expect(example).toContainText('يشوف إن الطلب وصل للمراجعة، مش إنه اتقبل');
     await expect(example).toContainText('مين بيلغي الطلب، سجّله سؤالًا مفتوحًا');
     await expect(example).toContainText('ولا تعتبر إخفاء زر دليل');
+    const condition = example.getByText('الطالب نفسه عنده طلبان. هل دوره وحده بكفّي؟', { exact: true });
+    expect((await condition.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await condition.press('Enter');
+    await expect(condition).toBeFocused();
+    const answer = condition.locator('..');
+    await expect(answer).toHaveAttribute('open', '');
+    await expect(answer).toContainText('وسجّل الملكية وحالة «بانتظار المراجعة» كشرطين');
+    await expect(answer).toContainText('سبب عدم السماح للطلب الموافق عليه');
+    await expect(answer).toContainText('ما بيثبت إن التطبيق نفّذه');
     for (const [id, label] of [
       ['use-case', 'افتح مدخلات مخطط حالات الاستخدام'],
       ['user-flow', 'افتح مدخلات مخطط تدفق المستخدم'],
