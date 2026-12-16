@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { PROJECT_STARTER_DRAFTS } from '../src/data/projectStarterDrafts';
 
 test.describe('Prompt Track (Build from Scratch) Journey', () => {
   test('renders 34 numbered steps in default list view, separates supporting sections, and allows grid toggle', async ({ page }) => {
@@ -428,6 +429,33 @@ test('prompt details link to their exact numbered or reference card without scri
       await expect(card).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
+  } finally {
+    await context.close();
+  }
+});
+
+test('the PRD prompt leads to the blank decision log without treating open inputs as requirements', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/prompts/prompt-02-generate-prd-after-grill-me');
+    await page.getByRole('navigation', { name: 'داخل صفحة البرومبت' }).getByRole('link', { name: 'راجع المدخلات والمخرجات' }).press('Enter');
+    const inputs = page.getByRole('region', { name: 'مدخلات البرومبت ومخرجاته' });
+    await expect(inputs).toBeFocused();
+    const practice = inputs.getByRole('region', { name: 'قبل كتابة الـPRD: فرّق بين القرار والسؤال' });
+    await expect(practice).toContainText('اعتمادًا يدويًا قبل تقديم طلب استعارة');
+    await expect(practice).toContainText('هل الطالب يتلقى إشعارًا عند اعتماد الحساب؟');
+    await expect(practice).toContainText('لا تفترض إن الإشعار جزء من أول نسخة');
+    const log = practice.getByRole('link', { name: 'افتح مسودة سجل القرارات قبل كتابة الـPRD' });
+    expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await log.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const draft = page.locator('#starter-decisions-log');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    const blank = PROJECT_STARTER_DRAFTS.find(item => item.id === 'starter-decisions-log')!;
+    await expect(draft.locator('..').locator('pre')).toHaveText(blank.markdown, { useInnerText: true });
   } finally {
     await context.close();
   }

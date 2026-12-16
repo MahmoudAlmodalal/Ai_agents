@@ -87,6 +87,15 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <div className="sm:col-span-2"><a href="#prompt-text-tools" className={jumpLinkClass}>ارجع لنص البرومبت</a></div>
         <DetailList title="المدخلات" items={prompt.inputFiles} />
         <DetailList title="المخرجات" items={prompt.outputFiles} />
+        {prompt.slug === 'prompt-02-generate-prd-after-grill-me' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="prd-input-decisions">
+          <h2 id="prd-input-decisions" className="font-black text-[var(--text-main)]">قبل كتابة الـPRD: فرّق بين القرار والسؤال</h2>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">بعد المقابلة، اكتب القرارات المتّفق عليها مع مرجعها، والأسئلة اللي لسه مفتوحة لحالها. لا تخلّي الوكيل يحوّل سؤالًا مفتوحًا لمتطلب أو معيار قبول مؤكد.</p>
+          <ul className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+            <li><strong>قرار من قواعد BorrowHub:</strong> حساب الطالب يحتاج اعتمادًا يدويًا قبل تقديم طلب استعارة. وثّق مصدره، واستخدمه في صياغة الشرط.</li>
+            <li><strong>سؤال افتراضي للمراجعة:</strong> هل الطالب يتلقى إشعارًا عند اعتماد الحساب؟ إذا ما اتّفقتوا عليه، سجّل السؤال ودور صاحب القرار والمتطلب المتأثر، ولا تفترض إن الإشعار جزء من أول نسخة.</li>
+          </ul>
+          <a href="/templates#starter-decisions-log" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة سجل القرارات قبل كتابة الـPRD</a>
+        </section>}
         {prompt.slug === 'prompt-03-prd-review' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="prd-review-next-step">
           <h2 id="prd-review-next-step" className="font-black text-[var(--text-main)]">وين تكتب ملاحظة المراجعة؟</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر ملاحظة وحدة من الرد، وارجع لمكانها في وثيقة المتطلبات. سجّل النص اللي شفته، أثره، والتصحيح المقترح. لو لسه ما اتّفقتوا على التصحيح، اترك الحالة «مفتوح»؛ اقتراح الوكيل مش قرار معتمد.</p>
