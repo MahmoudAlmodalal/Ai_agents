@@ -273,10 +273,8 @@ button {
 }
 
 .mermaid-zoombox {
+  /* Zoom the layout box, so the scroll area includes both SVG edges. */
   width: max-content;
-  min-width: 100%;
-  max-width: none;
-  overflow: visible;
   flex: 0 0 auto;
 }
 

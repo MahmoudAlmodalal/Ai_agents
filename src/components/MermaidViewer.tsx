@@ -63,6 +63,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const latestCopy = useRef(0);
   const codePanelId = useId();
   const downloadHintId = useId();
+  const panHintId = useId();
   const selected = copyFeedback?.result === 'selected';
   const manualCopy = selected || copyFeedback?.result === 'manual';
   const copied = copyFeedback?.result === 'copied';
@@ -115,6 +116,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const svgContent = rendered?.slug === topic.slug && rendered.perspective === perspective
     && rendered.version === contentVersion && rendered.source === currentDiagramCode ? rendered.svg : '';
   const waitingForPreview = previewRequested && (isRendering || (!svgContent && !renderError));
+  const readyToInspect = Boolean(svgContent && !waitingForPreview && !renderError);
 
   // Render diagram whenever topic, perspective, or dark mode changes
   useEffect(() => {
@@ -404,12 +406,18 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
       </div>
 
       {/* Canvas Viewport */}
+      {readyToInspect && <p id={panHintId} className="px-3 py-2 text-xs leading-6 text-[var(--text-muted)]">
+        المخطط الكبير قابل للتمرير. ركّز على المعاينة واستخدم الأسهم لتقرأ الأطراف.
+      </p>}
       <div
         ref={containerRef}
-        tabIndex={-1}
+        tabIndex={readyToInspect ? 0 : -1}
+        role="region"
         aria-label="معاينة المخطط"
+        aria-describedby={readyToInspect ? panHintId : undefined}
         aria-busy={waitingForPreview}
-        className="mermaid-viewport relative min-h-[300px] max-h-[550px] overflow-auto p-4 sm:p-6 flex items-center justify-center bg-[var(--bg-body)] select-none"
+        data-diagram-scroll={readyToInspect ? '' : undefined}
+        className="mermaid-viewport relative min-h-[300px] max-h-[550px] overflow-auto p-4 sm:p-6 flex [align-items:safe_center] [justify-content:safe_center] bg-[var(--bg-body)] select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         dir="ltr"
       >
         {!previewRequested && !svgContent ? (
@@ -442,11 +450,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           </div>
         ) : (
           <div
-            className="mermaid-zoombox transition-transform duration-150 ease-out origin-center flex items-center justify-center w-full max-w-full overflow-hidden pointer-events-none"
-            style={{
-              transform: `scale(${zoomLevel})`,
-              transformOrigin: 'center center',
-            }}
+            className="mermaid-zoombox pointer-events-none"
+            style={{ zoom: zoomLevel }}
             aria-hidden="true"
             dangerouslySetInnerHTML={{ __html: svgContent }}
           />

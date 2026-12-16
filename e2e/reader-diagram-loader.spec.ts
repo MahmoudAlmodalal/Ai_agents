@@ -239,6 +239,7 @@ test('wrapping makes diagram source readable at 320px without changing manual se
   });
   await page.goto('/learn/user-flow-modeling#reader-diagram');
   const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await diagram.locator('.mermaid-viewport').scrollIntoViewIfNeeded();
   await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeEnabled({ timeout: 20_000 });
   await diagram.getByRole('button', { name: 'تسلسل التفاعلات' }).press('Enter');
   await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
@@ -269,4 +270,64 @@ test('wrapping makes diagram source readable at 320px without changing manual se
   await diagram.getByRole('button', { name: 'تحديد كود المخطط للنسخ' }).press('Enter');
   expect(await field.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(exact);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('both ends of a zoomed diagram remain reachable inside the canvas at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/learn/user-flow-modeling#reader-diagram');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  const canvas = diagram.getByRole('region', { name: 'معاينة المخطط', exact: true });
+  const svg = canvas.locator('.mermaid-zoombox > svg');
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(svg).toBeVisible({ timeout: 20_000 });
+  const initialWidth = (await svg.boundingBox())!.width;
+  const zoom = diagram.getByRole('button', { name: 'تكبير المخطط' });
+  for (let i = 0; i < 5; i++) await zoom.press('Enter');
+  await expect(diagram.getByRole('button', { name: 'إعادة ضبط المقياس' })).toHaveText('200%');
+  expect((await svg.boundingBox())!.width).toBeGreaterThan(initialWidth * 1.9);
+  await expect(canvas).toHaveAttribute('tabindex', '0');
+  await expect(canvas).toHaveAccessibleDescription(/استخدم الأسهم/);
+  await canvas.focus();
+  await expect(canvas).toBeFocused();
+  const bounds = () => canvas.evaluate(node => {
+    const outer = node.getBoundingClientRect();
+    const graph = node.querySelector('svg')!.getBoundingClientRect();
+    return { left: graph.left - outer.left, right: graph.right - outer.right, offset: node.scrollLeft };
+  });
+  const start = await bounds();
+  expect(start.left).toBeGreaterThanOrEqual(-1);
+  expect(start.right).toBeGreaterThan(0);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(async () => (await bounds()).offset).toBeGreaterThan(0);
+  await canvas.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+  expect((await bounds()).right).toBeLessThanOrEqual(1);
+  await expect(canvas).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await diagram.getByRole('button', { name: 'إعادة ضبط المقياس' }).press('Enter');
+  await expect(diagram.getByRole('button', { name: 'إعادة ضبط المقياس' })).toHaveText('100%');
+  expect((await svg.boundingBox())!.width).toBeCloseTo(initialWidth, 0);
+});
+
+test('scrolling a diagram with arrow keys does not switch the preview to another lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('درس ٨');
+  const opener = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="user-flow-modeling:read"]') })
+    .getByRole('button', { name: 'معاينة سريعة' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: /User Flow/ });
+  const canvas = dialog.getByRole('region', { name: 'معاينة المخطط', exact: true });
+  await expect(canvas.locator('svg')).toBeVisible({ timeout: 20_000 });
+  await dialog.getByRole('button', { name: 'تكبير المخطط' }).press('Enter');
+  await canvas.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => canvas.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  await expect(canvas).toBeFocused();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
 });
