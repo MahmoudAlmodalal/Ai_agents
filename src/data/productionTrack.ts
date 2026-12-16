@@ -169,8 +169,7 @@ export const PRODUCTION_ENTRY_CHECKS = {
 } as const satisfies Record<(typeof PRODUCTION_LESSONS)[number]['number'], { bring: string; recover: string }>;
 
 export const productionLessonPath = (number: number) => `/learn/production/${number}`;
-export const productionLessonCardId = (number: number) => `production-lecture-${number}`;
-export const productionLessonCardPath = (number: number) => `/learn/production#${productionLessonCardId(number)}`;
+export { productionLessonCardId, productionLessonCardPath } from '@/src/lib/productionAnchors';
 
 export const ASSIGNMENT_SAVE_EXAMPLE = {
   title: 'تتبّع زر «حفظ الواجب»',

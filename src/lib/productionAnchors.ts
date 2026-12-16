@@ -23,6 +23,8 @@ export const HANDOFF_ACCESS_EXAMPLE_PATH = `/templates#${HANDOFF_ACCESS_EXAMPLE_
 export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
 export const PORTFOLIO_EVIDENCE_ID = 'portfolio-evidence';
 export const PORTFOLIO_EVIDENCE_PATH = `/learn/production#${PORTFOLIO_EVIDENCE_ID}`;
+export const productionLessonCardId = (number: number) => `production-lecture-${number}`;
+export const productionLessonCardPath = (number: number) => `/learn/production#${productionLessonCardId(number)}`;
 export const PRODUCTION_LECTURE_INDEX_ID = 'lectures';
 export const PRODUCTION_LAB_ID = 'lab-title';
 export const PRODUCTION_LECTURE_INDEX_PATH = `/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`;

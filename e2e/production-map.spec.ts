@@ -144,6 +144,11 @@ test('each production card opens its exact blank worksheet without starting a do
       await expect(summary).toBeFocused();
       if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
       await expect(summary.locator('..').getByRole('link', { name: `تنزيل القالب: ${artifact}`, exact: true })).toBeVisible();
+      const back = summary.locator('..').getByRole('link', { name: `ارجع لبطاقة المحاضرة ${lesson} في الخريطة`, exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(`/learn/production#production-lecture-${lesson}`);
+      await expect(card).toBeFocused();
     }
     expect(downloads).toBe(0);
   } finally {
