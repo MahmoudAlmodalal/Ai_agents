@@ -100,3 +100,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a missing test account does not become a failed save in the first-feature workshop', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start');
+    const summary = page.locator('#starter-test-account-blocker');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('النموذج ما انفتح وزر الحفظ ما انضغط');
+    await expect(example).toContainText('حفظ الواجب: لم يُنفّذ');
+    await expect(example).toContainText('حساب طالب اصطناعي بالطريقة المصرّح بها');
+    await expect(example).toContainText('ولا تطفّي تسجيل الدخول');
+    const link = example.getByRole('link', { name: 'شوف كيف توثّق عائق التجهيز', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-blocked-setup');
+    const target = page.locator('#qa-proof-blocked-setup');
+    await expect(target).toBeFocused();
+    const details = target.locator('..');
+    if (await details.getAttribute('open') === null) await target.press('Enter');
+    await expect(details).toContainText('لم يُنفّذ: تعذّر التجهيز');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ClipboardCheck, Lightbulb, Target } from 'lucide-react';
 import { BEGINNER_PROMPTS } from '@/src/data/projectPrompts';
 import { productionLessonPath } from '@/src/data/productionTrack';
-import { productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
 import styles from '../production.module.css';
@@ -68,6 +68,16 @@ export default function ProjectStarterPage() {
           </dl>
           <p>ما تحتاج تغيّر مشروعك كله حتى تشرح المشكلة. اكتب دليلًا واحدًا يقدر شخص ثاني يعيده، وما تمسح سجلات حقيقية حتى تجهّز التجربة.</p>
           <a href="#step-verify" className={`${styles.secondary} mt-2`}>انتقل لخطوة جرّب وأصلح خطأ واحدًا</a>
+        </details>
+        <details className={styles.releaseAnswer}>
+          <summary id="starter-test-account-blocker" className={styles.jumpTarget}>وصلت لشاشة الدخول بس ما معي حساب اختبار. هل فشل الحفظ؟</summary>
+          <p><strong>مثال افتراضي:</strong> النسخة المحلية من تطبيق الواجبات فتحت شاشة الدخول. تجربة الحفظ بدها حساب طالب مخصّص للاختبار، والحساب ما كان متاح. النموذج ما انفتح وزر الحفظ ما انضغط.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو سجّلنا؟</dt><dd>«شاشة الدخول فتحت» هي الملاحظة الفعلية في المثال. «حفظ الواجب: لم يُنفّذ» لأن تجهيز الحساب تعذّر. ما نكتب نجح ولا فشل للحفظ.</dd></div>
+            <div><dt>شو الخطوة الجاية؟</dt><dd>جهّز حساب طالب اصطناعي بالطريقة المصرّح بها في بيئة اختبار. أعِد نفس الحالة وسجّل شو ظهر بعد الحفظ. لا تستخدم بيانات شخص حقيقي ولا تطفّي تسجيل الدخول بس عشان تكمّل الاختبار.</dd></div>
+            <div><dt>شو ممكن توثّق هلق؟</dt><dd>دوّن النسخة وآخر خطوة والعائق، واترك تحقق الحفظ مفتوحًا. إذا جرّبت فحصًا مختلفًا بدل الحفظ، سجّل نتيجته لحاله. المثال مش نتيجة تشغيل لمشروعك.</dd></div>
+          </dl>
+          <a href={`${productionLessonPath(15)}#${QA_BLOCKED_SETUP_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف توثّق عائق التجهيز</a>
         </details>
         <div className={styles.actions}>
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق نتائج الاختبار</a>
