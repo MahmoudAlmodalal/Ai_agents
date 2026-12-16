@@ -247,18 +247,20 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
       </summary>
       <div className="space-y-3 border-t border-[var(--border-color)] p-3 sm:p-4">
         <p className="text-sm leading-7 text-[var(--text-muted)]">{draft.guidance}</p>
-        {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
         <p className="text-sm leading-7 text-[var(--text-muted)]">نزّل نسخة من المسودة، وافتحها بمحرّر نصوص. المسار <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi> إلك داخل مشروعك، مش مجلّد بينعمل بالتنزيل. إذا عندك ملف بنفس المسار، انقل الحقول اللي بتحتاجها بدل ما تستبدل محتواه.</p>
         <noscript><p className="text-sm leading-7 text-[var(--text-muted)]">زر النسخ التلقائي بحاجة لجافاسكربت. التنزيل بشتغل بدونه، أو انسخ من النص المعروض يدويًا.</p></noscript>
-        <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
         <div className="flex flex-wrap items-center gap-3">
-          <CopyTextWithFallback text={draft.markdown} kind="draft" />
           <a download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
             aria-label={`تنزيل المسودة: ${filename}`}
             className={`inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 [overflow-wrap:anywhere]">تنزيل المسودة: <bdi dir="ltr"><code>{filename}</code></bdi></span>
           </a>
+          <CopyTextWithFallback text={draft.markdown} kind="draft" />
+        </div>
+        <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
+        <div className="flex flex-wrap items-center gap-3">
+          {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
           {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}

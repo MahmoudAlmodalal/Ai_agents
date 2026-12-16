@@ -285,7 +285,13 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await expect(panel.getByText(/التنزيل بشتغل بدونه/)).toBeVisible();
       await expect(panel.getByRole('button', { name: 'نسخ المسودة', exact: true })).toBeDisabled();
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      // Tab from an expanded summary reaches the download before the long preview.
+      await expect(summary).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+      const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      await page.keyboard.press('Tab');
+      await expect(panel.locator('pre')).toBeFocused();
       expect(download.suggestedFilename()).toBe(filename);
       expect(await download.failure()).toBeNull();
       expect(await readFile(await download.path(), 'utf8')).toBe(draft.markdown);
