@@ -71,7 +71,7 @@ LEARNING_CONTENT_GROUP_A['conceptual-domain-model'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_A['ux-blueprint'].contentVersion = 3;
 LEARNING_CONTENT_GROUP_A['use-case-diagram'].contentVersion = 2;
 LEARNING_CONTENT_GROUP_A['git-project-docs'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 4;
+LEARNING_CONTENT_GROUP_A['srs'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_A['prd-specification'].contentVersion = 4;
 
 LEARNING_CONTENT_GROUP_A['github-docs-collaboration'].contentVersion = 7;

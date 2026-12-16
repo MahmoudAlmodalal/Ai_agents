@@ -485,6 +485,8 @@ export const topic04SrsHtml = `
 | [رابط أو ID] | [ID] | [ID] | [ID أو لم يُكتب] | لم يُشغّل — [السبب أو الدليل عند التشغيل] |</code></pre>
     </div>
     <p class="text-sm leading-7">انسخ الصف لقسم التتبّع في <code dir="ltr">docs/SRS.md</code>. بعد تشغيل الاختبار، اربطه بنتيجة مفصّلة بدل وضع «نجح» على السطر بدون دليل.</p>
+    <p class="no-print mt-2 text-sm leading-7">صف التتبّع بيوصلك للحالة، بس سجلّ الاختبار هو اللي فيه المحاولة والنتيجة. إذا عندك اتصال، افتح المسودة الفارغة واربط معرّف الحالة ومعيارها؛ اترك النتيجة «لم يُشغّل» لحد ما تجرّبها.</p>
+    <a href="/templates#starter-test-results" class="no-print mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجلّ نتيجة الاختبار</a>
   </section>
 
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>

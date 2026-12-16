@@ -53,3 +53,39 @@ test('the separately rendered React simulation appears in the index and still op
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`SRS trace opens the empty project results draft and returns to the exact example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      const traceUrl = '/learn/srs#srs-trace-evidence-title';
+      await page.goto(traceUrl);
+      const trace = page.getByRole('region', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه' });
+      await expect(trace).toContainText('اترك النتيجة «لم يُشغّل» لحد ما تجرّبها');
+      const next = trace.getByRole('link', { name: 'افتح مسودة سجلّ نتيجة الاختبار' });
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      const draft = page.locator('#starter-test-results');
+      await expect(draft).toBeFocused();
+      const panel = draft.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await draft.press('Enter');
+      await expect(panel.locator('pre')).toContainText('المشاهَد فعليًا');
+      await expect(panel.locator('pre')).not.toContainText('TEST-EX-01B');
+      await panel.getByRole('link', { name: 'شوف كيف تربط معيار القبول بنتيجة الاختبار' }).press('Enter');
+      await expect(page).toHaveURL(traceUrl);
+      await expect(page.locator('#srs-trace-evidence-title')).toBeFocused();
+      await expect(page.locator('#srs-trace-evidence-title')).toBeInViewport();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(next).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

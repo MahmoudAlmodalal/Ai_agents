@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const route = '/learn/srs';
 const section = 'srs-trace-evidence-title';
@@ -47,9 +48,11 @@ test('clipboard denial exposes the same exact public section for manual selectio
 
 test('a stored reading place alone does not cause a section link to appear or change the lesson link', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(([slug, anchor]) => {
-    localStorage.setItem(`ai-agents-reader-place-v1:${slug}`, JSON.stringify({ version: 4, anchor }));
-  }, ['srs', section]);
+  const content = getTopicLearningContent('srs');
+  if (!content) throw new Error('Missing SRS learning content');
+  await page.addInitScript(({ slug, anchor, version }) => {
+    localStorage.setItem(`ai-agents-reader-place-v1:${slug}`, JSON.stringify({ version, anchor }));
+  }, { slug: 'srs', anchor: section, version: content.contentVersion });
   await page.goto(route + '?learner=private-marker');
   const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
   await expect(picker.getByRole('link', { name: 'تابع من: من قرار المتطلبات إلى اختبار تقدر تراجعه' })).toBeVisible();
