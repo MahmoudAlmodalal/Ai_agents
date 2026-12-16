@@ -460,6 +460,11 @@ test('handoff keeps access to source separate from access to test evidence witho
     await expect(example).toContainText('الوصول لدليل الاختبار: متعذّر');
     await expect(example).toContainText('هاد مش فشل للاختبار');
     await expect(example).toContainText('لا تفتح الرابط للجميع');
+    const versionExample = example.getByRole('heading', { name: 'فتح التقرير، بس طلع من نسخة قديمة', exact: true }).locator('..');
+    await expect(versionExample).toContainText('الوصول: تأكّد');
+    await expect(versionExample).toContainText('مطابقة نسخة الدليل: لم تطابق');
+    await expect(versionExample).toContainText('نجاح اختبار «أ» مش دليل للنسخة «ب»');
+    await expect(versionExample).toContainText('وصول المستلم: لم يُفحص');
     await example.getByRole('link', { name: 'ارجع لمسودة التسليم وسجّل شو تأكّد' }).press('Enter');
     await expect(page).toHaveURL('/templates#starter-handoff');
     const blank = page.locator('#starter-handoff');
@@ -467,6 +472,7 @@ test('handoff keeps access to source separate from access to test evidence witho
     const panel = blank.locator('..');
     if (await panel.getAttribute('open') === null) await blank.press('Enter');
     await expect(panel.locator('pre')).not.toContainText('الوصول للكود: تأكّد');
+    await expect(panel.locator('pre')).not.toContainText('مطابقة نسخة الدليل: لم تطابق');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

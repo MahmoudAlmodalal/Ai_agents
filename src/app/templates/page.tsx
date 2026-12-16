@@ -172,6 +172,11 @@ export default function TemplatesPage() {
           <summary id={HANDOFF_ACCESS_EXAMPLE_ID} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المستلم فتح نسخة الكود المقصودة، لكن رابط تقرير الاختبار طلب صلاحية مش عنده. سجّل «الوصول للكود: تأكّد» و«الوصول لدليل الاختبار: متعذّر». هاد مش فشل للاختبار، ومش تأكيد إن المستلم قدر يراجع النتيجة.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اطلب من صاحب الدليل يوافق على طريقة مشاركة مناسبة للمستلم، وبعدين أعد فحص الرابط بصلاحيته. لا تفتح الرابط للجميع لمجرّد إنه ما فتح معه.</p>
+          <div className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+            <h3 className="font-bold text-[var(--text-main)]">فتح التقرير، بس طلع من نسخة قديمة</h3>
+            <p>مثال ثاني: المستلم قدر يفتح التقرير، بس معرّف الإصدار جوّاه «أ» والتسليم للنسخة «ب». سجّل «الوصول: تأكّد» و«مطابقة نسخة الدليل: لم تطابق». تطابق اسم الملف ما بكفي، ونجاح اختبار «أ» مش دليل للنسخة «ب».</p>
+            <p className="mt-1">بعد موافقة صاحب الدليل، شارك نسخة مصرح بها ومربوطة بالمعرّف المطلوب، وتأكد إن المستلم نفسه فتح هالنسخة. إذا بس إنت فتحتها بحسابك، سجّل «وصول المستلم: لم يُفحص».</p>
+          </div>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>
         </details>
       </section>
