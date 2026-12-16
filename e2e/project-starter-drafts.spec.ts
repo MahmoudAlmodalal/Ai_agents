@@ -536,3 +536,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an acknowledgement of receipt does not approve a delivery, and the exported draft is blank', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-handoff');
+    const summary = page.locator('#starter-handoff');
+    const draft = summary.locator('..');
+    if (!await draft.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    const jump = draft.getByRole('link', { name: 'شوف مثال فرق الاستلام والقبول' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    const question = page.locator('#handoff-receipt-vs-approval');
+    await expect(question).toBeFocused();
+    const example = question.locator('..');
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await question.press('Enter');
+    await expect(example).toContainText('تأكّد فتح حزمة النسخة «ب»');
+    await expect(example).toContainText('لم يُفحص في المثال');
+    await expect(example).toContainText('معلّق، مش قبول ولا رفض');
+    await expect(example).toContainText('ما صار فحص أو اعتماد فعلي');
+    await example.getByRole('link', { name: 'ارجع للمسودة وسجّل قرار القبول منفصلًا' }).press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(page).toHaveURL('/templates#starter-handoff');
+    const markdown = await draft.locator('pre').textContent();
+    expect(markdown).toContain('## قرار القبول للنسخة المسلّمة');
+    expect(markdown).toContain('[معلّق / مقبول / مرفوض،');
+    expect(markdown).not.toContain('النسخة «ب»');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      draft.getByRole('link', { name: 'تنزيل المسودة: HANDOFF.md' }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('HANDOFF.md');
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(markdown);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -15,6 +15,7 @@ export const metadata = coursePageMetadata(
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 const draftIndexLinkId = (id: string) => `project-draft-index-${id}`;
+const handoffApprovalId = 'handoff-receipt-vs-approval';
 
 const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
   draft: typeof AUTHORED_PROJECT_DRAFTS[number];
@@ -179,6 +180,18 @@ export default function TemplatesPage() {
         <h2 id="template-handoff-title" className="text-xl font-black">مسودة للتسليم</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">وقت يكون عندك نسخة بدك تسلّمها، انسخ المسودة واكتب أدلة الفحص وحدودها. هذه خطوة مختلفة عن مسودات البداية.</p>
         <ProjectDraftDetails draft={PROJECT_HANDOFF_DRAFT} />
+        <OpenDetailsFragment prefix={handoffApprovalId} />
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary id={handoffApprovalId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم قال «وصلتني الحزمة». هل اعتمد النسخة؟</summary>
+          <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> الفريق سلّم النسخة «ب» من تطبيق واجبات. المستلم أكّد إنه فتح الحزمة، لكنه ما جرّب رحلة حفظ واجب. الاتفاق يشترط إن صاحب قرار القبول يراجع الحفظ وظهور الواجب بعد تحديث الصفحة.</p>
+          <dl className="mt-3 grid gap-2 text-sm leading-7 sm:grid-cols-3">
+            <div className="rounded-xl border border-[var(--border-color)] p-3"><dt className="font-bold">الاستلام</dt><dd>تأكّد فتح حزمة النسخة «ب». احفظ إقرار الاستلام ومرجعه.</dd></div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3"><dt className="font-bold">فحص القبول</dt><dd>لم يُفحص في المثال. فتح الملفات ما بيثبت حفظ الواجب أو ظهوره بعد التحديث.</dd></div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3"><dt className="font-bold">قرار القبول</dt><dd>معلّق، مش قبول ولا رفض. سجّل مين بيراجع المعيار ومتى، وأضف القرار لما يصدر للنسخة نفسها.</dd></div>
+          </dl>
+          <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">لو وصل تعليق عن نسخة ثانية، لا تنقله تلقائيًا إلى «ب». ما صار فحص أو اعتماد فعلي في هذا المثال.</p>
+          <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل قرار القبول منفصلًا</a>
+        </details>
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={HANDOFF_ACCESS_EXAMPLE_ID} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المستلم فتح نسخة الكود المقصودة، لكن رابط تقرير الاختبار طلب صلاحية مش عنده. سجّل «الوصول للكود: تأكّد» و«الوصول لدليل الاختبار: متعذّر». هاد مش فشل للاختبار، ومش تأكيد إن المستلم قدر يراجع النتيجة.</p>
@@ -291,6 +304,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
         </div>
         <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
         <div className="flex flex-wrap items-center gap-3">
+          {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}
           {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
