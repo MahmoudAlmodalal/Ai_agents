@@ -1223,3 +1223,10 @@ html:has(#faq-stages-title:target, #stitch-session-contents:target) { scroll-beh
 /* Keep BorrowHub's focused native anchors in view on rapid Back/forward and without scripts. */
 html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target, li[id^="borrowhub-rule-"]:target) { scroll-behavior: auto; }
 .topic-authored-html :is(section, h2, h3, h4)[id]:target { scroll-margin-top: 7rem; }
+
+
+/* Only the definition selected by the native fragment offers this return.
+   A full glossary should not add one more Tab stop to every definition. */
+.glossary-index-return { display: none; }
+.glossary-definition:has(h2:target) .glossary-index-return { display: inline-flex; }
+html:has(#glossary-name-index:target) { scroll-behavior: auto; }

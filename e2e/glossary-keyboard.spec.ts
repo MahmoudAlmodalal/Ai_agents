@@ -42,7 +42,7 @@ test('the glossary keeps native definition and lesson links without presenting a
     await expect(page.getByRole('heading', { name: /تسابق ردود البحث/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(page.getByRole('article', { name: 'PRD', exact: true }).getByRole('link', { name: 'اقرأ الموضوع PRD', exact: true })).toHaveAccessibleName('اقرأ الموضوع PRD');
-    await term.locator('..').getByRole('link').press('Enter');
+    await term.locator('..').locator('a[data-glossary-result]').press('Enter');
     await expect(page).toHaveURL(/\/learn\/tailwind-css-responsive#tailwind-token-value-title$/);
     await expect(page.locator('#tailwind-token-value-title')).toBeInViewport();
   } finally {
@@ -68,6 +68,16 @@ for (const javaScriptEnabled of [true, false]) {
         const heading = page.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
+        const definition = heading.locator('xpath=ancestor::*[self::article or self::aside][1]');
+        const back = definition.getByRole('link', { name: 'ارجع لفهرس أسماء المصطلحات' });
+        await expect(page.getByRole('link', { name: 'ارجع لفهرس أسماء المصطلحات' })).toHaveCount(1);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/glossary#glossary-name-index');
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        await expect(index).toBeVisible();
+        await expect(page.getByRole('link', { name: 'ارجع لفهرس أسماء المصطلحات' })).toHaveCount(0);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
