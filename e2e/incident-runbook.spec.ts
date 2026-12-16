@@ -126,3 +126,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`runbook review returns to examples without starting a download (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloaded = false;
+      page.on('download', () => { downloaded = true; });
+      await page.goto('/learn/production/19');
+      await page.getByRole('link', { name: 'افتح قالب سجلّ الملاحظة' }).press('Enter');
+      const summary = page.locator(anchor);
+      const panel = summary.locator('..');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+      const review = panel.getByRole('region', { name: 'قبل ما تعتمد سجلّ المراقبة' });
+      await expect(review.getByRole('listitem')).toHaveCount(3);
+      await expect(review.getByRole('list')).toHaveCSS('list-style-type', 'decimal');
+      await expect(review).toContainText('أي نقص ممكن يغيّر القرار');
+      await expect(review).toContainText('اتفقتوا عليه قبل القياس');
+      const back = review.getByRole('link', { name: 'ارجع لفهرس أمثلة الأعطال' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+      await expect(page).toHaveURL('/learn/production/19#incident-case-index');
+      await expect(index.getByRole('heading')).toBeFocused();
+      await expect(panel).toHaveAttribute('open', '');
+      expect(downloaded).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

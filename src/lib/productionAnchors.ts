@@ -15,6 +15,7 @@ export const RELEASE_FLAG_GLOSSARY_ID = 'term-feature-flag';
 export const RELEASE_SIDE_EFFECT_ID = 'release-side-effect-rollback';
 export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
+export const INCIDENT_CASE_INDEX_ID = 'incident-case-index';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
 export const INCIDENT_COVERAGE_EXAMPLE_ID = 'incident-coverage-example';
 export const DEMO_EXAMPLES_ID = 'demo-case-index';

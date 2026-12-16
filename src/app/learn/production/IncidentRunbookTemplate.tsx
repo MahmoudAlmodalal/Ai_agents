@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -15,6 +15,17 @@ export function IncidentRunbookTemplate() {
       <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>افتح المثال المحلول لاستعادة البيانات</a>
     </div>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="incident-runbook-template" template={PRODUCTION_WORKSHEET_TEXT[19]} filename="runbook.md" />
-    <a href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`} className={`${styles.secondary} mt-3`}>ارجع لمثال تغطية القياس</a>
+    <section className={styles.traceTakeaways} aria-labelledby="incident-runbook-review">
+      <h3 id="incident-runbook-review">قبل ما تعتمد سجلّ المراقبة</h3>
+      <ol className="list-decimal space-y-2 ps-5">
+        <li>هل زميلك بقدر يعيد حساب النسبة من عدد المحاولات ونتائجها، ضمن نفس الفترة؟ إذا تعذّر الحساب، اكتب ليش بدل ما تترك صفر يوحي إنه ما صار فشل.</li>
+        <li>هل بيقدر يميّز اللي رصدته عن اللي بقي مجهول أو ما قسته؟ اربط الدليل من غير بيانات شخصية، واكتب أي نقص ممكن يغيّر القرار.</li>
+        <li>هل قرار الإغلاق مطابق للشرط اللي اتفقتوا عليه قبل القياس؟ وضّح شو أثبت الإجراء المؤقت، ولا تسجّل السبب كأنه مؤكّد بدون دليل.</li>
+      </ol>
+      <div className={styles.evidenceSheetActions}>
+        <a href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`} className={styles.secondary}>ارجع لمثال تغطية القياس</a>
+        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+      </div>
+    </section>
   </details>;
 }
