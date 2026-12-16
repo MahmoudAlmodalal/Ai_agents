@@ -29,7 +29,7 @@ import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSecti
 import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
-import { SavedLessonVersion } from './SavedLessonVersion';
+import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
 export type CurrentReaderPlaces = Record<string, { version: number; sections: ReaderSection[] }>;
@@ -79,7 +79,7 @@ function SavedReaderPlace({ item, isOnline, current }: {
   }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
 
   if (!place) return null;
-  return <a href={`/learn/${item.slug}#${place[0]}`} aria-describedby="saved-reading-destination" className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+  return <a href={`/learn/${item.slug}#${place[0]}`} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
   </a>;
 }
@@ -635,7 +635,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
                   <Link
                     href={`/learn/${item.slug}`}
-                    aria-describedby="saved-reading-destination"
+                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)}
                     data-saved-lesson-read=""
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
                   >

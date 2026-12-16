@@ -1,6 +1,9 @@
 import React from 'react';
 import { compareSavedContentVersion } from '@/src/lib/savedContentVersion';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
+
+export const savedLessonVersionLabelId = (slug: string) => savedLessonFragment(slug) + '-version';
 
 export function SavedLessonVersion({ saved, catalog, online, slug }: {
   saved: number; catalog?: number; online: boolean; slug: string;
@@ -9,11 +12,11 @@ export function SavedLessonVersion({ saved, catalog, online, slug }: {
   const comparison = compareSavedContentVersion(saved, catalog);
   return (
     <div className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
-      <p>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></p>
+      <p id={savedLessonVersionLabelId(slug)}>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></p>
       {comparison === 'opened-newer' && <div className="font-semibold text-[var(--text-main)]">
         <p>
           الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">{catalog}</bdi>.
-          هاي النسخة لسه قابلة للقراءة. لتحديثها، افتح الدرس وأنت متصل واختَر «تحديث النسخة المحفوظة».
+          هاي النسخة لسه قابلة للقراءة. فتح الدرس ما بيستبدلها. لتحديثها، افتح الدرس وأنت متصل، واختَر «تحديث النسخة المحفوظة» وانتظر تأكيد الحفظ.
         </p>
         {online && <a href={`/learn/${encodeURIComponent(slug)}#${READER_ANCHORS.saveTools}`}
           className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

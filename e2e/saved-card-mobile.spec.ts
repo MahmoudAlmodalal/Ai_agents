@@ -39,6 +39,10 @@ test('long saved titles stay readable and reading and removal are touch-sized on
 
   const card = title.locator('xpath=ancestor::article[1]');
   const read = card.getByRole('link', { name: `قراءة الدرس : ${await title.innerText()}`, exact: true });
+  const version = card.getByText(/إصدار المحتوى المحفوظ:/);
+  const versionNumber = await version.locator('bdi').innerText();
+  await expect(read).toHaveAccessibleDescription(new RegExp('بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح.*إصدار المحتوى المحفوظ: ' + versionNumber));
+  await expect(version.locator('bdi')).toHaveAttribute('dir', 'ltr');
   const remove = card.getByRole('button', { name: /إزالة موضوع وكيل البرمجة/ });
   const subtitle = card.getByText(/مفهوم الوكيل، صلاحيات الملفات والأوامر/);
   await expect(subtitle).toBeVisible();

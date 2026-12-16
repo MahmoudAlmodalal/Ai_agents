@@ -9,6 +9,8 @@ test('saved reader labels an older readable version without claiming a live upda
   assert.match(older, /إصدار المحتوى المحفوظ: <bdi dir="ltr">3<\/bdi>/);
   assert.match(older, /الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">4<\/bdi>/);
   assert.match(older, /هاي النسخة لسه قابلة للقراءة/);
+  assert.match(older, /saved-lesson-user-flow-modeling-version/);
+  assert.match(older, /فتح الدرس ما بيستبدلها.*انتظر تأكيد الحفظ/);
   assert.match(older, /تحديث النسخة المحفوظة/);
   assert.doesNotMatch(older, /href=/);
   const online = renderToStaticMarkup(<SavedLessonVersion saved={3} catalog={4} online slug="user-flow-modeling" />);
