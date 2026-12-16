@@ -140,3 +140,29 @@ test('a bodyless success is distinct from a frontend parse failure in the blank 
   await expect(page.locator('#term-http-204')).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a late older acknowledgement cannot replace the latest confirmed title', async ({ page }) => {
+  await page.goto('/learn/production/14#save-response-after-edit');
+  const question = page.locator('#save-response-after-edit');
+  const example = question.locator('..');
+  if (await example.getAttribute('open') === null) await question.press('Enter');
+  const late = example.getByRole('region', { name: 'وصل تأكيد قديم بعد تأكيد تعديل أحدث. شو يضل ظاهر؟' });
+  await expect(late).toContainText('الواجهة عرضت نتيجة ٨ أولًا');
+  await expect(late).toContainText('خلّي عنوان النسخة ٨ ظاهرًا');
+  await expect(late).toContainText('مش ترتيب وصول الردود');
+  await expect(late).toContainText('قراءة مستقلة لنفس السجل');
+  await late.getByRole('link', { name: 'افتح قالب توثيق الردود المتأخّرة' }).press('Enter');
+  const summary = page.locator('#integration-review-worksheet');
+  const panel = summary.locator('..');
+  await expect(summary).toBeFocused();
+  if (await panel.getAttribute('open') === null) await summary.press('Enter');
+  const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(template).toHaveValue(/ترتيب النسخ المعروف، ترتيب وصول الردود، وما ظهر بالواجهة وفي قراءة المتابعة/);
+  await expect(template).not.toHaveValue(/عنوان النسخة ٨|واجب البرمجة النهائي/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
