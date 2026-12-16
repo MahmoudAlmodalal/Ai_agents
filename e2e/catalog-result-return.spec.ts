@@ -85,3 +85,33 @@ for (const path of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+test('a hidden exact lesson is recoverable even when related lessons are already shown', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const open = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const category = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: /^الواجهات والفرونت إند/ });
+  const type = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+  await category.press('Enter');
+  await type.press('Enter');
+  await open.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+  await input.fill('screen-inventory');
+  const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+  await expect(grid.locator('[data-catalog-result="ux-blueprint:title"]')).toBeVisible();
+  const exact = grid.locator('[data-catalog-result="screen-inventory:title"]');
+  await expect(exact).toHaveCount(0);
+  const notice = page.getByRole('complementary', { name: 'الدرس المطابق مخفي بفلتر' });
+  await expect(notice).toContainText('مخبّيه فلتر نوع المحتوى');
+  const show = notice.getByRole('button', { name: 'اعرض الدرس المطابق مع إبقاء البحث', exact: true });
+  expect((await show.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await show.press('Enter');
+  await expect(grid).toBeFocused();
+  await expect(grid.locator('article.topic-card h3 a').first()).toHaveAttribute('href', '/learn/screen-inventory');
+  await expect(notice).toHaveCount(0);
+  await expect(input).toHaveValue('screen-inventory');
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
+  await expect(type).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -16,7 +16,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { buildTopicSearchFields, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches, topicMatches } from '@/src/utils/searchUtils.ts';
+import { buildTopicSearchFields, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches, topicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -339,6 +339,14 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     if (selectedCategory === 'all') return candidateTopics;
     return candidateTopics.filter((topic) => topic.category === selectedCategory);
   }, [candidateTopics, selectedCategory]);
+
+  // Show a targeted recovery even when incidental matches still fill the grid.
+  const exactQuery = hasTextSearch ? normalizeTechnicalSearch(searchQuery) : '';
+  const exactTopic = exactQuery ? searchScopedTopics.find(topic =>
+    normalizeTechnicalSearch(topic.title) === exactQuery || normalizeTechnicalSearch(topic.slug) === exactQuery) : undefined;
+  const hiddenExactTopic = exactTopic && filteredTopics.length > 0 && !filteredTopics.includes(exactTopic) ? exactTopic : undefined;
+  const exactBlockedByCategory = hiddenExactTopic && selectedCategory !== 'all' && hiddenExactTopic.category !== selectedCategory;
+  const exactBlockedByType = hiddenExactTopic && selectedContentType !== 'all' && !hiddenExactTopic.contentTypes.includes(selectedContentType);
 
   const canRevealWithoutCategory = selectedCategory !== 'all' && candidateTopics.length > 0;
   const canRevealWithoutType = selectedContentType !== 'all'
@@ -968,6 +976,13 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         />
 
         {/* Dynamic Topic Grid */}
+        {hiddenExactTopic && (exactBlockedByCategory || exactBlockedByType) && (
+          <aside aria-label="الدرس المطابق مخفي بفلتر" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]">
+            <p>في درس مطابق بالضبط: <bdi dir="auto" className="font-bold">{hiddenExactTopic.title}</bdi>. مخبّيه {exactBlockedByCategory && exactBlockedByType ? 'فلتر القسم وفلتر نوع المحتوى' : exactBlockedByCategory ? 'فلتر القسم' : 'فلتر نوع المحتوى'}.</p>
+            <button type="button" onClick={() => revealFilteredSearchMatches(exactBlockedByCategory ? (exactBlockedByType ? 'both' : 'category') : 'type')}
+              className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض الدرس المطابق مع إبقاء البحث</button>
+          </aside>
+        )}
         {productionLecture ? (
           <section aria-labelledby="production-lecture-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">محاضرة من مسار الإنتاج</h3>
