@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
 const steps = [
   ['اربط واختبر', 14, 'integration-review.md'],
@@ -60,7 +61,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeInViewport();
       await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
-      await expect(index.getByRole('link')).toHaveCount(14);
+      await expect(index.getByRole('link')).toHaveCount(21);
       await page.keyboard.press('Tab');
       const first = index.getByRole('link').first();
       await expect(first).toBeFocused();
@@ -120,3 +121,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('each production card opens its exact blank worksheet without starting a download', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    for (const { lesson, artifact, id } of PRODUCTION_WORKSHEETS) {
+      await page.goto(`/learn/production#production-lecture-${lesson}`);
+      const card = page.locator(`#production-lecture-${lesson}`);
+      await expect(card).toBeFocused();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      const link = card.locator('..').getByRole('link', { name: `قالب المحاضرة: ${artifact}`, exact: true });
+      await expect(link).toBeFocused();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(`/learn/production/${lesson}#${id}`);
+      const summary = page.locator(`#${id}`);
+      await expect(summary).toBeFocused();
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      await expect(summary.locator('..').getByRole('link', { name: `تنزيل القالب: ${artifact}`, exact: true })).toBeVisible();
+    }
+    expect(downloads).toBe(0);
+  } finally {
+    await context.close();
+  }
+});

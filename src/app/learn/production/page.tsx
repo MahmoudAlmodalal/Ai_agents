@@ -4,7 +4,7 @@ import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfol
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { DEMO_REHEARSAL_PATH, PRODUCTION_LAB_ID, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_REHEARSAL_PATH, PRODUCTION_LAB_ID, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata(
   'سلاح العصر: من الكود إلى الإنتاج',
@@ -82,6 +82,7 @@ export default function ProductionTrackPage() {
         <ol className={styles.lessonList}>
           {PRODUCTION_LESSONS.map((lesson, index) => {
             const Icon = icons[index];
+            const worksheet = PRODUCTION_WORKSHEETS.find(item => item.lesson === lesson.number);
             return (
               <li key={lesson.number} className={styles.lessonEntry}>
                 <Link id={productionLessonCardId(lesson.number)} href={productionLessonPath(lesson.number)} className={styles.lessonCard}>
@@ -105,6 +106,9 @@ export default function ProductionTrackPage() {
                 <a className={styles.secondary} href={`${productionLessonPath(lesson.number)}#${PRODUCTION_LAB_ID}`}>
                   طبّق المحاضرة <bdi dir="ltr">{lesson.number}</bdi>
                 </a>
+                {worksheet && <a className={`${styles.secondary} min-w-0 flex-wrap`} href={productionWorksheetPath(lesson.number, worksheet.id)}>
+                  <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+                </a>}
               </li>
             );
           })}
