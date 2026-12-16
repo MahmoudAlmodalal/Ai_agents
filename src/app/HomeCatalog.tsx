@@ -311,17 +311,20 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     ]));
   }, [hasTextSearch, TOPICS]);
 
-  const candidateTopics = React.useMemo(() => {
+  const searchScopedTopics = React.useMemo(() => {
     return TOPICS.filter((topic) => {
       if (showFavoritesOnly && !bookmarks.includes(topic.slug) && !bookmarks.includes(topic.id)) return false;
-      if (selectedContentType !== 'all' && !topic.contentTypes.includes(selectedContentType)) return false;
 
       if (productionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
       return !searchFields || topicMatches(searchQuery, searchFields);
     });
-  }, [searchQuery, selectedContentType, showFavoritesOnly, bookmarks, searchableTopics, requestedLesson, productionLecture, TOPICS]);
+  }, [searchQuery, showFavoritesOnly, bookmarks, searchableTopics, requestedLesson, productionLecture, TOPICS]);
+
+  const candidateTopics = React.useMemo(() => selectedContentType === 'all'
+    ? searchScopedTopics
+    : searchScopedTopics.filter(topic => topic.contentTypes.includes(selectedContentType)), [searchScopedTopics, selectedContentType]);
 
   // Derived category counts before selected-category restriction
   const categoryCounts = React.useMemo(() => {
@@ -504,14 +507,25 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     setShowFavoritesOnly(false);
   };
 
-  const resetFiltersAndFocusResults = (keepFavorites: boolean) => {
-    if (keepFavorites) clearTopicFilters();
-    else handleResetFilters();
+  const focusTopicGrid = () => {
     requestAnimationFrame(() => {
       const grid = topicGrid.current;
       grid?.focus({ preventScroll: true });
       if (grid) revealTopicResults(grid);
     });
+  };
+
+  const resetFiltersAndFocusResults = (keepFavorites: boolean) => {
+    if (keepFavorites) clearTopicFilters();
+    else handleResetFilters();
+    focusTopicGrid();
+  };
+
+  const revealFilteredSearchMatches = () => {
+    clearSharedTopicSearch();
+    setSelectedCategory('all');
+    setSelectedContentType('all');
+    focusTopicGrid();
   };
 
   // TTS Helper Functions
@@ -1054,6 +1068,13 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               ) : 'لا توجد نتائج مع الفلاتر الحالية.'}
               {showFavoritesOnly && ' مواضيعك المفضلة ما زالت محفوظة.'}
             </p>
+            {hasSearchQuery && searchScopedTopics.length > 0 && <div className="mb-3">
+              <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">في نتائج مطابقة، بس فلتر القسم أو نوع المحتوى مخبّيها. بتقدر تظهرها بدون مسح عبارة البحث{showFavoritesOnly && ' أو الخروج من المفضلة'}.</p>
+              <button type="button" onClick={revealFilteredSearchMatches}
+                className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                اعرض نتائج البحث بدون فلتر القسم والنوع
+              </button>
+            </div>}
             <button
               type="button"
               onClick={() => resetFiltersAndFocusResults(showFavoritesOnly)}

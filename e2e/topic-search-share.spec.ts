@@ -311,3 +311,29 @@ test('removing the last visible favorite keeps other saved topics and the curren
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة', exact: true })).toBeFocused();
 });
+
+test('hidden catalog matches can be revealed without losing the query or favorites scope', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp'])));
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await toggle.press('Enter');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+  await diagrams.press('Enter');
+  const reveal = page.getByRole('button', { name: 'اعرض نتائج البحث بدون فلتر القسم والنوع', exact: true });
+  await search.fill('مصطلح-تجريبي-مش-موجود');
+  await expect(reveal).toHaveCount(0);
+  await search.fill('درس ١');
+  await expect(reveal).toBeVisible();
+  expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reveal.press('Enter');
+  await expect(page.getByRole('group', { name: 'المواضيع', exact: true })).toBeFocused();
+  await expect(search).toHaveValue('درس ١');
+  await expect(diagrams).toHaveAttribute('aria-pressed', 'false');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('article.topic-card h3 a')).toHaveAttribute('href', '/learn/project-idea-mvp');
+  expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
