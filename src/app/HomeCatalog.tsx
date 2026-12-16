@@ -948,9 +948,13 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         ) : visibleTopics.length > 0 ? (
           <>
             <noscript>
-              <p className="mb-3 text-sm leading-7 text-[var(--text-muted)]">
-                روابط القراءة تعمل بدون JavaScript. لتصفّح بقية المواضيع، افتح <Link href="/learn" className="font-bold underline">مسار التعلم</Link>.
-              </p>
+              <div className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+                <p>روابط القراءة بتشتغل بدون JavaScript، بس البحث والتصفية في هذه الصفحة ما بيشتغلوا. إذا بتدور على درس أو محاضرة إنتاج، افتح الفهرس المناسب.</p>
+                <div className="mt-1 flex flex-wrap gap-x-3">
+                  <a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
+                  <a href="/learn/production#lectures" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح محاضرات الإنتاج السبع</a>
+                </div>
+              </div>
             </noscript>
             <div ref={topicGrid} onClickCapture={rememberFilteredResult} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {visibleTopics.map((topic) => (

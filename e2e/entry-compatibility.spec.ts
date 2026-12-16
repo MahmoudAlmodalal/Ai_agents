@@ -200,6 +200,28 @@ test('the server-rendered catalog does not advertise an unavailable search short
   }
 });
 
+test('without JavaScript the catalog gives keyboard paths to both course indexes', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const [name, href, target] of [
+      ['تصفّح الدروس حسب المرحلة', '/learn#learn-stage-index', '#learn-stage-index'],
+      ['تصفّح محاضرات الإنتاج السبع', '/learn/production#lectures', '#lectures'],
+    ]) {
+      await page.goto('/');
+      await expect(page.getByText(/البحث والتصفية في هذه الصفحة ما بيشتغلوا/)).toBeVisible();
+      const link = page.getByRole('link', { name, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(href);
+      await expect(page.locator(target)).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('the introductory answer marks the chosen option and offers a concrete next action', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto('/start');
