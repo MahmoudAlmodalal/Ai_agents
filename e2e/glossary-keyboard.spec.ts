@@ -85,3 +85,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a filtered glossary index jumps to any matching definition without resetting the search', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  const indexToggle = page.getByText('افتح فهرس نتائج البحث', { exact: true });
+  await search.fill('diagram');
+  expect((await indexToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await indexToggle.press('Enter');
+  const list = page.getByRole('navigation', { name: 'روابط نتائج بحث القاموس' });
+  const choice = list.getByRole('link', { name: 'Sequence Diagram', exact: true });
+  await expect(choice).toBeVisible();
+  await expect(list.getByRole('link', { name: 'Activity Diagram', exact: true })).toBeVisible();
+  await expect(list.getByRole('link', { name: 'GitHub', exact: true })).toHaveCount(0);
+  expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await choice.press('Enter');
+  const term = page.getByRole('heading', { name: 'Sequence Diagram', exact: true });
+  await expect(term).toBeFocused();
+  await expect(term).toBeInViewport();
+  await expect(search).toHaveValue('diagram');
+  const back = page.getByRole('link', { name: 'ارجع لفهرس نتائج البحث', exact: true });
+  await expect(back).toHaveCount(1);
+  await back.press('Enter');
+  await expect(indexToggle).toBeFocused();
+  await expect(choice).toBeVisible();
+  await expect(search).toHaveValue('diagram');
+  await search.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Activity Diagram', exact: true })).toBeFocused();
+  await search.fill('سباق الردود');
+  await expect(indexToggle).toHaveCount(0);
+  await search.press('Escape');
+  await expect(page.getByText('افتح فهرس أسماء المصطلحات', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

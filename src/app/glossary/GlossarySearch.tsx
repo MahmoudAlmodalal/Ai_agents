@@ -27,10 +27,10 @@ const exampleQueries = ['PK/FK', 'توكن التصميم', 'سباق الردو
 const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: string }>();
 const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outline-offset-4 target:outline-[var(--focus-ring)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
-function BackToNamesIndex() {
+function BackToNamesIndex({ filtered }: { filtered: boolean }) {
   return <a href="#glossary-name-index"
     className="glossary-index-return min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
-    ارجع لفهرس أسماء المصطلحات
+    {filtered ? 'ارجع لفهرس نتائج البحث' : 'ارجع لفهرس أسماء المصطلحات'}
   </a>;
 }
 
@@ -48,6 +48,9 @@ export default function GlossarySearch() {
   const resultLabel = [primaryCount, additionalCount].filter(Boolean).join(' · ') || 'لا توجد نتائج؛ جرّب كلمة أخرى.';
   const firstMatchAnchor = query.trim() ? visible[0]?.anchor ?? additionalResults[0]?.anchor : undefined;
   const noMatches = query.trim().length > 0 && visible.length === 0 && additionalResults.length === 0;
+  const filtered = query.trim().length > 0;
+  const indexTerms = [...visible, ...additionalResults];
+  const showIndex = !filtered || indexTerms.length > 1;
   function changeLookup(value: string) {
     setQuery(value);
     search.current?.focus();
@@ -140,11 +143,11 @@ export default function GlossarySearch() {
     </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
       التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
     </p>}
-    {!query.trim() && <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
-      <summary id="glossary-name-index" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المصطلحات</summary>
-      <nav aria-label="روابط التعريفات في القاموس" className="border-t border-[var(--border-color)] py-3">
+    {showIndex && <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+      <summary id="glossary-name-index" className="scroll-mt-28 min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{filtered ? 'افتح فهرس نتائج البحث' : 'افتح فهرس أسماء المصطلحات'}</summary>
+      <nav aria-label={filtered ? 'روابط نتائج بحث القاموس' : 'روابط التعريفات في القاموس'} className="border-t border-[var(--border-color)] py-3">
         <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
-          {[...COURSE_GLOSSARY, ...additionalTerms].map(item => (
+          {indexTerms.map(item => (
             <li key={item.anchor} className="min-w-0">
               <a href={'#' + item.anchor} className="flex min-h-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <bdi dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{'label' in item ? item.label : item.term}</bdi>
@@ -190,7 +193,7 @@ export default function GlossarySearch() {
               {item.example.label}
             </Link>}
             {firstMatchAnchor === item.anchor && renderEditSearch()}
-            {!query.trim() && <BackToNamesIndex />}
+            {showIndex && <BackToNamesIndex filtered={filtered} />}
           </div>
         </article>
       ))}
@@ -205,7 +208,7 @@ export default function GlossarySearch() {
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
               <Link href={item.href} data-glossary-result={item.anchor} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
               {firstMatchAnchor === item.anchor && renderEditSearch()}
-              {!query.trim() && <BackToNamesIndex />}
+              {showIndex && <BackToNamesIndex filtered={filtered} />}
             </div>
           </aside>
         ))}
