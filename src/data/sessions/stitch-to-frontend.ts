@@ -1213,6 +1213,16 @@ export const sessionClosingHtml = `
     </dl>
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق أسماء الروابط والتنقّل</a>
   </details>
+  <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    <summary id="stitch-mobile-tab-order" class="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: ترتيب الأزرار صح بالصورة. هل التنقّل بالكيبورد واضح؟</summary>
+    <p class="mt-2 text-sm leading-7"><strong>مثال افتراضي:</strong> نموذج تصفية طلبات الاستعارة يعرض «حالة الطلب» ثم «طبّق الفلتر» على الموبايل. لقطته تطابق التصميم، لكن تجربة الكيبورد تنقل التركيز إلى «طبّق الفلتر» قبل حقل الحالة. الشرط في هذه المهمة أن يصل الطالب للحقل أولًا من غير لف ودوران.</p>
+    <dl class="mt-3 space-y-2 text-sm leading-7">
+      <div><dt class="font-bold">شو تقارن؟</dt><dd>على عرض موبايل واتجاه عربي، ابدأ قبل النموذج. سجّل ترتيب التركيز الظاهر مع <bdi dir="ltr">Tab</bdi>، ثم ارجع مع <bdi dir="ltr">Shift+Tab</bdi>. قارن الترتيب بمسار الاستخدام، مش بمكان الأزرار في لقطة الشاشة فقط.</dd></div>
+      <div><dt class="font-bold">شو تصحّح؟</dt><dd>خلّي ترتيب عناصر الصفحة يدعم نفس المسار المفهوم على الموبايل والشاشة الواسعة. لا تعالج الاختلاف بإضافة أرقام موجبة إلى <bdi dir="ltr"><code>tabindex</code></bdi>. أعد فحص التركيز المرئي، وجرّب اختيار حالة وتطبيقها على قائمة تمثيلية.</dd></div>
+      <div><dt class="font-bold">شو توثّق؟</dt><dd>اكتب عرض الشاشة، الترتيب المتوقع، والترتيب الذي رصدته بعد الفحص. مطابقة الصورة ما بتثبت سهولة التنقّل. فحص الكيبورد ما بيغني عن فحص قارئ الشاشة أو ربط الخادم. في هذا المثال الفحص المقترح «لم يُنفّذ».</dd></div>
+    </dl>
+    <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق ترتيب التنقّل</a>
+  </details>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">معايير التسليم</h3>
   <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">

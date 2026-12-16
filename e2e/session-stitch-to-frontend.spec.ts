@@ -237,3 +237,34 @@ test('the Stitch assignment checks unique accessible names and exact destination
     await context.close();
   }
 });
+
+test('the Stitch assignment distinguishes visual order from keyboard order without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/stitch-to-frontend#assignment');
+    const summary = page.locator('#stitch-mobile-tab-order');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('تنقل التركيز إلى «طبّق الفلتر» قبل حقل الحالة');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['Tab', 'Shift+Tab', 'tabindex']);
+    await expect(example).toContainText('لا تعالج الاختلاف بإضافة أرقام موجبة');
+    await expect(example).toContainText('فحص الكيبورد ما بيغني عن فحص قارئ الشاشة أو ربط الخادم');
+    await expect(example).toContainText('الفحص المقترح «لم يُنفّذ»');
+    const link = example.getByRole('link', { name: 'افتح مسودة توثيق ترتيب التنقّل', exact: true });
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const draft = page.locator('#starter-test-results');
+    await expect(draft).toBeFocused();
+    const panel = draft.locator('..');
+    if (await panel.getAttribute('open') === null) await draft.press('Enter');
+    await expect(panel.locator('pre')).toHaveText(PROJECT_TEST_RESULTS_DRAFT.markdown, { useInnerText: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
