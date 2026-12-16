@@ -266,3 +266,40 @@ test('the end of the learning map points to the production entry check without s
     await context.close();
   }
 });
+
+test('each stage links to its own blank draft or reference card without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    const resources = [
+      ['01', 'افتح مسودة سياق المشروع', '/templates#starter-project-context', /مسودة فارغة/],
+      ['02', 'راجع حقول مرجع تدفق المستخدم', '/templates#reference-user-flow', /مش ملفًا للتنزيل/],
+      ['03', 'راجع حقول مرجع فحص ERD', '/templates#reference-erd-review', /مش مخطط قاعدة بيانات جاهز/],
+      ['04', 'افتح مسودة توثيق أدلة التصميم', '/templates#starter-design-evidence', /مسودة فارغة/],
+      ['05', 'افتح مسودة نتائج الاختبار', '/templates#starter-test-results', /مسودة فارغة/],
+      ['06', 'افتح قالب فهرس أدلة التسليم', '/learn/production#portfolio-sheet-source', /مش إثبات نشر أو تسليم/],
+    ] as const;
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    for (const [id, name, href, description] of resources) {
+      await page.goto(`/learn#overview-stage-${id}`);
+      const stage = page.locator(`#overview-stage-${id}`).locator('xpath=ancestor::article[1]');
+      await expect(stage.getByRole('heading', { name: 'مخرجات تبنيها في مشروعك:' })).toBeVisible();
+      const link = stage.getByRole('link', { name, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(link).toHaveAccessibleDescription(description);
+      await link.press('Enter');
+      await expect(page).toHaveURL(href);
+      const destination = page.locator(href.slice(href.indexOf('#')));
+      await expect(destination).toBeInViewport();
+      if (href.includes('#reference-')) {
+        await expect(destination).toContainText('غير متاح للتنزيل');
+        await expect(destination.locator('a[download]')).toHaveCount(0);
+      }
+      expect(downloads).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});

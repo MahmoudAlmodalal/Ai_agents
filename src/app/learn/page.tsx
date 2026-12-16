@@ -14,12 +14,24 @@ import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
+import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
+import { referenceCardId } from '@/src/lib/templateStages';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
   'خارطة طريق تعليمية توضح المراحل الـ 6 لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي من الفكرة إلى الإنتاج.',
   'مسار التعلم الشامل: رحلة المهندس من الفكرة إلى الإنتاج',
 );
+
+const stageWorkingResources: Record<string, { href: string; action: string; detail: string }> = {
+  '01': { href: `/templates#${PROJECT_STARTER_DRAFTS[0].id}`, action: 'افتح مسودة سياق المشروع', detail: 'مسودة فارغة لكتابة المشكلة والنطاق، مش وثيقة متطلبات جاهزة.' },
+  '02': { href: `/templates#${referenceCardId('user-flow')}`, action: 'راجع حقول مرجع تدفق المستخدم', detail: 'حقول مرجعية لترتيب المسار والفروع. بطاقة للقراءة، مش ملفًا للتنزيل.' },
+  '03': { href: `/templates#${referenceCardId('erd-review')}`, action: 'راجع حقول مرجع فحص ERD', detail: 'حقول لمراجعة العلاقات والقيود. بطاقة للقراءة، مش مخطط قاعدة بيانات جاهز.' },
+  '04': { href: `/templates#${PROJECT_DESIGN_EVIDENCE_DRAFT.id}`, action: 'افتح مسودة توثيق أدلة التصميم', detail: 'مسودة فارغة لتحديد مصدر قيم التصميم قبل نقلها للملف النهائي.' },
+  '05': { href: `/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`, action: 'افتح مسودة نتائج الاختبار', detail: 'مسودة فارغة لتكتب شو توقّعت، وشو شفت، وشو ما جرّبته.' },
+  '06': { href: PORTFOLIO_SHEET_PATH, action: 'افتح قالب فهرس أدلة التسليم', detail: 'قالب فارغ لجمع روابط أدلتك، مش إثبات نشر أو تسليم.' },
+};
 
 function StageDeliverable({ text }: { text: string }) {
   // Only a real document path is code. Keep learner-facing prose in RTL and
@@ -132,6 +144,7 @@ export default function LearnOverviewPage() {
           </nav>
           <div className="space-y-6">
             {stages.map((stage) => {
+              const resource = stageWorkingResources[stage.stageNumber];
               const stageTopics = stage.groups.flatMap(group => group.topicSlugs).map(slug => {
                 const topic = topicBySlug.get(slug);
                 if (!topic) throw new Error(`Unknown topic in stage overview: ${slug}`);
@@ -188,7 +201,7 @@ export default function LearnOverviewPage() {
                           <div>
                             <h4 className="text-xs sm:text-sm font-black text-[var(--text-main)] mb-3 flex items-center gap-2">
                               <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                              <span>المخرجات العملية المسلّمة:</span>
+                              <span>مخرجات تبنيها في مشروعك:</span>
                             </h4>
                             <ul className="space-y-2 text-xs leading-6 text-[var(--text-muted)]">
                               {stage.deliverables.map((item, i) => (
@@ -200,6 +213,10 @@ export default function LearnOverviewPage() {
                             </ul>
                           </div>
 
+                          {resource && <div className="mt-3 border-t border-[var(--border-color)]/60 pt-2">
+                            <p id={`${stage.overviewId}-resource-help`} className="text-xs leading-6 text-[var(--text-muted)]">{resource.detail}</p>
+                            <a href={resource.href} aria-describedby={`${stage.overviewId}-resource-help`} className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{resource.action}</a>
+                          </div>}
                           <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)]/60 pt-3">
                             <span className="text-[11px] text-[var(--text-muted)]">
                               أول موضوع: <bdi dir="ltr">{stage.firstTopic.number}</bdi> <strong className="text-[var(--text-main)]">{stage.startTopicTitle}</strong>
