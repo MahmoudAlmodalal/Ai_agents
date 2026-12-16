@@ -316,3 +316,35 @@ test('the worksheet compares the observed result with an independently known exp
     await context.close();
   }
 });
+
+test('a failed journey step leaves later assertions unrun instead of failing them by association', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    await index.getByRole('link', { name: 'رحلة توقّفت بعد فشل خطوة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-partial-journey');
+    const summary = page.locator('#qa-proof-partial-journey');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('الرحلة فشلت عند فحص الموعد');
+    await expect(example).toContainText('ظهور الصف نجح');
+    await expect(example).toContainText('فحص البقاء بعد التحديث لم يُنفّذ');
+    await expect(example).toContainText('نجاحها ما بيمحو فشل الرحلة الأصلية');
+    await example.getByRole('link', { name: 'افتح قالب توثيق رحلة توقّفت' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/آخر خطوة مؤكّدة، أول فشل مرصود، والخطوات اللاحقة التي لم تُنفّذ/);
+    await expect(field).not.toHaveValue(/١[٠٢] يونيو|ظهور الصف نجح/);
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter')]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

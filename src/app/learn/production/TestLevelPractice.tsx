@@ -21,6 +21,7 @@ const qaExamples = [
   ['qa-proof-deadline', 'قبل الموعد أو عنده'],
   ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
   [QA_BLOCKED_SETUP_EXAMPLE_ID, 'عائق قبل بدء الفحص'],
+  ['qa-proof-partial-journey', 'رحلة توقّفت بعد فشل خطوة'],
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
@@ -182,6 +183,17 @@ export function TestLevelPractice() {
           <div><dt>شو بعدين؟</dt><dd>أعد تجهيز بيئة الاختبار المعزولة وشغّل الرحلة من البداية. احتفظ بسجل محاولة التجهيز، وسجّل الفحص الجديد بشكل منفصل. إذا الحالة شرط للإصدار، فهي لسه بلا دليل.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عائق التجهيز</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-partial-journey" className={styles.jumpTarget}>الرحلة توقّفت بعد ظهور موعد غلط. هل نفشل كل الخطوات؟</summary>
+        <p><strong>مثال افتراضي:</strong> اختبار المتصفح طلب حفظ واجب اصطناعي، ثم التأكد من الموعد في القائمة، ثم تحديث الصفحة والتحقّق من بقاء الواجب. بعد الضغط على «حفظ»، ظهر الصف المتوقع بمعرّفه، لكن القائمة عرضت ١٢ يونيو بدل ١٠ يونيو. توقف الاختبار عند فحص الموعد، وما حدّث الصفحة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ماذا عن الرحلة كاملة؟</dt><dd>الرحلة فشلت عند فحص الموعد. ظهور الصف نجح، لكنه ما بيثبت إن قِيَم الحفظ أو السجل في التخزين صحيحة. ما بنعرف سبب اختلاف التاريخ من واجهة المتصفح وحدها.</dd></div>
+          <div><dt>ماذا عن الخطوة اللي بعدها؟</dt><dd>فحص البقاء بعد التحديث لم يُنفّذ بسبب توقّف الرحلة. مش فشل في البقاء ومش نجاح. اكتب آخر خطوة، شو كان متوقّع، وشو ظهر بالضبط.</dd></div>
+          <div><dt>كيف نكمّل؟</dt><dd>احتفظ بنتيجة المحاولة الأولى وأعد الرحلة كاملة بعد معالجة الخطأ. إذا لزم تفحص البقاء لحاله، ابدأ بسجل اصطناعي معروف وسجّلها كحالة منفصلة؛ نجاحها ما بيمحو فشل الرحلة الأصلية. هذا مثال تعليمي، مش نتيجة تشغيل لمشروعك.</dd></div>
+        </dl>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق رحلة توقّفت</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
