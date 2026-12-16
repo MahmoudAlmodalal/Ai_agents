@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(14);
+      await expect(links).toHaveCount(15);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -217,6 +217,41 @@ test('release evidence is tied to tested configuration even on the same code rev
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('sequential saves do not meet an overlapping-save release requirement', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'الحفظ بالتتابع مش الحفظ بالتزامن' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-overlapping-saves');
+    const summary = page.locator('#release-overlapping-saves');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('الحفظ المتتابع نجح في المثال. الحفظ المتزامن لم يُفحص');
+    await expect(example).toContainText('تداخل أوقات معالجة الطلبات');
+    await expect(example).toContainText('اقرأ كل واجب تحت حسابه');
+    await expect(example).toContainText('الفحص المقترح لم يُنفّذ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق الحفظ المتزامن' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/إذا التزامن شرط للإصدار: \[العدد المطلوب، دليل تداخل الطلبات، نتيجة قراءة كل سجل بعد الحفظ \/ لم يُفحص \/ لا ينطبق\]/);
+    await expect(template).not.toHaveValue(/الخمسة ظهروا|خمس حسابات اختبار/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

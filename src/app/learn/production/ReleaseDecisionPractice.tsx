@@ -48,6 +48,7 @@ const decisionCases = [
   ['release-changed-config', 'نفس الكود بإعدادات مختلفة'],
   ['release-cohort-expansion', 'قرار توسيع التجربة'],
   ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
+  ['release-overlapping-saves', 'الحفظ بالتتابع مش الحفظ بالتزامن'],
   ['release-restore-missing-write', 'نسخة احتياطية لا تشمل حفظًا أحدث'],
 ] as const;
 
@@ -232,6 +233,19 @@ export function ReleaseDecisionPractice() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الكيبورد</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-overlapping-saves" className={styles.jumpTarget}>خمس عمليات حفظ نجحت بالتتابع. هل جرّبناها وهي شغّالة بنفس الوقت؟</summary>
+        <p><strong>مثال افتراضي:</strong> شرط الإصدار إن خمس حسابات اختبار تقدر تحفظ خمس واجبات مختلفة لما تتداخل طلباتها، وكل واجب ينحفظ مرة واحدة. بالتجربة، الفريق انتظر اكتمال كل حفظ قبل بدء الحفظ اللي بعده. الخمسة ظهروا بالقائمة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو سجّلنا؟</dt><dd>الحفظ المتتابع نجح في المثال. الحفظ المتزامن لم يُفحص؛ العدد نفسه ما يعني إن الطلبات تداخلت. لا تعتبره ناجح ولا فاشل قبل تجربة الشرط نفسه.</dd></div>
+          <div><dt>شو الفحص المطلوب؟</dt><dd>على النسخة المرشّحة في بيئة اختبار معزولة، استخدم خمسة حسابات وواجبات اصطناعية بمعرّفات مختلفة. تحقّق من تداخل أوقات معالجة الطلبات، مش بس إن النقرات قريبة من بعض. بعد اكتمالها، اقرأ كل واجب تحت حسابه وتحقّق إنه موجود مرة واحدة. إذا ما قدرت تثبت التداخل، لا تحسب التجربة دليلًا عليه.</dd></div>
+          <div><dt>شو قرار الإصدار؟</dt><dd>خلّي القرار معلّق إذا كان التزامن شرطًا. سجّل ما ظهر لكل طلب ونتيجة القراءة بعده. نجاح خمس عمليات متزامنة ما بيثبت سعة أعلى أو تحمّل ضغط لفترة طويلة. الفحص المقترح لم يُنفّذ.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الحفظ المتزامن</a>
           <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
         </div>
       </details>
