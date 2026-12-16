@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 import {
   ShieldAlert,
@@ -10,6 +11,9 @@ import {
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
+  const pathname = usePathname();
+  // Speculative route scripts are not dependencies of the open lesson.
+  const prefetchNavigation = !pathname?.startsWith('/learn/') ? undefined : false;
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -79,7 +83,7 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -87,7 +91,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/start"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -95,7 +99,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/learn/project-idea-mvp"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -103,7 +107,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/borrowhub"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -120,7 +124,7 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/prompts"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -128,7 +132,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/start#project-path"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -136,7 +140,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/cheatsheet"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -144,7 +148,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/diagrams"
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
@@ -152,7 +156,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/learn/diagram-lab"
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
@@ -160,7 +164,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/tools"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -168,7 +172,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/models"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -176,7 +180,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/templates"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -193,7 +197,7 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs">
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/glossary"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -201,7 +205,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/faq"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -209,7 +213,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/dashboard"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >
@@ -217,7 +221,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link
+                <Link prefetch={prefetchNavigation}
                   href="/about"
                   className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
                 >

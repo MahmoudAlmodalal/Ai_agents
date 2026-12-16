@@ -62,6 +62,8 @@ export const NAV_ITEMS: NavItem[] = [
 
 export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCount }) => {
   const pathname = usePathname();
+  // Speculative route scripts are not dependencies of the open lesson.
+  const prefetchNavigation = !pathname?.startsWith('/learn/') ? undefined : false;
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isMoreDropdownOpen, setIsMoreDropdownOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -250,7 +252,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
             
             {/* 1. Brand Logo & Identity (Right side in RTL) */}
             <div className="flex items-center gap-3 shrink-0">
-              <Link
+              <Link prefetch={prefetchNavigation}
                 href="/"
                 className="group flex min-h-[44px] items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg p-1 transition-transform active:scale-95"
                 aria-label="Ai_agents — الصفحة الرئيسية"
@@ -276,7 +278,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
               {primaryItems.map((item) => {
                 const active = isRouteActive(item.href);
                 return (
-                  <Link
+                  <Link prefetch={prefetchNavigation}
                     key={item.href}
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
@@ -334,7 +336,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                   {secondaryItems.map((item) => {
                     const active = isRouteActive(item.href);
                     return (
-                      <Link
+                      <Link prefetch={prefetchNavigation}
                         key={item.href}
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
@@ -378,7 +380,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
             {/* 3. Action Utility Controls (Left side in RTL) — isolated above nav layer */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-10 bg-[var(--bg-surface)]">
               {/* Quick CTA Button (Desktop only) */}
-              <Link
+              <Link prefetch={prefetchNavigation}
                 href="/start"
                 className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] shadow-xs transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
@@ -427,7 +429,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           <nav aria-label="أقسام الموقع دون JavaScript" className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
             {['/start', '/learn', '/learn/production', '/prompts', '/diagrams', '/learn/diagram-lab', '/tools', '/templates', '/glossary', '/faq'].map(href => {
               const item = navItems.find(entry => entry.href === href);
-              return item ? <Link key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.title}</Link> : null;
+              return item ? <Link prefetch={prefetchNavigation} key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.title}</Link> : null;
             })}
           </nav>
         </details>
@@ -495,7 +497,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 {navItems.slice(0, 3).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
-                    <Link
+                    <Link prefetch={prefetchNavigation}
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
@@ -534,7 +536,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 {navItems.slice(3, 7).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
-                    <Link
+                    <Link prefetch={prefetchNavigation}
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
@@ -573,7 +575,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                 {navItems.slice(7).map((item) => {
                   const active = isRouteActive(item.href);
                   return (
-                    <Link
+                    <Link prefetch={prefetchNavigation}
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
@@ -611,7 +613,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
               <div className="text-[10px] text-[var(--text-muted)] mt-0.5">Ai_agents © 2026</div>
             </div>
 
-            <Link
+            <Link prefetch={prefetchNavigation}
               href="/start"
               onClick={() => followDrawerLink('/start')}
               className="w-full min-h-[44px] py-2.5 rounded-xl text-xs font-extrabold text-[var(--action-text)] bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] flex items-center justify-center gap-2 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
