@@ -71,3 +71,41 @@ test('diagram destinations are distinct in the native navigation and footer with
     await context.close();
   }
 });
+
+test('role boundaries and the student journey link to different diagram inputs without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 820 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    const jump = index.getByRole('link', { name: 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    const heading = page.locator('#diagram-guide-role-or-flow');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    await expect(example).toContainText('المسؤول بهدف «راجع الطلب»');
+    await expect(example).toContainText('يشوف إن الطلب وصل للمراجعة، مش إنه اتقبل');
+    await expect(example).toContainText('مين بيلغي الطلب، سجّله سؤالًا مفتوحًا');
+    await expect(example).toContainText('ولا تعتبر إخفاء زر دليل');
+    for (const [id, label] of [
+      ['use-case', 'افتح مدخلات مخطط حالات الاستخدام'],
+      ['user-flow', 'افتح مدخلات مخطط تدفق المستخدم'],
+    ]) {
+      const link = example.getByRole('link', { name: label, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const target = page.locator(`#diagram-guide-${id}`);
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      const card = target.locator('xpath=ancestor::article[1]');
+      await card.getByRole('link', { name: /^مثال اختيار المخطط:/ }).press('Enter');
+      await expect(heading).toBeFocused();
+    }
+    await example.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' }).press('Enter');
+    await expect(index.getByRole('heading')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

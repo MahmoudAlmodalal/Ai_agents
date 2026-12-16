@@ -13,6 +13,7 @@ const diagramExampleLinks = [
   ['diagram-guide-branch-example', 'مساران بعد فحص الطلب'],
   ['diagram-guide-state-or-erd', 'حالة الطلب ولا علاقات الجداول؟'],
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
+  ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
 ] as const;
 const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -123,11 +124,31 @@ export default function DiagramsPage() {
           <BackToDiagramExamples />
         </section>
 
+        <section aria-labelledby="diagram-guide-role-or-flow" className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)] sm:p-6">
+          <h2 id="diagram-guide-role-or-flow" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">طلب واحد: مين يقدر ينفّذه، وكيف بيمشي؟</h2>
+          <p className="mt-2"><strong>مثال تدريبي من BorrowHub:</strong> نفترض إن الطالب بيقدّم طلب استعارة، ومسؤول المختبر بيراجعه. بدنا نوضّح صلاحية كل دور، وبعدين نرسم تجربة الطالب قبل ما نصمّم الشاشات.</p>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]"><bdi dir="ltr">Use Case</bdi>: مين بقدر يعمل شو؟</dt>
+              <dd>اربط الطالب بهدف «قدّم طلبًا» والمسؤول بهدف «راجع الطلب». حدّد حدود النظام، بدون رسم ترتيب الشاشات أو اعتبار كل زر حالة استخدام.</dd>
+              <dd><a href="#diagram-guide-use-case" className={exampleLinkClass}>افتح مدخلات مخطط حالات الاستخدام</a></dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]"><bdi dir="ltr">User Flow</bdi>: شو بيعمل الطالب خطوة بخطوة؟</dt>
+              <dd>اختيار المعدّة، تعبئة الطلب، ثم الإرسال. إذا في بيانات ناقصة يرجع يكملها؛ إذا اكتملت، يشوف إن الطلب وصل للمراجعة، مش إنه اتقبل.</dd>
+              <dd><a href="#diagram-guide-user-flow" className={exampleLinkClass}>افتح مدخلات مخطط تدفق المستخدم</a></dd>
+            </div>
+          </dl>
+          <p className="mt-3">إذا ما في قرار معتمد مين بيلغي الطلب، سجّله سؤالًا مفتوحًا. لا تضيف صلاحية من الرسم، ولا تعتبر إخفاء زر دليل إن النظام يمنع الإجراء.</p>
+          <BackToDiagramExamples />
+        </section>
+
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);
             const relatedExample = item.id === 'activity' || item.id === 'sequence' ? diagramExampleLinks[0]
               : item.id === 'state' || item.id === 'erd' ? diagramExampleLinks[1]
+              : item.id === 'use-case' || item.id === 'user-flow' ? diagramExampleLinks[3]
               : null;
             return (
               <article

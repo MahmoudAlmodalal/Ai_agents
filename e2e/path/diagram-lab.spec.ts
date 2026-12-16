@@ -899,13 +899,14 @@ test('diagram clipboard fallback does not claim selection when the browser leave
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('the four matching guide cards open the right worked example without scripts', async ({ browser, baseURL }) => {
+test('the six matching guide cards open the right worked example without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     for (const [cardId, exampleId] of [
       ['activity', 'branch-example'], ['sequence', 'branch-example'],
       ['state', 'state-or-erd'], ['erd', 'state-or-erd'],
+      ['use-case', 'role-or-flow'], ['user-flow', 'role-or-flow'],
     ]) {
       await page.goto(`/diagrams#diagram-guide-${cardId}`);
       const heading = page.locator(`#diagram-guide-${cardId}`);
@@ -918,7 +919,7 @@ test('the four matching guide cards open the right worked example without script
       await expect(page.locator(`#diagram-guide-${exampleId}`)).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
-    await expect(page.getByRole('link', { name: /^مثال اختيار المخطط:/ })).toHaveCount(4);
+    await expect(page.getByRole('link', { name: /^مثال اختيار المخطط:/ })).toHaveCount(6);
   } finally {
     await context.close();
   }
