@@ -402,6 +402,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               شو أعمل لو ما زبط الحفظ؟
             </Link>
+            <Link href="/faq#faq-question-offline-preflight" prefetch={false} className="mt-2 ms-3 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              كيف أتأكد من النسخة قبل ما أفصل النت؟
+            </Link>
           </div>
 
           {readStatus === 'ready' && !loading && savedTopics.length > 0 && (

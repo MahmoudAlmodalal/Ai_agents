@@ -428,3 +428,38 @@ test('an unverified-save message has its own FAQ result and safe recheck destina
   await expect(page).toHaveURL('/saved');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the saved page links to a real offline preflight rather than an open-tab check (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/saved');
+      const help = page.getByRole('link', { name: 'كيف أتأكد من النسخة قبل ما أفصل النت؟', exact: true });
+      expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await help.press('Enter');
+      await expect(page).toHaveURL('/faq#faq-question-offline-preflight');
+      const question = page.locator('#faq-question-offline-preflight');
+      await expect(question).toBeFocused();
+      const answer = question.locator('..');
+      if (!await answer.evaluate((element: HTMLDetailsElement) => element.open)) await question.press('Enter');
+      await expect(answer).toContainText('افصل اتصال الجهاز مؤقتًا');
+      await expect(answer).toContainText('من نفس ملف المتصفح');
+      await expect(answer).toContainText('بدل الاكتفاء بتبويب ظل مفتوحًا');
+      await expect(answer).toContainText('الفيديو الخارجي يظل بحاجة لاتصال');
+      await expect(answer).toContainText('من غير ما تمسح بياناته');
+      await answer.getByRole('link', { name: 'ارجع لقائمة الدروس المحفوظة' }).press('Enter');
+      await expect(page).toHaveURL('/saved');
+      if (javaScriptEnabled) {
+        await page.goto('/faq');
+        const query = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+        await query.fill('افحص النسخة قبل قطع النت');
+        await expect(question).toBeVisible();
+        await expect(page.locator('#faq-question-qa-retest')).toBeHidden();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
