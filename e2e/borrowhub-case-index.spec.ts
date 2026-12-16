@@ -304,3 +304,38 @@ test('the BorrowHub share link contains only the public case and opens without t
     await recipient.close();
   }
 });
+
+test('last unit records one real handover without inventing a priority policy', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub#borrowhub-scenario-lab');
+    const index = page.getByRole('navigation', { name: 'التنقل بين حالات BorrowHub' });
+    const link = index.getByRole('link', { name: 'آخر كاميرا: تأكيدان لتسليم حصل مرة واحدة', exact: true });
+    await link.press('Enter');
+    const heading = page.locator('#borrowhub-case-one-physical-handover');
+    await expect(heading).toBeFocused();
+    const card = heading.locator('..');
+    const solution = card.getByText('اقرأ الحل واختبار القبول', { exact: true });
+    await solution.press('Enter');
+    const answer = solution.locator('..');
+    await expect(answer).toContainText('نثبّت التسليم الفعلي مرة واحدة، ونترك قاعدة الأولوية سؤالًا مفتوحًا');
+    await expect(answer).toContainText('لا تُحتسب الوحدة متاحة أو مسلّمة للطلب الآخر');
+    await expect(answer).toContainText('قرار الأولوية وحالة الطلب الآخر يحتاجان مواصفة');
+    await expect(answer.getByRole('link', { name: 'القاعدة 7' })).toHaveAttribute('href', '#borrowhub-rule-7');
+    await answer.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+    const draft = answer.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+    await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(draft).toHaveValue(/قيد تسليم فعلي واحد/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'), answer.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)' }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('borrowhub-one-physical-handover-acceptance.md');
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(await draft.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
