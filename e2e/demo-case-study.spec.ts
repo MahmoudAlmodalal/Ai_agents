@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(7);
+      await expect(links).toHaveCount(8);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -479,6 +479,30 @@ test('the demo script points to the handoff access check without scripts', async
     await example.press('Enter');
     await expect(example.locator('..')).toContainText('الوصول لدليل الاختبار: متعذّر');
     await expect(example.locator('..')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the muted-demo example gives a text alternative without claiming database or video verification', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    await page.getByRole('navigation', { name: 'أمثلة قرارات العرض' }).getByRole('link', { name: 'عرض مفهوم بدون صوت' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-without-audio');
+    const summary = page.locator('#demo-without-audio');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.getByText('الحفظ في قاعدة البيانات لم يُفحص', { exact: false })).toBeVisible();
+    await expect(example.getByText('فحص التسجيل الفعلي لسه «لم يُنفّذ»', { exact: false })).toBeVisible();
+    await example.getByRole('link', { name: 'افتح قالب العرض وسجّل رابط البديل النصي' }).press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

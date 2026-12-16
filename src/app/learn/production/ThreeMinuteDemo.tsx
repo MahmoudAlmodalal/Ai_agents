@@ -37,6 +37,7 @@ const demoCases = [
   ['demo-sharing-check', 'أمان مشاركة التسجيل'],
   ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
   ['demo-assisted-first-use', 'عرض بمساعدة واستخدام أول مرة'],
+  ['demo-without-audio', 'عرض مفهوم بدون صوت'],
 ] as const;
 
 export function ThreeMinuteDemo() {
@@ -63,6 +64,7 @@ export function ThreeMinuteDemo() {
       <OpenDetailsFragment prefix="demo-sharing-check" />
       <OpenDetailsFragment prefix="demo-follow-up-experiment" />
       <OpenDetailsFragment prefix="demo-assisted-first-use" />
+      <OpenDetailsFragment prefix="demo-without-audio" />
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
         <h3 id={DEMO_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرارات العرض</h3>
         <ul>{demoCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
@@ -141,6 +143,18 @@ export function ThreeMinuteDemo() {
           <div><dt>شو تفحص بعدين؟</dt><dd>على نفس إصدار الاختبار، أعطِ متطوّعًا جديدًا الهدف بدون شرح الخطوات: «احفظ واجبًا تجريبيًا واعثر عليه». حدّد مسبقًا متى تعتبره اكتمل، وسجّل المحاولة والتلميح إذا احتاجه، بدون بيانات شخصية. الفحص التالي لم يُنفّذ في هذا المثال.</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المساعدة أثناء العرض</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-without-audio" className={styles.jumpTarget}>لو المشاهد سكّر الصوت، رح يفهم شو صار بالديمو؟</summary>
+        <p><strong>مثال افتراضي:</strong> بالفيديو، بتضغط «حفظ» وبيظهر واجب جديد. بالصوت وحده شرحت إنك استخدمت بيانات اصطناعية وإنك تحقّقت من ظهور الواجب بالقائمة فقط، مش من حفظه في قاعدة البيانات.</p>
+        <dl className={styles.concepts}>
+          <div><dt>أضف نصًا متزامنًا</dt><dd>اكتب الكلام والحدود المهمة كنص متزامن مع التسجيل. راجع التسميات الآلية بنفسك؛ خطأ صغير مثل سقوط كلمة «ما» من «ما فحصنا قاعدة البيانات» بيقلب المعنى.</dd></div>
+          <div><dt>اعطِ بديلًا نصيًا بجانب الفيديو</dt><dd>صف الإجراء والنتيجة المرئية، مش الكلام بس. مثال: «ضغطت حفظ لواجب تجريبي؛ ظهر الواجب في القائمة دون تحديث. الحفظ في قاعدة البيانات لم يُفحص». إذا ما ظهر شيء في التسجيل، اذكره كغير معروض بدل وصفه كملاحظة.</dd></div>
+          <div><dt>جرّب النسخة النهائية عند كتم الصوت</dt><dd>افتح التسجيل بحساب مسموح له بالمشاهدة ومن شاشة صغيرة. تأكّد إن النص ما بغطّي زر الحفظ أو رسالة التأكيد، وإن القارئ يقدر يوصل للبديل المكتوب بدون تشغيل الفيديو. هذا فحص لوضوح العرض، مش إعادة لاختبار الحفظ.</dd></div>
+        </dl>
+        <p>المثال للتدريب؛ فحص التسجيل الفعلي لسه «لم يُنفّذ» لحد ما تجرّب نسختك.</p>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب العرض وسجّل رابط البديل النصي</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
     </section>
