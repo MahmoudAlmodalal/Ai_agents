@@ -89,6 +89,7 @@ export default function CourseToolsGuide({
   });
   const filteredTools = selectedStage === 'all' ? queryMatches : queryMatches.filter(tool => tool.stage === selectedStage);
   const hiddenMatches = queryMatches.length - filteredTools.length;
+  const decision = interactive ? STAGE_DECISION_TABLE.find(row => row.stage === selectedStage) : undefined;
 
   function revealAllStages() {
     setSelectedStage('all');
@@ -314,8 +315,8 @@ export default function CourseToolsGuide({
             {selectedStage !== 'all' && (
               <button
                 type="button"
-                onClick={() => setSelectedStage('all')}
-                className="text-xs font-bold text-[var(--primary)] hover:underline"
+                onClick={revealAllStages}
+                className="min-h-[44px] rounded-md px-1 text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 عرض كل المراحل ({COURSE_TOOL_GUIDE.length})
               </button>
@@ -323,6 +324,14 @@ export default function CourseToolsGuide({
           </div>
         </div>
       </div>
+
+      {decision && <section aria-labelledby="course-tool-stage-decision" className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 sm:p-4">
+        <h3 id="course-tool-stage-decision" className="font-black text-[var(--text-main)]">قرار المرحلة: {decision.stage}</h3>
+        <dl className="mt-2 grid gap-2 text-[var(--text-muted)] md:grid-cols-2">
+          <div><dt className="font-bold text-[var(--text-main)]">متى تحتاج الأدوات؟</dt><dd>{decision.whenNeeded}</dd></div>
+          <div><dt className="font-bold text-[var(--text-main)]">متى ممكن تتخطّاها؟</dt><dd>{decision.skipCondition}</dd></div>
+        </dl>
+      </section>}
 
       {/* قائمة بطاقات الأدوات أو رسالة الفراغ */}
       {filteredTools.length === 0 ? (

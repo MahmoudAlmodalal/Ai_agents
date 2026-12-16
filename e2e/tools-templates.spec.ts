@@ -1154,3 +1154,30 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('tool results repeat the selected stage decision without requiring horizontal scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+  const decision = guide.getByRole('region', { name: /^قرار المرحلة:/ });
+  const search = guide.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const filters = guide.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' });
+  await expect(decision).toHaveCount(0);
+  await filters.getByRole('button', { name: /^نقل التصميم إلى الكود \(/ }).press('Enter');
+  await expect(decision).toHaveAccessibleName('قرار المرحلة: نقل التصميم إلى الكود');
+  await expect(decision).toContainText('بعد اعتماد التصميم');
+  await expect(decision).toContainText('يمكن استخراج قيم التصميم وكتابة DESIGN.md يدويًا');
+  await search.fill('مافي-مطابقة-zz');
+  await expect(decision).toContainText('لا حاجة لـ Stitch MCP');
+  await filters.getByRole('button', { name: /^وكيل التنفيذ \(/ }).press('Enter');
+  await expect(decision).toHaveAccessibleName('قرار المرحلة: وكيل التنفيذ');
+  await expect(decision).toContainText('كتابة كود المكونات والواجهات يدويًا');
+  await expect(decision).not.toContainText('يمكن استخراج قيم التصميم');
+  const all = guide.getByRole('button', { name: /^عرض كل المراحل \(/ });
+  expect((await all.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await all.press('Enter');
+  await expect(guide.getByRole('heading', { name: 'نتائج أدوات المسار', exact: true })).toBeFocused();
+  await expect(decision).toHaveCount(0);
+  await expect(search).toHaveValue('مافي-مطابقة-zz');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
