@@ -33,3 +33,10 @@ test('clear invalidates pending requests even if the same query is typed again',
   assert.deepEqual(restarted.unguarded, { phase: 'success', query: 'كام' });
   assert.strictEqual(searchPracticeReducer(restarted, response), restarted);
 });
+
+test('the simulated reply record keeps the first outcome per request until an explicit reset', () => {
+  const state = run(first, second, { type: 'deliver', id: 1, outcome: 'error' }, { type: 'deliver', id: 2, outcome: 'success' }, { type: 'clear' });
+  assert.deepEqual(state.requests.map(({ id, outcome }) => [id, outcome]), [[1, 'error'], [2, 'success']]);
+  assert.strictEqual(searchPracticeReducer(state, { type: 'deliver', id: 1, outcome: 'success' }), state);
+  assert.deepEqual(searchPracticeReducer(state, { type: 'reset' }).requests, []);
+});

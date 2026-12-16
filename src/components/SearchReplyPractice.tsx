@@ -63,13 +63,14 @@ export function SearchReplyPractice() {
       <SearchView id="search-practice-guarded" title="مع فحص رقم الطلب" view={state.guarded} />
     </div>
     {state.requests.length > 0 && <div className="mt-4 print:hidden">
-      <h3 className="text-sm font-bold">ردود الطلبات</h3>
-      <ul className="mt-2 space-y-2">
-        {state.requests.map(({ id, query, delivered }) => <li key={id} className={resultCard}>
-          <p className="text-sm font-bold">الطلب {id} · «{query}»{delivered ? ' · وصل الرد' : ''}</p>
+      <h3 id="search-practice-replies" className="text-sm font-bold">ردود الطلبات</h3>
+      <ul aria-labelledby="search-practice-replies" className="mt-2 space-y-2">
+        {state.requests.map(({ id, query, outcome }) => <li key={id} className={resultCard}>
+          <p className="text-sm font-bold">الطلب {id} · «{query}»</p>
+          <p id={`search-practice-reply-${id}`} className="text-sm leading-6">{outcome === 'success' ? 'وصل ردّ نجاح' : outcome === 'error' ? 'وصل ردّ خطأ' : 'بانتظار ردّ'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" className={button} aria-disabled={delivered} aria-label={`وصّل النجاح للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'success' })}>وصّل النجاح</button>
-            <button type="button" className={button} aria-disabled={delivered} aria-label={`وصّل الخطأ للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'error' })}>وصّل الخطأ</button>
+            <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل النجاح للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'success' })}>وصّل النجاح</button>
+            <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل الخطأ للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'error' })}>وصّل الخطأ</button>
           </div>
         </li>)}
       </ul>

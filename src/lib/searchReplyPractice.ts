@@ -3,7 +3,8 @@ export type SearchPracticeView =
   | { phase: 'idle' }
   | { phase: 'loading' | 'success' | 'error'; query: SearchPracticeQuery };
 
-type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; delivered: boolean };
+export type SearchPracticeOutcome = 'success' | 'error';
+type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; outcome: SearchPracticeOutcome | null };
 type SearchPracticeState = {
   latestId: number;
   query: SearchPracticeQuery | '';
@@ -15,7 +16,7 @@ type SearchPracticeState = {
 
 export type SearchPracticeAction =
   | { type: 'search'; query: SearchPracticeQuery }
-  | { type: 'deliver'; id: number; outcome: 'success' | 'error' }
+  | { type: 'deliver'; id: number; outcome: SearchPracticeOutcome }
   | { type: 'clear' | 'reset' };
 
 export const initialSearchPractice: SearchPracticeState = {
@@ -39,7 +40,7 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
         ...state,
         latestId,
         query: action.query,
-        requests: [...state.requests, { id: latestId, query: action.query, delivered: false }],
+        requests: [...state.requests, { id: latestId, query: action.query, outcome: null }],
         guarded: loading,
         unguarded: loading,
         notice: `أُرسل الطلب ${latestId} لعبارة «${action.query}».`,
@@ -57,17 +58,18 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
       };
     case 'deliver': {
       const request = state.requests.find(({ id }) => id === action.id);
-      if (!request || request.delivered) return state;
+      if (!request || request.outcome) return state;
       const accepted = request.id === state.latestId;
       const next = { phase: action.outcome, query: request.query };
+      const reply = action.outcome === 'success' ? 'نجاح' : 'خطأ';
       return {
         ...state,
-        requests: state.requests.map((row) => row.id === request.id ? { ...row, delivered: true } : row),
+        requests: state.requests.map((row) => row.id === request.id ? { ...row, outcome: action.outcome } : row),
         unguarded: next,
         guarded: accepted ? next : state.guarded,
         notice: accepted
-          ? `الطلب ${request.id} هو الأحدث، فحدّث الحالتين.`
-          : `وصل رد الطلب ${request.id}. النسخة المُراجِعة تجاهلته لأنه لم يعد يملك الحالة.`,
+          ? `وصل ردّ ${reply} للطلب ${request.id}، وهو الأحدث، فحدّث الحالتين.`
+          : `وصل ردّ ${reply} للطلب ${request.id}. النسخة اللي بتفحص رقم الطلب تجاهلته لأنه لم يعد الأحدث.`,
       };
     }
   }

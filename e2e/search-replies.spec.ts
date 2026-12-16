@@ -96,3 +96,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('keyboard delivery records the different outcomes after the comparisons have moved on', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto(route + '#react-search-practice');
+  const practice = page.getByRole('region', { name: title });
+  await practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true }).press('Enter');
+  await practice.getByRole('button', { name: 'ابدأ بحث «كاميرا»', exact: true }).press('Enter');
+  const history = practice.getByRole('list', { name: 'ردود الطلبات' });
+  const error = history.getByRole('button', { name: 'وصّل الخطأ للطلب 1', exact: true });
+  const otherAction = history.getByRole('button', { name: 'وصّل النجاح للطلب 1', exact: true });
+  const success = history.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true });
+  await expect(error).toHaveAccessibleDescription('بانتظار ردّ');
+  await error.press('Enter');
+  await expect(error).toBeFocused();
+  await expect(practice.getByRole('status')).toContainText('وصل ردّ خطأ للطلب 1');
+  await expect(otherAction).toBeDisabled();
+  await otherAction.press('Enter');
+  await expect(otherAction).toHaveAccessibleDescription('وصل ردّ خطأ');
+  await success.press('Enter');
+  await expect(practice.getByRole('status')).toContainText('وصل ردّ نجاح للطلب 2');
+  await expect(success).toHaveAccessibleDescription('وصل ردّ نجاح');
+  await practice.getByRole('button', { name: 'امسح البحث' }).press('Enter');
+  await expect(practice.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('لا يوجد بحث نشط');
+  await expect(history.getByRole('listitem').first()).toContainText('وصل ردّ خطأ');
+  await expect(history.getByRole('listitem').last()).toContainText('وصل ردّ نجاح');
+  await practice.getByRole('button', { name: 'ابدأ التجربة من جديد' }).press('Enter');
+  await expect(history).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
