@@ -159,6 +159,8 @@ function ActivitySection({ title, icon: Icon, children, description, testId }: {
   </section>;
 }
 
+const CHECK_BROWSER_DOWNLOADS = 'تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.';
+
 type DashboardArchiveModule = typeof import('@/src/lib/dashboardArchive');
 let pendingArchiveModule: Promise<DashboardArchiveModule> | null = null;
 function loadArchiveModule() {
@@ -174,7 +176,7 @@ function loadArchiveModule() {
 export function DashboardExperience({ topics, prompts }: { topics: DashboardTopic[]; prompts: PromptLibraryRecord[] }) {
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
-  const [exportState, setExportState] = useState<'idle' | 'working' | 'success' | 'error'>('idle');
+  const [exportState, setExportState] = useState<'idle' | 'working' | 'requested' | 'error'>('idle');
   const [exportMessage, setExportMessage] = useState('');
   const [archiveReadiness, setArchiveReadiness] = useState<'script-required' | 'loading' | 'ready' | 'unavailable'>('script-required');
   const downloadInProgress = useRef(false);
@@ -311,8 +313,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         // Public, authored inputs only. Never read or pass learner storage for this ZIP.
         const archive = builder.createDashboardMaterialsArchive(generatedAt, prompts);
         startArchiveDownload(archive, `ai-agents-course-materials-${datePart}.zip`);
-        setExportState('success');
-        setExportMessage('طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت.');
+        setExportState('requested');
+        setExportMessage(`طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت. ${CHECK_BROWSER_DOWNLOADS}`);
         return;
       }
       const customizationStore = getBrowserPromptCustomizationStore();
@@ -359,10 +361,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
 
       const archive = builder.createDashboardLearningArchive(currentExportSnapshot, prompts);
       startArchiveDownload(archive, `ai-agents-learning-${datePart}.zip`);
-      setExportState('success');
+      setExportState('requested');
       setExportMessage(Object.values(currentExportSnapshot.storageStatus).some((status) => status !== 'available')
-        ? 'بدأ تنزيل الحزمة. تتضمن ملف السجلات حالة التخزين، وقد تكون بعض البيانات غير متاحة.'
-        : 'بدأ تنزيل ملف ZIP؛ افتح README.md وقائمة توفر الموارد داخل الحزمة.');
+        ? `طلبت تنزيل الحزمة. ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة. ${CHECK_BROWSER_DOWNLOADS}`
+        : `طلبت تنزيل ملف ZIP. ${CHECK_BROWSER_DOWNLOADS} بعدها افتح README.md وقائمة توفر الموارد داخل الحزمة.`);
     } catch {
       setExportState('error');
       setExportMessage('تعذر إنشاء الحزمة أو بدء تنزيلها. لم يتم تأكيد نجاح التصدير.');
