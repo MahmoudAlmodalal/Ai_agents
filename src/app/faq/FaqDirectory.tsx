@@ -184,6 +184,9 @@ export function FaqDirectory() {
                       label="رابط السؤال"
                       buttonClass={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}
                     />}
+                    <a href={'#' + group.id} onClick={revisitCurrentFragment} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+                      <span>أسئلة مرحلة: <BidiText text={group.title} /></span>
+                    </a>
                     <a href="#faq-stages-title" className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمراحل الأسئلة</a>
                     {ready && matches.has(faq.id) && <button type="button" onClick={focusSearch}
                       className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>

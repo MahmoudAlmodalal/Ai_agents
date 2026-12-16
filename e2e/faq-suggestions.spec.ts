@@ -339,6 +339,17 @@ for (const mode of ['normal', 'disabled', 'blocked'] as const) {
       const question = page.locator('#faq-question-portfolio-evidence');
       await question.press('Enter');
       const answer = question.locator('..');
+      const group = question.locator('xpath=ancestor::section[1]');
+      const groupHeading = group.getByRole('heading', { level: 2 });
+      const groupId = await groupHeading.getAttribute('id');
+      const related = answer.getByRole('link', { name: 'أسئلة مرحلة: ' + await groupHeading.innerText(), exact: true });
+      expect((await related.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await related.press('Enter');
+      await expect(page).toHaveURL('/faq#' + groupId);
+      await expect(groupHeading).toBeFocused();
+      await expect(groupHeading).toBeInViewport();
+      await expect(answer).toHaveAttribute('open', '');
+      if (mode === 'normal') await expect(search).toHaveValue('قالب البورتفوليو');
       const back = answer.getByRole('link', { name: 'ارجع لمراحل الأسئلة' });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
