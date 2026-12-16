@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -15,6 +15,12 @@ export const metadata = coursePageMetadata(
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 const draftIndexLinkId = (id: string) => `project-draft-index-${id}`;
+const deliveryChoices = [
+  { file: 'HANDOFF.md', label: 'سلّم نسخة محددة لمستلم', detail: 'وثّق شو سلّمت، وهل المستلم قدر يفتح الأدلة، ومين بيقرّر القبول.', href: `#${PROJECT_HANDOFF_DRAFT.id}` },
+  { file: 'release-checklist.md', label: 'قرّر النشر أو التأجيل', detail: 'وثّق شو جرّبت على النسخة المرشّحة، وشروط الإيقاف وخطة الرجوع.', href: productionWorksheetPath(18, RELEASE_WORKSHEET_ID) },
+  { file: 'portfolio-evidence.md', label: 'رتّب أدلة مشروعك للمراجعة', detail: 'اربط كل نتيجة بموضعها في دليل موجود. الفهرس ما بيحلّ محل التقرير أو قرار القبول.', href: PORTFOLIO_SHEET_PATH },
+] as const;
+
 const handoffApprovalId = 'handoff-receipt-vs-approval';
 
 const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
@@ -179,6 +185,20 @@ export default function TemplatesPage() {
       <section aria-labelledby="template-handoff-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
         <h2 id="template-handoff-title" className="text-xl font-black">مسودة للتسليم</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">وقت يكون عندك نسخة بدك تسلّمها، انسخ المسودة واكتب أدلة الفحص وحدودها. هذه خطوة مختلفة عن مسودات البداية.</p>
+        <nav aria-labelledby="delivery-choices-title" className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <h3 id="delivery-choices-title" className="text-base font-black">أي ورقة بتحتاج هلق؟</h3>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">اختَر حسب القرار اللي قدّامك. فتح أي رابط بعرض القالب الفارغ وما بنزّله تلقائيًا.</p>
+          <ul className="mt-2 grid gap-2 md:grid-cols-3">
+            {deliveryChoices.map(({ file, label, detail, href }, index) => (
+              <li key={file} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
+                <a href={href} aria-describedby={`delivery-choice-help-${index}`} className={`flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md px-1 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+                  <span>{label}:</span> <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>{file}</code></bdi>
+                </a>
+                <p id={`delivery-choice-help-${index}`} className="px-1 text-xs leading-6 text-[var(--text-muted)]">{detail}</p>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <ProjectDraftDetails draft={PROJECT_HANDOFF_DRAFT} />
         <OpenDetailsFragment prefix={handoffApprovalId} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">

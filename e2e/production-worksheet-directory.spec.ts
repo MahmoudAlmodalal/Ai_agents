@@ -179,3 +179,38 @@ test('the reference finder opens the blank portfolio evidence index by pasted fi
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`delivery choices distinguish handoff, release and portfolio (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      for (const [file, goal, hint, href] of [
+        ['HANDOFF.md', 'سلّم نسخة محددة لمستلم', /مين بيقرّر القبول/, '/templates#starter-handoff'],
+        ['release-checklist.md', 'قرّر النشر أو التأجيل', /شروط الإيقاف وخطة الرجوع/, '/learn/production/18#release-decision-worksheet'],
+        ['portfolio-evidence.md', 'رتّب أدلة مشروعك للمراجعة', /ما بيحلّ محل التقرير أو قرار القبول/, '/learn/production#portfolio-sheet-source'],
+      ] as const) {
+        await page.goto('/templates');
+        const chooser = page.getByRole('navigation', { name: 'أي ورقة بتحتاج هلق؟' });
+        await expect(chooser.getByRole('link')).toHaveCount(3);
+        const link = chooser.getByRole('link', { name: `${goal}: ${file}`, exact: true });
+        await expect(link).toHaveAccessibleDescription(hint);
+        await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(href);
+        const summary = page.locator('summary' + href.slice(href.indexOf('#')));
+        await expect(summary).toBeFocused();
+        if (!javaScriptEnabled && await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+        await expect(summary.locator('..')).toHaveAttribute('open', '');
+        await expect(summary.locator('..').getByRole('link', { name: new RegExp('تنزيل (القالب|المسودة): ' + file.replace('.', '\\.')) })).toBeVisible();
+        expect(downloads).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
