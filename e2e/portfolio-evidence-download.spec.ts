@@ -71,7 +71,11 @@ test('portfolio evidence points to the exact test inside a mixed report without 
     await expect(answer).toContainText('بدل ما تستبدل الدليل بنتيجة «ب»');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     expect((await template.inputValue()).match(/موضع الدليل داخل التقرير/g)).toHaveLength(7);
-    await expect(template).toHaveValue(/معرّف الحالة أو عنوان القسم أو رقم الصفحة، والنسخة/);
+    await expect(template).toHaveValue(/معرّف الحالة أو عنوان القسم أو رقم الصفحة؛ لا ينطبق إذا ما فيه تقرير/);
+    const body = await template.inputValue();
+    expect(body.match(/نسخة التطبيق التي اختبرتها في هذه الحالة:/g)).toHaveLength(7);
+    expect(body.match(/النسخة المحدّدة من ملف التقرير:/g)).toHaveLength(7);
+    expect(body).toContain('غير متاحة / لا ينطبق؛ ليست معرّف نسخة التطبيق');
     await expect(template).not.toHaveValue(/QA-11|QA-12/);
     const link = example.getByRole('link', { name: 'افتح مسودة لتوثيق كل حالة في تقرير الاختبار' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
