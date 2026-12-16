@@ -159,3 +159,28 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('missing browser visibility measurements do not count as failed display or full success', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const summary = page.locator('summary#incident-example-visibility');
+    await summary.press('Enter');
+    const panel = summary.locator('..');
+    await expect(panel).toHaveAttribute('open', '');
+    await expect(panel).toContainText('٣ من ٢٠ رحلة ما اكتملت بالشكل المطلوب');
+    const missing = panel.getByRole('region', { name: 'ولو ما وصل قياس المتصفح أصلًا؟' });
+    await expect(missing).toContainText('١٧ من ١٧ رحلة مقاسة اكتملت؛ ٣ من أصل ٢٠ بلا قياس للعرض');
+    await expect(missing).toContainText('لا تعتبر الثلاثة فشل عرض');
+    await expect(missing).toContainText('خليه معلّقًا');
+    const sheet = page.locator('summary#incident-runbook-worksheet');
+    await sheet.press('Enter');
+    const text = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(text).toHaveValue(/عدد الرحلات المرصودة، وعدد الرحلات بلا قياس، وما بقي غير معروف/);
+    await expect(text).not.toHaveValue(/١٧ من ١٧/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
