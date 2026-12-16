@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(9);
+      await expect(links).toHaveCount(10);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -538,6 +538,45 @@ test('a report for a different record does not prove the save shown in the demo'
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the Demo Day worksheet keeps an unshown planned step separate from earlier test evidence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const jump = page.getByRole('link', { name: 'مسار مخطّط وما انعرض', exact: true });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-planned-not-shown');
+    const summary = page.locator('#demo-planned-not-shown');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('مخطّط، لم يُعرض');
+    await expect(example).toContainText('مش دليل إنه فشل أو إنه ما اتفحص من قبل');
+    await expect(example).toContainText('لا تقول إن الجمهور شاف الرفض أو راجع التقرير');
+    await example.getByRole('link', { name: 'افتح قالب توثيق ما لم يُعرض' }).press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/ما كان مخطّطًا ولم يُعرض:.*دليل منفصل إن وُجد دون نسبته للعرض/);
+    await expect(template).toHaveValue(/طريقة العرض: لم يُعرض بعد/);
+    await expect(template).not.toHaveValue(/رفض العنوان الفارغ|انتهى وقت العرض/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    const downloaded = await download.createReadStream();
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of downloaded) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
