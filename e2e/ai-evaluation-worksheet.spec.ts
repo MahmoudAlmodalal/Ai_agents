@@ -217,7 +217,8 @@ for (const javaScriptEnabled of [true, false]) {
       const worksheet = page.locator('#ai-evaluation-worksheet');
       await expect(worksheet).toBeFocused();
       const panel = worksheet.locator('..');
-      if (!(await panel.evaluate(el => (el as HTMLDetailsElement).open))) await worksheet.press('Enter');
+      if (!javaScriptEnabled && !(await panel.evaluate(el => (el as HTMLDetailsElement).open))) await worksheet.press('Enter');
+      await expect(panel).toHaveAttribute('open', '');
       const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toHaveValue(/عدد المحاولات المحدّد مسبقًا.*معرّف ونتيجة كل محاولة.*عدد المطابق من الإجمالي/);
       await expect(source).toHaveValue(/الحالة: لم تُختبر/);

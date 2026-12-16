@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(14);
+      await expect(links).toHaveCount(15);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -152,6 +152,39 @@ test('a relative deadline stays unconfirmed without source time and the workshee
     await expect(worksheet).toBeFocused();
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[16]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a correct suggestion does not turn a mismatched readback into a successful save', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    await index.getByRole('link', { name: 'الاقتراح صحيح والقيمة المحفوظة مختلفة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-saved-value');
+    const summary = page.locator('#draft-case-saved-value');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('نجح فحص الموعد في ردّ النموذج');
+    await expect(example).toContainText('فشل شرط مطابقة القيمة بعد الموافقة');
+    await expect(example).toContainText('المعتمَد ١٥ يونيو والمقروء ١٦ يونيو');
+    await expect(example).toContainText('مش مكوّن الخلل أو سبب تغيّر الموعد');
+    await expect(example).toContainText('مش نتيجة تشغيل واقعية');
+    await example.getByRole('link', { name: 'افتح قالب توثيق القيمة بعد الموافقة' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/مطابقة القيمة بعد الموافقة:.*ما أكّده المستخدم، ما أُرسل للحفظ، ما قُرئ بنفس المعرّف ومصدره/);
+    await expect(field).not.toHaveValue(/AI-SAVE-15|١[٥٦] يونيو/);
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter')]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

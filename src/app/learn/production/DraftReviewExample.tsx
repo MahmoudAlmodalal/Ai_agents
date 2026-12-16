@@ -34,6 +34,7 @@ const draftCases = [
   ['draft-case-selection', 'حفظ المسودات المحدّدة فقط'],
   ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
   ['draft-case-edited', 'موعد أضافه الطالب'],
+  ['draft-case-saved-value', 'الاقتراح صحيح والقيمة المحفوظة مختلفة'],
   ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
   ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
   ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
@@ -164,6 +165,19 @@ export function DraftReviewExample() {
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب يفصل الاقتراح عن تعديل الطالب</a>
         <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-saved-value" className={styles.jumpTarget}>الطالب أكّد موعدًا صحيحًا، بس القراءة رجّعت موعدًا مختلفًا. وين الخلل؟</summary>
+        <p><strong>مثال افتراضي:</strong> الملاحظة بتقول «سلّم التقرير يوم ١٥ يونيو». الاقتراح والشاشة عرضوا ١٥ يونيو، والطالب وافق على القيمة نفسها بدون تعديل. بعد الحفظ، قراءة مستقلة من خدمة الاختبار لنفس المعرّف <bdi dir="ltr">AI-SAVE-15</bdi> رجّعت ١٦ يونيو.</p>
+        <dl className={styles.concepts}>
+          <div><dt>تقييم الاقتراح</dt><dd>نجح فحص الموعد في ردّ النموذج بهاي الحالة: طابق النص. وعرض المراجعة طابق الردّ. هالنتيجتان ما بتثبتا نجاح الحفظ.</dd></div>
+          <div><dt>تقييم رحلة الحفظ</dt><dd>فشل شرط مطابقة القيمة بعد الموافقة: المعتمَد ١٥ يونيو والمقروء ١٦ يونيو. ظهور سجل بنفس المعرّف لا يكفي إذا الحقل مختلف. النتيجة بتحدد أين لاحظنا الاختلاف، مش مكوّن الخلل أو سبب تغيّر الموعد.</dd></div>
+          <div><dt>كيف تعزل الفرق؟</dt><dd>في بيئة اختبار وببيانات اصطناعية، قارن القيمة المؤكَّدة بما أُرسل للحفظ وما رجع عند قراءة نفس المعرّف. افحص مصدر التخزين فقط إذا عندك وصول مصرح به وتحتاج تميّزه عن ردّ الخدمة. لا تغيّر البرومبت لتغطّي الخلل، ولا تعِد الحفظ تلقائيًا. هذا تصميم فحص، مش نتيجة تشغيل واقعية.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق القيمة بعد الموافقة</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-duplicates" className={styles.jumpTarget}>رجع اقتراحان متشابهان. هل نحذف واحدًا؟</summary>
