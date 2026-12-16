@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { CLEAN_START_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { CLEAN_START_CASE_INDEX_ID, CLEAN_START_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -49,8 +49,8 @@ export function CleanStartExample() {
         <p><strong>مثال على عائق:</strong> زميلك وقف لأن تعليمات التشغيل ما ذكرت إعداد الاتصال بقاعدة الاختبار. وضّح اسم الإعداد ومكانه وإيش يعبّي محليًا، بدون رفع كلمة مرور. بعدها يعيد التجربة من نسخة نظيفة.</p>
         <p><strong>إذا ما جرّبه زميل:</strong> اكتب إنك جرّبته في بيئة نظيفة بنفسك. لا تسجّل تجربة على جهاز آخر إذا ما صارت.</p>
       </div>
-      <nav className={styles.lessonContents} aria-labelledby="clean-start-cases">
-        <h3 id="clean-start-cases" tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة التشغيل</h3>
+      <nav className={styles.lessonContents} aria-labelledby={CLEAN_START_CASE_INDEX_ID}>
+        <h3 id={CLEAN_START_CASE_INDEX_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة التشغيل</h3>
         <ul>
           {caseLinks.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
         </ul>
@@ -184,7 +184,6 @@ export function CleanStartExample() {
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
         {' '}<a href="#clean-start-assisted" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بمساعدة</a>
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
-        {' '}<a href="#clean-start-cases" className={`${styles.secondary} mt-3`}>ارجع لفهرس أمثلة التشغيل</a>
       </details>
     </section>
   );

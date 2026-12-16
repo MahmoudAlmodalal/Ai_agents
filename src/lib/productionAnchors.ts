@@ -5,16 +5,20 @@ export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
 export const QA_STUB_EXAMPLE_ID = 'qa-proof-stubbed-response';
 export const QA_BLOCKED_SETUP_EXAMPLE_ID = 'qa-proof-blocked-setup';
 export const QA_STUB_GLOSSARY_ID = 'term-test-stub';
+export const QA_CASE_INDEX_ID = 'qa-evidence-example-index';
 export const TEST_EVIDENCE_WORKSHEET_ID = 'qa-evidence-worksheet';
 export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
 export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;
+export const DRAFT_CASE_INDEX_ID = 'draft-case-index';
 export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
+export const CLEAN_START_CASE_INDEX_ID = 'clean-start-cases';
 export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
 export const RELEASE_CODE_ROLLBACK_ID = 'release-code-rollback';
 export const CODE_ROLLBACK_GLOSSARY_ID = 'term-code-rollback';
 export const RELEASE_FLAG_EXAMPLE_ID = 'release-feature-flag';
 export const RELEASE_FLAG_GLOSSARY_ID = 'term-feature-flag';
 export const RELEASE_SIDE_EFFECT_ID = 'release-side-effect-rollback';
+export const RELEASE_CASE_INDEX_ID = 'release-case-index';
 export const RELEASE_WORKSHEET_ID = 'release-decision-worksheet';
 export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_CASE_INDEX_ID = 'incident-case-index';
@@ -47,11 +51,11 @@ export const DEMO_REHEARSAL_PATH = productionWorksheetPath(20, DEMO_REHEARSAL_ID
 export const DEMO_CASE_STUDY_PATH = productionWorksheetPath(20, DEMO_CASE_STUDY_ID);
 
 export const PRODUCTION_WORKSHEETS = [
-  { lesson: 14, id: INTEGRATION_WORKSHEET_ID, title: 'مراجعة ربط الواجهة', artifact: 'integration-review.md', detail: 'قارن ما ظهر قبل رد الخدمة وبعده.' },
-  { lesson: 15, id: TEST_EVIDENCE_WORKSHEET_ID, title: 'توثيق أدلة الاختبار', artifact: 'qa-evidence.md', detail: 'اكتب ما أثبته الاختبار وما لم يُنفّذ.' },
-  { lesson: 16, id: AI_EVALUATION_WORKSHEET_ID, title: 'تقييم اقتراح الذكاء أو الحل الأبسط', artifact: 'ai-evaluation.md', detail: 'سجّل ما جرّبته، حتى لو اخترت عدم إضافة نموذج.' },
-  { lesson: 17, id: CLEAN_START_WORKSHEET_ID, title: 'تجربة التشغيل من نسخة نظيفة', artifact: 'local-deployment.md', detail: 'وثّق البيئة والخطوات والنتيجة التي رأيتها.' },
-  { lesson: 18, id: RELEASE_WORKSHEET_ID, title: 'قرار الإصدار والتراجع', artifact: 'release-checklist.md', detail: 'سجّل شروط النشر، ومتى تؤجّله أو تتراجع.' },
+  { lesson: 14, id: INTEGRATION_WORKSHEET_ID, title: 'مراجعة ربط الواجهة', artifact: 'integration-review.md', detail: 'قارن ما ظهر قبل رد الخدمة وبعده.', examplesId: SAVE_PREVIEW_ID, examplesLabel: 'راجع مثال تأكيد الحفظ' },
+  { lesson: 15, id: TEST_EVIDENCE_WORKSHEET_ID, title: 'توثيق أدلة الاختبار', artifact: 'qa-evidence.md', detail: 'اكتب ما أثبته الاختبار وما لم يُنفّذ.', examplesId: QA_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة أدلة الاختبار' },
+  { lesson: 16, id: AI_EVALUATION_WORKSHEET_ID, title: 'تقييم اقتراح الذكاء أو الحل الأبسط', artifact: 'ai-evaluation.md', detail: 'سجّل ما جرّبته، حتى لو اخترت عدم إضافة نموذج.', examplesId: DRAFT_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة مراجعة اقتراح الذكاء' },
+  { lesson: 17, id: CLEAN_START_WORKSHEET_ID, title: 'تجربة التشغيل من نسخة نظيفة', artifact: 'local-deployment.md', detail: 'وثّق البيئة والخطوات والنتيجة التي رأيتها.', examplesId: CLEAN_START_CASE_INDEX_ID, examplesLabel: 'ارجع لفهرس أمثلة التشغيل' },
+  { lesson: 18, id: RELEASE_WORKSHEET_ID, title: 'قرار الإصدار والتراجع', artifact: 'release-checklist.md', detail: 'سجّل شروط النشر، ومتى تؤجّله أو تتراجع.', examplesId: RELEASE_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة قرار الإصدار' },
   { lesson: 19, id: INCIDENT_WORKSHEET_ID, title: 'سجلّ ملاحظة الفشل', artifact: 'runbook.md', detail: 'افصل القياس عن السبب الذي لم تتأكد منه.' },
-  { lesson: 20, id: DEMO_CASE_STUDY_ID, title: 'عرض الثلاث دقائق', artifact: 'case-study.md', detail: 'افصل الخطة عن اللي عُرض فعلًا وطريقة عرضه.' },
+  { lesson: 20, id: DEMO_CASE_STUDY_ID, title: 'عرض الثلاث دقائق', artifact: 'case-study.md', detail: 'افصل الخطة عن اللي عُرض فعلًا وطريقة عرضه.', examplesId: DEMO_EXAMPLES_ID, examplesLabel: 'افتح أمثلة قرارات العرض' },
 ] as const;

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const choices = {
@@ -14,7 +14,6 @@ const choices = {
 
 type Level = keyof typeof choices;
 
-const qaExampleIndex = 'qa-evidence-example-index';
 const qaExamples = [
   [QA_STUB_EXAMPLE_ID, 'ردّ تمثيلي'],
   ['qa-proof-retry', 'فشل ثم نجاح عند الإعادة'],

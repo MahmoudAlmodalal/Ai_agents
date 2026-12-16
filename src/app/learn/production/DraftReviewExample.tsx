@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const reviewCases = [
@@ -23,7 +23,6 @@ const reviewCases = [
   },
 ] as const;
 
-const draftCaseIndex = 'draft-case-index';
 const draftCases = [
   ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
   ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],

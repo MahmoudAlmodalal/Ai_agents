@@ -11,7 +11,7 @@ function hasFullSelection(source: HTMLTextAreaElement) {
 }
 
 export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: { id: string; template: string; filename?: string; practiceHref?: string }) {
-  const lecture = practiceHref ? PRODUCTION_WORKSHEETS.find(item => item.artifact === filename)?.lesson : undefined;
+  const worksheet = practiceHref ? PRODUCTION_WORKSHEETS.find(item => item.artifact === filename) : undefined;
   const text = useRef<HTMLTextAreaElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
@@ -84,9 +84,12 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         </a>}
         <span role="status">{notice}</span>
       </div>
-      {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
-      {lecture && <a href={`#${PRODUCTION_GATE_ID}`} className={`${styles.secondary} no-print`}>راجع شروط تسليم المحاضرة</a>}
-      {lecture && <a href={productionLessonCardPath(lecture)} className={`${styles.secondary} no-print`}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{lecture}</bdi> في الخريطة</a>}
+      {(practiceHref || worksheet) && <nav className={`${styles.evidenceSheetActions} no-print`} aria-label="من القالب إلى المحاضرة">
+        {worksheet && 'examplesId' in worksheet && <a href={`#${worksheet.examplesId}`} className={styles.secondary}>{worksheet.examplesLabel}</a>}
+        {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
+        {worksheet && <a href={`#${PRODUCTION_GATE_ID}`} className={styles.secondary}>راجع شروط تسليم المحاضرة</a>}
+        {worksheet && <a href={productionLessonCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{worksheet.lesson}</bdi> في الخريطة</a>}
+      </nav>}
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}
     </>
   );

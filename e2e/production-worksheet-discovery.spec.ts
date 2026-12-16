@@ -63,3 +63,57 @@ for (const javaScriptEnabled of [true, false]) {
     });
   }
 }
+
+const worksheetExampleRoutes = [
+  ['save-preview-title', 'راجع مثال تأكيد الحفظ', 'ظهر الصف فورًا. هل تأكّد الحفظ؟'],
+  ['qa-evidence-example-index', 'افتح أمثلة أدلة الاختبار', 'أمثلة أدلة الاختبار'],
+  ['draft-case-index', 'افتح أمثلة مراجعة اقتراح الذكاء', 'أمثلة مراجعة اقتراح الذكاء'],
+  ['clean-start-cases', 'ارجع لفهرس أمثلة التشغيل', 'أمثلة أدلة التشغيل'],
+  ['release-case-index', 'افتح أمثلة قرار الإصدار', 'أمثلة قرار الإصدار'],
+  ['incident-case-index', 'ارجع لفهرس أمثلة الأعطال', 'أمثلة قراءة الأعطال'],
+  ['demo-case-index', 'افتح أمثلة قرارات العرض', 'أمثلة قرارات العرض'],
+] as const;
+
+for (const javaScriptEnabled of [true, false]) {
+  for (const [index, [lecture, worksheet, filename]] of submissionRoutes.entries()) {
+    test(`lecture ${lecture} worksheet has a direct practice example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+      try {
+        const page = await context.newPage();
+        let downloads = 0;
+        page.on('download', () => downloads++);
+        const path = `/learn/production/${lecture}`;
+        await page.goto(`${path}#${worksheet}`);
+        const summary = page.locator(`summary#${worksheet}`);
+        const panel = summary.locator('..');
+        if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+        const nav = panel.getByRole('navigation', { name: 'من القالب إلى المحاضرة' });
+        const [id, label, headingText] = worksheetExampleRoutes[index];
+        const example = panel.getByRole('link', { name: label, exact: true });
+        await expect(example).toHaveCount(1);
+        const exampleRegion = lecture === 19 ? panel.getByRole('region', { name: 'قبل ما تعتمد سجلّ المراقبة' }) : nav;
+        await expect(exampleRegion.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', `#${id}`);
+        await expect(nav.getByRole('link', { name: 'انتقل لخطوات التطبيق على مشروعك' })).toHaveAttribute('href', '#lab-title');
+        expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await example.press('Enter');
+        await expect(page).toHaveURL(`${path}#${id}`);
+        const heading = page.locator(`#${id}`);
+        await expect(heading).toHaveText(headingText);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        if (lecture === 14) {
+          const written = page.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true });
+          await written.press('Enter');
+          await expect(written.locator('..')).toContainText('هاي نتائج الحالات الافتراضية');
+        }
+        await page.goBack();
+        await expect(page).toHaveURL(`${path}#${worksheet}`);
+        await expect(panel.getByRole('link', { name: `تنزيل القالب: ${filename}`, exact: true })).toBeVisible();
+        expect(downloads).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
