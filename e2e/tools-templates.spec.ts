@@ -1176,6 +1176,13 @@ test('tool results repeat the selected stage decision without requiring horizont
   await expect(decision).toContainText('يمكن استخراج قيم التصميم وكتابة DESIGN.md يدويًا');
   await search.fill('مافي-مطابقة-zz');
   await expect(decision).toContainText('لا حاجة لـ Stitch MCP');
+  const backToTable = guide.getByRole('link', { name: 'ارجع لجدول قرار الأدوات', exact: true });
+  await backToTable.press('Enter');
+  await expect(page).toHaveURL('/tools#course-tools-stage-table');
+  await expect(page.locator('#course-tools-stage-table')).toBeFocused();
+  await expect(search).toHaveValue('مافي-مطابقة-zz');
+  await expect(filters.getByRole('button', { name: /^نقل التصميم إلى الكود \(/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(decision).toHaveAccessibleName('قرار المرحلة: نقل التصميم إلى الكود');
   await filters.getByRole('button', { name: /^وكيل التنفيذ \(/ }).press('Enter');
   await expect(decision).toHaveAccessibleName('قرار المرحلة: وكيل التنفيذ');
   await expect(decision).toContainText('كتابة كود المكونات والواجهات يدويًا');
@@ -1210,6 +1217,13 @@ for (const javaScriptEnabled of [true, false]) {
         await expect.poll(() => heading.evaluate(node => node.getBoundingClientRect().top -
           (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
       }
+      const back = page.getByRole('link', { name: 'ارجع لجدول قرار الأدوات', exact: true });
+      await page.keyboard.press('Tab');
+      await expect(back).toBeFocused();
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/tools#course-tools-stage-table');
+      await expect(page.locator('#course-tools-stage-table')).toBeFocused();
       await expect(page.getByRole('table', { name: 'جدول قرار الأداة — أي أداة في أي مرحلة' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
