@@ -289,3 +289,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`release evidence links to the exact staging term (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18');
+      const summary = page.locator('summary#release-observed-build');
+      await summary.press('Enter');
+      const example = summary.locator('..');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example).toContainText('تحقّق من شيئين منفصلين');
+      const term = example.getByRole('link', { name: 'اقرأ تعريف بيئة التجربة قبل الإنتاج (Staging)', exact: true });
+      expect((await term.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await term.press('Enter');
+      await expect(page).toHaveURL('/glossary#term-staging');
+      const heading = page.locator('#term-staging');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      const definition = page.getByRole('complementary').filter({ has: heading });
+      await expect(definition).toContainText('رد 200 من عنوان مختلف لا يكفي');
+      const otherExample = definition.getByRole('link', { name: 'شوف مثال طلب نجح على عنوان مختلف', exact: true });
+      await expect(otherExample).toHaveAttribute('href', '/learn/backend-database-deployment#expected-api-environment-title');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
