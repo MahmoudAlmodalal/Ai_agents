@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
-import { findReferenceTemplates, referenceCardId } from '@/src/lib/templateStages';
+import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
@@ -55,7 +55,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const results = findReferenceTemplates(query);
   // Accept a published Markdown name with or without its suffix; only an
   // exact, published project path may contain a slash.
-  const fileQuery = query.trim().replace(/^`([a-z0-9_./-]+)`$/i, '$1').toLowerCase();
+  const fileQuery = normalizePastedTemplateFilename(query);
   const matchesPublishedFilename = (filename: string) => fileQuery === filename
     || (filename.endsWith('.md') && fileQuery === filename.slice(0, -3));
   const exactProjectDraft = projectDrafts.find(({ path }) => {
@@ -98,7 +98,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm ${focusRing}`} />
       {query && <button type="button" onClick={() => chooseQuery('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
     </div>
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص. ممكن تكتب اسم الملف المعروف بدون <bdi dir="ltr">.md</bdi>.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص. ممكن تلصق الاسم بين علامتَي اقتباس أو تكتبه بدون <bdi dir="ltr">.md</bdi>.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>

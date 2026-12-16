@@ -238,3 +238,41 @@ test('a published project filename without its extension opens the blank draft, 
   await expect(summary.locator('..').locator('pre')).toContainText('Not Run: لم يُشغّل');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a filename pasted from Arabic prose keeps its exact destination and never starts a download', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox');
+  const status = finder.getByRole('status');
+  for (const [paste, file, href] of [
+    ['\u200F«\u2066RUNBOOK.md\u2069»\u200E', 'runbook.md', '/learn/production/19#incident-runbook-worksheet'],
+    ['“\u2066docs/TEST_RESULTS.md\u2069”', 'docs/TEST_RESULTS.md', '/templates#starter-test-results'],
+    ['\u061C‘portfolio-evidence’', 'portfolio-evidence.md', '/learn/production#portfolio-sheet-source'],
+  ] as const) {
+    await field.fill(paste);
+    const link = finder.getByRole('link', { name: new RegExp(file.replace('.', '\\.')) });
+    await expect(link).toHaveAttribute('href', href.startsWith('/templates') ? href.slice('/templates'.length) : href);
+    await expect(link.locator('bdi')).toHaveText(file);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await field.press('Enter');
+    await expect(link).toBeFocused();
+    await expect(field).toHaveValue(paste);
+    await expect(page).toHaveURL('/templates');
+    await link.press('Enter');
+    await expect(page).toHaveURL(href);
+    const summary = page.locator('summary' + href.slice(href.indexOf('#')));
+    await expect(summary).toBeFocused();
+    await expect(summary.locator('..')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.goto('/templates');
+  }
+  for (const paste of ['«https://example.invalid/runbook.md»', '«other/runbook.md»', '«run\u200Fbook.md»', '“runbook.md»', '«runbook.md.old»']) {
+    await field.fill(paste);
+    await expect(finder.getByRole('link', { name: /^افتح (قالب|مسودة)/ })).toHaveCount(0);
+    await expect(status).not.toContainText('يطابق');
+  }
+  expect(downloads).toBe(0);
+});

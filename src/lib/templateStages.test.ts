@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
-import { findReferenceTemplates, REFERENCE_TEMPLATE_GROUPS, referenceCardId } from './templateStages';
+import { findReferenceTemplates, normalizePastedTemplateFilename, REFERENCE_TEMPLATE_GROUPS, referenceCardId } from './templateStages';
 
 test('template stages keep all fourteen original references once and in project order', () => {
   const groups = REFERENCE_TEMPLATE_GROUPS;
@@ -26,4 +26,14 @@ test('template shortcuts match Arabic aliases, technical spelling and local digi
   assert.deepEqual(findReferenceTemplates('PRD ۲۷').map(result => result.id), ['prd']);
   assert.deepEqual(findReferenceTemplates(''), []);
   assert.deepEqual(findReferenceTemplates('xyz-not-a-template'), []);
+});
+
+test('filename normalization accepts only whole names with surrounding quote or direction marks', () => {
+  for (const wrapper of ['`RUNBOOK.md`', '"RUNBOOK.md"', "'RUNBOOK.md'", '«RUNBOOK.md»', '“RUNBOOK.md”', '‘RUNBOOK.md’', '\u200f\u2066RUNBOOK.md\u2069']) {
+    assert.equal(normalizePastedTemplateFilename('  ' + wrapper + '  '), 'runbook.md');
+  }
+  assert.equal(normalizePastedTemplateFilename('«\u2066docs/TEST_RESULTS.md\u2069»'), 'docs/test_results.md');
+  for (const fragment of ['“runbook.md»', 'https://example.invalid/runbook.md', 'افتح runbook.md', 'run\u200fbook.md', 'runbook.md\u202e', 'runbook.md?x=1', '«»', '']) {
+    assert.equal(normalizePastedTemplateFilename(fragment), null);
+  }
 });

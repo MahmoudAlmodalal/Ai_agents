@@ -74,6 +74,26 @@ function normalizeReferenceQuery(value: string) {
   return normalizeTechnicalSearch(value).replace(/[٠-٩۰-۹]/g, digit => normalizeTopicNumber(digit) ?? digit);
 }
 
+const filenameWrappers = [
+  ['`', '`'], ['"', '"'], ["'", "'"], ['«', '»'], ['“', '”'], ['‘', '’'],
+] as const;
+
+function trimFilenameEdges(value: string) {
+  // RTL prose can wrap an LTR name with direction marks. Never remove
+  // characters inside a name: only the edges of the pasted value or quote.
+  return value.replace(/^[\s\u061c\u200e\u200f\u2066-\u2069]+|[\s\u061c\u200e\u200f\u2066-\u2069]+$/gu, '');
+}
+
+export function normalizePastedTemplateFilename(query: string): string | null {
+  let value = trimFilenameEdges(query);
+  const pair = filenameWrappers.find(([opening, closing]) =>
+    value.length >= 2 && value.startsWith(opening) && value.endsWith(closing));
+  if (pair) value = trimFilenameEdges(value.slice(1, -1));
+  // This is only for matching authored filenames, never for parsing
+  // URLs or arbitrary file paths as destinations.
+  return /^[a-z0-9_./-]+$/i.test(value) ? value.toLowerCase() : null;
+}
+
 export function referenceCardId(id: ReferenceTemplate['id']) {
   return `reference-${id}`;
 }

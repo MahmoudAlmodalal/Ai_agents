@@ -1079,8 +1079,11 @@ for (const javaScriptEnabled of [true, false]) {
       if (javaScriptEnabled) {
         const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
         const input = finder.getByRole('searchbox');
-        await input.fill('runbook.md');
+        // A known filename now has its own shortcut; use an unpublished
+        // name to exercise discovery when no shortcut or reference matches.
+        await input.fill('unlisted-runbook.md');
         await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق ضمن البطاقات');
+        await expect(finder.getByRole('link', { name: /^افتح (قالب|مسودة)/ })).toHaveCount(0);
         await expect(finder.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
       }
       const nav = page.getByRole('navigation', { name: 'تصفّح الملفات المتاحة بدون بحث' });
