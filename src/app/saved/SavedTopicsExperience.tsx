@@ -639,15 +639,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             )}
             <p className="mt-4 text-sm text-[var(--text-muted)]">إذا كنت بدون إنترنت، أعد الاتصال أولًا حتى تفتح درسًا جديدًا.</p>
             {isOnline && (
-              <Link
+              // Load a fresh lesson document so retained assets from this route
+              // cannot be mistaken for assets of the lesson being saved.
+              <a
                 href={canSaveOffline ? "/learn/project-idea-mvp#" + READER_ANCHORS.saveTools : "/learn/project-idea-mvp"}
                 aria-describedby={canSaveOffline ? "saved-first-lesson-help" : undefined}
-                prefetch={false}
                 className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span>ابدأ بالموضوع الأول</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </Link>
+              </a>
             )}
           </div>
         ) : matchedTopics.length === 0 ? (

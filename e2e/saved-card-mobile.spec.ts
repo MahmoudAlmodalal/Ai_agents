@@ -113,7 +113,9 @@ test('the empty saved list leads to the first lesson save controls without savin
   await context.setOffline(true);
   await expect(first).toHaveCount(0);
   await context.setOffline(false);
+  const documentResponse = page.waitForResponse(r => r.request().isNavigationRequest() && new URL(r.url()).pathname === '/learn/project-idea-mvp');
   await first.press('Enter');
+  expect((await documentResponse).ok()).toBe(true);
   await expect(page).toHaveURL('/learn/project-idea-mvp#reader-save-tools');
   const group = page.getByRole('group', { name: 'قسم حفظ نسخة الدرس' });
   await expect(group).toBeFocused();
