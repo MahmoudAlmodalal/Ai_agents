@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(13);
+      await expect(links).toHaveCount(14);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -183,6 +183,40 @@ test('a queued report is not ready and a late result does not satisfy the releas
     await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[18]);
     await example.getByRole('link', { name: 'راجع فحص محتوى PDF بعد التنزيل' }).press('Enter');
     await expect(page.locator('#release-pdf-locale')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('release evidence is tied to tested configuration even on the same code revision', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'نفس الكود بإعدادات مختلفة' }).press('Enter');
+    const summary = page.locator('#release-changed-config');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    await expect(example).toContainText('النتيجة الأولى تخص الكود مع الإعداد القديم');
+    await expect(example.locator('bdi[dir="ltr"]')).toContainText(['09:00 UTC+02:00', '07:00 UTC']);
+    await expect(example).toContainText('اقرأ وقت إنشاء التقرير نفسه');
+    await expect(example).toContainText('الفحص المقترح لم يُنفّذ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق الإعداد الذي جُرّب' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/إذا تغيّر إعداد التشغيل.*ما فُحص قبل التغيير وبعده.*لم يُفحص/);
+    await expect(template).not.toHaveValue(/UTC\+02:00|07:00/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

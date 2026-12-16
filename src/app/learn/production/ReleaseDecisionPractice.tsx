@@ -45,6 +45,7 @@ const decisionCases = [
   [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
   [observedBuildId, 'النسخة التي خدمت الاختبار'],
+  ['release-changed-config', 'نفس الكود بإعدادات مختلفة'],
   ['release-cohort-expansion', 'قرار توسيع التجربة'],
   ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
   ['release-restore-missing-write', 'نسخة احتياطية لا تشمل حفظًا أحدث'],
@@ -194,6 +195,21 @@ export function ReleaseDecisionPractice() {
         <p><strong>ولو فحصنا B فعلًا، وبعدها تغيّر زر التأكيد؟</strong> نجاح رحلة الحفظ على <bdi dir="ltr">B</bdi> بضل موثّق لها. سجّل فحص الرحلة المعدّلة على <bdi dir="ltr">C</bdi> «لم يُفحص بعد». راجع أثر تغيير الزر وأعد رحلة التأكيد والحفظ على المرشّحة الجديدة. لا تنقل نتيجة <bdi dir="ltr">B</bdi> إلى <bdi dir="ltr">C</bdi>، ولا تعتبر <bdi dir="ltr">C</bdi> فاشلة قبل تجربتها.</p>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+      </details>
+
+      <details className={styles.releaseAnswer}>
+        <summary id="release-changed-config" className={styles.jumpTarget}>ما تغيّر الكود، بس تغيّر إعداد التوقيت. هل بيكفي الفحص القديم؟</summary>
+        <p><strong>مثال افتراضي:</strong> تقرير الواجبات لازم يتولّد الساعة <bdi dir="ltr">09:00</bdi> حسب المنطقة المضبوطة للتطبيق. في بيئة اختبار معزولة اشتغل التقرير عند <bdi dir="ltr">09:00 UTC</bdi> مع إعداد <bdi dir="ltr">UTC</bdi>. قبل الإصدار، تغيّر الإعداد إلى فرق ثابت <bdi dir="ltr">UTC+02:00</bdi>، لكن معرّف الكود ظل نفسه.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>النتيجة الأولى تخص الكود مع الإعداد القديم. نفس معرّف الكود ما بيثبت توقيت التشغيل بعد تغيير الإعداد.</dd></div>
+          <div><dt>شو نعيد فحصه؟</dt><dd>ثبّت وقت الاختبار بنفس إصدار الكود والإعداد الجديد. تحقّق إنه يتولّد عند <bdi dir="ltr">09:00 UTC+02:00</bdi>، أي <bdi dir="ltr">07:00 UTC</bdi>، وما ينتظر <bdi dir="ltr">09:00 UTC</bdi>. اقرأ وقت إنشاء التقرير نفسه، مش بس رسالة بدء المهمة.</dd></div>
+          <div><dt>شو القرار؟</dt><dd>إذا توقيت التقرير شرط للإصدار، خلّي القرار معلّق لحد ما تفحصه بالإعداد الجديد. احتفظ بنتيجة الإعداد القديم وما تنقل نجاحها للإعداد الجديد. الفحص المقترح لم يُنفّذ.</dd></div>
+        </dl>
+        <p>سجّل اسم الإعداد والإصدار المختبَر والقيمة غير الحسّاسة فقط. لا تنسخ ملف البيئة ولا بيانات حقيقية إلى التقرير.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الإعداد الذي جُرّب</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
       </details>
 
       <details className={styles.releaseAnswer}>
