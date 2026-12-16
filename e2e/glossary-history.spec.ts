@@ -44,3 +44,37 @@ test('a glossary fragment restored by Back is visible even if the active search 
   await expect(page.locator('main article')).toHaveCount(35);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lesson definitions return to exact in-lesson examples (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const [term, lesson, id] of [
+        ['Acceptance Criteria', 'srs', 'srs-trace-evidence-title'],
+        ['Backward Compatibility', 'backend-architecture-api-contracts', 'api-old-client-example'],
+      ]) {
+        const route = '/learn/' + lesson;
+        await page.goto(route);
+        const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+        const example = terms.getByRole('link', { name: `شوف المثال في هذا الدرس: ${term}`, exact: true });
+        const glossary = terms.getByRole('link', { name: term, exact: true });
+        await expect(glossary).toHaveAttribute('href', /^\/glossary#/);
+        await expect(example).toHaveAttribute('href', '#' + id);
+        expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await example.press('Enter');
+        await expect(page).toHaveURL(route + '#' + id);
+        const heading = page.locator('#' + id);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        expect(await page.evaluate(slug => localStorage.getItem('ai-agents-reader-place-v1:' + slug), lesson)).toBeNull();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.emulateMedia({ media: 'print' });
+        await expect(example).toBeHidden();
+        await page.emulateMedia({ media: 'screen' });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -80,6 +80,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const sections = readerSectionsForTopic(topic, Boolean(learningContent));
   const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
   const exampleSections = publicSections.slice(sections.length);
+  const localExampleIds = new Set(exampleSections.map(([id]) => id));
+  const lessonExamplePath = `/learn/${topic.slug}#`;
   const hasContents = sections.length > 1 || exampleSections.length > 0;
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -392,8 +394,11 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <section aria-labelledby="reader-glossary-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
               <h2 id="reader-glossary-title" className="text-base font-black text-[var(--text-main)]">مصطلحات هذا الدرس</h2>
               <dl className="mt-3 space-y-3">
-                {glossary.map(item => (
-                  <div key={item.anchor}>
+                {glossary.map(item => {
+                  const exampleId = 'example' in item && item.example ? item.example.anchor
+                    : 'href' in item && item.href.startsWith(lessonExamplePath) ? item.href.slice(lessonExamplePath.length)
+                    : undefined;
+                  return <div key={item.anchor}>
                     <dt>
                       <Link
                         href={`/glossary#${item.anchor}`}
@@ -404,9 +409,15 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                         {item.term}
                       </Link>
                     </dt>
-                    <dd className="text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</dd>
-                  </div>
-                ))}
+                    <dd className="text-sm leading-7 text-[var(--text-muted)]">
+                      <p>{item.meaning}</p>
+                      {exampleId && localExampleIds.has(exampleId) && <a href={`#${exampleId}`}
+                        className="no-print inline-flex min-h-[44px] max-w-full items-center rounded-md px-1 text-start text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                        <span className="min-w-0 [overflow-wrap:anywhere]">شوف المثال في هذا الدرس: <bdi dir="ltr">{item.term}</bdi></span>
+                      </a>}
+                    </dd>
+                  </div>;
+                })}
               </dl>
               <p className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت.</p>
             </section>
