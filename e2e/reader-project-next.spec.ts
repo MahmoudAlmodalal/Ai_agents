@@ -19,6 +19,21 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(route + '#reader-rubric');
       await expect(page.getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين' })).toBeFocused();
       await expect(page.getByRole('heading', { name: 'مخرجات المشروع لمراجعتها' })).toBeVisible();
+      const handoff = page.getByRole('region', { name: 'بعد مراجعة أول تمرين: وثّق فكرتك' });
+      await expect(handoff).toContainText('كفرضية بدها تحقق، مش كنتيجة');
+      const draftLink = handoff.getByRole('link', { name: 'افتح مسودة سياق المشروع الفارغة', exact: true });
+      expect((await draftLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.emulateMedia({ media: 'print' });
+      await expect(handoff).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+      await draftLink.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-project-context');
+      const summary = page.locator('#starter-project-context');
+      await expect(summary).toBeFocused();
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const draft = summary.locator('..').locator('pre');
+      await expect(draft).toContainText('ما نعرفه وما نفترضه');
+      await expect(draft).not.toContainText('كفرضية بدها تحقق');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
