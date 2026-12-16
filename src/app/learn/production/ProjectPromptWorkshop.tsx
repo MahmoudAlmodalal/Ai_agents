@@ -284,6 +284,20 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
       <h2 id="project-prompts-title" tabIndex={-1} className={styles.jumpTarget}>برومبتات تطبّقها على مشروعك</h2>
       {!ready ? <p>هذه نسخة للقراءة: افتح أي خطوة وحدّد نص البرومبت يدويًا أو نزّله كملف. تخصيص النص وحفظ التقدّم يحتاجان JavaScript؛ قراءة الخطوات أو تنزيلها لا يسجّل إنك أنجزتها.</p>
         : <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص المخصّص كملف. إذا بدك تشارك التمرين بدون تفاصيل مشروعك، نزّل النص الأصلي. أي تنزيل لا يشغّل حفظ التقدّم. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>}
+      {guided && <details className={`${styles.workshopHelp} no-print`}>
+        <summary>افتح فهرس خطوات الورشة</summary>
+        <nav aria-label="أسماء خطوات الورشة" className="grid gap-1 pb-3 sm:grid-cols-2">
+          {prompts.map((item, index) => (
+            <a key={item.id} href={'#step-' + item.id} onClick={event => {
+              if (!ready || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              event.preventDefault();
+              openAndFocus(item.id);
+            }} className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <bdi className="shrink-0">{arabicNumber.format(index + 1)}.</bdi> <span className="min-w-0 break-words">{item.title}</span>
+            </a>
+          ))}
+        </nav>
+      </details>}
       {guided && ready && <div className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
           <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات عليها علامة تحقق</strong>

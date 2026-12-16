@@ -145,7 +145,15 @@ test('without scripts the original workshop stays readable without inactive prog
     await expect(workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true })).toHaveCount(0);
     await expect(workshop.getByRole('button', { name: /نسخ البرومبت|تحققت من النتيجة/ })).toHaveCount(0);
     const second = workshop.locator('#step-scope');
-    await second.press('Enter');
+    await workshop.getByText('افتح فهرس خطوات الورشة', { exact: true }).press('Enter');
+    const index = workshop.getByRole('navigation', { name: 'أسماء خطوات الورشة', exact: true });
+    await expect(index.getByRole('link')).toHaveCount(7);
+    const jump = index.locator('a[href="#step-scope"]');
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/learn/production/start#step-scope');
+    await expect(second).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(second).toBeFocused();
     const card = second.locator('..');
     const original = card.getByRole('textbox', { name: 'نص البرومبت' });
@@ -178,8 +186,11 @@ test('a prompt opened before scripts arrive keeps focus while saved progress bec
     await expect(workshop.getByRole('progressbar')).toHaveCount(0);
     await expect(workshop.getByRole('textbox', { name: 'فكرة المشروع' })).toHaveCount(0);
     await expect(workshop.getByRole('button', { name: /نسخ البرومبت|تحققت من النتيجة/ })).toHaveCount(0);
-    await scope.press('Enter');
+    await workshop.getByText('افتح فهرس خطوات الورشة', { exact: true }).press('Enter');
+    const delayedIndex = workshop.getByRole('navigation', { name: 'أسماء خطوات الورشة' });
+    await delayedIndex.locator('a[href="#step-scope"]').press('Enter');
     await expect(scope).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(card.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/اختر رحلة واحدة يمكن تنفيذها أولًا/);
     const original = card.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ });
     await expect(original).toBeVisible();
@@ -196,4 +207,22 @@ test('a prompt opened before scripts arrive keeps focus while saved progress bec
   await expect(workshop.getByText(/هذه نسخة للقراءة/)).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBe(draft);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the ready workshop index opens a chosen prompt without marking it verified', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/start');
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  const progress = workshop.getByRole('progressbar');
+  await expect(progress).toHaveAttribute('value', '0');
+  await workshop.getByText('افتح فهرس خطوات الورشة', { exact: true }).press('Enter');
+  const index = workshop.getByRole('navigation', { name: 'أسماء خطوات الورشة' });
+  const scope = workshop.locator('#step-scope');
+  await index.locator('a[href="#step-scope"]').press('Enter');
+  await expect(scope).toBeFocused();
+  await expect(scope).toBeInViewport();
+  await expect(scope.locator('..').getByRole('textbox', { name: 'نص البرومبت' })).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '0');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
