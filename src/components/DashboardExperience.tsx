@@ -46,6 +46,8 @@ type DashboardSnapshot = {
   customizations: PromptCustomizationSnapshot;
 };
 
+const PERSONAL_ARCHIVE_ID = 'dashboard-personal-archive';
+
 const EMPTY_CHECKLIST: DashboardChecklistSnapshot = { entries: [], storageStatus: 'loading', unresolvedHistoricalKeys: [] };
 const EMPTY_CUSTOMIZATIONS: PromptCustomizationSnapshot = { records: {}, status: 'loading' };
 const EMPTY_BADGE_AWARDS: BadgeAwardSnapshot = { evaluationStatus: 'awaiting-approval', storageStatus: 'loading', rules: [], events: [] };
@@ -437,8 +439,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             </button>
           </div>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-            <h3 className="text-sm font-black text-[var(--text-main)]">نسخة لسجلاتك الخاصة</h3>
-            <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع تخصيصات البرومبت وسجلاتك قبل مشاركة الملف.</p>
+            <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>
+            <p id="learning-export-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">بتضمّ سجلات هذا المتصفح وتخصيصات البرومبت اللي أمكن قراءتها، وقد يكون فيها تفاصيل مشروعك. هاي لقطة قابلة للقراءة، مش مزامنة أو استعادة. راجع الملف قبل المشاركة.</p>
             <button data-testid="learning-export" aria-describedby="learning-export-scope archive-readiness" type="button" onClick={() => { if (snapshot.loaded) void downloadArchive('personal'); }} disabled={!snapshot.loaded} aria-disabled={!snapshot.loaded || exportState === 'working'} className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-wait disabled:opacity-60 aria-disabled:cursor-wait aria-disabled:opacity-60"><Download className="h-4 w-4" aria-hidden="true" />تنزيل الحزمة مع سجلاتي</button>
           </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
@@ -675,6 +677,13 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">المصدر هو التخزين المحلي في المتصفح الحالي. عند تعذر القراءة، تُعرض لقطة الجلسة المتاحة مع توضيح أنها قد تكون ناقصة.</p>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{statusEntries.map(([label, status]) => <li key={label} className="rounded-xl bg-[var(--bg-card-subtle)] p-3"><span className="block text-xs text-[var(--text-muted)]">{label}</span><strong className="mt-1 block text-xs">{describeStorage(status)}</strong></li>)}</ul>
       <a href="#dashboard-activity-summary" className={storageStatusLinkClass}>ارجع لملخص الأنشطة</a>
+      <nav aria-label="خيارات تنزيل المواد والسجلات" className="mt-3 rounded-xl border border-[var(--border-color)] p-3">
+        <p className="text-sm leading-6 text-[var(--text-muted)]">إذا بدك مواد لزميل، افتح خيار المشاركة. إذا بدك لقطة لسجلاتك، افتح الخيار الشخصي. الروابط بتودّيك للخيار بس، ما بتنزّل إشي.</p>
+        <div className="flex flex-wrap gap-x-3">
+          <a href={`#${COURSE_MATERIALS_DOWNLOAD_ID}`} className={storageStatusLinkClass}>افتح خيار مواد المسار للمشاركة</a>
+          <a href={`#${PERSONAL_ARCHIVE_ID}`} className={storageStatusLinkClass}>افتح خيار الحزمة مع سجلاتي</a>
+        </div>
+      </nav>
       <p className="mt-4 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-6">مؤشر الإكمال العام غير معروض؛ بقرار صاحب المقرر المعتمد (2026-10-20)، لا يتضمن التطبيق مؤشر إكمال عام أو إشارة إكمال قراءة: فتح الموضوع يسجل زيارة حديثة فقط ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق. تُحسب وتُعرض كل فئة نشاط كسجل محلي مستقل دون دمجها في مقياس موحد.</p>
       <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">لا تعرض اللوحة إحصاءات منصة أو نتائج متعلمين آخرين أو مزامنة بين الأجهزة. <Link href="/prompts" className="font-bold text-[var(--primary)] underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">انتقل إلى مكتبة البرومبتات لتعديل نص واستخدامه</Link>.</p>
     </section>

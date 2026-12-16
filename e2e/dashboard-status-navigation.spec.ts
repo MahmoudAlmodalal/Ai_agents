@@ -104,3 +104,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`local storage status links to the two distinct export choices (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads++; });
+      await page.goto('/dashboard#section-storage-status');
+      const nav = page.getByRole('navigation', { name: 'خيارات تنزيل المواد والسجلات' });
+      const personal = [
+        'افتح خيار الحزمة مع سجلاتي', 'نسخة لسجلاتك الخاصة', 'dashboard-personal-archive',
+        'تنزيل الحزمة مع سجلاتي', /تخصيصات البرومبت اللي أمكن قراءتها.*قد يكون فيها تفاصيل مشروعك/,
+      ] as const;
+      const materials = [
+        'افتح خيار مواد المسار للمشاركة', 'مواد للمشاركة', 'course-materials-download',
+        'تنزيل مواد المسار فقط', /بدون سجلاتك أو تخصيصاتك/,
+      ] as const;
+      for (const [linkText, heading, hash, button, description] of [materials, personal]) {
+        const link = nav.getByRole('link', { name: linkText, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/dashboard#${hash}`);
+        const destination = page.getByRole('heading', { name: heading, exact: true });
+        await expect(destination).toBeFocused();
+        await expect(destination).toBeInViewport();
+        const download = destination.locator('..').getByRole('button', { name: button, exact: true });
+        await expect(download).toHaveAccessibleDescription(description);
+        if (!javaScriptEnabled) await expect(download).toBeDisabled();
+        await page.goBack();
+        await expect(page).toHaveURL('/dashboard#section-storage-status');
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
