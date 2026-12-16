@@ -80,9 +80,16 @@ export default function BorrowHubPage() {
         <dl className="mt-3 grid gap-2 text-sm leading-7">
           <div><dt className="font-bold">تحت الحدّ</dt><dd>نادٍ بلا حجوزات أو طلبات، والغرفة متاحة وباقي الشروط متحقّقة: المتوقّع إن الحدّ ما يمنع طلبه الأول.</dd></div>
           <div><dt className="font-bold">عند الحدّ</dt><dd>نادٍ عنده حجز مؤكّد: المتوقّع رفض الطلب الإضافي برسالة واضحة، بدون إنشاء حجز إضافي أو تغيير الحجز الموجود.</dd></div>
-          <div><dt className="font-bold">السؤال المفتوح</dt><dd>نادٍ عنده طلب معلّق فقط: اكتب «المتوقّع لم يُحسم» لحد ما يتحدد إذا المعلّق يُحسب. لا تنقل تعريف «نشط» أو رقم ٢ من BorrowHub.</dd></div>
+          <div>
+            <dt className="font-bold">السؤال المفتوح</dt>
+            <dd>
+              <p>نادٍ عنده طلب معلّق فقط: اكتب «المتوقّع لم يُحسم». لا تنقل تعريف «نشط» أو رقم ٢ من BorrowHub.</p>
+              <p className="mt-1">في سجل القرارات اكتب: «هل الطلب المعلّق يُحسب ضمن حدّ النادي؟» المسؤول عن الجواب: صاحب المشروع. المتوقّف عليه: معيار قبول أو رفض الطلب الجديد لما يكون عند النادي طلب معلّق فقط.</p>
+              <a href="/templates#starter-decisions-log" className={`mt-1 ${quickLink}`}>سجّل السؤال المفتوح في مسودة القرارات</a>
+            </dd>
+          </div>
         </dl>
-        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لم تُشغّل أي حالة في هذا المثال. في مشروعك، اختَر قاعدة فيها حدّ، ودوّن البداية والإجراء والمتوقّع في المسودة. أضف المشاهَد بعد التنفيذ فقط.</p>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لم تُشغّل أي حالة في هذا المثال. للحالات اللي قاعدتها محسومة، دوّن البداية والإجراء والمتوقّع في مسودة الاختبار. أضف المشاهَد بعد التنفيذ فقط.</p>
         <div className="my-2 flex flex-wrap gap-x-2">
           <a href={`#${borrowHubRuleId(3)}`} className={quickLink}>راجع قاعدة الحدّ في BorrowHub</a>
           <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={quickLink}>افتح المسودة الفارغة واكتب حالة مشروعك</a>

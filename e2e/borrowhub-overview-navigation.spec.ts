@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { PROJECT_TEST_RESULTS_DRAFT } from '../src/data/projectStarterDrafts';
+import { PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '../src/data/projectStarterDrafts';
 
 const cases = [
   ['شو القاعدة اللي لازم أثبّتها؟', 'case-rules', 'قواعد العمل الموثقة (9)', 'قواعد العمل الموثقة'],
@@ -77,6 +77,37 @@ test('the transfer exercise uses the student’s own requirement and an unfilled
     await expect(draft).toBeFocused();
     if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
     await expect(draft.locator('..').locator('pre')).toHaveText(PROJECT_TEST_RESULTS_DRAFT.markdown, { useInnerText: true });
+  } finally {
+    await context.close();
+  }
+});
+
+test('the unresolved room-booking case leads to the blank decision log, not a fabricated expected outcome', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub#case-stages');
+    const stage = page.getByRole('region', { name: 'اربط المثال بمرحلة مشروعك' });
+    const summary = stage.locator('summary').filter({ hasText: 'جرّب نقل طريقة الاختبار، مش رقم القاعدة' });
+    await summary.press('Enter');
+    const exercise = summary.locator('..');
+    await expect(exercise.getByRole('link', { name: 'افتح المسودة الفارغة واكتب حالة مشروعك' })).toHaveAttribute('href', '/templates#starter-test-results');
+    const openQuestion = exercise.locator('dd').filter({ hasText: 'المتوقّع لم يُحسم' });
+    await expect(openQuestion).toContainText('هل الطلب المعلّق يُحسب ضمن حدّ النادي؟');
+    await expect(openQuestion).toContainText('المسؤول عن الجواب: صاحب المشروع');
+    await expect(openQuestion).toContainText('معيار قبول أو رفض الطلب الجديد');
+    const logLink = openQuestion.getByRole('link', { name: 'سجّل السؤال المفتوح في مسودة القرارات' });
+    expect((await logLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Tab');
+    await expect(logLink).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const draft = page.locator('#starter-decisions-log');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    const model = PROJECT_STARTER_DRAFTS.find(item => item.id === 'starter-decisions-log')!;
+    await expect(draft.locator('..').locator('pre')).toHaveText(model.markdown, { useInnerText: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }
