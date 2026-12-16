@@ -34,6 +34,19 @@ export function IntegrationReviewTemplate() {
       </dl>
       <p>افحص محتوى الطلب، ثم اقرأ نفس السجل بعد التعديل وقارن قيمتي العنوان والموعد. نجاح الرد وحده ما بثبت إن الحقل اللي ما عدّلته بقي كما هو. إذا الموعد إلزامي أو معنى الحقل غير محسوم في مشروعك، احسم العقد قبل ما تعتمد هذا التصرّف. هذا تصميم فحص؛ النتيجة «لم يُشغّل» قبل تجربته.</p>
     </section>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-no-content-edit">
+      <h3 id="integration-no-content-edit" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: التعديل نجح، بس الرد ما فيه جسم</h3>
+      <p>الطالب عدّل عنوان واجب موجود بمعرّف اصطناعي <bdi dir="ltr"><code>HW-204</code></bdi>. عقد التعديل في المثال بيستخدم <bdi dir="ltr"><code>204 No Content</code></bdi> عند النجاح. الواجهة حاولت تقرأ الجسم على إنه <bdi dir="ltr"><code>JSON</code></bdi> وعرضت «تعذّر الحفظ».</p>
+      <dl className={styles.concepts}>
+        <div><dt>افصل الرد عن النتيجة المرئية</dt><dd>الرد اللي وصل نجاح بلا جسم. فشل قراءة جسم غير موجود مش دليل إن الخادم رفض التعديل، ولا يعني إن قائمة الواجبات صارت فاضية. الواجهة خالفت عقد الرد في هذا المثال.</dd></div>
+        <div><dt>اقرأ نفس السجل بدل إعادة الكتابة</dt><dd>لا تعِد إرسال التعديل لمجرد ظهور الرسالة. من بيئة اختبار معزولة، اقرأ الواجب بمعرّفه للتأكد من عنوانه، وافحص شو ظهر بالقائمة بعد ما الواجهة تعاملت مع الرد بشكل صحيح. إذا القراءة تعذّرت، سجّل إن القيمة النهائية غير مؤكّدة بالفحص.</dd></div>
+      </dl>
+      <p>إذا عقد مشروعك يتوقّع ردًّا بجسم مختلف، دوّن مخالفة العقد بدل افتراض إن كل تعديل لازم يرجع <bdi dir="ltr"><code>204</code></bdi>. هذا تصميم فحص، وقراءة السجل المقترحة لم تُنفّذ.</p>
+      <div className={styles.evidenceSheetActions}>
+        <a href="/glossary#term-http-204" className={styles.secondary}>اقرأ تعريف نجاح بلا محتوى</a>
+        <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
+      </div>
+    </section>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
   </details>;
 }

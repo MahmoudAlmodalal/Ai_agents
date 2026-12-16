@@ -113,3 +113,30 @@ test('the edit example distinguishes omitting a date from intentionally clearing
   expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[14]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a bodyless success is distinct from a frontend parse failure in the blank worksheet', async ({ page }) => {
+  await page.goto('/learn/production/14#integration-review-worksheet');
+  const summary = page.locator('#integration-review-worksheet');
+  const panel = summary.locator('..');
+  if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+  const example = panel.getByRole('region', { name: 'مثال افتراضي: التعديل نجح، بس الرد ما فيه جسم' });
+  await expect(example).toContainText('204 No Content');
+  await expect(example).toContainText('مش دليل إن الخادم رفض التعديل');
+  await expect(example).toContainText('لا تعِد إرسال التعديل');
+  await expect(example).toContainText('القيمة النهائية غير مؤكّدة بالفحص');
+  await expect(example).toContainText('قراءة السجل المقترحة لم تُنفّذ');
+  const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(worksheet).toHaveValue(/إذا الرد ناجح بدون جسم.*حالة الرد واتفاق العقد.*ما قرأته من السجل نفسه/);
+  await expect(worksheet).not.toHaveValue(/HW-204|تعذّر الحفظ/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+  ]);
+  expect(readFileSync((await download.path())!, 'utf8')).toBe(await worksheet.inputValue());
+  const definition = example.getByRole('link', { name: 'اقرأ تعريف نجاح بلا محتوى' });
+  expect((await definition.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await definition.press('Enter');
+  await expect(page).toHaveURL('/glossary#term-http-204');
+  await expect(page.locator('#term-http-204')).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
