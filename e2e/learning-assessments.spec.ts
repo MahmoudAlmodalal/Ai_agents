@@ -78,6 +78,7 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(second).not.toBeChecked();
     await expect(first).toBeChecked();
     await expect(progress).toContainText('1 من 2');
+    await expect(progress).toContainText('بلا إجابة قبل الإرسال: 2');
 
     await quiz.getByRole('button', { name: 'إرسال الإجابات' }).click();
     await expect(quiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
@@ -835,7 +836,10 @@ test('before submitting, the learner can reach the first unanswered question wit
   const quiz = quizSection(page);
   const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ }).getByRole('radio').first();
   const remaining = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ }).getByRole('radio').first();
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await expect(submit).toHaveAccessibleDescription(/كل الأسئلة لسه بلا إجابة/);
   await first.check();
+  await expect(submit).toHaveAccessibleDescription(/بلا إجابة قبل الإرسال: 2/);
   const jump = quiz.getByRole('button', { name: 'انتقل للسؤال 2 بلا إجابة', exact: true });
   expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const before = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
@@ -848,5 +852,6 @@ test('before submitting, the learner can reach the first unanswered question wit
   await page.keyboard.press('Space');
   await expect(remaining).toBeChecked();
   await expect(jump).toHaveCount(0);
+  await expect(submit).not.toHaveAccessibleDescription(/بلا إجابة قبل الإرسال/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

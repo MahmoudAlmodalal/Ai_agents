@@ -244,8 +244,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   ) : -1;
   const quizQuestionId = (index: number) => `${instanceId}-quiz-question-${index + 1}`;
   const quizResultId = `${instanceId}-quiz-result`;
-  const responseCount = content.quiz.questions.filter((question) => Boolean(answers[question.id])).length;
-  const firstUnansweredIndex = content.quiz.questions.findIndex((question) => !answers[question.id]);
+  const unansweredNumbers = content.quiz.questions.flatMap((question, index) => answers[question.id] ? [] : [index + 1]);
+  const responseCount = content.quiz.questions.length - unansweredNumbers.length;
+  const firstUnansweredNumber = unansweredNumbers[0];
 
   React.useEffect(() => {
     // Only a submission in this view moves focus. Restoring a saved attempt
@@ -431,18 +432,25 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           })}
           <p aria-live="polite" className="no-print text-sm leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-progress`}>
             اخترت إجابة لـ {responseCount} من {content.quiz.questions.length}. الأسئلة المتروكة تُسجّل بلا إجابة.
+            {!displayedAttempt && unansweredNumbers.length > 0 && <span className="block font-bold text-[var(--text-main)]">
+              {responseCount === 0
+                ? 'كل الأسئلة لسه بلا إجابة.'
+                : <>بلا إجابة قبل الإرسال: {unansweredNumbers.map((number, index) => <React.Fragment key={number}>
+                    {index > 0 && '، '}<bdi dir="ltr">{number}</bdi>
+                  </React.Fragment>)}.</>}
+            </span>}
           </p>
           <div className="no-print flex flex-wrap items-center gap-3">
             <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
               إرسال الإجابات
             </button>
-            {responseCount > 0 && firstUnansweredIndex >= 0 && !displayedAttempt && (
+            {responseCount > 0 && firstUnansweredNumber !== undefined && !displayedAttempt && (
               <button type="button" onClick={() => {
-                const question = document.getElementById(quizQuestionId(firstUnansweredIndex));
+                const question = document.getElementById(quizQuestionId(firstUnansweredNumber - 1));
                 question?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
                 question?.scrollIntoView({ block: 'start', behavior: 'instant' });
               }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                انتقل للسؤال {firstUnansweredIndex + 1} بلا إجابة
+                انتقل للسؤال {firstUnansweredNumber} بلا إجابة
               </button>
             )}
             {displayedAttempt && <>
