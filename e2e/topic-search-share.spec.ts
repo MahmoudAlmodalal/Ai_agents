@@ -322,7 +322,7 @@ test('hidden catalog matches can be revealed without losing the query or favorit
   const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
   await diagrams.press('Enter');
-  const reveal = page.getByRole('button', { name: 'اعرض نتائج البحث بدون فلتر القسم والنوع', exact: true });
+  const reveal = page.getByRole('button', { name: 'اعرض النتائج بدون فلتر نوع المحتوى', exact: true });
   await search.fill('مصطلح-تجريبي-مش-موجود');
   await expect(reveal).toHaveCount(0);
   await search.fill('درس ١');

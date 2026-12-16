@@ -46,3 +46,42 @@ test('Back from a filtered result keeps the query but does not put it in the URL
   await searchButton.press('Enter');
   await expect(query).toHaveValue('درس ٣١');
 });
+
+for (const path of [
+  ['قسم', 'المرحلة التأسيسية', 'أكواد', 'اعرض النتائج بدون فلتر القسم', false, true],
+  ['نوع', 'الواجهات والفرونت إند', 'مخططات', 'اعرض النتائج بدون فلتر نوع المحتوى', true, false],
+  ['الاثنان', 'المرحلة التأسيسية', 'مخططات', 'اعرض نتائج البحث بدون فلتر القسم والنوع', false, false],
+] as const) {
+  test(`catalog recovery removes only necessary filters: ${path[0]}`, async ({ page }) => {
+    const [, category, type, action, keepCategory, keepType] = path;
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    const categories = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' });
+    const selectedCategory = categories.getByRole('button', { name: new RegExp('^' + category) });
+    const selectedType = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: type, exact: true });
+    await selectedCategory.press('Enter');
+    await selectedType.press('Enter');
+    await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+    const query = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+    await query.fill('درس ٣١');
+    const recover = page.getByRole('button', { name: action, exact: true });
+    await expect(recover).toBeVisible();
+    expect((await recover.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await recover.press('Enter');
+    const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+    await expect(grid).toBeFocused();
+    await expect(selectedCategory).toHaveAttribute('aria-pressed', String(keepCategory));
+    await expect(selectedType).toHaveAttribute('aria-pressed', String(keepType));
+    await expect(query).toHaveValue('درس ٣١');
+    const target = grid.locator('[data-catalog-result="react-components-state:title"]');
+    await target.press('Enter');
+    await expect(page).toHaveURL('/learn/react-components-state');
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(target).toBeFocused();
+    await expect(selectedCategory).toHaveAttribute('aria-pressed', String(keepCategory));
+    await expect(selectedType).toHaveAttribute('aria-pressed', String(keepType));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

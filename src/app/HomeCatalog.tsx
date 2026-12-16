@@ -339,6 +339,15 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     return candidateTopics.filter((topic) => topic.category === selectedCategory);
   }, [candidateTopics, selectedCategory]);
 
+  const canRevealWithoutCategory = selectedCategory !== 'all' && candidateTopics.length > 0;
+  const canRevealWithoutType = selectedContentType !== 'all'
+    && searchScopedTopics.some(topic => selectedCategory === 'all' || topic.category === selectedCategory);
+  const revealScopes = [
+    ...(canRevealWithoutCategory ? ['category' as const] : []),
+    ...(canRevealWithoutType ? ['type' as const] : []),
+    ...(!canRevealWithoutCategory && !canRevealWithoutType ? ['both' as const] : []),
+  ];
+
   const canSearchOutsideFavorites = showFavoritesOnly && hasSearchQuery && !filteredTopics.length
     && !productionLectures.some(lecture => lecture.number === lectureNumber)
     && searchMatches.some(topic => (selectedCategory === 'all' || topic.category === selectedCategory)
@@ -528,10 +537,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     focusTopicGrid();
   };
 
-  const revealFilteredSearchMatches = () => {
+  const revealFilteredSearchMatches = (scope: 'category' | 'type' | 'both') => {
     clearSharedTopicSearch();
-    setSelectedCategory('all');
-    setSelectedContentType('all');
+    if (scope !== 'type') setSelectedCategory('all');
+    if (scope !== 'category') setSelectedContentType('all');
     focusTopicGrid();
   };
 
@@ -1077,10 +1086,14 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             </p>
             {hasSearchQuery && searchScopedTopics.length > 0 && <div className="mb-3">
               <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">في نتائج مطابقة، بس فلتر القسم أو نوع المحتوى مخبّيها. بتقدر تظهرها بدون مسح عبارة البحث{showFavoritesOnly && ' أو الخروج من المفضلة'}.</p>
-              <button type="button" onClick={revealFilteredSearchMatches}
-                className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                اعرض نتائج البحث بدون فلتر القسم والنوع
-              </button>
+              <div className="flex flex-wrap justify-center gap-2">
+                {revealScopes.map(scope => <button key={scope} type="button" onClick={() => revealFilteredSearchMatches(scope)}
+                  className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  {scope === 'category' ? 'اعرض النتائج بدون فلتر القسم'
+                    : scope === 'type' ? 'اعرض النتائج بدون فلتر نوع المحتوى'
+                      : 'اعرض نتائج البحث بدون فلتر القسم والنوع'}
+                </button>)}
+              </div>
             </div>}
             <button
               type="button"
