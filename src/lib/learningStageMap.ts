@@ -14,6 +14,10 @@ export function stageTopicListAnchor(stageNumber: string) {
   return `overview-stage-${stageNumber}-lessons`;
 }
 
+export function stageTopicAnchor(slug: string) {
+  return `overview-topic-${slug}`;
+}
+
 export function getLearningStageForTopic(slug: string) {
   return getLearningStageSummaries().find(stage => stage.groups.some(group => group.topicSlugs.includes(slug)));
 }

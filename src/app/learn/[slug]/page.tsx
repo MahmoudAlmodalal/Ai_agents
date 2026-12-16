@@ -20,7 +20,7 @@ import {
   LEGACY_ROUTE_DESTINATIONS,
 } from '@/src/lib/topicRegistry';
 import { getGroupForTopic, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
-import { getLearningStageForTopic, projectGroupAnchor, stageTopicListAnchor } from '@/src/lib/learningStageMap';
+import { getLearningStageForTopic, projectGroupAnchor, stageTopicAnchor } from '@/src/lib/learningStageMap';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
 import { readerPlacesForTopic, readerSectionsForTopic } from '@/src/lib/readerPlace';
@@ -170,10 +170,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <Map className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>افتح المجموعة <bdi dir="ltr">{group.number}</bdi> في الخارطة</span>
             </Link>
-            {stage && <a href={`/learn#${stageTopicListAnchor(stage.stageNumber)}`} aria-describedby="reader-stage-list-online"
+            {stage && <a href={`/learn#${stageTopicAnchor(topic.slug)}`} aria-describedby="reader-stage-list-online"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               <ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>افتح دروس مرحلة {stage.shortTitle}</span>
+              <span>اعرض مكان هذا الدرس في مرحلة {stage.shortTitle}</span>
             </a>}
           </div>
           <p id="reader-stage-list-online" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">

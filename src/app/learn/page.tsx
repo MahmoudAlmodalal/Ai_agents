@@ -8,7 +8,7 @@ import {
   Clock,
   GraduationCap
 } from 'lucide-react';
-import { getLearningStageSummaries, projectGroupAnchor, stageTopicListAnchor } from '@/src/lib/learningStageMap';
+import { getLearningStageSummaries, projectGroupAnchor, stageTopicAnchor, stageTopicListAnchor } from '@/src/lib/learningStageMap';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
@@ -239,7 +239,7 @@ export default function LearnOverviewPage() {
                       <p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اختَر درسًا من هذه المرحلة مباشرة، بدون ما تبدأ من أولها.</p>
                       <ol className="grid gap-1 sm:grid-cols-2">
                         {stageTopics.map(topic => <li key={topic.slug} className="min-w-0">
-                          <Link href={`/learn/${topic.slug}`} prefetch={false} className="flex min-h-[44px] items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          <Link id={stageTopicAnchor(topic.slug)} href={`/learn/${topic.slug}`} prefetch={false} className="flex min-h-[44px] scroll-mt-28 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                             <span className="sr-only">موضوع </span><bdi dir="ltr" className="shrink-0 font-mono text-xs">{topic.number}</bdi>
                             <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={topic.title} /></span>
                           </Link>

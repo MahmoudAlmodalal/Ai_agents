@@ -189,6 +189,7 @@ test('all 58 lesson links are available by stage without JavaScript', async ({ b
       for (const link of await links.all()) {
         const url = (await link.getAttribute('href'))!;
         expect(url).toMatch(/^\/learn\/[a-z0-9-]+$/);
+        await expect(link).toHaveAttribute('id', `overview-topic-${url.slice(7)}`);
         published.push(url);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
@@ -209,7 +210,7 @@ test('all 58 lesson links are available by stage without JavaScript', async ({ b
 
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`a deep-linked lesson opens the right stage list and keeps its group link (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`a deep-linked lesson returns to its exact row in the correct stage (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
@@ -221,17 +222,22 @@ for (const javaScriptEnabled of [true, false]) {
         await page.goto(`/learn/${source}`);
         const region = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
         await expect(region.getByRole('link', { name: `افتح المجموعة ${group} في الخارطة`, exact: true })).toHaveAttribute('href', `/start#project-group-${group}`);
-        const stageLink = region.getByRole('link', { name: `افتح دروس مرحلة ${name}`, exact: true });
+        const stageLink = region.getByRole('link', { name: `اعرض مكان هذا الدرس في مرحلة ${name}`, exact: true });
         await expect(stageLink).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت/);
         expect((await stageLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await stageLink.press('Enter');
-        await expect(page).toHaveURL(`/learn#overview-stage-${stage}-lessons`);
+        await expect(page).toHaveURL(`/learn#overview-topic-${source}`);
         const summary = page.locator(`#overview-stage-${stage}-lessons`);
-        await expect(summary).toBeFocused();
-        await expect(summary).toBeInViewport();
-        await summary.press('Enter');
+        await expect(summary.locator('..')).toHaveAttribute('open', '');
         const currentStage = summary.locator('..').getByRole('navigation', { name: `دروس مرحلة ${name}` });
-        await expect(currentStage.locator(`a[href="/learn/${source}"]`)).toBeVisible();
+        const current = currentStage.locator(`#overview-topic-${source}`);
+        await expect(current).toHaveAttribute('href', `/learn/${source}`);
+        await expect(current).toBeFocused();
+        await expect(current).toBeInViewport();
+        const following = current.locator('..').locator('xpath=following-sibling::li[1]/a');
+        const nextTabStop = await following.count() ? following : currentStage.getByRole('link', { name: 'ارجع لبداية المرحلة' });
+        await page.keyboard.press('Tab');
+        await expect(nextTabStop).toBeFocused();
         await currentStage.locator(`a[href="/learn/${another}"]`).press('Enter');
         await expect(page).toHaveURL(`/learn/${another}`);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

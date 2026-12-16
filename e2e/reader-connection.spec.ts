@@ -38,8 +38,8 @@ test('losing the connection pauses only network save actions and a saved lesson 
   await expect(savedLink).toHaveAttribute('href', '/saved#saved-lesson-project-idea-mvp');
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
   const map = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
-  const stage = map.getByRole('link', { name: 'افتح دروس مرحلة الفكرة والتوثيق' });
-  await expect(stage).toHaveAttribute('href', '/learn#overview-stage-01-lessons');
+  const stage = map.getByRole('link', { name: 'اعرض مكان هذا الدرس في مرحلة الفكرة والتوثيق' });
+  await expect(stage).toHaveAttribute('href', '/learn#overview-topic-project-idea-mvp');
   await expect(stage).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت/);
   await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
   await expect(remove).toBeVisible();
