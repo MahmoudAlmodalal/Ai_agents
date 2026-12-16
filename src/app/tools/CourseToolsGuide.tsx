@@ -12,6 +12,8 @@ import {
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
 
+const pinnedStageColumn = 'sticky start-0 z-10 w-28 min-w-28 border-e border-[var(--border-color)] text-right [overflow-wrap:anywhere]';
+
 function getStatusBadge(status: ToolVerificationStatus) {
   switch (status) {
     case 'موثّق من مصدر رسمي':
@@ -167,9 +169,10 @@ export default function CourseToolsGuide({
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
             حدد مرحلتك الحالية من الجدول لمعرفة الأدوات المطلوبة وشرط تخطيها.{interactive && " اضغط على مرحلة لتصفية البطاقات."}
           </p>
+          <p id="course-tools-table-scroll-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">إذا الشاشة ضيّقة، مرّر الجدول يمين أو يسار لقراءة الأدوات وشرط التخطي. اسم المرحلة بيضل ظاهر. بالكيبورد، ركّز الجدول وحرّكه بالأسهم.</p>
         </div>
 
-        <div role="region" tabIndex={0} aria-label="جدول الأدوات القابل للتمرير" className="table-container w-full max-w-full overflow-x-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        <div role="region" tabIndex={0} aria-label="جدول الأدوات القابل للتمرير" aria-describedby="course-tools-table-scroll-help" className="table-container w-full max-w-full overflow-x-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           <table
             className="data-table w-full min-w-[640px] border-collapse text-right text-xs leading-6 sm:text-sm"
             dir="rtl"
@@ -177,7 +180,7 @@ export default function CourseToolsGuide({
             <caption className="sr-only">جدول قرار الأداة — أي أداة في أي مرحلة</caption>
             <thead>
               <tr className="border-b border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)]">
-                <th scope="col" className="p-3 text-right font-black">
+                <th scope="col" className={pinnedStageColumn + " p-3 font-black"}>
                   مرحلة الاستخدام
                 </th>
                 <th scope="col" className="p-3 text-right font-black">
@@ -206,7 +209,7 @@ export default function CourseToolsGuide({
                   >
                     <th
                       scope="row"
-                      className="p-3 text-right font-bold whitespace-nowrap text-[var(--primary)]"
+                      className={pinnedStageColumn + " p-3 font-bold text-[var(--primary)]"}
                     >
                       {interactive ? <button
                         type="button"

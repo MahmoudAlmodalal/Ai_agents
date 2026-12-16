@@ -959,10 +959,23 @@ test('tools and agent directories retain working reading paths without dead filt
     const stageTable = tools.getByRole('region', { name: 'جدول الأدوات القابل للتمرير' });
     await expect(stageTable.getByRole('button')).toHaveCount(0);
     await expect(stageTable.getByRole('row')).toHaveCount(8);
+    await expect(stageTable).toHaveAccessibleDescription(/اسم المرحلة بيضل ظاهر/);
+    const stageColumn = stageTable.getByRole('columnheader', { name: 'مرحلة الاستخدام', exact: true });
+    const firstStage = stageTable.getByRole('rowheader', { name: 'اكتشاف المتطلبات', exact: true });
+    const lastStage = stageTable.getByRole('rowheader', { name: 'وكيل التنفيذ', exact: true });
+    const skipColumn = stageTable.getByRole('columnheader', { name: 'شرط تخطيها', exact: true });
+    const columns = [stageColumn, firstStage, lastStage];
+    const x = async (col: typeof firstStage) => col.evaluate(el => el.getBoundingClientRect().x);
+    const pinnedBefore = await Promise.all(columns.map(x));
+    const movingBefore = await x(skipColumn);
     await stageTable.focus();
     await page.keyboard.press('ArrowLeft');
     await expect(stageTable).toBeFocused();
-    await expect.poll(() => stageTable.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+    await expect.poll(async () => (await x(skipColumn)) - movingBefore).toBeGreaterThan(10);
+    for (const [i, header] of columns.entries()) {
+      expect(Math.abs((await x(header)) - pinnedBefore[i])).toBeLessThan(2);
+      expect((await header.boundingBox())!.width).toBeLessThan((await stageTable.boundingBox())!.width * 0.65);
+    }
 
     const browse = tools.getByRole('navigation', { name: 'تصفّح أدلة الأدوات والوكلاء' });
     for (const [name, id] of [
