@@ -968,3 +968,42 @@ test('the comparison returns to the selectors without resetting a swapped pair',
   await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the diagram-card index opens and returns to exact cards at 320px (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/diagram-lab');
+      const index = page.getByRole('navigation', { name: 'فهرس بطاقات المختبر' });
+      const links = index.getByRole('link');
+      await expect(links).toHaveCount(8);
+      const filter = page.getByRole('button', { name: 'Mermaid (6)', exact: true });
+      if (javaScriptEnabled) {
+        await filter.press('Enter');
+        await expect(links).toHaveCount(6);
+        await expect(index.locator('a[href="#diagram-use-case"]')).toHaveCount(0);
+      }
+      const id = javaScriptEnabled ? 'diagram-sequence' : 'diagram-use-case';
+      const jump = index.locator(`a[href="#${id}"]`);
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#' + id);
+      const card = page.locator('#' + id);
+      await expect(card).toBeFocused();
+      await expect(card).toBeInViewport();
+      await expect(card.locator('h3')).toBeInViewport();
+      const back = card.getByRole('link', { name: 'ارجع لفهرس بطاقات المختبر', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#diagram-lab-cards-index');
+      await expect(index.getByRole('heading')).toBeFocused();
+      await expect(index.getByRole('heading')).toBeInViewport();
+      await expect(links).toHaveCount(javaScriptEnabled ? 6 : 8);
+      if (javaScriptEnabled) await expect(filter).toHaveAttribute('aria-pressed', 'true');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

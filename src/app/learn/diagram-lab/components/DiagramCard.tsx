@@ -17,9 +17,10 @@ import {
 
 interface DiagramCardProps {
   item: DiagramLabItem;
+  indexHref: string;
 }
 
-export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
+export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => {
   const topicInfo = resolveDiagramTopicLink(item);
 
   // Badge styles based on diagram family
@@ -183,6 +184,9 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item }) => {
             <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
           </Link>
         )}
+        <a href={indexHref} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع لفهرس بطاقات المختبر
+        </a>
       </div>
     </article>
   );

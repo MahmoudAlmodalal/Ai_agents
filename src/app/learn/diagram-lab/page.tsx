@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { BidiText } from '@/src/components/BidiText';
 import Link from 'next/link';
 import { getAllDiagramLabItems, DiagramFamily, STATE_ERD_COMPARISON_ANCHOR, STATE_ERD_GUIDE_PATH } from '@/src/data/diagram-lab.ts';
 import { useManualTabs } from './components/useManualTabs';
@@ -22,6 +23,8 @@ import {
   ShieldCheck,
   ChevronLeft,
 } from 'lucide-react';
+
+const cardsIndexId = 'diagram-lab-cards-index';
 
 export default function DiagramLabPage() {
   const allItems = getAllDiagramLabItems();
@@ -288,9 +291,22 @@ export default function DiagramLabPage() {
       <div className="diagram-lab-panels">
         <section {...tabs.panel('cards')} className="space-y-6">
           {activeTab === 'cards' && (
-            <div className="grid grid-cols-1 gap-6">
-              {filteredItems.map((item) => <DiagramCard key={item.id} item={item} />)}
-            </div>
+            <>
+              <nav aria-labelledby={cardsIndexId} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 sm:p-4">
+                <h2 id={cardsIndexId} tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">فهرس بطاقات المختبر</h2>
+                <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">اختَر بطاقة من العرض الحالي لتقرأ مدخلاتها وتشوف مصدر المخطط. فتح البطاقة ما بيغيّر تصفية الصيغة.</p>
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {filteredItems.map(item => <li key={item.id} className="min-w-0">
+                    <a href={`#diagram-${item.id}`} className="flex min-h-[44px] items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={item.title} /></span>
+                    </a>
+                  </li>)}
+                </ul>
+              </nav>
+              <div className="grid grid-cols-1 gap-6">
+                {filteredItems.map((item) => <DiagramCard key={item.id} item={item} indexHref={`#${cardsIndexId}`} />)}
+              </div>
+            </>
           )}
         </section>
 
