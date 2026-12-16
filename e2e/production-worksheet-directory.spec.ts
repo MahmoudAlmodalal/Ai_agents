@@ -129,15 +129,20 @@ test('an exact production filename in reference search offers only the authored 
   const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
   const input = search.getByRole('searchbox');
   const suggestions = search.getByRole('link', { name: /افتح قالب المحاضرة/ });
-  await input.fill('https://example.invalid/runbook.md');
-  await expect(suggestions).toHaveCount(0);
+  for (const wrong of ['https://example.invalid/runbook.md', 'docs/runbook', 'runbook.md.old', 'runboo']) {
+    await input.fill(wrong);
+    await expect(suggestions).toHaveCount(0);
+  }
   for (const [, filename, number, anchor] of cards) {
-    await input.fill('  ' + filename.toUpperCase() + '  ');
-    await expect(suggestions).toHaveAttribute('href', `/learn/production/${number}#${anchor}`);
-    await expect(search.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
-    await input.press('Enter');
-    await expect(suggestions).toBeFocused();
-    await expect(page).toHaveURL('/templates');
+    for (const text of ['  ' + filename.toUpperCase() + '  ', filename.slice(0, -3)]) {
+      await input.fill(text);
+      await expect(suggestions).toHaveAttribute('href', `/learn/production/${number}#${anchor}`);
+      await expect(suggestions.locator('bdi')).toHaveText(filename);
+      await expect(search.getByRole('list', { name: 'نتائج بحث القوالب' })).toHaveCount(0);
+      await input.press('Enter');
+      await expect(suggestions).toBeFocused();
+      await expect(page).toHaveURL('/templates');
+    }
   }
   await expect(search.getByRole('status')).toContainText('اسم الملف يطابق قالب محاضرة');
   expect((await suggestions.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -157,7 +162,7 @@ test('the reference finder opens the blank portfolio evidence index by pasted fi
     await input.fill(wrong);
     await expect(link).toHaveCount(0);
   }
-  for (const filename of ['  PORTFOLIO-EVIDENCE.MD ', '`portfolio-evidence.md`']) {
+  for (const filename of ['  PORTFOLIO-EVIDENCE.MD ', '`portfolio-evidence.md`', 'portfolio-evidence']) {
     await input.fill(filename);
     await expect(search.getByRole('status')).toContainText('قالب منفصل عن قوالب المحاضرات');
     await expect(link).toHaveAttribute('href', '/learn/production#portfolio-sheet-source');
@@ -214,3 +219,22 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a published project filename without its extension opens the blank draft, not a reference card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const input = finder.getByRole('searchbox');
+  const draft = finder.getByRole('link', { name: /افتح مسودة المشروع.*docs\/TEST_RESULTS\.md/ });
+  await input.fill('test_results');
+  await expect(finder.getByRole('status')).toContainText('مسودة مشروع فارغة');
+  await input.press('Enter');
+  await expect(draft).toBeFocused();
+  await expect(draft.locator('bdi')).toHaveAttribute('dir', 'ltr');
+  await draft.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-test-results');
+  const summary = page.locator('#starter-test-results');
+  await expect(summary).toBeFocused();
+  await expect(summary.locator('..').locator('pre')).toContainText('Not Run: لم يُشغّل');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

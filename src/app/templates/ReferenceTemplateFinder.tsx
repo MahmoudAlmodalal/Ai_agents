@@ -53,14 +53,17 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   if (!ready) return null;
 
   const results = findReferenceTemplates(query);
-  // Only match published filenames or an exact published project draft path.
+  // Accept a published Markdown name with or without its suffix; only an
+  // exact, published project path may contain a slash.
   const fileQuery = query.trim().replace(/^`([a-z0-9_./-]+)`$/i, '$1').toLowerCase();
+  const matchesPublishedFilename = (filename: string) => fileQuery === filename
+    || (filename.endsWith('.md') && fileQuery === filename.slice(0, -3));
   const exactProjectDraft = projectDrafts.find(({ path }) => {
     const canonical = path.toLowerCase();
-    return fileQuery === canonical || fileQuery === canonical.split('/').at(-1);
+    return fileQuery === canonical || matchesPublishedFilename(canonical.split('/').at(-1) ?? canonical);
   });
-  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => item.artifact === fileQuery);
-  const isPortfolioSheet = fileQuery === PORTFOLIO_SHEET_FILENAME;
+  const exactWorksheet = PRODUCTION_WORKSHEETS.find(item => matchesPublishedFilename(item.artifact));
+  const isPortfolioSheet = matchesPublishedFilename(PORTFOLIO_SHEET_FILENAME);
   const fileMatch = exactProjectDraft ? {
     href: `#${exactProjectDraft.id}`, label: 'افتح مسودة المشروع', filename: exactProjectDraft.path,
     status: 'الاسم يطابق مسودة مشروع فارغة، مش بطاقة مرجعية أو قالب محاضرة.',
@@ -69,7 +72,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     status: 'اسم الملف يطابق فهرس أدلة ملف الإنجاز. هو قالب منفصل عن قوالب المحاضرات.',
   } : exactWorksheet ? {
     href: productionWorksheetPath(exactWorksheet.lesson, exactWorksheet.id), label: 'افتح قالب المحاضرة', filename: exactWorksheet.artifact,
-    status: 'ما لقينا مرجع مطابق ضمن البطاقات، لكن اسم الملف يطابق قالب محاضرة.',
+    status: 'اسم الملف يطابق قالب محاضرة. الرابط بيفتح القالب بدون تنزيل تلقائي.',
   } : null;
   function chooseQuery(value: string) {
     setQuery(value);
@@ -95,7 +98,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm ${focusRing}`} />
       {query && <button type="button" onClick={() => chooseQuery('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
     </div>
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص. ممكن تكتب اسم الملف المعروف بدون <bdi dir="ltr">.md</bdi>.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
