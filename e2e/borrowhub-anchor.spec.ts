@@ -164,6 +164,12 @@ test('blocked clipboard exposes and selects the exact BorrowHub diagram source w
   expect(await manualReview.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(await review.textContent());
   await expect(reviewPanel.getByRole('status')).toContainText('النص محدّد');
   await expect(reviewPanel.getByRole('status')).not.toContainText('تم النسخ');
+  await manualReview.press('ArrowLeft');
+  await expect(reviewPanel.getByRole('status')).toContainText('حدّد النص وانسخه يدويًا');
+  await reviewPanel.getByRole('button', { name: 'تحديد برومبت المراجعة للنسخ' }).press('Enter');
+  await expect(reviewPanel.getByRole('status')).toContainText('النص محدّد');
+  await copyReview.focus();
+  await expect(reviewPanel.getByRole('status')).not.toContainText('النص محدّد');
 });
 
 test('BorrowHub leaves its source usable when the optional preview cannot load', async ({ page }) => {
@@ -349,4 +355,25 @@ test('the active-request limit checks both sides and downloads an unrun draft wi
   } finally {
     await context.close();
   }
+});
+
+test('BorrowHub does not report a blocked automatic selection as successful', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async () => { throw new Error('Clipboard disabled'); } },
+    });
+    HTMLTextAreaElement.prototype.select = function () { this.setSelectionRange(0, 0); };
+  });
+  await page.goto('/borrowhub');
+  const review = page.getByRole('region', { name: 'برومبت مراجعة الحالة', exact: true });
+  await review.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' }).press('Enter');
+  await review.getByRole('button', { name: 'تحديد برومبت المراجعة للنسخ' }).press('Enter');
+  const field = review.getByRole('textbox', { name: 'برومبت المراجعة للنسخ اليدوي' });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(reviewPrompt);
+  await expect(review.getByRole('status')).toHaveText('تعذّر تحديد النص تلقائيًا. ظلّله وانسخه يدويًا.');
+  expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart === el.selectionEnd)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

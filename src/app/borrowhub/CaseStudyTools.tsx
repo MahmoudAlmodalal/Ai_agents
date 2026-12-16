@@ -7,6 +7,11 @@ type CopyTarget = 'diagram' | 'review';
 type CopyOutcome = 'copied' | 'manual' | 'selected' | 'selection-error';
 const nativeDownload = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
+function hasFullSelection(source: HTMLTextAreaElement) {
+  return source === document.activeElement && source.value.length > 0
+    && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+}
+
 function sourceDownload(text: string) {
   return `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
 }
@@ -70,13 +75,19 @@ export default function CaseStudyTools() {
   function selectSource(target: CopyTarget) {
     if (target === 'diagram' && diagramDetails.current) diagramDetails.current.open = true;
     const source = manualText.current;
-    if (!source) {
-      setCopyStatus({ target, outcome: 'selection-error' });
-      return;
+    try {
+      if (source) {
+        source.focus();
+        source.select();
+        if (hasFullSelection(source)) {
+          setCopyStatus({ target, outcome: 'selected' });
+          return;
+        }
+      }
+    } catch {
+      // Some browsers refuse automatic selection; leave the exact text available.
     }
-    source.focus();
-    source.select();
-    setCopyStatus({ target, outcome: 'selected' });
+    setCopyStatus({ target, outcome: 'selection-error' });
   }
 
   function copyFeedback(target: CopyTarget) {
@@ -94,6 +105,12 @@ export default function CaseStudyTools() {
           {target === 'diagram' ? 'تحديد كود Mermaid للنسخ' : 'تحديد برومبت المراجعة للنسخ'}
         </button>
         <textarea ref={manualText} readOnly rows={4} dir={target === 'diagram' ? 'ltr' : 'auto'} value={target === 'diagram' ? flow : reviewPrompt}
+          onSelect={event => {
+            if (!hasFullSelection(event.currentTarget)) setCopyStatus(current =>
+              current?.target === target && current.outcome === 'selected' ? { target, outcome: 'manual' } : current);
+          }}
+          onBlur={() => setCopyStatus(current =>
+            current?.target === target && current.outcome === 'selected' ? { target, outcome: 'manual' } : current)}
           aria-label={target === 'diagram' ? 'كود Mermaid للنسخ اليدوي' : 'برومبت المراجعة للنسخ اليدوي'} className="block w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" />
       </>}
     </div>;

@@ -306,11 +306,15 @@ for (const width of [390, 768, 1024, 1366, 1440]) {
     const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
     await diagram.getByRole('button', { name: 'عرض مخطط الاستعارة' }).click();
     await expect(diagram.locator('svg')).toBeVisible();
-    const copyBtn = page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
+    const review = page.getByRole('region', { name: 'برومبت مراجعة الحالة', exact: true });
+    const copyBtn = review.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
     await copyBtn.focus();
     await expect(copyBtn).toBeFocused();
-    await copyBtn.click();
-    await expect(page.getByRole('status')).toContainText('تم النسخ');
+    await copyBtn.press('Enter');
+    await expect(review.getByRole('status')).toHaveText('تم النسخ إلى الحافظة.');
+    const source = await review.locator('pre').textContent();
+    expect(source).toBeTruthy();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
 
     // 3. FAQ at width
     await page.goto('/faq');
