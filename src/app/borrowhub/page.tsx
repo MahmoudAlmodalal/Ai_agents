@@ -1,5 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
+import { PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import BorrowHubScenarioLab from './BorrowHubScenarioLab';
 import CaseStudyTools from './CaseStudyTools';
 import { caseFiles, rules } from './caseStudy';
@@ -73,7 +74,20 @@ export default function BorrowHubPage() {
     <BorrowHubScenarioLab />
     <CaseStudyTools />
     <section aria-label="جداول المثال الخمسة" className={panel}><h2 id="case-data" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>جداول المثال الخمسة</h2><ul className="mt-4 space-y-3">{tables.map(([name, purpose]) => <li key={name}><code dir="ltr" className="font-bold text-[var(--primary)]">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose}</p></li>)}</ul><p className="mt-4 leading-8 text-[var(--text-muted)]">العلاقات: الطالب يقدم طلبات، والمعدة ترتبط بطلبات وتنتمي لفئة، وكل طلب له سجل إجراءات ينفذها مسؤول. تحدي المراجعة: كيف تضمن اتساق available/reserved/borrowed/damaged مع الإجمالي عند طلبين متزامنين؟ دوّن القيود والتحديثات الذرية وأسئلتك في docs/database-review.md؛ لا تفترض أن الرسم وحده يضمن سلامة المخزون.</p><ReturnToGuide /></section>
-    <section aria-labelledby="case-stages" className={panel}><h2 id="case-stages" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>اربط المثال بمرحلة مشروعك</h2><div className="mt-4 grid gap-4 sm:grid-cols-2">{stages.map(([title, text, href, label]) => <article key={title} className="rounded-xl border border-[var(--border-color)] p-4"><h3 className="font-bold">{title}</h3><p className="my-3 text-sm leading-7 text-[var(--text-muted)]">{text}</p><Link href={href} className={quickLink}>{label}</Link></article>)}</div><ReturnToGuide /></section>
+    <section aria-labelledby="case-stages" className={panel}><h2 id="case-stages" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>اربط المثال بمرحلة مشروعك</h2><details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 sm:px-4">
+        <summary className={`min-h-[44px] cursor-pointer rounded-lg py-2 font-bold leading-7 ${jumpTarget}`}>جرّب نقل طريقة الاختبار، مش رقم القاعدة</summary>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">في BorrowHub، الحدّ طلبان نشطان. أما مثالنا الثاني فهو تطبيق افتراضي لحجز غرف الأندية: نفترض إن صاحب المشروع حدّد حجزًا مؤكّدًا واحدًا لكل نادٍ، واتفق إن وجود حجز مؤكّد يمنع تقديم طلب جديد. ولسه ما قرّر إذا الطلب المعلّق يُحسب ضمن الحدّ.</p>
+        <dl className="mt-3 grid gap-2 text-sm leading-7">
+          <div><dt className="font-bold">تحت الحدّ</dt><dd>نادٍ بلا حجوزات أو طلبات، والغرفة متاحة وباقي الشروط متحقّقة: المتوقّع إن الحدّ ما يمنع طلبه الأول.</dd></div>
+          <div><dt className="font-bold">عند الحدّ</dt><dd>نادٍ عنده حجز مؤكّد: المتوقّع رفض الطلب الإضافي برسالة واضحة، بدون إنشاء حجز إضافي أو تغيير الحجز الموجود.</dd></div>
+          <div><dt className="font-bold">السؤال المفتوح</dt><dd>نادٍ عنده طلب معلّق فقط: اكتب «المتوقّع لم يُحسم» لحد ما يتحدد إذا المعلّق يُحسب. لا تنقل تعريف «نشط» أو رقم ٢ من BorrowHub.</dd></div>
+        </dl>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لم تُشغّل أي حالة في هذا المثال. في مشروعك، اختَر قاعدة فيها حدّ، ودوّن البداية والإجراء والمتوقّع في المسودة. أضف المشاهَد بعد التنفيذ فقط.</p>
+        <div className="my-2 flex flex-wrap gap-x-2">
+          <a href={`#${borrowHubRuleId(3)}`} className={quickLink}>راجع قاعدة الحدّ في BorrowHub</a>
+          <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={quickLink}>افتح المسودة الفارغة واكتب حالة مشروعك</a>
+        </div>
+      </details><div className="mt-4 grid gap-4 sm:grid-cols-2">{stages.map(([title, text, href, label]) => <article key={title} className="rounded-xl border border-[var(--border-color)] p-4"><h3 className="font-bold">{title}</h3><p className="my-3 text-sm leading-7 text-[var(--text-muted)]">{text}</p><Link href={href} className={quickLink}>{label}</Link></article>)}</div><ReturnToGuide /></section>
     <section aria-label="ملفات دراسة الحالة" className={panel}><h2 id="case-files" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>ملفات دراسة الحالة</h2><p className="mt-3 leading-8 text-[var(--text-muted)]">هذه أسماء المخرجات المرجعية في المصدر، وليست ملفات تنزيل مرفوعة. تظهر حالة التوفر صراحة؛ استعن بالدروس المنشورة أعلاه وبالقوالب العامة، مع إبقاء قواعد المثال منفصلة عن مشروعك.</p><ul className="mt-4 space-y-3">{caseFiles.map(([name, purpose]) => <li key={name} className="rounded-xl border border-[var(--border-color)] p-3"><code dir="ltr" className="block break-all text-sm font-bold">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose} — <strong>غير متاح: ملف الحالة غير مرفوع</strong></p></li>)}</ul><div className="flex flex-wrap items-baseline gap-x-3"><Link href="/templates" className={`mt-3 ${quickLink}`}>القوالب العامة وحالة توفرها ←</Link><ReturnToGuide /></div></section>
   </div></div>;
 }

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PROJECT_TEST_RESULTS_DRAFT } from '../src/data/projectStarterDrafts';
 
 const cases = [
   ['شو القاعدة اللي لازم أثبّتها؟', 'case-rules', 'قواعد العمل الموثقة (9)', 'قواعد العمل الموثقة'],
@@ -45,3 +46,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the transfer exercise uses the student’s own requirement and an unfilled result sheet without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub');
+    await page.getByRole('link', { name: 'كيف أطبّق المثال على مشروعي؟' }).press('Enter');
+    const region = page.getByRole('region', { name: 'اربط المثال بمرحلة مشروعك' });
+    const summary = region.locator('summary').filter({ hasText: 'جرّب نقل طريقة الاختبار، مش رقم القاعدة' });
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('الحدّ طلبان نشطان');
+    await expect(example).toContainText('حجزًا مؤكّدًا واحدًا لكل نادٍ');
+    await expect(example).toContainText('بدون إنشاء حجز إضافي أو تغيير الحجز الموجود');
+    await expect(example).toContainText('المتوقّع لم يُحسم');
+    await expect(example).toContainText('لم تُشغّل أي حالة في هذا المثال');
+    const rule = example.getByRole('link', { name: 'راجع قاعدة الحدّ في BorrowHub' });
+    const target = (await rule.getAttribute('href'))!;
+    await rule.press('Enter');
+    await expect(page.locator(target)).toBeFocused();
+    await expect(page.locator(target)).toContainText('حد أقصى طلبان نشطان للطالب');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.getByRole('link', { name: 'افتح المسودة الفارغة واكتب حالة مشروعك' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const draft = page.locator('#starter-test-results');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    await expect(draft.locator('..').locator('pre')).toHaveText(PROJECT_TEST_RESULTS_DRAFT.markdown, { useInnerText: true });
+  } finally {
+    await context.close();
+  }
+});
