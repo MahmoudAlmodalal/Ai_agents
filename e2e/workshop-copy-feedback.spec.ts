@@ -57,6 +57,34 @@ test('workshop clipboard feedback does not label an updated prompt as copied by 
   await expect(details.getByRole('status')).toHaveText('تم النسخ');
 });
 
+test('returning to identical workshop text does not revive older clipboard feedback', async ({ page }) => {
+  const { idea, copy, details } = await openWorkshop(page);
+  const a = 'أداة تنظيم الواجبات';
+  await idea.fill(a);
+  await copy.press('Enter');
+  await idea.fill('متابعة حصص المختبر');
+  await expect(details.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/متابعة حصص المختبر/);
+  await idea.fill(a);
+  await expect(details.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(new RegExp(a));
+  await expect(details.getByRole('status')).toHaveText('جارٍ إنهاء محاولة النسخ السابقة…');
+  expect(await finish(page, true)).toContain(a);
+  await expect(details.getByRole('status')).toBeEmpty();
+
+  await copy.press('Enter');
+  const first = page.locator('#step-idea');
+  await first.press('Enter');
+  await page.locator('#step-scope').press('Enter');
+  await first.press('Enter');
+  await expect(details.getByRole('status')).toHaveText('جارٍ إنهاء محاولة النسخ السابقة…');
+  await finish(page, false);
+  await expect(details.getByRole('status')).toBeEmpty();
+  await expect(first).toBeFocused();
+  await copy.press('Enter');
+  expect(await finish(page, true)).toContain(a);
+  await expect(details.getByRole('status')).toHaveText('تم النسخ');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+});
+
 test('workshop clipboard failure leaves newer focus alone and offers explicit exact selection', async ({ page }) => {
   const { idea, copy, details } = await openWorkshop(page);
   await idea.fill('بطاقات مراجعة للطلاب');

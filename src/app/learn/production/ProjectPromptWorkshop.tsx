@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, WORKSHOP_MARK_SCOPE, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
@@ -18,8 +18,8 @@ type GuidedStep = {
 };
 
 function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep }) {
-  const [feedback, setFeedback] = useState<{ text: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
-  const [copying, setCopying] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ revision: object; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
+  const [copying, setCopying] = useState<object | null>(null);
   const pending = useRef(false);
   const details = useRef<HTMLDetailsElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
@@ -27,30 +27,38 @@ function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt;
   const text = formatProjectPrompt(item, context);
   const originalText = formatProjectPrompt(item, EMPTY_PROJECT_CONTEXT);
   const hasCustomText = text !== originalText;
-  const outcome = feedback?.text === text ? feedback.outcome : null;
-  useEffect(() => { setFeedback(null); }, [text]);
+  // The visible text can return to the same value after an edit (A → B → A).
+  // A clipboard response from before that edit or a guided step switch is stale.
+  const guidedOpen = guide?.open;
+  const revision = useMemo(() => ({ text, guidedOpen }), [text, guidedOpen]);
+  const visibleRevision = useRef<object | null>(null);
+  useLayoutEffect(() => {
+    visibleRevision.current = revision;
+    return () => { visibleRevision.current = null; };
+  }, [revision]);
+  const outcome = feedback?.revision === revision ? feedback.outcome : null;
 
   function selectManually() {
     const field = textArea.current;
     field?.focus();
     field?.select();
     const selected = field && document.activeElement === field && field.selectionStart === 0 && field.selectionEnd === field.value.length;
-    setFeedback({ text, outcome: selected ? 'selected' : 'manual' });
+    setFeedback({ revision, outcome: selected ? 'selected' : 'manual' });
   }
 
   async function copy() {
     if (pending.current) return;
     pending.current = true;
-    setCopying(text);
+    setCopying(revision);
     setFeedback(null);
-    const stillVisible = () => details.current?.open && textArea.current?.value === text;
+    const stillVisible = () => visibleRevision.current === revision && details.current?.open;
     try {
       await navigator.clipboard.writeText(text);
-      if (stillVisible()) setFeedback({ text, outcome: 'copied' });
+      if (stillVisible()) setFeedback({ revision, outcome: 'copied' });
     } catch {
       if (!stillVisible()) return;
       if (document.activeElement === copyButton.current) selectManually();
-      else setFeedback({ text, outcome: 'manual' });
+      else setFeedback({ revision, outcome: 'manual' });
     } finally {
       pending.current = false;
       if (details.current) setCopying(null);
@@ -90,7 +98,7 @@ function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt;
           </button>}
         </div>
         <span role="status" className={styles.copyStatus}>{
-          copying !== null ? (copying === text ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : outcome === 'copied' ? 'تم النسخ'
+          copying !== null ? (copying === revision ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : outcome === 'copied' ? 'تم النسخ'
             : outcome === 'selected' ? 'النص محدّد لتنسخه يدويًا.'
               : outcome === 'manual' ? 'تعذّر النسخ التلقائي. حدّد البرومبت وانسخه يدويًا.' : ''
         }</span>
