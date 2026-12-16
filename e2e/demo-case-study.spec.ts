@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(8);
+      await expect(links).toHaveCount(9);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -503,6 +503,41 @@ test('the muted-demo example gives a text alternative without claiming database 
     await expect(worksheet).toBeFocused();
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a report for a different record does not prove the save shown in the demo', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const jump = page.getByRole('link', { name: 'مطابقة الدليل مع محاولة العرض', exact: true });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    const summary = page.locator('#demo-match-run');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['DEMO-17', 'DEMO-11']);
+    await expect(example).toContainText('نفس الإصدار، بس مش من نفس المحاولة');
+    await expect(example).toContainText('حفظ هذا الواجب في قاعدة الاختبار لسه غير مؤكّد');
+    await expect(example).toContainText('اختلاف المعرّف مش دليل إن الحفظ فشل');
+    await example.getByRole('link', { name: 'افتح قالب ربط الدليل بمحاولة العرض' }).press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/ربط الدليل بمحاولة العرض.*دليل مطابق من نفس المحاولة/);
+    await expect(template).not.toHaveValue(/DEMO-17|DEMO-11/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

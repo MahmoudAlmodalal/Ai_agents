@@ -33,6 +33,7 @@ const demoCases = [
   ['demo-older-recording', 'تسجيل من نسخة أقدم'],
   ['demo-edited-evidence', 'فيديو مقصوص'],
   ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
+  ['demo-match-run', 'مطابقة الدليل مع محاولة العرض'],
   ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
   ['demo-sharing-check', 'أمان مشاركة التسجيل'],
   ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
@@ -57,14 +58,7 @@ export function ThreeMinuteDemo() {
         <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
         <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. ارجع إلى <Link href={productionLessonPath(15)}>تمرين اختيار نوع الاختبار</Link> لو بدك تختار دليل أقوى، أو <Link href="/learn/production#portfolio-evidence">افتح قالب أدلة ملف الإنجاز</Link> لترتّب أدلة المحاضرات.</p>
       </div>
-      <OpenDetailsFragment prefix="demo-older-recording" />
-      <OpenDetailsFragment prefix="demo-edited-evidence" />
-      <OpenDetailsFragment prefix="demo-mocked-service" />
-      <OpenDetailsFragment prefix="demo-timing-comparison" />
-      <OpenDetailsFragment prefix="demo-sharing-check" />
-      <OpenDetailsFragment prefix="demo-follow-up-experiment" />
-      <OpenDetailsFragment prefix="demo-assisted-first-use" />
-      <OpenDetailsFragment prefix="demo-without-audio" />
+      {demoCases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} />)}
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
         <h3 id={DEMO_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرارات العرض</h3>
         <ul>{demoCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
@@ -101,6 +95,18 @@ export function ThreeMinuteDemo() {
         <p>هاي طريقتان لوصف عرض افتراضي، مش نتائج تشغيل حقيقية.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
         <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-match-run" className={styles.jumpTarget}>اسم الواجب نفسه في الفيديو والتقرير. هل التقرير دليل على نفس الحفظ؟</summary>
+        <p><strong>مثال افتراضي:</strong> عرضت واجبًا بعنوان «تمرين الشبكات» وظهر في القائمة. معرّف السجل التجريبي في العرض <bdi dir="ltr"><code>DEMO-17</code></bdi>، لكن تقرير القراءة المفتوح بجانبه يخصّ واجبًا بالعنوان نفسه ومعرّفه <bdi dir="ltr"><code>DEMO-11</code></bdi>. التقرير والعرض من نفس الإصدار، بس مش من نفس المحاولة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>احكِ شو شفت</dt><dd>«ظهر الواجب في القائمة في العرض. الدليل المرفق يخصّ سجلًا ثانيًا، فحفظ هذا الواجب في قاعدة الاختبار لسه غير مؤكّد».</dd></div>
+          <div><dt>اربط الدليل بمحاولة واحدة</dt><dd>من نفس إصدار وبيئة العرض، اقرأ السجل اللي رجع معرّفه من هذه المحاولة وتحقّق من الحقول المطلوبة. استخدم معرّفًا اصطناعيًا أو رابط تحقق مسموح بمشاركته. العنوان المتطابق أو قرب الوقت لحالهم مش دليل كافٍ.</dd></div>
+          <div><dt>إذا الدليل المناسب مش متاح</dt><dd>اعرض نتيجة الواجهة ضمن حدودها. خَلّي فحص التخزين لهذه المحاولة «لم يُتحقّق منه»؛ اختلاف المعرّف مش دليل إن الحفظ فشل.</dd></div>
+        </dl>
+        <p>هاي حالة تدريب، مش فحص تشغيل أو تخزين منفّذ.</p>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب ربط الدليل بمحاولة العرض</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <details className={styles.releaseAnswer}>
