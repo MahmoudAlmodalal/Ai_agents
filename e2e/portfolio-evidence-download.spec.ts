@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       const sheet = page.getByRole('region', { name: 'اجمع أدلة مشروعك لملف الإنجاز' });
       await expect(sheet).toBeFocused();
       await expect(sheet).toContainText('فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات');
-      await sheet.locator('summary').press('Enter');
+      await sheet.locator('summary#portfolio-sheet-source').press('Enter');
       const source = sheet.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toBeVisible();
       const copy = sheet.getByRole('button', { name: 'نسخ القالب' });
@@ -61,6 +61,14 @@ test('portfolio evidence points to the exact test inside a mixed report without 
     await expect(example).toContainText('QA-12');
     await expect(example).toContainText('حالته «لم يُشغّل»');
     await expect(example).toContainText('لا تنقل نجاح الأولى إلى الثانية');
+    const revision = example.getByText('الرابط نفسه، بس التقرير اتبدّل. أي نسخة أربط؟', { exact: true });
+    expect((await revision.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await revision.press('Enter');
+    await expect(revision).toBeFocused();
+    const answer = revision.locator('..');
+    await expect(answer).toHaveAttribute('open', '');
+    await expect(answer).toContainText('معرّف تعديل ملف التقرير ومعرّف نسخة التطبيق');
+    await expect(answer).toContainText('بدل ما تستبدل الدليل بنتيجة «ب»');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     expect((await template.inputValue()).match(/موضع الدليل داخل التقرير/g)).toHaveLength(7);
     await expect(template).toHaveValue(/معرّف الحالة أو عنوان القسم أو رقم الصفحة، والنسخة/);
