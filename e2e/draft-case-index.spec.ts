@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`draft review case navigation works by keyboard (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -9,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(12);
+      await expect(links).toHaveCount(13);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -123,6 +124,34 @@ test('missing AI responses stay in the journey denominator but are not scored as
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a relative deadline stays unconfirmed without source time and the worksheet stays blank', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    await page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' }).getByRole('link', { name: '«بكرا» وتاريخ كتابة الملاحظة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-relative-date');
+    const summary = page.locator('#draft-case-relative-date');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi').first()).toHaveText('15 يونيو، 22:30 UTC');
+    await expect(example.locator('bdi').nth(1)).toHaveText('16 يونيو، 00:30 UTC+02:00');
+    await expect(example).toContainText('يعني ١٧ يونيو عنده، مش ١٦ يونيو حسب تاريخ الخادم');
+    await expect(example).toContainText('اترك خانة التاريخ فارغة للمراجعة');
+    await expect(example).toContainText('ما صار حفظ قبل التأكيد');
+    await expect(example).toContainText('«لم يُنفّذ»');
+    await example.getByRole('link', { name: 'افتح قالب توثيق مرجع الموعد' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[16]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

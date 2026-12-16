@@ -30,6 +30,7 @@ const draftCases = [
   ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
   ['draft-case-omission', 'شرط مفقود من الاقتراح'],
   ['draft-case-ambiguous', 'موعد لسه مش محسوم'],
+  ['draft-case-relative-date', '«بكرا» وتاريخ كتابة الملاحظة'],
   ['draft-case-selection', 'حفظ المسودات المحدّدة فقط'],
   ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
   ['draft-case-edited', 'موعد أضافه الطالب'],
@@ -118,6 +119,19 @@ export function DraftReviewExample() {
           <div><dt>شو تفحص؟</dt><dd>جرّب مدخلًا مترددًا ومدخلًا فيه تصحيح واضح. في الأول لازم يظل الموعد غير محسوم؛ في الثاني راجع إن المسودة استخدمت الموعد المصحّح، وإن ولا حالة حفظت الواجب قبل التأكيد.</dd></div>
         </dl>
         <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-relative-date" className={styles.jumpTarget}>الملاحظة بتحكي «سلّم بكرا». بكرا بالنسبة لأي يوم؟</summary>
+        <p><strong>مثال افتراضي:</strong> الطالب لصق ملاحظة قديمة مكتوب فيها «سلّم الشرائح بكرا»، وما نقل وقت كتابتها أو المنطقة الزمنية اللي قصدها الكاتب. ساعة فتح التطبيق بتخبرنا متى انلصق النص، مش متى انكتب.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ليش تاريخ الخادم ما بكفي؟</dt><dd>نفس اللحظة ممكن تكون <bdi dir="ltr">15 يونيو، 22:30 UTC</bdi> عند الخادم و<bdi dir="ltr">16 يونيو، 00:30 UTC+02:00</bdi> عند الكاتب. إذا ثبت إنه كتب الملاحظة بتوقيت <bdi dir="ltr">UTC+02:00</bdi> في هاي اللحظة، «بكرا» يعني ١٧ يونيو عنده، مش ١٦ يونيو حسب تاريخ الخادم. كلمة «بكرا» ما بتحدّد ساعة التسليم.</dd></div>
+          <div><dt>كيف تتصرف المسودة؟</dt><dd>إذا مرجع الموعد مش معروف، اعرض «بكرا» من المصدر واترك خانة التاريخ فارغة للمراجعة. خلي الطالب يختار التاريخ والوقت إذا كان مطلوبًا؛ لا تفترض منتصف الليل. حتى لو المرجع معروف، اعرض التاريخ الصريح قبل الحفظ وخلي التأكيد بيد الطالب.</dd></div>
+          <div><dt>شو تفحص؟</dt><dd>جهّز حالتين اصطناعيتين: ملاحظة منسوخة بلا مرجع، وملاحظة بوقت كتابة ومنطقة زمنية معروفين بحيث يكون تاريخ الخادم غير تاريخ الكاتب. ثبّت وقت الاختبار؛ سجّل المرجع، والتاريخ المتوقع، والتاريخ اللي ظهر فعلًا. افحص كمان إنه ما صار حفظ قبل التأكيد. الفحص في المثال «لم يُنفّذ».</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مرجع الموعد</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-selection" className={styles.jumpTarget}>الطالب اختار مهمة وحدة من اقتراحين. شو بينحفظ؟</summary>
