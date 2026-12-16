@@ -148,13 +148,25 @@ function RecentReaderPlace({ topic, placeInfo }: { topic: DashboardTopic; placeI
   </a>;
 }
 
+const activityMetricIds = {
+  'section-recent-views': 'metric-recent-views',
+  'section-bookmarks': 'metric-bookmarks',
+  'section-quizzes': 'metric-quizzes',
+  'section-checklists': 'metric-checklists',
+  'section-assessments': 'metric-assessments',
+} as const;
+
+const metricLinkId = (metric: string) => `dashboard-${metric}`;
+
 function ActivitySection({ title, icon: Icon, children, description, testId }: { title: string; icon: LucideIcon; children: React.ReactNode; description: string; testId: string }) {
   const headingId = `${testId}-title`;
-  return <section id={testId} data-testid={testId} tabIndex={-1} aria-labelledby={headingId} className="scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm target:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:p-6">
+  const metric = Object.hasOwn(activityMetricIds, testId) ? activityMetricIds[testId as keyof typeof activityMetricIds] : undefined;
+  return <section id={testId} data-testid={testId} tabIndex={-1} aria-labelledby={headingId} className="scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 shadow-sm target:border-[var(--primary)] [&:not(:target)>a[data-summary-return]]:hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:p-6">
     <div className="flex items-start gap-3">
       <span className="rounded-xl bg-[var(--bg-card-subtle)] p-2 text-[var(--primary)]"><Icon className="h-5 w-5" aria-hidden="true" /></span>
       <div className="min-w-0 flex-1"><h2 id={headingId} className="text-lg font-black text-[var(--text-main)]">{title}</h2><p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">{description}</p></div>
     </div>
+    {metric && <a data-summary-return href={`#${metricLinkId(metric)}`} className={storageStatusLinkClass}>ارجع لنفس بطاقة الملخص</a>}
     <div className="mt-5">{children}</div>
   </section>;
 }
@@ -462,11 +474,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <nav id="dashboard-activity-summary" tabIndex={-1} className="mt-5 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="ملخص محلي للأنشطة المسجلة">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {([
-            ['زيارات حديثة', snapshot.recentlyViewed.length, snapshot.recentStatus, 'metric-recent-views', '#section-recent-views', 'آخر المواضيع التي فتحتها'],
-            ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, 'metric-bookmarks', '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
-            ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, 'metric-quizzes', '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
-            ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, 'metric-assessments', '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],
-            ['قوائم تحقق', snapshot.checklist.entries.length, snapshot.checklist.storageStatus, 'metric-checklists', '#section-checklists', 'قوائم لها سجل اختيارات'],
+            ['زيارات حديثة', snapshot.recentlyViewed.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], '#section-recent-views', 'آخر المواضيع التي فتحتها'],
+            ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, activityMetricIds['section-bookmarks'], '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
+            ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, activityMetricIds['section-quizzes'], '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
+            ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, activityMetricIds['section-assessments'], '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],
+            ['قوائم تحقق', snapshot.checklist.entries.length, snapshot.checklist.storageStatus, activityMetricIds['section-checklists'], '#section-checklists', 'قوائم لها سجل اختيارات'],
             ['تخصيصات برومبت', Object.keys(snapshot.customizations.records).length, snapshot.customizations.status, 'metric-prompts', '/prompts', 'نصوص عدّلتها؛ افتح المكتبة'],
           ] as const).map(([label, value, status, testId, href, hint]) => {
             const card = <>
@@ -477,7 +489,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             </>;
             const className = 'block h-full rounded-2xl border border-transparent bg-[var(--bg-card-subtle)] p-3 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:p-4';
             return <li key={testId} data-testid={testId} className="min-w-0">
-              {href.startsWith('#') ? <a href={href} className={className}>{card}</a> : <Link href={href} className={className}>{card}</Link>}
+              {href.startsWith('#') ? <a id={metricLinkId(testId)} href={href} className={`${className} scroll-mt-28`}>{card}</a> : <Link href={href} className={className}>{card}</Link>}
             </li>;
           })}
         </ul>

@@ -60,3 +60,47 @@ test('a bookmark leads to the separate saved-copy list without creating a copy',
   await expect(page.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`dashboard detail links return focus to their exact metric card (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const record = '["project-idea-mvp"]';
+      if (javaScriptEnabled) await page.addInitScript(value => {
+        localStorage.setItem('engineering_guide_bookmarks', value);
+      }, record);
+      await page.goto('/dashboard');
+      const summary = page.getByRole('navigation', { name: 'ملخص محلي للأنشطة المسجلة' });
+      const returns = page.getByRole('link', { name: 'ارجع لنفس بطاقة الملخص', exact: true });
+      await expect(returns).toHaveCount(0);
+      for (const name of ['recent-views', 'bookmarks', 'quizzes', 'assessments', 'checklists']) {
+        const card = summary.getByTestId(`metric-${name}`).getByRole('link');
+        if (javaScriptEnabled) await expect(card).toContainText('محلي فقط');
+        else await expect(card).toContainText('بحاجة إلى JavaScript');
+        await card.press('Enter');
+        await expect(page).toHaveURL(`/dashboard#section-${name}`);
+        const section = page.getByTestId(`section-${name}`);
+        await expect(section).toBeFocused();
+        await expect(returns).toHaveCount(1);
+        await page.keyboard.press('Tab');
+        await expect(returns).toBeFocused();
+        expect((await returns.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(`/dashboard#dashboard-metric-${name}`);
+        await expect(card).toBeFocused();
+        await expect(card).toBeInViewport();
+        await expect(returns).toHaveCount(0);
+        await expect.poll(() => card.evaluate(el => {
+          const top = el.getBoundingClientRect().top;
+          const headerBottom = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+          return top >= headerBottom && top < window.innerHeight;
+        })).toBe(true);
+      }
+      if (javaScriptEnabled) expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(record);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
