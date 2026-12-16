@@ -681,6 +681,7 @@ body {
   border-color: #10b981;
   color: #ffffff;
 }
+.topic-authored-html:not([data-code-copy-ready]) .copy-btn { display: none; }
 .topic-authored-html .code-header {
   flex-wrap: wrap;
   gap: 0.5rem 0.75rem;

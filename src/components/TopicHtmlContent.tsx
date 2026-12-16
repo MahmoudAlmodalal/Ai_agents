@@ -43,6 +43,7 @@ function selectCodeText(code: HTMLElement) {
 export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<TopicItem, 'id' | 'slug'> }) {
   const { showToast } = useToast();
   const tableIdPrefix = React.useId();
+  const [copyReady, setCopyReady] = React.useState(false);
   const root = React.useRef<HTMLDivElement>(null);
   const copyAttempts = React.useRef(new WeakMap<HTMLElement, symbol>());
   const resetTimers = React.useRef(new Map<HTMLElement, ReturnType<typeof setTimeout>>());
@@ -57,6 +58,7 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     root.current?.querySelectorAll<HTMLElement>('.copy-btn[onclick]').forEach((button) => {
       button.removeAttribute('onclick');
     });
+    setCopyReady(true);
   }, [html]);
 
   React.useEffect(() => {
@@ -115,6 +117,7 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
   }, [html]);
 
   const handleCopy = async (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!copyReady) return;
     const button = (event.target as Element).closest<HTMLElement>('.copy-btn, .manual-code-select');
     if (!button || !event.currentTarget.contains(button)) return;
     const block = button.closest<HTMLElement>('.code-container');
@@ -167,16 +170,14 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
 
   return (
     <>
-      {hasCopyControls && (
-        <noscript>
-          <style>{'.topic-authored-html .copy-btn { display: none !important; }'}</style>
-          <p className="no-print mb-4 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm leading-6 text-[var(--text-muted)]">
-            <bdi dir="ltr">JavaScript</bdi> متوقف. حدّد نص الكود أو البرومبت وانسخه يدويًا.
-          </p>
-        </noscript>
+      {hasCopyControls && !copyReady && (
+        <p className="no-print mb-4 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm leading-6 text-[var(--text-muted)]">
+          النسخ التلقائي يحتاج <bdi dir="ltr">JavaScript</bdi>. إذا زر النسخ مش ظاهر، حدّد نص الكود أو البرومبت وانسخه يدويًا.
+        </p>
       )}
       <div
         ref={root}
+        data-code-copy-ready={copyReady ? "" : undefined}
         className="topic-authored-html prose dark:prose-invert max-w-none text-right"
         onClick={handleCopy}
         dangerouslySetInnerHTML={markup}
