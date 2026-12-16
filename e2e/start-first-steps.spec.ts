@@ -333,3 +333,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a local success points to handoff evidence, not a readiness claim (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#start-working-route');
+      const route = page.getByRole('region', { name: 'الميزة اشتغلت عندك، بس لسه ما جرّبها زميل؟', exact: true });
+      await expect(route).toContainText('اشتغل بمساعدة');
+      await expect(route).toContainText('تجربة التسليم لسه ما صارت');
+      const link = route.getByRole('link', { name: 'شوف مثال تشغيل المشروع بمساعدة', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-assisted');
+      const summary = page.locator('summary#clean-start-assisted');
+      await expect(summary).toBeFocused();
+      const example = summary.locator('..');
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      await expect(example.getByRole('link', { name: 'افتح قالب توثيق المساعدة وإعادة التشغيل' })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL('/start#start-working-route');
+      await expect(route).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

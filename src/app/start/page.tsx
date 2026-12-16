@@ -151,6 +151,11 @@ export default function StartPage() {
                 <Link href="/learn/production/15#qa-proof-stubbed-response" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   شوف شو بيثبت الردّ التمثيلي
                 </Link>
+                <div className="border-t border-[var(--border-color)] pt-2 text-sm leading-7 text-[var(--text-muted)]" role="region" aria-labelledby="start-local-handoff">
+                  <h4 id="start-local-handoff" className="font-bold text-[var(--text-main)]">الميزة اشتغلت عندك، بس لسه ما جرّبها زميل؟</h4>
+                  <p>ثبّت رقم النسخة، واكتب خطوات تشغيلها، وخلي زميل يجرّبها من مجلد جديد ببيانات تجريبية. إذا احتاج منك تلميحًا، سجّل «اشتغل بمساعدة» بدل «الدليل كافي». إذا ما جرّبها زميل، سجّل إن تجربة التسليم لسه ما صارت.</p>
+                  <a href="/learn/production/17#clean-start-assisted" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال تشغيل المشروع بمساعدة</a>
+                </div>
               </article>
             </div>
             <Link href="/start#project-path" className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
