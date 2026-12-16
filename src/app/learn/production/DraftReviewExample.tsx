@@ -36,6 +36,7 @@ const draftCases = [
   ['draft-case-edited', 'موعد أضافه الطالب'],
   ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
   ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
+  ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
   ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
   ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
 ] as const;
@@ -193,6 +194,20 @@ export function DraftReviewExample() {
         <p>الأرقام للتوضيح فقط؛ ما شغّلنا نموذجًا في هذا المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل المحاولات لنفس المدخل</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-comparison" className={styles.jumpTarget}>زادت الاقتراحات المطابقة بعد تغيير النموذج والبرومبت. شو السبب؟</summary>
+        <p><strong>مثال افتراضي:</strong> في ١٠ ملاحظات اصطناعية، المعيار هو اقتراح عنوان من النص من غير اختراع موعد. النموذج أ مع البرومبت ١ أعطى ٦ اقتراحات مطابقة من ١٠. لما غيّرنا النموذج إلى ب والبرومبت إلى ٢ مع بعض، صارت ٨ من ١٠.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو بنقدر نقول؟</dt><dd>التركيبة الثانية طابقت المعيار في حالتين أكثر ضمن هذه المجموعة. ما بنقدر ننسب الفرق للبرومبت أو للنموذج لحاله؛ ممكن كمان تكون فائدة البرومبت مرتبطة بالنموذج المستخدم.</dd></div>
+          <div><dt>كيف نقارن البرومبتين؟</dt><dd>ثبّت النموذج أ، وقارن البرومبت ١ بالبرومبت ٢ على نفس النصوص وبنفس المعيار والإعدادات. استخدم جلسات مستقلة وعدد محاولات محدّد مسبقًا. نتيجة هذه المقارنة تخصّ النموذج أ.</dd></div>
+          <div><dt>كيف نقارن النموذجين؟</dt><dd>ثبّت البرومبت ١ وقارن النموذج أ بالنموذج ب بنفس الشروط قدر الإمكان. إذا نسخة أ مش متاحة، سجّل إن مقارنة النموذجين بنفس البرومبت لم تُختبر، ولا تعوّضها بتخمين.</dd></div>
+        </dl>
+        <p>وثّق نسخ النموذج والبرومبت لكل مجموعة وما ثبتّته. الأرقام للتوضيح؛ ما شغّلنا نموذجًا فعليًا، والمقارنات المقترحة لم تُختبر.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق شو تغيّر بين الجولتين</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>

@@ -260,3 +260,44 @@ test('the AI worksheet distinguishes a correct reply from an incorrect displayed
     await context.close();
   }
 });
+
+test('improved results from a two-change comparison do not identify the cause', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    const link = index.getByRole('link', { name: 'النموذج والبرومبت تغيّروا مع بعض' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const summary = page.locator('#draft-case-comparison');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    await expect(example).toContainText('٦ اقتراحات مطابقة من ١٠');
+    await expect(example).toContainText('٨ من ١٠');
+    await expect(example).toContainText('ما بنقدر ننسب الفرق للبرومبت أو للنموذج لحاله');
+    await expect(example).toContainText('ثبّت النموذج أ');
+    await expect(example).toContainText('ثبّت البرومبت ١');
+    await expect(example).toContainText('ما شغّلنا نموذجًا فعليًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق شو تغيّر بين الجولتين' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا قارنت جولتين.*نسخة النموذج والبرومبت.*ما تغيّر؛ وما بقي بلا مقارنة/);
+    await expect(source).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(source).not.toHaveValue(/٦ اقتراحات|٨ من ١٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
