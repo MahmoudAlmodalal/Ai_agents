@@ -114,6 +114,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         </div>
 
         <h1 className="text-3xl font-black tracking-tight text-[var(--text-main)] sm:text-5xl">{topic.title}</h1>
+        <p className="mt-2 hidden break-words text-xs leading-6 text-slate-700 print:block">
+          مرجع الدرس على الموقع: <a href={'/learn/' + topic.slug} className="underline underline-offset-2"><bdi dir="ltr" className="[overflow-wrap:anywhere]">{'/learn/' + topic.slug}</bdi></a>
+          {learningContent && <> · إصدار محتوى الدرس: <bdi dir="ltr">{learningContent.contentVersion}</bdi></>}
+        </p>
         <p className="mt-2 text-base font-semibold text-[var(--brand-primary)] sm:text-lg">{topic.subtitle}</p>
         <p className="mt-4 max-w-3xl text-base leading-8 text-[var(--text-muted)]">{topic.summary}</p>
         <p className="no-print mt-4 flex items-start gap-2.5 text-sm leading-6 text-[var(--text-muted)]">

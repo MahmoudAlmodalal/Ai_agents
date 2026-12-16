@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('printed lessons keep authored quiz material without learner results or opened explanations', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 820 });
-  await page.goto('/learn/project-idea-mvp');
+  await page.goto('/learn/project-idea-mvp?note=private-print-fixture#reader-quiz');
+  const printSource = page.getByText(/مرجع الدرس على الموقع/);
+  await expect(printSource).toBeHidden();
   const quiz = page.getByRole('region', { name: 'فحص ذاتي للمفاهيم', exact: true });
   const question = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
   const example = 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله';
@@ -10,6 +12,8 @@ test('printed lessons keep authored quiz material without learner results or ope
   await expect(answer).toBeEnabled();
   const before = await page.pdf({ path: testInfo.outputPath('quiz-before.pdf'), preferCSSPageSize: true });
   expect(before.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(before.includes(Buffer.from('/learn/project-idea-mvp'))).toBe(true);
+  expect(before.includes(Buffer.from('private-print-fixture'))).toBe(false);
 
   await answer.check();
   await quiz.getByRole('button', { name: 'إرسال الإجابات' }).press('Enter');
@@ -23,6 +27,12 @@ test('printed lessons keep authored quiz material without learner results or ope
   expect(after.subarray(0, 5).toString()).toBe('%PDF-');
 
   await page.emulateMedia({ media: 'print' });
+  await expect(printSource).toBeVisible();
+  await expect(printSource).toContainText('إصدار محتوى الدرس');
+  const sourceLink = printSource.getByRole('link', { name: '/learn/project-idea-mvp', exact: true });
+  await expect(sourceLink).toHaveAttribute('href', '/learn/project-idea-mvp');
+  await expect(sourceLink.locator('bdi')).toHaveAttribute('dir', 'ltr');
+  await expect(printSource).not.toContainText('private-print-fixture');
   await expect(quiz.getByText(example, { exact: true })).toBeVisible();
   await expect(page.getByText('مخرجات المشروع لمراجعتها', { exact: true })).toBeVisible();
   await expect(latest).toBeHidden();
