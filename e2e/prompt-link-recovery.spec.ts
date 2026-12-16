@@ -21,3 +21,18 @@ test('a stale prompt link returns a usable 404 and can recover a published promp
   await expect(page).toHaveURL(/\/prompts\/prompt-04-github-documentation-setup$/);
   await expect(page.getByRole('heading', { level: 1, name: 'إعداد توثيق GitHub' })).toBeVisible();
 });
+
+test('prompt pages have a touch-sized return to the library without JavaScript', async ({ page }) => {
+  for (const slug of ['prompt-22-stitch-mcp-connection-verification', 'cheatsheet-a-prepare-and-execute']) {
+    await page.goto('/prompts/' + slug);
+    const finish = page.getByRole('link', { name: 'ارجع لقائمة البرومبتات', exact: true });
+    await expect(finish).toHaveAttribute('href', '/prompts#prompt-catalog');
+    expect((await finish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await page.getByRole('link', { name: 'العودة إلى مكتبة البرومبتات', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await finish.press('Enter');
+    await expect(page).toHaveURL('/prompts#prompt-catalog');
+    await expect(page.locator('#prompt-catalog')).toBeFocused();
+    await expect(page.locator('#prompt-catalog')).toBeInViewport();
+  }
+});

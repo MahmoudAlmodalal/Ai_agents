@@ -1,4 +1,4 @@
-import { promptCatalogCardId } from '@/src/lib/promptLibrarySections';
+import { PROMPT_CATALOG_ID, promptCatalogCardId } from '@/src/lib/promptLibrarySections';
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -47,7 +47,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8" dir="rtl">
-      <Link href="/prompts" className="mb-6 inline-flex items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+      <Link href="/prompts" className="mb-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg text-sm font-bold text-[var(--primary)] hover:text-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
         <ArrowRight className="h-4 w-4" aria-hidden="true" /> العودة إلى مكتبة البرومبتات
       </Link>
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-9">
@@ -129,6 +129,9 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <span className="text-xs text-[var(--text-muted)]">النص التالي في المكتبة</span>
         <strong className="mt-1 block text-sm text-[var(--text-main)]">{next.titleAr}</strong>
       </Link>}
+      <footer className="no-print mt-6 border-t border-[var(--border-color)] pt-4">
+        <Link href={'/prompts#' + PROMPT_CATALOG_ID} prefetch={false} className={jumpLinkClass}>ارجع لقائمة البرومبتات</Link>
+      </footer>
     </div>
   );
 }

@@ -266,8 +266,10 @@ test('returns to the same prompt result, search, filters and view without storin
   await expect(result).toHaveCount(1);
   await result.press('Enter');
   await expect(page).toHaveURL(/\/prompts\/prompt-22-stitch-mcp-connection-verification$/);
-  await page.getByRole('link', { name: 'العودة إلى مكتبة البرومبتات', exact: true }).click();
-  await expect(page).toHaveURL(/\/prompts$/);
+  const bottomReturn = page.getByRole('link', { name: 'ارجع لقائمة البرومبتات', exact: true });
+  expect((await bottomReturn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await bottomReturn.press('Enter');
+  await expect(page).toHaveURL('/prompts#prompt-catalog');
   await expect(search).toHaveValue('برومبت ٢٢');
   await expect(operation).toHaveValue('تحليل فقط');
   await expect(grid).toHaveAttribute('aria-pressed', 'true');
