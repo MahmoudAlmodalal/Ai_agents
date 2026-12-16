@@ -83,6 +83,8 @@ export function PromptCopyPanel({
         ? 'سينزل النص الظاهر الآن؛ ما بنقدر نؤكّد حالة حفظه.'
         : customization ? 'سينزل النص المطابق لتخصيصك المحفوظ.' : 'النص الحالي مطابق للأصل؛ لا يوجد تخصيص محفوظ.';
   const copyScopeId = `prompt-copy-scope-${promptSlug}`;
+  const offEditorDraftId = `prompt-pending-custom-draft-${promptSlug}`;
+  const showOffEditorDraft = ready && mode !== 'custom' && draftChanged;
   const copyScope = mode === 'variables'
     ? 'بينسخ المعاينة بقيم الحقول الحالية. راجع أمثلة القالب اللي ظهرت بدل الخانات الفارغة.'
     : mode === 'custom'
@@ -382,6 +384,7 @@ export function PromptCopyPanel({
             }}
             disabled={!ready}
             aria-pressed={mode === 'custom'}
+            aria-describedby={showOffEditorDraft ? offEditorDraftId : undefined}
             className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-600 px-3 py-2 text-xs font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
           >
             تخصيصي
@@ -409,6 +412,10 @@ export function PromptCopyPanel({
       </div>
 
       {ready && <p id={copyScopeId} className="border-b border-slate-800 px-4 py-2 text-xs leading-6 text-slate-300">{copyScope}</p>}
+
+      {showOffEditorDraft && <p id={offEditorDraftId} role="status" className="border-b border-amber-800/70 bg-amber-950/40 px-4 py-2 text-xs leading-6 text-amber-200">
+        في تعديلات غير محفوظة في «تخصيصي». التبديل بين النسخ ما بحفظها. ارجع إلى «تخصيصي» واحفظها قبل إعادة تحميل الصفحة.
+      </p>}
 
       {ready && mode !== 'original' && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-800 px-4 py-3">
         <button type="button" disabled={!selectedText.trim()} onClick={downloadEditedText}

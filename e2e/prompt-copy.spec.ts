@@ -187,6 +187,20 @@ test.describe('Prompt Library Journey', () => {
     await copy.press('Enter');
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(changed);
     await expect(dirty).toBeVisible();
+    const custom = page.getByRole('button', { name: 'تخصيصي', exact: true });
+    const warning = page.getByRole('status').filter({ hasText: 'في تعديلات غير محفوظة في «تخصيصي»' });
+    const savedBeforeSwitch = await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'));
+    for (const name of [/^الأصل$/, /^تخصيص بالمتغيرات/]) {
+      await page.getByRole('button', { name }).press('Enter');
+      await expect(warning).toBeVisible();
+      await expect(custom).toHaveAccessibleDescription(/التبديل بين النسخ ما بحفظها/);
+      await expect(editor).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    await custom.press('Enter');
+    await expect(warning).toHaveCount(0);
+    await expect(editor).toHaveValue(changed);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeSwitch);
     await page.reload();
     await expect(editor).toHaveValue(saved);
     await expect(clean).toBeVisible();
