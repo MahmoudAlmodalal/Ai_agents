@@ -32,6 +32,7 @@ const demoSteps = [
 const demoCases = [
   ['demo-older-recording', 'تسجيل من نسخة أقدم'],
   ['demo-planned-not-shown', 'مسار مخطّط وما انعرض'],
+  ['demo-viewer-scope', 'الفرق بين شاشة المقدّم وشاشة المشاهد'],
   ['demo-edited-evidence', 'فيديو مقصوص'],
   ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
   ['demo-match-run', 'مطابقة الدليل مع محاولة العرض'],
@@ -82,14 +83,18 @@ export function ThreeMinuteDemo() {
           <div><dt>كيف توثّق الاختبار السابق؟</dt><dd>إذا التقرير بيوثّق نفس النسخة وحالة الرفض، اربطه كدليل منفصل عن العرض مع رقم الحالة والنتيجة الفعلية. لا تقول إن الجمهور شاف الرفض أو راجع التقرير. إذا ما قدرت تتأكد من مطابقة النسخة أو الحالة، اذكر هالحدّ.</dd></div>
           <div><dt>شو تكمل بعد العرض؟</dt><dd>سجّل السبب «انتهى وقت العرض». إذا بدك تعرض حالة الرفض لاحقًا، اعمل تجربة مستقلة ببيانات اصطناعية وسمّها متابعة، مش جزءًا من العرض الأصلي. المثال تعليمي، مش تقرير عرض منفّذ.</dd></div>
         </dl>
-        <section className={styles.traceTakeaways} aria-labelledby="demo-viewer-scope">
-          <h3 id="demo-viewer-scope">المقدّم شاف التأكيد، بس شاشة المشاهد وقفت قبلها</h3>
+        <a href="#demo-viewer-scope" className={`${styles.secondary} mt-2`}>افتح مثال شاشة المشاهد</a>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما لم يُعرض</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-viewer-scope" className={styles.jumpTarget}>المقدّم شاف التأكيد، بس شاشة المشاهد وقفت قبلها</summary>
           <p><strong>مثال افتراضي مستقل:</strong> الواجب ظهر بقائمة المقدّم. مشاهد واحد قال إن مشاركة الشاشة عنده وقفت على زر «حفظ» وما شاف النتيجة. الفريق ما فحص شاشات باقي الجمهور.</p>
           <p>سجّل «ظهر الواجب عند المقدّم، لكن مشاهدًا واحدًا ما شافه». إذا ما عندك دليل عن باقي المشاهدين، اكتب «ما انتحقّقنا شو ظهر عند الباقي». لا تستنتج إن الحفظ فشل، ولا إن الجمهور كله شاف التأكيد لمجرد إنه ظهر لك.</p>
           <p>في متابعة منفصلة، جرّب مشاركة الشاشة بحساب مشاهد مأذون وبيانات تدريب. تحقّق من ظهور النتيجة على شاشة المشاهد، وسجّلها كفحص للعرض، مش كإثبات للتخزين أو نتيجة للعرض الأصلي. المتابعة المقترحة ما انعملت في المثال.</p>
           <p><strong>ولو المشاهد شاف التأكيد في التسجيل بعدين؟</strong> سجّل الملاحظتين بوقتهما: «ما ظهر عنده مباشرة» و«ظهر له لما شغّل التسجيل لاحقًا». التسجيل دليل على اللي ظهر في المقطع، مش إن المشاركة المباشرة وصلت له وقتها. إذا ما فحصت سبب الفرق، اتركه غير مؤكّد.</p>
-        </section>
-        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما لم يُعرض</a>
+        <a href="#demo-viewer-scope" className={`${styles.secondary} mt-2`}>رابط مثال شاشة المشاهد</a>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما شافه المشاهد</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <details className={styles.releaseAnswer}>

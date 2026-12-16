@@ -277,7 +277,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(10);
+      await expect(links).toHaveCount(11);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -591,7 +591,14 @@ test('the Demo Day case distinguishes presenter output from one viewer’s scree
     const summary = page.locator('#demo-planned-not-shown');
     const example = summary.locator('..');
     if (await example.getAttribute('open') === null) await summary.press('Enter');
-    const scope = example.getByRole('region', { name: 'المقدّم شاف التأكيد، بس شاشة المشاهد وقفت قبلها' });
+    await example.getByRole('link', { name: 'افتح مثال شاشة المشاهد', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-viewer-scope');
+    const viewerSummary = page.locator('summary#demo-viewer-scope');
+    const scope = viewerSummary.locator('..');
+    await expect(viewerSummary).toBeFocused();
+    if (await scope.getAttribute('open') === null) await viewerSummary.press('Enter');
+    await expect(scope).toHaveAttribute('open', '');
+    await expect(scope.getByRole('link', { name: 'رابط مثال شاشة المشاهد', exact: true })).toHaveAttribute('href', '#demo-viewer-scope');
     await expect(scope).toContainText('ظهر الواجب عند المقدّم، لكن مشاهدًا واحدًا ما شافه');
     await expect(scope).toContainText('ما انتحقّقنا شو ظهر عند الباقي');
     await expect(scope).toContainText('مش كإثبات للتخزين أو نتيجة للعرض الأصلي');
@@ -599,7 +606,7 @@ test('the Demo Day case distinguishes presenter output from one viewer’s scree
     await expect(scope).toContainText('ظهر له لما شغّل التسجيل لاحقًا');
     await expect(scope).toContainText('مش إن المشاركة المباشرة وصلت له وقتها');
     await expect(scope).toContainText('اتركه غير مؤكّد');
-    await example.getByRole('link', { name: 'افتح قالب توثيق ما لم يُعرض' }).press('Enter');
+    await scope.getByRole('link', { name: 'افتح قالب توثيق ما شافه المشاهد' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
     const panel = worksheet.locator('..');
@@ -617,4 +624,20 @@ test('the Demo Day case distinguishes presenter output from one viewer’s scree
   } finally {
     await context.close();
   }
+});
+
+
+test('a shared viewer example link opens the exact disclosure in a fresh tab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/20#demo-viewer-scope');
+  const summary = page.locator('summary#demo-viewer-scope');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  const panel = summary.locator('..');
+  await expect(panel).toHaveAttribute('open', '');
+  await expect(panel).toContainText('ظهر له لما شغّل التسجيل لاحقًا');
+  await panel.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض', exact: true }).press('Enter');
+  const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+  await expect(index.getByRole('heading')).toBeFocused();
+  await expect(index.getByRole('link', { name: 'الفرق بين شاشة المقدّم وشاشة المشاهد' })).toHaveAttribute('href', '#demo-viewer-scope');
 });
