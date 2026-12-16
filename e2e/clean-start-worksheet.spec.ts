@@ -362,3 +362,35 @@ test('a differently spelled fixture path is recorded apart from an absent file o
     await context.close();
   }
 });
+
+test('blocked private package access stops setup but does not score the save journey', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-fresh-install');
+    const summary = page.locator('#clean-start-fresh-install');
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const scope = example.getByRole('region', { name: 'التثبيت وقف عند حزمة خاصة. شو النتيجة اللي نسجّلها؟' });
+    await expect(scope).toContainText('التثبيت لم يكتمل');
+    await expect(scope).toContainText('تشغيل التطبيق وحفظ الواجب «لم يُنفّذا»');
+    await expect(scope).toContainText('ولا بتثبت إن الحزمة محذوفة');
+    await expect(scope).toContainText('بدون نسخ مفاتيح الوصول');
+    await scope.getByRole('link', { name: 'افتح قالب توثيق عائق تنزيل الحزمة' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تعذّر تنزيل حزمة:.*رسالة خطأ منقّحة.*ما لم يصل إليه الفحص/);
+    await expect(field).not.toHaveValue(/تم رفض الوصول|التثبيت لم يكتمل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
