@@ -233,3 +233,30 @@ test('a workshop learner without an idea can reach the worked context and the bl
     await context.close();
   }
 });
+
+test('start distinguishes the seven-prompt workshop from the full course before opening either path', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const paths = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+    const full = paths.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true });
+    const workshop = paths.getByRole('link', { name: 'افتح ورشة أول ميزة', exact: true });
+    await expect(full).toHaveAttribute('href', '/learn/project-idea-mvp');
+    await expect(workshop).toHaveAccessibleDescription(/سبعة برومبتات.*مش بديل عن دروس التصميم والربط والنشر والتسليم/);
+    expect((await workshop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await full.focus();
+    await page.keyboard.press('Tab');
+    await expect(workshop).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/production/start');
+    await expect(page.getByRole('heading', { level: 1, name: 'من فكرة بكلماتك إلى أول ميزة شغّالة' })).toBeVisible();
+    await page.goBack();
+    await full.press('Enter');
+    await expect(page).toHaveURL('/learn/project-idea-mvp');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع');
+  } finally {
+    await context.close();
+  }
+});

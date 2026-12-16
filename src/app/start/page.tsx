@@ -85,6 +85,10 @@ export default function StartPage() {
                 <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   ابدأ بالموضوع الأول
                 </Link>
+                <div className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <p id="start-workshop-scope" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">بدك تجربة أصغر قبل المسار الكامل؟</strong> ورشة البداية فيها سبعة برومبتات توصلّك من فكرة لأول ميزة تشغّلها وتفحصها على جهازك. هي بداية تطبيقية، مش بديل عن دروس التصميم والربط والنشر والتسليم.</p>
+                  <a href="/learn/production/start" aria-describedby="start-workshop-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح ورشة أول ميزة</a>
+                </div>
                 <Link href="/templates#starter-project-context" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح مسودة سياق المشروع
                 </Link>
