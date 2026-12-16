@@ -190,3 +190,35 @@ test('a correct suggestion does not turn a mismatched readback into a successful
     await context.close();
   }
 });
+
+test('an explicit date correction must leave unchanged details intact', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-ambiguous');
+    const summary = page.locator('#draft-case-ambiguous');
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const scope = example.getByRole('region', { name: 'صحّح الموعد، بس غيّر عدد الشرائح. هل نقبل المسودة؟' });
+    await expect(scope).toContainText('٤ شرائح بدل ٣');
+    await expect(scope).toContainText('قارن الموعد والعدد والموضوع وشرط عدم ذكر الأسماء');
+    await expect(scope).toContainText('خلي الحفظ بعد اختيار الطالب وتأكيده');
+    await expect(scope).toContainText('ما شغّلنا نموذج عليها');
+    await example.getByRole('link', { name: 'افتح قالب توثيق حدود التصحيح' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الحقل المطلوب، تفاصيل لازم تظل ثابتة، فرق ظهر بدون طلب/);
+    await expect(field).not.toHaveValue(/٤ شرائح بدل ٣|الثلاثاء/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
