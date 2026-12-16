@@ -123,7 +123,7 @@ test('a reviewed BorrowHub choice copies its draft without claiming the test ran
   const field = card.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
   await expect(field).toHaveValue(scenarioAcceptanceDraft(scenario));
   await card.getByRole('button', { name: 'نسخ المسودة' }).click();
-  await expect(card.getByRole('status')).toContainText('تم نسخ المسودة');
+  await expect(field.locator('xpath=ancestor::details[1]').getByRole('status')).toContainText('تم نسخ المسودة');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await field.inputValue());
   expect(await field.inputValue()).toContain('الحالة: لم يُنفّذ');
   const link = card.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)', exact: true });
@@ -157,11 +157,13 @@ test('blocked clipboard exposes and selects the exact BorrowHub diagram source w
   const copyReview = page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
   await copyReview.press('Enter');
   await page.getByRole('button', { name: 'تحديد برومبت المراجعة للنسخ' }).press('Enter');
-  const review = page.locator('section').filter({ has: copyReview }).locator('pre');
+  const reviewPanel = page.locator('section').filter({ has: copyReview });
+  const review = reviewPanel.locator('pre');
   const manualReview = page.getByRole('textbox', { name: 'برومبت المراجعة للنسخ اليدوي' });
   await expect(manualReview).toBeFocused();
   expect(await manualReview.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(await review.textContent());
-  await expect(page.getByRole('status')).not.toContainText('تم النسخ');
+  await expect(reviewPanel.getByRole('status')).toContainText('النص محدّد');
+  await expect(reviewPanel.getByRole('status')).not.toContainText('تم النسخ');
 });
 
 test('BorrowHub leaves its source usable when the optional preview cannot load', async ({ page }) => {

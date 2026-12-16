@@ -16,6 +16,9 @@ for (const javaScriptEnabled of [true, false]) {
         await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
       } else {
         await reading.press('Enter');
+        await expect(card.getByRole('link', { name: 'افتح رابط الحالة للمشاركة', exact: true }))
+          .toHaveAttribute('href', '/borrowhub#borrowhub-case-unconfirmed-return-report');
+        await expect(card.getByRole('button', { name: 'نسخ رابط الحالة', exact: true })).toHaveCount(0);
       }
       const back = card.getByRole('link', { name: 'ارجع لفهرس الحالات', exact: true });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -262,3 +265,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the BorrowHub share link contains only the public case and opens without the sender answer', async ({ browser, baseURL }) => {
+  const sender = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 } });
+  const recipient = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await sender.newPage();
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Denied')) } });
+    });
+    const id = '#borrowhub-case-pickup-start-unknown';
+    await page.goto('/borrowhub?note=private-fixture' + id);
+    const title = 'مهلة الاستلام وبدايتها مش واضحة';
+    const card = page.getByRole('article', { name: title, exact: true });
+    await card.getByRole('radio', { name: /لا، لازم نعرف/ }).check();
+    await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+    const copy = card.getByRole('button', { name: 'نسخ رابط الحالة', exact: true });
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copy.press('Enter');
+    const manual = card.getByRole('textbox', { name: 'رابط الحالة للنسخ اليدوي', exact: true });
+    const url = new URL('/borrowhub' + id, page.url()).href;
+    await expect(manual).toHaveValue(url);
+    await expect(card.getByText(/تعذّر النسخ التلقائي/)).toBeVisible();
+    await card.getByRole('button', { name: 'تحديد رابط الحالة', exact: true }).press('Enter');
+    await expect(manual).toBeFocused();
+    expect(await manual.evaluate((field: HTMLInputElement) => field.value.slice(field.selectionStart!, field.selectionEnd!))).toBe(url);
+
+    const received = await recipient.newPage();
+    await received.goto(url);
+    const otherCard = received.getByRole('article', { name: title, exact: true });
+    await expect(otherCard.getByRole('radio', { name: /لا، لازم نعرف/ })).not.toBeChecked();
+    await expect(otherCard.getByRole('button', { name: 'راجع اختياري' })).toBeDisabled();
+    await expect(otherCard.getByText('اختيارك يطابق القاعدة.', { exact: true })).toHaveCount(0);
+    await expect(received.locator(id)).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await sender.close();
+    await recipient.close();
+  }
+});

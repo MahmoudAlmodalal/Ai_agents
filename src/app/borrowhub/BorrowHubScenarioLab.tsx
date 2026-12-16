@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { rules } from './caseStudy';
 import { scenarioAcceptanceDraft } from './scenarioDraft';
@@ -68,6 +69,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
   }, [ready]);
   const review = checked ? reviewScenario(scenario, selected) : null;
   const statusId = `${scenario.id}-feedback`;
+  const publicCasePath = '/borrowhub#' + borrowHubCaseId(scenario.id);
   const lesson = scenarioLessons[scenario.id];
   const expected = scenario.choices.find(choice => choice.id === scenario.expected);
 
@@ -113,7 +115,10 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
         <ScenarioDraft scenario={scenario} interactive />
       </>}
     </>}
-    <div className="mt-3 flex flex-wrap gap-x-3">
+    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">
+      {ready
+        ? <CopyPageLink path={publicCasePath} label="رابط الحالة" buttonClass={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`} />
+        : <a href={publicCasePath} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح رابط الحالة للمشاركة</a>}
       {lesson && <Link href={lesson.href} prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{lesson.label}</Link>}
       <a href="#borrowhub-scenario-lab" className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لفهرس الحالات</a>
     </div>
@@ -160,6 +165,7 @@ export default function BorrowHubScenarioLab() {
     <span className="text-xs font-bold text-[var(--primary)]">تطبيق اختياري</span>
     <h2 id="borrowhub-scenario-lab" ref={headingRef} tabIndex={-1} className={`mt-1 scroll-mt-28 text-xl font-black ${focusRing}`}>مختبر BorrowHub: من قاعدة إلى اختبار</h2>
     <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">توقّع قرار النظام في كل حالة، ثم راجع القاعدة وشوف كيف تكتب اختبارًا لها. الاختبار يصف الحالة قبل الإجراء، وما يحدث، والنتيجة التي تتوقعها. هذا تمرين ذاتي ولا تُحفظ فيه درجات أو اختيارات.</p>
+    <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">رابط المشاركة بيفتح نفس الحالة عند زميلك، بدون إجابتك أو نتيجة مراجعتها.</p>
     {!ready && <p className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7"><strong>وضع القراءة:</strong> إذا التصحيح التفاعلي مش متاح، فكّر بإجابتك، ثم افتح الحل لتقارنها بالقاعدة والنتيجة المتوقعة.</p>}
     <nav aria-label="التنقل بين حالات BorrowHub" className="mt-3">
       <ul className="flex flex-wrap gap-2">
