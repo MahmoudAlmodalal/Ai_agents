@@ -28,6 +28,7 @@ import {
 import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSection } from '@/src/lib/readerPlace';
 import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { SavedLessonVersion } from './SavedLessonVersion';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
@@ -509,15 +510,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             ) : (
               <>
                 <h2 className="mt-4 text-lg font-bold text-[var(--text-main)]">لا توجد مواضيع محفوظة حالياً</h2>
-                <p className="mt-2 text-sm leading-7 text-[var(--text-muted)] max-w-md mx-auto">
-                  افتح درسًا وأنت متصل، واضغط <strong>حفظ للمطالعة بدون إنترنت</strong>، وانتظر تأكيد اكتمال الحفظ. بعدها ارجع له من هون.
+                <p id="saved-first-lesson-help" className="mt-2 text-sm leading-7 text-[var(--text-muted)] max-w-md mx-auto">
+                  افتح درسًا وأنت متصل، واضغط <strong>حفظ للمطالعة بدون إنترنت</strong>، وانتظر تأكيد اكتمال الحفظ. بعدها ارجع له من هون. الرابط تحت بيوصلك لأدوات الحفظ، وما بحفظ الدرس لحاله.
                 </p>
               </>
             )}
             <p className="mt-4 text-sm text-[var(--text-muted)]">إذا كنت بدون إنترنت، أعد الاتصال أولًا حتى تفتح درسًا جديدًا.</p>
             {isOnline && (
               <Link
-                href="/learn/project-idea-mvp"
+                href={canSaveOffline ? "/learn/project-idea-mvp#" + READER_ANCHORS.saveTools : "/learn/project-idea-mvp"}
+                aria-describedby={canSaveOffline ? "saved-first-lesson-help" : undefined}
                 prefetch={false}
                 className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >

@@ -67,3 +67,35 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(page).toHaveURL(lesson);
   await expect(page.getByRole('heading', { name: 'قبل ما تكمّل: شو ضاع من ملخص الجلسة؟' })).toBeVisible();
 });
+
+test('the empty saved list leads to the first lesson save controls without saving automatically', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/saved');
+  // Finish initial service-worker installation before simulating a disconnection.
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
+  const first = page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true });
+  await expect(first).toHaveAttribute('href', '/learn/project-idea-mvp#reader-save-tools');
+  await expect(first).toHaveAccessibleDescription(/ما بحفظ الدرس لحاله/);
+  expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await context.setOffline(true);
+  await expect(first).toHaveCount(0);
+  await context.setOffline(false);
+  await first.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-save-tools');
+  const group = page.getByRole('group', { name: 'قسم حفظ نسخة الدرس' });
+  await expect(group).toBeFocused();
+  await expect(group).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller))).toBe(true);
+  const save = group.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
+  await expect(save).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(save).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(group.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 75_000 });
+  await group.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات', exact: true }).press('Enter');
+  await expect(page).toHaveURL('/saved#saved-lesson-project-idea-mvp');
+  await expect(page.locator('#saved-lesson-project-idea-mvp')).toBeFocused();
+  await expect(first).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
