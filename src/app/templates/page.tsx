@@ -16,6 +16,17 @@ export const metadata = coursePageMetadata(
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 const draftIndexLinkId = (id: string) => `project-draft-index-${id}`;
 
+const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
+  draft: typeof AUTHORED_PROJECT_DRAFTS[number];
+  use: string;
+}>> = {
+  'project-brief': { draft: PROJECT_STARTER_DRAFTS[0], use: 'ابدأ بتوثيق المشكلة وحدود النسخة الأولى.' },
+  'decision-log': { draft: PROJECT_STARTER_DRAFTS[1], use: 'افصل القرار المعتمد عن السؤال اللي لسه مفتوح.' },
+  'requirements-review': { draft: PROJECT_STARTER_DRAFTS[2], use: 'سجّل نواقص ومتطلبات بدها توضيح. المسودة ما بتكتب وثيقة المتطلبات بدلًا عنك.' },
+  'design-md': { draft: PROJECT_DESIGN_EVIDENCE_DRAFT, use: 'دوّن مصدر القيم وحدودها قبل نقل المؤكّد منها إلى ملف التصميم.' },
+  'qa-checklist': { draft: PROJECT_TEST_RESULTS_DRAFT, use: 'سجّل اللي شفته بكل فحص، واترك اللي ما شغّلته واضح.' },
+};
+
 export default function TemplatesPage() {
   return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
     <div className="mx-auto max-w-6xl">
@@ -225,8 +236,8 @@ export default function TemplatesPage() {
                 <CopyTextWithFallback text={`${template.name}\n${template.fields}`} kind="fields" />
                 <Link href={`/learn/${template.topic}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
                 <a href="#reference-template-finder-title" className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
-                {template.id === 'design-md' && <a href={`#${PROJECT_DESIGN_EVIDENCE_DRAFT.id}`} className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح مسودة أدلة التصميم</a>}
               </div>
+              <RelatedReferenceDraft referenceId={template.id} />
             </article>)}
           </div>
         </section>)}
@@ -235,6 +246,17 @@ export default function TemplatesPage() {
   </div>;
 }
 
+
+function RelatedReferenceDraft({ referenceId }: { referenceId: Parameters<typeof referenceCardId>[0] }) {
+  const match = relatedReferenceDrafts[referenceId];
+  if (!match) return null;
+  const { draft, use } = match;
+  return <div className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 pt-3 text-sm leading-7 text-[var(--text-muted)]">
+    <p><strong className="text-[var(--text-main)]">مسودة فارغة منفصلة عن المرجع:</strong> {use}</p>
+    <p><bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi></p>
+    <a href={`#${draft.id}`} className={`inline-flex min-h-[44px] items-center rounded-md font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح مسودة {draft.title}</a>
+  </div>;
+}
 
 type Draft = {
   id: string;

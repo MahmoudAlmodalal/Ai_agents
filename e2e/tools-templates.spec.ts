@@ -1102,3 +1102,55 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`reference cards distinguish separate blank project drafts at 320px (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const pairs = [
+        ['project-brief', 'project-context', 'PROJECT_CONTEXT.md'],
+        ['decision-log', 'decisions-log', 'DECISIONS_LOG.md'],
+        ['requirements-review', 'prd-review', 'PRD_REVIEW.md'],
+        ['design-md', 'design-evidence', 'DESIGN_TOKENS.md'],
+        ['qa-checklist', 'test-results', 'TEST_RESULTS.md'],
+      ] as const;
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      await page.goto('/templates#reference-project-brief');
+      await expect(page.getByRole('article')).toHaveCount(14);
+      await expect(page.getByRole('article').getByText('غير متاح للتنزيل', { exact: true })).toHaveCount(14);
+      await expect(page.locator('article a[download]')).toHaveCount(0);
+      await expect(page.locator('#reference-prd').getByRole('link', { name: /افتح مسودة/ })).toHaveCount(0);
+      for (const [reference, draft, filename] of pairs) {
+        const card = page.locator(`#reference-${reference}`);
+        await expect(card).toContainText('مسودة فارغة منفصلة عن المرجع');
+        await expect(card).toContainText(`docs/${filename}`);
+        const link = card.getByRole('link', { name: /افتح مسودة/ });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/templates#starter-${draft}`);
+        const summary = page.locator(`#starter-${draft}`);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        expect(downloads).toEqual([]);
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && !await details.evaluate((element: HTMLDetailsElement) => element.open)) {
+          await summary.press('Enter');
+        }
+        await expect(details).toHaveAttribute('open', '');
+        const download = details.getByRole('link', { name: `تنزيل المسودة: ${filename}` });
+        await expect(download).toHaveAttribute('download', filename);
+        const preview = await details.locator('pre').textContent();
+        expect(preview).toContain('[');
+        const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+        expect(file.suggestedFilename()).toBe(filename);
+        expect(readFileSync((await file.path())!, 'utf8')).toBe(preview);
+        downloads.length = 0;
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
