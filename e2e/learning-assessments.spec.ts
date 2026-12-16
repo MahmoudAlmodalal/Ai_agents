@@ -17,6 +17,43 @@ function practicalSection(page: import('@playwright/test').Page) {
 test.describe('objective quiz and practical self-assessment', () => {
   test.describe.configure({ timeout: 90_000 });
 
+  test('each wrong or unanswered question has a direct review link without adding an attempt', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`/learn/${topicSlug}`);
+    const quiz = quizSection(page);
+    const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+    const second = quiz.getByRole('group', { name: /أي اقتراح يصف MVP/ });
+    const correct = first.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true });
+    const correctId = await correct.getAttribute('id');
+    const options = await first.getByRole('radio').all();
+    for (const option of options) {
+      if (await option.getAttribute('id') !== correctId) { await option.check(); break; }
+    }
+
+    await quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true }).press('Enter');
+    const result = quiz.getByRole('status', { name: /نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/ });
+    await expect(result).toBeFocused();
+    await expect(result).toContainText('غير صحيح: 1 · بلا إجابة: 1');
+    const review = quiz.getByRole('list', { name: 'الأسئلة اللي تحتاج مراجعة' });
+    const snapshot = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
+    expect(snapshot).not.toBeNull();
+    for (const [number, question, kind, feedback] of [
+      [1, first, 'إجابة تحتاج مراجعة', 'الإجابة تحتاج إلى مراجعة'],
+      [2, second, 'بلا إجابة', 'لم تُجب عن هذا السؤال'],
+    ] as const) {
+      const link = review.getByRole('button', { name: `راجع السؤال ${number}`, exact: true });
+      await expect(link).toHaveAccessibleDescription(kind);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(question).toBeFocused();
+      await expect(question.getByRole('status')).toContainText(feedback);
+      await question.getByRole('button', { name: 'ارجع لملخّص نتيجة الفحص', exact: true }).press('Enter');
+      await expect(result).toBeFocused();
+    }
+    expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(snapshot);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('keyboard submission focuses the new result and offers the first question that needs review', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto(`/learn/${topicSlug}`);

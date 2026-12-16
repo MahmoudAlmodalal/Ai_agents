@@ -239,9 +239,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const latestAttempt = currentAttempts[currentAttempts.length - 1];
   const displayedAttempt = currentAttempts.find((attempt) => attempt.attemptId === submittedAttemptId)
     ?? (showSavedFeedback && Object.keys(answers).length === 0 ? latestAttempt : undefined);
-  const reviewIndex = displayedAttempt ? content.quiz.questions.findIndex((question) =>
-    displayedAttempt.answers.some((answer) => answer.questionId === question.id && answer.correctness !== 'correct')
-  ) : -1;
+  const answersToReview = displayedAttempt ? content.quiz.questions.flatMap((question, index) => {
+    const answer = displayedAttempt.answers.find(item => item.questionId === question.id && item.questionVersion === question.version);
+    return answer && answer.correctness !== 'correct' ? [{ index, correctness: answer.correctness }] : [];
+  }) : [];
   const quizQuestionId = (index: number) => `${instanceId}-quiz-question-${index + 1}`;
   const quizResultId = `${instanceId}-quiz-result`;
   const unansweredNumbers = content.quiz.questions.flatMap((question, index) => answers[question.id] ? [] : [index + 1]);
@@ -418,7 +419,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                   <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
                   <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
                 </div>
-                {reviewIndex === questionIndex && (
+                {feedback.correctness !== 'correct' && (
                   <button type="button" onClick={() => {
                     const result = quizResultRef.current;
                     result?.focus({ preventScroll: true });
@@ -474,14 +475,23 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
             <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
           </div>
-          {reviewIndex >= 0 && (
-            <button type="button" onClick={() => {
-              const question = document.getElementById(quizQuestionId(reviewIndex));
-              question?.focus({ preventScroll: true });
-              question?.scrollIntoView({ block: 'start', behavior: 'instant' });
-            }} className="mt-3 min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              راجع السؤال {reviewIndex + 1}
-            </button>
+          {answersToReview.length > 0 && (
+            <ul aria-label="الأسئلة اللي تحتاج مراجعة" className="mt-3 flex flex-wrap gap-2">
+              {answersToReview.map(({ index, correctness }) => (
+                <li key={index} className="max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1">
+                  <button type="button" aria-describedby={`${quizResultId}-review-${index}`} onClick={() => {
+                    const question = document.getElementById(quizQuestionId(index));
+                    question?.focus({ preventScroll: true });
+                    question?.scrollIntoView({ block: 'start', behavior: 'instant' });
+                  }} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    راجع السؤال {index + 1}
+                  </button>
+                  <p id={`${quizResultId}-review-${index}`} className="px-2 pb-1 text-xs leading-6 text-[var(--text-muted)]">
+                    {correctness === 'unanswered' ? 'بلا إجابة' : 'إجابة تحتاج مراجعة'}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
         </div>}
 
