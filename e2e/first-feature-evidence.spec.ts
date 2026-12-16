@@ -65,3 +65,38 @@ test('a beginner can distinguish local persistence from server evidence and open
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first feature separates duplicate display from confirmed duplicate storage (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start');
+      const starter = page.getByRole('region', { name: 'كيف تحوّل فكرة عامة لأول ميزة؟' });
+      const summary = starter.getByText('ضغطت «حفظ» مرة وطلع الواجب مرتين. شو أطلب من الوكيل؟', { exact: true });
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      const example = summary.locator('..');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example).toContainText('صفّان بعد ضغطة واحدة');
+      await expect(example).toContainText('لا تكتب «انحفظ مرتين» من غير دليل');
+      await expect(example).toContainText('قبل التحديث وبعده');
+      await expect(example).toContainText('الإعادة لم تُنفّذ');
+      const jump = example.getByRole('link', { name: 'انتقل لخطوة جرّب وأصلح خطأ واحدًا' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/start#step-verify');
+      const step = page.locator('#step-verify');
+      await expect(step).toBeFocused();
+      await expect(step).toBeInViewport();
+      const disclosure = step.locator('..');
+      if (!await disclosure.evaluate((element: HTMLDetailsElement) => element.open)) await step.press('Enter');
+      await expect(disclosure).toHaveAttribute('open', '');
+      await expect(disclosure.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد نفس التجربة بعد التعديل/);
+      if (javaScriptEnabled) await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
