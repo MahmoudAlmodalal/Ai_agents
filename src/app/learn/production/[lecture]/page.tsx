@@ -153,21 +153,24 @@ export default async function ProductionLessonPage({ params }: Props) {
         <section className={styles.panel} aria-labelledby={PRODUCTION_LAB_ID}>
           <h2 id={PRODUCTION_LAB_ID} tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
+          <p className="mt-3 text-sm">قبل ما تسلّم، راجع شو نفّذت وشو ظلّ بدون فحص. فتح شروط التسليم ما بيسجّل إنك أنجزتها.</p>
           <div className={`${styles.actions} mt-3 no-print`}>
             {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>
               <span>افتح قالب التطبيق:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
             </a>}
+            <a href={`#${PRODUCTION_GATE_ID}`} className={styles.secondary}>راجع شروط التسليم</a>
             <a href={productionLessonCardPath(lesson.number)} className={styles.secondary}>ارجع للخريطة عند محاضرة <bdi dir="ltr">{lesson.number}</bdi></a>
           </div>
         </section>
         <section className={styles.panel} aria-labelledby={PRODUCTION_GATE_ID}>
           <h2 id={PRODUCTION_GATE_ID} tabIndex={-1} className={styles.jumpTarget}><CheckCircle2 size={21} aria-hidden="true" /> قبل أن تسلّم</h2>
           <ul>{lesson.gate.map(check => <li key={check}>{check}</li>)}</ul>
-          {worksheet && <div className={`${styles.actions} mt-3 no-print`}>
-            <a href={`#${worksheet.id}`} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>
+          <div className={`${styles.actions} mt-3 no-print`}>
+            {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>
               <span>وثّق اللي تحقّقت منه في:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
-            </a>
-          </div>}
+            </a>}
+            <a href={`#${PRODUCTION_LAB_ID}`} className={styles.secondary}>ارجع لخطوات التطبيق</a>
+          </div>
         </section>
       </div>
 

@@ -105,8 +105,34 @@ for (const javaScriptEnabled of [true, false]) {
         const back = lab.getByRole('link', { name: `ارجع للخريطة عند محاضرة ${lecture}`, exact: true });
         await expect(back).toHaveAttribute('href', indexPath);
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const review = lab.getByRole('link', { name: 'راجع شروط التسليم', exact: true });
+        const gate = page.getByRole('region', { name: 'قبل أن تسلّم', exact: true });
+        const returnToSteps = gate.getByRole('link', { name: 'ارجع لخطوات التطبيق', exact: true });
+        await expect(lab).toContainText('فتح شروط التسليم ما بيسجّل إنك أنجزتها');
+        for (const link of [review, returnToSteps]) {
+          expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          await expect(link).not.toHaveAttribute('download');
+        }
         await page.keyboard.press('Tab');
         await expect(worksheet).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(review).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${lecture}#gate-title`);
+        await expect(gate.getByRole('heading')).toBeFocused();
+        await expect(gate.getByRole('heading')).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(gate.getByRole('link', { name: /^وثّق اللي تحقّقت منه في:/ })).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(returnToSteps).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${lecture}#lab-title`);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(worksheet).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(review).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(back).toBeFocused();
         await page.keyboard.press('Enter');
