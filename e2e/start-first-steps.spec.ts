@@ -353,9 +353,18 @@ for (const javaScriptEnabled of [true, false]) {
       const example = summary.locator('..');
       if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
       await expect(example.getByRole('link', { name: 'افتح قالب توثيق المساعدة وإعادة التشغيل' })).toBeVisible();
-      await page.goBack();
-      await expect(page).toHaveURL('/start#start-working-route');
-      await expect(route).toBeVisible();
+      // A directly shared example still has a return route, not only browser Back.
+      const returnLink = example.getByRole('link', { name: 'ارجع لخيار تجربة التسليم في صفحة البداية', exact: true });
+      expect((await returnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await returnLink.press('Enter');
+      await expect(page).toHaveURL('/start#start-local-handoff');
+      const heading = route.getByRole('heading');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await expect.poll(() => heading.evaluate(node => node.getBoundingClientRect().top -
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
     } finally {
       await context.close();
     }

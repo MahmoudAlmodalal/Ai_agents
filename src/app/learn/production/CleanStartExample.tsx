@@ -91,7 +91,10 @@ export function CleanStartExample() {
           <div><dt>شو تسجّل؟</dt><dd>اذكر أول خطوة وقف عندها ومجلد تنفيذ الأمر. أضف المجلد لتعليمات التشغيل وصِف النتيجة المتوقعة، بدون نسخ إعدادات شخصية من جهازك.</dd></div>
           <div><dt>متى تعتبره تحقق؟</dt><dd>أعد التجربة من مجلد نظيف بالاعتماد على التعليمات المحدّثة فقط، وسجّل النسخة والنتيجة. إذا الإعادة لسه ما صارت، اكتب «إعادة التشغيل من الدليل وحده: لم تُنفّذ».</dd></div>
         </dl>
-        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
+        <div className={`${styles.evidenceSheetActions} no-print`}>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
+          <a href="/start#start-local-handoff" className={styles.secondary}>ارجع لخيار تجربة التسليم في صفحة البداية</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-readiness" className={styles.jumpTarget}>الحاوية اشتغلت. هل صار حفظ الواجب جاهز؟</summary>
