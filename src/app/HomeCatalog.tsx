@@ -16,7 +16,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { buildTopicSearchFields, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils.ts';
+import { buildTopicSearchFields, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches, topicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -312,13 +312,14 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   }, [hasTextSearch, TOPICS]);
 
   const searchMatches = React.useMemo(() => {
-    return TOPICS.filter((topic) => {
+    const matches = TOPICS.filter((topic) => {
       if (productionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
       return !searchFields || topicMatches(searchQuery, searchFields);
     });
-  }, [searchQuery, searchableTopics, requestedLesson, productionLecture, TOPICS]);
+    return hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
+  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, productionLecture, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))

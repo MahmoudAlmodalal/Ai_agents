@@ -58,6 +58,23 @@ export function topicMatches(query: string, fields: ReturnType<typeof buildTopic
   return fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
 }
 
+/** Prefer explicit topic identities without hiding or reranking other matches. */
+export function prioritizeExactTopicMatches<T extends { title: string; slug: string }>(
+  query: string,
+  matches: readonly T[],
+): readonly T[] {
+  const normalized = normalizeTechnicalSearch(query);
+  if (!normalized) return matches;
+  const exact: T[] = [];
+  const other: T[] = [];
+  for (const topic of matches) {
+    const group = normalizeTechnicalSearch(topic.title) === normalized ||
+      normalizeTechnicalSearch(topic.slug) === normalized ? exact : other;
+    group.push(topic);
+  }
+  return exact.length ? [...exact, ...other] : matches;
+}
+
 /**
  * Strips HTML tags to extract searchable raw text
  */

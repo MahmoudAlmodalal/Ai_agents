@@ -87,3 +87,17 @@ test('a missing Markdown filename points to the draft index without sending the 
   await expect(page.getByRole('list', { name: 'أسماء مسودات المشروع' }).getByRole('link')).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('an exact lesson slug leads the catalog without hiding other matches', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.goto('/');
+  const search = page.locator('.site-header-sub').getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await expect(search).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const cards = page.locator('article.topic-card h3 a');
+  await search.fill('use-case-diagram');
+  await expect(cards.first()).toHaveAttribute('href', '/learn/use-case-diagram');
+  await expect(cards.nth(1)).toHaveAttribute('href', '/learn/plantuml');
+  await expect(page).toHaveURL('/');
+  await cards.first().press('Enter');
+  await expect(page).toHaveURL('/learn/use-case-diagram');
+});
