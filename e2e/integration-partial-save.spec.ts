@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
 
@@ -88,5 +89,27 @@ test('a saved edit and a stale visible list have separate outcomes in the worksh
     panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
   ]);
   expect(readFileSync(await download.path(), 'utf8')).toBe(await worksheet.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the edit example distinguishes omitting a date from intentionally clearing it without filling the worksheet', async ({ page }) => {
+  await page.goto('/learn/production/14#integration-review-worksheet');
+  const summary = page.locator('#integration-review-worksheet');
+  if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+  const panel = summary.locator('..');
+  const example = panel.getByRole('region', { name: 'مثال افتراضي: غيّرت العنوان، ليش اختفى الموعد؟' });
+  await expect(example.getByText('تعديل العنوان فقط', { exact: true }).locator('..')).toContainText('الأربعاء يظل محفوظًا');
+  const clearIntent = example.getByText('إزالة الموعد عن قصد', { exact: true }).locator('..');
+  await expect(clearIntent.locator('code')).toHaveText('{"dueDate":null}');
+  await expect(clearIntent).toContainText('العنوان يظل كما هو');
+  await expect(example).toContainText('اقرأ نفس السجل بعد التعديل');
+  await expect(example).toContainText('النتيجة «لم يُشغّل»');
+  const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(worksheet).toHaveValue(PRODUCTION_WORKSHEET_TEXT[14]);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[14]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
