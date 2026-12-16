@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { PROJECT_TEST_RESULTS_DRAFT } from '../src/data/projectStarterDrafts';
 
 const sessionHeading = /من تصميم Stitch إلى Frontend احترافي/;
 const checklistBoxes = (page: Page) => page.locator('.checklist-card input[type="checkbox"]');
@@ -169,6 +170,37 @@ test('each inline Stitch prompt is reachable and returns to its index with no Ja
       await expect(heading).toBeFocused();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the first Stitch assignment task separates empty and failed mock results before opening a blank test sheet', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/stitch-to-frontend');
+    await page.getByRole('navigation', { name: 'محتويات الجلسة' }).getByRole('link', { name: /التكليف العملي/ }).press('Enter');
+    const disclosure = page.locator('#assignment summary').filter({ hasText: 'مثال: شو أسلّم بعد تنفيذ أول مهمة واجهة؟' });
+    await disclosure.press('Enter');
+    await expect(disclosure).toBeFocused();
+    const example = disclosure.locator('..');
+    await expect(example).toContainText('ما بنربط الخادم بهاي المهمة');
+    await expect(example).toContainText('ما عندك طلبات لسه');
+    await expect(example).toContainText('لا تعرض رسالة الفارغ');
+    await expect(example).toContainText('الفحص يخص الواجهة فقط');
+    await expect(example).toContainText('«لم يُنفّذ»');
+    const next = example.getByRole('link', { name: 'افتح مسودة نتائج اختبار أول مهمة' });
+    expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const draft = page.locator('#starter-test-results');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    await expect(draft.locator('..').locator('pre')).toHaveText(PROJECT_TEST_RESULTS_DRAFT.markdown, { useInnerText: true });
   } finally {
     await context.close();
   }

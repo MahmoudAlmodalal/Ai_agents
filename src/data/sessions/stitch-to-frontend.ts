@@ -1191,6 +1191,18 @@ export const sessionClosingHtml = `
     <li>تنفيذ أول مهمة فقط، وفحصها، ثم توثيق النتيجة.</li>
   </ol>
 
+  <details class="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+    <summary class="min-h-[44px] cursor-pointer rounded-md py-2 font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: شو أسلّم بعد تنفيذ أول مهمة واجهة؟</summary>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>حالة افتراضية في BorrowHub:</strong> التصميم المعتمد فيه شاشة «طلباتي». أول مهمة هي عرض الحالة الفارغة عند استلام قائمة فارغة. ما بنغيّر التنقّل، وما بنربط الخادم بهاي المهمة.</p>
+    <dl class="my-3 grid gap-2 text-sm leading-7">
+      <div><dt class="font-bold">مرجع التغيير</dt><dd>اربط المهمة بموضع الحالة الفارغة في التصميم المعتمد، وحدّد ملف الشاشة اللي غيّرته. ما تحتاج ترفق مشروعًا جديدًا أو تغيّر الشاشات الثانية.</dd></div>
+      <div><dt class="font-bold">المتوقّع قبل الفحص</dt><dd>إذا رجعت قائمة فارغة بنجاح، تظهر «ما عندك طلبات لسه». لو البيانات ما وصلت بسبب خطأ، لا تعرض رسالة الفارغ؛ ما منعرف وقتها إذا عند الطالب طلبات.</dd></div>
+      <div><dt class="font-bold">الدليل بعد الفحص</dt><dd>جرّب الحالتين بردود تمثيلية منفصلة، وسجّل النسخة والردّ المستخدم والرسالة اللي ظهرت لكل حالة. الفحص يخص الواجهة فقط. اتصال الخادم وقراءة طلبات حقيقية ما بنعتبرهم مفحوصين.</dd></div>
+    </dl>
+    <p class="text-sm leading-7 text-[var(--text-muted)]">التصميم مش دليل تشغيل. اكتب «لم يُنفّذ» إذا ما شغّلت الفحص لسه. المثال مش نتيجة جاهزة للتسليم.</p>
+    <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة نتائج اختبار أول مهمة</a>
+  </details>
+
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">معايير التسليم</h3>
   <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
     <li>تقرير فحص مدعوم بأدلة من المشروع.</li>
