@@ -194,6 +194,11 @@ export function ReleaseDecisionPractice() {
         </dl>
         <p>هاد مثال لتسجيل الدليل، مش فحص نشر حقيقي.</p>
         <p><strong>ولو فحصنا B فعلًا، وبعدها تغيّر زر التأكيد؟</strong> نجاح رحلة الحفظ على <bdi dir="ltr">B</bdi> بضل موثّق لها. سجّل فحص الرحلة المعدّلة على <bdi dir="ltr">C</bdi> «لم يُفحص بعد». راجع أثر تغيير الزر وأعد رحلة التأكيد والحفظ على المرشّحة الجديدة. لا تنقل نتيجة <bdi dir="ltr">B</bdi> إلى <bdi dir="ltr">C</bdi>، ولا تعتبر <bdi dir="ltr">C</bdi> فاشلة قبل تجربتها.</p>
+        <section className={styles.traceTakeaways} aria-labelledby="release-mixed-versions">
+          <h3 id="release-mixed-versions">ولو الواجهة والخدمة إلهم نسختان منفصلتان؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> أثناء نشر تدريجي في بيئة اختبار، ظهر الواجب بعد الحفظ من واجهة <bdi dir="ltr"><code>UI-2</code></bdi> وخدمة <bdi dir="ltr"><code>API-1</code></bdi>. الفريق عرف نسخة الواجهة من معرّف بنائها بالمُتصفّح، وعرف نسخة الخدمة من دليل مرتبط بطلب الحفظ نفسه.</p>
+          <p>النجاح يخص التركيبة اللي جُرّبت. إذا الهدف واجهة <bdi dir="ltr"><code>UI-2</code></bdi> مع خدمة <bdi dir="ltr"><code>API-2</code></bdi>، فهاي التركيبة لم تُفحص بعد. خلّي قرار النشر معلّقًا إذا كانت شرطًا، وأعد رحلة الحفظ والقراءة بعد التحقّق من النسختين. إذا تعذّر تحديد نسخة أحد الطرفين، سجّلها «غير مؤكّدة» بدل افتراض إنها الحالية.</p>
+        </section>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>

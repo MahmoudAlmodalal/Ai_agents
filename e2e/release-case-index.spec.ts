@@ -257,3 +257,35 @@ test('sequential saves do not meet an overlapping-save release requirement', asy
     await context.close();
   }
 });
+
+test('a save on a mixed rollout identifies both versions, not the planned pair', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-observed-build');
+    const summary = page.locator('#release-observed-build');
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const pair = example.getByRole('region', { name: 'ولو الواجهة والخدمة إلهم نسختان منفصلتان؟' });
+    await expect(pair.locator('bdi[dir="ltr"]')).toHaveText(['UI-2', 'API-1', 'UI-2', 'API-2']);
+    await expect(pair).toContainText('دليل مرتبط بطلب الحفظ نفسه');
+    await expect(pair).toContainText('فهاي التركيبة لم تُفحص بعد');
+    await expect(pair).toContainText('سجّلها «غير مؤكّدة»');
+    await example.getByRole('link', { name: 'افتح قالب توثيق النسخة المشاهَدة' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    const panel = worksheet.locator('..');
+    await expect(worksheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/نسخة الواجهة ونسخة الخدمة المشاهَدتان ودليل كل واحدة، التركيبة المطلوبة/);
+    await expect(field).not.toHaveValue(/UI-2|API-[12]/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
