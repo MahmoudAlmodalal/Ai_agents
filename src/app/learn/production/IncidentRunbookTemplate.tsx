@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -24,6 +24,7 @@ export function IncidentRunbookTemplate() {
       </ol>
       <div className={styles.evidenceSheetActions}>
         <a href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`} className={styles.secondary}>ارجع لمثال تغطية القياس</a>
+        <a href={`#${INCIDENT_VISIBILITY_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال غياب قياس العرض في المتصفح</a>
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
       </div>
     </section>

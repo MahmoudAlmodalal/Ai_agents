@@ -24,6 +24,7 @@ export const RELEASE_COMPATIBILITY_STATUS_ID = 'release-compatibility-status';
 export const INCIDENT_CASE_INDEX_ID = 'incident-case-index';
 export const INCIDENT_WORKSHEET_ID = 'incident-runbook-worksheet';
 export const INCIDENT_COVERAGE_EXAMPLE_ID = 'incident-coverage-example';
+export const INCIDENT_VISIBILITY_EXAMPLE_ID = 'incident-example-visibility';
 export const DEMO_EXAMPLES_ID = 'demo-case-index';
 export const DEMO_REHEARSAL_ID = 'demo-rehearsal-title';
 export const HANDOFF_ACCESS_EXAMPLE_ID = 'handoff-access-example';

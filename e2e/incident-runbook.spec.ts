@@ -174,11 +174,23 @@ test('missing browser visibility measurements do not count as failed display or 
     await expect(missing).toContainText('١٧ من ١٧ رحلة مقاسة اكتملت؛ ٣ من أصل ٢٠ بلا قياس للعرض');
     await expect(missing).toContainText('لا تعتبر الثلاثة فشل عرض');
     await expect(missing).toContainText('خليه معلّقًا');
+    const forward = panel.getByRole('link', { name: 'افتح قالب توثيق تغطية العرض', exact: true });
+    expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await forward.press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
     const sheet = page.locator('summary#incident-runbook-worksheet');
-    await sheet.press('Enter');
-    const text = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(sheet).toBeFocused();
+    const worksheet = sheet.locator('..');
+    if (await worksheet.getAttribute('open') === null) await sheet.press('Enter');
+    const text = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(text).toHaveValue(/عدد الرحلات المرصودة، وعدد الرحلات بلا قياس، وما بقي غير معروف/);
     await expect(text).not.toHaveValue(/١٧ من ١٧/);
+    const back = worksheet.getByRole('link', { name: 'راجع مثال غياب قياس العرض في المتصفح', exact: true });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-visibility');
+    await expect(summary).toBeFocused();
+    await expect(missing).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

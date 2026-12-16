@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const deviceMix = [
@@ -30,7 +30,7 @@ const incidentExamples = [
   ['incident-example-attempts', 'محاولة فاشلة أو عملية فاشلة'],
   ['incident-pending-before-recovery', 'الطلبات العالقة'],
   ['incident-example-latency', 'متوسط السرعة والمحاولات البطيئة'],
-  ['incident-example-visibility', 'نجاح الخادم وظهور الواجب'],
+  [INCIDENT_VISIBILITY_EXAMPLE_ID, 'نجاح الخادم وظهور الواجب'],
   ['incident-example-late-measurement', 'نتيجة وصلت بعد إغلاق الفترة'],
   ['incident-example-duplicate-events', 'تكرار سطر القياس'],
 ] as const;
@@ -181,7 +181,7 @@ export function IncidentRateExample() {
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="incident-example-visibility" className={styles.jumpTarget}>كل ردود الحفظ نجحت. هل كل الواجبات ظهرت؟</summary>
+        <summary id={INCIDENT_VISIBILITY_EXAMPLE_ID} className={styles.jumpTarget}>كل ردود الحفظ نجحت. هل كل الواجبات ظهرت؟</summary>
         <p><strong>مثال افتراضي مستقل:</strong> في بيئة الاختبار تابع الفريق ٢٠ رحلة حفظ من الضغط على الزر لظهور الواجب بالقائمة بدون تحديث. الخادم أكّد حفظ السجلات العشرين، بس ٣ واجبات ما ظهرت بالقائمة خلال المهلة المتفق عليها.</p>
         <dl className={styles.concepts}>
           <div><dt>قياس ردّ الحفظ</dt><dd>٠ من ٢٠ ردّ فشل. هذا العدد يصف ردّ الخادم، مش اللي شافه الطالب.</dd></div>
@@ -193,7 +193,10 @@ export function IncidentRateExample() {
           <p><strong>حالة افتراضية ثانية:</strong> الخادم أكّد الحفظ في ٢٠ طلبًا، لكن قياس المتصفح وصل لـ١٧ فقط، وكلها أظهرت الواجب ضمن المهلة. في الثلاثة الباقية ما بنعرف شو ظهر عند الطالب.</p>
           <p>اكتب «١٧ من ١٧ رحلة مقاسة اكتملت؛ ٣ من أصل ٢٠ بلا قياس للعرض». لا تعتبر الثلاثة فشل عرض، ولا تقول إن ٢٠ من ٢٠ رحلة نجحت. إذا قرار إغلاق العطل يحتاج دليلاً عن العرض في كل الحالات، خليه معلّقًا حتى يكتمل القياس أو توثّق تجربة متابعة منفصلة.</p>
         </section>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تغطية العرض</a>
+          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-late-measurement" className={styles.jumpTarget}>نتيجة وصلت متأخرة. ننسبها لأي فترة؟</summary>
