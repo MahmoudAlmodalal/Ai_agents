@@ -582,3 +582,34 @@ test('the Demo Day worksheet keeps an unshown planned step separate from earlier
     await context.close();
   }
 });
+
+test('the Demo Day case distinguishes presenter output from one viewer’s screen', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-planned-not-shown');
+    const summary = page.locator('#demo-planned-not-shown');
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const scope = example.getByRole('region', { name: 'المقدّم شاف التأكيد، بس شاشة المشاهد وقفت قبلها' });
+    await expect(scope).toContainText('ظهر الواجب عند المقدّم، لكن مشاهدًا واحدًا ما شافه');
+    await expect(scope).toContainText('ما انتحقّقنا شو ظهر عند الباقي');
+    await expect(scope).toContainText('مش كإثبات للتخزين أو نتيجة للعرض الأصلي');
+    await example.getByRole('link', { name: 'افتح قالب توثيق ما لم يُعرض' }).press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/ما ظهر لكل طرف، مصدر الملاحظة، وما بقي غير مؤكّد/);
+    await expect(field).not.toHaveValue(/ظهر الواجب عند المقدّم|مشاهدًا واحدًا ما شافه/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
