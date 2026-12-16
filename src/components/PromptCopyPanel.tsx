@@ -82,6 +82,12 @@ export function PromptCopyPanel({
       : snapshot.status !== 'available'
         ? 'سينزل النص الظاهر الآن؛ ما بنقدر نؤكّد حالة حفظه.'
         : customization ? 'سينزل النص المطابق لتخصيصك المحفوظ.' : 'النص الحالي مطابق للأصل؛ لا يوجد تخصيص محفوظ.';
+  const copyScopeId = `prompt-copy-scope-${promptSlug}`;
+  const copyScope = mode === 'variables'
+    ? 'بينسخ المعاينة بقيم الحقول الحالية. راجع أمثلة القالب اللي ظهرت بدل الخانات الفارغة.'
+    : mode === 'custom'
+      ? 'بينسخ النص الحالي من المحرّر، بما فيه التعديلات غير المحفوظة. النسخ ما بيحفظ التخصيص.'
+      : 'بينسخ النص الأصلي كما هو، بدون مدخلات مشروعك أو تخصيصك.';
   const hasDedicated = hasDedicatedVariableSchema(promptSlug);
 
   const schema = getPromptVariableSchema(promptSlug, titleAr);
@@ -384,6 +390,7 @@ export function PromptCopyPanel({
             onClick={copyPrompt}
             className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:cursor-not-allowed disabled:opacity-60"
             type="button"
+            aria-describedby={ready ? copyScopeId : undefined}
             aria-disabled={copyInProgress || undefined}
             disabled={!ready || !selectedText.length}
           >
@@ -400,6 +407,8 @@ export function PromptCopyPanel({
           </button>
         </div>
       </div>
+
+      {ready && <p id={copyScopeId} className="border-b border-slate-800 px-4 py-2 text-xs leading-6 text-slate-300">{copyScope}</p>}
 
       {ready && mode !== 'original' && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-800 px-4 py-3">
         <button type="button" disabled={!selectedText.trim()} onClick={downloadEditedText}
@@ -513,7 +522,10 @@ export function PromptCopyPanel({
                 <button
                   type="button"
                   onClick={copyPrompt}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                  aria-describedby={copyScopeId}
+                  aria-disabled={copyInProgress || undefined}
+                  disabled={!selectedText.length}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 aria-disabled:cursor-wait aria-disabled:opacity-70 disabled:opacity-60"
                 >
                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                   نسخ البرومبت المخصص

@@ -31,6 +31,7 @@ test.describe('Prompt Library Journey', () => {
     const promptBody = page.locator('pre').last();
     const fullPromptText = await promptBody.textContent();
     const copyButton = page.getByRole('button', { name: 'نسخ النسخة المحددة' });
+    await expect(copyButton).toHaveAccessibleDescription('بينسخ النص الأصلي كما هو، بدون مدخلات مشروعك أو تخصيصك.');
     await expect(copyButton).toBeVisible();
     await copyButton.focus();
     await page.keyboard.press('Enter');
@@ -181,7 +182,9 @@ test.describe('Prompt Library Journey', () => {
     await expect(dirty).toBeVisible();
     await expect(clean).toHaveCount(0);
     await expect(page.getByRole('status').filter({ hasText: 'حُفظ هذا التخصيص محليًا' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true }).press('Enter');
+    const copy = page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true });
+    await expect(copy).toHaveAccessibleDescription(/النص الحالي من المحرّر، بما فيه التعديلات غير المحفوظة.*النسخ ما بيحفظ التخصيص/);
+    await copy.press('Enter');
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(changed);
     await expect(dirty).toBeVisible();
     await page.reload();
@@ -338,10 +341,14 @@ test.describe('Prompt Library Journey', () => {
     await expect(livePreview).toContainText('Act as a Senior Product Manager and Business Analyst.');
 
     // Copy customized prompt
-    await page.getByRole('button', { name: 'نسخ البرومبت المخصص' }).click();
+    const copy = page.getByRole('button', { name: 'نسخ البرومبت المخصص' });
+    await expect(copy).toHaveAccessibleDescription(/بينسخ المعاينة بقيم الحقول الحالية/);
+    await expect(page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true })).toHaveAccessibleDescription(/بينسخ المعاينة بقيم الحقول الحالية/);
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copy.press('Enter');
     await expect(page.getByRole('status')).toContainText('تم نسخ البرومبت المخصص لمشروعك بنجاح.');
     const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
-    expect(clipboardText).toContain('منصة طبيبي الذكي للعيادات');
+    expect(clipboardText).toBe(await livePreview.textContent());
 
     // Navigate to Prompt 16 and verify global variable syncs automatically
     await page.goto('/prompts/prompt-16-project-specific-stitch-master-prompt-generator');
