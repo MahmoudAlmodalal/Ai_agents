@@ -3,6 +3,10 @@ import { getTopicBySlug } from '@/src/lib/topicRegistry.ts';
 export const STATE_ERD_COMPARISON_ANCHOR = 'compare-state-erd';
 export const STATE_ERD_COMPARISON_PATH = `/learn/diagram-lab#${STATE_ERD_COMPARISON_ANCHOR}`;
 export const STATE_ERD_GUIDE_PATH = '/diagrams#diagram-guide-state-or-erd';
+export const ACTIVITY_SEQUENCE_COMPARISON_ANCHOR = 'compare-activity-sequence';
+export const ACTIVITY_SEQUENCE_COMPARISON_PATH = `/learn/diagram-lab#${ACTIVITY_SEQUENCE_COMPARISON_ANCHOR}`;
+export const ACTIVITY_SEQUENCE_GUIDE_PATH = '/diagrams#diagram-guide-branch-example';
+export type LinkedDiagramComparison = 'state-vs-erd' | 'activity-vs-sequence';
 
 export type DiagramFamily = 'Mermaid' | 'PlantUML' | 'DBML';
 

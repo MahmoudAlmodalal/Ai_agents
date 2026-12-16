@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 import Link from 'next/link';
-import { getAllDiagramLabItems, DiagramFamily, STATE_ERD_COMPARISON_ANCHOR, STATE_ERD_GUIDE_PATH } from '@/src/data/diagram-lab.ts';
+import { ACTIVITY_SEQUENCE_COMPARISON_ANCHOR, ACTIVITY_SEQUENCE_GUIDE_PATH, getAllDiagramLabItems, DiagramFamily, type LinkedDiagramComparison, STATE_ERD_COMPARISON_ANCHOR, STATE_ERD_GUIDE_PATH } from '@/src/data/diagram-lab.ts';
 import { useManualTabs } from './components/useManualTabs';
 import { DiagramCard } from './components/DiagramCard.tsx';
 import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx';
@@ -32,7 +32,7 @@ export default function DiagramLabPage() {
   const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
   const [familyFilter, setFamilyFilter] = useState<'ALL' | DiagramFamily>('ALL');
   const [requestedCard, setRequestedCard] = useState<{ id: string } | null>(null);
-  const [stateErdRequest, setStateErdRequest] = useState(0);
+  const [linkedComparison, setLinkedComparison] = useState<{ preset: LinkedDiagramComparison; request: number } | null>(null);
   const [comparisonReady, setComparisonReady] = useState(false);
   const comparisonTarget = React.useRef<HTMLDivElement>(null);
 
@@ -40,10 +40,12 @@ export default function DiagramLabPage() {
     setComparisonReady(true);
     function openLinkedTarget() {
       const hash = window.location.hash;
-      if (hash === `#${STATE_ERD_COMPARISON_ANCHOR}`) {
+      const preset = hash === `#${STATE_ERD_COMPARISON_ANCHOR}` ? 'state-vs-erd'
+        : hash === `#${ACTIVITY_SEQUENCE_COMPARISON_ANCHOR}` ? 'activity-vs-sequence' : null;
+      if (preset) {
         setRequestedCard(null);
         setActiveTab('side-by-side');
-        setStateErdRequest(previous => previous + 1);
+        setLinkedComparison(previous => ({ preset, request: (previous?.request ?? 0) + 1 }));
         return;
       }
       const item = getAllDiagramLabItems().find(diagram => hash === `#diagram-${diagram.id}`);
@@ -61,12 +63,12 @@ export default function DiagramLabPage() {
   }, []);
 
   useEffect(() => {
-    if (!stateErdRequest) return;
+    if (!linkedComparison) return;
     const target = comparisonTarget.current;
     if (!target) return;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start', behavior: 'instant' });
-  }, [stateErdRequest]);
+  }, [linkedComparison]);
 
   useEffect(() => {
     if (!requestedCard) return;
@@ -181,11 +183,12 @@ export default function DiagramLabPage() {
       <DiagramChoicePractice openDiagram={openPracticeDiagram} />
 
       {/* View Switcher Tabs */}
+      <div id={ACTIVITY_SEQUENCE_COMPARISON_ANCHOR} className="scroll-mt-28" aria-hidden="true" />
       <div id={STATE_ERD_COMPARISON_ANCHOR} ref={comparisonTarget} tabIndex={-1} role="group" aria-label="اختيار طريقة مقارنة المخططات"
         aria-describedby={!comparisonReady ? "diagram-comparison-readiness" : undefined}
         className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
         {!comparisonReady && <p id="diagram-comparison-readiness" className="w-full text-sm leading-7 text-[var(--text-muted)]">
-          المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link>.
+          المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link> أو <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين Activity وSequence في الدليل</Link>.
         </p>}
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 flex-wrap" {...tabs.list} aria-label="أقسام مختبر المخططات">
@@ -315,7 +318,7 @@ export default function DiagramLabPage() {
         </section>
 
         <section {...tabs.panel('side-by-side')}>
-          {activeTab === 'side-by-side' && <DiagramSideBySide key={stateErdRequest} items={allItems} startAtStateErd={stateErdRequest > 0} />}
+          {activeTab === 'side-by-side' && <DiagramSideBySide key={linkedComparison?.request ?? 0} items={allItems} initialPreset={linkedComparison?.preset} />}
         </section>
       </div>
 

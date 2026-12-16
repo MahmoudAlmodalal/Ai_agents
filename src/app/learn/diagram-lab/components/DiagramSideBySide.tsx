@@ -6,6 +6,8 @@ import {
   DiagramLabItem,
   resolveDiagramTopicLink,
   STATE_ERD_GUIDE_PATH,
+  ACTIVITY_SEQUENCE_GUIDE_PATH,
+  type LinkedDiagramComparison,
 } from '@/src/data/diagram-lab.ts';
 import {
   HelpCircle,
@@ -18,7 +20,7 @@ import {
 
 interface DiagramSideBySideProps {
   items: DiagramLabItem[];
-  startAtStateErd?: boolean;
+  initialPreset?: LinkedDiagramComparison;
 }
 
 interface PresetComparison {
@@ -37,6 +39,13 @@ const PRESET_COMPARISONS: PresetComparison[] = [
     diagramBId: 'sequence',
     keyTakeaway:
       'User Flow يركز على رحلة المستخدم البشرية وقراراته البديلة قبل الواجهات؛ بينما Sequence Diagram يركز على التبادل التقني الزمني للرسائل بين الخدمات والـ API ومخزن البيانات.',
+  },
+  {
+    id: 'activity-vs-sequence',
+    title: 'Activity مقابل Sequence',
+    diagramAId: 'activity',
+    diagramBId: 'sequence',
+    keyTakeaway: 'Activity يشرح شرط القرار والمسارات الناتجة. Sequence يشرح ترتيب الرسائل ومن يرسلها ولمن. في مثال طلب الاستعارة، حدد أولًا إذا بدك توضح مسار البيانات الناقصة أو تتابع الطلب والرد بين الواجهة والخدمة.',
   },
   {
     id: 'sequence-vs-state',
@@ -78,10 +87,11 @@ const PRESET_COMPARISONS: PresetComparison[] = [
   },
 ];
 
-export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, startAtStateErd = false }) => {
+export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset }) => {
   const firstSelector = useRef<HTMLSelectElement>(null);
-  const [diagramAId, setDiagramAId] = useState<string>(startAtStateErd ? 'state' : 'user-flow');
-  const [diagramBId, setDiagramBId] = useState<string>(startAtStateErd ? 'erd' : 'sequence');
+  const initial = PRESET_COMPARISONS.find(preset => preset.id === initialPreset);
+  const [diagramAId, setDiagramAId] = useState<string>(initial?.diagramAId ?? 'user-flow');
+  const [diagramBId, setDiagramBId] = useState<string>(initial?.diagramBId ?? 'sequence');
 
   const diagramA = items.find((i) => i.id === diagramAId) || items[0];
   const diagramB = items.find((i) => i.id === diagramBId) || items[4];
@@ -142,6 +152,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, sta
         {activePreset?.id === 'state-vs-erd' && <Link href={STATE_ERD_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين طلب الاستعارة في دليل المخططات
+        </Link>}
+        {activePreset?.id === 'activity-vs-sequence' && <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين تفرّع المسارات في دليل المخططات
         </Link>}
       </div>
 

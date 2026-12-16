@@ -1007,3 +1007,45 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the Activity and Sequence guide opens its exact comparison or text fallback (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const guide = '/diagrams#diagram-guide-branch-example';
+      await page.goto(guide);
+      const exercise = page.getByRole('region', { name: 'مثال: كيف نرسم مسارين بعد فحص الطلب؟' });
+      await exercise.getByText('تختار Activity ولا Sequence؟', { exact: true }).press('Enter');
+      const direct = exercise.getByRole('link', { name: 'افتح مقارنة Activity وSequence في المختبر' });
+      expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await direct.press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#compare-activity-sequence');
+      const comparisonNavigation = page.getByRole('group', { name: 'اختيار طريقة مقارنة المخططات', exact: true });
+      if (javaScriptEnabled) {
+        await expect(comparisonNavigation).toBeFocused();
+        const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+        const first = panel.getByRole('combobox', { name: 'المخطط الأول:' });
+        const second = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
+        const preset = panel.getByRole('button', { name: 'Activity مقابل Sequence', exact: true });
+        await expect(first).toHaveValue('activity');
+        await expect(second).toHaveValue('sequence');
+        await panel.getByRole('button', { name: 'بدّل ترتيب المخططين', exact: true }).press('Enter');
+        await expect(first).toHaveValue('sequence');
+        await expect(second).toHaveValue('activity');
+        await expect(preset).toHaveAttribute('aria-pressed', 'true');
+        await expect(panel.getByRole('status')).toContainText('شرط القرار والمسارات الناتجة');
+        await panel.getByRole('link', { name: 'افتح تمرين تفرّع المسارات في دليل المخططات' }).press('Enter');
+      } else {
+        const fallback = comparisonNavigation.getByRole('link', { name: 'تمرين Activity وSequence في الدليل' });
+        await expect(fallback).toBeInViewport();
+        await fallback.press('Enter');
+      }
+      await expect(page).toHaveURL(guide);
+      await expect(exercise.getByRole('heading')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

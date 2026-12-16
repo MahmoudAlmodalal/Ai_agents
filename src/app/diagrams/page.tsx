@@ -1,6 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
+import { ACTIVITY_SEQUENCE_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
 import { BidiText } from '@/src/components/BidiText';
 
 export const metadata = coursePageMetadata(
@@ -83,6 +83,7 @@ export default function DiagramsPage() {
             <p><strong>Activity أنسب هون:</strong> ارسم نقطة قرار بعد فحص البيانات، وسمِّ كل مسار بشرطه. في سؤال عن مين أرسل الطلب ومتى رجع الرد، <bdi dir="ltr">Sequence</bdi> بيجاوب سؤالًا مختلفًا.</p>
             <p className="mt-2 text-[var(--text-muted)]">جرّبها بمشروعك: اكتب شرط القرار ونتيجة كل مسار. إذا الشرط مش معتمد، سجّله كسؤال مفتوح بدل رسمه كقاعدة نهائية.</p>
             <a href="#diagram-guide-activity" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط النشاط</a>
+            <Link href={ACTIVITY_SEQUENCE_COMPARISON_PATH} className={`mt-1 ${exampleLinkClass}`}>افتح مقارنة Activity وSequence في المختبر</Link>
           </details>
           <BackToDiagramExamples />
         </section>
