@@ -12,7 +12,7 @@ import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
 import { MermaidViewer } from '@/src/components/MermaidViewer';
 import { LessonDiagramWithoutScripts } from '@/src/components/LessonDiagramWithoutScripts';
 import { notFound, redirect } from 'next/navigation';
-import { ArrowLeft, ArrowUp, Clock, FileText, Map, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, Clock, FileText, Map, Wrench, CheckSquare, ListOrdered, BarChart3 } from 'lucide-react';
 import {
   getTopicBySlug,
   getAllTopics,
@@ -129,6 +129,11 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {' تقريبًا، غير وقت التطبيق أو الاختبار.'}
           </span>
         </p>
+
+        <a href={`#${READER_ANCHORS.explanation}`} className="no-print mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+          ابدأ قراءة الشرح
+        </a>
 
         {topic.goal && (
           <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">

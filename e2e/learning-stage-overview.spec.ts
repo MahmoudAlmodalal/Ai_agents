@@ -303,3 +303,36 @@ test('each stage links to its own blank draft or reference card without scripts'
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a stage lesson has a direct reading shortcut before the tools (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn#overview-stage-01-lessons');
+      const stage = page.locator('#overview-stage-01-lessons');
+      await stage.press('Enter');
+      await stage.locator('..').locator('#overview-topic-project-idea-mvp').press('Enter');
+      await expect(page).toHaveURL('/learn/project-idea-mvp');
+
+      const start = page.locator('.learning-reader-header').getByRole('link', { name: 'ابدأ قراءة الشرح', exact: true });
+      const explanation = page.getByRole('region', { name: 'الشرح الكامل' });
+      expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await start.evaluate(node => !!(node.compareDocumentPosition(document.querySelector('#reader-save-tools')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+      await start.press('Enter');
+      await expect(page).toHaveURL('/learn/project-idea-mvp#reader-explanation');
+      await expect(explanation).toBeFocused();
+      await expect.poll(() => explanation.evaluate(node => {
+        const top = node.getBoundingClientRect().top;
+        return top >= (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0) && top < innerHeight;
+      })).toBe(true);
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:project-idea-mvp'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(start).toBeHidden();
+      await expect(explanation).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

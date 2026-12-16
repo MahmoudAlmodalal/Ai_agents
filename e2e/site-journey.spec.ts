@@ -189,14 +189,14 @@ test('the topic reader jumps to its applicable sections without touching saved c
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/project-idea-mvp');
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
-  await expect(contents.getByRole('link')).toHaveCount(5);
+  await expect(contents.getByRole('link')).toHaveCount(6);
   for (const link of await contents.getByRole('link').all()) {
     const href = await link.getAttribute('href');
     expect(href).toMatch(/^#reader-/);
     await expect(page.locator(href!)).toHaveCount(1);
   }
 
-  for (const [label, id] of [['فحص المفاهيم', 'reader-quiz'], ['تقييم التمرين', 'reader-rubric']]) {
+  for (const [label, id] of [['فحص المفاهيم', 'reader-quiz'], ['تقييم التمرين', 'reader-rubric'], ['التنقّل بين الدروس', 'reader-neighbors']]) {
     const link = contents.getByRole('link', { name: label, exact: true });
     await link.focus();
     await link.press('Enter');
@@ -416,8 +416,9 @@ test('saved page distinguishes bookmarks from downloaded lessons and guides the 
     Reflect.deleteProperty(navigator, 'onLine');
     window.dispatchEvent(new Event('online'));
   });
+  await expect(firstLesson).toHaveAttribute('href', '/learn/project-idea-mvp#reader-save-tools');
   await firstLesson.click();
-  await expect(page).toHaveURL(/\/learn\/project-idea-mvp$/);
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-save-tools');
   await expect(page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeVisible();
 });
 
