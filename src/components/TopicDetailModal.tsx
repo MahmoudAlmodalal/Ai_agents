@@ -100,9 +100,9 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         return;
       }
 
-      // Arrow keys retain their native behavior on form and diagram controls.
+      // Keep native arrow-key behavior on controls and horizontally scrolling lesson code.
       const target = e.target;
-      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"]') || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow]') || e.altKey || e.ctrlKey || e.metaKey) return;
 
       if (e.key === 'ArrowLeft') {
         if (keyActionRef.current.hasNext) {

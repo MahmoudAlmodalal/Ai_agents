@@ -64,3 +64,35 @@ test('a long code block is reachable by Tab and scrolls horizontally with arrow 
   await expect.poll(() => pre.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('arrow keys scroll long code inside the preview instead of changing lessons', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('درس ٩');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="conceptual-domain-model:read"]') });
+  const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+  await expect(opener).toBeVisible();
+  const catalogURL = page.url();
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog', { name: /النموذج المفاهيمي/ });
+  const block = dialog.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي', exact: true })
+    .locator('xpath=ancestor::div[contains(@class,"code-container")][1]');
+  const pre = block.locator('pre');
+  await expect(pre).toHaveAttribute('data-code-overflow', '');
+  await block.getByRole('button', { name: /^لفّ السطور:/ }).focus();
+  await page.keyboard.press('Tab');
+  await expect(pre).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => pre.evaluate(node => node.scrollLeft), { timeout: 4000 }).toBeGreaterThan(0);
+  const right = await pre.evaluate(node => node.scrollLeft);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => pre.evaluate(node => node.scrollLeft)).toBeLessThan(right);
+  await expect(pre).toBeFocused();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(catalogURL);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
