@@ -133,6 +133,20 @@ export default function GlossarySearch() {
     </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
       التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
     </p>}
+    {!query.trim() && <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+      <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المصطلحات</summary>
+      <nav aria-label="روابط التعريفات في القاموس" className="border-t border-[var(--border-color)] py-3">
+        <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
+          {[...COURSE_GLOSSARY, ...additionalTerms].map(item => (
+            <li key={item.anchor} className="min-w-0">
+              <a href={'#' + item.anchor} className="flex min-h-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <bdi dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{'label' in item ? item.label : item.term}</bdi>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </details>}
     <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{resultLabel}</p>
     {noMatches && <div className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-label="جرّب بحثًا جاهزًا">
       <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>

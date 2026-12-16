@@ -49,3 +49,29 @@ test('the glossary keeps native definition and lesson links without presenting a
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the glossary index focuses primary and supplemental definitions (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/glossary');
+      const summary = page.getByText('افتح فهرس أسماء المصطلحات', { exact: true });
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      const index = page.getByRole('navigation', { name: 'روابط التعريفات في القاموس', exact: true });
+      for (const id of ['erd', 'term-design-token']) {
+        const link = index.locator('a[href="#' + id + '"]');
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/glossary#' + id);
+        const heading = page.locator('#' + id);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
