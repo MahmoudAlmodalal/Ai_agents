@@ -171,6 +171,17 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(blank).not.toContainText('الكاميرا');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+      const copy = panel.getByRole('button', { name: 'نسخ المسودة', exact: true });
+      if (javaScriptEnabled) await expect(copy).toBeEnabled();
+      else await expect(copy).toBeDisabled();
+      await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'تنزيل المسودة: PROJECT_CONTEXT.md', exact: true })).toBeFocused();
+      if (javaScriptEnabled) {
+        await page.keyboard.press('Tab');
+        await expect(copy).toBeFocused();
+      }
+      await page.keyboard.press('Tab');
+      await expect(blank).toBeFocused();
       await page.keyboard.press('Tab');
       const readExample = panel.getByRole('link', { name: 'شوف مثال تعبئة مسودة السياق', exact: true });
       await expect(readExample).toBeFocused();
@@ -189,3 +200,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a workshop learner without an idea can reach the worked context and the blank draft without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start');
+    const link = page.getByRole('link', { name: 'لسه ما عندك فكرة؟ شوف كيف تختار مشكلة صغيرة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/start#start-no-idea');
+    await expect(page.locator('#start-no-idea')).toBeFocused();
+    await expect(page.locator('#start-no-idea')).toBeInViewport();
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    const next = page.getByRole('region', { name: 'لسه ما عندك فكرة؟' }).getByRole('link', { name: 'شوف كيف بتنكتب الفكرة في المسودة' });
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    const example = page.getByRole('region', { name: 'مثال تعبئة مسودة سياق المشروع' });
+    await expect(example).toContainText('مش نتيجة مقابلة أو فحص اتعمل');
+    await example.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' }).press('Enter');
+    const target = page.locator('#starter-project-context');
+    await expect(target).toBeFocused();
+    const draft = target.locator('..');
+    if (await draft.getAttribute('open') === null) await target.press('Enter');
+    await expect(draft.locator('pre')).toContainText('ما نعرفه وما نفترضه');
+    await expect(draft.locator('pre')).not.toContainText('كاميرا');
+    expect(downloads).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

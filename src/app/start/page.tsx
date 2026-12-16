@@ -89,7 +89,7 @@ export default function StartPage() {
                   افتح مسودة سياق المشروع
                 </Link>
                 <section aria-labelledby="start-no-idea" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
-                  <h4 id="start-no-idea" className="text-sm font-black text-[var(--text-main)]">لسه ما عندك فكرة؟</h4>
+                  <h4 id="start-no-idea" tabIndex={-1} className="scroll-mt-28 rounded text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">لسه ما عندك فكرة؟</h4>
                   <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ابدأ بمشكلة بتشوفها، مش باسم التطبيق. مثلًا: «الطالب بسأل عن المعدات المتاحة لأنه ما في قائمة واضحة». جرّب تكتب أول نسخة بجملة: «الطالب يشوف قائمة المعدات ويعرف شو المتاح». أجّل طلب الاستعارة والإشعارات بهاي النسخة التدريبية. بعد المثال، جرّب نفس الطريقة على مشكلة من عندك.</p>
                   <a href={`/templates#${PROJECT_CONTEXT_EXAMPLE_ID}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف كيف بتنكتب الفكرة في المسودة</a>
                   <a href="/borrowhub" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف دراسة الحالة الكاملة: <bdi dir="ltr" className="ms-1">BorrowHub</bdi></a>

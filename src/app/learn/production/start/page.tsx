@@ -62,6 +62,9 @@ export default function ProjectStarterPage() {
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق نتائج الاختبار</a>
         </div>
         <p className={`${styles.starterTakeaway} mt-4`}><strong>دورك:</strong> اكتب في خانة الفكرة مين المستخدم وشو المشكلة اللي بتواجهه. اختيار التقنية بيجي بعد ما تحدّد شو بدك تبني.</p>
+        <div className={styles.actions}>
+          <a href="/start#start-no-idea" className={styles.secondary}>لسه ما عندك فكرة؟ شوف كيف تختار مشكلة صغيرة</a>
+        </div>
       </section>
       <ProjectPromptWorkshop prompts={BEGINNER_PROMPTS} guided />
       <footer className={styles.lessonNav}>
