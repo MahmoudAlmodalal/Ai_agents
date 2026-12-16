@@ -190,10 +190,10 @@ test('queued audio is not announced as playing, and only the current failure off
   await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
   await expect(player.getByRole('link', { name: 'اقرأ نص هذا الدرس' })).toHaveCount(0);
   await emit(1, 'error');
-  await expect(status).toHaveText('تعذّر تشغيل المقطع الصوتي لهذا الدرس.');
+  await expect(status).toHaveText('تعذّرت القراءة الصوتية لهذا الدرس.');
   await expect(next).toBeFocused();
   const text = player.getByRole('link', { name: 'اقرأ نص هذا الدرس' });
-  await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me');
+  await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me#reader-explanation');
   expect((await text.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
   const retry = player.getByRole('button', { name: 'جرّب تشغيل القراءة مرة ثانية' });
@@ -203,6 +203,14 @@ test('queued audio is not announced as playing, and only the current failure off
   await expect(player.getByRole('button', { name: 'إيقاف مؤقت' })).toBeFocused();
   await expect(status).toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await emit(2, 'error');
+  await expect(text).toBeVisible();
+  await text.press('Enter');
+  await expect(page).toHaveURL('/learn/discovery-grill-me#reader-explanation');
+  const explanation = page.getByRole('region', { name: 'الشرح الكامل', exact: true });
+  await expect(explanation).toBeFocused();
+  await expect(explanation).toBeInViewport();
+  await expect(player).toHaveCount(0);
 });
 
 test('closing audio returns to its card or the catalog toggle when the card is filtered out', async ({ page }) => {

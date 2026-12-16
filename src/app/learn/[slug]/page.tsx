@@ -272,7 +272,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           )}
 
           {/* Preserved HTML Content */}
-          <section id="reader-explanation" aria-label="الشرح الكامل" tabIndex={-1} className={jumpTarget}>
+          <section id={READER_ANCHORS.explanation} aria-label="الشرح الكامل" tabIndex={-1} className={jumpTarget}>
             <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <SearchReplyPractice />}

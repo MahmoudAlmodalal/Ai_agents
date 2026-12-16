@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { TopicItem } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
@@ -160,8 +161,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         </button>
       </div>
       <div className={pending || failed ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
-        <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّر تشغيل المقطع الصوتي لهذا الدرس.' : ''}</p>
-        {failed && currentTopic && <a href={`/learn/${encodeURIComponent(currentTopic.slug)}`}
+        <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّرت القراءة الصوتية لهذا الدرس.' : ''}</p>
+        {failed && currentTopic && <a href={`/learn/${encodeURIComponent(currentTopic.slug)}#${READER_ANCHORS.explanation}`}
           className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اقرأ نص هذا الدرس</a>}
       </div>
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
