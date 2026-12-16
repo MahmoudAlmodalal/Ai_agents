@@ -260,3 +260,36 @@ test('start distinguishes the seven-prompt workshop from the full course before 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the start page opens the next-action exercise without downloading it (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/start');
+      const action = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' }).getByRole('link', { name: 'اختَر خطوتك الجاية', exact: true });
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await action.press('Enter');
+      await expect(page).toHaveURL('/start#start-next-action');
+      const summary = page.locator('summary#start-next-action');
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      const exercise = summary.locator('..');
+      if (!javaScriptEnabled && await exercise.getAttribute('open') === null) await summary.press('Enter');
+      await expect(exercise).toHaveAttribute('open', '');
+      await expect(exercise).toContainText('ما في إرسال أو تسجيل بالموقع');
+      await page.keyboard.press('Tab');
+      await expect(exercise.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية', exact: true })).toBeFocused();
+      expect(downloads).toBe(0);
+      await exercise.getByRole('link', { name: 'افتح مسودة توثيق نتيجة الفحص', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      await expect(page.locator('#starter-test-results')).toBeFocused();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
