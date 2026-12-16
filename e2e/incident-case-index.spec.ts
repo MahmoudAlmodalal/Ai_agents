@@ -46,13 +46,23 @@ test('late measurement corrects the same window and the runbook remains blank wi
     const example = summary.locator('..');
     await expect(example).toContainText('٠ فشل من ١٨ نتيجة وصلت');
     await expect(example).toContainText('نفس الفترة إلى ٢ فشل من ٢٠');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['REPORT-A', 'REPORT-B']);
+    await expect(example).toContainText('لا تستبدل التقرير الأول بصمت');
+    await expect(example).toContainText('٢ من ٢٠ تساوي ١٠٪، فالشرط لم يتحقّق');
+    await expect(example).toContainText('مش دليل إن الخدمة تدهورت لحظة تعديل التقرير');
     await example.getByRole('link', { name: 'افتح قالب توثيق وصول القياس المتأخر' }).press('Enter');
     const worksheet = page.locator('#incident-runbook-worksheet');
     await expect(worksheet).toBeFocused();
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/إذا وصل القياس متأخرًا.*وقت قراءة التقرير/);
-    await expect(template).not.toHaveValue(/٢ فشل من ٢٠/);
+    await expect(template).toHaveValue(/مرجع القراءة الأولى، مرجع التصحيح ووقته، وما تغيّر في قرار الإغلاق/);
+    await expect(template).not.toHaveValue(/٢ فشل من ٢٠|REPORT-[AB]/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
   } finally {
     await context.close();
   }
