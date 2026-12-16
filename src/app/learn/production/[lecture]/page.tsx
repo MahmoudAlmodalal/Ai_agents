@@ -188,9 +188,12 @@ export default async function ProductionLessonPage({ params }: Props) {
 
       <ProjectPromptWorkshop prompts={LECTURE_PROMPTS[lesson.number]} />
 
-      <div className={styles.actions}>
+      <nav aria-label="بعد برومبتات المحاضرة" className={`${styles.actions} no-print`}>
+        {worksheet && <a href={'#' + worksheet.id} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>
+          <span>افتح قالب هالمحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+        </a>}
         <a href="#production-lesson-contents" className={styles.secondary}>ارجع لفهرس المحاضرة الحالية</a>
-      </div>
+      </nav>
 
       <nav className={styles.lessonNav} aria-label="التنقل بين المحاضرات">
         <p>{lesson.next}</p>

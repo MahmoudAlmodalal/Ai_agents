@@ -78,7 +78,19 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await page.keyboard.press('Tab');
         await expect(contents.getByRole('link').first()).toBeFocused();
+        const afterPrompts = page.getByRole('navigation', { name: 'بعد برومبتات المحاضرة' });
+        const shortcut = afterPrompts.getByRole('link', { name: `افتح قالب هالمحاضرة: ${artifact}`, exact: true });
+        expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(shortcut.locator('bdi')).toHaveAttribute('dir', 'ltr');
+        await expect(shortcut).not.toHaveAttribute('download');
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL(path + fragment);
+        await expect(summary).toBeFocused();
+        await expect(details).toHaveAttribute('open', '');
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.emulateMedia({ media: 'print' });
+        await expect(afterPrompts).toBeHidden();
+        await page.emulateMedia({ media: 'screen' });
       }
     } finally {
       await context.close();
