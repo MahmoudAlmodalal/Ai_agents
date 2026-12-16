@@ -37,6 +37,7 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
   const message = storageStatus in storageMessages ? storageMessages[storageStatus as keyof typeof storageMessages] : null;
   const selectedItems = items.filter(item => selected.has(applicationChecklistItemKey(item)));
   const selectedCount = selectedItems.length;
+  const allSelected = ready && items.length > 0 && selectedCount === items.length;
   const sessionCopy = ready && message && selectedCount > 0
     ? ['اختيارات قائمة التطبيق: ' + topic.title, '', 'هذه الاختيارات الظاهرة في الجلسة فقط، ولا تثبت إنجاز التمرين. الملف للرجوع إليه يدويًا، وليس للاستيراد.', '', ...selectedItems.map(item => '- ' + item), ''].join('\n')
     : null;
@@ -45,7 +46,7 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
   return (
     <div role="group" aria-label="قائمة تحقق التطبيق" aria-describedby={helpId} className="space-y-2.5">
       <p id={helpId} className="text-xs leading-6 text-[var(--text-muted)]">
-        هذه قائمة تقييم ذاتي لتطبيقك، مستقلة عن قراءة المواضيع أو تقدم التصفح. تُحفظ الاختيارات محلياً في هذا المتصفح على هذا الجهاز فقط، وتُفقد عند مسح بيانات المتصفح ولا تنتقل إلى متصفح آخر.
+        هذه قائمة تقييم ذاتي لتطبيقك، مستقلة عن قراءة المواضيع أو تقدم التصفح. علامة الاختيار تذكير إلك، مش دليل إنك نفّذت البند. تُحفظ الاختيارات محلياً في هذا المتصفح على هذا الجهاز فقط، وتُفقد عند مسح بيانات المتصفح ولا تنتقل إلى متصفح آخر.
       </p>
       <p ref={progressRef} tabIndex={-1} hidden={storageStatus === 'loading'} className="rounded-sm text-xs font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2">
         البنود المحدّدة: {checklistNumber.format(selectedCount)} من {checklistNumber.format(items.length)}
@@ -67,6 +68,9 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
           </label>
         );
       })}
+      <div aria-live="polite" className={allSelected ? 'no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)]' : 'no-print sr-only'}>
+        {allSelected && <p><strong className="text-[var(--text-main)]">حدّدت كل البنود.</strong> قبل التسليم، اختَر بندًا واحدًا واربطه بملف أو نتيجة شفتها فعلاً. لو ما عندك دليل، اكتب شو لسه بدّه فحص.</p>}
+      </div>
       {message && <p role="status" className="text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
       {sessionCopy && (
         <div className="print:hidden">

@@ -278,3 +278,35 @@ test('another tab updates saved checks without silently publishing pending edits
   expect(await stored()).toHaveLength(2);
   await other.close();
 });
+
+test('selecting every checklist item prompts for evidence without recording a rubric judgment', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = '/learn/project-idea-mvp#reader-checklist';
+  await page.goto(path);
+  const group = checklist(page);
+  await expect(group).toHaveAccessibleDescription(/علامة الاختيار تذكير إلك، مش دليل/);
+  const detail = group.getByText('حدّدت كل البنود.', { exact: true });
+  const boxes = group.getByRole('checkbox');
+  await expect(boxes.first()).toBeEnabled();
+  await expect(detail).toHaveCount(0);
+  const before = await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'));
+  const total = await boxes.count();
+  for (let i = 0; i < total; i++) {
+    await boxes.nth(i).focus();
+    await page.keyboard.press('Space');
+    await expect(boxes.nth(i)).toBeChecked();
+  }
+  await expect(detail).toBeVisible();
+  await expect(boxes.last()).toBeFocused();
+  await expect(detail.locator('..')).toContainText('اربطه بملف أو نتيجة شفتها فعلاً');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
+  await page.reload();
+  await expect(detail).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(detail).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+  await boxes.last().uncheck();
+  await expect(detail).toHaveCount(0);
+  await expect(boxes.first()).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
