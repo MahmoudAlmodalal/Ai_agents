@@ -595,6 +595,10 @@ test('the Demo Day case distinguishes presenter output from one viewer’s scree
     await expect(scope).toContainText('ظهر الواجب عند المقدّم، لكن مشاهدًا واحدًا ما شافه');
     await expect(scope).toContainText('ما انتحقّقنا شو ظهر عند الباقي');
     await expect(scope).toContainText('مش كإثبات للتخزين أو نتيجة للعرض الأصلي');
+    await expect(scope).toContainText('ما ظهر عنده مباشرة');
+    await expect(scope).toContainText('ظهر له لما شغّل التسجيل لاحقًا');
+    await expect(scope).toContainText('مش إن المشاركة المباشرة وصلت له وقتها');
+    await expect(scope).toContainText('اتركه غير مؤكّد');
     await example.getByRole('link', { name: 'افتح قالب توثيق ما لم يُعرض' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
@@ -602,7 +606,8 @@ test('the Demo Day case distinguishes presenter output from one viewer’s scree
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/ما ظهر لكل طرف، مصدر الملاحظة، وما بقي غير مؤكّد/);
-    await expect(field).not.toHaveValue(/ظهر الواجب عند المقدّم|مشاهدًا واحدًا ما شافه/);
+    await expect(field).toHaveValue(/ما ظهر مباشرة وما ظهر في التسجيل، ووقت ومصدر كل ملاحظة/);
+    await expect(field).not.toHaveValue(/ظهر الواجب عند المقدّم|مشاهدًا واحدًا ما شافه|ظهر له لما شغّل التسجيل/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
