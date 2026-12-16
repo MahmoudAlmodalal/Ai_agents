@@ -431,7 +431,7 @@ export function PromptCopyPanel({
               </div>
             </div>
             <p className="mt-1 text-xs leading-6 text-slate-300">
-              أجب عن الأسئلة أدناه لضبط مدخلات مشروعك؛ يتحدث البرومبت في المعاينة فوريًا ليصبح جاهزًا للنسخ والاستخدام.
+              المعاينة بتتحدّث مع كل تعديل. القيم الجاهزة أمثلة من القالب، مش معلومات عن مشروعك. راجع النص قبل النسخ: الخانة الفارغة بتستخدم مثال القالب بدل ما تحذف السطر. لو بدك تشيل السطر، انقل النص للتخصيص الحر.
             </p>
             {hasUnsavedVariables && <div className="mt-2 rounded-lg border border-amber-500/50 p-2 text-xs leading-6 text-amber-200">
               <p role="alert">تعذّر حفظ بعض المدخلات. تعديلاتك ظاهرة في المعاينة، لكن ممكن تختفي بعد إعادة التحميل. انسخ النص إذا بدك تحتفظ فيه.</p>
@@ -444,6 +444,9 @@ export function PromptCopyPanel({
               {schema.variables.map((variable) => {
                 const inputId = `prompt-var-${promptSlug}-${variable.key}`;
                 const currentValue = variableValues[variable.key] ?? variable.defaultValue;
+                const usesExample = !currentValue.trim();
+                const fieldHelp = inputId + '-help';
+                const emptyHelp = inputId + '-empty';
                 return (
                   <div
                     key={variable.key}
@@ -460,10 +463,11 @@ export function PromptCopyPanel({
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-[11px] leading-5 text-slate-400">{variable.question}</p>
+                    <p id={fieldHelp} className="mt-1 text-[11px] leading-5 text-slate-400">{variable.question}</p>
                     {variable.multiline ? (
                       <textarea
                         id={inputId}
+                        aria-describedby={usesExample ? fieldHelp + ' ' + emptyHelp : fieldHelp}
                         value={currentValue}
                         onChange={(e) => handleVariableChange(variable.key, e.target.value)}
                         placeholder={variable.placeholder}
@@ -474,6 +478,7 @@ export function PromptCopyPanel({
                     ) : (
                       <input
                         id={inputId}
+                        aria-describedby={usesExample ? fieldHelp + ' ' + emptyHelp : fieldHelp}
                         type="text"
                         value={currentValue}
                         onChange={(e) => handleVariableChange(variable.key, e.target.value)}
@@ -482,6 +487,7 @@ export function PromptCopyPanel({
                         className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs leading-6 text-slate-100 placeholder-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                       />
                     )}
+                    {usesExample && <p id={emptyHelp} className="mt-1 text-xs leading-5 text-amber-200">هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب لهذا السطر.</p>}
                   </div>
                 );
               })}

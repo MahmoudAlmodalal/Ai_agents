@@ -7,7 +7,7 @@ test.describe('Prompt Library Journey', () => {
     await page.goto('/prompts');
     await expect(page.getByRole('heading', { level: 1, name: 'مكتبة البرومبتات' })).toBeVisible();
 
-    const cards = page.locator('a[href^="/prompts/"]');
+    const cards = page.locator('#prompt-catalog a[href^="/prompts/"]');
     const fullLibraryCount = await cards.count();
     await expect(page.getByTestId('prompt-library-count')).toContainText(`${fullLibraryCount} نصًا قابلًا للنسخ`);
     expect(fullLibraryCount).toBeGreaterThan(30);
@@ -19,9 +19,8 @@ test.describe('Prompt Library Journey', () => {
 
     await search.fill('');
     await page.getByLabel('صفِّ حسب نوع العملية').selectOption('توليد مخطط');
-    const filteredCards = page.locator('a[href^="/prompts/"]');
-    await expect(filteredCards.first()).toBeVisible();
-    await expect(filteredCards.first()).toContainText('توليد مخطط');
+    await expect(cards.first()).toBeVisible();
+    await expect(cards.first()).toContainText('توليد مخطط');
 
     await page.getByLabel('صفِّ حسب نوع العملية').selectOption('all');
     const firstPromptCard = page.locator('a[href="/prompts/prompt-01-grill-me-product-discovery"]');
@@ -662,5 +661,28 @@ test('the private prompt download uses the unsaved text without changing stored 
   await expect(downloadLink).toHaveAccessibleDescription(/النص الحالي مطابق للأصل؛ لا يوجد تخصيص محفوظ/);
   await page.getByRole('button', { name: /^تخصيص بالمتغيرات/ }).press('Enter');
   await expect(downloadLink).toHaveAccessibleDescription(/سينزل النص بعد تعبئة المتغيّرات بقيمها الحالية/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('an empty prompt variable explains its fallback without claiming the preview is blank', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+  const customise = page.getByRole('button', { name: /^تخصيص بالمتغيرات/ });
+  await expect(customise).toBeEnabled();
+  await customise.press('Enter');
+  await expect(page.getByText(/القيم الجاهزة أمثلة من القالب/)).toContainText('لو بدك تشيل السطر، انقل النص للتخصيص الحر');
+  const focus = page.getByLabel('نقطة التركيز في المقابلة', { exact: true });
+  const preview = page.locator('pre').last();
+  await focus.fill('تجربة تدريبية: موعد استلام معدة واحدة');
+  await expect(preview).toContainText('تجربة تدريبية: موعد استلام معدة واحدة');
+  await expect(focus).toHaveAccessibleDescription(/الجانب الأكثر غموضًا/);
+  await focus.fill('   ');
+  await expect(focus).toBeFocused();
+  await expect(focus).toHaveAccessibleDescription(/هذه الخانة فارغة؛ المعاينة تستخدم مثال القالب/);
+  await expect(preview).toContainText('نقطة التركيز ذات الأولوية: قواعد حجز الأجهزة وصلاحيات الاعتماد.');
+  await expect(preview).not.toContainText('تجربة تدريبية: موعد استلام معدة واحدة');
+  await focus.fill('توضيح إجراء واحد');
+  await expect(focus).not.toHaveAccessibleDescription(/تستخدم مثال القالب/);
+  await expect(preview).toContainText('نقطة التركيز ذات الأولوية: توضيح إجراء واحد');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
