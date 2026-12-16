@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   DiagramLabItem,
@@ -79,6 +79,7 @@ const PRESET_COMPARISONS: PresetComparison[] = [
 ];
 
 export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, startAtStateErd = false }) => {
+  const firstSelector = useRef<HTMLSelectElement>(null);
   const [diagramAId, setDiagramAId] = useState<string>(startAtStateErd ? 'state' : 'user-flow');
   const [diagramBId, setDiagramBId] = useState<string>(startAtStateErd ? 'erd' : 'sequence');
 
@@ -156,6 +157,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, sta
           </label>
           <select
             id="select-diagram-a"
+            ref={firstSelector}
             value={diagramAId}
             onChange={(e) => setDiagramAId(e.target.value)}
             className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
@@ -414,6 +416,14 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, sta
           </div>
         </div>
       </div>
+      <button type="button"
+        onClick={() => {
+          firstSelector.current?.focus({ preventScroll: true });
+          firstSelector.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }}
+        className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        ارجع لاختيار المخططين
+      </button>
     </div>
   );
 };

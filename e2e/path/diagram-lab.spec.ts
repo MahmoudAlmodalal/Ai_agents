@@ -946,3 +946,24 @@ test('the state preparation example distinguishes names from transition rules wi
     await context.close();
   }
 });
+
+test('the comparison returns to the selectors without resetting a swapped pair', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab#compare-state-erd');
+  const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+  const first = panel.getByRole('combobox', { name: 'المخطط الأول:', exact: true });
+  const second = panel.getByRole('combobox', { name: 'المخطط الثاني:', exact: true });
+  await expect(first).toHaveValue('state');
+  await panel.getByRole('button', { name: 'بدّل ترتيب المخططين' }).press('Enter');
+  const back = panel.getByRole('button', { name: 'ارجع لاختيار المخططين', exact: true });
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await back.press('Enter');
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport();
+  await expect(first).toHaveValue('erd');
+  await expect(second).toHaveValue('state');
+  await page.keyboard.press('Tab');
+  await expect(second).toBeFocused();
+  await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
