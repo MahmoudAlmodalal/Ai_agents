@@ -123,3 +123,26 @@ test('the dashboard shortcut opens the actual latest visit without claiming a sa
   await expect(recent).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a recent visit offers the same lesson review without recording a rating', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('engineering_guide_recently_viewed'))).toContain('project-idea-mvp');
+  await page.goto('/dashboard');
+  const visits = page.getByTestId('section-recent-views');
+  await expect(visits).toContainText('ما بيسجّل تقييمًا');
+  const review = visits.getByRole('link', { name: 'افتح معايير مراجعة التمرين : اختيار فكرة المشروع وتحديد MVP', exact: true });
+  await expect(review).toHaveAttribute('href', '/learn/project-idea-mvp#reader-rubric');
+  expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const metric = page.getByTestId('metric-assessments').locator('strong');
+  await expect(metric).toHaveText('0');
+  const before = await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'));
+  await review.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-rubric');
+  await expect(page.getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'))).toBe(before);
+  await page.goto('/dashboard');
+  await expect(metric).toHaveText('0');
+  await expect(visits).toContainText('زيارة محفوظة');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

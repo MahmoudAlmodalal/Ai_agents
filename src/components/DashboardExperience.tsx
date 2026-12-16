@@ -499,8 +499,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               <span className="text-xs text-[var(--text-faint)]">زيارة محفوظة</span>
             </div>
             {topic.readingPlace && <RecentReaderPlace topic={topic} placeInfo={topic.readingPlace} />}
+            {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        {validRecent.some(topic => topic.assessment) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">فتح معايير المراجعة بيوصلك للتمرين. ما بيسجّل تقييمًا؛ الحكم ينحفظ بس لما تختاره أنت.</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.recentStatus)}.</p>
         {unresolvedRecent.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedRecent.join('، ')}. حُفظت كما هي ولم تُنسب إلى موضوع مختلف.</div>}
       </ActivitySection>
