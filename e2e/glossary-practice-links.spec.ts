@@ -249,3 +249,43 @@ test('rollback definition and its release example link in both directions withou
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a record version is distinct from its identifiers and opens the late response example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(javaScriptEnabled ? '/glossary' : '/glossary#term-record-version');
+      if (javaScriptEnabled) {
+        const field = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+        await field.fill('نسخة السجل');
+        await expect(page.getByRole('heading', { name: 'إصدار السجل (Record Version)', exact: true })).toBeVisible();
+        await field.fill('record revision');
+      }
+      const definition = page.getByRole('complementary', { name: 'إصدار السجل (Record Version)', exact: true });
+      await expect(definition).toContainText('معرّف الطلب بيحدد أي محاولة');
+      await expect(definition).toContainText('وليس حسب وقت وصول الرد');
+      const example = definition.getByRole('link', { name: 'راجع مثال ترتيب تأكيدات الحفظ' });
+      expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await example.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#save-response-after-edit');
+      const summary = page.locator('#save-response-after-edit');
+      const panel = summary.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(panel.getByRole('heading', { name: 'وصل تأكيد قديم بعد تأكيد تعديل أحدث. شو يضل ظاهر؟' })).toBeVisible();
+      if (javaScriptEnabled) {
+        await page.goBack();
+        await expect(page.getByRole('searchbox')).toHaveValue('record revision');
+        await expect(example).toBeFocused();
+      } else {
+        await panel.getByRole('link', { name: 'اقرأ تعريف إصدار السجل' }).press('Enter');
+        await expect(page).toHaveURL('/glossary#term-record-version');
+        await expect(definition.getByRole('heading')).toBeInViewport();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

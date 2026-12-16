@@ -1,4 +1,6 @@
 export const SAVE_PREVIEW_ID = 'save-preview-title';
+export const SAVE_RESPONSE_AFTER_EDIT_ID = 'save-response-after-edit';
+export const RECORD_VERSION_GLOSSARY_ID = 'term-record-version';
 export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
 export const QA_STUB_EXAMPLE_ID = 'qa-proof-stubbed-response';
 export const QA_BLOCKED_SETUP_EXAMPLE_ID = 'qa-proof-blocked-setup';

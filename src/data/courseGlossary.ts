@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
+import { RECORD_VERSION_GLOSSARY_ID, SAVE_RESPONSE_AFTER_EDIT_ID, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -236,6 +236,15 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     anchor: 'term-request-id',
     href: '/learn/production/14#save-preview-title',
     cta: 'راجع مثال مطابقة الطلب قبل تأكيد الحفظ',
+  },
+  {
+    term: 'Record Version',
+    label: 'إصدار السجل (Record Version)',
+    meaning: 'يميّز حالة معيّنة من نفس السجل بعد الحفظ. معرّف السجل بيحدد أي واجب، ومعرّف الطلب بيحدد أي محاولة، أما الإصدار فيحدد أي حالة من الواجب. قارن ترتيب الإصدارات فقط إذا العقد يعرّف ترتيبها، وليس حسب وقت وصول الرد أو شكل المعرّف.',
+    aliases: ['نسخة السجل', 'رقم نسخة السجل', 'مراجعة السجل', 'record revision', 'row version'],
+    anchor: RECORD_VERSION_GLOSSARY_ID,
+    href: `/learn/production/14#${SAVE_RESPONSE_AFTER_EDIT_ID}`,
+    cta: 'راجع مثال ترتيب تأكيدات الحفظ',
   },
   {
     term: 'HTTP 202',

@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { INTEGRATION_WORKSHEET_ID, SAVE_PREVIEW_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
 
 type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'not-found' | 'different-request' | 'found';
@@ -89,7 +90,8 @@ export function SavePreviewPractice() {
       </dl>
     </details>
     <details className={styles.releaseAnswer}>
-      <summary id="save-response-after-edit" className={styles.jumpTarget}>عدّلت المسودة والحفظ لسه جارٍ. لأي نص وصل التأكيد؟</summary>
+      <summary id={SAVE_RESPONSE_AFTER_EDIT_ID} className={styles.jumpTarget}>عدّلت المسودة والحفظ لسه جارٍ. لأي نص وصل التأكيد؟</summary>
+      <OpenDetailsFragment prefix={SAVE_RESPONSE_AFTER_EDIT_ID} />
       <p><strong>مثال افتراضي مستقل:</strong> الطالب ضغط حفظ لعنوان «واجب البرمجة»، والنموذج بيسمح له يكمّل التعديل أثناء الانتظار. قبل الرد غيّر العنوان إلى «واجب البرمجة النهائي»، من دون ما يضغط حفظ مرة ثانية.</p>
       <dl className={styles.concepts}>
         <div><dt>شو أكّد الرد؟</dt><dd>إذا الرد يخص نفس الطلب ويؤكّد الحفظ، القائمة تعرض «واجب البرمجة» كسجل محفوظ. التأكيد للنص اللي انرسل بالفعل، مش لأي تعديل صار بعده.</dd></div>
@@ -102,6 +104,7 @@ export function SavePreviewPractice() {
         <p>خلّي عنوان النسخة ٨ ظاهرًا. ردّ النسخة ٧ يؤكّد طلبًا سابقًا، لكنه ما بيستبدل أحدث قيمة مؤكّدة. اربط كل ردّ بطلبه ومعرّف السجل، واستعمل ترتيب النسخ حسب العقد، مش ترتيب وصول الردود. لو ما عندك نسخ موثوقة للمقارنة، لا تخمّن؛ افحص السجل بقراءة متابعة قبل اعتماد القيمة.</p>
         <p>صمّم التجربة بتأخير ردّ الأولى فقط في بيئة اختبار معزولة. قارِن آخر عنوان ظهر في القائمة مع قراءة مستقلة لنفس السجل، وتحقّق إن الرد المتأخّر ما كتب شيئًا جديدًا. الفحص المقترح لم يُنفّذ في المثال.</p>
         <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الردود المتأخّرة</a>
+        <Link href={`/glossary#${RECORD_VERSION_GLOSSARY_ID}`} className={styles.secondary}>اقرأ تعريف إصدار السجل</Link>
       </section>
     </details>
   </section>;
