@@ -430,12 +430,17 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
               <p className="pb-3 leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
             </details>
-            <Link href="/faq#faq-question-offline-recovery" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <div role="status" aria-label="حالة الاتصال للمساعدة" className="mt-2">
+              {!isOnline && <p className="text-sm leading-6 text-[var(--text-muted)]">المتصفح حالياً بدون اتصال. بتقدر تقرأ النسخ اللي ظهرت كمحفوظة؛ صفحات المساعدة وحفظ درس جديد أو تحديث نسخته تحتاج اتصالًا.</p>}
+            </div>
+            {isOnline && <nav aria-label="مساعدة الحفظ عند الاتصال">
+            <Link href="/faq#faq-question-offline-recovery" prefetch={false} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               شو أعمل لو ما زبط الحفظ؟
             </Link>
             <Link href="/faq#faq-question-offline-preflight" prefetch={false} className="mt-2 ms-3 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               كيف أتأكد من النسخة قبل ما أفصل النت؟
             </Link>
+            </nav>}
           </div>
 
           {readStatus === 'ready' && !loading && savedTopics.length > 0 && (

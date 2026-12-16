@@ -24,6 +24,13 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await context.setOffline(true);
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await page.evaluate(() => {
+    // Drive the navigator signal separately from CDP's network routing.
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(page.getByRole('status', { name: 'حالة الاتصال للمساعدة' })).toContainText('صفحات المساعدة وحفظ درس جديد أو تحديث نسخته تحتاج اتصالًا');
+  await expect(page.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toHaveCount(0);
 
   const guide = page.getByText('ليش أحيانًا ما بيظهر «تابع من»؟', { exact: true });
   const guideAnswer = guide.locator('..').locator('p');
@@ -103,6 +110,16 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   } finally {
     await fresh.close();
   }
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    window.dispatchEvent(new Event('online'));
+  });
+  const help = page.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' });
+  await expect(help.getByRole('link', { name: 'شو أعمل لو ما زبط الحفظ؟' })).toHaveAttribute('href', '/faq#faq-question-offline-recovery');
+  await expect(help.getByRole('link', { name: 'كيف أتأكد من النسخة قبل ما أفصل النت؟' })).toHaveAttribute('href', '/faq#faq-question-offline-preflight');
+  await expect(page.getByRole('status', { name: 'حالة الاتصال للمساعدة' })).toBeEmpty();
+  await expect(sort).toHaveValue('course');
 });
 
 test('the empty saved list leads to the first lesson save controls without saving automatically', async ({ page, context }) => {
