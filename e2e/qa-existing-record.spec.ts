@@ -15,6 +15,11 @@ test('a QA exercise does not confuse a matching old title with a new save', asyn
   await expect(example).toContainText('حفظ المحاولة الجديدة غير مؤكّد');
   await expect(example).toContainText('لا تحذف بيانات موجودة');
   await expect(example).toContainText('المثال ليس اختبارًا منفّذًا');
+  const concurrent = example.getByRole('region', { name: 'وإذا السجل جديد، بس من محاولة ثانية؟' });
+  await expect(concurrent).toBeVisible();
+  await expect(concurrent).toContainText('سجلّ الاختبار ربطه بمحاولة ب');
+  await expect(concurrent).toContainText('حفظ أ غير مؤكّد');
+  await expect(concurrent).toContainText('لا تعِد الطلب لمجرد غياب الرد');
   await example.getByRole('link', { name: 'افتح قالب توثيق بيانات البداية' }).press('Enter');
   await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
   const worksheet = page.locator('#qa-evidence-worksheet');
@@ -22,7 +27,8 @@ test('a QA exercise does not confuse a matching old title with a new save', asyn
   const source = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
   await expect(source).toHaveValue(/بيانات البداية ودليل ربط النتيجة بهذه المحاولة/);
   await expect(source).toHaveValue(/الحالة: لم يُنفّذ/);
-  await expect(source).not.toHaveValue(/QA-OLD|تمرين الشبكات/);
+  await expect(source).toHaveValue(/معرّف المحاولة والسجل الذي ارتبط بها، أو نتيجة هذه المحاولة غير مؤكّدة/);
+  await expect(source).not.toHaveValue(/QA-OLD|تمرين الشبكات|حفظ أ غير مؤكّد|من ٤ إلى ٥/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
