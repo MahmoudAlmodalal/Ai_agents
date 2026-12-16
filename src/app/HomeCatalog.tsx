@@ -51,7 +51,7 @@ import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } 
 
 const INITIAL_TOPIC_COUNT = 9;
 const catalogReturn = createLocalNavigationReturn<{
-  query: string; category: TopicCategory; contentType: ContentType; favorites: boolean; target: string;
+  query: string; category: TopicCategory; contentType: ContentType; favorites: boolean; expanded: boolean; target: string;
 }>();
 
 type PreviewModule = typeof import('@/src/components/TopicDetailModal');
@@ -383,6 +383,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     setSelectedCategory(restored.category);
     setSelectedContentType(restored.contentType);
     setShowFavoritesOnly(restored.favorites);
+    setIsExpanded(restored.expanded);
     setReturnTarget(restored.target);
   }, []);
 
@@ -399,12 +400,11 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     return () => window.cancelAnimationFrame(frame);
   }, [returnTarget, visibleTopics, productionLecture]);
 
-  function rememberFilteredResult(event: React.MouseEvent<HTMLElement>) {
-    if (!isFiltered) return;
+  function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     const target = internalSameTabLink(event)?.dataset.catalogResult;
     if (target) catalogReturn.remember(window.location.href, {
       query: searchQuery, category: selectedCategory, contentType: selectedContentType,
-      favorites: showFavoritesOnly, target,
+      favorites: showFavoritesOnly, expanded: isExpanded, target,
     });
   }
 
@@ -955,7 +955,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           <section aria-labelledby="production-lecture-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="production-lecture-search-title" className="font-black text-[var(--text-main)]">محاضرة من مسار الإنتاج</h3>
             <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">ترقيم المحاضرات مستقل عن ترقيم المواضيع وفلاترها.</p>
-            <Link ref={lectureResult} id="production-lecture-search-result" href={productionLecture.href} prefetch={false} data-catalog-result={`production:${productionLecture.number}`} onClickCapture={rememberFilteredResult} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
+            <Link ref={lectureResult} id="production-lecture-search-result" href={productionLecture.href} prefetch={false} data-catalog-result={`production:${productionLecture.number}`} onClickCapture={rememberCatalogResult} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
               <span>محاضرة <bdi dir="ltr">{productionLecture.number}</bdi> · {productionLecture.title}</span>
             </Link>
           </section>
@@ -970,7 +970,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                 </div>
               </div>
             </noscript>
-            <div ref={topicGrid} onClickCapture={rememberFilteredResult} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <div ref={topicGrid} onClickCapture={rememberCatalogResult} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {visibleTopics.map((topic) => (
                 <div key={topic.id}>
                   <TopicCard
