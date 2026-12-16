@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`release cases are discoverable and return to the index (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -9,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(12);
+      await expect(links).toHaveCount(13);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -152,6 +153,36 @@ test('a release candidate with a changed confirmation button does not inherit th
     await expect(summary).toBeFocused();
     await expect(example).toHaveAttribute('open', '');
     await expect(worksheet).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a queued report is not ready and a late result does not satisfy the release deadline', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'قبول الطلب مش جاهزية التقرير' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-report-queued');
+    const summary = page.locator('#release-report-queued');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('202 Accepted');
+    await expect(example).toContainText('الطلب مقبول؛ جاهزية الملف لم تُفحص');
+    await expect(example).toContainText('عند ٣٠ ثانية وظهر بعد ٤٥');
+    await expect(example).toContainText('شرط الـ٣٠ ثانية فشل');
+    await expect(example).toContainText('ما شغّلنا تصديرًا حقيقيًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق جاهزية التقرير' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[18]);
+    await example.getByRole('link', { name: 'راجع فحص محتوى PDF بعد التنزيل' }).press('Enter');
+    await expect(page.locator('#release-pdf-locale')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

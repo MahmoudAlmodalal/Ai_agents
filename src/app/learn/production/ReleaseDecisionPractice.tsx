@@ -40,6 +40,7 @@ const decisionCases = [
   ['release-migration-preview', 'معاينة الترحيل دون تنفيذ'],
   [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
   ['release-pdf-locale', 'لغة ملف PDF'],
+  ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
   ['release-student-role', 'صلاحية الطالب'],
   [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
@@ -131,6 +132,21 @@ export function ReleaseDecisionPractice() {
           <div><dt>قرار الإصدار</dt><dd>اكتب «الواجهة فُحصت؛ ملف PDF لم يُفحص». إذا المستند شرط للإصدار، خلّي القرار معلّقًا حتى تشوف نتيجة الملف نفسه. لو بعد فتحه بان اتجاه أو نص غلط، وقتها الفحص فشل، مش «لم يُفحص».</dd></div>
         </dl>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-report-queued" className={styles.jumpTarget}>الخدمة قبلت طلب التقرير. هل صار الملف جاهزًا؟</summary>
+        <p><strong>مثال افتراضي في بيئة اختبار:</strong> تقرير الواجبات بيتجهّز بالخلفية. ردّ طلب الإنشاء يحمل <bdi dir="ltr"><code>202 Accepted</code></bdi> ومعرّف <bdi dir="ltr"><code>REPORT-17</code></bdi>. الفريق متفق إن الطالب لازم يقدر ينزّل التقرير الصحيح خلال ٣٠ ثانية من الطلب.</p>
+        <dl className={styles.concepts}>
+          <div><dt>لو وقف الفحص عند ردّ القبول</dt><dd>سجّل «الطلب مقبول؛ جاهزية الملف لم تُفحص». معرّف الطلب بيساعدك تتابعه، مش دليل إن الملف اتولّد أو صار قابل للتنزيل.</dd></div>
+          <div><dt>لو تابعنا لحدّ المهلة</dt><dd>إذا التقرير ظلّ «قيد التجهيز» عند ٣٠ ثانية وظهر بعد ٤٥، سجّل إن الملف ظهر لاحقًا وإن شرط الـ٣٠ ثانية فشل. لا تعتبر التأخّر نجاحًا، ولا تعتبر الملف مفقودًا إذا ظهر لاحقًا.</dd></div>
+          <div><dt>شو لازم يغطّي الفحص؟</dt><dd>تابع نفس المعرّف في بيئة اختبار معزولة ببيانات اصطناعية. افتح التقرير لما يصير متاح وتحقّق إنه لنفس الطلب وإنه فيه الواجبات المتوقّعة. إذا الشرط إلزامي، لا تمرّر الإصدار بنتيجة «مقبول» وحدها.</dd></div>
+        </dl>
+        <p>الأوقات والنتائج افتراضية؛ ما شغّلنا تصديرًا حقيقيًا بهذا المثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق جاهزية التقرير</a>
+          <a href="#release-pdf-locale" className={styles.secondary}>راجع فحص محتوى PDF بعد التنزيل</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-student-role" className={styles.jumpTarget}>الحفظ نجح للمشرف. هل جرّبنا رحلة الطالب؟</summary>

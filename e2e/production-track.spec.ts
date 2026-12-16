@@ -1100,7 +1100,7 @@ test('the track cards show each learner deliverable and match the linked lesson'
   await expect(list.getByRole('link', { name: /^طبّق المحاضرة/ })).toHaveCount(7);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  const release = list.getByRole('link').filter({ hasText: 'release-checklist.md' });
+  const release = list.locator('a[href="/learn/production/18"]');
   await expect(release).toContainText('نتيجة فحص رحلة أساسية في بيئة التجربة');
   await release.focus();
   await release.press('Enter');
