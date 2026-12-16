@@ -2150,6 +2150,53 @@ test.describe('production offline bundles', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
+  test('an unverified saved card offers the exact online lesson without claiming offline readiness', async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      // The harness can block transport without updating navigator.onLine on navigation.
+      if (location.pathname === '/saved') Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      const open = CacheStorage.prototype.open;
+      CacheStorage.prototype.open = function (name: string) {
+        return location.pathname === '/saved' && sessionStorage.getItem('test-one-bundle-denied') === name
+          ? Promise.reject(new DOMException('Blocked bundle read in test', 'SecurityError'))
+          : open.call(this, name);
+      };
+    });
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const original = await activeBundle(page);
+    expect(original).not.toBeNull();
+    await page.evaluate(cacheName => sessionStorage.setItem('test-one-bundle-denied', cacheName), original!.pointer.cacheName);
+    await disableHttpCache(context, page);
+    await context.setOffline(true);
+    expect((await page.goto('/saved'))?.fromServiceWorker()).toBe(true);
+    const card = page.getByRole('article');
+    const onlineReader = card.getByRole('link', { name: /^افتح الدرس على الموقع :/ });
+    const readSaved = card.locator('[data-saved-lesson-read]');
+    await expect(card.getByText('لم تُتحقّق هذه النسخة بعد')).toBeVisible();
+    await expect(onlineReader).toHaveCount(0);
+    await expect(readSaved).toHaveCount(0);
+
+    await context.setOffline(false);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+      window.dispatchEvent(new Event('online'));
+    });
+    await expect(onlineReader).toHaveAttribute('href', TOPIC);
+    await expect(onlineReader).toHaveAccessibleDescription(/ما بيأكّد سلامة النسخة المحلية ولا بيعيد حفظها/);
+    expect((await onlineReader.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await search.fill(TOPIC_SLUG);
+    await search.press('Enter');
+    await expect(search).toBeFocused();
+    await onlineReader.press('Enter');
+    await expect(page).toHaveURL(TOPIC);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('User Flow');
+    expect((await activeBundle(page))?.pointer.bundleId).toBe(original!.pointer.bundleId);
+  });
+
   test('adjacent lesson cards label verified offline copies and keep navigation working', async ({ page, context }) => {
     const previous = '/learn/mermaid-syntax';
     await page.goto(previous);

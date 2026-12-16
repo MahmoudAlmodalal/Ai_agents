@@ -710,7 +710,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 </div>
 
                 {!verified ? (
-                  <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
+                  <div className="flex max-w-xs flex-col items-start gap-2">
+                    <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
+                    {isOnline && Object.prototype.hasOwnProperty.call(currentPlaces, item.slug) && <>
+                      <Link href={`/learn/${item.slug}`} prefetch={false} aria-describedby={`saved-online-only-${item.slug}`}
+                        className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-start text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                        افتح الدرس على الموقع<span className="sr-only">: {item.title}</span>
+                      </Link>
+                      <p id={`saved-online-only-${item.slug}`} className="text-xs leading-6 text-[var(--text-muted)]">للقراءة أثناء الاتصال. فتح الدرس ما بيأكّد سلامة النسخة المحلية ولا بيعيد حفظها.</p>
+                    </>}
+                  </div>
                 ) : <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {rollbackTarget && rollbackBundleId && (
                     <button
