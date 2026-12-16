@@ -284,41 +284,46 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
         <div ref={catalogue} id={PROMPT_CATALOG_ID} tabIndex={-1} onClickCapture={rememberResult} className="space-y-6 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
           {ready ? <section className="mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="sm:col-span-2 lg:col-span-2">
-            <span className="sr-only">ابحث في البرومبتات</span>
-            <span className="relative block">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
-              <input
-                ref={searchInput}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-                  if (event.key === 'Escape' && query) {
-                    event.preventDefault();
-                    clearQuery();
-                  }
-                  if (event.key === 'Enter' && (query.trim() || hasActiveFilters)) {
-                    const first = catalogue.current?.querySelector<HTMLAnchorElement>('a[href^="/prompts/"]');
-                    if (!first) return;
-                    event.preventDefault();
-                    first.focus({ preventScroll: true });
-                    first.scrollIntoView({ behavior: 'instant', block: 'center' });
-                  }
-                }}
-                placeholder="ابحث بالعنوان أو رقم الخطوة أو اسم الملف…"
-                className="block w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] py-3 ps-10 pe-3 text-sm text-[var(--text-main)] outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-500"
-                aria-label="ابحث في البرومبتات"
-                aria-describedby="prompt-search-hint"
-                aria-keyshortcuts="Enter Escape"
-              />
-            </span>
-            <span id="prompt-search-hint" className="mt-1.5 block text-xs leading-6 text-[var(--text-muted)]">
-              «٢٦» يبحث عن الخطوة ٢٦. «برومبت ٢٦» يبحث عن رقم النص في المصدر.
-              <span className="block"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، و<bdi dir="ltr">Escape</bdi> يمسح العبارة فقط.</span>
-            </span>
-          </label>
+          <div className="min-w-0 sm:col-span-2 lg:col-span-2">
+            <label className="block">
+              <span className="sr-only">ابحث في البرومبتات</span>
+              <span className="relative block">
+                <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                <input
+                  ref={searchInput}
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                    if (event.key === 'Escape' && query) {
+                      event.preventDefault();
+                      clearQuery();
+                    }
+                    if (event.key === 'Enter' && (query.trim() || hasActiveFilters)) {
+                      const first = catalogue.current?.querySelector<HTMLAnchorElement>('a[href^="/prompts/"]');
+                      if (!first) return;
+                      event.preventDefault();
+                      first.focus({ preventScroll: true });
+                      first.scrollIntoView({ behavior: 'instant', block: 'center' });
+                    }
+                  }}
+                  placeholder="ابحث بالعنوان أو رقم الخطوة أو اسم الملف…"
+                  className="block w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] py-3 ps-10 pe-3 text-sm text-[var(--text-main)] outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  aria-label="ابحث في البرومبتات"
+                  aria-describedby="prompt-search-hint"
+                  aria-keyshortcuts="Enter Escape"
+                />
+              </span>
+              <span id="prompt-search-hint" className="mt-1.5 block text-xs leading-6 text-[var(--text-muted)]">
+                «٢٦» يبحث عن الخطوة ٢٦. «برومبت ٢٦» يبحث عن رقم النص في المصدر.
+                <span className="block"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، و<bdi dir="ltr">Escape</bdi> يمسح العبارة فقط.</span>
+              </span>
+            </label>
+            {query && <button type="button" onClick={clearQuery} aria-describedby="prompt-clear-search-help"
+              className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">امسح عبارة البحث</button>}
+            {query && <span id="prompt-clear-search-help" className="sr-only">بيمسح النص فقط وبيترك الفلاتر وطريقة العرض مثل ما هم.</span>}
+          </div>
           <label className="text-xs font-bold text-[var(--text-muted)]">
             <span className="mb-1.5 block">التصنيف</span>
             <select value={category} onChange={(event) => setCategory(event.target.value)} className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب التصنيف">

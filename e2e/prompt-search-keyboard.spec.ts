@@ -30,3 +30,36 @@ test('Enter keeps focus in prompt search when there is no result', async ({ page
   await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
   await expect(page).toHaveURL('/prompts');
 });
+
+test('the prompt search field has a touch-sized clear action that keeps filters and display', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const clear = page.getByRole('button', { name: 'امسح عبارة البحث', exact: true });
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  const topic = page.getByRole('combobox', { name: 'صفِّ حسب توفر الموضوع المرتبط' });
+  const grid = page.getByRole('group', { name: 'طريقة العرض' }).getByRole('button', { name: 'شبكة' });
+  await expect(clear).toHaveCount(0);
+  await operation.selectOption('توليد مخطط');
+  await topic.selectOption('available');
+  await grid.press('Enter');
+  const links = page.locator('#prompt-catalog a[href^="/prompts/"]');
+  const ids = () => links.evaluateAll(items => items.map(item => item.getAttribute('href')));
+  const filtered = await ids();
+  expect(filtered.length).toBeGreaterThan(0);
+  await search.fill('SRS');
+  expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(clear).toHaveAccessibleDescription(/بيترك الفلاتر وطريقة العرض/);
+  await page.keyboard.press('Tab');
+  await expect(clear).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(clear).toHaveCount(0);
+  await expect(operation).toHaveValue('توليد مخطط');
+  await expect(topic).toHaveValue('available');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  expect(await ids()).toEqual(filtered);
+  await expect(page).toHaveURL('/prompts');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

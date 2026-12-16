@@ -58,7 +58,7 @@ test('a prompt search with no results lets the learner clear only the phrase or 
   await expect(empty).toBeVisible();
   await expect(page.getByRole('group', { name: 'أمثلة للبحث في البرومبتات' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'اعرض نتائج البحث بدون تصفية' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'امسح عبارة البحث فقط' }).press('Enter');
+  await page.getByRole('button', { name: 'امسح عبارة البحث فقط', exact: true }).press('Enter');
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
   await expect(operation).toHaveValue('توليد مخطط');
