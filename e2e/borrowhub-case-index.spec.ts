@@ -228,3 +228,37 @@ test('About opens the exact BorrowHub case as a native anchor before and after d
     await page.unrouteAll({ behavior: 'wait' });
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`an unresolved pickup rule leads to a blank decision log, not a test result (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/borrowhub#borrowhub-case-pickup-start-unknown');
+      const card = page.getByRole('article', { name: 'مهلة الاستلام وبدايتها مش واضحة', exact: true });
+      if (javaScriptEnabled) {
+        await card.getByRole('radio', { name: /لا، لازم نعرف/ }).check();
+        await card.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+      } else {
+        await card.getByText('اقرأ الحل واختبار القبول', { exact: true }).press('Enter');
+      }
+      const note = card.getByRole('complementary', { name: 'كيف توثّق بداية مهلة الاستلام' });
+      await expect(note).toContainText('من إرسال الطلب أو من موافقة المسؤول؟');
+      await expect(note).toContainText('سؤال مفتوح');
+      await expect(note).toContainText('إذا ما شغّلت الحالة، اكتب «لم يُنفّذ»');
+      const link = note.getByRole('link', { name: 'افتح مسودة سجل القرارات الفارغة', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-decisions-log');
+      const target = page.locator('#starter-decisions-log');
+      await expect(target).toBeFocused();
+      const draft = target.locator('..');
+      if (await draft.getAttribute('open') === null) await target.press('Enter');
+      await expect(draft.locator('pre')).toContainText('## سؤال مفتوح');
+      await expect(draft.locator('pre')).not.toContainText('موافقة المسؤول');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

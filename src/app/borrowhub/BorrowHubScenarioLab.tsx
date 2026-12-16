@@ -22,6 +22,11 @@ function ScenarioAcceptanceEvidence({ scenario }: { scenario: BorrowHubScenario 
       <div><dt className="inline font-bold text-[var(--text-main)]">عندما: </dt><dd className="inline">{scenario.testCase.when}</dd></div>
       <div><dt className="inline font-bold text-[var(--text-main)]">المتوقع: </dt><dd className="inline">{scenario.testCase.then}</dd></div>
     </dl>
+    {scenario.id === 'pickup-start-unknown' && <aside aria-label="كيف توثّق بداية مهلة الاستلام" className="mt-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-[var(--text-muted)]">
+      <p><strong>في سجل القرارات:</strong> اكتب «هل الـ48 ساعة بتبدأ من إرسال الطلب أو من موافقة المسؤول؟» تحت «سؤال مفتوح»، وحدّد مين بحسمه. لا تسجّل أي وقت على إنه معتمد.</p>
+      <p className="mt-1"><strong>في سجل الاختبار:</strong> إذا ما شغّلت الحالة، اكتب «لم يُنفّذ» واذكر إن تعريف بداية المهلة مش محسوم. اختيارك هون أو حساب الساعات مش نتيجة تشغيل.</p>
+      <a href="/templates#starter-decisions-log" className={`mt-1 inline-flex min-h-[44px] items-center rounded-md pe-2 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح مسودة سجل القرارات الفارغة</a>
+    </aside>}
   </div>;
 }
 
