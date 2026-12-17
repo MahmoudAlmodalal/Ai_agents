@@ -1539,8 +1539,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('ما تجمع نجاح المحاولتين وتعتبره دليلًا على حالة ثالثة');
       await expect(example.getByText(/خلّي تفعيل الميزة معلّق/)).toBeVisible();
       await expect(example.getByText(/ما بحذف الواجبات اللي انحفظت قبل الإطفاء/)).toBeVisible();
+      const worksheetLink = example.getByRole('link', { name: 'سجّل الدور والإعداد مع نتيجة الفحص' });
+      expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheetLink.press('Enter');
       const summary = page.locator('#release-decision-worksheet');
-      await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled) await summary.press('Enter');
       const field = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/إعداد تفعيل.*أي مسار جُرّب، وما ظلّ غير مفحوص/);
       await expect(field).toHaveValue(/دور الحساب الاصطناعي \+ حالة التفعيل \+ المسار الفعلي \+ المتوقع والمشاهَد \+ مرجع الدليل/);
@@ -1550,6 +1554,9 @@ for (const javaScriptEnabled of [true, false]) {
         summary.locator('..').getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
       ]);
       expect(await readFile(await file.path(), 'utf8')).toBe(await field.inputValue());
+      await summary.locator('..').getByRole('link', { name: 'راجع مثال الدور وإعداد التفعيل' }).press('Enter');
+      await expect(question).toBeFocused();
+      await expect(example).toHaveAttribute('open', '');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

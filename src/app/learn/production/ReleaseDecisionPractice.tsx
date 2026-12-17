@@ -183,6 +183,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>لو احتجنا نطفيها</dt><dd>إطفاء زر الحفظ الجماعي ما بحذف الواجبات اللي انحفظت قبل الإطفاء. افحص أثر الإطفاء على المسار القديم وعلى السجلات الموجودة بشكل منفصل.</dd></div>
         </dl>
         <a href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</a>
+        <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>سجّل الدور والإعداد مع نتيجة الفحص</a>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
       <details className={styles.releaseAnswer}>
@@ -290,6 +291,7 @@ export function ReleaseDecisionPractice() {
         <MarkdownTemplateCopy practiceHref="#lab-title" id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
         <div className={styles.evidenceSheetActions}>
           <a href={`#${observedBuildId}`} className={styles.secondary}>راجع مثال النسخة اللي فحصتها فعلًا</a>
+          <a href={`#${RELEASE_FLAG_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال الدور وإعداد التفعيل</a>
           <a href="#release-cohort-expansion" className={styles.secondary}>راجع مثال قرار توسيع التجربة</a>
         </div>
       </details>
