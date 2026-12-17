@@ -437,3 +437,27 @@ test('blocked private package access stops setup but does not score the save jou
     await context.close();
   }
 });
+
+test('the list practice links to blank evidence for an attempted retry', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-filter-practice');
+    const exercise = page.locator('#clean-start-filter-practice').locator('..');
+    await expect(exercise).toContainText('أعد المحاولة بنفس الفلتر');
+    const jump = exercise.getByRole('link', { name: 'افتح قالب توثيق المحاولة وإعادتها' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const target = page.locator('summary#qa-evidence-worksheet');
+    await expect(target).toBeFocused();
+    const panel = target.locator('..');
+    if (await panel.getAttribute('open') === null) await target.press('Enter');
+    const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(draft).toHaveValue(/لم يُنفّذ/);
+    await expect(draft).not.toHaveValue(/تعذّر تحميل الواجبات المؤرشفة/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
