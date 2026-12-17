@@ -333,6 +333,13 @@ test('a local fixture outside the delivered revision is a setup blocker rather t
     await expect(content).toBeInViewport();
     await expect(content.locator('..')).toContainText('الملف طابق');
     await expect(content.locator('..')).toContainText('بيانات البداية وقت التشغيل ما طابقت');
+    const configJump = content.locator('..').getByRole('link', { name: 'شوف كيف تتحقّق من إعداد التشغيل الفعلي' });
+    expect((await configJump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await configJump.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-effective-config');
+    const config = page.locator('summary#clean-start-effective-config');
+    await expect(config).toBeFocused();
+    await expect(config).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

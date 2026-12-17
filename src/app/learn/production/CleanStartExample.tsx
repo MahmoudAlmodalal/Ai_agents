@@ -142,7 +142,10 @@ export function CleanStartExample() {
         <h3 id="clean-start-fixture-content" tabIndex={-1} className={styles.jumpTarget}>إذا الملف اتولّد، افحص محتواه قبل الميزة</h3>
         <p>لو الحالة تحتاج واجبًا نشطًا وآخر مؤرشفًا، وجود صفّين مش كفاية. اقرأ حالة كل واجب في بيئة الاختبار؛ لو الاثنين نشطين، سجّل «بيانات البداية ما طابقت» و«فحص سلوك الأرشفة لم يُنفّذ». صحّح توليد البيانات الاصطناعية قبل ما تبدأ الفحص، من غير تعديل سجلات حقيقية.</p>
         <p><strong>الملف صحيح بس شو حمّل التطبيق؟</strong> ممكن الملف فيه واجب نشط وآخر مؤرشف، بينما التطبيق عم يقرأ قائمة تجريبية قديمة فيها واجبان نشطان. سجّل «الملف طابق» و«بيانات البداية وقت التشغيل ما طابقت» بشكل منفصل. راجع المصدر اللي استخدمه التطبيق في بيئة الاختبار، وما تفترض إن التوليد أو الأرشفة فيها مشكلة من هالملاحظة لحالها.</p>
-        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مصدر بيانات التجربة</a>
+        <div className={styles.actions}>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مصدر بيانات التجربة</a>
+          <a href="#clean-start-effective-config" className={`${styles.secondary} mt-2`}>شوف كيف تتحقّق من إعداد التشغيل الفعلي</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-path-case" className={styles.jumpTarget}>الملف موجود في النسخة. ليش مسار التجهيز ما لاقاه؟</summary>
