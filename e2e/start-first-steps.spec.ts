@@ -26,6 +26,25 @@ test('partial screen approval leads to blank design evidence without scripts', a
   }
 });
 
+test('the starter workshop bounds the first coding task before storage is decided', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start');
+    const summary = page.getByText('شو أول مهمة قبل ما تطلب من الوكيل يبني الميزة؟', { exact: true });
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('بدون إضافة تخزين أو تسجيل دخول');
+    await expect(example).toContainText('ما ينادى إجراء الحفظ');
+    await expect(example).toContainText('حفظ الواجب يظلّ «لم يُفحص»');
+    await example.getByRole('link', { name: 'افتح خطوة بناء الميزة وحدّد أول مهمة' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/start#step-build');
+    await expect(page.locator('#step-build')).toBeInViewport();
+  } finally {
+    await context.close();
+  }
+});
+
 const lessons = [
   'project-idea-mvp', 'discovery-grill-me', 'git-project-docs', 'ux-blueprint',
   'ai-coding-agent', 'backend-architecture-api-contracts', 'full-stack-journey-testing', 'project-demo-day',
