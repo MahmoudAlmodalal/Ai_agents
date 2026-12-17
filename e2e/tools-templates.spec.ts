@@ -1005,6 +1005,10 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).toContain('| الخيار ورقم المحاولة | نسخة الموديل والبرومبت | الحالة | الدليل أو السبب |\n| --- | --- | --- | --- |\n| ___ | ___ | ___ | ___ |');
       expect(text).not.toContain('لخّص الملاحظة');
       expect(text.match(/المخطّط ___؛ القابل للمقارنة ___؛ المطابق ___؛ المتعذّر ___؛ لم يبدأ ___\./g)).toHaveLength(2);
+      expect(text).toContain('معرّف المحاولة الأولى ونتيجتها: [القيمة والدليل]');
+      expect(text).toContain('نتيجة الرد بعد المساعدة: [المشاهَد والدليل / لم يُفحص]');
+      expect(text).toContain('لا تحسب التصحيح بدل الرد الأول في الخلاصة');
+      expect(text).not.toContain('طابق بعد تلميح');
       expect(text).not.toContain('٣ من ٣');
       expect(text).not.toContain('٢ من ٣');
       expect(text).toContain('نسخة مادة الاختبار المسموح بمشاركتها:');
