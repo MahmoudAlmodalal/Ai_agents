@@ -57,6 +57,6 @@ export const PRODUCTION_WORKSHEETS = [
   { lesson: 16, id: AI_EVALUATION_WORKSHEET_ID, title: 'تقييم اقتراح الذكاء أو الحل الأبسط', artifact: 'ai-evaluation.md', detail: 'سجّل ما جرّبته، حتى لو اخترت عدم إضافة نموذج.', examplesId: DRAFT_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة مراجعة اقتراح الذكاء' },
   { lesson: 17, id: CLEAN_START_WORKSHEET_ID, title: 'تجربة التشغيل من نسخة نظيفة', artifact: 'local-deployment.md', detail: 'وثّق البيئة والخطوات والنتيجة التي رأيتها.', examplesId: CLEAN_START_CASE_INDEX_ID, examplesLabel: 'ارجع لفهرس أمثلة التشغيل' },
   { lesson: 18, id: RELEASE_WORKSHEET_ID, title: 'قرار الإصدار والتراجع', artifact: 'release-checklist.md', detail: 'سجّل شروط النشر، ومتى تؤجّله أو تتراجع.', examplesId: RELEASE_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة قرار الإصدار' },
-  { lesson: 19, id: INCIDENT_WORKSHEET_ID, title: 'سجلّ ملاحظة الفشل', artifact: 'runbook.md', detail: 'افصل القياس عن السبب الذي لم تتأكد منه.' },
+  { lesson: 19, id: INCIDENT_WORKSHEET_ID, title: 'سجلّ ملاحظة الفشل', artifact: 'runbook.md', detail: 'افصل القياس عن السبب الذي لم تتأكد منه.', examplesId: INCIDENT_CASE_INDEX_ID, examplesLabel: 'ارجع لفهرس أمثلة الأعطال' },
   { lesson: 20, id: DEMO_CASE_STUDY_ID, title: 'عرض الثلاث دقائق', artifact: 'case-study.md', detail: 'افصل الخطة عن اللي عُرض فعلًا وطريقة عرضه.', examplesId: DEMO_EXAMPLES_ID, examplesLabel: 'افتح أمثلة قرارات العرض' },
 ] as const;

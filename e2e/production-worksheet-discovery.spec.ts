@@ -91,8 +91,7 @@ for (const javaScriptEnabled of [true, false]) {
         const [id, label, headingText] = worksheetExampleRoutes[index];
         const example = panel.getByRole('link', { name: label, exact: true });
         await expect(example).toHaveCount(1);
-        const exampleRegion = lecture === 19 ? panel.getByRole('region', { name: 'قبل ما تعتمد سجلّ المراقبة' }) : nav;
-        await expect(exampleRegion.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', `#${id}`);
+        await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', `#${id}`);
         await expect(nav.getByRole('link', { name: 'انتقل لخطوات التطبيق على مشروعك' })).toHaveAttribute('href', '#lab-title');
         expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await example.press('Enter');

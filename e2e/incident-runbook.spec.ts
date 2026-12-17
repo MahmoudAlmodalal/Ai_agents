@@ -128,7 +128,7 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`runbook review returns to examples without starting a download (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`runbook links from its download to an example and back without starting a download (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
@@ -145,13 +145,29 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(review.getByRole('list')).toHaveCSS('list-style-type', 'decimal');
       await expect(review).toContainText('أي نقص ممكن يغيّر القرار');
       await expect(review).toContainText('اتفقتوا عليه قبل القياس');
-      const back = review.getByRole('link', { name: 'ارجع لفهرس أمثلة الأعطال' });
+      await expect(review.getByRole('link', { name: 'ارجع لمثال تغطية القياس' })).toBeVisible();
+      await expect(review.getByRole('link', { name: 'راجع مثال غياب قياس العرض في المتصفح' })).toBeVisible();
+      const download = panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' });
+      const back = panel.getByRole('navigation', { name: 'من القالب إلى المحاضرة' }).getByRole('link', { name: 'ارجع لفهرس أمثلة الأعطال' });
+      await download.focus();
+      await page.keyboard.press('Tab');
+      await expect(back).toBeFocused();
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       await expect(page).toHaveURL('/learn/production/19#incident-case-index');
       await expect(index.getByRole('heading')).toBeFocused();
+      await index.getByRole('link', { name: 'التعافي في فترتين متتاليتين' }).press('Enter');
+      const practiceSummary = page.locator('#incident-example-recovery-consecutive');
+      const practice = practiceSummary.locator('..');
+      await expect(practiceSummary).toBeFocused();
+      if (!javaScriptEnabled && await practice.getAttribute('open') === null) await practiceSummary.press('Enter');
+      await expect(practice).toContainText('فترتين متتاليتين حققتا الشرط');
+      await practice.getByRole('link', { name: 'افتح قالب توثيق فترات التعافي' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
+      await expect(summary).toBeFocused();
       await expect(panel).toHaveAttribute('open', '');
+      await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/٤ من ٣٠٠/);
       expect(downloaded).toBe(false);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
