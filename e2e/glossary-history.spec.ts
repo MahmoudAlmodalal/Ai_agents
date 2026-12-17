@@ -36,6 +36,7 @@ test('a glossary fragment restored by Back is visible even if the active search 
   await page.evaluate(() => { location.hash = '#term-http-204'; });
   await expect(noContent).toBeFocused();
   await expect(search).toHaveValue('٢٠٤');
+  await expect(page.getByRole('button', { name: 'ارجع للبحث السابق' })).toHaveCount(0);
   await page.evaluate(() => history.back());
   await expect(page).toHaveURL('/glossary#term-http-202');
   await expect(search).toHaveValue('');
@@ -43,6 +44,16 @@ test('a glossary fragment restored by Back is visible even if the active search 
   await expect(accepted).toBeInViewport();
   await expect(page.locator('main article')).toHaveCount(35);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  const restore = page.getByRole('button', { name: 'ارجع للبحث السابق' });
+  await expect(restore).toHaveAccessibleDescription(/وقفنا الفلتر السابق عشان يفتح التعريف المطلوب/);
+  expect((await restore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await restore.press('Enter');
+  await expect(page).toHaveURL('/glossary');
+  await expect(search).toHaveValue('٢٠٤');
+  await expect(search).toBeFocused();
+  await expect(noContent).toBeVisible();
+  await expect(accepted).toHaveCount(0);
+  await expect(restore).toHaveCount(0);
 });
 
 for (const javaScriptEnabled of [true, false]) {

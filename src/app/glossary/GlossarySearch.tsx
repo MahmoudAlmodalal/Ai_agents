@@ -35,7 +35,7 @@ function BackToNamesIndex({ filtered }: { filtered: boolean }) {
 }
 
 export default function GlossarySearch() {
-  const [query, setQuery] = useState('');
+  const [{ query, displaced }, setLookup] = useState({ query: '', displaced: '' });
   const [ready, setReady] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -52,8 +52,19 @@ export default function GlossarySearch() {
   const indexTerms = [...visible, ...additionalResults];
   const showIndex = !filtered || indexTerms.length > 1;
   function changeLookup(value: string) {
-    setQuery(value);
+    setLookup({ query: value, displaced: '' });
     search.current?.focus();
+  }
+
+  function restoreDisplacedLookup() {
+    if (!displaced) return;
+    // Restoring the search may hide the definition. Remove only the fragment,
+    // and keep the search in memory, not in the address or browser storage.
+    const url = new URL(window.location.href);
+    url.hash = '';
+    window.history.replaceState(window.history.state, '', url);
+    changeLookup(displaced);
+    search.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
 
   useEffect(() => {
@@ -65,7 +76,8 @@ export default function GlossarySearch() {
       const id = fragment.slice(1);
       const fields = fragmentFields.get(id);
       if (!fields) return;
-      setQuery(previous => glossaryMatches(previous, fields) ? previous : '');
+      setLookup(previous => glossaryMatches(previous.query, fields) ? previous
+        : { query: '', displaced: previous.query });
       // An exact definition chosen by fragment takes priority over a search
       // that hid it. Let React render it before moving keyboard focus.
       frame = window.requestAnimationFrame(() => {
@@ -81,7 +93,7 @@ export default function GlossarySearch() {
     const onHash = () => focusDefinition(true);
     const previous = glossaryReturn.take(window.location.href);
     if (previous) {
-      setQuery(previous.query);
+      setLookup({ query: previous.query, displaced: '' });
       setReturnAnchor(previous.anchor);
     } else {
       focusDefinition(false);
@@ -123,7 +135,7 @@ export default function GlossarySearch() {
     {ready ? <div>
       <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+        <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setLookup({ query: event.target.value, displaced: '' })} onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) {
             event.preventDefault();
@@ -140,6 +152,11 @@ export default function GlossarySearch() {
         {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
       </div>
       <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول تعريف، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+      {displaced && <div className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-6 text-[var(--text-muted)]">
+        <p id="glossary-displaced-search">وقفنا الفلتر السابق عشان يفتح التعريف المطلوب. تقدر ترجع لنفس البحث.</p>
+        <button type="button" aria-describedby="glossary-displaced-search" onClick={restoreDisplacedLookup}
+          className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">ارجع للبحث السابق</button>
+      </div>}
     </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
       التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
     </p>}
