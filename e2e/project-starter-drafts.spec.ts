@@ -618,11 +618,18 @@ test('PRD review traces a stale acceptance criterion to decision history without
     const jump = example.getByRole('link', { name: 'ارجع لمثال القرار في سجل القرارات' });
     expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await jump.press('Enter');
-    await expect(page).toHaveURL('/templates#starter-decisions-log');
-    const decision = page.locator('summary#starter-decisions-log');
-    await expect(decision).toBeFocused();
-    if (await decision.locator('..').getAttribute('open') === null) await decision.press('Enter');
-    await expect(decision.locator('..').getByRole('region', { name: 'مثال: قرار تغيّر بعد موافقة جديدة' })).toBeVisible();
+    await expect(page).toHaveURL('/templates#decisions-replaced-example');
+    const decision = page.getByRole('region', { name: 'مثال: قرار تغيّر بعد موافقة جديدة' });
+    await expect(decision.getByRole('heading')).toBeFocused();
+    await expect(decision.getByRole('heading')).toBeInViewport();
+    await page.keyboard.press('Tab');
+    const forward = decision.getByRole('link', { name: 'شوف أثر القرار على معيار القبول' });
+    await expect(forward).toBeFocused();
+    expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#prd-stale-decision-example');
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example.getByRole('heading')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
