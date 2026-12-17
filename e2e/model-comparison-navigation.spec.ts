@@ -141,3 +141,30 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`model trials distinguish prompt changes from model changes (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/models');
+      await page.locator('summary#model-trial-template').press('Enter');
+      await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+      const question = page.locator('summary').filter({ hasText: 'غيّرنا الموديل والبرومبت سوا. شو اللي حسّن الجواب؟' });
+      const example = question.locator('..');
+      expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(example.locator('p').first()).toBeHidden();
+      await question.press('Enter');
+      await expect(question).toBeFocused();
+      await expect(example.locator('p').first()).toBeVisible();
+      await expect(example).toContainText('تغيّر عاملان، فما بنعرف');
+      await expect(example).toContainText('نفس البرومبت على أ وب');
+      await expect(example).toContainText('البرومبت الأول والمعدّل على نفس الموديل');
+      await expect(example).toContainText('المحاولات الإضافية لم تُنفّذ في المثال');
+      await expect(page.getByLabel('نص قالب مقارنة الموديلات')).not.toContainText('لخّص الملاحظة');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
