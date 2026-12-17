@@ -27,6 +27,7 @@ test('historical dashboard records remain readable on a 320px phone', async ({ p
   await page.setViewportSize({ width: 320, height: 800 });
   await page.addInitScript(({ slug, bookmark, quizId, assessmentId, date, legacy }) => {
     localStorage.setItem('engineering_guide_bookmarks', JSON.stringify([slug, bookmark]));
+    localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify([slug]));
     localStorage.setItem('ai-agents-quiz-attempts-v1', JSON.stringify({ schemaVersion: 1, byTopic: {
       [slug]: [{
         attemptId: 'prior-version-attempt', topicSlug: slug, quizId, quizVersion: 1,
@@ -54,6 +55,13 @@ test('historical dashboard records remain readable on a 320px phone', async ({ p
   await expect(oldQuiz).toBeVisible();
   await expect(quiz).toContainText('معرّف اختبار مختلف؛ لا يمكن ترتيب النسختين');
   await expect(quiz.getByRole('link', { name: /افتح الإصدار الحالي من الفحص/ })).toHaveAttribute('href', /#reader-quiz$/);
+  const savedAttempt = page.getByTestId('section-recent-views').getByRole('link', { name: /^اعرض آخر محاولة محفوظة:/ });
+  expect((await savedAttempt.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await savedAttempt.press('Enter');
+  await expect(page).toHaveURL('/dashboard#dashboard-latest-quiz-project-idea-mvp');
+  await expect(quiz).toBeFocused();
+  await expect(quiz).toBeInViewport();
+  await expect(quiz).toContainText('معرّف اختبار مختلف؛ لا يمكن ترتيب النسختين');
   const rubric = page.getByTestId('practical-assessment-row');
   const oldRubric = rubric.getByText(assessmentId, { exact: true });
   await expect(rubric).toContainText('تقييم محفوظ لإصدار سابق');
@@ -192,6 +200,7 @@ test('the visit explanation distinguishes reading position and submitting a quiz
   await page.goto('/dashboard');
   const visits = page.getByTestId('section-recent-views');
   await expect(visits.getByText('زيارة محفوظة', { exact: true })).toBeVisible();
+  await expect(visits.getByRole('link', { name: /^اعرض آخر محاولة محفوظة:/ })).toHaveCount(0);
   const help = visits.getByText('شو الفرق بين الزيارة وموضع القراءة والمحاولة؟', { exact: true });
   expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));

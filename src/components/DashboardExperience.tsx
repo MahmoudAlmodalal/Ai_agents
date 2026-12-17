@@ -279,6 +279,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   const unresolvedBookmarks = snapshot.bookmarks.filter((slug) => !topicBySlug.has(slug));
   const sortedAttempts = [...snapshot.quizAttempts].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+  const latestAttemptByTopic = new Map<string, QuizAttemptRecord>();
+  for (const attempt of sortedAttempts) {
+    if (!latestAttemptByTopic.has(attempt.topicSlug)) latestAttemptByTopic.set(attempt.topicSlug, attempt);
+  }
   const sortedAssessments = [...snapshot.practicalAssessments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   const draftBadges = previewBadgeRules({
     recentlyViewedTopicSlugs: validRecent.map((topic) => topic.slug),
@@ -516,6 +520,12 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               <span className="text-xs text-[var(--text-faint)]">زيارة محفوظة</span>
             </div>
             {topic.readingPlace && <RecentReaderPlace topic={topic} placeInfo={topic.readingPlace} />}
+            {latestAttemptByTopic.has(topic.slug) && (
+              <a href={`#dashboard-latest-quiz-${topic.slug}`} aria-label={`اعرض آخر محاولة محفوظة: ${topic.title}`}
+                className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                اعرض آخر محاولة محفوظة
+              </a>
+            )}
             {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
@@ -546,7 +556,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           const currentQuiz = topic?.quiz;
           const edition = compareQuizAttemptEdition(attempt, currentQuiz);
           const quizMatchesCurrent = edition === 'current';
-          return <li key={`${attempt.topicSlug}-${attempt.quizId}-${attempt.attemptId}`} data-testid="quiz-attempt-row" className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
+          const latestKnownAttempt = topic && latestAttemptByTopic.get(topic.slug) === attempt;
+          return <li key={`${attempt.topicSlug}-${attempt.quizId}-${attempt.attemptId}`} data-testid="quiz-attempt-row"
+            id={latestKnownAttempt ? `dashboard-latest-quiz-${topic.slug}` : undefined} tabIndex={latestKnownAttempt ? -1 : undefined}
+            className="scroll-mt-28 rounded-2xl bg-[var(--bg-card-subtle)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : attempt.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{quizMatchesCurrent ? currentQuiz!.title : <>اختبار محفوظ (<bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi>) · {QUIZ_ATTEMPT_EDITION_LABEL[edition]}</>} · نسخة الاختبار {attempt.quizVersion}</p></div><strong className="text-lg font-black" dir="ltr">{attempt.score} / {attempt.maxScore}</strong></div>
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">صحيح: {attempt.correctCount} · غير صحيح: {attempt.incorrectCount} · بلا إجابة: {attempt.unansweredCount} · {formatDate(attempt.submittedAt)}</p>
             <p className="mt-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs leading-6">{attempt.previewOnly ? 'نتيجة معاينة لفحصك الذاتي وفق سياسة التصحيح المعتمدة، وبانتظار المراجعة التعليمية للموضوع.' : 'نتيجة فحص ذاتي معتمدة ومحفوظة.'} لا تعني هذه النتيجة إكمال العمل العملي أو إتقانه، والتقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
