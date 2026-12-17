@@ -243,6 +243,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(illustration).toContainText('أعد الحالة الأصلية ببيانات اصطناعية');
       await expect(illustration).toContainText('تأكّد إن كل حساب بيعرض طلبه، وطلب الحساب الآخر مش ظاهر');
       await expect(illustration).toContainText('فصل القوائم بين الحسابات: لم يُفحص');
+      await expect(illustration).toContainText('إعادة الزميل: لم تُنفّذ؛ ملف بيانات البداية ناقص');
+      await expect(illustration).toContainText('خليه يعيد الحالة بمحاولة مستقلة');
       const jump = illustration.getByRole('link', { name: 'ارجع لمسودة تسجيل المحاولات' });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
@@ -255,6 +257,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(source).toContainText('المحاولة السابقة إن كانت إعادة فحص');
       await expect(source).toContainText('[ما تغيّر في النسخة أو بيانات البداية أو الإعداد');
       await expect(source).not.toContainText('قائمة فاضية');
+      await expect(source).toContainText('معرّف محاولته ونتيجتها، أو آخر خطوة وعائق');
+      await expect(source).not.toContainText('ملف بيانات البداية ناقص');
       await expect(source).not.toContainText('مثال افتراضي من BorrowHub');
       await expect(source).not.toContainText('RUN-01');
       if (javaScriptEnabled) {
