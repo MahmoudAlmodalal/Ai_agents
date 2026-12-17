@@ -2,7 +2,7 @@
 
 import { COURSE_MATERIALS_DOWNLOAD_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpLeft,
   BookOpen,
@@ -121,16 +121,31 @@ function ReaderActivityLink({ topic, anchor, label }: { topic: DashboardTopic; a
 
 function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: DashboardTopic; placeInfo: NonNullable<DashboardTopic['readingPlace']>; latest?: boolean }) {
   const [place, setPlace] = useState<{ id: string; label: string } | null>(null);
+  const resume = useRef<HTMLAnchorElement>(null);
+  const fallback = useRef<HTMLAnchorElement | null>(null);
+  useLayoutEffect(() => {
+    if (place || !fallback.current) return;
+    const target = fallback.current;
+    fallback.current = null;
+    if (target.isConnected && document.activeElement === document.body) target.focus();
+  }, [place]);
   useEffect(() => {
     const { sections, version } = placeInfo;
     const key = readerPlaceKey(topic.slug);
+    const update = (next: typeof place) => {
+      const link = resume.current;
+      fallback.current = !next && link && document.activeElement === link
+        ? link.closest('[data-dashboard-reading-entry]')?.querySelector<HTMLAnchorElement>(`a[href="/learn/${topic.slug}"]`) ?? null
+        : null;
+      setPlace(next);
+    };
     const refresh = () => {
       try {
         const marker = readReaderPlace(window.localStorage, topic.slug, version, sections);
         const tuple = marker.state === 'saved' ? sections.find(([id]) => id === marker.anchor) : null;
-        setPlace(tuple ? { id: tuple[0], label: tuple[1] } : null);
+        update(tuple ? { id: tuple[0], label: tuple[1] } : null);
       } catch {
-        setPlace(null);
+        update(null);
       }
     };
     const onStorage = (event: StorageEvent) => {
@@ -145,7 +160,7 @@ function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: Dashbo
     };
   }, [topic, placeInfo]);
   if (!place) return null;
-  return <a href={`/learn/${topic.slug}#${place.id}`} className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+  return <a ref={resume} href={`/learn/${topic.slug}#${place.id}`} className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     <span className="min-w-0 [overflow-wrap:anywhere]">{latest ? 'تابع آخر موضوع من:' : 'تابع من:'} <bdi dir="auto">{place.label}</bdi><span className="sr-only">، الدرس: {topic.title}</span></span>
   </a>;
 }
@@ -421,7 +436,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           <p className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><BookOpen className="h-4 w-4" aria-hidden="true" /> سجلات هذا المتصفح فقط</p>
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
-          {latestVisitedTopic && <div className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          {latestVisitedTopic && <div data-dashboard-reading-entry="" className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <Link href={`/learn/${latestVisitedTopic.slug}`} prefetch={false} aria-describedby="dashboard-last-visit-help"
               className="inline-flex min-h-[44px] max-w-full items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               <span>افتح آخر موضوع زرته: {latestVisitedTopic.title}</span>
@@ -513,7 +528,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     <div className="mt-6 grid gap-5 lg:grid-cols-2">
       <ActivitySection testId="section-recent-views" title="زيارات المواضيع الأخيرة" icon={Clock3} description="وفق قرار صاحب المقرر، فتح الموضوع يسجل زيارة حديثة فقط ولا يسجل إكماله. يعرض آخر خمسة موضوعات دون مؤشر إنجاز. يظهر رابط متابعة فقط للقسم اللي حفظته بنفسك في هذا المتصفح.">
         {validRecent.length ? <ol className="space-y-2">{validRecent.map((topic, index) => {
-          return <li key={topic.slug} className="rounded-xl bg-[var(--bg-card-subtle)] p-3">
+          return <li key={topic.slug} data-dashboard-reading-entry="" className="rounded-xl bg-[var(--bg-card-subtle)] p-3">
             <div className="flex items-center justify-between gap-3">
               <span className="shrink-0 text-xs text-[var(--text-muted)]">{index + 1}</span>
               <TopicLink topic={topic} />

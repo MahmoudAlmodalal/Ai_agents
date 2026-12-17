@@ -239,7 +239,7 @@ test.describe('Learner dashboard and export', () => {
     page.on('download', () => { downloads += 1; });
     await page.goto('/dashboard');
     const exportButton = page.getByTestId('learning-export');
-    await expect(exportButton).toHaveAccessibleDescription(/مش مزامنة أو استعادة.*راجع تخصيصات البرومبت/);
+    await expect(exportButton).toHaveAccessibleDescription(/تخصيصات البرومبت.*تفاصيل مشروعك.*مش مزامنة أو استعادة.*راجع الملف قبل المشاركة/);
     const info = page.getByText('شو جوّا حزمة التعلّم؟', { exact: true });
     const details = info.locator('..');
     await expect(details).not.toHaveAttribute('open', '');
@@ -1376,6 +1376,46 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
     expect(remoteRequests).toEqual([]);
   } finally {
     await context.close();
+  }
+});
+
+test('dashboard reading links keep keyboard focus in the same card after another tab clears a place', async ({ page, context }) => {
+  const reader = await context.newPage();
+  try {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const lesson = '/learn/project-idea-mvp';
+    await reader.goto(lesson);
+    const picker = reader.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await expect(picker.locator('summary')).toBeVisible();
+    await picker.locator('summary').press('Enter');
+    const setPlace = async () => {
+      await picker.getByRole('combobox').selectOption('reader-checklist');
+      await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+      await expect(picker.getByRole('status')).toHaveText('انحفظ موضعك: قائمة التحقق.');
+    };
+    await setPlace();
+    await page.goto('/dashboard');
+    const headerResume = page.getByRole('link', { name: /تابع آخر موضوع من:/ });
+    const headerStart = page.getByRole('link', { name: /افتح آخر موضوع زرته:/ });
+    const recent = page.getByRole('region', { name: 'زيارات المواضيع الأخيرة' });
+    const recentResume = recent.getByRole('link', { name: /تابع من:/ });
+    const recentStart = recent.locator(`a[href="${lesson}"]`);
+    const clear = picker.getByRole('button', { name: 'امسح الموضع' });
+    for (const [resume, start] of [[headerResume, headerStart], [recentResume, recentStart]]) {
+      await expect(resume).toHaveAttribute('href', lesson + '#reader-checklist');
+      await resume.focus();
+      await expect(resume).toBeFocused();
+      await clear.press('Enter');
+      await expect(headerResume).toHaveCount(0);
+      await expect(recentResume).toHaveCount(0);
+      await expect(start).toBeFocused();
+      await setPlace();
+      await expect(resume).toBeVisible();
+      await expect(start).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await reader.close();
   }
 });
 
