@@ -176,6 +176,16 @@ test('a queued report is not ready and a late result does not satisfy the releas
     await expect(example).toContainText('عند ٣٠ ثانية وظهر بعد ٤٥');
     await expect(example).toContainText('شرط الـ٣٠ ثانية فشل');
     await expect(example).toContainText('ما شغّلنا تصديرًا حقيقيًا');
+    const pair = example.getByText('طلبنا تقريرين بلغتين، والثاني جهز أولًا. لأي طلب هذا الملف؟', { exact: true });
+    const pairDetails = pair.locator('..');
+    await expect(pairDetails.getByText(/اربط الملف العربي بالطلب الثاني/)).toBeHidden();
+    expect((await pair.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await pair.press('Enter');
+    await expect(pair).toBeFocused();
+    await expect(pairDetails).toContainText('لغة كل تقرير بتتثبّت وقت طلبه');
+    await expect(pairDetails.getByText(/اربط الملف العربي بالطلب الثاني/)).toBeVisible();
+    await expect(pairDetails).toContainText('ظهور العربي ما بيعني إن الإنجليزي جهز أو فشل');
+    await expect(pairDetails).toContainText('قِس مهلة كل طلب من لحظة إرساله');
     await example.getByRole('link', { name: 'افتح قالب توثيق جاهزية التقرير' }).press('Enter');
     const worksheet = page.locator('#release-decision-worksheet');
     await expect(worksheet).toBeFocused();
