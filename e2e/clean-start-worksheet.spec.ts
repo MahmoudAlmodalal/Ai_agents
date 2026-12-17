@@ -462,6 +462,10 @@ test('the list practice links to blank evidence for an attempted retry', async (
       panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await draft.inputValue());
+    const retryCase = panel.getByText('غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟', { exact: true });
+    await retryCase.press('Enter');
+    await expect(retryCase.locator('..')).toContainText('الثاني طلب لفلتر مختلف');
+    await expect(retryCase.locator('..')).toContainText('الإعادة لم تُنفّذ');
     const back = panel.getByRole('link', { name: 'راجع تمرين تعذّر التحميل بعد تغيير الفلتر' });
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await back.press('Enter');

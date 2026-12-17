@@ -21,6 +21,11 @@ export function TestEvidenceTemplate() {
       <p>في مشروعك سجّل النتيجة الفعلية بعد التشغيل، مش من المثال. وحتى لو نجح فحص العدّ، ما بيثبت إن الرقم ظهر صح بالواجهة؛ هذا فحص منفصل.</p>
     </details>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
+    <details className={styles.releaseAnswer}>
+      <summary>غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟</summary>
+      <p><strong>مثال افتراضي:</strong> تحميل «المؤرشف» تعذّر، ثم اخترت «النشط» وظهرت واجبات. سجّل «تحميل المؤرشف: تعذّر» و«تحميل النشط: نجح». الثاني طلب لفلتر مختلف، مش إعادة للمؤرشف.</p>
+      <p>إذا زر «أعد المحاولة» المفروض يحمّل المؤرشف، تحقّق من الفلتر اللي طُلب فعليًا، مش عنوان الزر بس. ما سجّلنا نتيجة لإعادة المؤرشف في المثال؛ الإعادة لم تُنفّذ.</p>
+    </details>
     <a href="/learn/production/17#clean-start-filter-practice" className={`${styles.secondary} mt-3`}>راجع تمرين تعذّر التحميل بعد تغيير الفلتر</a>
   </details>;
 }
