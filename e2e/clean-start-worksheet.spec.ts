@@ -67,6 +67,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('السجل موجود');
       await expect(example).toContainText('العرض ما طابق المتوقع');
       await expect(example).toContainText('افحص الصفحة والفلتر');
+      await expect(example.getByText('التحميل نجح وما في مطابقات', { exact: true }).locator('..')).toContainText('ما في واجبات مؤرشفة');
+      await expect(example.getByText('التحميل تعذّر', { exact: true }).locator('..')).toContainText('عدد النتائج غير معروف');
       await expect(example).toContainText('غير متحقق');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
