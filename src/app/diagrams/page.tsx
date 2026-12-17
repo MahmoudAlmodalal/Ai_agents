@@ -94,6 +94,13 @@ export default function DiagramsPage() {
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تختار Activity ولا Sequence؟</summary>
             <p><strong>Activity أنسب هون:</strong> ارسم نقطة قرار بعد فحص البيانات، وسمِّ كل مسار بشرطه. في سؤال عن مين أرسل الطلب ومتى رجع الرد، <bdi dir="ltr">Sequence</bdi> بيجاوب سؤالًا مختلفًا.</p>
             <p className="mt-2"><strong>ولو السؤال مين عليه الخطوة الجاية؟</strong> في نفس التمرين، اقسم مخطط النشاط لمسارين حسب المسؤول: الطالب يكمل البيانات الناقصة، والمراجع يستلم الطلب المكتمل. السهم بين المسارين يبيّن انتقال المسؤولية، مش إن الخطوتين بصيروا بنفس الوقت. وإذا ما اتّفقتوا مين يفحص اكتمال البيانات، خلّي مسؤول الخطوة «لم يُحسم» بدل ما تنسبها لدور من عندك.</p>
+            <div className="mt-3 rounded-lg bg-[var(--bg-card-subtle)] p-3">
+              <h3 className="font-bold">من السهم إلى شرط قبول قابل للاختبار</h3>
+              <p className="mt-1"><strong>قبل الاستكمال:</strong> إذا أرسل الطالب طلبًا ناقصًا، تظهر له البيانات المطلوبة، ولا يظهر رقم الطلب في قائمة المراجع.</p>
+              <p className="mt-1"><strong>بعد الاستكمال:</strong> لما يكمّل الطالب نفس الطلب ويرسله، يظهر رقم الطلب نفسه مرة واحدة في قائمة المراجع، بحالة «قيد المراجعة».</p>
+              <p className="mt-1">في بيئة اختبار، افتح قائمتَي الطالب والمراجع بحسابين تجريبيين وتتبّع نفس رقم الطلب. رسالة «تم الإرسال» عند الطالب لحالها ما بتثبت إن المراجع استلمه. هاي نتائج متوقعة، مش اختبار منفّذ.</p>
+              <a href="/learn/production/15#qa-evidence-worksheet" className={`mt-1 ${exampleLinkClass}`}>افتح قالب توثيق شو شفت بكل مسار</a>
+            </div>
             <p className="mt-2 text-[var(--text-muted)]">جرّبها بمشروعك: اكتب شرط القرار ونتيجة كل مسار. إذا الشرط مش معتمد، سجّله كسؤال مفتوح بدل رسمه كقاعدة نهائية.</p>
             <a href="#diagram-guide-activity" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط النشاط</a>
             <Link href={ACTIVITY_SEQUENCE_COMPARISON_PATH} className={`mt-1 ${exampleLinkClass}`}>افتح مقارنة Activity وSequence في المختبر</Link>

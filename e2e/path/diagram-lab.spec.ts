@@ -1021,6 +1021,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(exercise).toContainText('الطالب يكمل البيانات الناقصة، والمراجع يستلم الطلب المكتمل');
       await expect(exercise).toContainText('السهم بين المسارين يبيّن انتقال المسؤولية');
       await expect(exercise).toContainText('مسؤول الخطوة «لم يُحسم»');
+      await expect(exercise.getByRole('heading', { name: 'من السهم إلى شرط قبول قابل للاختبار' })).toBeVisible();
+      await expect(exercise).toContainText('ولا يظهر رقم الطلب في قائمة المراجع');
+      await expect(exercise).toContainText('يظهر رقم الطلب نفسه مرة واحدة في قائمة المراجع');
+      await expect(exercise).toContainText('هاي نتائج متوقعة، مش اختبار منفّذ');
       const direct = exercise.getByRole('link', { name: 'افتح مقارنة Activity وSequence في المختبر' });
       expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await direct.press('Enter');
@@ -1046,8 +1050,14 @@ for (const javaScriptEnabled of [true, false]) {
         await fallback.press('Enter');
       }
       await expect(page).toHaveURL(guide);
-      await expect(exercise.getByRole('heading')).toBeInViewport();
+      await expect(exercise.getByRole('heading', { level: 2 })).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const worksheet = exercise.getByRole('link', { name: 'افتح قالب توثيق شو شفت بكل مسار' });
+      if (!(await worksheet.isVisible())) await exercise.getByText('تختار Activity ولا Sequence؟', { exact: true }).press('Enter');
+      expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheet.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      await expect(page.locator('#qa-evidence-worksheet')).toBeInViewport();
     } finally {
       await context.close();
     }
