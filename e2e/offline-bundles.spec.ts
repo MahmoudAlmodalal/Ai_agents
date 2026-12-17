@@ -2855,7 +2855,11 @@ test.describe('production offline bundles', () => {
     await waitForController(page);
     const tools = page.getByRole('group', { name: 'قسم حفظ نسخة الدرس' });
     await expect(tools).toBeInViewport();
-    await expect(tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true })).toBeVisible();
+    const update = tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true });
+    await expect(update).toBeVisible();
+    const versionPair = tools.getByText(/الإصدار المفتوح:.*الإصدار المحفوظ في هذا المتصفح:/);
+    await expect(versionPair.locator('bdi[dir="ltr"]')).toHaveText([String(before!.payload.contentVersion), String(before!.payload.contentVersion)]);
+    await expect(update).toHaveAccessibleDescription(new RegExp('الإصدار المفتوح: ' + before!.payload.contentVersion + '.*الإصدار المحفوظ في هذا المتصفح: ' + before!.payload.contentVersion + '.*فتح أدوات الحفظ ما بيحدّث'));
     expect((await activeBundle(page))?.pointer.bundleId).toBe(originalBundleId);
     await tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).press('Enter');
     await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 45000 });

@@ -64,6 +64,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const saveFailureId = React.useId();
   const connectionNoticeId = React.useId();
   const updateScopeId = React.useId();
+  const versionPairId = React.useId();
   const bookmarkHelpId = React.useId();
   const [disconnected, setDisconnected] = React.useState(false);
   React.useEffect(() => {
@@ -286,7 +287,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             {...networkAction}
             className={buttonClass}
             aria-label="تحديث النسخة المحفوظة"
-            aria-describedby={disconnected ? `${updateScopeId} ${connectionNoticeId}` : updateScopeId}
+            aria-describedby={[versionComparison !== 'unknown' && versionPairId, updateScopeId, disconnected && connectionNoticeId].filter(Boolean).join(' ')}
             title="تحديث نص ومخططات الموضوع مع الحفاظ على النسخة السابقة في حال فشل التحديث"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -294,6 +295,11 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           </button>
           {/* Use the cached document rather than a client-side route payload when offline. */}
           <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>اعرض نسخة هذا الدرس في المحفوظات</a>
+          {versionComparison !== 'unknown' && (
+            <p id={versionPairId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+              الإصدار المفتوح: <bdi dir="ltr">{learningContent?.contentVersion}</bdi> · الإصدار المحفوظ في هذا المتصفح: <bdi dir="ltr">{offlineContentVersion}</bdi>.
+            </p>
+          )}
           <p id={updateScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.</p>
         </>
       )}
