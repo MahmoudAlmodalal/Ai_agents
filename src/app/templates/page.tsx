@@ -239,6 +239,7 @@ export default function TemplatesPage() {
             <h3 id="handoff-evidence-version" tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>فتح التقرير، بس طلع من نسخة قديمة</h3>
             <p>مثال ثاني: المستلم قدر يفتح التقرير، بس معرّف الإصدار جوّاه «أ» والتسليم للنسخة «ب». سجّل «الوصول: تأكّد» و«مطابقة نسخة الدليل: لم تطابق». تطابق اسم الملف ما بكفي، ونجاح اختبار «أ» مش دليل للنسخة «ب».</p>
             <p className="mt-1">بعد موافقة صاحب الدليل، شارك نسخة مصرح بها ومربوطة بالمعرّف المطلوب، وتأكد إن المستلم نفسه فتح هالنسخة. إذا بس إنت فتحتها بحسابك، سجّل «وصول المستلم: لم يُفحص».</p>
+            <p className="mt-1"><strong>حتى لو النسخة مطابقة:</strong> إذا التقرير فيه محاولة لحفظ واجب ومحاولة لفتح القائمة، حدّد معرّف محاولة الحفظ عند ربط دليل معيار الحفظ. نجاح فتح القائمة لنفس النسخة مش دليل إن الحفظ نجح. إذا ما في محاولة حفظ، اكتب «لم يُفحص».</p>
           </div>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>
         </details>

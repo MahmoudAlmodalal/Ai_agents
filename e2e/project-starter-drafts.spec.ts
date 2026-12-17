@@ -714,6 +714,7 @@ test('test results lead directly to the handoff evidence-version check without s
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport();
     await expect(heading.locator('..')).toContainText('مطابقة نسخة الدليل: لم تطابق');
+    await expect(heading.locator('..')).toContainText('نجاح فتح القائمة لنفس النسخة مش دليل إن الحفظ نجح');
     await page.keyboard.press('Tab');
     const next = heading.locator('xpath=ancestor::details[1]').getByRole('link', { name: 'ارجع لمسودة التسليم وسجّل شو تأكّد' });
     await expect(next).toBeFocused();
@@ -722,7 +723,9 @@ test('test results lead directly to the handoff evidence-version check without s
     const handoff = page.locator('summary#starter-handoff');
     await expect(handoff).toBeFocused();
     if (await handoff.locator('..').getAttribute('open') === null) await handoff.press('Enter');
-    await expect(handoff.locator('..').locator('pre')).not.toContainText('مطابقة نسخة الدليل: لم تطابق');
+    const blank = handoff.locator('..').locator('pre');
+    await expect(blank).not.toContainText('مطابقة نسخة الدليل: لم تطابق');
+    await expect(blank).toContainText('معرّف الحالة والمحاولة');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
