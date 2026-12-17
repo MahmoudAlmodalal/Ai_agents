@@ -69,6 +69,15 @@ export default function DiagramsPage() {
             <p className="mt-1">إذا عرفت إن الحدث هو الموافقة ولسه ما حُسم مين بوافق، سجّل «صاحب الموافقة: سؤال مفتوح» بدل ما تفترض إن أي مستخدم عنده الصلاحية. بعد حسم القاعدة، ارسم الانتقال وراجعها مع صاحب القرار.</p>
             <a href="#diagram-guide-state-inputs" className={`mt-2 ${exampleLinkClass}`}>اقرأ مدخلات مخطط الحالة قبل الرسم</a>
           </details>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm leading-7">
+            <summary id="diagram-guide-render-or-test" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الرسم اشتغل. هل القاعدة صحيحة وهل التطبيق نفّذها؟</summary>
+            <div className="space-y-2 pb-3 text-[var(--text-muted)]">
+              <p><strong>مثال تدريبي:</strong> المحرّر عرض مخطط نشاط لرَحلة استعارة بدون خطأ. بس السهم المسمّى «البيانات ناقصة» بيروح للمراجعة، بينما القاعدة في التمرين بتقول يرجع للطالب ليكمّلها.</p>
+              <p><strong>راجع الرسم أولًا:</strong> نجاح العرض بيقول إن المحرّر قدر يرسمه، مش إن الفرع طابق القاعدة. صحّح مسار «البيانات ناقصة» واستعمل نفس القاعدة مرجعًا، بدل ما تضيف مخطط ثاني لتغطّي التعارض.</p>
+              <p><strong>وبعدها افحص التطبيق:</strong> جرّب في بيئة اختبار طلبًا اصطناعيًا ناقصًا. تحقّق إذا التطبيق وضّح النقص وما أرسل الطلب للمراجعة. سجّل شو شفت فعلًا. إذا صحّحت الرسم بس، اكتب «فحص التطبيق لم يُنفّذ»، مش «نجح».</p>
+              <a href="/learn/production/15#qa-proof-expected-rejection" className={exampleLinkClass}>شوف كيف تفحص الرفض المتوقع</a>
+            </div>
+          </details>
         </section>
 
         <nav aria-labelledby={exampleIndexId} className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">

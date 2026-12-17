@@ -256,3 +256,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a rendered diagram is not acceptance evidence (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/diagrams');
+      const summary = page.locator('#diagram-guide-render-or-test');
+      const example = summary.locator('..');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(example.locator('p').first()).toBeHidden();
+      await summary.press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(example.locator('p').first()).toBeVisible();
+      await expect(example).toContainText('مش إن الفرع طابق القاعدة');
+      await expect(example).toContainText('فحص التطبيق لم يُنفّذ');
+      await page.keyboard.press('Tab');
+      const verify = example.getByRole('link', { name: 'شوف كيف تفحص الرفض المتوقع' });
+      await expect(verify).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-expected-rejection');
+      await expect(page.locator('#qa-proof-expected-rejection')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
