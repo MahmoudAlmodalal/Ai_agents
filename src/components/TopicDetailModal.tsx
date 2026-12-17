@@ -23,6 +23,7 @@ interface TopicDetailModalProps {
   totalTopics: number;
   openDiagramInitially?: boolean;
   opener?: HTMLElement | null;
+  getFallbackReturnTarget?: () => HTMLElement | null;
   nextTopicPending?: boolean;
   onListen: (topic: TopicItem, opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
@@ -39,6 +40,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   totalTopics,
   openDiagramInitially = false,
   opener,
+  getFallbackReturnTarget,
   nextTopicPending = false,
   onListen,
   isCurrentlySpeaking,
@@ -144,7 +146,13 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
       if (returnTarget?.isConnected && !returnTarget.closest('[inert]')) {
         returnTarget.focus({ preventScroll: true });
       } else {
-        document.getElementById('main-content')?.focus({ preventScroll: true });
+        const fallback = getFallbackReturnTarget?.();
+        if (fallback?.isConnected && !fallback.closest('[inert]')) {
+          fallback.focus({ preventScroll: true });
+          fallback.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else {
+          document.getElementById('main-content')?.focus({ preventScroll: true });
+        }
       }
     };
   }, []);

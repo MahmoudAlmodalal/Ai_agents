@@ -366,3 +366,39 @@ test('searching outside favorites preserves the query, current content filter an
   expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('closing a preview after removing its favorite restores focus to the next card or empty state', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp', 'discovery-grill-me'])));
+  await page.goto('/');
+  const favorite = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await expect(favorite).toBeEnabled();
+  await favorite.press('Enter');
+  const cards = page.locator('article.topic-card');
+  await expect(cards).toHaveCount(2);
+  const nextTitle = await cards.nth(1).locator('h3 a').getAttribute('href');
+  const dialog = page.getByRole('dialog');
+  for (const count of [1, 0]) {
+    await cards.first().getByRole('button', { name: 'معاينة سريعة' }).press('Enter');
+    const remove = dialog.getByRole('button', { name: 'إزالة من المفضلة', exact: true });
+    await remove.press('Enter');
+    await expect(dialog.getByRole('button', { name: 'حفظ في المفضلة', exact: true })).toBeFocused();
+    await expect(cards).toHaveCount(count);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    if (count) {
+      const title = cards.first().locator('h3 a');
+      await expect(title).toHaveAttribute('href', nextTitle!);
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport();
+    } else {
+      const empty = page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً', exact: true });
+      await expect(empty).toBeFocused();
+      await expect(empty).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('button', { name: 'استعراض كافة المواضيع' })).toBeFocused();
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

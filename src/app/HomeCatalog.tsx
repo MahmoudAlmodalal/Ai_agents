@@ -122,6 +122,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // State: Modal Detail Reader
   const [activeTopicId, setActiveTopicId] = React.useState<string | null>(null);
   const previewOpener = React.useRef<HTMLElement | null>(null);
+  const removedPreviewCardIndex = React.useRef<number | null>(null);
   const previewOptions = React.useRef<HTMLDivElement>(null);
   const previewLessonLink = React.useRef<HTMLAnchorElement>(null);
   const [previewDiagramRequested, setPreviewDiagramRequested] = React.useState(false);
@@ -222,7 +223,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   }, []);
 
   const handleOpenTopic = React.useCallback((topicId: string, section?: 'diagram', opener?: HTMLElement) => {
-    if (opener) previewOpener.current = opener;
+    if (opener) {
+      previewOpener.current = opener;
+      removedPreviewCardIndex.current = null;
+    }
     const slug = resolveCanonicalSlug(topicId);
     const request = ++previewRequest.current;
     if (loadedPreview.current) {
@@ -375,6 +379,25 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     return filteredTopics.slice(0, INITIAL_TOPIC_COUNT);
   }, [filteredTopics, isFiltered, isExpanded]);
 
+
+  function handlePreviewBookmark(topicId: string) {
+    const slug = resolveCanonicalSlug(topicId);
+    const opener = previewOpener.current;
+    if (showFavoritesOnly && opener && bookmarks.includes(slug)) {
+      const index = visibleTopics.findIndex(topic => topic.slug === slug);
+      if (index >= 0 && topicGrid.current?.children[index]?.contains(opener)) removedPreviewCardIndex.current = index;
+    }
+    handleToggleBookmark(topicId);
+  }
+
+  function getPreviewFallback() {
+    const index = removedPreviewCardIndex.current;
+    removedPreviewCardIndex.current = null;
+    if (index === null) return null;
+    const cards = topicGrid.current?.children;
+    const next = cards?.[Math.min(index, cards.length - 1)]?.querySelector<HTMLAnchorElement>('h3 a[href]');
+    return next ?? document.getElementById('catalog-empty-results-title');
+  }
 
   function handleCatalogBookmark(topicId: string, opener: HTMLButtonElement) {
     const slug = resolveCanonicalSlug(topicId);
@@ -1180,11 +1203,12 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           totalTopics={TOPICS.length}
           openDiagramInitially={previewDiagramRequested}
           opener={previewOpener.current}
+          getFallbackReturnTarget={getPreviewFallback}
           nextTopicPending={TOPICS[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
           onListen={(t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); }}
           isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id}
           isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
-          onToggleBookmark={handleToggleBookmark}
+          onToggleBookmark={handlePreviewBookmark}
         />
       )}
       </AnimatePresence>
