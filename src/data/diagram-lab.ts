@@ -6,7 +6,10 @@ export const STATE_ERD_GUIDE_PATH = '/diagrams#diagram-guide-state-or-erd';
 export const ACTIVITY_SEQUENCE_COMPARISON_ANCHOR = 'compare-activity-sequence';
 export const ACTIVITY_SEQUENCE_COMPARISON_PATH = `/learn/diagram-lab#${ACTIVITY_SEQUENCE_COMPARISON_ANCHOR}`;
 export const ACTIVITY_SEQUENCE_GUIDE_PATH = '/diagrams#diagram-guide-branch-example';
-export type LinkedDiagramComparison = 'state-vs-erd' | 'activity-vs-sequence';
+export const DOMAIN_CLASS_COMPARISON_ANCHOR = 'compare-domain-class';
+export const DOMAIN_CLASS_COMPARISON_PATH = `/learn/diagram-lab#${DOMAIN_CLASS_COMPARISON_ANCHOR}`;
+export const DOMAIN_CLASS_GUIDE_PATH = '/diagrams#diagram-guide-domain-or-class';
+export type LinkedDiagramComparison = 'state-vs-erd' | 'activity-vs-sequence' | 'domain-vs-class';
 
 export type DiagramFamily = 'Mermaid' | 'PlantUML' | 'DBML';
 

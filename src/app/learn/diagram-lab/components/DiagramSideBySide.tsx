@@ -7,6 +7,7 @@ import {
   resolveDiagramTopicLink,
   STATE_ERD_GUIDE_PATH,
   ACTIVITY_SEQUENCE_GUIDE_PATH,
+  DOMAIN_CLASS_GUIDE_PATH,
   type LinkedDiagramComparison,
 } from '@/src/data/diagram-lab.ts';
 import {
@@ -68,6 +69,13 @@ const PRESET_COMPARISONS: PresetComparison[] = [
     diagramAId: 'state',
     diagramBId: 'erd',
     keyTakeaway: 'في طلب الاستعارة، State يبيّن الحدث اللي يغيّر حالة الطلب. ERD يبيّن وين ينحفظ الطلب وكيف يرتبط بصاحبه. وجود حقل حالة ما بيثبت حفظ تاريخ الانتقالات.',
+  },
+  {
+    id: 'domain-vs-class',
+    title: 'Domain Model مقابل Class',
+    diagramAId: 'domain-model',
+    diagramBId: 'class',
+    keyTakeaway: 'في طلب الاستعارة، نموذج المجال يوضّح معنى الطالب والمعدّة والطلب وعلاقتهم. مخطط الكلاسات يوضّح مين بالكود مسؤول عن فحص توفّر المعدّة. تحويل كل مفهوم إلى كلاس مستقل مش شرط.',
   },
   {
     id: 'erd-vs-class',
@@ -156,6 +164,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
         {activePreset?.id === 'activity-vs-sequence' && <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين تفرّع المسارات في دليل المخططات
+        </Link>}
+        {activePreset?.id === 'domain-vs-class' && <Link href={DOMAIN_CLASS_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود
         </Link>}
       </div>
 

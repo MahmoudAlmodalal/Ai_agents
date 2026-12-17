@@ -1,6 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { ACTIVITY_SEQUENCE_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
+import { ACTIVITY_SEQUENCE_COMPARISON_PATH, DOMAIN_CLASS_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
 import { BidiText } from '@/src/components/BidiText';
 
 export const metadata = coursePageMetadata(
@@ -171,6 +171,7 @@ export default function DiagramsPage() {
               </div>
             </dl>
             <p className="mt-2 text-[var(--text-muted)]">جرّب بمشروعك: اكتب سؤالًا عن معنى مفهوم، وسؤالًا عن مسؤولية في الكود. ارسم للمفهوم أولًا إذا المعنى لسه مبهم، وسجّل القاعدة كغير محسومة إذا ما عندك قرار؛ المخطط مش دليل إنها نُفّذت.</p>
+            <Link href={DOMAIN_CLASS_COMPARISON_PATH} className={`mt-1 ${exampleLinkClass}`}>قارن نموذج المجال والكلاسات في المختبر</Link>
           </details>
           <BackToDiagramExamples />
         </section>

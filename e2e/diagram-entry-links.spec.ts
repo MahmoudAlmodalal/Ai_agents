@@ -148,3 +148,38 @@ test('the domain and class questions reach different authored inputs without Jav
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the domain and class example opens its exact comparison or written fallback (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 820 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/diagrams#diagram-guide-domain-or-class');
+      const example = page.locator('#diagram-guide-domain-or-class').locator('..');
+      await example.getByText('أي مخطط يجاوب كل سؤال؟', { exact: true }).press('Enter');
+      await example.getByRole('link', { name: 'قارن نموذج المجال والكلاسات في المختبر' }).press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#compare-domain-class');
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('group', { name: 'اختيار طريقة مقارنة المخططات' })).toBeFocused();
+        const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+        const left = panel.getByRole('combobox', { name: 'المخطط الأول:' });
+        const right = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
+        await expect(left).toHaveValue('domain-model');
+        await expect(right).toHaveValue('class');
+        await panel.getByRole('button', { name: 'بدّل ترتيب المخططين' }).press('Enter');
+        await expect(left).toHaveValue('class');
+        await expect(right).toHaveValue('domain-model');
+        await expect(panel.getByRole('status').filter({ hasText: 'تحويل كل مفهوم إلى كلاس مستقل مش شرط' })).toBeVisible();
+        await panel.getByRole('link', { name: 'افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود' }).press('Enter');
+      } else {
+        await expect(page.locator('#diagram-comparison-readiness')).toBeInViewport();
+        await page.getByRole('link', { name: 'تمرين نموذج المجال والكلاسات في الدليل' }).press('Enter');
+      }
+      await expect(page).toHaveURL('/diagrams#diagram-guide-domain-or-class');
+      await expect(example.getByRole('heading')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
