@@ -73,15 +73,23 @@ test('a failed save keeps the last working place and never announces success', a
   await page.evaluate(key => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, value) {
-      if (k === key) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      if (k === key && !document.documentElement.hasAttribute('data-fixture-allow-place-save')) {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
       return original.call(this, k, value);
     };
   }, key);
   await field.selectOption('reader-explanation');
   await save.press('Enter');
-  await expect(picker.getByRole('status')).toHaveText('تعذّر حفظ الموضع. ما تغيّر الموضع المحفوظ.');
+  await expect(picker.getByRole('status')).toHaveText(/تعذّر حفظ الموضع الجديد.*الموضع السابق باقي.*اختيارك الحالي لسه موجود/);
   await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+  await expect(field).toHaveValue('reader-explanation');
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(marker);
+  await page.evaluate(() => document.documentElement.setAttribute('data-fixture-allow-place-save', ''));
+  await save.press('Enter');
+  await expect(picker.getByRole('status')).toHaveText('انحفظ موضعك: الشرح الكامل.');
+  await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toHaveAttribute('href', '#reader-explanation');
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).anchor, key)).toBe('reader-explanation');
 });
 
 test('a blocked read can retry without blocking ordinary lesson links', async ({ page }) => {

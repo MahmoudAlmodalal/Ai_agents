@@ -104,7 +104,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
       setDraft(null);
       setMessage(`انحفظ موضعك: ${section[1]}.`);
     } catch {
-      setMessage('تعذّر حفظ الموضع. ما تغيّر الموضع المحفوظ.');
+      setMessage(saved
+        ? 'تعذّر حفظ الموضع الجديد. الموضع السابق باقي. جرّب «احفظ الموضع» مرة ثانية؛ اختيارك الحالي لسه موجود.'
+        : 'تعذّر حفظ الموضع. جرّب «احفظ الموضع» مرة ثانية؛ اختيارك الحالي لسه موجود.');
     }
   };
   const clear = () => {
