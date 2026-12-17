@@ -48,8 +48,22 @@ export default function ProjectStarterPage() {
           </li>
         </ol>
         <p>هاي نتائج متوقّعة، مش نتائج اختبار مشروعك. سجّل شو شفت فعلًا؛ وإذا جرّبت ظهور الواجب بس قبل التحديث، اكتب إن بقاءه بعد التحديث ما تفحّص.</p>
+        <nav aria-labelledby="starter-example-index">
+          <h3 id="starter-example-index" tabIndex={-1} className={styles.jumpTarget}>اختَر مثال حسب سؤالك</h3>
+          <p>الرابط بيوصلك للسؤال. افتحه لتقرأ المثال.</p>
+          <ul className={styles.actions}>
+            {([
+              ['starter-first-task', 'كيف أختار أول مهمة؟'],
+              ['starter-first-scope', 'شو أأجّل من أول نسخة؟'],
+              ['starter-persistence-proof', 'وين انحفظ الواجب؟'],
+              ['starter-duplicate-save', 'ليش الواجب ظهر مرتين؟'],
+              ['starter-same-title-wrong-deadline', 'شو لو الموعد تغيّر؟'],
+              ['starter-test-account-blocker', 'شو لو حساب الاختبار مش متاح؟'],
+            ] as const).map(([id, label]) => <li key={id}><a href={`#${id}`} className={styles.secondary}>{label}</a></li>)}
+          </ul>
+        </nav>
         <details className={styles.releaseAnswer}>
-          <summary>شو أول مهمة قبل ما تطلب من الوكيل يبني الميزة؟</summary>
+          <summary id="starter-first-task" className={styles.jumpTarget}>شو أول مهمة قبل ما تطلب من الوكيل يبني الميزة؟</summary>
           <p><strong>مثال افتراضي:</strong> اتفقنا على نموذج فيه اسم وموعد، بس لسه ما قررنا وين ينحفظ الواجب. اطلب من الوكيل يراجع ملفات النموذج أولًا ويقترح مهمة وحدة: منع الإرسال إذا الاسم فارغ وعرض رسالة واضحة بجانب الحقل.</p>
           <p>اكتب حدودها: الفحص على نموذج تجريبي، بدون إضافة تخزين أو تسجيل دخول. المتوقّع عند ضغط «حفظ» والاسم فاضي: تظهر الرسالة، وما ينادى إجراء الحفظ. إذا نفّذت هاي المهمة، افحصها لحالها؛ نجاحها ما بيثبت إن الواجب الصحيح بينحفظ. حفظ الواجب يظلّ «لم يُفحص» لحد ما يتحدّد التخزين وتجرّبه.</p>
           <p><strong>كيف تسجّل النتيجة؟</strong> لو ظهر تنبيه المتصفح فقط، وشرط القبول يطلب رسالة بجانب الحقل، سجّل: «المتصفح منع الإرسال، لكن رسالة الحقل المطلوبة ما ظهرت». ولو شفت الرسالة المطلوبة من غير ما تفحص استدعاء إجراء الحفظ، سجّل «الرسالة طابقت المتوقع؛ إجراء الحفظ لم يُفحص». لا تغيّر الشرط عشان تعتبر النتيجة نجاحًا.</p>
@@ -69,7 +83,7 @@ export default function ProjectStarterPage() {
           <a href="#step-scope" className={`${styles.secondary} mt-2`}>طبّق قرار النطاق على مشروعك</a>
         </details>
         <details className={styles.releaseAnswer}>
-          <summary>الواجب بقي بعد تحديث الصفحة. وين انحفظ؟</summary>
+          <summary id="starter-persistence-proof" className={styles.jumpTarget}>الواجب بقي بعد تحديث الصفحة. وين انحفظ؟</summary>
           <p>قبل ما تختار التقنية، اكتب وين المطلوب يظل الواجب متاح. الحفظ في نفس المتصفح خيار كافٍ لنسخة أولى إذا هيك حدّدت النطاق.</p>
           <dl className={styles.concepts}>
             <div><dt>إذا المطلوب في نفس المتصفح</dt><dd>جرّب تحديث الصفحة بنفس ملف المتصفح. إذا ظل الواجب ظاهرًا، سجّل هالنتيجة ضمن حدودها. ما توعد الطالب إنه رح يشوفه من جهاز أو متصفح ثاني.</dd></div>
@@ -79,7 +93,7 @@ export default function ProjectStarterPage() {
           <a href={`${productionLessonPath(17)}#clean-start-browser-storage`} className={`${styles.secondary} mt-2`}>شوف مثال الفرق بين حفظ المتصفح والخادم</a>
         </details>
         <details className={styles.releaseAnswer}>
-          <summary>ضغطت «حفظ» مرة وطلع الواجب مرتين. شو أطلب من الوكيل؟</summary>
+          <summary id="starter-duplicate-save" className={styles.jumpTarget}>ضغطت «حفظ» مرة وطلع الواجب مرتين. شو أطلب من الوكيل؟</summary>
           <p><strong>مثال افتراضي:</strong> بدأت بقائمة اختبار فارغة، وأضفت «واجب البرمجة» بموعد الخميس بضغطة واحدة. ظهر عنوان الواجب مرتين قبل تحديث الصفحة. ما فحصت لسه إذا التكرار من العرض أو التخزين.</p>
           <dl className={styles.concepts}>
             <div><dt>اكتب الفرق اللي شفته</dt><dd>المتوقّع: صف واحد بنفس العنوان والموعد. المرصود في المثال: صفّان بعد ضغطة واحدة. لا تكتب «انحفظ مرتين» من غير دليل على التخزين.</dd></div>
@@ -114,6 +128,7 @@ export default function ProjectStarterPage() {
         </details>
         <div className={styles.actions}>
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق نتائج الاختبار</a>
+          <a href="#starter-example-index" className={styles.secondary}>ارجع لاختصارات أمثلة الورشة</a>
         </div>
         <p className={`${styles.starterTakeaway} mt-4`}><strong>دورك:</strong> اكتب في خانة الفكرة مين المستخدم وشو المشكلة اللي بتواجهه. اختيار التقنية بيجي بعد ما تحدّد شو بدك تبني.</p>
         <div className={styles.actions}>

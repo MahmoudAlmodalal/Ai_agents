@@ -52,6 +52,34 @@ test('the starter workshop bounds the first coding task before storage is decide
   }
 });
 
+test('workshop question shortcuts reach and open the exact exercise without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/learn/production/start';
+    await page.goto(route);
+    const links = page.getByRole('navigation', { name: 'اختَر مثال حسب سؤالك' }).getByRole('link');
+    const ids = ['starter-first-task', 'starter-first-scope', 'starter-persistence-proof', 'starter-duplicate-save', 'starter-same-title-wrong-deadline', 'starter-test-account-blocker'];
+    await expect(links).toHaveCount(ids.length);
+    for (const [i, id] of ids.entries()) {
+      const link = links.nth(i);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(route + '#' + id);
+      const summary = page.locator('summary#' + id);
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      await page.keyboard.press('Enter');
+      await expect(summary.locator('..')).toHaveAttribute('open', '');
+    }
+    await page.getByRole('link', { name: 'ارجع لاختصارات أمثلة الورشة' }).press('Enter');
+    await expect(page.locator('#starter-example-index')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 const lessons = [
   'project-idea-mvp', 'discovery-grill-me', 'git-project-docs', 'ux-blueprint',
   'ai-coding-agent', 'backend-architecture-api-contracts', 'full-stack-journey-testing', 'project-demo-day',
