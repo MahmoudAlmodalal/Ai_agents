@@ -42,9 +42,15 @@ test('an old failure cannot hide newer loading; clearing prevents late repopulat
   const guarded = activity.getByRole('group', { name: 'مع فحص رقم الطلب' });
   const unguarded = activity.getByRole('group', { name: 'بدون فحص رقم الطلب' });
   await expect(guarded).toContainText('بانتظار رد «كاميرا»');
+  const old = activity.getByRole('button', { name: 'وصّل الخطأ للطلب 1', exact: true }).locator('xpath=ancestor::li[1]');
+  const active = activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true }).locator('xpath=ancestor::li[1]');
+  await expect(old).toContainText('هذا الطلب لم يعد نشطًا');
+  await expect(active).toContainText('الطلب الحالي');
+  await expect(active).toContainText('بانتظار ردّ');
   await expect(unguarded).toContainText('تعذّر تحميل نتائج «كام»');
 
   await activity.getByRole('button', { name: 'امسح البحث' }).click();
+  await expect(active).toContainText('هذا الطلب لم يعد نشطًا');
   await activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true }).click();
   await expect(guarded).toContainText('لا يوجد بحث نشط');
   await expect(unguarded).toContainText('نتائج «كاميرا»');

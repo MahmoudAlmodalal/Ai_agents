@@ -67,6 +67,7 @@ export function SearchReplyPractice() {
       <ul aria-labelledby="search-practice-replies" className="mt-2 space-y-2">
         {state.requests.map(({ id, query, outcome }) => <li key={id} className={resultCard}>
           <p className="text-sm font-bold">الطلب {id} · «{query}»</p>
+          <p className="text-sm leading-6">{state.query && id === state.latestId ? 'الطلب الحالي' : 'هذا الطلب لم يعد نشطًا'}</p>
           <p id={`search-practice-reply-${id}`} className="text-sm leading-6">{outcome === 'success' ? 'وصل ردّ نجاح' : outcome === 'error' ? 'وصل ردّ خطأ' : 'بانتظار ردّ'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" className={button} aria-disabled={outcome !== null} aria-describedby={`search-practice-reply-${id}`} aria-label={`وصّل النجاح للطلب ${id}`} onClick={() => dispatch({ type: 'deliver', id, outcome: 'success' })}>وصّل النجاح</button>
