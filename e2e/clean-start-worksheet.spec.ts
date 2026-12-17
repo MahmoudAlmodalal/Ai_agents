@@ -50,6 +50,8 @@ for (const javaScriptEnabled of [true, false]) {
       const card = worksheet.locator('..');
       const field = card.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/الإعداد الفعلي الذي يؤثّر على النتيجة.*لا تُدرج أسرارًا/);
+      await expect(field).toHaveValue(/الفلتر والصفحة والترتيب وقت المشاهدة.*معرّف السجل التجريبي.*لم يُفحص/);
+      await expect(field).not.toHaveValue(/العرض ما طابق المتوقع/);
       await expect(field).toHaveValue(/لم تُنفّذ التجربة/);
       await expect(field).not.toHaveValue(/٢٥ واجبًا/);
       await card.getByRole('link', { name: 'راجع مثال الإعداد الفعلي وقت التشغيل' }).press('Enter');
