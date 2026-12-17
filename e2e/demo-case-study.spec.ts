@@ -71,6 +71,9 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     expect(presentation).toContain('عدد محاولات الفحص: [الناجحة من إجمالي المحاولات');
     expect(presentation).toContain('عدد الأشخاص المختلفين الذين نفّذوا الفحص: [العدد ودورهم وطريقة العدّ بدون أسماء / غير معروف / لا ينطبق]');
     expect(presentation).not.toContain('١٠ من ١٠ محاولات');
+    expect(presentation).toContain('النسخة المخصّصة للمشاركة: [اسم الملف أو معرّف آمن');
+    expect(presentation).toContain('ما راجعته في الملف النهائي، ودور الحساب الذي جرّب الوصول والنتيجة / لم يُفحص');
+    expect(presentation).not.toContain('إجابات المشاركين');
     expect(rehearsalNotes).toContain('ما جرّبته أثناء التدريب: [الجزء الذي عرضته في التدريب / لم أجرّبه بعد]');
     expect(rehearsalNotes).toContain('تغيير واحد للجولة الجاية: [ما ستختصره أو توضّح أنه لم يُعرض]');
     expect(rehearsalNotes).not.toMatch(/طالب الجامعة|BorrowHub|تم التدريب/);
