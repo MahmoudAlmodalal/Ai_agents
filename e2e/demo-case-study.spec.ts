@@ -293,7 +293,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(11);
+      await expect(links).toHaveCount(12);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -737,3 +737,34 @@ test('pausing with zero elapsed time is distinct from never starting the rehears
   await expect(status).toHaveText('المؤقّت لسه ما بلّش.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a demo claim counts attempts separately from people (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20');
+      const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+      const jump = index.getByRole('link', { name: 'عدد المحاولات مش عدد المستخدمين' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      const summary = page.locator('#demo-attempts-not-users');
+      const example = summary.locator('..');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example).toContainText('١٠ من ١٠ محاولات على نسخة الاختبار، نفّذها شخصان من الفريق');
+      await expect(example).toContainText('عدد الأشخاص غير معروف');
+      await expect(example).toContainText('فحص الاستخدام لأول مرة لسه ما انعمل');
+      await example.getByRole('link', { name: 'افتح قالب توثيق نطاق النتيجة' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+      const draft = page.locator('#demo-case-study-worksheet');
+      await expect(draft).toBeFocused();
+      if (!javaScriptEnabled && await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+      await expect(draft.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/١٠ من ١٠/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
