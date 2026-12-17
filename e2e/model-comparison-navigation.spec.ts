@@ -168,3 +168,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the model trial can hand off a simpler solution without prefilling results (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/models');
+      const worksheet = page.locator('summary#model-trial-template');
+      await worksheet.press('Enter');
+      const question = page.locator('summary').filter({ hasText: 'هل بدنا موديل أصلًا لهالمهمة؟' });
+      await question.press('Enter');
+      const example = question.locator('..');
+      await expect(question).toBeFocused();
+      await expect(example.locator('p').first()).toBeVisible();
+      await expect(example).toContainText('جرّب القاعدة والموديل بنفس السجلّين');
+      await expect(example).toContainText('مش قيمة معتمدة في حقل الأيام');
+      await expect(example).toContainText('ولا واحد من الخيارين شغّلناه في المثال');
+      await expect(page.getByLabel('نص قالب مقارنة الموديلات')).not.toContainText('يمكن يومين');
+      await page.keyboard.press('Tab');
+      const record = example.getByRole('link', { name: 'وثّق قرارك في قالب تقييم الحل الأبسط' });
+      await expect(record).toBeFocused();
+      expect((await record.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+      const target = page.locator('#ai-evaluation-worksheet');
+      await expect(target).toBeFocused();
+      if (!javaScriptEnabled && await target.locator('..').getAttribute('open') === null) await target.press('Enter');
+      const template = target.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(template).toHaveValue(/الحل المختار: \[قاعدة أو إدخال يدوي \/ نموذج للمساعدة\]/);
+      await expect(template).not.toHaveValue(/يمكن يومين/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

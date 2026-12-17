@@ -146,6 +146,15 @@ export default function ModelsPage() {
           </details>
         </div>
       </details>
+      <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">هل بدنا موديل أصلًا لهالمهمة؟</summary>
+        <div className="space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+          <p><strong>مثال افتراضي:</strong> بدنا نعرض مدة استعارة من حقل أيام معروف في طلب تجريبي. خذ نفس السجلّين الاصطناعيين لكل خيار: الأول مدّته يومان، والثاني خانة مدّته فارغة. قبل الاختبار، اتفق إن المطلوب عرض «يومان» للأول و«غير محدّدة» للثاني، من غير اختراع مدة.</p>
+          <p><strong>البديل بدون موديل:</strong> اعرض قيمة الحقل إذا كانت معروفة، وإلّا اعرض «غير محدّدة». جرّب القاعدة والموديل بنفس السجلّين، ودوّن شو طابق المعيار لكل خيار. إذا القاعدة كفت للحقل المنظّم، اختَرها لهالمهمة بدل إضافة موديل لمجرّد إنه متاح.</p>
+          <p><strong>حدود القرار:</strong> الملاحظة الحرة «يمكن يومين بعد الموافقة» مش قيمة معتمدة في حقل الأيام. إذا بدك تستخرج مددًا من نص حرّ، اختبرها كحالة مستقلة ولا تحفظ مدة غير مؤكّدة. ولا واحد من الخيارين شغّلناه في المثال، وما قسنا الوقت أو التكلفة.</p>
+          <a href="/learn/production/16#ai-evaluation-worksheet" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق قرارك في قالب تقييم الحل الأبسط</a>
+        </div>
+      </details>
       <pre tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
       <div className="flex min-w-0 flex-wrap gap-2">
         <a href={trialTemplateDownload} download={trialTemplateFilename}
