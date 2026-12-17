@@ -641,3 +641,52 @@ test('a shared viewer example link opens the exact disclosure in a fresh tab', a
   await expect(index.getByRole('heading')).toBeFocused();
   await expect(index.getByRole('link', { name: 'الفرق بين شاشة المقدّم وشاشة المشاهد' })).toHaveAttribute('href', '#demo-viewer-scope');
 });
+
+test('rehearsal catches up on visibility change without trusting the device clock or counting paused time', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    let elapsed = 0;
+    let visibility: DocumentVisibilityState = 'visible';
+    Object.defineProperty(performance, 'now', { value: () => elapsed });
+    Object.defineProperty(document, 'visibilityState', { get: () => visibility });
+    const interval = window.setInterval.bind(window);
+    window.setInterval = (handler, timeout, ...args) => {
+      // Suppress the rehearsal interval so only the return-to-tab event can catch up.
+      return interval(timeout === 200 ? () => {} : handler, timeout, ...args);
+    };
+    Object.assign(window, {
+      moveRehearsalTestTime(ms: number, nextVisibility: DocumentVisibilityState, wallTime: number) {
+        elapsed = ms;
+        Date.now = () => wallTime;
+        visibility = nextVisibility;
+        document.dispatchEvent(new Event('visibilitychange'));
+      },
+    });
+  });
+  const move = (ms: number, visibility: DocumentVisibilityState, wallTime: number) => page.evaluate(
+    ([elapsed, state, wall]) => (window as typeof window & {
+      moveRehearsalTestTime(ms: number, nextVisibility: DocumentVisibilityState, wallTime: number): void;
+    }).moveRehearsalTestTime(elapsed, state, wall), [ms, visibility, wallTime] as const,
+  );
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const time = rehearsal.getByRole('timer');
+  await expect(rehearsal).toContainText('التنقّل لتبويب ثاني ما بوقّف التدريب');
+  await rehearsal.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
+  await move(35_000, 'hidden', 999_999_999);
+  await expect(time).toContainText('3:00');
+  await move(35_000, 'visible', 1);
+  await expect(time).toContainText('2:25');
+  const pause = rehearsal.getByRole('button', { name: 'وقّف مؤقتًا' });
+  await expect(pause).toBeFocused();
+  await pause.press('Enter');
+  await move(500_000, 'hidden', 500);
+  await move(500_000, 'visible', 100);
+  await expect(time).toContainText('2:25');
+  await expect(rehearsal.getByRole('status')).toContainText('متوقف مؤقتًا');
+  await rehearsal.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
+  await move(700_000, 'visible', 200);
+  await expect(time).toContainText('0:00');
+  await expect(rehearsal.getByRole('status')).toHaveText('خلصت الثلاث دقائق.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

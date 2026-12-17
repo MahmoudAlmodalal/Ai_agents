@@ -35,11 +35,16 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       const now = performance.now();
       setClock(current => updateClock(current, now));
     };
+    const syncAfterVisibilityChange = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
     const timer = window.setInterval(tick, 200);
     window.addEventListener('focus', tick);
+    document.addEventListener('visibilitychange', syncAfterVisibilityChange);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', tick);
+      document.removeEventListener('visibilitychange', syncAfterVisibilityChange);
     };
   }, [running]);
 
@@ -55,6 +60,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   return <section className={`${styles.traceTakeaways} no-print`} aria-labelledby={DEMO_REHEARSAL_ID}>
     <h3 id={DEMO_REHEARSAL_ID} tabIndex={-1} className={`${styles.jumpTarget} font-bold`}>مؤقّت التدريب على العرض</h3>
     <p>شغّله لما تكون جاهز تجرّب العرض. ما بيسجّل صوتك أو بيحفظ نتيجة التدريب.</p>
+    <p className="text-sm">التنقّل لتبويب ثاني ما بوقّف التدريب. إذا بدك توقف العدّ، اضغط «وقّف مؤقتًا» قبل ما تطلع.</p>
     {!ready ? <p>المؤقّت يحتاج JavaScript. <a className={styles.secondary} href="#three-minute-demo">ارجع للتقسيم الزمني المكتوب</a></p> : <>
       <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1" aria-label="أوقات التدريب المتبقّية">
         <div role="timer" aria-live="off"><dt className="inline">المتبقّي للعرض كاملًا: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></dd></div>
