@@ -81,8 +81,8 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
     };
   }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
 
-  if (!place) return null;
-  return <a href={`/learn/${item.slug}#${place[0]}`} onClick={onOpen} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+  if (!place || (isOnline && current?.version !== item.contentVersion)) return null;
+  return <a data-saved-resume-slug={item.slug} href={`/learn/${item.slug}#${place[0]}`} onClick={onOpen} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
   </a>;
 }
@@ -123,7 +123,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const connectionHelp = useRef<HTMLElement>(null);
   const connectionStatus = useRef<HTMLDivElement>(null);
   const displacedHelpHref = useRef<string | null>(null);
-  const displacedUpdateSlug = useRef<string | null>(null);
+  const displacedLessonSlug = useRef<string | null>(null);
   const [canSaveOffline, setCanSaveOffline] = useState<boolean | null>(null);
   const [storageEstimate, setStorageEstimate] = useState<{ usedMb: string; quotaMb: string } | null>(null);
   const { showToast } = useToast();
@@ -222,9 +222,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const syncConnection = () => {
       const online = navigator.onLine;
       const active = document.activeElement;
-      if (!online && active instanceof HTMLAnchorElement) {
-        if (connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
-        displacedUpdateSlug.current = active.dataset.savedUpdateSlug ?? null;
+      if (active instanceof HTMLAnchorElement) {
+        if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
+        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug : active.dataset.savedUpdateSlug) ?? null;
       }
       setIsOnline(online);
     };
@@ -247,14 +247,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   }, []);
 
   useEffect(() => {
-    const updateSlug = displacedUpdateSlug.current;
-    displacedUpdateSlug.current = null;
+    const lessonSlug = displacedLessonSlug.current;
+    displacedLessonSlug.current = null;
     const displaced = displacedHelpHref.current;
     const active = document.activeElement;
-    if (!isOnline && updateSlug && (active === document.body || active === document.documentElement)) {
-      const card = document.getElementById(savedLessonFragment(updateSlug))?.closest('article');
+    if (lessonSlug && (active === document.body || active === document.documentElement)) {
+      const card = document.getElementById(savedLessonFragment(lessonSlug))?.closest('article');
       const reader = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
-      (reader ?? connectionStatus.current)?.focus();
+      (reader ?? (isOnline ? savedHeading.current : connectionStatus.current))?.focus();
     }
     if (!displaced) return;
     if (!isOnline) {
@@ -833,7 +833,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <span>قراءة الدرس</span><span className="sr-only">: {item.title}</span>
                   </a>
 
-                  <SavedReaderPlace key={`${item.bundleId ?? item.contentVersion}:${isOnline}`} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
+                  <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 
                   <button
                     type="button"

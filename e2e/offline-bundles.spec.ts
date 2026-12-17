@@ -310,6 +310,13 @@ test.describe('production offline bundles', () => {
     const card = saved.getByRole('article').filter({ has: saved.locator(`#saved-lesson-${slug}`) });
     const savedResume = card.getByRole('link', { name: /تابع من: قائمة التحقق/ });
     await expect(savedResume).toHaveAttribute('href', route + '#reader-checklist');
+    await savedResume.focus();
+    await context.setOffline(false);
+    await expect(saved.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toBeVisible();
+    await expect(savedResume).toBeFocused();
+    await context.setOffline(true);
+    await expect(saved.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toHaveCount(0);
+    await expect(savedResume).toBeFocused();
     await savedResume.press('Enter');
     await expect(saved).toHaveURL(route + '#reader-checklist');
     await expect(saved.locator('#reader-checklist')).toBeFocused();
@@ -3157,6 +3164,9 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   }, { cacheName: saved!.pointer.cacheName, bundleId: saved!.pointer.bundleId, path: TOPIC, oldVersion });
   const fixture = await activeBundle(page);
   expect(fixture?.payload.contentVersion).toBe(oldVersion);
+  const placeKey = `ai-agents-reader-place-v1:${TOPIC_SLUG}`;
+  const place = JSON.stringify({ version: oldVersion, anchor: 'reader-steps' });
+  await page.evaluate(({ key, value }) => localStorage.setItem(key, value), { key: placeKey, value: place });
   await page.goto('/saved');
   const card = page.locator(`#saved-lesson-${TOPIC_SLUG}`).locator('xpath=ancestor::article');
   const update = card.getByRole('link', { name: 'افتح أدوات التحديث في الدرس', exact: true });
@@ -3170,13 +3180,19 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   await expect(read).toBeInViewport();
   await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
   expect(await activeBundle(page)).toEqual(fixture);
+  const resume = card.getByRole('link', { name: /^تابع من: خطوات التطبيق/ });
+  await expect(resume).toHaveAttribute('href', TOPIC + '#reader-steps');
+  await resume.focus();
   await context.setOffline(false);
   await expect(update).toBeVisible();
+  await expect(resume).toHaveCount(0);
   await expect(read).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), placeKey)).toBe(place);
 
   await update.focus();
   await context.setOffline(true);
   await expect(read).toBeFocused();
+  await expect(resume).toHaveAttribute('href', TOPIC + '#reader-steps');
   const [cached] = await Promise.all([
     page.waitForResponse(r => r.request().isNavigationRequest() && new URL(r.url()).pathname === TOPIC),
     page.keyboard.press('Enter'),
