@@ -161,3 +161,33 @@ test('the empty saved list leads to the first lesson save controls without savin
   await expect(first).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('going offline moves focus only when a focused help link disappears', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/saved');
+  const onlineHelp = page.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' });
+  const preflight = onlineHelp.getByRole('link', { name: 'كيف أتأكد من النسخة قبل ما أفصل النت؟' });
+  const status = page.getByRole('status', { name: 'حالة الاتصال للمساعدة' });
+  const guide = page.locator('summary').filter({ hasText: 'ليش أحيانًا ما بيظهر «تابع من»؟' });
+  await expect(page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true })).toBeVisible();
+  await preflight.focus();
+  await expect(preflight).toBeFocused();
+
+  await context.setOffline(true);
+  await expect(onlineHelp).toHaveCount(0);
+  await expect(status).toContainText('المتصفح حالياً بدون اتصال');
+  await expect(status).toBeFocused();
+  await expect(status).toBeInViewport();
+  await context.setOffline(false);
+  await expect(preflight).toBeFocused();
+  await expect(status).toBeEmpty();
+
+  await context.setOffline(true);
+  await expect(status).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(guide).toBeFocused();
+  await context.setOffline(false);
+  await expect(onlineHelp).toBeVisible();
+  await expect(guide).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

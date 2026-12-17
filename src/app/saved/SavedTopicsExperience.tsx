@@ -120,6 +120,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [loading, setLoading] = useState(true);
   const [localCheckStarted, setLocalCheckStarted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
+  const connectionHelp = useRef<HTMLElement>(null);
+  const connectionStatus = useRef<HTMLDivElement>(null);
+  const displacedHelpHref = useRef<string | null>(null);
   const [canSaveOffline, setCanSaveOffline] = useState<boolean | null>(null);
   const [storageEstimate, setStorageEstimate] = useState<{ usedMb: string; quotaMb: string } | null>(null);
   const { showToast } = useToast();
@@ -215,7 +218,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
   useEffect(() => {
     setCanSaveOffline(isOfflineStorageSupported());
-    const syncConnection = () => setIsOnline(navigator.onLine);
+    const syncConnection = () => {
+      const online = navigator.onLine;
+      const active = document.activeElement;
+      if (!online && active instanceof HTMLAnchorElement && connectionHelp.current?.contains(active)) {
+        displacedHelpHref.current = active.getAttribute('href');
+      }
+      setIsOnline(online);
+    };
     syncConnection();
     window.addEventListener('online', syncConnection);
     window.addEventListener('offline', syncConnection);
@@ -233,6 +243,23 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       window.removeEventListener('offline', syncConnection);
     };
   }, []);
+
+  useEffect(() => {
+    const displaced = displacedHelpHref.current;
+    if (!displaced) return;
+    const active = document.activeElement;
+    if (!isOnline) {
+      if (active === document.body || active === document.documentElement) connectionStatus.current?.focus();
+      else displacedHelpHref.current = null;
+      return;
+    }
+    displacedHelpHref.current = null;
+    // Reconnection only restores the link if the learner stayed on the status.
+    if (active === connectionStatus.current) {
+      Array.from(connectionHelp.current?.querySelectorAll('a') ?? [])
+        .find(link => link.getAttribute('href') === displaced)?.focus();
+    }
+  }, [isOnline]);
 
   useEffect(() => {
     const readFragment = () => {
@@ -436,10 +463,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
               <p className="pb-3 leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
             </details>
-            <div role="status" aria-label="حالة الاتصال للمساعدة" className="mt-2">
+            <div ref={connectionStatus} tabIndex={-1} role="status" aria-label="حالة الاتصال للمساعدة" className="mt-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {!isOnline && <p className="text-sm leading-6 text-[var(--text-muted)]">المتصفح حالياً بدون اتصال. بتقدر تقرأ النسخ اللي ظهرت كمحفوظة؛ صفحات المساعدة وحفظ درس جديد أو تحديث نسخته تحتاج اتصالًا.</p>}
             </div>
-            {isOnline && <nav aria-label="مساعدة الحفظ عند الاتصال">
+            {isOnline && <nav ref={connectionHelp} aria-label="مساعدة الحفظ عند الاتصال">
             <Link href="/faq#faq-question-offline-recovery" prefetch={false} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               شو أعمل لو ما زبط الحفظ؟
             </Link>
