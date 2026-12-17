@@ -933,6 +933,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(repeated.locator('..')).toContainText('سجّلها منفصلة مع السبب');
       await expect(repeated.locator('..')).toContainText('الرد الأول «لم يطابق» والتصحيح «طابق بعد تلميح»');
       await expect(repeated.locator('..')).toContainText('ما تستبدل نتيجته بالتصحيح');
+      const backToText = repeated.locator('..').getByRole('link', { name: 'ارجع للنص الفارغ وسجّل الردّين' });
+      await page.keyboard.press('Tab');
+      await expect(backToText).toBeFocused();
       const settings = example.getByText('نفس الموديل بإعدادين. ليش جواب واحد ناقص؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(settings).toBeFocused();
@@ -972,6 +975,13 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(source).toContainText('جلستان جديدتان بنفس التعليمات والأدوات');
       await expect(source).not.toContainText('٧ أيام');
       await expect(source).not.toContainText('المدة المعتمدة غير محسومة');
+      await panel.getByRole('link', { name: 'شوف مثال التصحيح بعد تلميح' }).press('Enter');
+      await expect(page.locator('#model-trial-assisted-answer')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(backToText).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-blank-text');
+      await expect(source).toBeFocused();
       if (javaScriptEnabled) {
         await panel.getByRole('button', { name: 'نسخ المسودة' }).click();
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
@@ -1013,7 +1023,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).not.toContain('٢ من ٣');
       expect(text).toContain('نسخة مادة الاختبار المسموح بمشاركتها:');
       expect(text).not.toContain('DEMO-01');
-      await expect(page).toHaveURL('/models');
+      await expect(page).toHaveURL('/models#model-trial-blank-text');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

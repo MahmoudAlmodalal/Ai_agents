@@ -118,7 +118,9 @@ export default function ModelsPage() {
             <p><strong>تكملة افتراضية:</strong> اتفقنا من البداية على ٣ محاولات لكل خيار، كل مرة بجلسة جديدة ونفس ملاحظة الكاميرا والمعيار. أ طابق المعيار في الأولى والثالثة. ب طابقه في الثانية والثالثة.</p>
             <p>سجّل ٢ من ٣ لكل خيار مع نتيجة كل محاولة. الأولى وحدها كانت بتوحي إن أ أفضل، والثانية وحدها بتوحي بالعكس. ما تختار أحسن جواب لكل خيار وتترك الباقي. هذه العينة الصغيرة ما بتثبت إن الخيارين متساويين بكل المهام.</p>
             <p>لو تعذّر فتح المرفق في محاولة، سجّلها منفصلة مع السبب؛ لا تحسبها جوابًا مطابقًا أو غير مطابق.</p>
-            <p><strong>ولو صحّحت الجواب بنفس المحادثة؟</strong> في مثال منفصل، الرد الأول اخترع مدة، وبعد ما قلت «المدة غير مذكورة» عدّل جوابه. سجّل الرد الأول «لم يطابق» والتصحيح «طابق بعد تلميح». إذا المعيار يقيس الجواب الأول من غير مساعدة، ما تستبدل نتيجته بالتصحيح. جرّب الجواب الأول في جلسة جديدة بنفس المدخلات إذا بدك تعيد المقارنة.</p>
+            <h3 id="model-trial-assisted-answer" tabIndex={-1} className="scroll-mt-28 rounded-md font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ولو صحّحت الجواب بنفس المحادثة؟</h3>
+            <p>في مثال منفصل، الرد الأول اخترع مدة، وبعد ما قلت «المدة غير مذكورة» عدّل جوابه. سجّل الرد الأول «لم يطابق» والتصحيح «طابق بعد تلميح». إذا المعيار يقيس الجواب الأول من غير مساعدة، ما تستبدل نتيجته بالتصحيح. جرّب الجواب الأول في جلسة جديدة بنفس المدخلات إذا بدك تعيد المقارنة.</p>
+            <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للنص الفارغ وسجّل الردّين</a>
             <section aria-labelledby="model-trial-mixed-coverage" className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
               <h3 id="model-trial-mixed-coverage" className="font-bold">لما عدد المحاولات القابلة للمقارنة يختلف</h3>
               <p>خلّينا نغيّر المثال: خطّطنا لخمس محاولات لكل خيار بنفس المرفق ومعيار مدة الاستعارة.</p>
@@ -167,13 +169,14 @@ export default function ModelsPage() {
           <a href="/learn/production/16#ai-evaluation-worksheet" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق قرارك في قالب تقييم الحل الأبسط</a>
         </div>
       </details>
-      <pre tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
+      <pre id="model-trial-blank-text" tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 scroll-mt-28 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
       <div className="flex min-w-0 flex-wrap gap-2">
         <a href={trialTemplateDownload} download={trialTemplateFilename}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           تنزيل قالب المقارنة <bdi dir="ltr">Markdown</bdi>
         </a>
         <CopyTextWithFallback text={trialTemplate} kind="draft" />
+        <a href="#model-trial-assisted-answer" className="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال التصحيح بعد تلميح</a>
       </div>
     </details>
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
