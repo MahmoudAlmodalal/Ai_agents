@@ -136,6 +136,14 @@ test('the domain and class questions reach different authored inputs without Jav
     await question.press('Enter');
     await expect(question).toBeFocused();
     await expect(section).toContainText('مش كل مفهوم لازم يصير كلاس لحاله');
+    const representations = section.getByText('ثلاثة أشكال بالكود. هل صاروا ثلاثة مفاهيم؟', { exact: true });
+    const outcome = representations.locator('..').getByText(/«طلب الاستعارة» لسه مفهوم واحد/);
+    await expect(outcome).toBeHidden();
+    expect((await representations.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await representations.press('Enter');
+    await expect(representations).toBeFocused();
+    await expect(outcome).toContainText('ما بيعني إن عندك ثلاثة طلبات أو ثلاثة جداول');
+    await expect(representations.locator('..').getByText(/من دون حالة يقررها الطالب/)).toBeVisible();
     for (const [label, id] of [['افتح مدخلات نموذج المجال', 'diagram-guide-domain-model'], ['افتح مدخلات مخطط الكلاسات', 'diagram-guide-class']]) {
       const link = section.getByRole('link', { name: label });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

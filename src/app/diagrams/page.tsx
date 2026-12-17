@@ -173,6 +173,16 @@ export default function DiagramsPage() {
             <p className="mt-2 text-[var(--text-muted)]">جرّب بمشروعك: اكتب سؤالًا عن معنى مفهوم، وسؤالًا عن مسؤولية في الكود. ارسم للمفهوم أولًا إذا المعنى لسه مبهم، وسجّل القاعدة كغير محسومة إذا ما عندك قرار؛ المخطط مش دليل إنها نُفّذت.</p>
             <Link href={DOMAIN_CLASS_COMPARISON_PATH} className={`mt-1 ${exampleLinkClass}`}>قارن نموذج المجال والكلاسات في المختبر</Link>
           </details>
+          <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ثلاثة أشكال بالكود. هل صاروا ثلاثة مفاهيم؟</summary>
+            <p><strong>تصميم افتراضي:</strong> الطالب يرسل اختيار المعدّة، النظام يتابع حالة طلب الاستعارة، والقائمة تعرض ملخّصه. في الكود ممكن كل جزء يحتاج حقول مختلفة.</p>
+            <dl className="mt-2 space-y-1">
+              <div><dt className="font-bold">مدخل الإرسال</dt><dd>يحمل معرّف المعدّة اللي اختارها الطالب، من دون حالة يقررها الطالب.</dd></div>
+              <div><dt className="font-bold">الطلب داخل النظام</dt><dd>يحمل معرّف الطلب وحالته، ويطبّق قواعد تغيّر الحالة في هذا التصميم.</dd></div>
+              <div><dt className="font-bold">ملخّص العرض</dt><dd>يعرض اسم المعدّة وحالة الطلب للقراءة، مش كل تفاصيل الطلب.</dd></div>
+            </dl>
+            <p className="mt-2">في نموذج المجال، «طلب الاستعارة» لسه مفهوم واحد. اختلاف الحقول بين الإدخال والسجل والعرض ما بيعني إن عندك ثلاثة طلبات أو ثلاثة جداول. ارسم الأشكال اللازمة لمشروعك حسب مسؤولياتها، مش لأن المثال استخدم ثلاثة.</p>
+          </details>
           <BackToDiagramExamples />
         </section>
 
