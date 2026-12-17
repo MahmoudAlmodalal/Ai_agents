@@ -327,6 +327,11 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           </a>
           <CopyTextWithFallback text={draft.markdown} kind="draft" />
         </div>
+        {draft.id === PROJECT_STARTER_DRAFTS[1].id && <section aria-labelledby="decisions-replaced-example" className="rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+          <h3 id="decisions-replaced-example" className="font-bold text-[var(--text-main)]">مثال: قرار تغيّر بعد موافقة جديدة</h3>
+          <p>في مثال <bdi dir="ltr">BorrowHub</bdi>، <bdi dir="ltr">DEC-001</bdi> حصر العرض بمختبر واحد لتجربة الفكرة. لاحقًا وافق مسؤول المختبر على عرض التوفّر لمختبرين في النسخة التالية. سجّل <bdi dir="ltr">DEC-002</bdi> مع سبب التغيير ومصدر الموافقة وتاريخ سريانه.</p>
+          <p>خلّي القرار الأول وسببه في السجل، وعلّمه «استُبدل بـ <bdi dir="ltr">DEC-002</bdi>». اربط بند النطاق في المتطلبات بالقرار الساري عند تطبيقه؛ إذا التغيير مجرد اقتراح، خليه سؤالًا مفتوحًا وما تعدّل النطاق المعتمد.</p>
+        </section>}
         <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
         <div className="flex flex-wrap items-center gap-3">
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}

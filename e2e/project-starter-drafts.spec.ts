@@ -576,3 +576,28 @@ test('an acknowledgement of receipt does not approve a delivery, and the exporte
     await context.close();
   }
 });
+
+test('a replaced decision is explained without prepopulating the downloaded log', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-decisions-log');
+    const target = page.locator('#starter-decisions-log');
+    const panel = target.locator('..');
+    if (await panel.getAttribute('open') === null) await target.press('Enter');
+    const example = panel.getByRole('region', { name: 'مثال: قرار تغيّر بعد موافقة جديدة' });
+    await expect(example).toBeVisible();
+    await expect(example).toContainText('خلّي القرار الأول وسببه في السجل');
+    await expect(example).toContainText('خليه سؤالًا مفتوحًا وما تعدّل النطاق المعتمد');
+    const blank = panel.locator('pre');
+    await expect(blank).toContainText('[رقم القرار المستبدَل]');
+    await expect(blank).not.toContainText('DEC-002');
+    const link = panel.getByRole('link', { name: 'تنزيل المسودة: DECISIONS_LOG.md' });
+    const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('DECISIONS_LOG.md');
+    expect(await readFile((await download.path())!, 'utf8')).toBe(await blank.textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
