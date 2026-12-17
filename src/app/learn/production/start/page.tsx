@@ -97,6 +97,7 @@ export default function ProjectStarterPage() {
         </div>
         <p className={`${styles.starterTakeaway} mt-4`}><strong>دورك:</strong> اكتب في خانة الفكرة مين المستخدم وشو المشكلة اللي بتواجهه. اختيار التقنية بيجي بعد ما تحدّد شو بدك تبني.</p>
         <div className={styles.actions}>
+          <a href="#workshop-project-idea" className={styles.primary}>ابدأ بكتابة فكرتك <ArrowLeft size={16} aria-hidden="true" /></a>
           <a href="/start#start-no-idea" className={styles.secondary}>لسه ما عندك فكرة؟ شوف كيف تختار مشكلة صغيرة</a>
         </div>
       </section>

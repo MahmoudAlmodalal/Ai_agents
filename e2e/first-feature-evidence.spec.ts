@@ -187,3 +187,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`starter example leads to the project idea or a manual first step (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start');
+      const jump = page.getByRole('link', { name: 'ابدأ بكتابة فكرتك' });
+      const idea = page.getByRole('textbox', { name: 'فكرة المشروع' });
+      if (javaScriptEnabled) await idea.fill('طالب ينسى موعد الواجب');
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/start#workshop-project-idea');
+      const heading = page.getByRole('heading', { name: 'اكتب فكرة مشروعك' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await page.keyboard.press('Tab');
+      if (javaScriptEnabled) {
+        await expect(idea).toBeFocused();
+        await expect(idea).toHaveValue('طالب ينسى موعد الواجب');
+        await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      } else {
+        const manual = page.getByRole('link', { name: 'افتح نص البرومبت الأول' });
+        await expect(manual).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL('/learn/production/start#step-idea');
+        const prompt = page.locator('summary#step-idea');
+        await expect(prompt).toBeFocused();
+        if (await prompt.locator('..').getAttribute('open') === null) await prompt.press('Enter');
+        await expect(prompt.locator('..').getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/لا تكتب كودًا بعد/);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

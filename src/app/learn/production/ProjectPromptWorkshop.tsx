@@ -360,6 +360,11 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           : <p>الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يوقف الحفظ ويطلب مسح النسخة القديمة.</p>}
         {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} ref={snapshotButton} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
       </div>}
+      {guided && <h3 id="workshop-project-idea" tabIndex={-1} className={`${styles.jumpTarget} mb-2 font-bold`}>اكتب فكرة مشروعك</h3>}
+      {guided && !ready && <div className={`${styles.workshopHelp} mb-3`}>
+        <p>لو التخصيص مش متاح، اكتب بسطر عندك مين المستخدم وشو المشكلة. بتقدر تبدأ بالبرومبت الأول وتضيف له السطر يدويًا.</p>
+        <a href="#step-idea" className={styles.secondary}>افتح نص البرومبت الأول</a>
+      </div>}
       {ready && <fieldset className={styles.context}>
         <legend>خصّص البرومبتات</legend>
         <label>فكرة المشروع
