@@ -70,7 +70,7 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
     listeners.forEach((listener) => listener());
   }
 
-  function refresh() {
+  function refresh(replayPending = true) {
     let storage: CustomizationStorage;
     let raw: string | null;
     try {
@@ -108,6 +108,11 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
       notify();
       return snapshot;
     }
+    if (!replayPending) {
+      snapshot = { records, status: 'write-error', conflicts: conflictSlugs };
+      notify();
+      return snapshot;
+    }
     try {
       storage.setItem(PROMPT_CUSTOMIZATIONS_STORAGE_KEY, JSON.stringify({ schemaVersion: 1, records }));
       pending.clear();
@@ -136,6 +141,15 @@ export function createPromptCustomizationStore(getStorage: () => CustomizationSt
   return {
     getSnapshot() { return snapshot; },
     refresh,
+    acknowledgeReviewedRecord(promptSlug: string, expected?: PromptCustomizationRecord) {
+      const current = refresh(false);
+      if (current.status !== 'available' || !samePromptCustomization(expected, current.records[promptSlug])) return false;
+      if (conflicts.delete(promptSlug)) {
+        snapshot = { ...current, conflicts: conflicts.size ? [...conflicts] : undefined };
+        notify();
+      }
+      return true;
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);

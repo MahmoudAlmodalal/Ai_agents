@@ -857,3 +857,42 @@ test('two prompt tabs keep the old tab draft without overwriting the newer saved
   await expect(oldEditor).toHaveValue(draft);
   await expect(oldSave).toBeDisabled();
 });
+
+test('reviewing the saved text allows continuing the old tab draft without writing it until explicit save', async ({ page, context }) => {
+  const route = '/prompts/prompt-01-grill-me-product-discovery';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const custom = page.getByRole('button', { name: 'تخصيصي', exact: true });
+  await expect(custom).toBeEnabled();
+  await custom.press('Enter');
+  const editor = page.getByRole('textbox', { name: /تخصيص منفصل/ });
+  const save = page.getByRole('button', { name: 'حفظ التخصيص', exact: true });
+  const draft = 'مسودة أكملت مراجعتها';
+  const otherSaved = 'حُفظ من تبويب المراجعة';
+  await editor.fill(draft);
+
+  const other = await context.newPage();
+  await other.goto(route);
+  const otherCustom = other.getByRole('button', { name: 'تخصيصي', exact: true });
+  await expect(otherCustom).toBeEnabled();
+  await otherCustom.press('Enter');
+  await other.getByRole('textbox', { name: /تخصيص منفصل/ }).fill(otherSaved);
+  await other.getByRole('button', { name: 'حفظ التخصيص', exact: true }).press('Enter');
+  await expect(save).toBeDisabled();
+  await page.getByText('راجع النص المحفوظ من التبويب الثاني', { exact: true }).press('Enter');
+  await expect(page.getByRole('textbox', { name: 'النص المحفوظ الآن (للقراءة فقط)' })).toHaveValue(otherSaved);
+  const resume = page.getByRole('button', { name: 'كمّل بمسودتي بعد المراجعة' });
+  expect((await resume.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const body = () => page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'));
+  const before = await body();
+  await resume.press('Enter');
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue(draft);
+  await expect(save).toBeEnabled();
+  expect(await body()).toBe(before);
+  await save.press('Enter');
+  await expect(page.getByText(/المسودة الحالية تطابق التخصيص المحفوظ/)).toBeVisible();
+  await page.reload();
+  await expect(editor).toHaveValue(draft);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -136,3 +136,20 @@ test('an explicit stale editor baseline cannot save over a newer record before a
   assert.deepEqual(rejected.conflicts, ['prompt-a']);
   assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
 });
+
+test('acknowledging the reviewed record rechecks it, clears the conflict, and does not write', () => {
+  const backing = makeStorage();
+  const first = createPromptCustomizationStore(() => backing.storage);
+  const second = createPromptCustomizationStore(() => backing.storage);
+  const initial = save(first, 'prompt-a', 'initial').records['prompt-a'];
+  const reviewed = save(second, 'prompt-a', 'reviewed').records['prompt-a'];
+  assert.deepEqual(first.save('prompt-a', 'old draft', 'body', { expected: initial }).conflicts, ['prompt-a']);
+  const current = save(second, 'prompt-a', 'third edit').records['prompt-a'];
+  const before = backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY);
+  assert.equal(first.acknowledgeReviewedRecord('prompt-a', reviewed), false);
+  assert.deepEqual(first.getSnapshot().conflicts, ['prompt-a']);
+  assert.equal(first.acknowledgeReviewedRecord('prompt-a', current), true);
+  assert.equal(first.getSnapshot().conflicts, undefined);
+  assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
+  assert.equal(first.save('prompt-a', 'deliberately edited', 'body', { expected: current }).records['prompt-a'].text, 'deliberately edited');
+});

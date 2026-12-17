@@ -343,6 +343,21 @@ export function PromptCopyPanel({
     );
   };
 
+  const resumeAfterReview = () => {
+    const store = storeRef.current;
+    if (!store || !savedInAnotherTab || snapshot.status !== 'available') return;
+    if (!store.acknowledgeReviewedRecord(promptSlug, customization)) {
+      setMessage('ما قدرنا نؤكّد إن النسخة اللي راجعتها لسه هي المحفوظة. راجع الحالة مرة ثانية. مسودتك بقيت زي ما هي.');
+      return;
+    }
+    savedEditingBase.current = customization;
+    queuedLocalMutation.current = undefined;
+    setSnapshot(store.getSnapshot());
+    setConfirmReset(false);
+    setMessage('رجع الحفظ متاح. مسودتك كما هي؛ النسخة المحفوظة ما بتتغيّر إلا إذا ضغطت «حفظ التخصيص».');
+    manualEditor.current?.focus();
+  };
+
   const closeReset = () => {
     setConfirmReset(false);
     resetTrigger.current?.focus();
@@ -668,7 +683,15 @@ export function PromptCopyPanel({
                 <textarea aria-label="النص المحفوظ الآن (للقراءة فقط)" aria-describedby={conflictId + '-preview-note'}
                   readOnly value={customization.text} dir="auto" rows={5}
                   className="my-2 block w-full min-w-0 rounded-md border border-slate-600 bg-slate-900 p-2 font-mono text-xs leading-6 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" />
-              </details> : <p className="mt-2 text-slate-200">ما في تخصيص محفوظ حاليًا لهذا البرومبت. النص اللي بالمحرّر ما انحذف.</p>}
+                <button type="button" onClick={resumeAfterReview} aria-describedby={conflictId + '-resume-note'}
+                    className="mt-1 min-h-[44px] rounded-lg border border-amber-500 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">كمّل بمسودتي بعد المراجعة</button>
+                  <p id={conflictId + '-resume-note'} className="pb-2 text-xs leading-6 text-slate-200">بيرجّع إمكانية الحفظ؛ ما بيدمج النصين ولا بيكتب شي بالمحفوظات. راجع مسودتك قبل ما تحفظها بدل النسخة الموجودة.</p>
+              </details> : <div>
+                <p className="mt-2 text-slate-200">ما في تخصيص محفوظ حاليًا لهذا البرومبت. النص اللي بالمحرّر ما انحذف.</p>
+                <button type="button" onClick={resumeAfterReview} aria-describedby={conflictId + '-resume-note'}
+                    className="mt-1 min-h-[44px] rounded-lg border border-amber-500 px-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">كمّل بمسودتي رغم حذف النسخة السابقة</button>
+                  <p id={conflictId + '-resume-note'} className="pb-2 text-xs leading-6 text-slate-200">بيرجّع إمكانية الحفظ؛ ما بيدمج النصين ولا بيكتب شي بالمحفوظات. راجع مسودتك قبل ما تحفظها كتخصيص جديد.</p>
+              </div>}
           </div>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
