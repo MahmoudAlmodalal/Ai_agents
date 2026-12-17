@@ -37,9 +37,16 @@ test('the starter workshop bounds the first coding task before storage is decide
     await expect(example).toContainText('بدون إضافة تخزين أو تسجيل دخول');
     await expect(example).toContainText('ما ينادى إجراء الحفظ');
     await expect(example).toContainText('حفظ الواجب يظلّ «لم يُفحص»');
+    await expect(example).toContainText('المتصفح منع الإرسال، لكن رسالة الحقل المطلوبة ما ظهرت');
+    await expect(example).toContainText('الرسالة طابقت المتوقع؛ إجراء الحفظ لم يُفحص');
     await example.getByRole('link', { name: 'افتح خطوة بناء الميزة وحدّد أول مهمة' }).press('Enter');
     await expect(page).toHaveURL('/learn/production/start#step-build');
     await expect(page.locator('#step-build')).toBeInViewport();
+    const evidence = example.getByRole('link', { name: 'سجّل دليل أول مهمة في قالب الاختبار' });
+    expect((await evidence.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await evidence.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    await expect(page.locator('#qa-evidence-worksheet')).toBeInViewport();
   } finally {
     await context.close();
   }
