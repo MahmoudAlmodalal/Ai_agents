@@ -690,3 +690,34 @@ test('rehearsal catches up on visibility change without trusting the device cloc
   await expect(rehearsal.getByRole('status')).toHaveText('خلصت الثلاث دقائق.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('pausing with zero elapsed time is distinct from never starting the rehearsal', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(performance, 'now', { value: () => 0 });
+  });
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const time = rehearsal.getByRole('timer');
+  const status = rehearsal.getByRole('status');
+  const reset = rehearsal.getByRole('button', { name: 'صفّر المؤقّت' });
+  const start = rehearsal.getByRole('button', { name: 'ابدأ التدريب', exact: true });
+  const pause = rehearsal.getByRole('button', { name: 'وقّف مؤقتًا', exact: true });
+  const resume = rehearsal.getByRole('button', { name: 'كمّل التدريب', exact: true });
+  await expect(reset).toHaveCount(0);
+  await start.press('Enter');
+  await expect(pause).toBeFocused();
+  await expect(reset).toBeVisible();
+  await pause.press('Enter');
+  await expect(resume).toBeFocused();
+  await expect(status).toHaveText('متوقف مؤقتًا عند: احكِ المشكلة');
+  await expect(time).toContainText('3:00');
+  await resume.press('Enter');
+  await expect(pause).toBeFocused();
+  await expect(status).toHaveText('الآن: احكِ المشكلة');
+  await reset.press('Enter');
+  await expect(start).toBeFocused();
+  await expect(reset).toHaveCount(0);
+  await expect(status).toHaveText('المؤقّت لسه ما بلّش.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

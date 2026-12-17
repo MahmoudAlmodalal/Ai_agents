@@ -5,12 +5,16 @@ import { DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
 import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, DEMO_TIME_RANGES, formatDemoSeconds } from '@/src/lib/demoTiming';
 import styles from './production.module.css';
 
-type Clock = { elapsed: number; run: { start: number; carried: number } | null };
+type Clock =
+  | { status: 'idle' | 'paused' | 'done'; elapsed: number }
+  | { status: 'running'; elapsed: number; start: number; carried: number };
+
+const idleClock: Clock = { status: 'idle', elapsed: 0 };
 
 function updateClock(clock: Clock, now: number): Clock {
-  if (!clock.run) return clock;
-  const elapsed = Math.min(DEMO_DURATION_MS, clock.run.carried + Math.max(0, now - clock.run.start));
-  return { elapsed, run: elapsed === DEMO_DURATION_MS ? null : clock.run };
+  if (clock.status !== 'running') return clock;
+  const elapsed = Math.min(DEMO_DURATION_MS, clock.carried + Math.max(0, now - clock.start));
+  return elapsed === DEMO_DURATION_MS ? { status: 'done', elapsed } : { ...clock, elapsed };
 }
 
 type Phase = { title: string; script: string };
@@ -18,15 +22,15 @@ type Phase = { title: string; script: string };
 export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const [ready, setReady] = useState(false);
   const [showCue, setShowCue] = useState(false);
-  const [clock, setClock] = useState<Clock>({ elapsed: 0, run: null });
+  const [clock, setClock] = useState<Clock>(idleClock);
   const actionButton = useRef<HTMLButtonElement>(null);
-  const running = clock.run !== null;
-  const done = clock.elapsed === DEMO_DURATION_MS;
+  const running = clock.status === 'running';
+  const done = clock.status === 'done';
   const phase = DEMO_PHASE_END_SECONDS.findIndex(end => clock.elapsed < end * 1000);
   const currentPhase = phases[phase];
   const remaining = formatDemoSeconds(Math.ceil((DEMO_DURATION_MS - clock.elapsed) / 1000));
   const phaseRemaining = phase === -1 ? null : formatDemoSeconds(Math.ceil((DEMO_PHASE_END_SECONDS[phase] * 1000 - clock.elapsed) / 1000));
-  const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.elapsed > 0 ? 'كمّل التدريب' : 'ابدأ التدريب';
+  const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.status === 'paused' ? 'كمّل التدريب' : 'ابدأ التدريب';
 
   useEffect(() => setReady(true), []);
   useEffect(() => {
@@ -51,9 +55,12 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   function toggle() {
     const now = performance.now();
     setClock(current => {
-      if (current.run) return { ...updateClock(current, now), run: null };
-      const carried = current.elapsed === DEMO_DURATION_MS ? 0 : current.elapsed;
-      return { elapsed: carried, run: { start: now, carried } };
+      if (current.status === 'running') {
+        const updated = updateClock(current, now);
+        return updated.status === 'done' ? updated : { status: 'paused', elapsed: updated.elapsed };
+      }
+      const carried = current.status === 'done' ? 0 : current.elapsed;
+      return { status: 'running', elapsed: carried, start: now, carried };
     });
   }
 
@@ -67,12 +74,12 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
         {phaseRemaining !== null && <div aria-live="off"><dt className="inline">المتبقّي للجزء الحالي: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{phaseRemaining}</bdi></dd></div>}
       </dl>
       <p role="status" className="font-bold">
-        {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${currentPhase?.title}` : clock.elapsed > 0 ? `متوقف مؤقتًا عند: ${currentPhase?.title}` : 'المؤقّت لسه ما بلّش.'}
+        {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${currentPhase?.title}` : clock.status === 'paused' ? `متوقف مؤقتًا عند: ${currentPhase?.title}` : 'المؤقّت لسه ما بلّش.'}
       </p>
       <div className={styles.actions}>
         <button ref={actionButton} type="button" className={styles.primary} onClick={toggle}>{action}</button>
-        {clock.elapsed > 0 && <button type="button" className={styles.secondary} onClick={() => {
-          setClock({ elapsed: 0, run: null });
+        {clock.status !== 'idle' && <button type="button" className={styles.secondary} onClick={() => {
+          setClock(idleClock);
           actionButton.current?.focus();
         }}>صفّر المؤقّت</button>}
         <button type="button" className={styles.secondary} aria-pressed={showCue} aria-controls="demo-rehearsal-cue"
