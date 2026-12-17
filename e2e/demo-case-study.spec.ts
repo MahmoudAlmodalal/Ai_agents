@@ -66,6 +66,11 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     await expect(field).toHaveAttribute('readonly', '');
     const worksheet = await field.inputValue();
     expect(worksheet).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+    const [presentation, rehearsalNotes] = worksheet.split('## ملاحظات التدريب فقط (خارج نص العرض)');
+    expect(presentation).toContain('طريقة العرض: لم يُعرض بعد');
+    expect(rehearsalNotes).toContain('ما جرّبته أثناء التدريب: [الجزء الذي عرضته في التدريب / لم أجرّبه بعد]');
+    expect(rehearsalNotes).toContain('تغيير واحد للجولة الجاية: [ما ستختصره أو توضّح أنه لم يُعرض]');
+    expect(rehearsalNotes).not.toMatch(/طالب الجامعة|BorrowHub|تم التدريب/);
     const downloadLink = summary.locator('..').getByRole('link', { name: 'تنزيل القالب: case-study.md' });
     const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
     expect(download.suggestedFilename()).toBe('case-study.md');
