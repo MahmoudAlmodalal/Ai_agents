@@ -123,6 +123,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const connectionHelp = useRef<HTMLElement>(null);
   const connectionStatus = useRef<HTMLDivElement>(null);
   const displacedHelpHref = useRef<string | null>(null);
+  const displacedUpdateSlug = useRef<string | null>(null);
   const [canSaveOffline, setCanSaveOffline] = useState<boolean | null>(null);
   const [storageEstimate, setStorageEstimate] = useState<{ usedMb: string; quotaMb: string } | null>(null);
   const { showToast } = useToast();
@@ -221,8 +222,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const syncConnection = () => {
       const online = navigator.onLine;
       const active = document.activeElement;
-      if (!online && active instanceof HTMLAnchorElement && connectionHelp.current?.contains(active)) {
-        displacedHelpHref.current = active.getAttribute('href');
+      if (!online && active instanceof HTMLAnchorElement) {
+        if (connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
+        displacedUpdateSlug.current = active.dataset.savedUpdateSlug ?? null;
       }
       setIsOnline(online);
     };
@@ -245,9 +247,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   }, []);
 
   useEffect(() => {
+    const updateSlug = displacedUpdateSlug.current;
+    displacedUpdateSlug.current = null;
     const displaced = displacedHelpHref.current;
-    if (!displaced) return;
     const active = document.activeElement;
+    if (!isOnline && updateSlug && (active === document.body || active === document.documentElement)) {
+      const card = document.getElementById(savedLessonFragment(updateSlug))?.closest('article');
+      const reader = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
+      (reader ?? connectionStatus.current)?.focus();
+    }
+    if (!displaced) return;
     if (!isOnline) {
       if (active === document.body || active === document.documentElement) connectionStatus.current?.focus();
       else displacedHelpHref.current = null;

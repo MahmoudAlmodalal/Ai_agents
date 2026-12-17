@@ -3122,3 +3122,67 @@ test('saved lesson order works offline and search Enter follows the selected ord
   await expect(page).toHaveURL(`/learn/${first}`);
   await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
 });
+
+test('an interrupted saved-version update keeps keyboard focus on the cached lesson', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const saved = await activeBundle(page);
+  expect(saved?.manifest.complete).toBe(true);
+  const version = saved!.payload.contentVersion;
+
+  // Make a deliberately older fixture from the locally saved synthetic copy.
+  // Keep the manifest, asset list and bundle pointer; set coherent versions.
+  const oldVersion = version - 1;
+  expect(oldVersion).toBeGreaterThan(0);
+  await page.evaluate(async ({ cacheName, bundleId, path, oldVersion }) => {
+    const cache = await caches.open(cacheName);
+    const htmlUrl = new URL(path, location.origin).href;
+    const payloadUrl = new URL('/__ai_agents_offline_v2__/bundle/' + encodeURIComponent(bundleId) + '/payload.json', location.origin).href;
+    const html = await cache.match(htmlUrl);
+    const payloadResponse = await cache.match(payloadUrl);
+    if (!html || !payloadResponse) throw new Error('Missing saved fixture');
+    const source = await html.text();
+    const older = source.replace(/data-offline-content-version="[0-9]+"/, `data-offline-content-version="${oldVersion}"`);
+    if (older === source) throw new Error('Missing saved version marker');
+    const payload = await payloadResponse.json();
+    payload.contentVersion = oldVersion;
+    payload.metadata.contentVersion = oldVersion;
+    payload.metadata.version = String(oldVersion);
+    payload.learningContent.contentVersion = oldVersion;
+    await cache.put(htmlUrl, new Response(older, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    await cache.put(payloadUrl, new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } }));
+  }, { cacheName: saved!.pointer.cacheName, bundleId: saved!.pointer.bundleId, path: TOPIC, oldVersion });
+  const fixture = await activeBundle(page);
+  expect(fixture?.payload.contentVersion).toBe(oldVersion);
+  await page.goto('/saved');
+  const card = page.locator(`#saved-lesson-${TOPIC_SLUG}`).locator('xpath=ancestor::article');
+  const update = card.getByRole('link', { name: 'افتح أدوات التحديث في الدرس', exact: true });
+  const read = card.getByRole('link', { name: /^قراءة الدرس :/ });
+  await expect(update).toBeVisible();
+
+  await update.focus();
+  await context.setOffline(true);
+  await expect(update).toHaveCount(0);
+  await expect(read).toBeFocused();
+  await expect(read).toBeInViewport();
+  await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
+  expect(await activeBundle(page)).toEqual(fixture);
+  await context.setOffline(false);
+  await expect(update).toBeVisible();
+  await expect(read).toBeFocused();
+
+  await update.focus();
+  await context.setOffline(true);
+  await expect(read).toBeFocused();
+  const [cached] = await Promise.all([
+    page.waitForResponse(r => r.request().isNavigationRequest() && new URL(r.url()).pathname === TOPIC),
+    page.keyboard.press('Enter'),
+  ]);
+  expect(cached.fromServiceWorker()).toBe(true);
+  await page.waitForURL(TOPIC, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('نمذجة مسارات تدفق المستخدم');
+  expect(await activeBundle(page)).toEqual(fixture);
+});
