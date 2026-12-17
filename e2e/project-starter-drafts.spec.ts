@@ -788,6 +788,8 @@ test('a blocked independent rerun leads to the missing-fixture example without J
     await expect(summary).toBeFocused();
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     await expect(summary.locator('..')).toContainText('معرّف التغيير المسلّم تحديدًا');
+    await expect(summary.locator('..')).toContainText('وجود صفّين مش كفاية');
+    await expect(summary.locator('..')).toContainText('فحص سلوك الأرشفة لم يُنفّذ');
     await expect(summary.locator('..')).toContainText('الإعادة المقترحة لم تُنفّذ هنا');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
