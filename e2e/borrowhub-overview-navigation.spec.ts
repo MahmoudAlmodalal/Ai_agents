@@ -63,6 +63,11 @@ test('the transfer exercise uses the student’s own requirement and an unfilled
     await expect(example).toContainText('الحدّ طلبان نشطان');
     await expect(example).toContainText('حجزًا مؤكّدًا واحدًا لكل نادٍ');
     await expect(example).toContainText('بدون إنشاء حجز إضافي أو تغيير الحجز الموجود');
+    const independentClub = example.getByText('نفس الحدّ، نادٍ مختلف', { exact: true }).locator('..');
+    await expect(independentClub).toContainText('لنفس الغرفة المتاحة');
+    await expect(independentClub).toContainText('حدّ النادي «أ» ما يمنع طلب النادي «ب»');
+    await expect(independentClub).toContainText('حجز «أ» يظلّ كما هو');
+    await expect(independentClub).toContainText('على الحساب، أو الفريق، أو النظام كله؟');
     await expect(example).toContainText('المتوقّع لم يُحسم');
     await expect(example).toContainText('لم تُشغّل أي حالة في هذا المثال');
     const rule = example.getByRole('link', { name: 'راجع قاعدة الحدّ في BorrowHub' });
