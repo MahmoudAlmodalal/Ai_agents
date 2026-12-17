@@ -241,6 +241,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(illustration.getByText(/معرّف الحالة TEST-001/)).toContainText('باسم RUN-02');
       await expect(illustration).toContainText('نجاح القائمة الفاضية ما بيثبت إن مشكلة القائمة اللي فيها طلب قديم انحلّت');
       await expect(illustration).toContainText('أعد الحالة الأصلية ببيانات اصطناعية');
+      await expect(illustration).toContainText('تأكّد إن كل حساب بيعرض طلبه، وطلب الحساب الآخر مش ظاهر');
+      await expect(illustration).toContainText('فصل القوائم بين الحسابات: لم يُفحص');
       const jump = illustration.getByRole('link', { name: 'ارجع لمسودة تسجيل المحاولات' });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
