@@ -465,6 +465,8 @@ test('the list practice links to blank evidence for an attempted retry', async (
     const retryCase = panel.getByText('غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟', { exact: true });
     await retryCase.press('Enter');
     await expect(retryCase.locator('..')).toContainText('الثاني طلب لفلتر مختلف');
+    await expect(retryCase.locator('..')).toContainText('نتائج النشط بتضل ظاهرة');
+    await expect(retryCase.locator('..')).toContainText('ما بتظهر رسالة خطأ كأنها تخصّ الفلتر الحالي');
     await expect(retryCase.locator('..')).toContainText('الإعادة لم تُنفّذ');
     const back = panel.getByRole('link', { name: 'راجع تمرين تعذّر التحميل بعد تغيير الفلتر' });
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
