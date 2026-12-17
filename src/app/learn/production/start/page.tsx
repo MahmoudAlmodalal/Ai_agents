@@ -77,7 +77,10 @@ export default function ProjectStarterPage() {
             <div><dt>شو تعمل قبل الخطوة الجاية؟</dt><dd>سجّل «الخميس متوقّع، الجمعة ظهر بعد التحديث» مع نسخة الكود. اطلب من الوكيل يفحص الموعد بتجربة معزولة ويقترح تغييرًا محدودًا. أعد نفس الحالة بدون تغيير المتوقّع، وافحص الاسم والموعد وعدد الصفوف معًا.</dd></div>
           </dl>
           <p>الإعادة ما انعملت في المثال. لا تسجّل الميزة ناجحة قبل ما تشوف النتيجة المطلوبة.</p>
-          <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={`${styles.secondary} mt-2`}>افتح قالب توثيق فرق الموعد</a>
+          <div className={styles.actions}>
+            <a href="#step-verify" className={styles.secondary}>طبّق إعادة الاختبار على ميزتك</a>
+            <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق فرق الموعد</a>
+          </div>
         </details>
         <details className={styles.releaseAnswer}>
           <summary id="starter-test-account-blocker" className={styles.jumpTarget}>وصلت لشاشة الدخول بس ما معي حساب اختبار. هل فشل الحفظ؟</summary>

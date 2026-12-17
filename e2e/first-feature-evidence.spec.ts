@@ -159,3 +159,31 @@ test('one correct row after refresh is not a pass when the deadline is wrong', a
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`wrong-deadline example opens the workshop retest without recording progress (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start#starter-same-title-wrong-deadline');
+      const summary = page.locator('summary#starter-same-title-wrong-deadline');
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      await summary.focus();
+      await page.keyboard.press('Tab');
+      const link = summary.locator('..').getByRole('link', { name: 'طبّق إعادة الاختبار على ميزتك' });
+      await expect(link).toBeFocused();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/learn/production/start#step-verify');
+      const target = page.locator('#step-verify');
+      await expect(target).toBeFocused();
+      const step = target.locator('..');
+      if (await step.getAttribute('open') === null) await target.press('Enter');
+      await expect(step.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد نفس التجربة بعد التعديل/);
+      if (javaScriptEnabled) await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
