@@ -141,3 +141,27 @@ test('keyboard delivery records the different outcomes after the comparisons hav
   await expect(history).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the project handoff opens a blank evidence worksheet by keyboard without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 820 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route + '#react-search-practice');
+    const practice = page.getByRole('region', { name: title });
+    await expect(practice.getByRole('heading', { name: 'انقل الفحص لمشروعك' })).toBeVisible();
+    await expect(practice.getByText(/سجّل فحص مشروعك «لم يُنفّذ»/)).toBeVisible();
+    const worksheet = practice.getByRole('link', { name: 'افتح ورقة توثيق الاختبار في المحاضرة ١٥' });
+    expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await worksheet.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const summary = page.locator('#qa-evidence-worksheet');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const draft = summary.locator('..').locator('textarea');
+    await expect(draft).toBeVisible();
+    await expect(draft).not.toHaveValue(/كاميرا رقمية/);
+  } finally {
+    await context.close();
+  }
+});

@@ -3,6 +3,7 @@
 import { useEffect, useReducer, useState } from 'react';
 import { initialSearchPractice, searchPracticeReducer, type SearchPracticeView } from '@/src/lib/searchReplyPractice';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
+import { TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 
 const button = 'min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-disabled:opacity-60';
 const resultCard = 'min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3';
@@ -81,5 +82,10 @@ export function SearchReplyPractice() {
     <button type="button" className={`${button} mt-2 print:hidden`} disabled={!ready} aria-disabled={!state.requests.length} onClick={() => { if (state.requests.length) dispatch({ type: 'reset' }); }}>ابدأ التجربة من جديد</button>
     </>}
     <p className="mt-3 text-sm leading-7">جرّب كمان توصل خطأ البحث الأول والثاني لسه عم يحمّل، أو تمسح النص قبل وصول الرد. فحص الرقم لازم يشمل النتيجة والخطأ وحالة التحميل.</p>
+    <div className="mt-3 border-t border-[var(--border-color)] pt-3">
+      <h3 className="text-sm font-bold">انقل الفحص لمشروعك</h3>
+      <p className="mt-1 text-sm leading-7">اختَر بحثين بنتائج مختلفة من بيانات اختبار. ثبّت ترتيب الردود، وسجّل النص والصفوف ورسالة التحميل أو الخطأ اللي ظهرت بعد كل ردّ. اكتب المتوقع قبل التشغيل واللي شفته بعده. إذا جرّبت المحاكاة هون بس، سجّل فحص مشروعك «لم يُنفّذ».</p>
+      <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className="mt-1 inline-flex min-h-11 items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح ورقة توثيق الاختبار في المحاضرة ١٥</a>
+    </div>
   </section>;
 }

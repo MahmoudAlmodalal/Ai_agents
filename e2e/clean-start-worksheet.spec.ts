@@ -490,7 +490,7 @@ test('the late-error example links to the distinct older-success practice', asyn
     const retry = worksheet.locator('..').getByText('غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟', { exact: true });
     await retry.press('Enter');
     const panel = retry.locator('..');
-    await expect(panel).toContainText('نجاح حالة الرد القديم ما بيثبت سلوك الخطأ');
+    await expect(panel).toContainText('تشغيل المحاكاة ما بيثبت نتيجة مشروعك');
     const jump = panel.getByRole('link', { name: 'جرّب ترتيب الردود في تمرين React' });
     expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await jump.press('Enter');
