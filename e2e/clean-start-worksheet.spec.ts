@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(12);
+      await expect(links).toHaveCount(13);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -17,6 +17,13 @@ for (const javaScriptEnabled of [true, false]) {
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
         await expect(page).toHaveURL(`/learn/production/17${hash}`);
+        if (hash === '#clean-start-filter-practice') {
+          const heading = page.locator(hash);
+          await expect(heading).toBeFocused();
+          await expect(heading).toBeInViewport();
+          await expect(heading.locator('..').getByText(/عدد المؤرشف غير معروف/)).not.toBeVisible();
+          continue;
+        }
         const summary = page.locator(`summary${hash}`);
         await expect(summary).toBeFocused();
         await expect(summary).toBeInViewport();
@@ -25,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(12);
+      expect(seen.size).toBe(13);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
