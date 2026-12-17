@@ -62,6 +62,8 @@ test('a scriptless QA example requires the right rejection and independently che
     const details = worksheet.locator('..');
     const field = details.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/سبب الرفض المحدّد.*عدم كتابة سجل هذه المحاولة/);
+    await expect(field).toHaveValue(/إذا تغيّر السجل بعد المراجعة: \[معرّف السجل الاصطناعي، الإصدار الذي راجعته، الإصدار الفعلي وقت محاولة الكتابة ومصدره أو غير مؤكّد، ما قُرئ بعدها وما بقي مسودة \/ لم يُفحص \/ لا ينطبق\]/);
+    await expect(field).not.toHaveValue(/الأربعاء|الخميس|الجمعة/);
     await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
     const [download] = await Promise.all([page.waitForEvent('download'), details.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter')]);
     expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());

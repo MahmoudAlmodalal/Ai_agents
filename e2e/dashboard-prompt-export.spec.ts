@@ -299,6 +299,8 @@ test.describe('Learner dashboard and export', () => {
     const productionPath = 'resources/production-worksheets/qa-evidence.md';
     expect([...publicFiles.keys()].filter(path => path.startsWith('resources/production-worksheets/'))).toHaveLength(7);
     expect(publicFiles.get(productionPath)).toContain('الحالة: لم يُنفّذ');
+    expect(publicFiles.get(productionPath)).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
+    expect(publicFiles.get(productionPath)).toContain('الإصدار الفعلي وقت محاولة الكتابة ومصدره أو غير مؤكّد');
     expect(publicFiles.get('resources/production-worksheets/case-study.md')).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
     const portfolioFile = 'resources/portfolio/portfolio-evidence.md';
     expect(publicFiles.get(portfolioFile)?.match(/: لم يُشغّل/g)).toHaveLength(7);
