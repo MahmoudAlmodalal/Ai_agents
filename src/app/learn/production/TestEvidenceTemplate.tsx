@@ -22,6 +22,8 @@ export function TestEvidenceTemplate() {
     </details>
     <p>إذا الحالة تخصّ الكيبورد، القالب بيفصل بين «وصلت للزر» و«فعّلت الزر». سجّل كل خطوة لحالها، واللي ما جرّبته اكتب عنه «لم يُنفّذ».</p>
     <a href="#qa-proof-keyboard-path" className={`${styles.secondary} mt-2`}>راجع مثال الوصول للزر وتفعيله</a>
+    <p>إذا الحالة تسليم بين دورين، خصّص بطاقة لكل مسار. سجّل نفس رقم الطلب، ومين كان فاتح كل قائمة، وشو ظهر قبل الاستكمال وبعده. إذا ما فتحت قائمة المراجع، اكتب «استلام المراجع لم يُفحص» بدل ما تستنتجه من رسالة الطالب.</p>
+    <a href="/diagrams#diagram-guide-handoff-criteria" className={`${styles.secondary} mt-2`}>ارجع لشرط قبول تسليم الطلب في دليل المخططات</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
     <details className={styles.releaseAnswer}>
       <summary>غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟</summary>

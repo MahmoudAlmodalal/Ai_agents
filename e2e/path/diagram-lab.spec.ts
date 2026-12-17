@@ -1058,6 +1058,19 @@ for (const javaScriptEnabled of [true, false]) {
       await worksheet.press('Enter');
       await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
       await expect(page.locator('#qa-evidence-worksheet')).toBeInViewport();
+      const worksheetSummary = page.locator('#qa-evidence-worksheet');
+      const worksheetDetails = worksheetSummary.locator('..');
+      if (!javaScriptEnabled && (await worksheetDetails.getAttribute('open')) === null) await worksheetSummary.press('Enter');
+      await expect(worksheetDetails).toContainText('استلام المراجع لم يُفحص');
+      const returnToExample = worksheetDetails.getByRole('link', { name: 'ارجع لشرط قبول تسليم الطلب في دليل المخططات' });
+      expect((await returnToExample.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await returnToExample.press('Enter');
+      await expect(page).toHaveURL('/diagrams#diagram-guide-handoff-criteria');
+      const criteria = page.getByRole('heading', { name: 'من السهم إلى شرط قبول قابل للاختبار' });
+      await expect(criteria).toBeVisible();
+      await expect(criteria).toBeInViewport();
+      await expect(criteria).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
