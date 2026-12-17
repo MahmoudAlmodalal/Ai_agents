@@ -234,3 +234,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a required second device is part of the first scope, not a promise based on refresh', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start#starter-first-scope');
+    const summary = page.locator('summary#starter-first-scope');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('ولا توعد الطالب إنه رح يلاقي القائمة على جهاز ثاني');
+    await expect(example).toContainText('ما بنأجّل المزامنة ونعتبر الشرط متحققًا');
+    await expect(example).toContainText('ظهر بنفس الموعد على الجهاز الثاني');
+    await expect(example).toContainText('مش نتائج اختبار');
+    await summary.focus();
+    await page.keyboard.press('Tab');
+    const jump = example.getByRole('link', { name: 'طبّق قرار النطاق على مشروعك' });
+    await expect(jump).toBeFocused();
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/production/start#step-scope');
+    const step = page.locator('summary#step-scope');
+    await expect(step).toBeFocused();
+    if (await step.locator('..').getAttribute('open') === null) await step.press('Enter');
+    await expect(step.locator('..').getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/اكتب معيار قبول لحالة نجاح وحالة غير مكتملة/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
