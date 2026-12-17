@@ -316,6 +316,13 @@ test('checking a selected reading destination leaves the saved location intact',
   expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(saved);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
+  await page.getByRole('navigation', { name: 'داخل الموضوع' }).locator('a[href="#reader-checklist"]').press('Enter');
+  await expect(page).toHaveURL('/learn/srs#reader-checklist');
+  await expect(page.locator('#reader-checklist')).toBeFocused();
+  await expect(field).toHaveValue('srs-trace-evidence-title');
+  await expect(field).toHaveAccessibleDescription(/اختيارك الحالي مش محفوظ/);
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(saved);
+
   await picker.getByRole('button', { name: 'ارجع للاختيار المحفوظ' }).press('Enter');
   await expect(field).toHaveValue('reader-explanation');
   await expect(preview).toHaveCount(0);

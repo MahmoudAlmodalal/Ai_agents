@@ -22,6 +22,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const resumeRef = useRef<HTMLAnchorElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(false);
+  const choseDraft = useRef(false);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
   useLayoutEffect(() => {
     if (!restoreFocus.current) return;
@@ -43,7 +44,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   useEffect(() => {
     const selectCurrent = (savedPlace: ReaderPlace) => {
       const hash = window.location.hash.slice(1);
-      if (sections.some(([id]) => id === hash)) {
+      if (!choseDraft.current && sections.some(([id]) => id === hash)) {
         setDraft(savedPlace.state === 'saved' && savedPlace.anchor === hash ? null : hash);
         setMessage('');
       }
@@ -99,6 +100,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     try {
       window.localStorage.setItem(readerPlaceKey(slug), JSON.stringify({ anchor: section[0], version: contentVersion }));
       setStored({ state: 'saved', anchor: section[0] });
+      choseDraft.current = false;
       setDraft(null);
       setMessage(`انحفظ موضعك: ${section[1]}.`);
     } catch {
@@ -152,6 +154,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
             <div className="flex flex-wrap gap-2">
               <select ref={selectRef} id={fieldId} aria-describedby={pending ? `${hintId} ${pendingId}` : hintId} className={`${controlClass} min-w-0`} value={selected} onChange={event => {
                 const anchor = event.target.value;
+                choseDraft.current = anchor !== (saved?.[0] ?? '');
                 setDraft(anchor === (saved?.[0] ?? '') ? null : anchor);
                 setMessage('');
               }}>
@@ -163,6 +166,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
               </select>
               <button type="submit" disabled={stored.state === 'newer'} className={`${controlClass} disabled:opacity-60`}>احفظ الموضع</button>
               {saved && pending && <button type="button" className={controlClass} onClick={() => {
+                choseDraft.current = false;
                 setDraft(null);
                 setMessage('');
                 selectRef.current?.focus();
@@ -171,7 +175,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
             </div>
             {pending && <div className="space-y-1">
               <p id={pendingId} className={quietNotice}>
-                اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'}
+                اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'} التنقّل ما بيستبدل القسم اللي اخترته من القائمة.
               </p>
               <a href={`#${pending[0]}`} aria-describedby={pendingId} className={`${controlClass} text-[var(--primary)] underline underline-offset-4`}>
                 افتح القسم المختار بدون حفظ
