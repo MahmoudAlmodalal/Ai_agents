@@ -1,6 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
+test('partial screen approval leads to blank design evidence without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start#start-design-route');
+    const partial = page.getByRole('region', { name: 'الموافقة على لقطة وحدة، مش كل حالات الشاشة؟' });
+    await expect(partial).toContainText('القائمة فاضية أو فشل التحميل');
+    await expect(partial).toContainText('الحالات الباقية كأسئلة مفتوحة');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const link = partial.getByRole('link', { name: 'افتح مسودة أدلة التصميم وسجّل نطاق الموافقة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-design-evidence');
+    const summary = page.locator('#starter-design-evidence');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const draft = summary.locator('..').locator('pre');
+    await expect(draft).toContainText('الشاشات والحالات التي راجعناها فعلاً، وليس كل المشروع');
+    await expect(draft).not.toContainText('قائمة المعدات');
+  } finally {
+    await context.close();
+  }
+});
+
 const lessons = [
   'project-idea-mvp', 'discovery-grill-me', 'git-project-docs', 'ux-blueprint',
   'ai-coding-agent', 'backend-architecture-api-contracts', 'full-stack-journey-testing', 'project-demo-day',

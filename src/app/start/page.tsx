@@ -146,6 +146,11 @@ export default function StartPage() {
                 {session && <Link href={`${session.route}#plan`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح قسم التخطيط في الجلسة التطبيقية
                 </Link>}
+                <section aria-labelledby="start-partial-design" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
+                  <h4 id="start-partial-design" className="text-sm font-black text-[var(--text-main)]">الموافقة على لقطة وحدة، مش كل حالات الشاشة؟</h4>
+                  <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">مثلًا: الفريق وافق على لقطة قائمة المعدات وهي مليانة، بس لسه ما حسم شو بيظهر إذا القائمة فاضية أو فشل التحميل. سجّل أي حالة اتعمدت ومع أي نسخة من التصميم، واكتب الحالات الباقية كأسئلة مفتوحة. لا تسجّلها كمعتمدة لمجرد إنها من نفس الشاشة.</p>
+                  <a href="/templates#starter-design-evidence" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة أدلة التصميم وسجّل نطاق الموافقة</a>
+                </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-working-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك ميزة بتشتغل على جهازك؟</h3>
