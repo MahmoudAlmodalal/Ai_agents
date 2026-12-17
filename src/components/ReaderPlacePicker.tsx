@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ChevronDown } from 'lucide-react';
 import { readReaderPlace, readerPlaceKey, type ReaderPlace, type ReaderSection } from '@/src/lib/readerPlace';
@@ -19,7 +19,15 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const selectRef = useRef<HTMLSelectElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
+  const resumeRef = useRef<HTMLAnchorElement>(null);
+  const clearRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
+  useLayoutEffect(() => {
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    if (document.activeElement === document.body) (summaryRef.current ?? statusRef.current)?.focus();
+  }, [stored]);
   // A null draft follows the saved place. Only local choices or section jumps override it.
   const [draft, setDraft] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -33,7 +41,6 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   }, [slug, contentVersion, sections]);
 
   useEffect(() => {
-    const sync = () => setStored(getStored());
     const selectCurrent = (savedPlace: ReaderPlace) => {
       const hash = window.location.hash.slice(1);
       if (sections.some(([id]) => id === hash)) {
@@ -44,7 +51,11 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     const selectHash = () => selectCurrent(getStored());
     const syncOnOtherTab = (event: StorageEvent) => {
       if (event.key === null || event.key === readerPlaceKey(slug)) {
-        sync();
+        const next = getStored();
+        const active = document.activeElement;
+        restoreFocus.current = (resumeRef.current !== null && active === resumeRef.current && next.state !== 'saved')
+          || (clearRef.current !== null && active === clearRef.current && ['empty', 'newer', 'unavailable'].includes(next.state));
+        setStored(next);
         setMessage('');
       }
     };
@@ -108,7 +119,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
 
   return (
     <section className="no-print mt-4 border-t border-[var(--border-color)] pt-3" aria-label="موضع الرجوع في هذا الدرس">
-      {saved && <a href={`#${saved[0]}`} className={`${controlClass} mb-2 text-[var(--primary)]`} onClick={() => {
+      {saved && <a ref={resumeRef} href={`#${saved[0]}`} className={`${controlClass} mb-2 text-[var(--primary)]`} onClick={() => {
         const target = document.getElementById(saved[0]);
         if (target?.matches('h3, h4') && !target.hasAttribute('tabindex')) target.tabIndex = -1;
       }}>
@@ -156,7 +167,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
                 setMessage('');
                 selectRef.current?.focus();
               }}>ارجع للاختيار المحفوظ</button>}
-              {stored.state !== 'empty' && stored.state !== 'newer' && <button type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
+              {stored.state !== 'empty' && stored.state !== 'newer' && <button ref={clearRef} type="button" className={controlClass} onClick={clear}>امسح الموضع</button>}
             </div>
             {pending && <div className="space-y-1">
               <p id={pendingId} className={quietNotice}>

@@ -582,6 +582,43 @@ test('Hydration and Staging glossary aliases open the precise lesson examples by
 });
 
 
+test('reader focus returns to the picker when a second tab clears its reading place', async ({ page, context }) => {
+  const route = '/learn/project-idea-mvp';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const picker = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    const here = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    const summary = here.locator('summary');
+    await summary.press('Enter');
+    const resume = here.getByRole('link', { name: 'تابع من: قائمة التحقق' });
+    const clear = here.getByRole('button', { name: 'امسح الموضع' });
+    for (const target of [resume, clear]) {
+      await picker.getByRole('combobox').selectOption('reader-checklist');
+      await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+      await expect(target).toBeVisible();
+      await target.focus();
+      await expect(target).toBeFocused();
+      await picker.getByRole('button', { name: 'امسح الموضع' }).press('Enter');
+      await expect(resume).toHaveCount(0);
+      await expect(summary).toBeFocused();
+    }
+    await here.getByRole('combobox').selectOption('reader-explanation');
+    const input = here.getByRole('combobox');
+    await input.focus();
+    await picker.getByRole('combobox').selectOption('reader-checklist');
+    await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    await expect(resume).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('reader-explanation');
+  } finally {
+    await other.close();
+  }
+});
+
 test('the reading place help distinguishes it from downloading the lesson and returns to the picker', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/project-idea-mvp');
