@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { COURSE_GLOSSARY, SUPPLEMENTAL_API_GLOSSARY, SUPPLEMENTAL_LESSON_TERMS } from '@/src/data/courseGlossary';
 import { GLOSSARY_TOOLTIP_TERMS } from '@/src/data/glossaryTerms';
 import { glossaryMatches } from '@/src/utils/glossarySearch';
@@ -25,6 +26,7 @@ const fragmentFields = new Map<string, readonly string[]>([
 ]);
 const exampleQueries = ['PK/FK', 'توكن التصميم', 'سباق الردود'] as const;
 const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: string }>();
+const copyDefinitionClass = 'inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-md px-1 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outline-offset-4 target:outline-[var(--focus-ring)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
 function BackToNamesIndex({ filtered }: { filtered: boolean }) {
@@ -184,7 +186,7 @@ export default function GlossarySearch() {
         </ul>
       </nav>
     </details>}
-    <p role="status" className="my-4 text-sm text-[var(--text-muted)]">{resultLabel}</p>
+    <p role="status" aria-label="نتائج بحث القاموس" className="my-4 text-sm text-[var(--text-muted)]">{resultLabel}</p>
     {noMatches && <div className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-label="جرّب بحثًا جاهزًا">
       <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -220,6 +222,7 @@ export default function GlossarySearch() {
             >
               {item.example.label}
             </Link>}
+            {ready && <CopyPageLink path={`/glossary#${item.anchor}`} label={`رابط تعريف ${item.term}`} buttonClass={copyDefinitionClass} />}
             {firstMatchAnchor === item.anchor && renderEditSearch()}
             {showIndex && <BackToNamesIndex filtered={filtered} />}
           </div>
@@ -236,6 +239,7 @@ export default function GlossarySearch() {
             {renderDisplacedSearch(item.anchor)}
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
               <Link href={item.href} data-glossary-result={item.anchor} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
+              {ready && <CopyPageLink path={`/glossary#${item.anchor}`} label={`رابط تعريف ${item.label}`} buttonClass={copyDefinitionClass} />}
               {firstMatchAnchor === item.anchor && renderEditSearch()}
               {showIndex && <BackToNamesIndex filtered={filtered} />}
             </div>

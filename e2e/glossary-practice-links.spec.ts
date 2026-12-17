@@ -23,7 +23,7 @@ test('Arabic and English aliases route to the precise React and Tailwind practic
     { query: 'design tokens', id: 'term-design-token', label: 'شوف الفرق بين لون الثيم وقيمة التصميم', href: '/learn/tailwind-css-responsive#tailwind-token-value-title', heading: 'نفس اسم اللون تقريبًا، هل القيمة نفسها؟' },
   ]) {
     await page.goto('/glossary');
-    await expect(page.getByRole('status')).toContainText('35 من 35 مصطلحًا');
+    await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toContainText('35 من 35 مصطلحًا');
     await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill(example.query);
     const definition = page.getByRole('complementary').filter({ has: page.locator(`#${example.id}`) });
     const link = definition.getByRole('link', { name: example.label });
@@ -78,7 +78,7 @@ test('glossary no-result suggestions run a real search and Escape returns to all
   await search.press('Escape');
   await expect(search).toHaveValue('');
   await expect(search).toBeFocused();
-  await expect(page.getByRole('status')).toContainText('35 من 35 مصطلحًا');
+  await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toContainText('35 من 35 مصطلحًا');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
@@ -107,7 +107,7 @@ test('original glossary terms retain their lesson link and open exact practice e
 test('compatibility aliases find the supported older interface example without changing the 35 core terms', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/glossary');
-  await expect(page.getByRole('status')).toContainText('35 من 35 مصطلحًا');
+  await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toContainText('35 من 35 مصطلحًا');
   const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
   const definition = page.locator('#term-backward-compatibility');
   for (const alias of ['توافق الإصدارات', 'backwards compatibility']) {

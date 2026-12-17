@@ -94,3 +94,46 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('copying a glossary definition shares only its authored anchor and keeps the current search', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary?temporary=example#term-http-202');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('٢٠٤');
+  const card = page.locator('#term-http-204').locator('xpath=ancestor::aside[1]');
+  const copy = card.getByRole('button', { name: /^نسخ رابط تعريف/ });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(card.getByRole('status')).toContainText('تم نسخ رابط تعريف');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(copied).pathname + new URL(copied).search + new URL(copied).hash).toBe('/glossary#term-http-204');
+  await expect(search).toHaveValue('٢٠٤');
+  await expect(page).toHaveURL('/glossary?temporary=example#term-http-202');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const recipient = await context.newPage();
+  await recipient.goto(copied);
+  await expect(recipient.locator('#term-http-204')).toBeFocused();
+});
+
+test('a blocked glossary clipboard offers the exact link and Escape returns focus', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('blocked clipboard'); } } });
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('٢٠٢');
+  const card = page.locator('#term-http-202').locator('xpath=ancestor::aside[1]');
+  const copy = card.getByRole('button', { name: /^نسخ رابط تعريف/ });
+  await copy.press('Enter');
+  await expect(card.getByRole('status')).toContainText('تعذّر النسخ التلقائي');
+  const manual = card.getByRole('textbox', { name: /رابط تعريف/ });
+  const url = new URL(await manual.inputValue());
+  expect(url.pathname + url.search + url.hash).toBe('/glossary#term-http-202');
+  await manual.press('Escape');
+  await expect(manual).toHaveCount(0);
+  await expect(copy).toBeFocused();
+  await expect(search).toHaveValue('٢٠٢');
+});
