@@ -603,6 +603,40 @@ test('retry saves the unchanged prompt variable after storage becomes writable',
 
 
 for (const javaScriptEnabled of [true, false]) {
+  test(`the library leads to the relevant lesson through a touch-sized keyboard shortcut (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const catalog = '/prompts#catalog-card-stage-example-deployment';
+      const route = '/prompts/stage-example-deployment';
+      await page.goto(catalog);
+      await page.locator('#catalog-card-stage-example-deployment').press('Enter');
+      await expect(page).toHaveURL(route);
+      const jump = page.getByRole('navigation', { name: 'داخل صفحة البرومبت' }).getByRole('link', { name: 'شوف الدروس المرتبطة' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(`${route}#prompt-related-topics`);
+      const related = page.getByRole('region', { name: 'الموضوعات المرتبطة' });
+      await expect(related).toBeFocused();
+      await expect(related.getByRole('heading')).toBeInViewport();
+      await expect(related).toContainText('مش لازم تقرأ كل الدروس');
+      const lesson = related.getByRole('link', { name: 'نشر Backend وربطه بقاعدة البيانات', exact: true });
+      await expect(lesson).toHaveAccessibleDescription('منشور');
+      expect((await lesson.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await related.getByRole('link', { name: 'كمّل من نص البرومبت' }).press('Enter');
+      await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' })).toBeFocused();
+      await jump.press('Enter');
+      await page.keyboard.press('Tab');
+      await expect(lesson).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/learn/backend-database-deployment');
+      await expect(page.getByRole('heading', { level: 1, name: 'نشر Backend وربطه بقاعدة البيانات' })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+
   test(`prompt section jumps preserve reading and unsaved drafts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {

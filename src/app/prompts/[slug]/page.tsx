@@ -70,6 +70,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <nav aria-label="داخل صفحة البرومبت" className="mt-3 flex flex-wrap gap-2">
           <a href="#prompt-text-tools" className={jumpLinkClass}>انتقل إلى نص البرومبت</a>
           <a href="#prompt-use-details" className={jumpLinkClass}>راجع المدخلات والمخرجات</a>
+          {prompt.topicRefs.length > 0 && <a href="#prompt-related-topics" className={jumpLinkClass}>شوف الدروس المرتبطة</a>}
           <a href={`/prompts#${promptCatalogCardId(prompt.slug)}`} className={jumpLinkClass}
             aria-describedby="prompt-catalog-position-help">شوف مكان هذا البرومبت في المكتبة</a>
         </nav>
@@ -107,21 +108,27 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <a href="/templates#starter-prd-review" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق ملاحظات المراجعة</a>
         </section>}
         <DetailList title="تنبيهات الاستخدام" items={prompt.warnings} />
-        <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-          <h2 className="font-black text-[var(--text-main)]">الموضوعات المرتبطة</h2>
+        <section id="prompt-related-topics" tabIndex={-1} aria-labelledby="prompt-related-topics-heading"
+          className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
+          <h2 id="prompt-related-topics-heading" className="font-black text-[var(--text-main)]">الموضوعات المرتبطة</h2>
           {prompt.topicRefs.length ? (
-            <ul className="mt-3 space-y-3">
-              {prompt.topicRefs.map((topic) => (
-                <li key={topic.slug} className="text-sm leading-6">
-                  {topic.href ? (
-                    <Link href={topic.href} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">{topic.title}</Link>
-                  ) : <span className="font-bold text-[var(--text-main)]">{topic.title}</span>}
-                  <span className="ms-2 rounded-full bg-[var(--bg-card-subtle)] px-2 py-1 text-xs text-[var(--text-muted)]">
-                    {topic.availability === 'available' ? 'منشور' : topic.availability === 'partial' ? 'المحتوى متاح؛ التفاصيل قيد الاستكمال' : 'لم يُنشر بعد'}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">افتح الدرس الأقرب لخطوتك إذا بدك تفهم الفكرة قبل استخدام النص. مش لازم تقرأ كل الدروس لتستخدم البرومبت.</p>
+              <ul className="mt-3 space-y-3">
+                {prompt.topicRefs.map((topic) => {
+                  const statusId = `prompt-topic-status-${topic.slug}`;
+                  return <li key={topic.slug} className="text-sm leading-6">
+                    {topic.href ? (
+                      <Link href={topic.href} aria-describedby={statusId} className={jumpLinkClass}>{topic.title}</Link>
+                    ) : <span className="font-bold text-[var(--text-main)]">{topic.title}</span>}
+                    <span id={statusId} className="mt-1 block text-xs text-[var(--text-muted)]">
+                      {topic.availability === 'available' ? 'منشور' : topic.availability === 'partial' ? 'المحتوى متاح؛ التفاصيل قيد الاستكمال' : 'لم يُنشر بعد'}
+                    </span>
+                  </li>;
+                })}
+              </ul>
+              <a href="#prompt-text-tools" className={`mt-3 ${jumpLinkClass}`}>كمّل من نص البرومبت</a>
+            </>
           ) : <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لم يُسند هذا النص إلى موضوع محدد بعد.</p>}
         </section>
       </section>
