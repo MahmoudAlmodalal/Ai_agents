@@ -832,6 +832,15 @@ test('two prompt tabs keep the old tab draft without overwriting the newer saved
   await expect(oldSave).toBeDisabled();
   await expect(page.getByRole('button', { name: 'إعادة إلى الأصل وحذف التخصيص' })).toBeDisabled();
   await expect(oldEditor).toHaveValue(draft);
+  const reveal = page.getByText('راجع النص المحفوظ من التبويب الثاني', { exact: true });
+  const preview = page.getByRole('textbox', { name: 'النص المحفوظ الآن (للقراءة فقط)' });
+  await expect(preview).toBeHidden();
+  expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reveal.press('Enter');
+  await expect(reveal).toBeFocused();
+  await expect(preview).toHaveValue(latest);
+  await expect(preview).not.toBeEditable();
+  await expect(oldEditor).toHaveValue(draft);
   const downloadButton = page.getByRole('button', { name: 'نزّل النص المعدّل (خاص)' });
   const [download] = await Promise.all([page.waitForEvent('download'), downloadButton.press('Enter')]);
   expect(await readFile(await download.path(), 'utf8')).toBe(draft);
@@ -839,4 +848,12 @@ test('two prompt tabs keep the old tab draft without overwriting the newer saved
   await page.reload();
   await expect(oldEditor).toHaveValue(latest);
   await expect(oldSave).toBeEnabled();
+
+  await oldEditor.fill(draft);
+  await other.getByRole('button', { name: 'إعادة إلى الأصل وحذف التخصيص' }).press('Enter');
+  await other.getByRole('button', { name: 'احذف التخصيص الآن' }).press('Enter');
+  await expect(page.getByText('ما في تخصيص محفوظ حاليًا لهذا البرومبت. النص اللي بالمحرّر ما انحذف.', { exact: true })).toBeVisible();
+  await expect(reveal).toHaveCount(0);
+  await expect(oldEditor).toHaveValue(draft);
+  await expect(oldSave).toBeDisabled();
 });

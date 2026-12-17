@@ -657,9 +657,19 @@ export function PromptCopyPanel({
           <p id={`prompt-customization-state-${promptSlug}`} aria-live="polite" className="mt-1 text-xs font-semibold leading-6 text-slate-200">
             {draftSaveNote}
           </p>
-          {savedInAnotherTab && <p id={conflictId} role="status" className="mt-2 rounded-lg border border-amber-600/60 bg-amber-950/50 p-2 text-sm leading-7 text-amber-200">
-            النسخة المحفوظة تغيّرت من تبويب آخر. وقفنا الحفظ والحذف هون حتى ما تستبدلها. انسخ مسودتك أو نزّلها قبل إعادة تحميل الصفحة لفتح النسخة المحفوظة.
-          </p>}
+          {savedInAnotherTab && <div className="mt-2 rounded-lg border border-amber-600/60 bg-amber-950/50 p-2 text-sm leading-7 text-amber-200">
+            <p id={conflictId} role="status">
+              النسخة المحفوظة تغيّرت من تبويب آخر. وقفنا الحفظ والحذف هون حتى ما تستبدلها. قبل تحديث الصفحة، انسخ مسودتك أو نزّلها إذا بدك تحتفظ فيها.
+            </p>
+            {snapshot.status !== 'available' ? <p className="mt-2 text-slate-200">ما قدرنا نتحقّق من النص المحفوظ حاليًا، عشان هيك ما عرضنا نسخة للمقارنة.</p>
+              : customization ? <details className="mt-2 rounded-lg border border-amber-500/60 px-2">
+                <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">راجع النص المحفوظ من التبويب الثاني</summary>
+                <p id={conflictId + '-preview-note'} className="text-xs leading-6 text-slate-200">للقراءة فقط. فتح المعاينة ما بيغيّر مسودتك، وزر النسخ الرئيسي لسه بينسخ نص المحرّر.</p>
+                <textarea aria-label="النص المحفوظ الآن (للقراءة فقط)" aria-describedby={conflictId + '-preview-note'}
+                  readOnly value={customization.text} dir="auto" rows={5}
+                  className="my-2 block w-full min-w-0 rounded-md border border-slate-600 bg-slate-900 p-2 font-mono text-xs leading-6 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300" />
+              </details> : <p className="mt-2 text-slate-200">ما في تخصيص محفوظ حاليًا لهذا البرومبت. النص اللي بالمحرّر ما انحذف.</p>}
+          </div>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
