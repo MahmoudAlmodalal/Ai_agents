@@ -106,6 +106,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         {prompt.slug === 'prompt-03-prd-review' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="prd-review-next-step">
           <h2 id="prd-review-next-step" className="font-black text-[var(--text-main)]">وين تكتب ملاحظة المراجعة؟</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر ملاحظة وحدة من الرد، وارجع لمكانها في وثيقة المتطلبات. سجّل النص اللي شفته، أثره، والتصحيح المقترح. لو لسه ما اتّفقتوا على التصحيح، اترك الحالة «مفتوح»؛ اقتراح الوكيل مش قرار معتمد.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال تدريبي:</strong> وثيقة <bdi dir="ltr">BorrowHub</bdi> بتقول «الحساب يُعتمد تلقائيًا»، بينما القرار المسجّل إن الاعتماد يدوي. اكتب موضع التعارض ومرجع القرار واقترح تصحيح الجملة. إذا اقترح الوكيل كمان «الاعتماد خلال يوم»، سجّل المدة كسؤال منفصل لصاحب القرار، مش جزءًا من التصحيح. موافقة الفريق على الاعتماد اليدوي ما بتعني إنه وافق على مهلة.</p>
           <a href="/templates#starter-prd-review" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق ملاحظات المراجعة</a>
         </section>}
         <DetailList title="تنبيهات الاستخدام" items={prompt.warnings} />

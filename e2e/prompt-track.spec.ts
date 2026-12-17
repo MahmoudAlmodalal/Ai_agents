@@ -463,3 +463,29 @@ test('the PRD prompt leads to the blank decision log without treating open input
     await context.close();
   }
 });
+
+
+test('the PRD review keeps a new deadline separate from correcting a documented rule', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/prompts/prompt-03-prd-review');
+    await page.getByRole('navigation', { name: 'داخل صفحة البرومبت' }).getByRole('link', { name: 'راجع المدخلات والمخرجات', exact: true }).press('Enter');
+    const practice = page.getByRole('region', { name: 'وين تكتب ملاحظة المراجعة؟' });
+    await expect(practice).toContainText('اكتب موضع التعارض ومرجع القرار');
+    await expect(practice).toContainText('الاعتماد خلال يوم');
+    await expect(practice).toContainText('سجّل المدة كسؤال منفصل لصاحب القرار');
+    const link = practice.getByRole('link', { name: 'افتح مسودة توثيق ملاحظات المراجعة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-prd-review');
+    const draft = page.locator('#starter-prd-review');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    const blank = PROJECT_STARTER_DRAFTS.find(item => item.id === 'starter-prd-review')!;
+    await expect(draft.locator('..').locator('pre')).toHaveText(blank.markdown, { useInnerText: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
