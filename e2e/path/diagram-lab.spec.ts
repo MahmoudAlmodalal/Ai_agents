@@ -1018,6 +1018,9 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto(guide);
       const exercise = page.getByRole('region', { name: 'مثال: كيف نرسم مسارين بعد فحص الطلب؟' });
       await exercise.getByText('تختار Activity ولا Sequence؟', { exact: true }).press('Enter');
+      await expect(exercise).toContainText('الطالب يكمل البيانات الناقصة، والمراجع يستلم الطلب المكتمل');
+      await expect(exercise).toContainText('السهم بين المسارين يبيّن انتقال المسؤولية');
+      await expect(exercise).toContainText('مسؤول الخطوة «لم يُحسم»');
       const direct = exercise.getByRole('link', { name: 'افتح مقارنة Activity وSequence في المختبر' });
       expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await direct.press('Enter');
