@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID } from '@/src/lib/productionAnchors';
 import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, DEMO_TIME_RANGES, formatDemoSeconds } from '@/src/lib/demoTiming';
 import styles from './production.module.css';
 
@@ -85,6 +85,12 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
         <button type="button" className={styles.secondary} aria-pressed={showCue} aria-controls="demo-rehearsal-cue"
           onClick={() => setShowCue(value => !value)}>اعرض تلميح الجزء الحالي</button>
       </div>
+      {done && <div className="mt-3 rounded-xl border border-current p-3 text-sm">
+        <h4 className="font-bold">راجع التدريب قبل العرض</h4>
+        <p>اكتب شو قدرت تعرضه فعليًا، وشو ضل خارج الوقت. اختَر جزءًا واحدًا تختصره بالمحاولة الجاية، أو اذكر بوضوح إنك ما عرضته بدل ما تحسبه ضمن العرض.</p>
+        <p>انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات. ما انكتب شي تلقائيًا في القالب.</p>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب العرض لتدوّن ملاحظاتك</a>
+      </div>}
       <aside id="demo-rehearsal-cue" aria-label="تلميح من المثال" hidden={!showCue} className="mt-3 rounded-xl border border-current p-3 text-sm">
         {currentPhase ? <>
           <p className="font-bold">مثال للجزء الحالي: {currentPhase.title} <bdi dir="ltr">{DEMO_TIME_RANGES[phase]}</bdi></p>
