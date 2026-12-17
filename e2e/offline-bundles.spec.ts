@@ -333,6 +333,18 @@ test.describe('production offline bundles', () => {
     await offlinePicker.getByRole('combobox').selectOption('reader-checklist');
     await savePlace.press('Enter');
     await expect(savedResume).toBeVisible();
+    await search.fill(slug);
+    const nextResume = card.locator('a[data-saved-resume-slug]');
+    await offlinePicker.getByRole('combobox').selectOption('reader-explanation');
+    await expect(savedResume).toHaveAttribute('href', route + '#reader-checklist');
+    await savePlace.press('Enter');
+    await expect(nextResume).toHaveAttribute('href', route + '#reader-explanation');
+    await expect(search).toHaveValue(slug);
+    await expect(search).toBeFocused();
+    await expect(saved).toHaveURL('/saved');
+    await offlinePicker.getByRole('combobox').selectOption('reader-checklist');
+    await savePlace.press('Enter');
+    await expect(savedResume).toHaveAttribute('href', route + '#reader-checklist');
     await savedResume.focus();
     await context.setOffline(false);
     await expect(saved.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toBeVisible();

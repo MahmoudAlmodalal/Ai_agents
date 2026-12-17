@@ -33,16 +33,22 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(page.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toHaveCount(0);
 
   const guide = page.getByText('ليش أحيانًا ما بيظهر «تابع من»؟', { exact: true });
-  const guideAnswer = guide.locator('..').locator('p');
+  const guideAnswer = guide.locator('..').getByText(/الاختصار بيظهر لما تكون حافظ موضع قراءة/);
+  const updateAnswer = guide.locator('..').getByText(/لتغيّر الموضع، افتح الدرس/);
   await expect(guideAnswer).toBeHidden();
+  await expect(updateAnswer).toBeHidden();
   expect((await guide.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await guide.press('Enter');
   await expect(guide).toBeFocused();
   await expect(guideAnswer).toContainText('غياب الاختصار لحاله ما يعني إن الموضع انمسح');
   await expect(guideAnswer).toContainText('إذا إصدار الموقع مختلف عن المحفوظ');
+  await expect(updateAnswer).toBeVisible();
+  await expect(updateAnswer).toContainText('الاختيار بدون حفظ ما بيغيّر الرابط');
+  await expect(updateAnswer).toContainText('بيتحدّث بدون ما يمسح بحثك');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await guide.press('Enter');
   await expect(guideAnswer).toBeHidden();
+  await expect(updateAnswer).toBeHidden();
 
   const card = title.locator('xpath=ancestor::article[1]');
   const read = card.getByRole('link', { name: `قراءة الدرس : ${await title.innerText()}`, exact: true });

@@ -483,7 +483,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             </p>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
-              <p className="pb-3 leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
+              <p className="leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
+              <p className="mt-2 pb-3 leading-6">لتغيّر الموضع، افتح الدرس، اختَر قسمًا واضغط «احفظ الموضع». الاختيار بدون حفظ ما بيغيّر الرابط. إذا حفظته من تبويب ثاني في نفس ملف المتصفح، الاختصار هون بيتحدّث بدون ما يمسح بحثك.</p>
             </details>
             <div ref={connectionStatus} tabIndex={-1} role="status" aria-label="حالة الاتصال للمساعدة" className="mt-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {!isOnline && <p className="text-sm leading-6 text-[var(--text-muted)]">المتصفح حالياً بدون اتصال. بتقدر تقرأ النسخ اللي ظهرت كمحفوظة؛ صفحات المساعدة وحفظ درس جديد أو تحديث نسخته تحتاج اتصالًا.</p>}
