@@ -772,3 +772,25 @@ test('test-logging index jumps to three different scenarios by keyboard without 
     await context.close();
   }
 });
+
+test('a blocked independent rerun leads to the missing-fixture example without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates');
+    const toggle = page.getByText('مثال: ليش ما نمسح نتيجة الاختبار القديمة بعد الإصلاح؟', { exact: true });
+    await toggle.press('Enter');
+    const jump = toggle.locator('..').getByRole('link', { name: 'شوف كيف تتأكد إن بيانات التجربة وصلت مع النسخة' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-missing-fixture');
+    const summary = page.locator('summary#clean-start-missing-fixture');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await expect(summary.locator('..')).toContainText('معرّف التغيير المسلّم تحديدًا');
+    await expect(summary.locator('..')).toContainText('الإعادة المقترحة لم تُنفّذ هنا');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -197,6 +197,7 @@ export default function TemplatesPage() {
             <div className="flex flex-wrap gap-x-3">
               <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة تسجيل المحاولات ↑</a>
               <a href="#qa-criterion-change" className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>طيب، شو لو المعيار نفسه تغيّر؟</a>
+              <a href="/learn/production/17#clean-start-missing-fixture" className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف كيف تتأكد إن بيانات التجربة وصلت مع النسخة</a>
             </div>
           </div>
         </details>
