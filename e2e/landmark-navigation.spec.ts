@@ -15,6 +15,7 @@ for (const route of ['/', '/diagrams', '/models']) {
     const skip = page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي' });
     await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport();
+    expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Enter');
     await expect(main).toBeFocused();
     await expect(page).toHaveURL(/#main-content$/);
@@ -81,6 +82,22 @@ test('the comparison table scrolls by keyboard and exposes row and column header
 
 test.describe('server-rendered catalog without JavaScript', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 375, height: 812 } });
+
+  test('the skip link reaches the lesson before the scriptless navigation menu', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/learn/project-idea-mvp');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي' });
+    await expect(skip).toBeFocused();
+    expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    const main = page.getByRole('main');
+    await expect(main).toBeFocused();
+    await expect(main.getByRole('heading', { level: 1 })).toBeInViewport();
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest('#main-content')))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
 
   test('foundational cards are visible and can open a full lesson', async ({ page }) => {
     await page.goto('/');

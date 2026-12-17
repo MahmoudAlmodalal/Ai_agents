@@ -2329,8 +2329,19 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByText(/لا يعني أن الدروس المحفوظة اختفت/)).toBeVisible();
     await expect(fresh.locator('a[href="/saved"]')).toHaveCount(0);
 
-    await fresh.goto(TOPIC);
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    const cachedLesson = await fresh.goto(TOPIC);
+    expect(cachedLesson?.fromServiceWorker()).toBe(true);
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
+    await fresh.keyboard.press('Tab');
+    const skip = fresh.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي' });
+    await expect(skip).toBeFocused();
+    expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await fresh.keyboard.press('Enter');
+    await expect(fresh.getByRole('main')).toBeFocused();
+    await fresh.keyboard.press('Tab');
+    expect(await fresh.evaluate(() => Boolean(document.activeElement?.closest('#main-content')))).toBe(true);
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('reopens /saved and its diagram with HTTP cache disabled, rejects unsaved content, and removes only the bundle', async ({ page, context }) => {
