@@ -679,6 +679,7 @@ export const sessionPlanHtml = `
     </ul>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا البطاقة نفسها تعتمد على قرار مفتوح، اتركها تنتظر كمان. المثال خطة عمل، مش تنفيذ أو نتيجة فحص.</p>
     <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق ما شملته الموافقة في مسودة أدلة التصميم</a>
+    <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
   </section>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">مراحل تنفيذ مقترحة — عدّلها حسب مشروعك</h3>
@@ -1233,6 +1234,7 @@ export const sessionClosingHtml = `
       <div><dt class="font-bold">شو توثّق؟</dt><dd>اكتب عرض الشاشة، الترتيب المتوقع، والترتيب الذي رصدته بعد الفحص. مطابقة الصورة ما بتثبت سهولة التنقّل. فحص الكيبورد ما بيغني عن فحص قارئ الشاشة أو ربط الخادم. في هذا المثال الفحص المقترح «لم يُنفّذ».</dd></div>
     </dl>
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق ترتيب التنقّل</a>
+    <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
   </details>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">معايير التسليم</h3>

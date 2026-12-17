@@ -40,7 +40,7 @@ test('session page renders the consolidated lecture, contents and authored check
   await expect(page.getByText('جلسة تطبيقية', { exact: true }).first()).toBeVisible();
 
   const toc = page.getByRole('navigation', { name: 'محتويات الجلسة' });
-  await expect(toc.getByRole('link')).toHaveCount(14);
+  await expect(toc.getByRole('list').getByRole('link')).toHaveCount(14);
 
   await toc.getByRole('link', { name: /Spec Kit/ }).click();
   await expect(page.locator('#spec-kit')).toBeInViewport();
@@ -144,7 +144,27 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = toc.getByRole('heading', { name: 'محتويات الجلسة' });
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
-      await expect(toc.getByRole('link')).toHaveCount(14);
+      await expect(toc.getByRole('list').getByRole('link')).toHaveCount(14);
+      const examples = toc.getByRole('group', { name: 'أمثلة حسب سؤالك' });
+      await expect(examples.getByRole('link')).toHaveCount(2);
+      const plan = examples.getByRole('link', { name: 'شو بنفّذ إذا مش كل الحالات معتمدة؟' });
+      expect((await plan.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await plan.press('Enter');
+      await expect(page).toHaveURL(path + '#plan-partial-design');
+      await expect(page.locator('#plan-partial-design')).toBeFocused();
+      await expect(page.locator('#plan-partial-design')).toBeInViewport();
+      await article.getByRole('region', { name: 'كيف تختار مهمة إذا جزء من التصميم معتمد؟' }).getByRole('link', { name: 'ارجع لاختصارات الأمثلة' }).press('Enter');
+      await expect(page.locator('#stitch-example-index')).toBeFocused();
+      const order = examples.getByRole('link', { name: 'كيف بفحص ترتيب التنقّل بالكيبورد؟' });
+      expect((await order.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await order.press('Enter');
+      await expect(page).toHaveURL(path + '#stitch-mobile-tab-order');
+      const orderSummary = page.locator('#stitch-mobile-tab-order');
+      await expect(orderSummary).toBeFocused();
+      await expect(orderSummary).toBeInViewport();
+      if (await orderSummary.locator('..').getAttribute('open') === null) await page.keyboard.press('Enter');
+      await orderSummary.locator('..').getByRole('link', { name: 'ارجع لاختصارات الأمثلة' }).press('Enter');
+      await expect(page.locator('#stitch-example-index')).toBeFocused();
       const assignment = toc.getByRole('link', { name: /التكليف العملي/ });
       expect((await assignment.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await assignment.press('Enter');
