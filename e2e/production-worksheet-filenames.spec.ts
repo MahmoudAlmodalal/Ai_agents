@@ -4,7 +4,8 @@ import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
 test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
 
-for (const { lesson, id, artifact } of PRODUCTION_WORKSHEETS) {
+for (const definition of PRODUCTION_WORKSHEETS) {
+  const { lesson, id, artifact } = definition;
   test(`lecture ${lesson} shows the exact filename before downloading without scripts`, async ({ page }) => {
     await page.goto(`/learn/production/${lesson}#${id}`);
     const summary = page.locator(`#${id}`);
@@ -22,9 +23,23 @@ for (const { lesson, id, artifact } of PRODUCTION_WORKSHEETS) {
     await expect(source).toHaveAccessibleDescription(/افتح نسخة القالب بمحرّر النصوص.*بدل ما تستبدله بالقالب الفارغ/);
     const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
     expect(download.suggestedFilename()).toBe(artifact);
-    expect(readFileSync((await download.path())!, 'utf8')).toBe(await source.inputValue());
+    const contents = readFileSync((await download.path())!, 'utf8');
+    expect(contents).toBe(await source.inputValue());
+    if (lesson === 15) {
+      expect(contents).toContain('الوصول للزر: [نقطة البداية، ترتيب التركيز الظاهر، وأين وصلت أو توقّفت / لم يُنفّذ / لا ينطبق]');
+      expect(contents).toContain('تفعيل الزر: [المفتاح المستخدم، هل وصلت إليه بالتنقّل أم ركّزه برنامج الاختبار مباشرةً، وما ظهر بعد التفعيل / لم يُنفّذ / لا ينطبق]');
+      expect(contents).not.toContain('تفعيل الزر لو كان مركّز: نجح');
+      await expect(worksheet.getByRole('link', { name: 'راجع مثال الوصول للزر وتفعيله' })).toHaveAttribute('href', '#qa-proof-keyboard-path');
+    }
     await expect(link).toBeFocused();
     await page.keyboard.press('Tab');
+    if ('examplesId' in definition) {
+      const sample = worksheet.getByRole('navigation', { name: 'من القالب إلى المحاضرة' })
+        .getByRole('link', { name: definition.examplesLabel, exact: true });
+      await expect(sample).toBeFocused();
+      await expect(sample).toHaveAttribute('href', `#${definition.examplesId}`);
+      await page.keyboard.press('Tab');
+    }
     const practice = worksheet.getByRole('link', { name: 'انتقل لخطوات التطبيق على مشروعك' });
     await expect(practice).toBeFocused();
     expect((await practice.boundingBox())!.height).toBeGreaterThanOrEqual(44);

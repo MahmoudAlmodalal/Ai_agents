@@ -20,6 +20,8 @@ export function TestEvidenceTemplate() {
       <p>لو حسبت القيمة المتوقّعة بنفس دالّة العدّ، بتقارن <bdi dir="ltr">3</bdi> مع <bdi dir="ltr">3</bdi> وبيمرّ الاختبار رغم مخالفة القاعدة. خُد المتوقّع من القاعدة والمدخلات المعروفة: اكتب <bdi dir="ltr">2</bdi> ودوّن إن الواجب المؤرشف مستبعد.</p>
       <p>في مشروعك سجّل النتيجة الفعلية بعد التشغيل، مش من المثال. وحتى لو نجح فحص العدّ، ما بيثبت إن الرقم ظهر صح بالواجهة؛ هذا فحص منفصل.</p>
     </details>
+    <p>إذا الحالة تخصّ الكيبورد، القالب بيفصل بين «وصلت للزر» و«فعّلت الزر». سجّل كل خطوة لحالها، واللي ما جرّبته اكتب عنه «لم يُنفّذ».</p>
+    <a href="#qa-proof-keyboard-path" className={`${styles.secondary} mt-2`}>راجع مثال الوصول للزر وتفعيله</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
     <details className={styles.releaseAnswer}>
       <summary>غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟</summary>

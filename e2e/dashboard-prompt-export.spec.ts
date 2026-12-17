@@ -299,6 +299,9 @@ test.describe('Learner dashboard and export', () => {
     const productionPath = 'resources/production-worksheets/qa-evidence.md';
     expect([...publicFiles.keys()].filter(path => path.startsWith('resources/production-worksheets/'))).toHaveLength(7);
     expect(publicFiles.get(productionPath)).toContain('الحالة: لم يُنفّذ');
+    expect(publicFiles.get(productionPath)).toContain('الوصول للزر: [نقطة البداية، ترتيب التركيز الظاهر');
+    expect(publicFiles.get(productionPath)).toContain('تفعيل الزر: [المفتاح المستخدم');
+    expect(publicFiles.get(productionPath)).not.toContain('تفعيل الزر لو كان مركّز: نجح');
     expect(publicFiles.get(productionPath)).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
     const evaluation = publicFiles.get('resources/production-worksheets/ai-evaluation.md');
     expect(evaluation).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
