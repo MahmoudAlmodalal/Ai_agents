@@ -1543,7 +1543,13 @@ for (const javaScriptEnabled of [true, false]) {
       await summary.press('Enter');
       const field = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/إعداد تفعيل.*أي مسار جُرّب، وما ظلّ غير مفحوص/);
+      await expect(field).toHaveValue(/دور الحساب الاصطناعي \+ حالة التفعيل \+ المسار الفعلي \+ المتوقع والمشاهَد \+ مرجع الدليل/);
       await expect(field).not.toHaveValue(/الحفظ الجماعي/);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        summary.locator('..').getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+      ]);
+      expect(await readFile(await file.path(), 'utf8')).toBe(await field.inputValue());
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
