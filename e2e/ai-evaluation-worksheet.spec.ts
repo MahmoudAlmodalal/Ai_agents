@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('a late model reply does not reopen a cancelled suggestion, even for unchanged input', async ({ browser, baseURL }) => {
@@ -360,6 +361,14 @@ test('a real quote from a different task does not establish this task date', asy
     const draft = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(draft).toHaveValue(/الحالة: لم تُختبر/);
     await expect(draft).not.toHaveValue(/١٥ يونيو|تقرير الشبكات/);
+    await expect(draft).toHaveValue(/إذا نُسبت قيمة لمهمة:.*العبارة من المصدر الاصطناعي، وهل تخص هذه المهمة فعلًا أم مهمة ثانية/);
+    await expect(draft).toHaveValue(/غير مؤكّد/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('ai-evaluation.md');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await draft.inputValue());
   } finally {
     await context.close();
   }
