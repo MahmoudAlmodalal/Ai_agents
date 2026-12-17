@@ -31,6 +31,8 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   });
   await expect(page.getByRole('status', { name: 'حالة الاتصال للمساعدة' })).toContainText('صفحات المساعدة وحفظ درس جديد أو تحديث نسخته تحتاج اتصالًا');
   await expect(page.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toHaveCount(0);
+  await expect(page.getByText(/إذا الدرس فيه مخططات محفوظة/)).toContainText('تشوف معايناتها وتقرأ كودها من النسخة المحلية');
+  await expect(page.getByText(/إذا الدرس فيه مخططات محفوظة/)).toContainText('الفيديوهات والمحرّرات الخارجية تحتاج اتصالًا');
 
   const guide = page.getByText('ليش أحيانًا ما بيظهر «تابع من»؟', { exact: true });
   const guideAnswer = guide.locator('..').getByText(/الاختصار بيظهر لما تكون حافظ موضع قراءة/);

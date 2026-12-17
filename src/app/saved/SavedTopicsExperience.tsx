@@ -476,7 +476,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               المواضيع المحفوظة بدون إنترنت
             </h1>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-muted)] max-w-2xl">
-              افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية. المخططات والاختبارات الموجودة في النسخة بتفتح بدون نت؛ الفيديوهات الخارجية تحتاج اتصالًا.
+              افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية.
+            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
+              إذا الدرس فيه مخططات محفوظة، بتقدر تشوف معايناتها وتقرأ كودها من النسخة المحلية. الاختبار المتضمّن في النسخة بيفتح بدون نت كمان. الفيديوهات والمحرّرات الخارجية تحتاج اتصالًا.
             </p>
             <p id="saved-reading-destination" className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
               عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
@@ -755,7 +758,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     </span>
                     {verified && item.diagramCount > 0 && (
                       <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-bold">
-                        مخطط تفاعلي
+                        معاينات المخططات محفوظة
                       </span>
                     )}
                   </div>

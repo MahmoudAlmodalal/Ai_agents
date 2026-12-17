@@ -2154,7 +2154,7 @@ test.describe('production offline bundles', () => {
     const card = page.getByRole('article');
     await expect(card.getByText('لم تُتحقّق هذه النسخة بعد')).toBeVisible();
     await expect(card.getByText(/العنوان من آخر بيانات محفوظة/)).toBeVisible();
-    await expect(card.getByText('مخطط تفاعلي', { exact: true })).toHaveCount(0);
+    await expect(card.getByText('معاينات المخططات محفوظة', { exact: true })).toHaveCount(0);
     await expect(card.getByText(/اختبار هذه النسخة محفوظ|لا يتضمن هذا الحفظ اختباراً/)).toHaveCount(0);
     await expect(card.getByTestId('saved-video-scope')).toHaveCount(0);
     await expect(card.getByText(/بيانات الدرس التقريبية/)).toHaveCount(0);
@@ -2182,7 +2182,7 @@ test.describe('production offline bundles', () => {
     await page.evaluate(() => sessionStorage.removeItem('test-one-bundle-denied'));
     await retry.press('Enter');
     await expect(result).toHaveText('المعروض: 1 من 1');
-    await expect(card.getByText('مخطط تفاعلي', { exact: true })).toBeVisible();
+    await expect(card.getByText('معاينات المخططات محفوظة', { exact: true })).toBeVisible();
     await expect(card.getByText(/اختبار هذه النسخة محفوظ/)).toBeVisible();
     await expect(card.getByText(/العنوان من آخر بيانات محفوظة/)).toHaveCount(0);
     await expect(search).toBeFocused();
