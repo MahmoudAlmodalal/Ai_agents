@@ -10,6 +10,17 @@ for (const javaScriptEnabled of [true, false]) {
       const summary = page.locator('#demo-case-study-worksheet');
       await summary.press('Enter');
       const draft = summary.locator('..');
+      const sharing = draft.getByRole('link', { name: 'راجع مثال فحص الملف قبل المشاركة' });
+      expect((await sharing.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await sharing.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-sharing-check');
+      const check = page.locator('#demo-sharing-check');
+      await expect(check).toBeFocused();
+      if (!javaScriptEnabled) await check.press('Enter');
+      await expect(check.locator('..')).toHaveAttribute('open', '');
+      await check.locator('..').getByRole('link', { name: 'ارجع للقالب وسجّل شو فحصت قبل المشاركة' }).press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(draft).toHaveAttribute('open', '');
       const link = draft.getByRole('link', { name: 'انتقل من القالب إلى التدريب' });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await link.press('Enter');

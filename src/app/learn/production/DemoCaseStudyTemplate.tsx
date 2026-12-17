@@ -16,6 +16,8 @@ export function DemoCaseStudyTemplate() {
       <a className={styles.secondary} href={`#${DEMO_REHEARSAL_ID}`}>انتقل من القالب إلى التدريب</a>
       <p className="mt-3">إذا بدك تذكر رقمًا في العرض، سجّل المحاولات والأشخاص كل واحد لحاله. لو ما عرفت عدد الأشخاص، خليه «غير معروف» بدل العدّ من المحاولات.</p>
       <a className={styles.secondary} href="#demo-attempts-not-users">راجع مثال عدّ المحاولات والأشخاص</a>
+      <p className="mt-3">إذا رح تشارك ملخّصًا أو تسجيلًا، افحص الملف النهائي نفسه، وبعدها جرّب فتحه بصلاحيات المشاهد. هذول فحصان منفصلان.</p>
+      <a className={styles.secondary} href="#demo-sharing-check">راجع مثال فحص الملف قبل المشاركة</a>
       <p className="mt-3">العرض بيبيّن شو اشتغل قدّام الجمهور. التسليم خطوة ثانية: تأكّد إن المستلم نفسه بقدر يفتح النسخة وأدلة الفحص.</p>
       <a className={styles.secondary} href={HANDOFF_ACCESS_EXAMPLE_PATH}>شوف مثال التسليم إذا دليل الاختبار ما فتح للمستلم</a>
     </div>
