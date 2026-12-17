@@ -120,6 +120,11 @@ export default function TemplatesPage() {
               <dd className="mt-1">لو قال طالب في المثال «سألت مسؤول المختبر»، سجّلها كإجابة طالب واحد عن هالموقف، مش قاعدة لكل الطلاب. وإذا ما قابلت حدا، خلّيها فرضية بحاجة للتحقّق؛ لا تكتب جوابًا من عندك.</dd>
             </div>
             <div><dt className="font-bold text-[var(--text-main)]">حدود النسخة الأولى ودليل النجاح</dt><dd>القائمة تعرض توفّر المعدات فقط. طلب الاستعارة مؤجّل. في بيانات تجريبية فيها كاميرا متاحة وأخرى غير متاحة، افتح القائمة وتحقّق إنك بتقدر تميّز بينهم. حالة الفحص الآن: لم يُنفّذ.</dd></div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]">عندك مسودة قديمة؟ عدّل السطر الناقص بس</dt>
+              <dd>إذا ملف <bdi dir="ltr"><code>PROJECT_CONTEXT.md</code></bdi> عندك فيه وصف المستخدم وحدود النسخة، خلّيهم زي ما هم. مثلًا، لو مكتوب «القائمة بتوفّر مشاوير» من غير مصدر، انقلها لخانة «افتراض يحتاج تحققًا»، مش لخانة «ملاحظة».</dd>
+              <dd className="mt-1">ضيف بجانبها سؤال التحقّق، واترك الملاحظة فارغة لحد ما تسمع جوابًا حقيقيًا وتكتب مصدره وتاريخه. راجع الفرق بين النسختين قبل ما تعتمد التعديل؛ ما تستبدل الملف بالمسودة الفارغة.</dd>
+            </div>
           </dl>
           <a href="#starter-project-context" className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة الفارغة واكتب سياق مشروعك</a>
         </section>

@@ -156,6 +156,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(question).toContainText('كإجابة طالب واحد عن هالموقف، مش قاعدة لكل الطلاب');
       await expect(question).toContainText('خلّيها فرضية بحاجة للتحقّق');
       await expect(example).toContainText('حالة الفحص الآن: لم يُنفّذ');
+      const existingDraft = example.getByText('عندك مسودة قديمة؟ عدّل السطر الناقص بس', { exact: true }).locator('..');
+      await expect(existingDraft).toContainText('انقلها لخانة «افتراض يحتاج تحققًا»، مش لخانة «ملاحظة»');
+      await expect(existingDraft).toContainText('خلّيهم زي ما هم');
+      await expect(existingDraft).toContainText('ما تستبدل الملف بالمسودة الفارغة');
       await page.keyboard.press('Tab');
       const blankLink = example.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
       await expect(blankLink).toBeFocused();
