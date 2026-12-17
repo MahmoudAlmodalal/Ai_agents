@@ -204,6 +204,42 @@ test.describe('Topic Navigation Journey', () => {
     await expect(page.getByRole('main')).toHaveCount(1);
   });
 
+  test('a narrow preview scrolls from a named keyboard stop and starts the next lesson at the top', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const opener = page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' });
+    await opener.press('Enter');
+    const dialog = page.getByRole('dialog');
+    const close = dialog.getByRole('button', { name: 'إغلاق', exact: true });
+    const content = dialog.getByRole('region', { name: 'محتوى معاينة الدرس', exact: true });
+    const progress = dialog.getByRole('progressbar');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(content).toBeFocused();
+    await expect(content).toHaveCSS('outline-width', '2px');
+    await expect(content).toBeInViewport();
+    await expect(progress).toHaveAttribute('aria-valuenow', '0');
+
+    await page.keyboard.press('End');
+    await expect(progress).toHaveAttribute('aria-valuenow', '100');
+    await expect.poll(() => content.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect(content).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+
+    const next = dialog.getByRole('button', { name: 'التالي في المسار' });
+    await next.press('Enter');
+    await expect(dialog).toHaveAccessibleName(/Grill Me/);
+    await expect(next).toBeFocused();
+    await expect(progress).toHaveAttribute('aria-valuenow', '0');
+    await expect.poll(() => content.evaluate(el => el.scrollTop)).toBe(0);
+    await expect(dialog.getByRole('region', { name: 'ملخص الموضوع', exact: true })).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+
   test('desktop backdrop dismisses preview and leaves the opener focused', async ({ page }) => {
     await page.goto('/');
     const opener = page.locator('.home-hero-actions').getByRole('button', { name: 'معاينة سريعة' });

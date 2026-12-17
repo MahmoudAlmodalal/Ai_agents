@@ -400,7 +400,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         {/* Scrollable Content Area */}
         <div
           ref={contentContainerRef}
-          className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 bg-[var(--bg-body)] content-area modal-content-area space-y-6"
+          role="region"
+          aria-label="محتوى معاينة الدرس"
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-8 bg-[var(--bg-body)] content-area modal-content-area space-y-6 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-[var(--focus-ring)]"
         >
           <section className="space-y-3" aria-label="ملخص الموضوع">
             <div className="flex flex-wrap items-center gap-2">
