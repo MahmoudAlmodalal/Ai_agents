@@ -131,3 +131,31 @@ test('a missing test account does not become a failed save in the first-feature 
     await context.close();
   }
 });
+
+test('one correct row after refresh is not a pass when the deadline is wrong', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start');
+    const summary = page.locator('summary#starter-same-title-wrong-deadline');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toHaveAttribute('open', '');
+    await expect(example).toContainText('الحالة ككل ما حقّقت شروط القبول');
+    await expect(example).toContainText('الجمعة ظهر بعد التحديث');
+    await expect(example).toContainText('ما بنعرف من الشاشة لحالها');
+    await expect(example).toContainText('الإعادة ما انعملت');
+    await example.getByRole('link', { name: 'افتح قالب توثيق فرق الموعد', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('summary#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const source = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(source).not.toHaveValue(/الجمعة ظهر بعد التحديث/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
