@@ -601,3 +601,30 @@ test('a replaced decision is explained without prepopulating the downloaded log'
     await context.close();
   }
 });
+
+test('PRD review traces a stale acceptance criterion to decision history without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-prd-review');
+    const target = page.locator('summary#starter-prd-review');
+    const panel = target.locator('..');
+    if (await panel.getAttribute('open') === null) await target.press('Enter');
+    const example = panel.getByRole('region', { name: 'مثال: نص المتطلب اتحدّث، بس معيار القبول ظل قديم' });
+    await expect(example).toContainText('معيار القبول لسه يفحص مختبرًا واحدًا');
+    await expect(example).toContainText('مصدر القرار وتاريخ سريانه');
+    await expect(example).toContainText('مش دليل إن التطبيق عرض المختبرين');
+    await expect(panel.locator('pre')).not.toContainText('DEC-002');
+    const jump = example.getByRole('link', { name: 'ارجع لمثال القرار في سجل القرارات' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const decision = page.locator('summary#starter-decisions-log');
+    await expect(decision).toBeFocused();
+    if (await decision.locator('..').getAttribute('open') === null) await decision.press('Enter');
+    await expect(decision.locator('..').getByRole('region', { name: 'مثال: قرار تغيّر بعد موافقة جديدة' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
