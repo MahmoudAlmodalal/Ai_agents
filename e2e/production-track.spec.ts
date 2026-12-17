@@ -1317,6 +1317,9 @@ test('agreed requirements lead to one user flow and its exact reference without 
     const details = summary.locator('..');
     const draft = details.getByLabel('نص مسودة مراجعة PRD', { exact: true });
     await expect(draft).toContainText('الحالة: [مفتوح / تصحيح معتمد / مؤجّل]');
+    await expect(draft).toContainText('نوع الملاحظة: [تعارض مع قرار موثّق / سؤال يحتاج قرارًا جديدًا / تحسين صياغة]');
+    await expect(draft).toContainText('اكتب لا يوجد قرار موثّق إذا كان السؤال مفتوحًا');
+    await expect(draft).not.toContainText('الاعتماد خلال يوم');
     await expect(draft).toContainText('صاحب القرار ومصدره');
     expect(downloads).toBe(0);
     const [file] = await Promise.all([page.waitForEvent('download'), details.getByRole('link', { name: 'تنزيل المسودة: PRD_REVIEW.md', exact: true }).press('Enter')]);
