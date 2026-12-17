@@ -899,7 +899,7 @@ test('diagram clipboard fallback does not claim selection when the browser leave
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('the six matching guide cards open the right worked example without scripts', async ({ browser, baseURL }) => {
+test('all eight guide cards open the right worked example without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
@@ -907,6 +907,7 @@ test('the six matching guide cards open the right worked example without scripts
       ['activity', 'branch-example'], ['sequence', 'branch-example'],
       ['state', 'state-or-erd'], ['erd', 'state-or-erd'],
       ['use-case', 'role-or-flow'], ['user-flow', 'role-or-flow'],
+      ['domain-model', 'domain-or-class'], ['class', 'domain-or-class'],
     ]) {
       await page.goto(`/diagrams#diagram-guide-${cardId}`);
       const heading = page.locator(`#diagram-guide-${cardId}`);
@@ -919,7 +920,7 @@ test('the six matching guide cards open the right worked example without scripts
       await expect(page.locator(`#diagram-guide-${exampleId}`)).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
-    await expect(page.getByRole('link', { name: /^مثال اختيار المخطط:/ })).toHaveCount(6);
+    await expect(page.getByRole('link', { name: /^مثال اختيار المخطط:/ })).toHaveCount(8);
   } finally {
     await context.close();
   }

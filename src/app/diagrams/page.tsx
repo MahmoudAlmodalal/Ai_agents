@@ -1,6 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { ACTIVITY_SEQUENCE_COMPARISON_PATH, DOMAIN_CLASS_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
+import { ACTIVITY_SEQUENCE_COMPARISON_PATH, DOMAIN_CLASS_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH, USERFLOW_SEQUENCE_COMPARISON_PATH } from '@/src/data/diagram-lab';
 import { SAVE_PREVIEW_ID } from '@/src/lib/productionAnchors';
 import { BidiText } from '@/src/components/BidiText';
 
@@ -204,6 +204,7 @@ export default function DiagramsPage() {
             </div>
           </dl>
           <p className="mt-3">في فحص مشروعك، اربط قراءة مستقلة بمعرّف المحاولة قبل ما تسجّل إن الحفظ تأكّد. إذا ما قدرت تربطها، اكتب «غير مؤكّد». ما نفّذنا عملية حفظ في المثال.</p>
+          <Link href={USERFLOW_SEQUENCE_COMPARISON_PATH} className={`mt-2 ${exampleLinkClass}`}>قارن تدفق المستخدم والتسلسل في المختبر</Link>
           <a href={`/learn/production/14#${SAVE_PREVIEW_ID}`} className={`mt-2 ${exampleLinkClass}`}>طبّق الفرق في مثال تأكيد الحفظ</a>
           <BackToDiagramExamples />
         </section>

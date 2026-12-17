@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 import Link from 'next/link';
-import { ACTIVITY_SEQUENCE_COMPARISON_ANCHOR, ACTIVITY_SEQUENCE_GUIDE_PATH, DOMAIN_CLASS_COMPARISON_ANCHOR, DOMAIN_CLASS_GUIDE_PATH, getAllDiagramLabItems, DiagramFamily, type LinkedDiagramComparison, STATE_ERD_COMPARISON_ANCHOR, STATE_ERD_GUIDE_PATH } from '@/src/data/diagram-lab.ts';
+import { ACTIVITY_SEQUENCE_COMPARISON_ANCHOR, ACTIVITY_SEQUENCE_GUIDE_PATH, DOMAIN_CLASS_COMPARISON_ANCHOR, DOMAIN_CLASS_GUIDE_PATH, getAllDiagramLabItems, DiagramFamily, type LinkedDiagramComparison, STATE_ERD_COMPARISON_ANCHOR, STATE_ERD_GUIDE_PATH, USERFLOW_SEQUENCE_COMPARISON_ANCHOR, USERFLOW_SEQUENCE_GUIDE_PATH } from '@/src/data/diagram-lab.ts';
 import { useManualTabs } from './components/useManualTabs';
 import { DiagramCard } from './components/DiagramCard.tsx';
 import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx';
@@ -42,7 +42,8 @@ export default function DiagramLabPage() {
       const hash = window.location.hash;
       const preset = hash === `#${STATE_ERD_COMPARISON_ANCHOR}` ? 'state-vs-erd'
         : hash === `#${ACTIVITY_SEQUENCE_COMPARISON_ANCHOR}` ? 'activity-vs-sequence'
-        : hash === `#${DOMAIN_CLASS_COMPARISON_ANCHOR}` ? 'domain-vs-class' : null;
+        : hash === `#${DOMAIN_CLASS_COMPARISON_ANCHOR}` ? 'domain-vs-class'
+        : hash === `#${USERFLOW_SEQUENCE_COMPARISON_ANCHOR}` ? 'userflow-vs-sequence' : null;
       if (preset) {
         setRequestedCard(null);
         setActiveTab('side-by-side');
@@ -185,12 +186,13 @@ export default function DiagramLabPage() {
 
       {/* View Switcher Tabs */}
       <div id={ACTIVITY_SEQUENCE_COMPARISON_ANCHOR} className="scroll-mt-28" aria-hidden="true" />
+      <div id={USERFLOW_SEQUENCE_COMPARISON_ANCHOR} className="scroll-mt-28" aria-hidden="true" />
       <div id={DOMAIN_CLASS_COMPARISON_ANCHOR} className="scroll-mt-28" aria-hidden="true" />
       <div id={STATE_ERD_COMPARISON_ANCHOR} ref={comparisonTarget} tabIndex={-1} role="group" aria-label="اختيار طريقة مقارنة المخططات"
         aria-describedby={!comparisonReady ? "diagram-comparison-readiness" : undefined}
         className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
         {!comparisonReady && <p id="diagram-comparison-readiness" className="w-full text-sm leading-7 text-[var(--text-muted)]">
-          المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link> أو <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين Activity وSequence في الدليل</Link> أو <Link href={DOMAIN_CLASS_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين نموذج المجال والكلاسات في الدليل</Link>.
+          المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link> أو <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين Activity وSequence في الدليل</Link> أو <Link href={DOMAIN_CLASS_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين نموذج المجال والكلاسات في الدليل</Link> أو <Link href={USERFLOW_SEQUENCE_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين تدفق المستخدم والتسلسل في الدليل</Link>.
         </p>}
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 flex-wrap" {...tabs.list} aria-label="أقسام مختبر المخططات">

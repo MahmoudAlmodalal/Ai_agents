@@ -221,3 +221,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the pending save example round-trips through the matching comparison (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/diagrams#diagram-guide-unconfirmed-save');
+      const launch = page.getByRole('link', { name: 'قارن تدفق المستخدم والتسلسل في المختبر' });
+      expect((await launch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await launch.press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#compare-userflow-sequence');
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('group', { name: 'اختيار طريقة مقارنة المخططات' })).toBeFocused();
+        const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+        const first = panel.getByRole('combobox', { name: 'المخطط الأول:' });
+        const second = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
+        await expect(first).toHaveValue('user-flow');
+        await expect(second).toHaveValue('sequence');
+        await panel.getByRole('button', { name: 'بدّل ترتيب المخططين' }).press('Enter');
+        await expect(first).toHaveValue('sequence');
+        await expect(second).toHaveValue('user-flow');
+        await expect(panel.getByRole('status').filter({ hasText: 'ظهور صف مؤقّت قبل الردّ ما بيثبت إن الطلب انحفظ' })).toBeVisible();
+        await panel.getByRole('link', { name: 'افتح تمرين الصف قبل تأكيد الحفظ' }).press('Enter');
+      } else {
+        await expect(page.locator('#diagram-comparison-readiness')).toBeInViewport();
+        await page.getByRole('link', { name: 'تمرين تدفق المستخدم والتسلسل في الدليل' }).press('Enter');
+      }
+      await expect(page).toHaveURL('/diagrams#diagram-guide-unconfirmed-save');
+      await expect(page.locator('#diagram-guide-unconfirmed-save')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

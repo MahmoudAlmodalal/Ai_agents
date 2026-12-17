@@ -9,7 +9,10 @@ export const ACTIVITY_SEQUENCE_GUIDE_PATH = '/diagrams#diagram-guide-branch-exam
 export const DOMAIN_CLASS_COMPARISON_ANCHOR = 'compare-domain-class';
 export const DOMAIN_CLASS_COMPARISON_PATH = `/learn/diagram-lab#${DOMAIN_CLASS_COMPARISON_ANCHOR}`;
 export const DOMAIN_CLASS_GUIDE_PATH = '/diagrams#diagram-guide-domain-or-class';
-export type LinkedDiagramComparison = 'state-vs-erd' | 'activity-vs-sequence' | 'domain-vs-class';
+export const USERFLOW_SEQUENCE_COMPARISON_ANCHOR = 'compare-userflow-sequence';
+export const USERFLOW_SEQUENCE_COMPARISON_PATH = `/learn/diagram-lab#${USERFLOW_SEQUENCE_COMPARISON_ANCHOR}`;
+export const USERFLOW_SEQUENCE_GUIDE_PATH = '/diagrams#diagram-guide-unconfirmed-save';
+export type LinkedDiagramComparison = 'state-vs-erd' | 'activity-vs-sequence' | 'domain-vs-class' | 'userflow-vs-sequence';
 
 export type DiagramFamily = 'Mermaid' | 'PlantUML' | 'DBML';
 

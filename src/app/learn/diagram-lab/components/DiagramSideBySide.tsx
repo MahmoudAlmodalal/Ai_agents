@@ -8,6 +8,7 @@ import {
   STATE_ERD_GUIDE_PATH,
   ACTIVITY_SEQUENCE_GUIDE_PATH,
   DOMAIN_CLASS_GUIDE_PATH,
+  USERFLOW_SEQUENCE_GUIDE_PATH,
   type LinkedDiagramComparison,
 } from '@/src/data/diagram-lab.ts';
 import {
@@ -39,7 +40,7 @@ const PRESET_COMPARISONS: PresetComparison[] = [
     diagramAId: 'user-flow',
     diagramBId: 'sequence',
     keyTakeaway:
-      'User Flow يركز على رحلة المستخدم البشرية وقراراته البديلة قبل الواجهات؛ بينما Sequence Diagram يركز على التبادل التقني الزمني للرسائل بين الخدمات والـ API ومخزن البيانات.',
+      'User Flow يبيّن شو يشوف المستخدم وشو يقدر يعمل وهو مستنّي تأكيد الحفظ. Sequence يبيّن ترتيب الرسائل ومين أرسلها ومين ردّ. ظهور صف مؤقّت قبل الردّ ما بيثبت إن الطلب انحفظ.',
   },
   {
     id: 'activity-vs-sequence',
@@ -164,6 +165,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
         {activePreset?.id === 'activity-vs-sequence' && <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين تفرّع المسارات في دليل المخططات
+        </Link>}
+        {activePreset?.id === 'userflow-vs-sequence' && <Link href={USERFLOW_SEQUENCE_GUIDE_PATH}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح تمرين الصف قبل تأكيد الحفظ
         </Link>}
         {activePreset?.id === 'domain-vs-class' && <Link href={DOMAIN_CLASS_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
