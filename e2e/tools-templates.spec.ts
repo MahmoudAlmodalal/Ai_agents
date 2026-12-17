@@ -896,6 +896,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(settings.locator('..')).toContainText('ما طابق معيار المهمة بهالإعداد');
       await expect(settings.locator('..')).toContainText('ما بتنسب فرق هالتجربة للموديل');
       await expect(settings.locator('..')).toContainText('السبب غير مؤكّد');
+      const changedBoth = example.getByText('غيّرنا الموديل والبرومبت سوا. شو اللي حسّن الجواب؟', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(changedBoth).toBeFocused();
       const conflicting = example.getByText('المصدران مختلفان. كيف بنقيّم الجواب؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(conflicting).toBeFocused();
@@ -916,6 +919,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(privacy.locator('..')).toContainText('نفس الملف الاصطناعي ونفس الطلب');
       await expect(privacy.locator('..')).toContainText('خلّي المقارنة معلّقة');
       const source = panel.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
+      await page.keyboard.press('Tab');
+      const simple = panel.locator('summary').filter({ hasText: 'هل بدنا موديل أصلًا لهالمهمة؟' });
+      await expect(simple).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(source).toBeFocused();
       await expect(source).toContainText('جلستان جديدتان بنفس التعليمات والأدوات');
@@ -948,7 +954,11 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).toContain('عدد المحاولات المخطّط لكل خيار قبل البدء');
       expect(text).toContain('اذكر المتعذّرة منفصلة');
       expect(text).toContain('طابق المعيار / لم يطابقه / تعذّرت المقارنة / لم تبدأ');
-      expect(text).toContain('| الخيار ورقم المحاولة | الحالة | الدليل أو السبب |\n| --- | --- | --- |\n| ___ | ___ | ___ |');
+      expect(text).toContain('ما الذي أقارنه؟ [الموديل / البرومبت / إعدادان كاملان؛ وما الذي سأثبّته؟]');
+      expect(text.match(/نسخة البرومبت: \[/g)).toHaveLength(2);
+      expect(text).toContain('لا تستبدل نتيجة المحاولة السابقة');
+      expect(text).toContain('| الخيار ورقم المحاولة | نسخة الموديل والبرومبت | الحالة | الدليل أو السبب |\n| --- | --- | --- | --- |\n| ___ | ___ | ___ | ___ |');
+      expect(text).not.toContain('لخّص الملاحظة');
       expect(text.match(/المخطّط ___؛ القابل للمقارنة ___؛ المطابق ___؛ المتعذّر ___؛ لم يبدأ ___\./g)).toHaveLength(2);
       expect(text).not.toContain('٣ من ٣');
       expect(text).not.toContain('٢ من ٣');
