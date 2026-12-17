@@ -299,6 +299,9 @@ test('the assisted-start example and worksheet support a keyboard round trip', a
     await summary.press('Enter');
     const example = summary.locator('..');
     await expect(example).toContainText('إعادة التشغيل من الدليل وحده: لم تُنفّذ');
+    await expect(example).toContainText('إعادة بعد معرفة الخطوة');
+    await expect(example).toContainText('زميلًا ما شاف التلميح يبدأ من نسخة نظيفة');
+    await expect(example).toContainText('إذا لقى المجلد من الدليل نفسه');
     const toDraft = example.getByRole('link', { name: 'افتح قالب توثيق المساعدة وإعادة التشغيل' });
     expect((await toDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await toDraft.press('Enter');
