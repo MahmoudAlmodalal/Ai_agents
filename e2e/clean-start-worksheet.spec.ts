@@ -456,6 +456,12 @@ test('the list practice links to blank evidence for an attempted retry', async (
     const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(draft).toHaveValue(/لم يُنفّذ/);
     await expect(draft).not.toHaveValue(/تعذّر تحميل الواجبات المؤرشفة/);
+    await expect(draft).toHaveValue(/الفلتر المطلوب.*مصدر الصفوف الظاهرة.*نتيجة الإعادة/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await download.path())!, 'utf8')).toBe(await draft.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
