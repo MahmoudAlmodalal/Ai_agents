@@ -531,6 +531,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(note).toContainText('وصل للإجابة بمساعدة');
       await expect(note).toContainText('ما فحصنا التطبيق ولا مصدر بيانات التوفّر');
       await expect(note).toContainText('كمحاولة جديدة بدل ما تستبدل الأولى');
+      await expect(note).toContainText('الاختيار طابق المتوقّع، لكن القارئ قال إنه خمّن');
+      await expect(note).toContainText('سبب الاختيار غير معروف');
+      await expect(note).toContainText('القطعة المتاحة بمكان مختلف من القائمة');
       await page.keyboard.press('Tab');
       const back = page.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
       await expect(back).toBeFocused();
