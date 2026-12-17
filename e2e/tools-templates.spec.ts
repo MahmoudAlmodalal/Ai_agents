@@ -931,6 +931,8 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(repeated.locator('..')).toContainText('٢ من ٣ لكل خيار');
       await expect(repeated.locator('..')).toContainText('سجّلها منفصلة مع السبب');
+      await expect(repeated.locator('..')).toContainText('الرد الأول «لم يطابق» والتصحيح «طابق بعد تلميح»');
+      await expect(repeated.locator('..')).toContainText('ما تستبدل نتيجته بالتصحيح');
       const settings = example.getByText('نفس الموديل بإعدادين. ليش جواب واحد ناقص؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(settings).toBeFocused();
