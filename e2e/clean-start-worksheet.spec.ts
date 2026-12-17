@@ -72,6 +72,14 @@ for (const javaScriptEnabled of [true, false]) {
       const stale = example.getByText('التحديث تعذّر والقائمة القديمة لسه ظاهرة', { exact: true }).locator('..');
       await expect(stale).toContainText('العدد الآن: غير معروف');
       await expect(stale).toContainText('لا تعرض النتائج القديمة كأنها نتيجة الفلتر الجديد');
+      const answer = example.getByText('قارن جوابك برسالة مقترحة', { exact: true });
+      const suggested = answer.locator('..').getByText(/عدد المؤرشف غير معروف/);
+      await expect(suggested).not.toBeVisible();
+      expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await answer.press('Enter');
+      await expect(answer).toBeFocused();
+      await expect(suggested).toBeVisible();
+      await answer.press('Enter');
       await expect(example).toContainText('غير متحقق');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
