@@ -4,6 +4,31 @@ import { PROJECT_TEST_RESULTS_DRAFT } from '../src/data/projectStarterDrafts';
 const sessionHeading = /من تصميم Stitch إلى Frontend احترافي/;
 const checklistBoxes = (page: Page) => page.locator('.checklist-card input[type="checkbox"]');
 
+test('a partially approved screen yields a bounded task and a blank decision record without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/stitch-to-frontend#plan');
+    const example = page.getByRole('region', { name: 'كيف تختار مهمة إذا جزء من التصميم معتمد؟' });
+    await expect(example).toContainText('بطاقة معدّة واحدة بالبيانات الاصطناعية');
+    await expect(example).toContainText('سلوك القائمة الفارغة ورسالة الخطأ');
+    await expect(example).toContainText('لا تعلّم مسار القائمة كاملًا «جاهز»');
+    await expect(example).toContainText('مش تنفيذ أو نتيجة فحص');
+    const link = example.getByRole('link', { name: 'وثّق ما شملته الموافقة في مسودة أدلة التصميم' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-design-evidence');
+    const summary = page.locator('#starter-design-evidence');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const draft = summary.locator('..').locator('pre');
+    await expect(draft).toContainText('داخل نطاق الموافقة / خارج النطاق / لم يُحسم');
+    await expect(draft).not.toContainText('قائمة المعدات');
+  } finally {
+    await context.close();
+  }
+});
+
 test('session page renders the consolidated lecture, contents and authored checklist', async ({ page, context }) => {
   const pageErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));

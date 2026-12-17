@@ -670,6 +670,17 @@ export const sessionPlanHtml = `
     <li><strong>حدّد الجودة:</strong> فحوصات البناء والأنواع وLint والتنقل والنماذج والتجاوب والوصول ومطابقة التصميم والانحدارات، باستخدام أدوات المشروع المتاحة فقط.</li>
   </ol>
 
+  <section aria-labelledby="plan-partial-design" class="step-card mt-6">
+    <h3 id="plan-partial-design" tabindex="-1" class="scroll-mt-28 text-lg font-black text-[var(--text-main)]">كيف تختار مهمة إذا جزء من التصميم معتمد؟</h3>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> قائمة المعدات معتمدة بحالة فيها بيانات. حالة الفراغ ورسالة فشل التحميل لسه ما اتّفق عليها الفريق.</p>
+    <ul class="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
+      <li><strong>مهمة جاهزة إذا كانت مستقلة:</strong> نفّذ بطاقة معدّة واحدة بالبيانات الاصطناعية، وافحص الاسم وحالة التوفّر على عرض صغير مقابل المرجع المعتمد.</li>
+      <li><strong>مهمة تنتظر قرارًا:</strong> سلوك القائمة الفارغة ورسالة الخطأ. اربط كل حالة بسؤالها في الخطة، ولا تعلّم مسار القائمة كاملًا «جاهز» بعد فحص البطاقة فقط.</li>
+    </ul>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا البطاقة نفسها تعتمد على قرار مفتوح، اتركها تنتظر كمان. المثال خطة عمل، مش تنفيذ أو نتيجة فحص.</p>
+    <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق ما شملته الموافقة في مسودة أدلة التصميم</a>
+  </section>
+
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">مراحل تنفيذ مقترحة — عدّلها حسب مشروعك</h3>
   <div class="table-container">
     <table class="data-table">
