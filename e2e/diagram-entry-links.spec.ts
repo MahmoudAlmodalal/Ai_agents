@@ -191,3 +191,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`diagram choice separates message order from visible confirmation (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/diagrams');
+      const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+      const link = index.getByRole('link', { name: 'الصف ظهر قبل تأكيد الحفظ', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const heading = page.locator('#diagram-guide-unconfirmed-save');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      const example = heading.locator('..');
+      await expect(example).toContainText('وغياب ردّ التأكيد');
+      await expect(example).toContainText('إجراء يستعلم عن نفس الطلب وإجراء يرسل واحدًا جديدًا');
+      await expect(example).toContainText('غير مؤكّد');
+      const sequence = example.getByRole('link', { name: 'راجع مدخلات مخطط التسلسل' });
+      await expect(sequence).toHaveAttribute('href', '#diagram-guide-sequence');
+      await expect(example.getByRole('link', { name: 'راجع مدخلات تدفق المستخدم' })).toHaveAttribute('href', '#diagram-guide-user-flow');
+      await example.getByRole('link', { name: 'طبّق الفرق في مثال تأكيد الحفظ' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#save-preview-title');
+      await expect(page.locator('#save-preview-title')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

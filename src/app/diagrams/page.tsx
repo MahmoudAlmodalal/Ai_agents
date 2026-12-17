@@ -1,6 +1,7 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ACTIVITY_SEQUENCE_COMPARISON_PATH, DOMAIN_CLASS_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH } from '@/src/data/diagram-lab';
+import { SAVE_PREVIEW_ID } from '@/src/lib/productionAnchors';
 import { BidiText } from '@/src/components/BidiText';
 
 export const metadata = coursePageMetadata(
@@ -15,6 +16,7 @@ const diagramExampleLinks = [
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
   ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
   ['diagram-guide-domain-or-class', 'مفاهيم الاستعارة ولا مسؤوليات الكود؟'],
+  ['diagram-guide-unconfirmed-save', 'الصف ظهر قبل تأكيد الحفظ'],
 ] as const;
 const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -183,6 +185,26 @@ export default function DiagramsPage() {
             </dl>
             <p className="mt-2">في نموذج المجال، «طلب الاستعارة» لسه مفهوم واحد. اختلاف الحقول بين الإدخال والسجل والعرض ما بيعني إن عندك ثلاثة طلبات أو ثلاثة جداول. ارسم الأشكال اللازمة لمشروعك حسب مسؤولياتها، مش لأن المثال استخدم ثلاثة.</p>
           </details>
+          <BackToDiagramExamples />
+        </section>
+
+        <section aria-labelledby="diagram-guide-unconfirmed-save" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)] sm:p-5">
+          <h2 id="diagram-guide-unconfirmed-save" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الصف ظهر قبل ردّ الحفظ. أي مخطط يوضّح اللي صار؟</h2>
+          <p className="mt-2"><strong>مثال افتراضي من <bdi dir="ltr">BorrowHub</bdi>:</strong> الطالب أرسل طلبًا، والواجهة عرضت صفًا مؤقتًا فورًا. ردّ الحفظ ما وصل، وما في قراءة مستقلة لنفس الطلب لحد الآن.</p>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]"><bdi dir="ltr">Sequence</bdi>: بأي ترتيب صارت الرسائل؟</dt>
+              <dd>ارسم إرسال الطلب، ظهور الصف محليًا، وغياب ردّ التأكيد. خلي تأكيد الخادم خطوة مشروطة، وما ترسمه كسهم وصل فعلًا. المخطط يوضّح وين نقص الدليل، مش إنه القاعدة حفظت أو ما حفظت.</dd>
+              <dd><a href="#diagram-guide-sequence" className={exampleLinkClass}>راجع مدخلات مخطط التسلسل</a></dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]"><bdi dir="ltr">User Flow</bdi>: شو بيشوف الطالب وبقدر يعمل؟</dt>
+              <dd>وضّح إن الصف لسه بانتظار التأكيد، وفرّق بين إجراء يستعلم عن نفس الطلب وإجراء يرسل واحدًا جديدًا. لا تعرض «انحفظ» بناءً على ظهور الصف وحده.</dd>
+              <dd><a href="#diagram-guide-user-flow" className={exampleLinkClass}>راجع مدخلات تدفق المستخدم</a></dd>
+            </div>
+          </dl>
+          <p className="mt-3">في فحص مشروعك، اربط قراءة مستقلة بمعرّف المحاولة قبل ما تسجّل إن الحفظ تأكّد. إذا ما قدرت تربطها، اكتب «غير مؤكّد». ما نفّذنا عملية حفظ في المثال.</p>
+          <a href={`/learn/production/14#${SAVE_PREVIEW_ID}`} className={`mt-2 ${exampleLinkClass}`}>طبّق الفرق في مثال تأكيد الحفظ</a>
           <BackToDiagramExamples />
         </section>
 
