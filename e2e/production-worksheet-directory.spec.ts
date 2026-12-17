@@ -315,3 +315,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a worksheet returns to its exact directory card (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      for (const [title, filename, lecture, id] of cards) {
+        const worksheet = `/learn/production/${lecture}#${id}`;
+        const directoryCard = `production-worksheet-card-${lecture}`;
+        await page.goto(worksheet);
+        const summary = page.locator(`#${id}`);
+        const panel = summary.locator('..');
+        if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+        const back = panel.getByRole('link', { name: 'ارجع لبطاقة القالب في الفهرس', exact: true });
+        await expect(back).toHaveAttribute('href', `/templates#${directoryCard}`);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(`/templates#${directoryCard}`);
+        const link = page.getByRole('link', { name: new RegExp(title) }).and(page.locator(`#${directoryCard}`));
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        await expect(link).toHaveAttribute('href', worksheet);
+        await expect(link.locator('code')).toHaveText(filename);
+        await page.keyboard.press('Tab');
+        const example = page.getByRole('link', { name: `${lecture === 14 ? 'مثال' : 'أمثلة'} محاضرة ${lecture}`, exact: true });
+        await expect(example).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}

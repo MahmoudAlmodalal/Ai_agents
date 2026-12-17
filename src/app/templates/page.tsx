@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -261,7 +261,7 @@ export default function TemplatesPage() {
         <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. افتح القالب الفاضي لتنسخه أو تنزّله من المحاضرة، أو شوف أمثلة المحاضرة أولًا إذا بدك تعرف شو تكتب فيه.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {PRODUCTION_WORKSHEETS.map(item => <li key={item.id} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
-            <a href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] flex-1 flex-col gap-1 rounded-t-xl p-3 hover:bg-[var(--bg-surface)] ${focusRing}`}>
+            <a id={productionWorksheetCardId(item.lesson)} href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] flex-1 scroll-mt-28 flex-col gap-1 rounded-t-xl p-3 hover:bg-[var(--bg-surface)] ${focusRing}`}>
               <span className="font-bold text-[var(--primary)]">{item.title}</span>
               <span className="text-xs leading-6 text-[var(--text-muted)]">{item.detail}</span>
               <span className="text-xs"><bdi dir="ltr"><code>{item.artifact}</code></bdi></span>
