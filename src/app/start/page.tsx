@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { COURSE_GLOSSARY } from '@/src/data/courseGlossary';
-import { PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { BidiText } from '@/src/components/BidiText';
@@ -119,6 +119,7 @@ export default function StartPage() {
                     <p className="mt-2">ابدأ بتجربة القائمة: اعمل رسم بسيط فيه ثلاث معدات بأسماء وحالات اصطناعية. افحص إذا القارئ بقدر يعرف أي قطعة متاحة بدون شرح منك. إذا ما عملت الفحص، سجّله «لم يُنفّذ». ملاحظة طالب واحد ما بتثبت إنها مشكلة عند الكل، ولا إن القائمة رح تحلّها.</p>
                     <p className="mt-2">أجّل نظام الاستعارة لحد ما تعرف مين بيوافق وكيف. على فكرتك، اكتب شو شفت فعلًا، وشو لسه افتراض، وأصغر تجربة بتقدر تعملها على فكرة وحدة. هذا اختيار للتجربة الأولى، مش التزام بالمشروع كامل.</p>
                     <a href="/templates#starter-project-context" className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكتب اختيار تجربتك في المسودة الفارغة</a>
+                    <a href={`/templates#${PROJECT_SKETCH_EVIDENCE_ID}`} className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف كيف توثّق نتيجة تجربة الرسم</a>
                   </details>
                 </section>
               </article>

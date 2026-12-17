@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
 import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
@@ -140,6 +140,16 @@ export default function TemplatesPage() {
               <dd className="mt-1">ضيف بجانبها سؤال التحقّق، واترك الملاحظة فارغة لحد ما تسمع جوابًا حقيقيًا وتكتب مصدره وتاريخه. راجع الفرق بين النسختين قبل ما تعتمد التعديل؛ ما تستبدل الملف بالمسودة الفارغة.</dd>
             </div>
           </dl>
+          <section aria-labelledby={PROJECT_SKETCH_EVIDENCE_ID} className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <h4 id={PROJECT_SKETCH_EVIDENCE_ID} tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>القارئ عرف المتاح بعد تلميح. شو بنكتب؟</h4>
+            <p className="mt-1"><strong>مثال افتراضي مستقل:</strong> على رسم ورقي فيه ثلاث قطع تجريبية، سألنا قارئًا «أي قطعة بتقدر تستخدمها الآن؟». بالبداية اختار قطعة غير متاحة. بعد ما قلنا له «شوف خانة الحالة»، اختار القطعة المتاحة.</p>
+            <dl className="mt-2 space-y-2">
+              <div><dt className="font-bold">قبل التلميح</dt><dd>الاختيار خالف المتوقّع في المحاولة الأولى.</dd></div>
+              <div><dt className="font-bold">بعد التلميح</dt><dd>وصل للإجابة بمساعدة. اكتب شو قلت له؛ لا تسجّلها كأنه فهم الرسم لحاله.</dd></div>
+              <div><dt className="font-bold">حدود الدليل</dt><dd>هاي ملاحظة عن رسم ورقي وقارئ واحد في المثال. ما فحصنا التطبيق ولا مصدر بيانات التوفّر. بعد توضيح خانة الحالة، جرّب رسمًا مشابهًا مع قارئ ما سمع التلميح، وسجّلها كمحاولة جديدة بدل ما تستبدل الأولى.</dd></div>
+            </dl>
+            <p className="mt-2">بمشروعك سجّل نسخة الرسم، السؤال، والاختيار قبل المساعدة وبعدها. إذا ما جرّبت، اكتب «لم يُنفّذ».</p>
+          </section>
           <a href="#starter-project-context" className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة الفارغة واكتب سياق مشروعك</a>
         </section>
       </section>

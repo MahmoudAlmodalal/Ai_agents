@@ -1,5 +1,6 @@
 // Learning drafts authored for the site; these are not the original reference files.
 export const PROJECT_CONTEXT_EXAMPLE_ID = 'starter-context-worked-example';
+export const PROJECT_SKETCH_EVIDENCE_ID = 'starter-context-sketch-evidence';
 
 export const PROJECT_STARTER_DRAFTS = [
   {

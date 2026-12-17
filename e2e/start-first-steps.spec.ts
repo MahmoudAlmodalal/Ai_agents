@@ -148,7 +148,7 @@ for (const javaScriptEnabled of [true, false]) {
       await link.press('Enter');
       await expect(page).toHaveURL('/templates#starter-context-worked-example');
       const example = page.getByRole('region', { name: 'مثال تعبئة مسودة سياق المشروع', exact: true });
-      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading', { name: 'مثال تعبئة مسودة سياق المشروع', exact: true })).toBeFocused();
       await expect(example).toContainText('مش نتيجة مقابلة أو فحص اتعمل');
       const question = example.getByText('كيف تسأل من غير ما تلقّن الإجابة؟', { exact: true }).locator('..');
       await expect(question).toContainText('مش أحسن لو عملنا قائمة توفر عليك المشوار؟');
@@ -205,7 +205,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await readExample.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL('/templates#starter-context-worked-example');
-      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading', { name: 'مثال تعبئة مسودة سياق المشروع', exact: true })).toBeFocused();
       await expect(panel).toHaveAttribute('open', '');
       await page.keyboard.press('Tab');
       await expect(blankLink).toBeFocused();
@@ -424,6 +424,41 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(text).toContainText('ما نعرفه وما نفترضه');
       await expect(text).not.toContainText('ثلاث معدات');
       expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the first sketch exercise separates independent and assisted observations (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#start-no-idea');
+      const entry = page.locator('summary').filter({ hasText: 'عندك فكرتين؟ اختَر وحدة لأول تجربة' });
+      await entry.press('Enter');
+      const link = entry.locator('..').getByRole('link', { name: 'شوف كيف توثّق نتيجة تجربة الرسم' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-context-sketch-evidence');
+      const note = page.getByRole('region', { name: 'القارئ عرف المتاح بعد تلميح. شو بنكتب؟' });
+      await expect(note.getByRole('heading')).toBeFocused();
+      await expect(note).toContainText('الاختيار خالف المتوقّع في المحاولة الأولى');
+      await expect(note).toContainText('وصل للإجابة بمساعدة');
+      await expect(note).toContainText('ما فحصنا التطبيق ولا مصدر بيانات التوفّر');
+      await expect(note).toContainText('كمحاولة جديدة بدل ما تستبدل الأولى');
+      await page.keyboard.press('Tab');
+      const back = page.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
+      await expect(back).toBeFocused();
+      await back.press('Enter');
+      const draft = page.locator('#starter-project-context');
+      await expect(page).toHaveURL('/templates#starter-project-context');
+      await expect(draft).toBeFocused();
+      const panel = draft.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await draft.press('Enter');
+      await expect(panel.locator('pre')).not.toContainText('وصل للإجابة بمساعدة');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
