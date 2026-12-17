@@ -31,6 +31,12 @@ test('delivering a stale success does not replace the narrower search', async ({
   await expect(guarded.getByText('كامكودر للتصوير')).toHaveCount(0);
   await expect(unguarded).toContainText('نتائج «كام»');
   await expect(unguarded.getByText('كامكودر للتصوير')).toBeVisible();
+  await start.press('Enter');
+  const deliveredOld = late.locator('xpath=ancestor::li[1]');
+  const deliveredNew = activity.getByRole('button', { name: 'وصّل النجاح للطلب 2', exact: true }).locator('xpath=ancestor::li[1]');
+  await expect(deliveredOld).toContainText('عند وصوله: تجاهلته الواجهة');
+  await expect(deliveredNew).toContainText('هذا الطلب لم يعد نشطًا');
+  await expect(deliveredNew).toContainText('عند وصوله: حدّث النتائج');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
