@@ -6,6 +6,8 @@ import {
   announcePromptCustomizationChange,
   getBrowserPromptCustomizationStore,
   promptSourceRevision,
+  samePromptCustomization,
+  type PromptCustomizationRecord,
   type PromptCustomizationSnapshot,
 } from '@/src/lib/promptCustomization';
 import {
@@ -65,12 +67,17 @@ export function PromptCopyPanel({
   const storeRef = useRef<ReturnType<typeof getBrowserPromptCustomizationStore> | null>(null);
   const varsStoreRef = useRef<ReturnType<typeof getBrowserPromptVariablesStore> | null>(null);
   const initializedKey = useRef('');
+  const savedEditingBase = useRef<PromptCustomizationRecord | undefined>(undefined);
+  const queuedLocalMutation = useRef<{ expectedResult?: PromptCustomizationRecord } | undefined>(undefined);
   const activeCopy = useRef(false);
   const mountedRevision = useRef<object | null>(null);
 
   const sourceRevision = promptSourceRevision(body);
   const ready = snapshot.status !== 'loading';
   const customization = snapshot.records[promptSlug];
+  const savedInAnotherTab = Boolean(snapshot.conflicts?.includes(promptSlug)
+    || (ready && snapshot.status === 'available' && initializedKey.current && !samePromptCustomization(customization, savedEditingBase.current)));
+  const conflictId = `prompt-concurrent-change-${promptSlug}`;
   const staleCustomization = Boolean(customization && customization.sourceRevision !== sourceRevision);
   const draftChanged = draft !== (customization?.text ?? body);
   const draftSaveNote = draftChanged
@@ -155,11 +162,19 @@ export function PromptCopyPanel({
       const next = store.getSnapshot();
       setSnapshot(next);
       if (next.status === 'loading') return;
+      const queued = queuedLocalMutation.current;
+      if (queued && next.status === 'available') {
+        queuedLocalMutation.current = undefined;
+        if (!next.conflicts?.includes(promptSlug) && samePromptCustomization(queued.expectedResult, next.records[promptSlug])) {
+          savedEditingBase.current = next.records[promptSlug];
+        }
+      }
       const key = `${promptSlug}:${sourceRevision}`;
       if (initializedKey.current !== key && !initialized) {
         initializedKey.current = key;
         initialized = true;
         const saved = next.records[promptSlug];
+        savedEditingBase.current = saved;
         setDraft(saved?.text ?? body);
         setMode(saved ? 'custom' : 'original');
         setCopyFeedback(null);
@@ -295,7 +310,7 @@ export function PromptCopyPanel({
   };
 
   const saveCustomization = () => {
-    if (!storeRef.current) return;
+    if (!storeRef.current || savedInAnotherTab) return;
     setConfirmReset(false);
     if (!draft.trim()) {
       setMessage('أضف نصًا إلى التخصيص قبل حفظه.');
@@ -307,7 +322,14 @@ export function PromptCopyPanel({
       setMessage('التخصيص محفوظ من قبل. ما تغيّر النص ولا مرجع الأصل.');
       return;
     }
-    const result = storeRef.current.save(promptSlug, draft, sourceRevision);
+    const result = storeRef.current.save(promptSlug, draft, sourceRevision, { expected: savedEditingBase.current });
+    if (result.conflicts?.includes(promptSlug)) {
+      setSnapshot(result);
+      setMessage('');
+      return;
+    }
+    if (result.status === 'available') savedEditingBase.current = result.records[promptSlug];
+    else queuedLocalMutation.current = { expectedResult: result.records[promptSlug] };
     announcePromptCustomizationChange();
     setSnapshot(result);
     setMessage(
@@ -327,9 +349,16 @@ export function PromptCopyPanel({
   };
 
   const resetCustomization = () => {
-    if (!storeRef.current || !confirmReset) return;
+    if (!storeRef.current || !confirmReset || savedInAnotherTab) return;
     setConfirmReset(false);
-    const result = storeRef.current.remove(promptSlug);
+    const result = storeRef.current.remove(promptSlug, { expected: savedEditingBase.current });
+    if (result.conflicts?.includes(promptSlug)) {
+      setSnapshot(result);
+      setMessage('');
+      return;
+    }
+    if (result.status === 'available') savedEditingBase.current = undefined;
+    else queuedLocalMutation.current = { expectedResult: undefined };
     announcePromptCustomizationChange();
     setSnapshot(result);
     setDraft(body);
@@ -628,9 +657,14 @@ export function PromptCopyPanel({
           <p id={`prompt-customization-state-${promptSlug}`} aria-live="polite" className="mt-1 text-xs font-semibold leading-6 text-slate-200">
             {draftSaveNote}
           </p>
+          {savedInAnotherTab && <p id={conflictId} role="status" className="mt-2 rounded-lg border border-amber-600/60 bg-amber-950/50 p-2 text-sm leading-7 text-amber-200">
+            النسخة المحفوظة تغيّرت من تبويب آخر. وقفنا الحفظ والحذف هون حتى ما تستبدلها. انسخ مسودتك أو نزّلها قبل إعادة تحميل الصفحة لفتح النسخة المحفوظة.
+          </p>}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
+              disabled={savedInAnotherTab}
+              aria-describedby={savedInAnotherTab ? conflictId : undefined}
               onClick={saveCustomization}
               className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
@@ -641,7 +675,8 @@ export function PromptCopyPanel({
               <button
                 ref={resetTrigger}
                 type="button"
-                aria-expanded={confirmReset}
+                aria-expanded={confirmReset && !savedInAnotherTab}
+                disabled={savedInAnotherTab}
                 aria-controls={confirmReset ? `prompt-reset-${promptSlug}` : undefined}
                 onClick={() => setConfirmReset(true)}
                 className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-600 px-3 py-2 text-sm font-bold text-slate-200 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -651,7 +686,7 @@ export function PromptCopyPanel({
               </button>
             )}
           </div>
-          {confirmReset && customization && (
+          {confirmReset && customization && !savedInAnotherTab && (
             <section id={`prompt-reset-${promptSlug}`} aria-labelledby={`prompt-reset-heading-${promptSlug}`}
               onKeyDown={event => {
                 if (event.key === 'Escape') {

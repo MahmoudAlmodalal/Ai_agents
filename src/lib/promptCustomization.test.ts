@@ -102,3 +102,37 @@ test('source revisions change when the original prompt text changes', () => {
   assert.notEqual(promptSourceRevision('original prompt'), promptSourceRevision('revised prompt'));
   assert.equal(promptSourceRevision('original prompt'), promptSourceRevision('original prompt'));
 });
+
+test('queued saves and removals cannot overwrite the same prompt changed in another tab', () => {
+  const backing = makeStorage();
+  const first = createPromptCustomizationStore(() => backing.storage);
+  const second = createPromptCustomizationStore(() => backing.storage);
+  save(first, 'prompt-a', 'initial a');
+  save(first, 'prompt-b', 'initial b');
+  backing.storage.failWrites(true);
+  assert.equal(save(first, 'prompt-a', 'blocked a').status, 'write-error');
+  assert.equal(first.remove('prompt-b').status, 'write-error');
+  backing.storage.failWrites(false);
+
+  save(second, 'prompt-a', 'latest a');
+  save(second, 'prompt-b', 'latest b');
+  const before = backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY);
+  const refreshed = first.refresh();
+  assert.deepEqual(refreshed.conflicts, ['prompt-a', 'prompt-b']);
+  assert.equal(refreshed.records['prompt-a'].text, 'latest a');
+  assert.equal(refreshed.records['prompt-b'].text, 'latest b');
+  first.refresh();
+  assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
+});
+
+test('an explicit stale editor baseline cannot save over a newer record before a storage notification', () => {
+  const backing = makeStorage();
+  const first = createPromptCustomizationStore(() => backing.storage);
+  const second = createPromptCustomizationStore(() => backing.storage);
+  const initial = save(first, 'prompt-a', 'initial').records['prompt-a'];
+  save(second, 'prompt-a', 'second tab');
+  const before = backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY);
+  const rejected = first.save('prompt-a', 'old tab', 'body', { expected: initial });
+  assert.deepEqual(rejected.conflicts, ['prompt-a']);
+  assert.equal(backing.map.get(PROMPT_CUSTOMIZATIONS_STORAGE_KEY), before);
+});
