@@ -2830,6 +2830,14 @@ test.describe('production offline bundles', () => {
     const rollbackBtn = savedArticle.getByRole('button', { name: /استعادة النسخة السابقة.*إصدار المحتوى/ });
     await expect(rollbackBtn).toBeVisible();
     await expect(rollbackBtn).toContainText(`إصدار المحتوى ${before!.payload.contentVersion}`);
+    const scope = savedArticle.locator(`#saved-lesson-${TOPIC_SLUG}-rollback-scope`);
+    await expect(scope).toBeVisible();
+    const shownDate = await page.evaluate(savedAt => new Date(savedAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }), before!.payload.metadata.savedAt);
+    await expect(scope.locator('bdi')).toHaveText(shownDate);
+    await expect(rollbackBtn).toHaveAccessibleDescription(/الاستعادة بتغيّر نسخة القراءة بدون نت لهالدرس في هذا المتصفح فقط.*ما بتغيّر نسخة الموقع ولا بتمسح المفضلة أو محاولات الاختبار/);
+    expect((await activeBundle(page))?.pointer.bundleId).toBe(updatedBundleId);
+    const bookmark = JSON.stringify([TOPIC_SLUG]);
+    await page.evaluate(value => localStorage.setItem('engineering_guide_bookmarks', value), bookmark);
     expect((await rollbackBtn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
@@ -2841,6 +2849,7 @@ test.describe('production offline bundles', () => {
     // Verify active bundle is safely restored to original
     const restored = await activeBundle(page);
     expect(restored?.pointer.bundleId).toBe(originalBundleId);
+    expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(bookmark);
 
     // Reopen offline in a fresh page to confirm the restored bundle works completely
     await page.close();

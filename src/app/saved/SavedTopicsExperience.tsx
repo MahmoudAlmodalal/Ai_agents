@@ -684,6 +684,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               const candidate = rollbackCandidates[item.slug];
               const rollbackTarget = candidate?.fromBundleId === item.bundleId ? candidate?.target : undefined;
               const rollbackBundleId = rollbackTarget?.bundleId;
+              const rollbackDescriptionId = savedLessonFragment(item.slug) + '-rollback-scope';
               return <article
                 key={item.slug}
                 className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs"
@@ -718,6 +719,12 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   </div>
                   {verified ? <>
                     <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} />
+                    {rollbackTarget && rollbackBundleId && (
+                      <p id={rollbackDescriptionId} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+                        النسخة السابقة حُفظت بتاريخ <bdi>{new Date(rollbackTarget.savedAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</bdi>.
+                        الاستعادة بتغيّر نسخة القراءة بدون نت لهالدرس في هذا المتصفح فقط. ما بتغيّر نسخة الموقع ولا بتمسح المفضلة أو محاولات الاختبار.
+                      </p>
+                    )}
                     <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
                       {item.quiz ? (
                         <>
@@ -764,9 +771,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       onClick={(event) => void handleRollback(item.slug, rollbackBundleId, item.title, event.currentTarget)}
                       className="inline-flex min-h-[44px] min-w-[44px] max-w-full items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3 py-1.5 text-start text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 transition-colors shadow-2xs"
                       aria-label={`استعادة النسخة السابقة لموضوع ${item.title}، إصدار المحتوى ${rollbackTarget.contentVersion}`}
+                      aria-describedby={rollbackDescriptionId}
                     >
                       <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>استعادة النسخة السابقة · إصدار المحتوى <bdi>{rollbackTarget.contentVersion}</bdi></span>
+                      <span>استعادة النسخة السابقة · إصدار المحتوى <bdi dir="ltr">{rollbackTarget.contentVersion}</bdi></span>
                     </button>
                   )}
 
