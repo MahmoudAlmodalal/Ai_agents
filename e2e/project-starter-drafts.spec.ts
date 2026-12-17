@@ -258,6 +258,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(source).toContainText('[ما تغيّر في النسخة أو بيانات البداية أو الإعداد');
       await expect(source).not.toContainText('قائمة فاضية');
       await expect(source).toContainText('معرّف محاولته ونتيجتها، أو آخر خطوة وعائق');
+      await expect(source).toContainText('معرّف سجل اصطناعي، وما رصدته قبل العملية وبعدها، وكيف تحقّقت بقراءة مستقلة / لم يُفحص / لا ينطبق');
+      await expect(source).toContainText('ظهور رسالة رفض أو نجاح لا يثبت وحده');
       await expect(source).not.toContainText('ملف بيانات البداية ناقص');
       await expect(source).not.toContainText('مثال افتراضي من BorrowHub');
       await expect(source).not.toContainText('RUN-01');
@@ -306,6 +308,11 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       expect(await download.failure()).toBeNull();
       const bytes = await readFile(await download.path(), 'utf8');
       expect(bytes).toBe(draft.markdown);
+      if (draft.id === 'starter-test-results') {
+        expect(bytes).toContain('الأثر على البيانات إذا كان مطلوبًا: [معرّف سجل اصطناعي');
+        expect(bytes).toContain('إذا فحصت الرسالة فقط، اكتب أن أثر العملية على البيانات لم يُفحص.');
+        expect(bytes).not.toContain('حدّ النادي');
+      }
       if (draft.id === 'starter-project-context') {
         expect(bytes).toContain('## تجربة رسم مبكّرة (اختياري)');
         expect(bytes).toContain('النتيجة قبل أي مساعدة: [ما رصدته / لم تُنفّذ المحاولة]');
