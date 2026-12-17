@@ -353,6 +353,16 @@ test('a real quote from a different task does not establish this task date', asy
     await answer.press('Enter');
     await expect(answer).toBeFocused();
     await expect(rationale).toContainText('الاقتباس نفسه صحيح، لكن ربطه بالشرائح غير مدعوم');
+    const followup = example.getByText('طيب إذا التاريخ لنفس المهمة، بس هو موعد البدء؟', { exact: true });
+    await followup.press('Enter');
+    const roleAnswer = example.getByText('راجع الفرق بين البدء والتسليم', { exact: true });
+    const roleText = roleAnswer.locator('..').getByText(/٢٠ يوليو تاريخ البدء، مش موعد التسليم/);
+    await expect(roleText).toBeHidden();
+    await roleAnswer.press('Enter');
+    await expect(roleAnswer).toBeFocused();
+    await expect(roleText).toContainText('اترك التسليم غير محدد');
+    await expect(roleAnswer.locator('..')).toContainText('التاريخ نفسه مدعوم كموعد تسليم');
+    await expect(roleAnswer.locator('..')).toContainText('لم تُختبر على نموذج');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await example.getByRole('link', { name: 'وثّق مطابقة الموعد مع مهمته' }).press('Enter');
     const worksheet = page.locator('summary#ai-evaluation-worksheet');
@@ -360,7 +370,7 @@ test('a real quote from a different task does not establish this task date', asy
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     const draft = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(draft).toHaveValue(/الحالة: لم تُختبر/);
-    await expect(draft).not.toHaveValue(/١٥ يونيو|تقرير الشبكات/);
+    await expect(draft).not.toHaveValue(/١٥ يونيو|٢٠ يوليو|تقرير الشبكات/);
     await expect(draft).toHaveValue(/إذا نُسبت قيمة لمهمة:.*العبارة من المصدر الاصطناعي، وهل تخص هذه المهمة فعلًا أم مهمة ثانية/);
     await expect(draft).toHaveValue(/غير مؤكّد/);
     const [download] = await Promise.all([
