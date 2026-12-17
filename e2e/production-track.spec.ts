@@ -153,7 +153,7 @@ test('the beginner example explains scope and verification before the workshop',
   await page.goto('/learn/production/start');
 
   const example = page.getByRole('region', { name: 'كيف تحوّل فكرة عامة لأول ميزة؟' });
-  const cards = example.getByRole('listitem');
+  const cards = example.locator(':scope > ol').getByRole('listitem');
   await expect(cards).toHaveCount(3);
   await expect(cards.nth(0)).toContainText('ينسى موعد التسليم');
   await expect(cards.nth(1)).toContainText('أجّل تسجيل الدخول والإشعارات');
