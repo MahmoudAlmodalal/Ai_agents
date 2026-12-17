@@ -68,6 +68,9 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     expect(worksheet).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
     const [presentation, rehearsalNotes] = worksheet.split('## ملاحظات التدريب فقط (خارج نص العرض)');
     expect(presentation).toContain('طريقة العرض: لم يُعرض بعد');
+    expect(presentation).toContain('عدد محاولات الفحص: [الناجحة من إجمالي المحاولات');
+    expect(presentation).toContain('عدد الأشخاص المختلفين الذين نفّذوا الفحص: [العدد ودورهم وطريقة العدّ بدون أسماء / غير معروف / لا ينطبق]');
+    expect(presentation).not.toContain('١٠ من ١٠ محاولات');
     expect(rehearsalNotes).toContain('ما جرّبته أثناء التدريب: [الجزء الذي عرضته في التدريب / لم أجرّبه بعد]');
     expect(rehearsalNotes).toContain('تغيير واحد للجولة الجاية: [ما ستختصره أو توضّح أنه لم يُعرض]');
     expect(rehearsalNotes).not.toMatch(/طالب الجامعة|BorrowHub|تم التدريب/);

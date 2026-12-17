@@ -307,7 +307,11 @@ test.describe('Learner dashboard and export', () => {
     expect(evaluation).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
     expect(evaluation).toContain('وهل تخص هذه المهمة فعلًا أم مهمة ثانية');
     expect(publicFiles.get(productionPath)).toContain('الإصدار الفعلي وقت محاولة الكتابة ومصدره أو غير مؤكّد');
-    expect(publicFiles.get('resources/production-worksheets/case-study.md')).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+    const demoSheet = publicFiles.get('resources/production-worksheets/case-study.md');
+    expect(demoSheet).toBe(PRODUCTION_WORKSHEET_TEXT[20]);
+    expect(demoSheet).toContain('عدد محاولات الفحص: [الناجحة من إجمالي المحاولات');
+    expect(demoSheet).toContain('عدد الأشخاص المختلفين الذين نفّذوا الفحص');
+    expect(demoSheet).not.toContain('١٠ من ١٠ محاولات');
     const releaseWorksheet = publicFiles.get('resources/production-worksheets/release-checklist.md');
     expect(releaseWorksheet).toBe(PRODUCTION_WORKSHEET_TEXT[18]);
     expect(releaseWorksheet).toContain('مرجع غير حسّاس يربط الملف بالمحاولة');
