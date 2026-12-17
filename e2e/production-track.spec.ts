@@ -776,6 +776,14 @@ test('lecture 18 requires separate evidence for an exported Arabic document befo
     const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/الملف الذي فتحته فعليًا/);
     await expect(blank).not.toHaveValue(/HW-17\/A/);
+    await expect(blank).toHaveValue(/اللغة المطلوبة عند الطلب، مرجع غير حسّاس يربط الملف بالمحاولة، اللغة التي قرأتها في محتوى الملف/);
+    await expect(blank).not.toHaveValue(/تصدير العربي بعد التبديل فشل/);
+    const [exported] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(exported.suggestedFilename()).toBe('release-checklist.md');
+    expect(await readFile(await exported.path(), 'utf8')).toBe(await blank.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
