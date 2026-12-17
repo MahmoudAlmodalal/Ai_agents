@@ -244,7 +244,7 @@ test('lecture 14 distinguishes a conflicting saved edit from the preserved draft
     await page.goto('/learn/production/14');
     const question = page.getByText('فتحنا نفس الواجب بتبويبين. أي تعديل لازم يبقى؟', { exact: true });
     const example = question.locator('..');
-    await expect(example.getByText('الخميس يظل مسودة.', { exact: false })).toBeHidden();
+    await expect(example.getByText('مسودة التبويب الثاني', { exact: true }).locator('..')).toBeHidden();
     await question.press('Enter');
     await expect(question).toBeFocused();
     await expect(example.getByText('الحالة المحفوظة', { exact: true }).locator('..')).toContainText('الأربعاء');
@@ -261,6 +261,16 @@ test('lecture 14 distinguishes a conflicting saved edit from the preserved draft
     await expect(example).toContainText('المتوقّع ما يطلع طلب كتابة جديد');
     await expect(example).toContainText('لقطة المسودة ما بتثبت قيمة السجل المحفوظة');
     await expect(example).toContainText('سجّل «لم يُنفّذ»');
+    const secondConflict = example.getByText('شو لو تغيّر الموعد مرة ثانية بعد المراجعة؟', { exact: true });
+    await secondConflict.press('Enter');
+    await expect(secondConflict).toBeFocused();
+    const answer = example.getByText('راجع الجواب: أي موعد محفوظ وأي موعد مسودة؟', { exact: true });
+    const reply = answer.locator('..').getByText(/الجمعة تظل محفوظة، والخميس يظل مسودة/);
+    await expect(reply).toBeHidden();
+    await answer.press('Enter');
+    await expect(answer).toBeFocused();
+    await expect(reply).toContainText('يقارنه بالإصدار ٣ عند الكتابة');
+    await expect(reply).toContainText('لا يبدّل التطبيق الإصدار إلى ٣ ويعيد الطلب عن الطالب');
     const evidence = example.getByRole('link', { name: 'وثّق فحوصات التعارض في ورقة الاختبار' });
     expect((await evidence.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await evidence.press('Enter');
