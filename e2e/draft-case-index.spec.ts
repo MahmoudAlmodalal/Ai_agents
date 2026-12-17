@@ -185,6 +185,8 @@ test('a correct suggestion does not turn a mismatched readback into a successful
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/مطابقة القيمة بعد الموافقة:.*ما أكّده المستخدم، ما أُرسل للحفظ، ما قُرئ بنفس المعرّف ومصدره/);
+    await expect(field).toHaveValue(/ردّ الحفظ المبلَّغ:.*لم يصل ردّ/);
+    await expect(field).toHaveValue(/حالة قراءة السجل بعد الحفظ:.*تعذّرت القراءة والسبب.*ردّ الحفظ ليس قراءة مستقلة/);
     await expect(field).not.toHaveValue(/AI-SAVE-15|١[٥٦] يونيو/);
     const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter')]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
