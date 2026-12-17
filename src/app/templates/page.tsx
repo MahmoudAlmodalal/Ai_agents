@@ -22,6 +22,7 @@ const deliveryChoices = [
 ] as const;
 
 const handoffApprovalId = 'handoff-receipt-vs-approval';
+const qaUnchangedCountId = 'qa-unchanged-row-count';
 
 const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
   draft: typeof AUTHORED_PROJECT_DRAFTS[number];
@@ -179,10 +180,11 @@ export default function TemplatesPage() {
           <summary id="qa-partial-check" className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>ظهرت رسالة الخطأ، بس ما فحصنا التخزين. شو بنكتب؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المطلوب من طلب استعارة تجريبي ناقص حقل: تظهر رسالة الخطأ وما ينضاف سجل جديد. في المثال ظهرت الرسالة المتوقّعة، بس فحص سجلّ الطلبات في قاعدة الاختبار ما انشغّل.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل «رسالة الخطأ: طابقت المتوقع» و«عدم إنشاء سجل: لم يُفحص». لا تعطي الحالة كلها نجاح، ولا تمحُ الجزء اللي فحصته بكلمة «لم يُشغّل». اكتب شو اكتمل وشو لسه بده تحقق.</p>
-          <div className="mt-3 border-s-2 border-[var(--border-color)] ps-3 text-sm leading-7 text-[var(--text-muted)]">
-            <p><strong>ولو العدد ما تغيّر؟</strong> في حالة افتراضية ثانية، المعيار كمان يشترط إن محاولة تعديل ناقصة ما تغيّر الطلب الموجود. بقراءة مستقلة من قاعدة اختبار، العدد ظلّ واحد، لكن نفس الطلب الاصطناعي <bdi dir="ltr"><code>REQ-101</code></bdi> كان «معلّق» قبل المحاولة وصار «ملغى» بعدها.</p>
+          <section aria-labelledby={qaUnchangedCountId} className="mt-3 border-s-2 border-[var(--border-color)] ps-3 text-sm leading-7 text-[var(--text-muted)]">
+            <h3 id={qaUnchangedCountId} tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>ولو العدد ما تغيّر؟</h3>
+            <p>في حالة افتراضية ثانية، المعيار كمان يشترط إن محاولة تعديل ناقصة ما تغيّر الطلب الموجود. بقراءة مستقلة من قاعدة اختبار، العدد ظلّ واحد، لكن نفس الطلب الاصطناعي <bdi dir="ltr"><code>REQ-101</code></bdi> كان «معلّق» قبل المحاولة وصار «ملغى» بعدها.</p>
             <p className="mt-1">سجّل إن رسالة الرفض طابقت المتوقع، لكن شرط بقاء الطلب كما هو فشل. ثبات العدد ما بيثبت ثبات البيانات. اربط قراءة قبل وبعد لنفس المعرّف، ولا تستنتج سبب التغيير من المشاهدة وحدها.</p>
-          </div>
+          </section>
           <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل حدود الفحص</a>
         </details>
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
@@ -396,6 +398,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
           {draft.id === PROJECT_TEST_RESULTS_DRAFT.id && <a href="#handoff-evidence-version" className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قبل التسليم: تأكّد من نسخة دليل الاختبار</a>}
+          {draft.id === PROJECT_TEST_RESULTS_DRAFT.id && <a href={`#${qaUnchangedCountId}`} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال مقارنة نفس السجل قبل وبعد</a>}
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
           {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
           <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>

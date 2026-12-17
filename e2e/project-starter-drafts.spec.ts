@@ -504,6 +504,38 @@ test('handoff keeps access to source separate from access to test evidence witho
   }
 });
 
+for (const javaScriptEnabled of [true, false]) {
+  test(`the blank results draft opens the exact row comparison and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/templates#starter-test-results');
+      const summary = page.locator('#starter-test-results');
+      const draft = summary.locator('..');
+      if (!javaScriptEnabled && await draft.getAttribute('open') === null) await summary.press('Enter');
+      await expect(draft).toHaveAttribute('open', '');
+      const jump = draft.getByRole('link', { name: 'شوف مثال مقارنة نفس السجل قبل وبعد' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/templates#qa-unchanged-row-count');
+      const heading = page.getByRole('heading', { name: 'ولو العدد ما تغيّر؟' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      const back = page.getByRole('link', { name: 'ارجع للمسودة وسجّل حدود الفحص' });
+      await page.keyboard.press('Tab');
+      await expect(back).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      await expect(summary).toBeFocused();
+      await expect(draft.locator('pre')).not.toContainText('REQ-101');
+      await expect(draft.locator('pre')).toContainText('الأثر على البيانات إذا كان مطلوبًا');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 test('the results draft explains partially checked acceptance criteria without scripts', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
