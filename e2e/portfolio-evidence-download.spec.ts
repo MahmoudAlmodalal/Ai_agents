@@ -22,6 +22,10 @@ for (const javaScriptEnabled of [true, false]) {
       expect(template).toContain('case-study.md');
       expect(template).not.toContain('في المثال ظهر واجب واحد بالقائمة');
       expect(template.match(/إتاحة الدليل للمراجع المقصود/g)).toHaveLength(7);
+      expect(template.match(/قياس أداء \(اختياري\)/g)).toHaveLength(7);
+      expect(template).toContain('عدد المحاولات والوقت ووحدته');
+      expect(template).toContain('الإصدار المرجعي وقياسه بنفس الظروف، أو المقارنة لم تُنفّذ / لا ينطبق');
+      expect(template).not.toContain('ثانية واحدة في تجربة البحث المحدّدة');
       expect(template).toContain('لم تُتحقّق الإتاحة');
       expect(template).not.toContain('تقريره الخاص ما فتح للمراجع');
       const access = sheet.getByRole('complementary', { name: 'إتاحة الدليل للمراجع' });
