@@ -100,6 +100,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
             <li><strong>قرار من قواعد BorrowHub:</strong> حساب الطالب يحتاج اعتمادًا يدويًا قبل تقديم طلب استعارة. وثّق مصدره، واستخدمه في صياغة الشرط.</li>
             <li><strong>سؤال افتراضي للمراجعة:</strong> هل الطالب يتلقى إشعارًا عند اعتماد الحساب؟ إذا ما اتّفقتوا عليه، سجّل السؤال ودور صاحب القرار والمتطلب المتأثر، ولا تفترض إن الإشعار جزء من أول نسخة.</li>
           </ul>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>شو تحط من المقابلة؟</strong> بدل ما تلصق المحادثة كاملة، اكتب القاعدة بصيغة «المشرف بيعتمد حساب الطالب قبل أول طلب» وحط مرجعًا مسموحًا أو معرّف القرار. اسم الطالب ورقمه مش جزء من القاعدة. إذا القرار موثّق بمصدر خاص، احتفظ بالمصدر عندك وأعطِ الوكيل ملخّصًا مسموحًا، مش رابطًا خاصًا أو بيانات دخول.</p>
           <a href="/templates#starter-decisions-log" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة سجل القرارات قبل كتابة الـPRD</a>
         </section>}
         {prompt.slug === 'prompt-03-prd-review' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="prd-review-next-step">

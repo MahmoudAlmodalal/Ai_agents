@@ -446,6 +446,9 @@ test('the PRD prompt leads to the blank decision log without treating open input
     await expect(practice).toContainText('اعتمادًا يدويًا قبل تقديم طلب استعارة');
     await expect(practice).toContainText('هل الطالب يتلقى إشعارًا عند اعتماد الحساب؟');
     await expect(practice).toContainText('لا تفترض إن الإشعار جزء من أول نسخة');
+    await expect(practice).toContainText('بدل ما تلصق المحادثة كاملة');
+    await expect(practice).toContainText('اسم الطالب ورقمه مش جزء من القاعدة');
+    await expect(practice).toContainText('أعطِ الوكيل ملخّصًا مسموحًا، مش رابطًا خاصًا أو بيانات دخول');
     const log = practice.getByRole('link', { name: 'افتح مسودة سجل القرارات قبل كتابة الـPRD' });
     expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
