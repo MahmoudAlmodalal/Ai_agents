@@ -118,3 +118,33 @@ test('role boundaries and the student journey link to different diagram inputs w
     await context.close();
   }
 });
+
+test('the domain and class questions reach different authored inputs without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 820 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    await index.getByRole('link', { name: 'مفاهيم الاستعارة ولا مسؤوليات الكود؟' }).press('Enter');
+    const heading = page.locator('#diagram-guide-domain-or-class');
+    await expect(heading).toBeFocused();
+    const section = heading.locator('..');
+    const question = section.getByText('أي مخطط يجاوب كل سؤال؟', { exact: true });
+    const domain = section.getByRole('link', { name: 'افتح مدخلات نموذج المجال' });
+    await expect(domain).toBeHidden();
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(section).toContainText('مش كل مفهوم لازم يصير كلاس لحاله');
+    for (const [label, id] of [['افتح مدخلات نموذج المجال', 'diagram-guide-domain-model'], ['افتح مدخلات مخطط الكلاسات', 'diagram-guide-class']]) {
+      const link = section.getByRole('link', { name: label });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/diagrams#' + id);
+      await expect(page.locator('#' + id)).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

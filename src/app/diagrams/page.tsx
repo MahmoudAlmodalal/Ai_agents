@@ -14,6 +14,7 @@ const diagramExampleLinks = [
   ['diagram-guide-state-or-erd', 'حالة الطلب ولا علاقات الجداول؟'],
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
   ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
+  ['diagram-guide-domain-or-class', 'مفاهيم الاستعارة ولا مسؤوليات الكود؟'],
 ] as const;
 const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -152,12 +153,35 @@ export default function DiagramsPage() {
           <BackToDiagramExamples />
         </section>
 
+        <section aria-labelledby="diagram-guide-domain-or-class" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-domain-or-class" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">طلب استعارة واحد: نموذج مجال ولا مخطط كلاسات؟</h2>
+          <p className="mt-2">في مثال BorrowHub تدريبي، الفريق بده أولًا يتفق شو الفرق بين «المعدّة» و«طلب الاستعارة»، وبعدين يحدد بأي جزء من الكود يتحقّق من توفر المعدّة قبل إرسال الطلب.</p>
+          <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أي مخطط يجاوب كل سؤال؟</summary>
+            <dl className="mt-2 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg bg-[var(--bg-card-subtle)] p-3">
+                <dt className="font-bold"><bdi dir="ltr">Domain Model</bdi>: شو المفاهيم وكيف ترتبط؟</dt>
+                <dd>ابدأ بالطالب والمعدّة وطلب الاستعارة. اشرح إن الطالب يقدّم الطلب وإن الطلب يخصّ معدّة. ما تحتاج تختار أسماء دوال أو مقرّ تخزين حتى تتفق على المعنى.</dd>
+                <dd><a href="#diagram-guide-domain-model" className={exampleLinkClass}>افتح مدخلات نموذج المجال</a></dd>
+              </div>
+              <div className="rounded-lg bg-[var(--bg-card-subtle)] p-3">
+                <dt className="font-bold"><bdi dir="ltr">Class Diagram</bdi>: مين مسؤول عنه بالكود؟</dt>
+                <dd>بعد وضوح القواعد، مثّل تصميمًا ممكنًا: خدمة طلب الاستعارة تستدعي فحص توفر المعدّة. اسم الخدمة والدالة قرار تصميم، مش مفاهيم جديدة لازم يوافق عليها المستخدم. مش كل مفهوم لازم يصير كلاس لحاله.</dd>
+                <dd><a href="#diagram-guide-class" className={exampleLinkClass}>افتح مدخلات مخطط الكلاسات</a></dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-[var(--text-muted)]">جرّب بمشروعك: اكتب سؤالًا عن معنى مفهوم، وسؤالًا عن مسؤولية في الكود. ارسم للمفهوم أولًا إذا المعنى لسه مبهم، وسجّل القاعدة كغير محسومة إذا ما عندك قرار؛ المخطط مش دليل إنها نُفّذت.</p>
+          </details>
+          <BackToDiagramExamples />
+        </section>
+
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);
             const relatedExample = item.id === 'activity' || item.id === 'sequence' ? diagramExampleLinks[0]
               : item.id === 'state' || item.id === 'erd' ? diagramExampleLinks[1]
               : item.id === 'use-case' || item.id === 'user-flow' ? diagramExampleLinks[3]
+              : item.id === 'domain-model' || item.id === 'class' ? diagramExampleLinks[4]
               : null;
             return (
               <article
