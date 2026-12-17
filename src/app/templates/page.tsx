@@ -102,7 +102,7 @@ export default function TemplatesPage() {
       </nav>
 
       <section id="template-starters" aria-labelledby="template-starters-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
-        <OpenDetailsFragment prefix="starter-" />
+        <OpenDetailsFragment prefix="starter-" openBeforeNavigation />
         <h2 id="template-starters-title" className="text-xl font-black">مسودات لبدء مشروعك</h2>
         <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">هاي مسودات Markdown مستقلة عن القوالب المرجعية. انسخ المسودة أو نزّلها، وحطّها بمشروعك في المسار الموضّح وعبّي الأقواس بالمعلومات اللي عندك. اللي لسه ما بتعرفه، اتركه سؤالًا مفتوحًا.</p>
         <div className="mt-4 space-y-3">

@@ -160,12 +160,25 @@ for (const javaScriptEnabled of [true, false]) {
       const blankLink = example.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
       await expect(blankLink).toBeFocused();
       expect((await blankLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('searchbox', { name: 'ابحث باسم المرجع أو اختصاره أو اسم الملف' })).toBeVisible();
+        await page.evaluate(() => {
+          window.addEventListener('click', event => {
+            const link = (event.target as Element | null)?.closest('a[href="#starter-project-context"]');
+            const details = document.getElementById('starter-project-context')?.closest('details');
+            if (link) link.setAttribute('data-open-before-jump', String(details?.open));
+          }, { once: true });
+        });
+      }
       await page.keyboard.press('Enter');
       await expect(page).toHaveURL('/templates#starter-project-context');
       const summary = page.locator('#starter-project-context');
       await expect(summary).toBeFocused();
       const panel = summary.locator('..');
-      if (await panel.getAttribute('open') === null) await summary.press('Enter');
+      if (javaScriptEnabled) {
+        await expect(blankLink).toHaveAttribute('data-open-before-jump', 'true');
+        await expect(panel).toHaveAttribute('open', '');
+      } else if (await panel.getAttribute('open') === null) await summary.press('Enter');
       const blank = panel.locator('pre');
       await expect(blank).toContainText('[دور المستخدم]');
       await expect(blank).not.toContainText('الكاميرا');
