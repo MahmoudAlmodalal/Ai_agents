@@ -515,6 +515,11 @@ test('the results draft explains partially checked acceptance criteria without s
     await expect(example).toContainText('رسالة الخطأ: طابقت المتوقع');
     await expect(example).toContainText('عدم إنشاء سجل: لم يُفحص');
     await expect(example).toContainText('لا تعطي الحالة كلها نجاح');
+    await expect(example).toContainText('العدد ظلّ واحد');
+    await expect(example.getByText('REQ-101', { exact: true }).locator('..')).toHaveAttribute('dir', 'ltr');
+    await expect(example).toContainText('كان «معلّق» قبل المحاولة وصار «ملغى» بعدها');
+    await expect(example).toContainText('شرط بقاء الطلب كما هو فشل');
+    await expect(example).toContainText('ولا تستنتج سبب التغيير من المشاهدة وحدها');
     const link = example.getByRole('link', { name: 'ارجع للمسودة وسجّل حدود الفحص' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
@@ -523,6 +528,7 @@ test('the results draft explains partially checked acceptance criteria without s
     await expect(summary).toBeFocused();
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     await expect(summary.locator('..').locator('pre')).not.toContainText('عدم إنشاء سجل: لم يُفحص');
+    await expect(summary.locator('..').locator('pre')).not.toContainText('REQ-101');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
