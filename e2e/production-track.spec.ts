@@ -257,6 +257,20 @@ test('lecture 14 distinguishes a conflicting saved edit from the preserved draft
     await expect(blank).toHaveValue(/عند تعديل السجل من مكانين/);
     await expect(blank).not.toHaveValue(/الأربعاء|الخميس/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(example.getByRole('heading', { name: 'شو توثّق بفحص التعارض؟' })).toBeVisible();
+    await expect(example).toContainText('المتوقّع ما يطلع طلب كتابة جديد');
+    await expect(example).toContainText('لقطة المسودة ما بتثبت قيمة السجل المحفوظة');
+    await expect(example).toContainText('سجّل «لم يُنفّذ»');
+    const evidence = example.getByRole('link', { name: 'وثّق فحوصات التعارض في ورقة الاختبار' });
+    expect((await evidence.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await evidence.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const evidenceSummary = page.locator('summary#qa-evidence-worksheet');
+    await expect(evidenceSummary).toBeFocused();
+    if (await evidenceSummary.locator('..').getAttribute('open') === null) await evidenceSummary.press('Enter');
+    const qa = evidenceSummary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(qa).toBeVisible();
+    await expect(qa).not.toHaveValue(/الأربعاء|الخميس/);
   } finally {
     await context.close();
   }

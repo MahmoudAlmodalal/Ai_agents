@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
@@ -88,6 +88,13 @@ export function SavePreviewPractice() {
         <div><dt>مسودة التبويب الثاني</dt><dd>الخميس يظل مسودة. اعرض سبب التعارض والموعد المحفوظ، وخلي الطالب يقارن ويقرّر. لا تعد إرسال المسودة تلقائيًا، ولا تعرض «تم الحفظ».</dd></div>
         <div><dt>التطبيق على مشروعك</dt><dd>في بيئة الاختبار، افتح السجل نفسه بتبويبين، احفظ الأول، وبعدها جرّب حفظ الثاني. افحص السجل بقراءة جديدة، وتحقّق إن المسودة بقيت وإن رسالة التعارض واضحة. لو اختار الطالب تطبيق تعديله على النسخة الأحدث، افحص النسخة مرة ثانية عند الحفظ.</dd></div>
       </dl>
+      <h3 className="mt-3 font-bold">شو توثّق بفحص التعارض؟</h3>
+      <ol className="list-decimal space-y-1 ps-6">
+        <li><strong>بعد رفض الحفظ:</strong> اقرأ نفس السجل بمعرّفه. المتوقّع إن القراءة ترجع الأربعاء. سجّل بشكل منفصل إذا ظلّ الخميس ظاهرًا كمسودة، مش كموعد محفوظ.</li>
+        <li><strong>أثناء المراجعة:</strong> افتح مقارنة الموعدين بدون الضغط على حفظ. راقب طلبات الكتابة؛ المتوقّع ما يطلع طلب كتابة جديد، وتظل القراءة ترجع الأربعاء.</li>
+      </ol>
+      <p>اكتب نتيجة كل فحص لحاله. لقطة المسودة ما بتثبت قيمة السجل المحفوظة، ورفض محاولة الخميس ما بيثبت إن فتح المقارنة ما كتب شيئًا. هاي خطة فحص؛ سجّل «لم يُنفّذ» إذا ما شغّلتها في مشروعك.</p>
+      <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق فحوصات التعارض في ورقة الاختبار</a>
     </details>
     <details className={styles.releaseAnswer}>
       <summary id={SAVE_RESPONSE_AFTER_EDIT_ID} className={styles.jumpTarget}>عدّلت المسودة والحفظ لسه جارٍ. لأي نص وصل التأكيد؟</summary>
