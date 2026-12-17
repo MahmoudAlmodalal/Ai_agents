@@ -1,6 +1,27 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
+test('tool choice starts with the task and links to the exact lesson without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/tools');
+    const question = page.getByText('محادثة ولا وكيل؟ اختَر حسب المطلوب', { exact: true });
+    await question.press('Enter');
+    const example = question.locator('..');
+    await expect(example).toContainText('ما بتحتاج صلاحية تعديل الملفات');
+    await expect(example).toContainText('حدّد الملف والتغيير');
+    await expect(example).toContainText('ما بتحتاج ربط خدمة خارجية لمجرد تعديله');
+    const link = example.getByRole('link', { name: 'راجع الفرق بين المحادثة ووكيل البرمجة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/ai-coding-agent');
+  } finally {
+    await context.close();
+  }
+});
+
 test('reference templates expose fourteen honest availability states and copyable fields', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/templates');
@@ -175,6 +196,11 @@ test('reference card bookmarks and the direct template index work without JavaSc
     await index.press('Enter');
     const downloadNav = page.getByRole('navigation', { name: 'تصفّح الملفات المتاحة بدون بحث' });
     for (const link of await downloadNav.getByRole('link').all()) {
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+    }
+    const examples = page.getByRole('navigation', { name: 'أمثلة محلولة قبل ما تعبّي المسودة' });
+    for (const link of await examples.getByRole('link').all()) {
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
     }
