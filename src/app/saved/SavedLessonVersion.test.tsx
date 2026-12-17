@@ -2,7 +2,7 @@ import React from 'react';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SavedLessonVersion } from './SavedLessonVersion';
+import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
 
 test('saved reader labels an older readable version without claiming a live update check', () => {
   const older = renderToStaticMarkup(<SavedLessonVersion saved={3} catalog={4} online={false} slug="user-flow-modeling" />);
@@ -39,5 +39,18 @@ test('an older open catalog does not recommend replacing the newer saved copy', 
     assert.match(html, /الفهرس المفتوح يعرض إصدارًا أقدم من نسختك المحفوظة: <bdi dir="ltr">2<\/bdi>/);
     assert.match(html, /مش فحص لآخر إصدار على الموقع/);
     assert.doesNotMatch(html, /href=|تحديث/);
+  }
+});
+
+test('the label shared by the reading links includes either direction of the comparison but not update instructions', () => {
+  const slug = 'user-flow-modeling';
+  const versionLabelId = savedLessonVersionLabelId(slug);
+  for (const [catalog, expected] of [[4, 'إصدارًا أحدث'], [2, 'إصدارًا أقدم']] as const) {
+    const html = renderToStaticMarkup(<SavedLessonVersion saved={3} catalog={catalog} online slug={slug} />);
+    const label = html.split(`id="${versionLabelId}"`)[1]?.split('</p>')[0] ?? '';
+    assert.ok(label.includes('إصدار المحتوى المحفوظ: <bdi dir="ltr">3</bdi>'));
+    assert.ok(label.includes(expected));
+    assert.ok(label.includes(`<bdi dir="ltr">${catalog}</bdi>`));
+    assert.doesNotMatch(label, /href=|تحديث|انتظر/);
   }
 });

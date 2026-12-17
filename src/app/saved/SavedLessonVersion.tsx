@@ -16,10 +16,15 @@ export function SavedLessonVersion({ saved, catalog, online, slug }: {
         <span>إصدار المحتوى المحفوظ: <bdi dir="ltr">{saved}</bdi></span>
         {comparison === 'same' && <span>رقم الإصدار مطابق للفهرس المفتوح، من غير فحص مباشر للموقع.</span>}
         {comparison === 'unknown' && <span>ما في رقم إصدار من الفهرس المفتوح للمقارنة.</span>}
+        {comparison === 'opened-newer' && <span className="font-semibold text-[var(--text-main)]">
+          الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">{catalog}</bdi>.
+        </span>}
+        {comparison === 'opened-older' && <span className="font-semibold text-[var(--text-main)]">
+          الفهرس المفتوح يعرض إصدارًا أقدم من نسختك المحفوظة: <bdi dir="ltr">{catalog}</bdi>.
+        </span>}
       </p>
       {comparison === 'opened-newer' && <div className="font-semibold text-[var(--text-main)]">
         <p>
-          الفهرس المفتوح يعرض إصدارًا أحدث: <bdi dir="ltr">{catalog}</bdi>.
           هاي النسخة لسه قابلة للقراءة. فتح الدرس ما بيستبدلها. لتحديثها، افتح الدرس وأنت متصل، واختَر «تحديث النسخة المحفوظة» وانتظر تأكيد الحفظ.
         </p>
         {online && <a href={`/learn/${encodeURIComponent(slug)}#${READER_ANCHORS.saveTools}`}
@@ -28,7 +33,6 @@ export function SavedLessonVersion({ saved, catalog, online, slug }: {
         </a>}
       </div>}
       {comparison === 'opened-older' && <p className="font-semibold text-[var(--text-main)]">
-        الفهرس المفتوح يعرض إصدارًا أقدم من نسختك المحفوظة: <bdi dir="ltr">{catalog}</bdi>.
         هاي مقارنة مع الفهرس المفتوح فقط، مش فحص لآخر إصدار على الموقع.
       </p>}
     </div>
