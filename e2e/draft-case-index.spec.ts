@@ -174,6 +174,9 @@ test('a correct suggestion does not turn a mismatched readback into a successful
     await expect(example).toContainText('فشل شرط مطابقة القيمة بعد الموافقة');
     await expect(example).toContainText('المعتمَد ١٥ يونيو والمقروء ١٦ يونيو');
     await expect(example).toContainText('مش مكوّن الخلل أو سبب تغيّر الموعد');
+    await expect(example).toContainText('مطابقة القيمة المحفوظة لم تُتحقّق');
+    await expect(example).toContainText('لا تسجّل نجاح القراءة أو فشل المطابقة من دون قيمة تقرأها');
+    await expect(example).toContainText('ولا توسّع الصلاحيات لمجرّد إكمال الفحص');
     await expect(example).toContainText('مش نتيجة تشغيل واقعية');
     await example.getByRole('link', { name: 'افتح قالب توثيق القيمة بعد الموافقة' }).press('Enter');
     const worksheet = page.locator('#ai-evaluation-worksheet');
