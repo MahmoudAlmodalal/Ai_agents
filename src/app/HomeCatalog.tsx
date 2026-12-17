@@ -107,6 +107,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const [selectedContentType, setSelectedContentType] = React.useState<ContentType>('all');
   const [isMobileSearchOpen, setIsMobileSearchOpen] = React.useState<boolean>(false);
   const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
+  const [catalogReady, setCatalogReady] = React.useState(false);
+  React.useEffect(() => setCatalogReady(true), []);
   const topicGrid = React.useRef<HTMLDivElement>(null);
   const lectureResult = React.useRef<HTMLAnchorElement>(null);
   const moveTopicGridFocus = React.useRef(false);
@@ -1041,40 +1043,31 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               ))}
             </div>
 
-            {/* Expand / Collapse Actions for Topics Grid */}
+            {/* Keep a native route to the full catalog even before hydration. */}
             {!isFiltered && filteredTopics.length > INITIAL_TOPIC_COUNT && (
-              <div className="mt-8 flex flex-col items-center justify-center gap-3">
-                {!isExpanded ? (
-                  <>
-                    <button
-                      type="button"
-                      aria-expanded={false}
-                      aria-controls="topics"
-                      onClick={toggleTopicGrid}
-                      className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] text-[var(--action-text)] text-sm font-bold shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-                    >
-                      <span>عرض باقي المواضيع ({filteredTopics.length - INITIAL_TOPIC_COUNT} موضوعاً متبقياً)</span>
-                      <ArrowLeft className="w-4 h-4 rotate-[-90deg]" aria-hidden="true" />
-                    </button>
-                    <p className="text-xs text-[var(--text-muted)] text-center">
-                      نعرض افتراضياً أول {INITIAL_TOPIC_COUNT} مواضيع لتسهيل البداية بدون تشتت. يمكنك أيضاً استعراض كافة المراحل من صفحة{' '}
-                      <Link href="/learn" className="text-[var(--primary)] font-bold hover:underline">
-                        مسار التعلم الشامل
-                      </Link>.
-                    </p>
-                  </>
-                ) : (
+              <div id="catalog-list-actions" className="mt-8 flex flex-col items-center justify-center gap-3">
+                {catalogReady && (
                   <button
                     type="button"
-                    aria-expanded={true}
+                    aria-expanded={isExpanded}
                     aria-controls="topics"
                     onClick={toggleTopicGrid}
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] hover:bg-[var(--border-color)] text-[var(--text-main)] text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl px-6 py-3 text-sm font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${isExpanded
+                      ? 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-main)] hover:bg-[var(--border-color)]'
+                      : 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-sm hover:bg-[var(--action-bg-hover)]'}`}
                   >
-                    <span>طي القائمة والعودة للمواضيع التأسيسية الأولى</span>
-                    <ArrowLeft className="w-4 h-4 rotate-[90deg]" aria-hidden="true" />
+                    <span>{isExpanded
+                      ? 'طي القائمة والعودة للمواضيع التأسيسية الأولى'
+                      : `عرض باقي المواضيع (${filteredTopics.length - INITIAL_TOPIC_COUNT} موضوعاً متبقياً)`}</span>
+                    <ArrowLeft className={`h-4 w-4 shrink-0 ${isExpanded ? 'rotate-[90deg]' : 'rotate-[-90deg]'}`} aria-hidden="true" />
                   </button>
                 )}
+                <div className="text-center text-xs text-[var(--text-muted)]">
+                  <p>{isExpanded ? 'بتقدر كمان تتصفّح المواضيع حسب المرحلة.' : `هون أول ${INITIAL_TOPIC_COUNT} مواضيع. بتقدر تلاقي باقي المواضيع مرتّبة حسب المرحلة في الفهرس.`}</p>
+                  <a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    مسار التعلم الشامل
+                  </a>
+                </div>
               </div>
             )}
           </>

@@ -99,6 +99,17 @@ test.describe('server-rendered catalog without JavaScript', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
+  test('the native index below the nine lessons opens with JavaScript off', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    const actions = page.locator('#catalog-list-actions');
+    await expect(actions.getByRole('button')).toHaveCount(0);
+    await actions.getByRole('link', { name: 'مسار التعلم الشامل', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn#learn-stage-index');
+    await expect(page.locator('#learn-stage-index')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('foundational cards are visible and can open a full lesson', async ({ page }) => {
     await page.goto('/');
     const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
@@ -112,7 +123,9 @@ test.describe('server-rendered catalog without JavaScript', () => {
       }
       return true;
     })).toBe(true);
-    await expect(page.getByRole('link', { name: 'مسار التعلم الشامل', exact: true })).toHaveAttribute('href', '/learn');
+    const listActions = page.locator('#catalog-list-actions');
+    await expect(listActions.getByRole('button')).toHaveCount(0);
+    await expect(listActions.getByRole('link', { name: 'مسار التعلم الشامل', exact: true })).toHaveAttribute('href', '/learn#learn-stage-index');
     await first.getByRole('link', { name: 'قراءة الموضوع كاملاً' }).click();
     await expect(page).toHaveURL(/\/learn\/project-idea-mvp\/?$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع وتحديد MVP');
@@ -140,4 +153,37 @@ test('expanding and collapsing the catalog moves keyboard focus with reduced mot
   await expect(cards).toHaveCount(9);
   await expect(grid).toBeFocused();
   await expect(cards.first()).toBeInViewport();
+});
+
+test('the list has a native stage index while hydration is delayed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/_next/static/**/*.js', async route => { await gate; await route.continue(); });
+  try {
+    await page.goto('/', { waitUntil: 'commit' });
+    const actions = page.locator('#catalog-list-actions');
+    const index = actions.getByRole('link', { name: 'مسار التعلم الشامل', exact: true });
+    await expect(index).toHaveAttribute('href', '/learn#learn-stage-index');
+    expect((await index.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(actions.getByRole('button')).toHaveCount(0);
+    await index.focus();
+    release();
+    const expand = actions.getByRole('button', { name: /عرض باقي المواضيع/ });
+    await expect(expand).toBeVisible();
+    await expect(index).toBeFocused();
+    expect((await expand.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expand.press('Enter');
+    const grid = page.locator('#topics');
+    await expect(grid.locator('article.topic-card')).toHaveCount(58);
+    await expect(grid.locator('article.topic-card').nth(9).locator('h3 a')).toBeFocused();
+    const collapse = actions.getByRole('button', { name: /طي القائمة والعودة/ });
+    expect((await collapse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await collapse.press('Enter');
+    await expect(grid.locator('article.topic-card')).toHaveCount(9);
+    await expect(grid).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    release();
+  }
 });
