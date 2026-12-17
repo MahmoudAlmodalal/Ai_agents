@@ -16,6 +16,9 @@ for (const javaScriptEnabled of [true, false]) {
       const answer = question.locator('..');
       await expect(answer.getByText(/ما بيحدّث النسخة لحاله/)).toBeVisible();
       await expect(answer).toContainText('رقم إصدار المحتوى قبل الضغط');
+      await expect(answer).toContainText('إذا الإصدار المفتوح ٢ والمحفوظ ٣، لا تضغط «تحديث» من الصفحة الأقدم');
+      await expect(answer).toContainText('أعد تحميل صفحة الدرس وأنت متصل وقارن الرقمين من جديد');
+      await expect(answer).toContainText('هالرقمين ما بيقولوا لحالهم شو آخر إصدار على الموقع');
       await expect(answer).toContainText('ما تفترض إن النسخة القديمة قابلة للاستعادة');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await answer.getByRole('link', { name: 'شوف النسخ المتوفرة للاستعادة' }).press('Enter');
