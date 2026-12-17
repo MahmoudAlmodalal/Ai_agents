@@ -479,3 +479,26 @@ test('the list practice links to blank evidence for an attempted retry', async (
     await context.close();
   }
 });
+
+test('the late-error example links to the distinct older-success practice', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('summary#qa-evidence-worksheet');
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const retry = worksheet.locator('..').getByText('غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟', { exact: true });
+    await retry.press('Enter');
+    const panel = retry.locator('..');
+    await expect(panel).toContainText('نجاح حالة الرد القديم ما بيثبت سلوك الخطأ');
+    const jump = panel.getByRole('link', { name: 'جرّب ترتيب الردود في تمرين React' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/learn/react-components-state#react-search-practice');
+    const heading = page.getByRole('heading', { name: 'جرّب توصل ردود البحث بترتيب مختلف' });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+  } finally {
+    await context.close();
+  }
+});
