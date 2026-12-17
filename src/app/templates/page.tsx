@@ -337,7 +337,11 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           <h3 id="prd-stale-decision-example" className="font-bold text-[var(--text-main)]">مثال: نص المتطلب اتحدّث، بس معيار القبول ظل قديم</h3>
           <p>في مثال <bdi dir="ltr">BorrowHub</bdi>، بند النطاق صار يذكر مختبرين للنسخة التالية حسب <bdi dir="ltr">DEC-002</bdi>، لكن معيار القبول لسه يفحص مختبرًا واحدًا حسب <bdi dir="ltr">DEC-001</bdi>.</p>
           <p>سجّل مكان البند ومعيار القبول ونسخة الوثيقة. ارجع لمصدر القرار وتاريخ سريانه، واقترح تحديث المعيار لنفس النسخة. قبل إغلاق الملاحظة، راجع إن النص والمعيار والقرار الساري اتطابقوا. هذا فحص للوثيقة، مش دليل إن التطبيق عرض المختبرين.</p>
-          <a href={`#${PROJECT_STARTER_DRAFTS[1].id}`} className={`mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمثال القرار في سجل القرارات</a>
+          <p>وقت يصير المعيار الجديد معتمد، افحص عرض التوفّر من مختبرين على نسخة محددة. خليك محتفظ بنتيجة اختبار المختبر الواحد، وسجّل الحالة الجديدة «لم تُنفّذ» لحد ما تجربها.</p>
+          <div className="flex flex-wrap gap-x-3">
+            <a href={`#${PROJECT_STARTER_DRAFTS[1].id}`} className={`mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمثال القرار في سجل القرارات</a>
+            <a href="#qa-criterion-change" className={`mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف كيف توثّق اختبار المعيار الجديد</a>
+          </div>
         </section>}
         <div className="flex flex-wrap items-center gap-3">
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}

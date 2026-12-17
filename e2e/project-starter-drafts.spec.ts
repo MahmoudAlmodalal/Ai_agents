@@ -628,3 +628,33 @@ test('PRD review traces a stale acceptance criterion to decision history without
     await context.close();
   }
 });
+
+test('PRD review links the approved criterion to fresh evidence and the blank results draft', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-prd-review');
+    const review = page.locator('summary#starter-prd-review');
+    if (await review.locator('..').getAttribute('open') === null) await review.press('Enter');
+    const example = review.locator('..').getByRole('region', { name: 'مثال: نص المتطلب اتحدّث، بس معيار القبول ظل قديم' });
+    await expect(example).toContainText('سجّل الحالة الجديدة «لم تُنفّذ» لحد ما تجربها');
+    const jump = example.getByRole('link', { name: 'شوف كيف توثّق اختبار المعيار الجديد' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/templates#qa-criterion-change');
+    const criterion = page.locator('summary#qa-criterion-change');
+    await expect(criterion).toBeFocused();
+    if (await criterion.locator('..').getAttribute('open') === null) await criterion.press('Enter');
+    await criterion.locator('..').getByRole('link', { name: 'ارجع للمسودة وسجّل نسخة المعيار' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const results = page.locator('summary#starter-test-results');
+    await expect(results).toBeFocused();
+    const resultDraft = results.locator('..');
+    if (await resultDraft.getAttribute('open') === null) await results.press('Enter');
+    await expect(resultDraft.locator('pre')).not.toContainText('مختبرين');
+    await expect(resultDraft.getByRole('link', { name: 'تنزيل المسودة: TEST_RESULTS.md' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
