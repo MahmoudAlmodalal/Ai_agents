@@ -387,3 +387,46 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`two ideas lead to a testable first choice and an unchanged context draft (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/start#start-no-idea');
+      const region = page.getByRole('region', { name: 'لسه ما عندك فكرة؟' });
+      const prior = region.getByRole('link', { name: 'شوف دراسة الحالة الكاملة: BorrowHub' });
+      const summary = region.locator('summary').filter({ hasText: 'عندك فكرتين؟ اختَر وحدة لأول تجربة' });
+      const example = summary.locator('..');
+      await prior.focus();
+      await page.keyboard.press('Tab');
+      await expect(summary).toBeFocused();
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(example.locator('p').first()).toBeHidden();
+      await page.keyboard.press('Enter');
+      await expect(example.locator('p').first()).toBeVisible();
+      await expect(example).toContainText('ملاحظة طالب واحد ما بتثبت');
+      await expect(example).toContainText('إذا ما عملت الفحص، سجّله «لم يُنفّذ»');
+      await expect(example).toContainText('هذا اختيار للتجربة الأولى، مش التزام بالمشروع كامل');
+      const write = example.getByRole('link', { name: 'اكتب اختيار تجربتك في المسودة الفارغة' });
+      await page.keyboard.press('Tab');
+      await expect(write).toBeFocused();
+      expect((await write.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-project-context');
+      const draft = page.locator('#starter-project-context');
+      await expect(draft).toBeFocused();
+      const panel = draft.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await draft.press('Enter');
+      const text = panel.locator('pre');
+      await expect(text).toContainText('ما نعرفه وما نفترضه');
+      await expect(text).not.toContainText('ثلاث معدات');
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
