@@ -90,6 +90,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(practice.getByRole('button')).toHaveCount(0);
         expect((await cue.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await cue.press('Enter');
+        await expect(details).toContainText('خليه بحالة التحميل');
+        await expect(details).toContainText('وصول خطأ لطلب قديم ما يعني إن البحث الحالي فشل');
         await expect(cue).toBeFocused();
         await expect(details.getByRole('listitem')).toHaveCount(4);
         await expect(details.getByRole('listitem').nth(2)).toContainText('وصل الطلب ٢ أولًا');
