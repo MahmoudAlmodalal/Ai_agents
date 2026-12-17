@@ -183,6 +183,7 @@ export default function TemplatesPage() {
               </div>
             </dl>
             <p>معرّف الحالة <bdi dir="ltr"><code>TEST-001</code></bdi> بضل نفسه لأن معيار القبول ما تغيّر. أعطِ كل تشغيل معرّفًا مستقلًا: سجّل فشل النسخة أ باسم <bdi dir="ltr"><code>RUN-01</code></bdi>، ونجاح إعادة الاختبار على النسخة ب باسم <bdi dir="ltr"><code>RUN-02</code></bdi>. بخانة «المحاولة السابقة» في <bdi dir="ltr"><code>RUN-02</code></bdi> حطّ رابط سجل <bdi dir="ltr"><code>RUN-01</code></bdi>، مش نفس معرّف التشغيل.</p>
+            <p><strong>إذا تغيّرت بيانات البداية كمان:</strong> لو المحاولة الأولى بدأت بطلب قديم بنفس العنوان والمحاولة الثانية بدأت بقائمة فاضية، سجّل الفرق. نجاح القائمة الفاضية ما بيثبت إن مشكلة القائمة اللي فيها طلب قديم انحلّت. أعد الحالة الأصلية ببيانات اصطناعية على النسخة الجديدة، من غير ما تمسح نتيجة المحاولة الأولى.</p>
             <p>نجاح Chromium ما بيثبت نتيجة Safari. وقت تسليم النسخة ب، اذكر شو اتفحص عليها وشو بقي مفتوح. نتيجة النسخة أ بتضل بالسجل، ما بتنتقل للنسخة ب.</p>
             <div className="flex flex-wrap gap-x-3">
               <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة تسجيل المحاولات ↑</a>

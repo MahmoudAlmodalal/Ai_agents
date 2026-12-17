@@ -239,6 +239,8 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await expect(illustration.getByText(/معرّف الحالة TEST-001/)).toContainText('حطّ رابط سجل RUN-01');
       await expect(illustration.getByText(/معرّف الحالة TEST-001/)).toContainText('باسم RUN-02');
+      await expect(illustration).toContainText('نجاح القائمة الفاضية ما بيثبت إن مشكلة القائمة اللي فيها طلب قديم انحلّت');
+      await expect(illustration).toContainText('أعد الحالة الأصلية ببيانات اصطناعية');
       const jump = illustration.getByRole('link', { name: 'ارجع لمسودة تسجيل المحاولات' });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
@@ -249,6 +251,8 @@ for (const javaScriptEnabled of [true, false]) {
       if (await draft.getAttribute('open') === null) await draft.locator('summary').press('Enter');
       const source = draft.getByLabel('نص مسودة نتائج الاختبارات', { exact: true });
       await expect(source).toContainText('المحاولة السابقة إن كانت إعادة فحص');
+      await expect(source).toContainText('[ما تغيّر في النسخة أو بيانات البداية أو الإعداد');
+      await expect(source).not.toContainText('قائمة فاضية');
       await expect(source).not.toContainText('مثال افتراضي من BorrowHub');
       await expect(source).not.toContainText('RUN-01');
       if (javaScriptEnabled) {
