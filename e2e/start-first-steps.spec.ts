@@ -19,6 +19,7 @@ test('partial screen approval leads to blank design evidence without scripts', a
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const draft = summary.locator('..').locator('pre');
     await expect(draft).toContainText('الشاشات والحالات التي راجعناها فعلاً، وليس كل المشروع');
+    await expect(draft).toContainText('داخل نطاق الموافقة / خارج النطاق / لم يُحسم');
     await expect(draft).not.toContainText('قائمة المعدات');
   } finally {
     await context.close();

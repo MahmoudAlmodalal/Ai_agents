@@ -308,6 +308,13 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       expect(await download.failure()).toBeNull();
       const bytes = await readFile(await download.path(), 'utf8');
       expect(bytes).toBe(draft.markdown);
+      if (draft.id === 'starter-design-evidence') {
+        expect(bytes).toContain('الحالة المحددة: [اسم الشاشة + حالتها + نسخة التصميم]');
+        expect(bytes).toContain('داخل نطاق الموافقة / خارج النطاق / لم يُحسم');
+        expect(bytes).toContain('الحالات الباقية: [ما يحتاج قرارًا، ومن يراجعه، أو لا ينطبق]');
+        expect(bytes).toContain('ولا تثبت أن تفاعلها شُغّل في التطبيق');
+        expect(bytes).not.toContain('قائمة المعدات');
+      }
       if (draft.id === 'starter-test-results') {
         expect(bytes).toContain('الأثر على البيانات إذا كان مطلوبًا: [معرّف سجل اصطناعي');
         expect(bytes).toContain('إذا فحصت الرسالة فقط، اكتب أن أثر العملية على البيانات لم يُفحص.');
