@@ -331,6 +331,8 @@ test('a local fixture outside the delivered revision is a setup blocker rather t
     const content = page.getByRole('heading', { name: 'إذا الملف اتولّد، افحص محتواه قبل الميزة' });
     await expect(content).toBeFocused();
     await expect(content).toBeInViewport();
+    await expect(content.locator('..')).toContainText('الملف طابق');
+    await expect(content.locator('..')).toContainText('بيانات البداية وقت التشغيل ما طابقت');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
