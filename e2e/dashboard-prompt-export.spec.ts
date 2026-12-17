@@ -1617,6 +1617,9 @@ test.describe('dashboard handoff exercises without scripts', () => {
     await check.press('Enter');
     await expect(details).toHaveAttribute('open', '');
     await expect(details).toContainText('من حساب بصلاحيات المشاهد');
+    await expect(details).toContainText('إخفاء التبويب ما بشيل البيانات');
+    await expect(details).toContainText('من القيم المسموح مشاركتها فقط');
+    await expect(details).toContainText('النتيجة والنسخة وحدود الفحص، بدون بيانات المشاركين');
     expect(downloads).toBe(0);
   });
 });
