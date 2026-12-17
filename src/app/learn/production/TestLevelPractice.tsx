@@ -24,6 +24,7 @@ const qaExamples = [
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
+  ['qa-proof-keyboard-path', 'تفعيل الزر مش فحص الوصول إله'],
   ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
   ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
   ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
@@ -240,6 +241,19 @@ export function TestLevelPractice() {
           <p>احتفظ بالتقرير الأول، وشغّل الحالات المتبقية بتجهيز مستقل إذا ممكن. سجّل النتائج الجديدة تحت تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول. إعادة الحالات لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-keyboard-path" className={styles.jumpTarget}>الاختبار ضغط Enter على زر التأكيد. هل فحص رحلة الكيبورد؟</summary>
+        <p><strong>مثال افتراضي:</strong> برنامج الاختبار فتح مراجعة واجب تجريبي، وبعدين حطّ التركيز مباشرةً على زر «تأكيد». ضغط <kbd dir="ltr">Enter</kbd> وظهر الواجب بمعرّفه في القائمة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو انجرّب فعلاً؟</dt><dd>الزر استجاب لـ<kbd dir="ltr">Enter</kbd> بعد ما البرنامج ركّز عليه، والصف ظهر في القائمة. ما في دليل من هاد الفحص إن الطالب قدر يوصل للزر بنفسه بالكيبورد.</dd></div>
+          <div><dt>شو الحالة الناقصة؟</dt><dd>ابدأ من زر فتح المراجعة وهو مركّز، وافتحها بالكيبورد. سجّل وين راح التركيز أول ما انفتحت. استخدم <kbd dir="ltr">Tab</kbd> للتقدّم بدون نقل التركيز برمجيًا. تحقّق إن التركيز ظاهر على زر «تأكيد» قبل ما تضغط <kbd dir="ltr">Enter</kbd> وتفحص ظهور الواجب نفسه.</dd></div>
+          <div><dt>كيف تكتب النتيجة؟</dt><dd>في المثال: «تفعيل الزر لو كان مركّز: نجح. الوصول للزر بالكيبورد: لم يُنفّذ». إذا جرّبت الوصول فعلًا وطلع التركيز من المراجعة قبل ما يوصل للزر، سجّل الفشل عند خطوة الوصول؛ لا تستنتج منه إن خدمة الحفظ تعطّلت.</dd></div>
+        </dl>
+        <p>جرّب نفس الفكرة على زر واحد في مشروعك وسجّل نقطة البداية، وترتيب التركيز الملحوظ، ونتيجة التفعيل بشكل منفصل. المثال مش نتيجة اختبار لمشروعك.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مسار الكيبورد</a>
+        <a href="/learn/production/18#release-keyboard-save" className={`${styles.secondary} mt-2`}>شوف أثر فشل رحلة الكيبورد على قرار الإصدار</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>

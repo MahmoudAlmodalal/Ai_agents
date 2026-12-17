@@ -381,3 +381,34 @@ test('stopping a QA group after one failure does not score the unrun cases', asy
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`keyboard evidence separates focus traversal from activation (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15');
+      const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+      const entry = index.getByRole('link', { name: 'تفعيل الزر مش فحص الوصول إله' });
+      expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await entry.press('Enter');
+      const summary = page.locator('#qa-proof-keyboard-path');
+      const example = summary.locator('..');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-keyboard-path');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example).toContainText('الوصول للزر بالكيبورد: لم يُنفّذ');
+      await expect(example).toContainText('بدون نقل التركيز برمجيًا');
+      await expect(example).toContainText('لا تستنتج منه إن خدمة الحفظ تعطّلت');
+      await expect(example.getByRole('link', { name: 'افتح قالب توثيق مسار الكيبورد' })).toHaveAttribute('href', '#qa-evidence-worksheet');
+      await example.getByRole('link', { name: 'شوف أثر فشل رحلة الكيبورد على قرار الإصدار' }).press('Enter');
+      const releaseCase = page.locator('#release-keyboard-save');
+      await expect(page).toHaveURL('/learn/production/18#release-keyboard-save');
+      await expect(releaseCase).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
