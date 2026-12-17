@@ -487,6 +487,9 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(example.locator('p').first()).toBeVisible();
       await expect(example).toContainText('ملاحظة طالب واحد ما بتثبت');
+      await expect(example).toContainText('أي قطعة بتقدر تستعيرها الآن؟ شو في الرسم خلّاك تختارها؟');
+      await expect(example).toContainText('اكتب اسم القطعة المتاحة عندك قبل التجربة');
+      await expect(example).toContainText('لا تشير للصف ولا تشرح معنى الحالة قبل الجواب الأول');
       await expect(example).toContainText('إذا ما عملت الفحص، سجّله «لم يُنفّذ»');
       await expect(example).toContainText('هذا اختيار للتجربة الأولى، مش التزام بالمشروع كامل');
       const write = example.getByRole('link', { name: 'اكتب اختيار تجربتك في المسودة الفارغة' });
