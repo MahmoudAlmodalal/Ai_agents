@@ -763,3 +763,44 @@ test('transferring a variable preview checks before replacing the unsaved manual
   await page.reload();
   await expect(editor).toHaveValue(saved);
 });
+
+test('reset only restores marked prompt-specific fields and leaves shared values and the manual customization', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const route = '/prompts/prompt-01-grill-me-product-discovery';
+  await page.goto(route);
+  const custom = page.getByRole('button', { name: 'تخصيصي', exact: true });
+  const variables = page.getByRole('button', { name: /^تخصيص بالمتغيرات/ });
+  const editor = page.getByRole('textbox', { name: /تخصيص منفصل/ });
+  await expect(custom).toBeEnabled();
+  await custom.press('Enter');
+  const manual = 'نص مستقل لازم يضل محفوظ';
+  await editor.fill(manual);
+  await page.getByRole('button', { name: 'حفظ التخصيص', exact: true }).press('Enter');
+  await variables.press('Enter');
+  const shared = page.getByLabel('اسم المشروع', { exact: true });
+  const local = page.getByLabel('نقطة التركيز في المقابلة', { exact: true });
+  const localDefault = await local.inputValue();
+  await expect(local).toHaveAccessibleDescription(/خاص بهذا البرومبت/);
+  await expect(shared).toHaveAccessibleDescription(/مشترك بين برومبتات هذا المتصفح/);
+  await shared.fill('مشروع تدريبي مشترك');
+  await local.fill('تركيز خاص بهذا القالب');
+  const reset = page.getByRole('button', { name: 'إعادة ضبط مدخلات هذا البرومبت' });
+  await expect(reset).toHaveAccessibleDescription(/لأمثلة القالب.*الحقول المشتركة ونص «تخصيصي» ما بيتغيّروا/);
+  expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reset.press('Enter');
+  await expect(reset).toBeFocused();
+  await expect(local).toHaveValue(localDefault);
+  await expect(shared).toHaveValue('مشروع تدريبي مشترك');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.reload();
+  await expect(editor).toHaveValue(manual);
+  await variables.press('Enter');
+  await expect(local).toHaveValue(localDefault);
+  await expect(shared).toHaveValue('مشروع تدريبي مشترك');
+
+  await page.goto('/prompts/prompt-02-generate-prd-after-grill-me');
+  await expect(variables).toBeEnabled();
+  await variables.press('Enter');
+  await expect(shared).toHaveValue('مشروع تدريبي مشترك');
+  await expect(reset).toHaveCount(0);
+});

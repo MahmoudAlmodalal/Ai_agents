@@ -98,6 +98,8 @@ export function PromptCopyPanel({
   const hasDedicated = hasDedicatedVariableSchema(promptSlug);
 
   const schema = getPromptVariableSchema(promptSlug, titleAr);
+  const hasLocalVariables = schema.variables.some(variable => !variable.isGlobal);
+  const resetScopeId = `prompt-variable-reset-scope-${promptSlug}`;
   const generatedPrompt = schema.interpolate(body, variableValues);
   const selectedText = mode === 'original' ? body : mode === 'variables' ? generatedPrompt : draft;
   // Changing versions, even A → B → A during a copy, invalidates its feedback.
@@ -275,7 +277,7 @@ export function PromptCopyPanel({
     const { values } = varsStoreRef.current.getEffectiveVariables(promptSlug, titleAr);
     setVariableValues({ ...values, ...unsavedVariables.current });
     setCopyFeedback(null);
-    setMessage('أُعيدت مدخلات هذا البرومبت إلى القيم المعتمدة لمشروعك.');
+    setMessage('رجعت الخانات الخاصة بهذا البرومبت لأمثلة القالب. الحقول المشتركة والتخصيص اليدوي ما تغيّروا.');
   };
 
   const transferToManualDraft = () => {
@@ -498,18 +500,17 @@ export function PromptCopyPanel({
                       <label htmlFor={inputId} className="text-xs font-bold text-slate-200">
                         {variable.label}
                       </label>
-                      {variable.isGlobal && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                          <Globe className="h-2.5 w-2.5" aria-hidden="true" />
-                          مشترك بين برومبتات هذا المتصفح
-                        </span>
-                      )}
+                      <span id={inputId + '-scope'} className={variable.isGlobal
+                        ? 'inline-flex items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-950/50 px-2 py-0.5 text-[10px] font-bold text-emerald-300'
+                        : 'text-[11px] font-semibold text-slate-300'}>
+                        {variable.isGlobal ? <><Globe className="h-2.5 w-2.5" aria-hidden="true" />مشترك بين برومبتات هذا المتصفح</> : 'خاص بهذا البرومبت'}
+                      </span>
                     </div>
                     <p id={fieldHelp} className="mt-1 text-[11px] leading-5 text-slate-400">{variable.question}</p>
                     {variable.multiline ? (
                       <textarea
                         id={inputId}
-                        aria-describedby={usesExample ? fieldHelp + ' ' + emptyHelp : fieldHelp}
+                        aria-describedby={[fieldHelp, inputId + '-scope', usesExample ? emptyHelp : null].filter(Boolean).join(' ')}
                         value={currentValue}
                         onChange={(e) => handleVariableChange(variable.key, e.target.value)}
                         placeholder={variable.placeholder}
@@ -520,7 +521,7 @@ export function PromptCopyPanel({
                     ) : (
                       <input
                         id={inputId}
-                        aria-describedby={usesExample ? fieldHelp + ' ' + emptyHelp : fieldHelp}
+                        aria-describedby={[fieldHelp, inputId + '-scope', usesExample ? emptyHelp : null].filter(Boolean).join(' ')}
                         type="text"
                         value={currentValue}
                         onChange={(e) => handleVariableChange(variable.key, e.target.value)}
@@ -536,14 +537,14 @@ export function PromptCopyPanel({
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
-              <button
-                type="button"
-                onClick={resetVariables}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                <RotateCcw className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                إعادة ضبط مدخلات هذا البرومبت
-              </button>
+              {hasLocalVariables && <div className="min-w-0 basis-full">
+                <button type="button" onClick={resetVariables} aria-describedby={resetScopeId}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+                  <RotateCcw className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  إعادة ضبط مدخلات هذا البرومبت
+                </button>
+                <p id={resetScopeId} className="mt-1 text-xs leading-6 text-slate-300">بيرجّع الخانات المعلّمة «خاص بهذا البرومبت» لأمثلة القالب. الحقول المشتركة ونص «تخصيصي» ما بيتغيّروا.</p>
+              </div>}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
