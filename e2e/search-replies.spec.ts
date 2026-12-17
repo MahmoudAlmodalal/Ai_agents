@@ -21,6 +21,8 @@ test('delivering a stale success does not replace the narrower search', async ({
   await late.press('Enter');
   await expect(late).toBeFocused();
   await expect(late).toHaveAttribute('aria-disabled', 'true');
+  await expect(activity.locator('#search-practice-reply-2')).toContainText('ترتيب الوصول: 1');
+  await expect(activity.locator('#search-practice-reply-1')).toContainText('ترتيب الوصول: 2');
 
   const guarded = activity.getByRole('group', { name: 'مع فحص رقم الطلب' });
   const unguarded = activity.getByRole('group', { name: 'بدون فحص رقم الطلب' });
@@ -119,10 +121,10 @@ test('keyboard delivery records the different outcomes after the comparisons hav
   await expect(practice.getByRole('status')).toContainText('وصل ردّ خطأ للطلب 1');
   await expect(otherAction).toBeDisabled();
   await otherAction.press('Enter');
-  await expect(otherAction).toHaveAccessibleDescription('وصل ردّ خطأ');
+  await expect(otherAction).toHaveAccessibleDescription('وصل ردّ خطأ · ترتيب الوصول: 1');
   await success.press('Enter');
   await expect(practice.getByRole('status')).toContainText('وصل ردّ نجاح للطلب 2');
-  await expect(success).toHaveAccessibleDescription('وصل ردّ نجاح');
+  await expect(success).toHaveAccessibleDescription('وصل ردّ نجاح · ترتيب الوصول: 2');
   await practice.getByRole('button', { name: 'امسح البحث' }).press('Enter');
   await expect(practice.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('لا يوجد بحث نشط');
   await expect(history.getByRole('listitem').first()).toContainText('وصل ردّ خطأ');

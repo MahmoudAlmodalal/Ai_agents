@@ -4,7 +4,7 @@ export type SearchPracticeView =
   | { phase: 'loading' | 'success' | 'error'; query: SearchPracticeQuery };
 
 export type SearchPracticeOutcome = 'success' | 'error';
-type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; outcome: SearchPracticeOutcome | null };
+type SearchPracticeRequest = { id: number; query: SearchPracticeQuery; outcome: SearchPracticeOutcome | null; arrivalOrder: number | null };
 type SearchPracticeState = {
   latestId: number;
   query: SearchPracticeQuery | '';
@@ -40,7 +40,7 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
         ...state,
         latestId,
         query: action.query,
-        requests: [...state.requests, { id: latestId, query: action.query, outcome: null }],
+        requests: [...state.requests, { id: latestId, query: action.query, outcome: null, arrivalOrder: null }],
         guarded: loading,
         unguarded: loading,
         notice: `أُرسل الطلب ${latestId} لعبارة «${action.query}».`,
@@ -60,11 +60,12 @@ export function searchPracticeReducer(state: SearchPracticeState, action: Search
       const request = state.requests.find(({ id }) => id === action.id);
       if (!request || request.outcome) return state;
       const accepted = request.id === state.latestId;
+      const arrivalOrder = state.requests.filter(row => row.outcome !== null).length + 1;
       const next = { phase: action.outcome, query: request.query };
       const reply = action.outcome === 'success' ? 'نجاح' : 'خطأ';
       return {
         ...state,
-        requests: state.requests.map((row) => row.id === request.id ? { ...row, outcome: action.outcome } : row),
+        requests: state.requests.map((row) => row.id === request.id ? { ...row, outcome: action.outcome, arrivalOrder } : row),
         unguarded: next,
         guarded: accepted ? next : state.guarded,
         notice: accepted
