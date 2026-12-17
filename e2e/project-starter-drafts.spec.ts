@@ -668,3 +668,33 @@ test('PRD review links the approved criterion to fresh evidence and the blank re
     await context.close();
   }
 });
+
+test('the template index separates worked examples from blank downloads without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates');
+    const examples = page.getByRole('navigation', { name: 'أمثلة محلولة قبل ما تعبّي المسودة' });
+    await expect(examples.getByRole('link')).toHaveCount(3);
+    await expect(examples.locator('[download]')).toHaveCount(0);
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    for (const [label, id] of [
+      ['كيف تكتب سياق المشروع؟', 'starter-context-worked-example'],
+      ['كيف توثّق قرارًا تغيّر؟', 'decisions-replaced-example'],
+      ['كيف تراجع معيار قبول قديم؟', 'prd-stale-decision-example'],
+    ]) {
+      const jump = examples.getByRole('link', { name: label, exact: true });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/templates#' + id);
+      await expect(page.locator('#' + id)).toBeFocused();
+      await expect(page.locator('#' + id)).toBeInViewport();
+    }
+    await expect(page.getByRole('list', { name: 'أسماء مسودات المشروع' }).getByRole('link')).toHaveCount(6);
+    expect(downloads).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

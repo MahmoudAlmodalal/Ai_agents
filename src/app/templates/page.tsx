@@ -88,6 +88,20 @@ export default function TemplatesPage() {
         </nav>
       </section>
 
+      <nav aria-labelledby="project-drafts-example-index" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+        <h2 id="project-drafts-example-index" className="font-black">أمثلة محلولة قبل ما تعبّي المسودة</h2>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي للقراءة. إذا بدك ملف تكتب فيه، اختار اسم الملف من فهرس المسودات فوق.</p>
+        <ul className="mt-2 grid gap-1 sm:grid-cols-3">
+          {[
+            [PROJECT_CONTEXT_EXAMPLE_ID, 'كيف تكتب سياق المشروع؟'],
+            ['decisions-replaced-example', 'كيف توثّق قرارًا تغيّر؟'],
+            ['prd-stale-decision-example', 'كيف تراجع معيار قبول قديم؟'],
+          ].map(([id, label]) => <li key={id}>
+            <a href={`#${id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{label}</a>
+          </li>)}
+        </ul>
+      </nav>
+
       <nav aria-labelledby="template-stages-heading" className="my-6">
         <h2 id="template-stages-heading" className="text-lg font-black">بأي مرحلة أنت؟</h2>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
