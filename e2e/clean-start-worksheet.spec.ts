@@ -310,6 +310,15 @@ test('the assisted-start example and worksheet support a keyboard round trip', a
     await expect(worksheet).toBeFocused();
     const panel = worksheet.locator('..');
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/معرفة المجرب قبل المحاولة:.*أول مرة بدون تلميح \/ إعادة بعد معرفة خطوة \/ غير معروفة/);
+    await expect(field).toHaveValue(/إعادة التشغيل من الدليل وحده:.*نسخة الدليل، الخطوة التي وجدها المجرب فيه/);
+    await expect(field).not.toHaveValue(/web\//);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     const back = panel.getByRole('link', { name: 'راجع مثال التشغيل بمساعدة' });
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await back.press('Enter');
