@@ -148,7 +148,7 @@ export default function TemplatesPage() {
               <div><dt className="font-bold">بعد التلميح</dt><dd>وصل للإجابة بمساعدة. اكتب شو قلت له؛ لا تسجّلها كأنه فهم الرسم لحاله.</dd></div>
               <div><dt className="font-bold">حدود الدليل</dt><dd>هاي ملاحظة عن رسم ورقي وقارئ واحد في المثال. ما فحصنا التطبيق ولا مصدر بيانات التوفّر. بعد توضيح خانة الحالة، جرّب رسمًا مشابهًا مع قارئ ما سمع التلميح، وسجّلها كمحاولة جديدة بدل ما تستبدل الأولى.</dd></div>
             </dl>
-            <p className="mt-2">بمشروعك سجّل نسخة الرسم، السؤال، والاختيار قبل المساعدة وبعدها. إذا ما جرّبت، اكتب «لم يُنفّذ».</p>
+            <p className="mt-2">في مسودة مشروعك، استخدم قسم «تجربة رسم مبكّرة» لتكتب نسخة الرسم، السؤال، والاختيار قبل المساعدة وبعدها. إذا ما جرّبت، اكتب «لم يُنفّذ».</p>
           </section>
           <a href="#starter-project-context" className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة الفارغة واكتب سياق مشروعك</a>
         </section>

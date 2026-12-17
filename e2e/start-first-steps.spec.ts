@@ -458,6 +458,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(draft).toBeFocused();
       const panel = draft.locator('..');
       if (!javaScriptEnabled && await panel.getAttribute('open') === null) await draft.press('Enter');
+      await expect(panel.locator('pre')).toContainText('تجربة رسم مبكّرة (اختياري)');
       await expect(panel.locator('pre')).not.toContainText('وصل للإجابة بمساعدة');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {

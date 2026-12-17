@@ -304,7 +304,15 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await expect(panel.locator('pre')).toBeFocused();
       expect(download.suggestedFilename()).toBe(filename);
       expect(await download.failure()).toBeNull();
-      expect(await readFile(await download.path(), 'utf8')).toBe(draft.markdown);
+      const bytes = await readFile(await download.path(), 'utf8');
+      expect(bytes).toBe(draft.markdown);
+      if (draft.id === 'starter-project-context') {
+        expect(bytes).toContain('## تجربة رسم مبكّرة (اختياري)');
+        expect(bytes).toContain('النتيجة قبل أي مساعدة: [ما رصدته / لم تُنفّذ المحاولة]');
+        expect(bytes).toContain('إذا قدّمت تلميحًا: [التلميح وما رصدته بعده / لم تُقدَّم مساعدة]');
+        expect(bytes).not.toContain('وصل للإجابة بمساعدة');
+        expect(bytes).not.toContain('ثلاث قطع');
+      }
       expect(await panel.locator('pre').textContent()).toBe(draft.markdown);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
