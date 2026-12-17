@@ -35,7 +35,7 @@ test.describe('Prompt Library Journey', () => {
     await expect(copyButton).toBeVisible();
     await copyButton.focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(fullPromptText);
 
     await expect(page.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP' })).toHaveAttribute('href', '/learn/project-idea-mvp');
@@ -51,8 +51,8 @@ test.describe('Prompt Library Journey', () => {
     });
     await page.goto('/prompts/prompt-01-grill-me-product-discovery');
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
-    await expect(page.getByRole('status')).toContainText('النص الكامل ظاهر؛ حدده وانسخه يدويًا');
-    await expect(page.getByRole('status')).not.toContainText('تم نسخ النص الكامل للنسخة المحددة.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('النص الكامل ظاهر؛ حدده وانسخه يدويًا');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).not.toContainText('تم نسخ النص الكامل للنسخة المحددة.');
   });
 
   test('copies the complete selected prompt through the legacy clipboard fallback when the Clipboard API is unavailable', async ({ page }) => {
@@ -66,7 +66,7 @@ test.describe('Prompt Library Journey', () => {
     await page.goto('/prompts/prompt-01-grill-me-product-discovery');
     const fullText = await page.locator('pre').last().textContent();
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
-    await expect(page.getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => (window as typeof window & { legacyCopiedText?: string }).legacyCopiedText)).toBe(fullText);
   });
 
@@ -97,7 +97,7 @@ test.describe('Prompt Library Journey', () => {
 
     // Copy original version
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
-    await expect(page.getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(originalText);
 
     // Switch to custom mode
@@ -122,11 +122,11 @@ test.describe('Prompt Library Journey', () => {
 
     // Save customization explicitly
     await page.getByRole('button', { name: 'حفظ التخصيص' }).click();
-    await expect(page.getByRole('status')).toContainText('حُفظ هذا التخصيص محليًا');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('حُفظ هذا التخصيص محليًا');
 
     // Copy selected custom version
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
-    await expect(page.getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(customText);
 
     // Reload page and verify custom text is retained
@@ -153,7 +153,7 @@ test.describe('Prompt Library Journey', () => {
     await expect(cancel).toBeFocused();
     await confirmation.getByRole('button', { name: 'احذف التخصيص الآن', exact: true }).press('Enter');
     await expect(page.getByRole('button', { name: 'الأصل', exact: true })).toBeFocused();
-    await expect(page.getByRole('status')).toContainText('عادت النسخة المحددة إلى النص الأصلي وحُذف تخصيص هذا البرومبت.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('عادت النسخة المحددة إلى النص الأصلي وحُذف تخصيص هذا البرومبت.');
     await expect(page.locator('pre').last()).toHaveText(originalText!);
 
     // Reload and verify clean return to original
@@ -376,7 +376,7 @@ test.describe('Prompt Library Journey', () => {
     await expect(page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true })).toHaveAccessibleDescription(/بينسخ المعاينة بقيم الحقول الحالية/);
     expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await copy.press('Enter');
-    await expect(page.getByRole('status')).toContainText('تم نسخ البرومبت المخصص لمشروعك بنجاح.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ البرومبت المخصص لمشروعك بنجاح.');
     const clipboardText = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipboardText).toBe(await livePreview.textContent());
 
@@ -908,3 +908,52 @@ test('reviewing the saved text allows continuing the old tab draft without writi
   await expect(editor).toHaveValue(draft);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const clipboardBlocked of [false, true]) {
+  test(`sharing the original prompt excludes the editor draft, query and fragment (blocked ${clipboardBlocked})`, async ({ browser, page, context, baseURL }) => {
+    const route = '/prompts/prompt-01-grill-me-product-discovery';
+    await page.setViewportSize({ width: 320, height: 800 });
+    if (clipboardBlocked) {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+        configurable: true, value: { writeText: async () => { throw new DOMException('Clipboard blocked', 'NotAllowedError'); } },
+      }));
+    } else await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(route + '?fixture=private-query#prompt-text-tools');
+    const original = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
+    await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+    const draft = page.getByRole('textbox', { name: /تخصيص منفصل/ });
+    await draft.fill('Synthetic private draft');
+    const copy = page.getByRole('button', { name: 'نسخ رابط البرومبت العام', exact: true });
+    await expect(copy).toHaveAccessibleDescription(/بدون تخصيصك أو مدخلات مشروعك/);
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copy.press('Enter');
+    const absolute = new URL(route, page.url()).href;
+    if (clipboardBlocked) {
+      const fallback = page.getByRole('textbox', { name: 'رابط البرومبت العام للنسخ اليدوي' });
+      await expect(fallback).toHaveValue(absolute);
+      await expect(fallback).toHaveAttribute('dir', 'ltr');
+      await expect(page.getByText('تم نسخ رابط البرومبت العام.', { exact: true })).toHaveCount(0);
+      await page.getByRole('button', { name: 'تحديد رابط البرومبت العام', exact: true }).press('Enter');
+      await expect(fallback).toBeFocused();
+      expect(await fallback.evaluate((el: HTMLInputElement) => el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0))).toBe(absolute);
+      await fallback.press('Escape');
+      await expect(fallback).toHaveCount(0);
+      await expect(copy).toBeFocused();
+    } else {
+      await expect(page.getByText('تم نسخ رابط البرومبت العام.', { exact: true })).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(absolute);
+      const other = await browser.newContext({ baseURL, javaScriptEnabled: false });
+      try {
+        const reader = await other.newPage();
+        await reader.goto(absolute);
+        await expect(reader.getByLabel('نص البرومبت الأصلي', { exact: true })).toHaveText(original!);
+        await expect(reader.getByRole('button', { name: 'نسخ رابط البرومبت العام', exact: true })).toHaveCount(0);
+      } finally {
+        await other.close();
+      }
+    }
+    await expect(draft).toHaveValue('Synthetic private draft');
+    await expect(page).toHaveURL(route + '?fixture=private-query#prompt-text-tools');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

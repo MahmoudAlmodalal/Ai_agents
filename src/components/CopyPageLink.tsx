@@ -1,17 +1,21 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
 
 type CopyState = { kind: 'idle' } | { kind: 'copied' } | { kind: 'manual'; url: string };
 
-export function CopyPageLink({ path, label, buttonClass }: { path: string; label: string; buttonClass: string }) {
+export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydration = false }: {
+  path: string; label: string; buttonClass: string; describedBy?: string; afterHydration?: boolean;
+}) {
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const request = useRef(0);
   const [state, setState] = useState<CopyState>({ kind: 'idle' });
   const [selectionFailed, setSelectionFailed] = useState(false);
+  const [ready, setReady] = useState(!afterHydration);
+  useEffect(() => setReady(true), []);
 
   function selectLink() {
     const field = input.current;
@@ -49,9 +53,11 @@ export function CopyPageLink({ path, label, buttonClass }: { path: string; label
     }
   }
 
+  if (!ready) return null;
+
   return (
     <>
-      <button ref={button} type="button" onClick={copy} className={buttonClass}>
+      <button ref={button} type="button" onClick={copy} aria-describedby={describedBy} className={buttonClass}>
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
       </button>
       <div role="status" className={state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>

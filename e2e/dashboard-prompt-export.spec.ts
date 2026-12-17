@@ -755,15 +755,15 @@ test.describe('Learner dashboard and export', () => {
     const editor = page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت');
     await editor.fill(custom);
     await page.getByRole('button', { name: 'حفظ التخصيص' }).click();
-    await expect(page.getByRole('status')).toContainText('حُفظ هذا التخصيص محليًا');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('حُفظ هذا التخصيص محليًا');
     await page.reload();
     await expect(page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت')).toHaveValue(custom);
     await page.getByRole('button', { name: 'نسخ النسخة المحددة' }).click();
-    await expect(page.getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(custom);
     await page.getByRole('button', { name: 'إعادة إلى الأصل وحذف التخصيص' }).click();
     await page.getByRole('button', { name: 'احذف التخصيص الآن', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('حُذف تخصيص هذا البرومبت');
+    await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('حُذف تخصيص هذا البرومبت');
     await page.reload();
     await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
     await expect(page.getByLabel('تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت')).toHaveValue(original);

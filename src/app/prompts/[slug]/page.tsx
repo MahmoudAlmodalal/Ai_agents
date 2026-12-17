@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Download } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
+import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_BUILD_STEPS, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
 // All supported prompts are pre-rendered. A stale slug should get the
@@ -79,6 +80,10 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل البرومبت الأصلي
         </a>
         <p id="original-prompt-file-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملف نصي من المصدر فقط، بدون تخصيصك أو مدخلات مشروعك.</p>
+        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
+          <CopyPageLink path={`/prompts/${encodeURIComponent(prompt.slug)}`} label="رابط البرومبت العام" buttonClass={jumpLinkClass} describedBy="prompt-public-link-scope" afterHydration />
+          <p id="prompt-public-link-scope" className="basis-full text-xs leading-6 text-[var(--text-muted)]">رابط المشاركة بيفتح صفحة البرومبت، بدون تخصيصك أو مدخلات مشروعك.</p>
+        </div>
       </header>
 
       <PromptCopyPanel promptSlug={prompt.slug} body={prompt.body} titleAr={prompt.titleAr} />
