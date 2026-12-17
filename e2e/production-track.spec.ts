@@ -1535,6 +1535,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(question).toBeFocused();
       const example = question.locator('..');
       await expect(example.getByText(/الحفظ الفردي اشتغل.*الحفظ الجماعي «لم يُفحص»/)).toBeVisible();
+      await expect(example.getByText(/طالب \+ الحفظ الجماعي مفعّل: لم يُفحص/)).toBeVisible();
+      await expect(example).toContainText('ما تجمع نجاح المحاولتين وتعتبره دليلًا على حالة ثالثة');
       await expect(example.getByText(/خلّي تفعيل الميزة معلّق/)).toBeVisible();
       await expect(example.getByText(/ما بحذف الواجبات اللي انحفظت قبل الإطفاء/)).toBeVisible();
       const summary = page.locator('#release-decision-worksheet');
