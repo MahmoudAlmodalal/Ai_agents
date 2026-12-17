@@ -62,6 +62,9 @@ for (const javaScriptEnabled of [true, false]) {
       const example = summary.locator('..');
       await expect(example.getByText(/تجاوز القيمة الافتراضية/)).toBeVisible();
       await expect(example).toContainText('لا تنسخ ملف الإعدادات كاملًا');
+      await expect(example).toContainText('السجل موجود');
+      await expect(example).toContainText('العرض ما طابق المتوقع');
+      await expect(example).toContainText('افحص الصفحة والفلتر');
       await expect(example).toContainText('غير متحقق');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
