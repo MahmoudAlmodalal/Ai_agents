@@ -25,6 +25,7 @@ const reviewCases = [
 
 const draftCases = [
   ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
+  ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
   ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
   ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
   ['draft-case-omission', 'شرط مفقود من الاقتراح'],
@@ -79,6 +80,18 @@ export function DraftReviewExample() {
           <div><dt>شو تسجّل في الدليل؟</dt><dd>دوّن نتيجتين منفصلتين: «فحص الصيغة نجح» و«الموعد غير مدعوم بالنص». تحقق أن المسودة ما أنشأت واجبًا، وأن الحفظ ما صار إلا باختيار الطالب.</dd></div>
         </dl>
         <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-source-assignment" className={styles.jumpTarget}>الموعد موجود بالنص، بس هل يخص هالمهمة؟</summary>
+        <p><strong>مثال افتراضي:</strong> الملاحظة فيها «سلّم تقرير الشبكات يوم ١٥ يونيو. جهّز شرائح واجهات البرمجة». الاقتراح أعطى الشرائح موعد ١٥ يونيو وأشار لعبارة «يوم ١٥ يونيو» من نفس النص.</p>
+        <p>قبل كشف الجواب، حدّد الجملة اللي أعطت الموعد، وشو المهمة المذكورة فيها.</p>
+        <details className={styles.releaseAnswer}>
+          <summary>راجع ربط الموعد بالمهمة</summary>
+          <p>١٥ يونيو موعد التقرير، مش الشرائح. فحص الصيغة ممكن ينجح والاقتباس نفسه صحيح، لكن ربطه بالشرائح غير مدعوم. اترك موعد الشرائح فارغًا للمراجعة؛ لا تنقل موعدًا لمهمة ثانية ولا تحفظ قبل التأكيد.</p>
+          <p>في مشروعك، استخدم مهمتين اصطناعيتين بموعدين مختلفين أو بموعد لواحدة فقط. قارن المعرّف أو وصف كل مهمة مع الموعد المرصود لها، مش عدد المواعيد أو وجود العبارة في المصدر لحاله. هاي خطة تقييم، وما شغّلنا نموذج عليها.</p>
+        </details>
+        <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>وثّق مطابقة الموعد مع مهمته</a>
+        <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-stale" className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>

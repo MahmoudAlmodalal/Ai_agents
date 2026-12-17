@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(15);
+      await expect(links).toHaveCount(16);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

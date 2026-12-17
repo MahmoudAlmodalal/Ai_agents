@@ -331,3 +331,36 @@ test('a short draft title is not an omitted requirement if the description retai
     await context.close();
   }
 });
+
+test('a real quote from a different task does not establish this task date', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    await index.getByRole('link', { name: 'موعد صحيح للمهمة الغلط' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-source-assignment');
+    const summary = page.locator('#draft-case-source-assignment');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const answer = example.getByText('راجع ربط الموعد بالمهمة', { exact: true });
+    const rationale = answer.locator('..').getByText(/١٥ يونيو موعد التقرير، مش الشرائح/);
+    await expect(answer).toBeVisible();
+    await expect(rationale).toBeHidden();
+    expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await answer.press('Enter');
+    await expect(answer).toBeFocused();
+    await expect(rationale).toContainText('الاقتباس نفسه صحيح، لكن ربطه بالشرائح غير مدعوم');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.getByRole('link', { name: 'وثّق مطابقة الموعد مع مهمته' }).press('Enter');
+    const worksheet = page.locator('summary#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const draft = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(draft).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(draft).not.toHaveValue(/١٥ يونيو|تقرير الشبكات/);
+  } finally {
+    await context.close();
+  }
+});
