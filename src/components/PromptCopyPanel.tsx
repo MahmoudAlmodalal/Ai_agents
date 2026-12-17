@@ -53,6 +53,11 @@ export function PromptCopyPanel({
   const [copyFeedback, setCopyFeedback] = useState<{ revision: object; outcome: 'success' | 'error'; notice: string } | null>(null);
   const [message, setMessage] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmTransfer, setConfirmTransfer] = useState(false);
+  const transferButton = useRef<HTMLButtonElement>(null);
+  const cancelTransferButton = useRef<HTMLButtonElement>(null);
+  const manualEditor = useRef<HTMLTextAreaElement>(null);
+  const focusAfterTransfer = useRef(false);
   const resetTrigger = useRef<HTMLButtonElement>(null);
   const cancelResetButton = useRef<HTMLButtonElement>(null);
   const originalButton = useRef<HTMLButtonElement>(null);
@@ -103,6 +108,17 @@ export function PromptCopyPanel({
   useLayoutEffect(() => {
     if (confirmReset) cancelResetButton.current?.focus();
   }, [confirmReset]);
+
+  useLayoutEffect(() => {
+    if (confirmTransfer) cancelTransferButton.current?.focus();
+  }, [confirmTransfer]);
+
+  useLayoutEffect(() => {
+    if (mode === 'custom' && focusAfterTransfer.current) {
+      focusAfterTransfer.current = false;
+      manualEditor.current?.focus();
+    }
+  }, [mode]);
 
   useLayoutEffect(() => {
     mountedRevision.current = copyRevision;
@@ -263,10 +279,17 @@ export function PromptCopyPanel({
   };
 
   const transferToManualDraft = () => {
+    setConfirmTransfer(false);
+    focusAfterTransfer.current = true;
     setDraft(generatedPrompt);
     setMode('custom');
     setCopyFeedback(null);
-    setMessage('تم نقل النص المخصص إلى محرر التخصيص الحر. يمكنك تعديله وحفظه محليًا.');
+    setMessage('تم نقل المعاينة إلى المحرّر فقط. النسخة المحفوظة ما بتتغيّر إلا إذا ضغطت «حفظ التخصيص».');
+  };
+
+  const closeTransfer = () => {
+    setConfirmTransfer(false);
+    transferButton.current?.focus();
   };
 
   const saveCustomization = () => {
@@ -348,6 +371,7 @@ export function PromptCopyPanel({
             type="button"
             onClick={() => {
               setConfirmReset(false);
+              setConfirmTransfer(false);
               setMode('original');
               setCopyFeedback(null);
             }}
@@ -361,6 +385,7 @@ export function PromptCopyPanel({
             type="button"
             onClick={() => {
               setConfirmReset(false);
+              setConfirmTransfer(false);
               setMode('variables');
               setCopyFeedback(null);
             }}
@@ -379,6 +404,7 @@ export function PromptCopyPanel({
           <button
             type="button"
             onClick={() => {
+              setConfirmTransfer(false);
               setMode('custom');
               setCopyFeedback(null);
             }}
@@ -521,8 +547,11 @@ export function PromptCopyPanel({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={transferToManualDraft}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-slate-500 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                  ref={transferButton}
+                  onClick={() => draftChanged && draft !== generatedPrompt ? setConfirmTransfer(true) : transferToManualDraft()}
+                  aria-expanded={confirmTransfer}
+                  aria-controls={confirmTransfer ? `prompt-transfer-${promptSlug}` : undefined}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-slate-500 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
                   نقل إلى التخصيص الحر للتعديل اليدوي
                 </button>
@@ -539,6 +568,18 @@ export function PromptCopyPanel({
                 </button>
               </div>
             </div>
+            {confirmTransfer && <section id={`prompt-transfer-${promptSlug}`} aria-labelledby={`prompt-transfer-title-${promptSlug}`}
+              onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); closeTransfer(); } }}
+              className="mt-3 rounded-xl border border-amber-600/60 bg-amber-950/50 p-3">
+              <h3 id={`prompt-transfer-title-${promptSlug}`} className="text-sm font-bold text-amber-200">استبدال المسودة غير المحفوظة؟</h3>
+              <p id={`prompt-transfer-note-${promptSlug}`} className="mt-1 text-sm leading-7 text-slate-200">نقل المعاينة بيستبدل نص المحرّر غير المحفوظ. النسخة المحفوظة، إن وُجدت، ما بتتغيّر قبل ما تضغط «حفظ التخصيص».</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button ref={cancelTransferButton} type="button" onClick={closeTransfer} aria-describedby={`prompt-transfer-note-${promptSlug}`}
+                  className="min-h-[44px] rounded-lg border border-slate-500 px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">إلغاء النقل</button>
+                <button type="button" onClick={transferToManualDraft} aria-describedby={`prompt-transfer-note-${promptSlug}`}
+                  className="min-h-[44px] rounded-lg border border-amber-500 px-3 text-sm font-bold text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">استبدل المسودة بالمعاينة</button>
+              </div>
+            </section>}
           </div>
 
           <div>
@@ -564,6 +605,7 @@ export function PromptCopyPanel({
           </label>
           <textarea
             id={`prompt-customization-${promptSlug}`}
+            ref={manualEditor}
             value={draft}
             onChange={(event) => {
               setDraft(event.target.value);
