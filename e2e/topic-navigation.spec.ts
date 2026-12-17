@@ -159,11 +159,19 @@ test.describe('Topic Navigation Journey', () => {
   });
 
   test('mobile preview uses only dialog controls and restores the exact keyboard opener', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const card = page.locator('article.topic-card').first();
     const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+    const fullLesson = card.getByRole('link', { name: /قراءة الموضوع كاملاً/ });
+    const bookmark = card.getByRole('button', { name: 'حفظ في المفضلة' });
+    for (const control of [opener, fullLesson, bookmark]) {
+      const bounds = (await control.boundingBox())!;
+      expect.soft(bounds.height).toBeGreaterThanOrEqual(44);
+      expect.soft(bounds.width).toBeGreaterThanOrEqual(44);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(opener).toHaveAttribute('aria-haspopup', 'dialog');
     await opener.focus();
     await opener.press('Enter');
@@ -178,6 +186,11 @@ test.describe('Topic Navigation Journey', () => {
     await cdp.detach();
     await expect(dialog.getByRole('progressbar')).toHaveAccessibleName('نسبة التمرير داخل المعاينة');
     await expect.poll(() => dialog.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
+    for (const control of [close, dialog.getByRole('link', { name: 'قراءة الموضوع كاملاً' }), dialog.getByRole('button', { name: /التالي/ })]) {
+      const bounds = (await control.boundingBox())!;
+      expect.soft(bounds.height).toBeGreaterThanOrEqual(44);
+      expect.soft(bounds.width).toBeGreaterThanOrEqual(44);
+    }
     await page.locator('#main-content input').first().evaluate((element: HTMLElement) => element.focus());
     await expect(close).toBeFocused();
 

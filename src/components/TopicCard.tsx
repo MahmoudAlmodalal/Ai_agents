@@ -63,7 +63,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 onToggleBookmark(topic.id, e.currentTarget);
               }}
               type="button"
-              className={`min-w-9 min-h-9 w-9 h-9 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative z-10 ${
+              className={`size-[44px] shrink-0 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative z-10 ${
                 isBookmarked
                   ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 shadow-2xs scale-105'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50/50'
@@ -208,11 +208,11 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           )}
         </div>
 
-        {/* Action Buttons: Touch Target >= 40px */}
+        {/* Action Buttons: Touch Target >= 44px */}
         <Link
           href={`/learn/${topic.slug}`}
           data-catalog-result={`${topic.slug}:read`}
-          className="w-full min-h-10 h-10 px-3 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--brand-primary)] text-[var(--text-main)] hover:text-white border border-[var(--border-color)] hover:border-[var(--brand-primary)] text-xs font-bold transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 relative z-10"
+          className="w-full min-h-[44px] px-3 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--brand-primary)] text-[var(--text-main)] hover:text-white border border-[var(--border-color)] hover:border-[var(--brand-primary)] text-xs font-bold transition-colors duration-150 cursor-pointer flex items-center justify-center gap-1.5 relative z-10"
         >
           <span>قراءة الموضوع كاملاً</span>
           <span className="text-xs transition-transform group-hover:-translate-x-1">←</span>
