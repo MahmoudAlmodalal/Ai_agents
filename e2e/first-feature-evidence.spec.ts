@@ -194,9 +194,16 @@ for (const javaScriptEnabled of [true, false]) {
     try {
       const page = await context.newPage();
       await page.goto('/learn/production/start');
+      const guide = page.locator('#workshop-project-idea-guide');
+      await expect(guide).toContainText('مين المستخدم؟ بأي موقف بيواجه شو مشكلة؟');
+      await expect(guide).toContainText('طالب جامعة بنسى موعد التسليم');
       const jump = page.getByRole('link', { name: 'ابدأ بكتابة فكرتك' });
       const idea = page.getByRole('textbox', { name: 'فكرة المشروع' });
-      if (javaScriptEnabled) await idea.fill('طالب ينسى موعد الواجب');
+      if (javaScriptEnabled) {
+        await expect(idea).toHaveValue('');
+        await expect(idea).toHaveAccessibleDescription(/مين المستخدم/);
+        await idea.fill('طالب ينسى موعد الواجب');
+      }
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn/production/start#workshop-project-idea');
@@ -207,6 +214,9 @@ for (const javaScriptEnabled of [true, false]) {
       if (javaScriptEnabled) {
         await expect(idea).toBeFocused();
         await expect(idea).toHaveValue('طالب ينسى موعد الواجب');
+        const firstPrompt = page.getByRole('textbox', { name: 'نص البرومبت', exact: true }).filter({ visible: true });
+        await expect(firstPrompt).toHaveValue(/طالب ينسى موعد الواجب/);
+        await expect(firstPrompt).not.toHaveValue(/طالب جامعة بنسى موعد التسليم/);
         await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
       } else {
         const manual = page.getByRole('link', { name: 'افتح نص البرومبت الأول' });

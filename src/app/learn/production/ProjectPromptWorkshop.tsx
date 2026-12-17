@@ -360,7 +360,14 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           : <p>الحفظ اختياري، على هذا المتصفح فقط. إلغاء الاختيار يوقف الحفظ ويطلب مسح النسخة القديمة.</p>}
         {(storageIssue || externalChange) && <button type="button" className={`${styles.secondary} justify-self-start`} ref={snapshotButton} onClick={openSnapshot}>افتح ملخّص الجلسة الحالية</button>}
       </div>}
-      {guided && <h3 id="workshop-project-idea" tabIndex={-1} className={`${styles.jumpTarget} mb-2 font-bold`}>اكتب فكرة مشروعك</h3>}
+      {guided && <div className="mb-3">
+        <h3 id="workshop-project-idea" tabIndex={-1} className={`${styles.jumpTarget} mb-2 font-bold`}>اكتب فكرة مشروعك</h3>
+        <p id="workshop-project-idea-guide" className="text-sm leading-7">
+          <strong>صيغة تبدأ منها:</strong> مين المستخدم؟ بأي موقف بيواجه شو مشكلة؟
+          <br /><strong>مثال:</strong> طالب جامعة بنسى موعد التسليم لما تكون واجباته موزّعة بين أكثر من مكان.
+          <br />اكتب جملتك إنت؛ مش لازم تختار التقنية من هلق.
+        </p>
+      </div>}
       {guided && !ready && <div className={`${styles.workshopHelp} mb-3`}>
         <p>لو التخصيص مش متاح، اكتب بسطر عندك مين المستخدم وشو المشكلة. بتقدر تبدأ بالبرومبت الأول وتضيف له السطر يدويًا.</p>
         <a href="#step-idea" className={styles.secondary}>افتح نص البرومبت الأول</a>
@@ -368,7 +375,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
       {ready && <fieldset className={styles.context}>
         <legend>خصّص البرومبتات</legend>
         <label>فكرة المشروع
-          <input maxLength={PROJECT_FIELD_LIMITS.idea} placeholder="أي مشكلة تحب تحلها؟" value={context.idea} onChange={event => setContext(current => ({ ...current, idea: event.target.value }))} />
+          <input aria-describedby={guided ? "workshop-project-idea-guide" : undefined} maxLength={PROJECT_FIELD_LIMITS.idea} placeholder="أي مشكلة تحب تحلها؟" value={context.idea} onChange={event => setContext(current => ({ ...current, idea: event.target.value }))} />
         </label>
         <label>تقنياتك، إن وجدت
           <input maxLength={PROJECT_FIELD_LIMITS.stack} placeholder="اتركها فارغة إذا ما اخترت" value={context.stack} onChange={event => setContext(current => ({ ...current, stack: event.target.value }))} />
