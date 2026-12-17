@@ -638,6 +638,9 @@ test('PRD review links the approved criterion to fresh evidence and the blank re
     if (await review.locator('..').getAttribute('open') === null) await review.press('Enter');
     const example = review.locator('..').getByRole('region', { name: 'مثال: نص المتطلب اتحدّث، بس معيار القبول ظل قديم' });
     await expect(example).toContainText('سجّل الحالة الجديدة «لم تُنفّذ» لحد ما تجربها');
+    await expect(example).toContainText('الكاميرتان بنفس الاسم');
+    await expect(example).toContainText('صفّان من مختبر أ ما بكفّوا');
+    await expect(example).toContainText('تبديل حالتي التوفّر يعني إن المعيار ما تحقق');
     const jump = example.getByRole('link', { name: 'شوف كيف توثّق اختبار المعيار الجديد' });
     expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await jump.press('Enter');

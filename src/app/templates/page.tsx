@@ -338,6 +338,10 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           <p>في مثال <bdi dir="ltr">BorrowHub</bdi>، بند النطاق صار يذكر مختبرين للنسخة التالية حسب <bdi dir="ltr">DEC-002</bdi>، لكن معيار القبول لسه يفحص مختبرًا واحدًا حسب <bdi dir="ltr">DEC-001</bdi>.</p>
           <p>سجّل مكان البند ومعيار القبول ونسخة الوثيقة. ارجع لمصدر القرار وتاريخ سريانه، واقترح تحديث المعيار لنفس النسخة. قبل إغلاق الملاحظة، راجع إن النص والمعيار والقرار الساري اتطابقوا. هذا فحص للوثيقة، مش دليل إن التطبيق عرض المختبرين.</p>
           <p>وقت يصير المعيار الجديد معتمد، افحص عرض التوفّر من مختبرين على نسخة محددة. خليك محتفظ بنتيجة اختبار المختبر الواحد، وسجّل الحالة الجديدة «لم تُنفّذ» لحد ما تجربها.</p>
+          <dl className="space-y-1 rounded-lg border border-[var(--border-color)] p-3">
+            <div><dt className="font-bold text-[var(--text-main)]">بيانات البداية المقترحة</dt><dd>مختبر أ: كاميرا متاحة. مختبر ب: كاميرا غير متاحة. الكاميرتان بنفس الاسم في بيانات التجربة.</dd></div>
+            <div><dt className="font-bold text-[var(--text-main)]">شو لازم نشوف؟</dt><dd>عند فتح القائمة، طابق كل حالة توفّر مع اسم مختبرها. صفّان من مختبر أ ما بكفّوا؛ وحتى إذا ظهر المختبران، تبديل حالتي التوفّر يعني إن المعيار ما تحقق.</dd></div>
+          </dl>
           <div className="flex flex-wrap gap-x-3">
             <a href={`#${PROJECT_STARTER_DRAFTS[1].id}`} className={`mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمثال القرار في سجل القرارات</a>
             <a href="#qa-criterion-change" className={`mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف كيف توثّق اختبار المعيار الجديد</a>
