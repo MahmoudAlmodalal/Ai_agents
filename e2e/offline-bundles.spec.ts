@@ -310,6 +310,29 @@ test.describe('production offline bundles', () => {
     const card = saved.getByRole('article').filter({ has: saved.locator(`#saved-lesson-${slug}`) });
     const savedResume = card.getByRole('link', { name: /تابع من: قائمة التحقق/ });
     await expect(savedResume).toHaveAttribute('href', route + '#reader-checklist');
+    const read = card.getByRole('link', { name: /قراءة الدرس/ });
+    const clearPlace = offlinePicker.getByRole('button', { name: 'امسح الموضع' });
+    const savePlace = offlinePicker.getByRole('button', { name: 'احفظ الموضع' });
+    const placeStatus = offlinePicker.getByRole('status');
+    if (!await clearPlace.isVisible()) await offlinePicker.locator('summary').press('Enter');
+    await savedResume.focus();
+    await expect(savedResume).toBeFocused();
+    await clearPlace.press('Enter');
+    await expect(placeStatus).toHaveText('انمسح موضع الرجوع فقط.');
+    await expect(savedResume).toHaveCount(0);
+    await expect(read).toBeFocused();
+    await offlinePicker.getByRole('combobox').selectOption('reader-checklist');
+    await savePlace.press('Enter');
+    await expect(savedResume).toBeVisible();
+    await expect(read).toBeFocused();
+    const search = saved.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await search.focus();
+    await clearPlace.press('Enter');
+    await expect(savedResume).toHaveCount(0);
+    await expect(search).toBeFocused();
+    await offlinePicker.getByRole('combobox').selectOption('reader-checklist');
+    await savePlace.press('Enter');
+    await expect(savedResume).toBeVisible();
     await savedResume.focus();
     await context.setOffline(false);
     await expect(saved.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' })).toBeVisible();
@@ -1617,8 +1640,12 @@ test.describe('production offline bundles', () => {
     const route = `/learn/${slug}`;
     await page.goto(route);
     await waitForController(page);
+    const onlineVersion = await page.locator('.learning-activities').getAttribute('data-offline-content-version');
+    expect(onlineVersion).toMatch(/^\d+$/);
     await saveCurrentTopic(page);
-    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    const saved = await activeBundle(page, slug);
+    expect(saved?.manifest.complete).toBe(true);
+    expect(String(saved?.payload.contentVersion)).toBe(onlineVersion);
     await page.close();
 
     await context.setOffline(true);
@@ -1641,7 +1668,7 @@ test.describe('production offline bundles', () => {
     await expect(summary).toBeFocused();
     await expect(trace.getByText(/سجّله كسؤال مفتوح/)).toBeVisible();
     await expect(trace.locator('pre code')).toContainText('[ID أو لم يُكتب]');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', onlineVersion!);
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

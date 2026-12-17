@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState, type MouseEventHandler } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, type MouseEventHandler } from 'react';
 import Link from 'next/link';
 import {
   Trash2,
@@ -43,6 +43,14 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   onOpen: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const [place, setPlace] = useState<readonly [id: string, label: string] | null>(null);
+  const resumeLink = useRef<HTMLAnchorElement>(null);
+  const focusFallback = useRef<HTMLAnchorElement | null>(null);
+  useLayoutEffect(() => {
+    if (place || !focusFallback.current) return;
+    const target = focusFallback.current;
+    focusFallback.current = null;
+    if (target.isConnected && document.activeElement === document.body) target.focus();
+  }, [place]);
   useEffect(() => {
     let alive = true;
     let revision = 0;
@@ -50,7 +58,12 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
     const refresh = async () => {
       const currentRevision = ++revision;
       const finish = (value: typeof place) => {
-        if (alive && revision === currentRevision) setPlace(value);
+        if (!alive || revision !== currentRevision) return;
+        const link = resumeLink.current;
+        focusFallback.current = !value && link && document.activeElement === link
+          ? link.closest('article')?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]') ?? null
+          : null;
+        setPlace(value);
       };
       try {
         // Normal navigation may fetch the current version when online. A
@@ -82,7 +95,7 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
 
   if (!place || (isOnline && current?.version !== item.contentVersion)) return null;
-  return <a data-saved-resume-slug={item.slug} href={`/learn/${item.slug}#${place[0]}`} onClick={onOpen} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+  return <a ref={resumeLink} data-saved-resume-slug={item.slug} href={`/learn/${item.slug}#${place[0]}`} onClick={onOpen} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
   </a>;
 }
