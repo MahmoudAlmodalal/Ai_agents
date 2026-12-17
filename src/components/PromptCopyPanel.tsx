@@ -495,8 +495,13 @@ export function PromptCopyPanel({
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-600 px-3 text-xs font-bold focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-60">
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل النص المعدّل (خاص)
         </button>
+        <a download={`${promptSlug}.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(body)}`}
+          aria-describedby="original-prompt-file-scope"
+          className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-600 px-3 text-xs font-bold underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-emerald-300">
+          نزّل الأصل بدل النص المعدّل
+        </a>
         <p id="prompt-private-file-version" className="basis-full text-xs font-bold leading-6 text-slate-100">{downloadVersionLabel}</p>
-        <p id="prompt-private-file-scope" className="text-xs leading-6 text-slate-300">الملف يتضمن النص الحالي وقد يحتوي تفاصيل مشروعك. راجعه قبل المشاركة. التنزيل ما بيحفظ التخصيص بالمتصفح ولا بيرسله لحدا.</p>
+        <p id="prompt-private-file-scope" className="text-xs leading-6 text-slate-300">ملف النص المعدّل يتضمن النص الحالي وقد يحتوي تفاصيل مشروعك. راجعه قبل المشاركة. التنزيل ما بيحفظ التخصيص بالمتصفح ولا بيرسله لحدا.</p>
       </div>}
 
       {!ready && <p className="border-b border-slate-800 px-4 py-3 text-sm leading-7 text-slate-300">

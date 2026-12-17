@@ -690,6 +690,18 @@ test('the private prompt download uses the unsaved text without changing stored 
   expect(await readFile(await download.path(), 'utf8')).toBe(expected);
   await expect(page).toHaveURL(route);
   await expect(field).toHaveValue(expected);
+  await expect(downloadLink).toBeFocused();
+  await page.keyboard.press('Tab');
+  const publicSource = page.getByRole('link', { name: 'نزّل الأصل بدل النص المعدّل', exact: true });
+  await expect(publicSource).toBeFocused();
+  await expect(publicSource).toHaveAccessibleDescription(/من المصدر فقط، بدون تخصيصك أو مدخلات مشروعك/);
+  expect((await publicSource.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [originalDownload] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+  expect(originalDownload.suggestedFilename()).toBe(slug + '.txt');
+  expect(await readFile(await originalDownload.path(), 'utf8')).toBe(original);
+  await expect(field).toHaveValue(expected);
+  await expect(edit).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(route);
   await context.setOffline(false);
   await page.reload();
   await expect(edit).toBeEnabled();
