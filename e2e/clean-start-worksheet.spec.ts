@@ -324,6 +324,13 @@ test('a local fixture outside the delivered revision is a setup blocker rather t
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
+    const back = panel.getByRole('link', { name: 'راجع مثال مطابقة بيانات البداية' });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-fixture-content');
+    const content = page.getByRole('heading', { name: 'إذا الملف اتولّد، افحص محتواه قبل الميزة' });
+    await expect(content).toBeFocused();
+    await expect(content).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
