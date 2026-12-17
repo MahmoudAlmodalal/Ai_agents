@@ -35,7 +35,7 @@ function BackToNamesIndex({ filtered }: { filtered: boolean }) {
 }
 
 export default function GlossarySearch() {
-  const [{ query, displaced }, setLookup] = useState({ query: '', displaced: '' });
+  const [{ query, displaced }, setLookup] = useState<{ query: string; displaced: { query: string; anchor: string } | null }>({ query: '', displaced: null });
   const [ready, setReady] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -52,7 +52,7 @@ export default function GlossarySearch() {
   const indexTerms = [...visible, ...additionalResults];
   const showIndex = !filtered || indexTerms.length > 1;
   function changeLookup(value: string) {
-    setLookup({ query: value, displaced: '' });
+    setLookup({ query: value, displaced: null });
     search.current?.focus();
   }
 
@@ -63,7 +63,7 @@ export default function GlossarySearch() {
     const url = new URL(window.location.href);
     url.hash = '';
     window.history.replaceState(window.history.state, '', url);
-    changeLookup(displaced);
+    changeLookup(displaced.query);
     search.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
 
@@ -76,8 +76,12 @@ export default function GlossarySearch() {
       const id = fragment.slice(1);
       const fields = fragmentFields.get(id);
       if (!fields) return;
-      setLookup(previous => glossaryMatches(previous.query, fields) ? previous
-        : { query: '', displaced: previous.query });
+      setLookup(previous => {
+        if (!glossaryMatches(previous.query, fields)) return { query: '', displaced: { query: previous.query, anchor: id } };
+        return previous.displaced && previous.displaced.anchor !== id
+          ? { ...previous, displaced: { ...previous.displaced, anchor: id } }
+          : previous;
+      });
       // An exact definition chosen by fragment takes priority over a search
       // that hid it. Let React render it before moving keyboard focus.
       frame = window.requestAnimationFrame(() => {
@@ -93,7 +97,7 @@ export default function GlossarySearch() {
     const onHash = () => focusDefinition(true);
     const previous = glossaryReturn.take(window.location.href);
     if (previous) {
-      setLookup({ query: previous.query, displaced: '' });
+      setLookup({ query: previous.query, displaced: null });
       setReturnAnchor(previous.anchor);
     } else {
       focusDefinition(false);
@@ -116,6 +120,16 @@ export default function GlossarySearch() {
     return () => window.cancelAnimationFrame(frame);
   }, [returnAnchor]);
 
+  function renderDisplacedSearch(anchor: string) {
+    if (displaced?.anchor !== anchor) return null;
+    const noteId = anchor + '-displaced-search';
+    return <div className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-6 text-[var(--text-muted)]">
+        <p id={noteId}>وقفنا الفلتر السابق عشان يفتح التعريف المطلوب. تقدر ترجع لنفس البحث.</p>
+        <button type="button" aria-describedby={noteId} onClick={restoreDisplacedLookup}
+          className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">ارجع للبحث السابق</button>
+      </div>;
+  }
+
   function renderEditSearch() {
     return <button type="button" onClick={() => {
       const input = search.current;
@@ -135,7 +149,7 @@ export default function GlossarySearch() {
     {ready ? <div>
       <label htmlFor="glossary-search" className="block font-bold">ابحث في المصطلحات</label>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setLookup({ query: event.target.value, displaced: '' })} onKeyDown={event => {
+        <input ref={search} id="glossary-search" type="search" dir="auto" value={query} aria-describedby="glossary-search-keys" aria-keyshortcuts="Enter Escape" onChange={event => setLookup({ query: event.target.value, displaced: null })} onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) {
             event.preventDefault();
@@ -152,11 +166,7 @@ export default function GlossarySearch() {
         {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
       </div>
       <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول تعريف، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
-      {displaced && <div className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-6 text-[var(--text-muted)]">
-        <p id="glossary-displaced-search">وقفنا الفلتر السابق عشان يفتح التعريف المطلوب. تقدر ترجع لنفس البحث.</p>
-        <button type="button" aria-describedby="glossary-displaced-search" onClick={restoreDisplacedLookup}
-          className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">ارجع للبحث السابق</button>
-      </div>}
+
     </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
       التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
     </p>}
@@ -191,6 +201,7 @@ export default function GlossarySearch() {
           <div>
             <h2 id={item.anchor} tabIndex={-1} className={`font-mono font-bold text-[var(--primary)] ${anchorClass}`} lang="en" dir="ltr">{item.term}</h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
+            {renderDisplacedSearch(item.anchor)}
           </div>
           <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border-color)] pt-2">
             <Link
@@ -222,6 +233,7 @@ export default function GlossarySearch() {
             <p className="mb-1 text-xs font-bold text-[var(--text-muted)]">تعريف إضافي من شروحات الدروس</p>
             <h2 id={item.anchor} tabIndex={-1} className={`font-bold text-[var(--primary)] ${anchorClass}`}>{item.label}</h2>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{item.meaning}</p>
+            {renderDisplacedSearch(item.anchor)}
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
               <Link href={item.href} data-glossary-result={item.anchor} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
               {firstMatchAnchor === item.anchor && renderEditSearch()}

@@ -44,7 +44,12 @@ test('a glossary fragment restored by Back is visible even if the active search 
   await expect(accepted).toBeInViewport();
   await expect(page.locator('main article')).toHaveCount(35);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
-  const restore = page.getByRole('button', { name: 'ارجع للبحث السابق' });
+  const targetCard = accepted.locator('xpath=ancestor::aside[1]');
+  const restore = targetCard.getByRole('button', { name: 'ارجع للبحث السابق' });
+  await expect(page.getByRole('button', { name: 'ارجع للبحث السابق' })).toHaveCount(1);
+  await expect(restore).toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(restore).toBeFocused();
   await expect(restore).toHaveAccessibleDescription(/وقفنا الفلتر السابق عشان يفتح التعريف المطلوب/);
   expect((await restore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await restore.press('Enter');
