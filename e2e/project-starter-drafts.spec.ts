@@ -737,3 +737,34 @@ test('test results lead directly to the handoff evidence-version check without s
     await context.close();
   }
 });
+
+test('test-logging index jumps to three different scenarios by keyboard without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#template-test-results-title');
+    const nav = page.getByRole('navigation', { name: 'أمثلة توثيق الاختبار حسب الحالة' });
+    const ids = new Set<string>();
+    for (const [label, phrase] of [
+      ['فحصت جزءًا من المعيار', 'عدم إنشاء سجل: لم يُفحص'],
+      ['أعدت الاختبار بعد تعديل', 'حطّ رابط سجل RUN-01'],
+      ['تغيّر معيار القبول', 'لا تنقل نجاحه للمعيار الجديد'],
+    ]) {
+      const link = nav.getByRole('link', { name: label, exact: true });
+      const id = (await link.getAttribute('href'))!.slice(1);
+      ids.add(id);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#' + id);
+      const summary = page.locator('summary#' + id);
+      await expect(summary).toBeFocused();
+      await expect(summary).toBeInViewport();
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      await expect(summary.locator('..')).toContainText(phrase);
+    }
+    expect(ids.size).toBe(3);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

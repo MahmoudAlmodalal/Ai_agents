@@ -153,13 +153,20 @@ export default function TemplatesPage() {
       <section aria-labelledby="template-test-results-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
         <h2 id="template-test-results-title" className="text-xl font-black">مسودة لتوثيق الاختبارات</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
+        <nav aria-label="أمثلة توثيق الاختبار حسب الحالة" className="mb-3 flex flex-wrap gap-x-3 text-sm">
+          {[
+            ['qa-partial-check', 'فحصت جزءًا من المعيار'],
+            [QA_RETEST_EXAMPLE_ID, 'أعدت الاختبار بعد تعديل'],
+            ['qa-criterion-change', 'تغيّر معيار القبول'],
+          ].map(([id, label]) => <a key={id} href={`#${id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{label}</a>)}
+        </nav>
         <ProjectDraftDetails draft={PROJECT_TEST_RESULTS_DRAFT} />
         <div className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
           <p><strong>الفحص وقف قبل الإجراء؟</strong> اكتب «لم يُشغّل» للحالة، وسجّل آخر خطوة تمت والعائق تحت «الدليل أو سبب عدم التشغيل». فشل التجهيز مش نتيجة فشل للميزة.</p>
           <a href={'/learn/production/15#' + QA_BLOCKED_SETUP_EXAMPLE_ID} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال توثيق عائق التجهيز</a>
         </div>
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
-          <summary className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>ظهرت رسالة الخطأ، بس ما فحصنا التخزين. شو بنكتب؟</summary>
+          <summary id="qa-partial-check" className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>ظهرت رسالة الخطأ، بس ما فحصنا التخزين. شو بنكتب؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المطلوب من طلب استعارة تجريبي ناقص حقل: تظهر رسالة الخطأ وما ينضاف سجل جديد. في المثال ظهرت الرسالة المتوقّعة، بس فحص سجلّ الطلبات في قاعدة الاختبار ما انشغّل.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل «رسالة الخطأ: طابقت المتوقع» و«عدم إنشاء سجل: لم يُفحص». لا تعطي الحالة كلها نجاح، ولا تمحُ الجزء اللي فحصته بكلمة «لم يُشغّل». اكتب شو اكتمل وشو لسه بده تحقق.</p>
           <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل حدود الفحص</a>
