@@ -1194,6 +1194,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           hasNext={activeIndex < TOPICS.length - 1}
           hasPrev={activeIndex > 0}
           totalTopics={TOPICS.length}
+          catalogIsFiltered={isFiltered}
           openDiagramInitially={previewDiagramRequested}
           opener={previewOpener.current}
           getFallbackReturnTarget={getPreviewFallback}

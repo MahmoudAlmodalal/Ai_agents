@@ -402,3 +402,45 @@ test('closing a preview after removing its favorite restores focus to the next c
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('preview neighbors follow course order without changing the favorites list', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const saved = ['project-idea-mvp', 'prd-specification'];
+  await page.addInitScript(slugs => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(slugs)), saved);
+  await page.goto('/');
+  const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await expect(favorites).toBeEnabled();
+  await favorites.press('Enter');
+  const cards = page.locator('article.topic-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(1).locator('h3 a')).toHaveAttribute('href', '/learn/prd-specification');
+  const opener = cards.first().getByRole('button', { name: 'معاينة سريعة' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const prev = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  await expect(prev).toBeDisabled();
+  await expect(next).toHaveAccessibleDescription('التنقّل حسب ترتيب المسار، مش حسب الفلتر الحالي.');
+  await expect(dialog.locator('#preview-course-order')).toBeInViewport();
+  await next.press('Enter');
+  await expect(dialog).toHaveAccessibleName(/Grill Me/);
+  await expect(next).toBeFocused();
+  await expect(dialog.getByRole('button', { name: 'حفظ في المفضلة', exact: true })).toBeVisible();
+  for (const control of [prev, next]) {
+    await expect(control).toBeInViewport();
+    const rect = (await control.boundingBox())!;
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+    expect(rect.width).toBeGreaterThanOrEqual(44);
+  }
+  expect((await prev.boundingBox())!.x).toBeGreaterThan((await next.boundingBox())!.x);
+  await expect(prev.locator('[aria-hidden="true"]')).toHaveText('→');
+  await expect(next.locator('[aria-hidden="true"]')).toHaveText('←');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(opener).toBeFocused();
+  await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards).toHaveCount(2);
+  expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify(saved));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

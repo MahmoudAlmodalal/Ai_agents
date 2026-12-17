@@ -21,6 +21,7 @@ interface TopicDetailModalProps {
   hasNext: boolean;
   hasPrev: boolean;
   totalTopics: number;
+  catalogIsFiltered?: boolean;
   openDiagramInitially?: boolean;
   opener?: HTMLElement | null;
   getFallbackReturnTarget?: () => HTMLElement | null;
@@ -38,6 +39,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   hasNext,
   hasPrev,
   totalTopics,
+  catalogIsFiltered = false,
   openDiagramInitially = false,
   opener,
   getFallbackReturnTarget,
@@ -540,46 +542,37 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
           {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
         </div>
 
-        {/* Sticky Modal Footer with Next / Prev and Keyboard Hints */}
-        <div className="px-3 sm:px-6 py-2.5 sm:py-3 bg-[var(--bg-surface)] border-t border-[var(--border-color)] flex items-center justify-between gap-2 shrink-0 no-print">
+        {/* Preview neighbors use the course order, not the filtered cards beneath the dialog. */}
+        <div className="grid shrink-0 grid-cols-2 items-center gap-x-2 gap-y-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6 no-print">
+          <div className="col-span-2 text-center text-[11px] text-[var(--text-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-xs">
+            <span>موضوع {topic.number} · {totalTopics} موضوعًا متاحًا</span>
+            <span className="mx-1 opacity-40">·</span>
+            <span className="font-bold text-[var(--brand-primary)]">{Math.round(readingProgress)}%</span>
+            <span className="hidden md:inline"> · الأسهم <bdi dir="ltr">← →</bdi> للتنقّل</span>
+            {catalogIsFiltered && (
+              <p id="preview-course-order" className="mt-0.5">التنقّل حسب ترتيب المسار، مش حسب الفلتر الحالي.</p>
+            )}
+          </div>
           <button
+            type="button"
             onClick={() => onNavigateTopic('prev')}
             disabled={!hasPrev}
-            className="min-h-[44px] min-w-[44px] px-3 sm:px-4 rounded-xl text-xs font-bold border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--border-color)] transition-colors cursor-pointer flex items-center gap-1.5"
-            title="الانتقال إلى الموضوع السابق (السهم الأيمن →)"
+            aria-describedby={catalogIsFiltered ? 'preview-course-order' : undefined}
+            className="col-start-1 flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-xs font-bold text-[var(--text-main)] transition-colors hover:bg-[var(--border-color)] disabled:cursor-not-allowed disabled:opacity-40 sm:row-start-1 sm:px-4"
           >
-            <span>→</span>
-            <span className="hidden xs:inline">الموضوع</span>
-            <span>السابق</span>
-            <kbd className="hidden sm:inline font-mono text-[10px] bg-[var(--border-color)] text-[var(--text-muted)] px-1 py-0.2 rounded">
-              →
-            </kbd>
+            <span aria-hidden="true" dir="ltr">→</span>
+            <span>السابق في المسار</span>
           </button>
-
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-[var(--text-muted)]">
-            <span>موضوع {topic.number} · {totalTopics} موضوعًا متاحًا</span>
-            <span className="opacity-40">·</span>
-            <span className="font-bold text-[var(--brand-primary)]">
-              {Math.round(readingProgress)}%
-            </span>
-            <span className="hidden md:inline opacity-40">·</span>
-            <span className="hidden md:inline text-[10px] text-[var(--text-faint)] font-sans">
-              (استخدم <kbd className="font-mono bg-[var(--border-color)] px-1 rounded">←</kbd> <kbd className="font-mono bg-[var(--border-color)] px-1 rounded">→</kbd> للتنقل)
-            </span>
-          </div>
-
           <button
+            type="button"
             onClick={() => onNavigateTopic('next')}
             disabled={!hasNext}
-            className="min-h-[44px] min-w-[44px] px-3 sm:px-4 rounded-xl text-xs font-bold border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[var(--border-color)] transition-colors cursor-pointer flex items-center gap-1.5"
-            title={nextTopicPending ? 'الموضوع التالي متاح للقراءة؛ خطوات التطبيق والمخرجات قيد الاستكمال' : 'الانتقال إلى الموضوع التالي (السهم الأيسر ←)'}
+            aria-describedby={catalogIsFiltered ? 'preview-course-order' : undefined}
+            className="col-start-2 flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-xs font-bold text-[var(--text-main)] transition-colors hover:bg-[var(--border-color)] disabled:cursor-not-allowed disabled:opacity-40 sm:col-start-3 sm:row-start-1 sm:px-4"
+            title={nextTopicPending ? 'الموضوع التالي متاح للقراءة؛ خطوات التطبيق والمخرجات قيد الاستكمال' : undefined}
           >
-            <kbd className="hidden sm:inline font-mono text-[10px] bg-[var(--border-color)] text-[var(--text-muted)] px-1 py-0.2 rounded">
-              ←
-            </kbd>
-            <span className="hidden xs:inline">الموضوع</span>
-            <span>التالي</span>
-            <span>←</span>
+            <span>التالي في المسار</span>
+            <span aria-hidden="true" dir="ltr">←</span>
           </button>
         </div>
       </motion.div>
