@@ -462,6 +462,12 @@ test('the list practice links to blank evidence for an attempted retry', async (
       panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await draft.inputValue());
+    const back = panel.getByRole('link', { name: 'راجع تمرين تعذّر التحميل بعد تغيير الفلتر' });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-filter-practice');
+    await expect(exercise.getByRole('heading')).toBeFocused();
+    await expect(exercise.getByText(/عدد المؤرشف غير معروف/)).not.toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

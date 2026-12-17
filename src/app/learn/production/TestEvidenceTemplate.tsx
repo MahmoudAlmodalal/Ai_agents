@@ -21,5 +21,6 @@ export function TestEvidenceTemplate() {
       <p>في مشروعك سجّل النتيجة الفعلية بعد التشغيل، مش من المثال. وحتى لو نجح فحص العدّ، ما بيثبت إن الرقم ظهر صح بالواجهة؛ هذا فحص منفصل.</p>
     </details>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
+    <a href="/learn/production/17#clean-start-filter-practice" className={`${styles.secondary} mt-3`}>راجع تمرين تعذّر التحميل بعد تغيير الفلتر</a>
   </details>;
 }
