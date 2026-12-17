@@ -1189,7 +1189,7 @@ export async function getTopicRollbackCandidate(slugOrId: string, { repairCopies
 export async function rollbackTopicOffline(
   slugOrId: string,
   targetBundleId?: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; reason?: 'target-unavailable' }> {
   if (typeof window === 'undefined' || !isOfflineStorageSupported()) {
     return { success: false, error: 'المتصفح لا يوفر دعم التخزين بدون إنترنت' };
   }
@@ -1201,14 +1201,14 @@ export async function rollbackTopicOffline(
     if (!resolvedBundleId) {
       const candidate = await getTopicRollbackCandidate(slug);
       if (!candidate || !candidate.bundleId) {
-        return { success: false, error: 'لا توجد نسخة سابقة مكتملة ومؤكدة لهذا الموضوع' };
+        return { success: false, reason: 'target-unavailable', error: 'لا توجد نسخة سابقة مكتملة ومؤكدة لهذا الموضوع' };
       }
       resolvedBundleId = candidate.bundleId;
     }
 
     const historical = await readHistoricalBundle(slug, resolvedBundleId);
     if (!historical) {
-      return { success: false, error: 'النسخة السابقة المطلوبة غير مكتملة أو غير متوفرة' };
+      return { success: false, reason: 'target-unavailable', error: 'النسخة السابقة المطلوبة غير مكتملة أو غير متوفرة' };
     }
 
     const worker = await getActiveWorker();

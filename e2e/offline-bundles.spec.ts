@@ -2870,6 +2870,36 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
   });
 
+  test('an evicted rollback candidate refreshes the saved card without replacing its active copy', async ({ page }) => {
+    await openTopic(page);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const before = await activeBundle(page);
+    expect(before?.pointer.cacheName).toBeTruthy();
+    await page.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 45_000 });
+    const active = await activeBundle(page);
+    expect(active?.pointer.bundleId).not.toBe(before?.pointer.bundleId);
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/saved');
+    const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await search.fill(TOPIC_SLUG);
+    const heading = page.locator(`#saved-lesson-${TOPIC_SLUG}`);
+    const card = heading.locator('xpath=ancestor::article');
+    const restore = card.getByRole('button', { name: /استعادة النسخة السابقة/ });
+    await expect(restore).toBeVisible();
+    expect(await page.evaluate(cacheName => caches.delete(cacheName), before!.pointer.cacheName)).toBe(true);
+    await restore.press('Enter');
+    await expect(page.getByText(/النسخة السابقة ما عادت متاحة للاستعادة/)).toBeVisible();
+    await expect(restore).toHaveCount(0);
+    await expect(heading).toBeFocused();
+    await expect(search).toHaveValue(TOPIC_SLUG);
+    await expect(card.getByRole('link', { name: /^قراءة الدرس :/ })).toBeVisible();
+    expect((await activeBundle(page))?.pointer.bundleId).toBe(active?.pointer.bundleId);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('clear-all reports storage failure instead of success and offers a safe exit', async ({ page }) => {
     await openTopic(page);
     await waitForController(page);

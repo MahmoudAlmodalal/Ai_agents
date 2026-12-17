@@ -348,7 +348,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         showToast(`تمت استعادة النسخة السابقة لموضوع "${title}"`);
         await loadTopics();
       } else {
-        showToast(res.error || 'تعذرت استعادة النسخة السابقة لهذا الموضوع', 'error');
+        if (document.activeElement === trigger || (!trigger.isConnected && document.activeElement === document.body)) {
+          (document.getElementById(savedLessonFragment(slug)) ?? searchInput.current ?? savedHeading.current)?.focus();
+        }
+        showToast(res.reason === 'target-unavailable'
+          ? 'النسخة السابقة ما عادت متاحة للاستعادة. إذا ظلّ رابط «قراءة الدرس» ظاهر، افتح النسخة اللي ما زالت متاحة.'
+          : 'تعذّر تأكيد الاستعادة. راجع إصدار النسخة الظاهر على بطاقة الدرس بعد إعادة الفحص.', 'error');
+        await loadTopics(true);
       }
     } finally {
       inFlightRollbacks.current.delete(slug);
