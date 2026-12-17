@@ -118,7 +118,9 @@ export default function CourseToolsGuide({
         <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm leading-7 text-[var(--text-muted)]">
           <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">محادثة ولا وكيل؟ اختَر حسب المطلوب</summary>
           <p><strong>بدك تحسم سؤالًا:</strong> إذا لسه ما عرفت مين بوافق على طلب الاستعارة، ابدأ بمحادثة أو ورقة. اكتب السؤال وصاحب القرار. ما بتحتاج صلاحية تعديل الملفات عشان تحسمه.</p>
+          <a href="/templates#starter-decisions-log" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل السؤال المفتوح في مسودة القرارات</a>
           <p className="mt-2"><strong>بدك تعدّل ملفًا:</strong> إذا القرار موثّق وبدك تضيف معيار قبول واحد، حدّد الملف والتغيير، وخلي الوكيل يعرض الفرق للمراجعة. إذا الملف متاح محليًا ما بتحتاج ربط خدمة خارجية لمجرد تعديله. افحص الفرق قبل اعتماد التعديل.</p>
+          <a href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق فرق معيار القبول في مسودة المراجعة</a>
           <a href="/learn/ai-coding-agent" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الفرق بين المحادثة ووكيل البرمجة</a>
         </details>
         <Link href="/templates" className="mt-4 inline-block font-bold text-[var(--primary)]">

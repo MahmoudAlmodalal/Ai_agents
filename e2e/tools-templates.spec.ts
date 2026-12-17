@@ -17,6 +17,23 @@ test('tool choice starts with the task and links to the exact lesson without scr
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await link.press('Enter');
     await expect(page).toHaveURL('/learn/ai-coding-agent');
+    for (const [label, id, placeholder] of [
+      ['سجّل السؤال المفتوح في مسودة القرارات', 'starter-decisions-log', 'ما الذي لم يُحسم؟'],
+      ['وثّق فرق معيار القبول في مسودة المراجعة', 'starter-prd-review', 'الوثيقة محل المراجعة'],
+    ] as const) {
+      await page.goto('/tools');
+      await question.press('Enter');
+      const task = example.getByRole('link', { name: label, exact: true });
+      expect((await task.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await task.press('Enter');
+      await expect(page).toHaveURL('/templates#' + id);
+      const summary = page.locator('#' + id);
+      await expect(summary).toBeFocused();
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const draft = summary.locator('..').locator('pre');
+      await expect(draft).toContainText(placeholder);
+      await expect(draft).not.toContainText('مين بوافق على طلب الاستعارة');
+    }
   } finally {
     await context.close();
   }
