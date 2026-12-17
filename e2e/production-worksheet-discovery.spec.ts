@@ -9,7 +9,7 @@ test('a learner opens the worksheet index from the production track and from the
   await link.press('Enter');
   await expect(page).toHaveURL('/templates#production-worksheets');
   await expect(list).toBeInViewport();
-  await expect(list.getByRole('list').getByRole('link')).toHaveCount(7);
+  await expect(list.getByRole('list').getByRole('listitem')).toHaveCount(7);
   await page.goBack();
   await expect(page).toHaveURL('/learn/production');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('من مشروع يعمل');

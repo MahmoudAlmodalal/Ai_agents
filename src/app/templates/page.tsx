@@ -258,13 +258,16 @@ export default function TemplatesPage() {
 
       <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
         <h2 id="production-worksheets-title" className="text-xl font-black">قوالب مسار الإنتاج داخل المحاضرات</h2>
-        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. الرابط يفتح المحاضرة نفسها. من هناك انسخ القالب أو نزّله كملف Markdown فارغ للتعبئة، بدون نتيجة جاهزة.</p>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. افتح القالب الفاضي لتنسخه أو تنزّله من المحاضرة، أو شوف أمثلة المحاضرة أولًا إذا بدك تعرف شو تكتب فيه.</p>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {PRODUCTION_WORKSHEETS.map(item => <li key={item.id} className="min-w-0">
-            <a href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] h-full flex-col gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 hover:border-[var(--primary)] ${focusRing}`}>
+          {PRODUCTION_WORKSHEETS.map(item => <li key={item.id} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
+            <a href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] flex-1 flex-col gap-1 rounded-t-xl p-3 hover:bg-[var(--bg-surface)] ${focusRing}`}>
               <span className="font-bold text-[var(--primary)]">{item.title}</span>
               <span className="text-xs leading-6 text-[var(--text-muted)]">{item.detail}</span>
               <span className="text-xs"><bdi dir="ltr"><code>{item.artifact}</code></bdi></span>
+            </a>
+            <a href={productionWorksheetPath(item.lesson, item.examplesId)} className={`flex min-h-[44px] items-center gap-1 rounded-b-xl border-t border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 hover:bg-[var(--bg-surface)] ${focusRing}`}>
+              {item.lesson === 14 ? 'مثال محاضرة' : 'أمثلة محاضرة'} <bdi dir="ltr">{item.lesson}</bdi>
             </a>
           </li>)}
         </ul>

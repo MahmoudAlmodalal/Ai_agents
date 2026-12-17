@@ -17,7 +17,7 @@ test('the templates directory links directly to seven production worksheets by k
   await expect(page).toHaveURL('/templates#production-worksheets');
   const index = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
   await expect(index).toBeFocused();
-  await expect(index.getByRole('list').getByRole('link')).toHaveCount(cards.length);
+  await expect(index.getByRole('list').getByRole('listitem')).toHaveCount(cards.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   for (const [title, file, lecture, anchor] of cards) {
     const link = index.getByRole('link', { name: new RegExp(title) });
@@ -98,7 +98,7 @@ for (const javaScriptEnabled of [true, false]) {
       page.on('download', () => { downloads += 1; });
       await page.goto('/templates#production-worksheets');
       const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
-      await expect(directory.getByRole('list').getByRole('link')).toHaveCount(7);
+      await expect(directory.getByRole('list').getByRole('listitem')).toHaveCount(7);
       const entry = directory.getByRole('complementary', { name: 'فهرس أدلة ملف الإنجاز' });
       await expect(entry).toContainText('مش بديل عن قوالب المحاضرات السبعة ولا حزمة تنزيل');
       const link = entry.getByRole('link', { name: 'افتح قالب فهرس أدلة ملف الإنجاز' });
@@ -276,3 +276,42 @@ test('a filename pasted from Arabic prose keeps its exact destination and never 
   }
   expect(downloads).toBe(0);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each production directory card separates its worksheet and example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    const targets = [
+      'save-preview-title', 'qa-evidence-example-index', 'draft-case-index', 'clean-start-cases',
+      'release-case-index', 'incident-case-index', 'demo-case-index',
+    ];
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      for (const [offset, [title, filename, lecture, worksheet]] of cards.entries()) {
+        await page.goto('/templates#production-worksheets');
+        const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+        const card = directory.getByRole('listitem').filter({ has: page.getByRole('link', { name: new RegExp(title) }) });
+        const template = card.getByRole('link', { name: new RegExp(title) });
+        const example = card.getByRole('link', { name: `${lecture === 14 ? 'مثال' : 'أمثلة'} محاضرة ${lecture}`, exact: true });
+        await expect(card.getByRole('link')).toHaveCount(2);
+        await expect(template).toHaveAttribute('href', `/learn/production/${lecture}#${worksheet}`);
+        await expect(template.locator('code')).toHaveText(filename);
+        expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(example).not.toHaveAttribute('download');
+        await template.focus();
+        await page.keyboard.press('Tab');
+        await expect(example).toBeFocused();
+        const target = targets[offset];
+        await example.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${lecture}#${target}`);
+        await expect(page.locator(`#${target}`)).toBeFocused();
+        await expect(page.locator(`#${target}`)).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
