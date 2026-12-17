@@ -236,7 +236,7 @@ export default function TemplatesPage() {
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> المستلم فتح نسخة الكود المقصودة، لكن رابط تقرير الاختبار طلب صلاحية مش عنده. سجّل «الوصول للكود: تأكّد» و«الوصول لدليل الاختبار: متعذّر». هاد مش فشل للاختبار، ومش تأكيد إن المستلم قدر يراجع النتيجة.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اطلب من صاحب الدليل يوافق على طريقة مشاركة مناسبة للمستلم، وبعدين أعد فحص الرابط بصلاحيته. لا تفتح الرابط للجميع لمجرّد إنه ما فتح معه.</p>
           <div className="mt-3 rounded-lg border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
-            <h3 className="font-bold text-[var(--text-main)]">فتح التقرير، بس طلع من نسخة قديمة</h3>
+            <h3 id="handoff-evidence-version" tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>فتح التقرير، بس طلع من نسخة قديمة</h3>
             <p>مثال ثاني: المستلم قدر يفتح التقرير، بس معرّف الإصدار جوّاه «أ» والتسليم للنسخة «ب». سجّل «الوصول: تأكّد» و«مطابقة نسخة الدليل: لم تطابق». تطابق اسم الملف ما بكفي، ونجاح اختبار «أ» مش دليل للنسخة «ب».</p>
             <p className="mt-1">بعد موافقة صاحب الدليل، شارك نسخة مصرح بها ومربوطة بالمعرّف المطلوب، وتأكد إن المستلم نفسه فتح هالنسخة. إذا بس إنت فتحتها بحسابك، سجّل «وصول المستلم: لم يُفحص».</p>
           </div>
@@ -366,6 +366,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}
           {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>
+          {draft.id === PROJECT_TEST_RESULTS_DRAFT.id && <a href="#handoff-evidence-version" className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قبل التسليم: تأكّد من نسخة دليل الاختبار</a>}
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
           {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
           <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>

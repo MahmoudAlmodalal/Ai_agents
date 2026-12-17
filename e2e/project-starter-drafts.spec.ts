@@ -698,3 +698,33 @@ test('the template index separates worked examples from blank downloads without 
     await context.close();
   }
 });
+
+test('test results lead directly to the handoff evidence-version check without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-test-results');
+    const results = page.locator('summary#starter-test-results');
+    if (await results.locator('..').getAttribute('open') === null) await results.press('Enter');
+    const link = results.locator('..').getByRole('link', { name: 'قبل التسليم: تأكّد من نسخة دليل الاختبار' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#handoff-evidence-version');
+    const heading = page.getByRole('heading', { name: 'فتح التقرير، بس طلع من نسخة قديمة' });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect(heading.locator('..')).toContainText('مطابقة نسخة الدليل: لم تطابق');
+    await page.keyboard.press('Tab');
+    const next = heading.locator('xpath=ancestor::details[1]').getByRole('link', { name: 'ارجع لمسودة التسليم وسجّل شو تأكّد' });
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-handoff');
+    const handoff = page.locator('summary#starter-handoff');
+    await expect(handoff).toBeFocused();
+    if (await handoff.locator('..').getAttribute('open') === null) await handoff.press('Enter');
+    await expect(handoff.locator('..').locator('pre')).not.toContainText('مطابقة نسخة الدليل: لم تطابق');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
