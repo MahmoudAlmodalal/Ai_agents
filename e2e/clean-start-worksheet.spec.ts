@@ -307,6 +307,10 @@ test('the assisted-start example and worksheet support a keyboard round trip', a
     await expect(example).toContainText('إعادة بعد معرفة الخطوة');
     await expect(example).toContainText('زميلًا ما شاف التلميح يبدأ من نسخة نظيفة');
     await expect(example).toContainText('إذا لقى المجلد من الدليل نفسه');
+    const guideVersion = example.getByRole('region', { name: 'شغّل النسخة المسلّمة، بس من دليل أحدث' });
+    await expect(guideVersion).toContainText('اشتغلت النسخة A باتّباع دليل B');
+    await expect(guideVersion).toContainText('تشغيلها بالوثائق المرفقة معها لم يُفحص');
+    await expect(guideVersion.locator('bdi code')).toHaveText('README.md');
     const toDraft = example.getByRole('link', { name: 'افتح قالب توثيق المساعدة وإعادة التشغيل' });
     expect((await toDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await toDraft.press('Enter');
@@ -318,7 +322,8 @@ test('the assisted-start example and worksheet support a keyboard round trip', a
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/معرفة المجرب قبل المحاولة:.*أول مرة بدون تلميح \/ إعادة بعد معرفة خطوة \/ غير معروفة/);
     await expect(field).toHaveValue(/إعادة التشغيل من الدليل وحده:.*نسخة الدليل، الخطوة التي وجدها المجرب فيه/);
-    await expect(field).not.toHaveValue(/web\//);
+    await expect(field).toHaveValue(/مرجع تعليمات التشغيل التي اتّبعها المجرب فعلًا.*معرّف الدليل وهل طابق مرجع التسليم/);
+    await expect(field).not.toHaveValue(/web\/|اشتغلت النسخة A/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
