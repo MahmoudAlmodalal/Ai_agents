@@ -582,3 +582,35 @@ test('a learner can review a sketch alone without claiming a user test, even wit
     await context.close();
   }
 });
+
+test('an undecided rule remains a question instead of becoming the first coding task', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start#starter-first-task');
+    const first = page.locator('summary#starter-first-task');
+    const panel = first.locator('..');
+    if (await panel.getAttribute('open') === null) await first.press('Enter');
+    const question = panel.getByText('طيب إذا شرط المهمة نفسه لسه مفتوح؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer).toContainText('افحص الاسم الفارغ وحده إذا ممكن تفصله');
+    await expect(answer).toContainText('هل ينفع حفظ واجب بدون موعد؟');
+    await expect(answer).toContainText('خلي مخرجك الأول توثيق السؤال، مش تغيير الكود');
+    await expect(answer).toContainText('غير محسومة');
+    await answer.getByRole('link', { name: 'افتح مسودة سجل قرار الموعد', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const draft = page.locator('summary#starter-decisions-log');
+    await expect(draft).toBeFocused();
+    const sheet = draft.locator('..');
+    if (await sheet.getAttribute('open') === null) await draft.press('Enter');
+    const markdown = sheet.locator('pre');
+    await expect(markdown).toContainText('[اسم المشروع]');
+    await expect(markdown).not.toContainText('هل ينفع حفظ واجب بدون موعد؟');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
