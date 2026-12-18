@@ -177,16 +177,19 @@ export default async function ProductionLessonPage({ params }: Props) {
       <section className={styles.evidence} aria-labelledby={PRODUCTION_OUTPUT_ID}>
         <FileText size={23} aria-hidden="true" />
         <div>
-          <h2 id={PRODUCTION_OUTPUT_ID} tabIndex={-1} className={styles.jumpTarget}>مخرج المحاضرة: <code dir="ltr">{lesson.artifact}</code></h2>
+          <h2 id={PRODUCTION_OUTPUT_ID} tabIndex={-1} className={styles.jumpTarget}>مخرج المحاضرة: <code><bdi dir="ltr">{lesson.artifact}</bdi></code></h2>
           <p className={styles.artifactSummary}>{lesson.artifactSummary}</p>
-          <p>اكتب ما نفّذته، وكيف تحققت منه، وما بقي غير مؤكد. لو استخدمت <bdi dir="ltr">AI Agent</bdi>، اطلب منه مراجعة الدليل فقط وتحديد ما ينقصه. راجع ملاحظاته بنفسك قبل تغيير مشروعك أو نسب أي نتيجة للاختبار.</p>
-          {lesson.number === 14 && <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب مراجعة الربط</a>}
-          {lesson.number === 15 && <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب أدلة الاختبار</a>}
-          {lesson.number === 16 && <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب تقييم الميزة</a>}
-          {lesson.number === 17 && <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب تجربة التشغيل</a>}
-          {lesson.number === 18 && <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب قرار الإصدار</a>}
-          {lesson.number === 19 && <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب سجلّ الملاحظة</a>}
-          {lesson.number === 20 && <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح مسودة عرض مشروعك</a>}
+          <p><strong>شو بتسلّم؟</strong> نسخة من الملف فيها نتيجة شغلك أنت: شو نفّذت، وكيف تحقّقت منه، وشو بقي غير مؤكّد. إذا ما شغّلت الفحص، اكتب «لم يُنفّذ» بدل ما تملأ النتيجة من المثال. لو استخدمت <bdi dir="ltr">AI Agent</bdi>، اطلب منه مراجعة الدليل فقط وتحديد ما ينقصه. راجع ملاحظاته بنفسك قبل تغيير مشروعك أو نسب أي نتيجة للاختبار.</p>
+          <div role="group" aria-label="القالب الفارغ لهذه المحاضرة" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <p><strong>وين تبدأ؟</strong> افتح القالب الفارغ، وبعدين انسخه أو نزّله وعبّيه بدليل مشروعك. القالب بدون تعبئة مش ملف تسليم، وفتحه ما بيبدأ تنزيل.</p>
+            {lesson.number === 14 && <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب مراجعة الربط</a>}
+            {lesson.number === 15 && <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب أدلة الاختبار</a>}
+            {lesson.number === 16 && <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب تقييم الميزة</a>}
+            {lesson.number === 17 && <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب تجربة التشغيل</a>}
+            {lesson.number === 18 && <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب قرار الإصدار</a>}
+            {lesson.number === 19 && <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب سجلّ الملاحظة</a>}
+            {lesson.number === 20 && <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح مسودة عرض مشروعك</a>}
+          </div>
           <div className="mt-3 border-t border-[var(--border-color)] pt-3">
             <p>قالب المحاضرة لتوثيق تمرينك. فهرس ملف الإنجاز اختياري، وبيجمع روابط الأدلة من كل المحاضرات بدون ما يرفع ملفاتك.</p>
             <a href={PORTFOLIO_SHEET_PATH} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح فهرس أدلة ملف الإنجاز</a>

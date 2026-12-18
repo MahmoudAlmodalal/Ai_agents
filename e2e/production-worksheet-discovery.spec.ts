@@ -148,7 +148,7 @@ for (const javaScriptEnabled of [true, false]) {
         const heading = section.getByRole('heading');
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        await expect(section).toContainText('ما بقي غير مؤكد');
+        await expect(section).toContainText('شو بقي غير مؤكّد');
         const back = section.locator(`a[href="#${worksheet}"]`);
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await back.press('Enter');

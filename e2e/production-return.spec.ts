@@ -129,3 +129,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the output explains what to submit before opening an empty worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      for (const { lesson, id, artifact } of PRODUCTION_WORKSHEETS) {
+        const route = '/learn/production/' + lesson;
+        await page.goto(route + '#evidence-title');
+        const output = page.getByRole('region', { name: /مخرج المحاضرة/ });
+        const heading = output.getByRole('heading');
+        await expect(heading).toContainText(artifact);
+        await expect(heading.locator('bdi[dir="ltr"]')).toHaveText(artifact);
+        await expect(output).toContainText('إذا ما شغّلت الفحص، اكتب «لم يُنفّذ»');
+        const group = output.getByRole('group', { name: 'القالب الفارغ لهذه المحاضرة' });
+        await expect(group).toContainText('القالب بدون تعبئة مش ملف تسليم');
+        const link = group.getByRole('link');
+        await expect(link).toHaveAttribute('href', '#' + id);
+        await expect(link).not.toHaveAttribute('download');
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(heading).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(link).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(route + '#' + id);
+        const summary = page.locator(`summary#${id}`);
+        await expect(summary).toBeFocused();
+        const panel = summary.locator('..');
+        if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+        await expect(panel.getByRole('link', { name: 'تنزيل القالب: ' + artifact, exact: true })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
