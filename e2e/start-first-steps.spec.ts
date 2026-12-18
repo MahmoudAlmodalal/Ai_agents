@@ -277,6 +277,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(copy).toBeFocused();
       }
       await page.keyboard.press('Tab');
+      await expect(panel.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(blank).toBeFocused();
       await page.keyboard.press('Tab');
       const readExample = panel.getByRole('link', { name: 'شوف مثال تعبئة مسودة السياق', exact: true });
@@ -610,6 +612,43 @@ test('an undecided rule remains a question instead of becoming the first coding 
     await expect(markdown).toContainText('[اسم المشروع]');
     await expect(markdown).not.toContainText('هل ينفع حفظ واجب بدون موعد؟');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('every starting point names one file and the working-feature card opens the exact blank QA worksheet', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/start');
+    const choices = page.getByRole('region', { name: 'اختَر نقطة البداية حسب مشروعك' });
+    for (const [id, filename] of [
+      ['start-idea-route', 'docs/PROJECT_CONTEXT.md'],
+      ['start-requirements-route', 'docs/user-flow.md'],
+      ['start-design-route', 'docs/FRONTEND_TASKS.md'],
+      ['start-working-route', 'qa-evidence.md'],
+    ] as const) {
+      const card = choices.locator('#' + id).locator('..');
+      const output = card.locator('p').filter({ hasText: 'أول مخرج:' });
+      await expect(output.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await expect(output.locator('code')).toHaveText(filename);
+    }
+    const card = choices.locator('#start-working-route').locator('..');
+    await expect(card.locator('p').filter({ hasText: 'أول مخرج:' })).toContainText('لم يُنفّذ');
+    const direct = card.getByRole('link', { name: 'افتح قالب أول بطاقة فحص', exact: true });
+    expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await direct.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/الحالة: لم يُنفّذ/);
+    expect(downloads).toBe(0);
   } finally {
     await context.close();
   }

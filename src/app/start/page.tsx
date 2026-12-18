@@ -10,6 +10,7 @@ import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
+import { productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 
 export const metadata = coursePageMetadata(
@@ -98,6 +99,7 @@ export default function StartPage() {
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-idea-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">ابدأ بالمسار الكامل: حدّد المشكلة والمستخدم وأول نسخة قبل اختيار الأدوات.</p>
+                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> فقرة سياق في <bdi dir="ltr"><code>docs/PROJECT_CONTEXT.md</code></bdi>: مين عنده المشكلة، وشو رح تجرّب بأول نسخة.</p>
                 <Link href="/learn/project-idea-mvp" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   ابدأ بالموضوع الأول
                 </Link>
@@ -136,6 +138,7 @@ export default function StartPage() {
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-requirements-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر رحلة وحدة من وثيقة المتطلبات. مثال: طالب يرسل طلب استعارة؛ ارسم طريقه للمراجعة وشو بصير إذا بياناته ناقصة. وثّق أي قرار لسه مفتوح قبل ما ترسمه كقاعدة.</p>
+                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> مخطط رحلة واحدة في <bdi dir="ltr"><code>docs/user-flow.md</code></bdi>، من نقطة البداية للنهاية مع حالة خطأ واحدة.</p>
                 <Link href="/learn/user-flow-modeling" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ارسم أول رحلة مستخدم</Link>
                 <Link href="/templates#reference-user-flow" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف حقول مرجع رحلة المستخدم</Link>
                 <section aria-labelledby="start-draft-prd" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
@@ -150,6 +153,7 @@ export default function StartPage() {
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-design-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت.</p>
+                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> مهمة واجهة واحدة في <bdi dir="ltr"><code>docs/FRONTEND_TASKS.md</code></bdi>، مع الحالة اللي رح تبنيها وكيف رح تعرف إنها ظهرت صح.</p>
                 <Link href="/learn/screen-inventory#screen-reference-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>
                 <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   خطّط أول مهمة للواجهة
@@ -168,9 +172,13 @@ export default function StartPage() {
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-working-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك ميزة بتشتغل على جهازك؟</h3>
                 <p className="text-sm leading-7 text-[var(--text-muted)]">خُد نفس مشروعك لمسار الإنتاج: افحص رحلة مهمة، جهّز نسخة تجريبية، واعرض نتيجة عندك دليل عليها.</p>
+                <p className="w-full rounded-lg border-s-2 border-[var(--primary)] bg-[var(--bg-surface)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)] [overflow-wrap:anywhere]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> بطاقة فحص واحدة في <bdi dir="ltr"><code>qa-evidence.md</code></bdi>: شو توقّعت، وشو شفت، وعلى أي نسخة. إذا لسه ما جرّبتها، اكتب «لم يُنفّذ».</p>
                 <Link href="/learn/production" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   افتح مسار الإنتاج
                 </Link>
+                <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  افتح قالب أول بطاقة فحص
+                </a>
                 <p className="border-t border-[var(--border-color)] pt-2 text-sm leading-7 text-[var(--text-muted)]">
                   <strong className="text-[var(--text-main)]">إذا الشاشة بتشتغل بردّ تمثيلي فقط:</strong> هاي بداية منيحة، بس مش دليل إن البيانات انحفظت. افحص رحلة واحدة مع الخادم وقاعدة اختبار قبل ما تعتبر الربط جاهز.
                 </p>
