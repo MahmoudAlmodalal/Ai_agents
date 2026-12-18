@@ -496,7 +496,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <nav id="dashboard-activity-summary" tabIndex={-1} className="mt-5 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="ملخص محلي للأنشطة المسجلة">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {([
-            ['زيارات حديثة', snapshot.recentlyViewed.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], '#section-recent-views', 'آخر المواضيع التي فتحتها'],
+            ['مواضيع زرتها مؤخرًا', validRecent.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], '#section-recent-views', 'عدد المواضيع الظاهرة بالقائمة، مش مرات الفتح'],
             ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, activityMetricIds['section-bookmarks'], '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
             ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, activityMetricIds['section-quizzes'], '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
             ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, activityMetricIds['section-assessments'], '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],

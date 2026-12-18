@@ -986,10 +986,10 @@ test.describe('Learner dashboard and export', () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/dashboard');
     const summary = page.getByRole('navigation', { name: 'ملخص محلي للأنشطة المسجلة' });
-    const visit = summary.getByRole('link', { name: /زيارات حديثة/ });
+    const visit = summary.getByRole('link', { name: /مواضيع زرتها مؤخرًا/ });
     const rating = summary.getByRole('link', { name: /مواضيع قيّمتها ذاتيًا/ });
 
-    await expect(visit).toContainText('آخر المواضيع التي فتحتها');
+    await expect(visit).toContainText('عدد المواضيع الظاهرة بالقائمة، مش مرات الفتح');
     await expect(rating).toContainText('موضوعات لها حكم واحد على الأقل');
     const box = await rating.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
@@ -1461,8 +1461,16 @@ test('reopening a lesson updates recency without adding a duplicate or a complet
     await page.goto(`/learn/${slug}`);
     await expect.poll(storedVisits).toEqual(expected);
   }
+  const unknown = 'retired-lesson-visit-fixture';
+  await page.evaluate((visits) => localStorage.setItem('engineering_guide_recently_viewed', JSON.stringify(visits)), [first, second, unknown]);
   await page.goto('/dashboard');
+  const metric = page.getByTestId('metric-recent-views');
+  await expect(metric.getByRole('link')).toHaveAccessibleName(/مواضيع زرتها مؤخرًا.*عدد المواضيع الظاهرة بالقائمة، مش مرات الفتح/);
+  await expect(metric.locator('strong')).toHaveText('2');
   const recent = page.getByRole('region', { name: 'زيارات المواضيع الأخيرة' });
+  await expect(recent).toContainText(unknown);
+  await expect(recent.getByRole('link', { name: new RegExp(unknown) })).toHaveCount(0);
+  await expect.poll(storedVisits).toEqual([first, second, unknown]);
   const rows = recent.locator('[data-dashboard-reading-entry]');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0).locator(':scope > div > a')).toHaveAttribute('href', `/learn/${first}`);
