@@ -83,6 +83,8 @@ for (const javaScriptEnabled of [true, false]) {
       const details = toggle.locator('..');
       await expect(details).toContainText('مثال افتراضي مستقل');
       await expect(details).toContainText('٠ فشل من ٥ محاولات');
+      await expect(details).toContainText('نتيجة الحفظ بتوصف المسار اليدوي فقط');
+      await expect(details).toContainText('موقوف، رجوعه لم يُفحص');
       await expect(details).toContainText('٢ فشل من ٢٠٠ (١٪)');
       await expect(details).toContainText('نجاح التخفيف مش إثبات لسبب العطل');
       const draft = page.locator(anchor);
