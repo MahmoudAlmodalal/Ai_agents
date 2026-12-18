@@ -590,6 +590,11 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 افتح نفس الدرس على الموقع
               </Link>
               <p id="saved-missing-copy-help" className="mt-1 text-xs">للقراءة من الموقع فقط. إذا بدك نسخة بدون نت، احفظها من داخل الدرس وانتظر تأكيد الحفظ.</p>
+              <a href={`/learn/${encodeURIComponent(linkedLesson)}#${READER_ANCHORS.saveTools}`} aria-describedby="saved-missing-save-help"
+                className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                افتح أدوات حفظ نفس الدرس
+              </a>
+              <p id="saved-missing-save-help" className="mt-1 text-xs">هذا الرابط بيوصلك لزر الحفظ، وما بحفظ الدرس تلقائيًا.</p>
             </>}
           </div>
         )}

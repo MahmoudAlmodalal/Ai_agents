@@ -2014,9 +2014,13 @@ test.describe('production offline bundles', () => {
     await expect(read).toHaveAttribute('href', '/learn/user-flow-modeling');
     await expect(read).toHaveAccessibleDescription(/للقراءة من الموقع فقط.*انتظر تأكيد الحفظ/);
     expect((await read.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const setup = page.getByRole('link', { name: 'افتح أدوات حفظ نفس الدرس', exact: true });
+    await expect(setup).toHaveAccessibleDescription(/ما بحفظ الدرس تلقائيًا/);
+    expect((await setup.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await context.setOffline(true);
     await expect(notice).toBeVisible();
     await expect(read).toHaveCount(0);
+    await expect(setup).toHaveCount(0);
     await context.setOffline(false);
     await expect(read).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -2026,12 +2030,17 @@ test.describe('production offline bundles', () => {
     await expect(page).toHaveURL('/saved#saved-lesson-user-flow-modeling');
     await expect(notice).toBeVisible();
     await expect(page.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
+    await setup.press('Enter');
+    await expect(page).toHaveURL('/learn/user-flow-modeling#reader-save-tools');
+    await expect(page.locator('#reader-save-tools')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeVisible();
   });
 
   test('an unknown saved-lesson fragment never creates a dead online destination', async ({ page }) => {
     await page.goto('/saved#saved-lesson-constructor');
     await expect(page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toBeVisible();
     await expect(page.getByRole('link', { name: 'افتح نفس الدرس على الموقع', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'افتح أدوات حفظ نفس الدرس', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true })).toBeVisible();
   });
 
