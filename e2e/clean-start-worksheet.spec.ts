@@ -569,3 +569,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('fresh source in an inherited shell does not prove the guide was sufficient', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-effective-config');
+    const summary = page.locator('summary#clean-start-effective-config');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'مجلد جديد، بس الجلسة ورثت إعدادًا من جهازك', exact: true });
+    await expect(example).toContainText('جلسة الطرفية ورثت اسم مجموعة البيانات الاصطناعية');
+    await expect(example).toContainText('الزميل ما وصل للحفظ');
+    await expect(example).toContainText('لا تنسخ ملف إعداداتك أو قيم اتصال حقيقية');
+    await expect(example).toContainText('إعادة الفحص لم تُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الإعداد الموروث', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('summary#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إعداد موروث من تشغيل سابق:.*كيف عرفت مصدره.*لم تُنفّذ/);
+    await expect(field).not.toHaveValue(/اسم مجموعة بيانات الاختبار مطلوب/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
