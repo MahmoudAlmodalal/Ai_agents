@@ -748,12 +748,14 @@ export function PromptCopyPanel({
           {staleCustomization && (
             <div className="mt-3 rounded-lg border border-amber-600/60 bg-amber-950/50 p-3 text-sm leading-6 text-amber-200">
               <p role="status">تغير النص الأصلي منذ حفظ هذا التخصيص. بقي نصك محفوظًا كما هو؛ راجع النسخة الأصلية الحالية ثم عدّل تخصيصك أو أعد ضبطه يدويًا.</p>
-              <details className="mt-2 rounded-lg border border-amber-500/70 px-3">
-                <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">اعرض الأصل الحالي بجانب تخصيصك</summary>
-                <p className="text-xs text-slate-200">هاي معاينة للقراءة. فتحها ما بغيّر نصّ المحرّر ولا بيحفظه، وزر النسخ بيظل ينسخ من المحرّر.</p>
-                <pre dir="auto" tabIndex={0} aria-label="معاينة الأصل الحالي للمقارنة" className="my-2 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-slate-900 p-3 font-mono text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">{body}</pre>
-              </details>
             </div>
+          )}
+          {(customization || draft !== body) && (
+            <details className="mt-3 rounded-lg border border-slate-600 px-3">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">اعرض الأصل الحالي بجانب تخصيصك</summary>
+              <p className="text-xs leading-6 text-slate-200">هاي معاينة للقراءة. فتحها ما بغيّر نصّ المحرّر ولا بيحفظه، وزر النسخ بيظل ينسخ من المحرّر.</p>
+              <pre dir="auto" tabIndex={0} aria-label="معاينة الأصل الحالي للمقارنة" className="my-2 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-slate-900 p-3 font-mono text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">{body}</pre>
+            </details>
           )}
         </div>
       ) : (

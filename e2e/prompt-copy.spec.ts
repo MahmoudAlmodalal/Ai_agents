@@ -165,6 +165,7 @@ test.describe('Prompt Library Journey', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+    const original = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
     await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
     const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
     const save = page.getByRole('button', { name: 'حفظ التخصيص', exact: true });
@@ -173,7 +174,11 @@ test.describe('Prompt Library Journey', () => {
     const saved = 'نسخة تدريبية محفوظة';
     const changed = 'تعديل تجريبي للنسخ فقط';
     await expect(page.getByText('ما في تخصيص محفوظ لهذا البرومبت حتى الآن.', { exact: true })).toBeVisible();
+    const compare = page.getByText('اعرض الأصل الحالي بجانب تخصيصك', { exact: true });
+    const preview = page.getByLabel('معاينة الأصل الحالي للمقارنة', { exact: true });
+    await expect(compare).toHaveCount(0);
     await editor.fill(saved);
+    await expect(compare).toBeVisible();
     await expect(dirty).toBeVisible();
     await save.press('Enter');
     await expect(clean).toBeVisible();
@@ -184,6 +189,16 @@ test.describe('Prompt Library Journey', () => {
     await expect(page.getByRole('status').filter({ hasText: 'حُفظ هذا التخصيص محليًا' })).toHaveCount(0);
     const copy = page.getByRole('button', { name: 'نسخ النسخة المحددة', exact: true });
     await expect(copy).toHaveAccessibleDescription(/النص الحالي من المحرّر، بما فيه التعديلات غير المحفوظة.*النسخ ما بيحفظ التخصيص/);
+    const savedBeforeComparison = await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'));
+    expect((await compare.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(preview).toBeHidden();
+    await compare.press('Enter');
+    await expect(compare).toBeFocused();
+    await expect(preview).toBeVisible();
+    expect(await preview.textContent()).toBe(original);
+    await expect(editor).toHaveValue(changed);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeComparison);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await copy.press('Enter');
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(changed);
     await expect(dirty).toBeVisible();
@@ -204,6 +219,13 @@ test.describe('Prompt Library Journey', () => {
     await page.reload();
     await expect(editor).toHaveValue(saved);
     await expect(clean).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'تغير النص الأصلي منذ حفظ هذا التخصيص' })).toHaveCount(0);
+    await expect(preview).toBeHidden();
+    await compare.press('Enter');
+    await expect(preview).toBeVisible();
+    expect(await preview.textContent()).toBe(original);
+    await expect(editor).toHaveValue(saved);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeComparison);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
