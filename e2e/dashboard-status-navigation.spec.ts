@@ -165,8 +165,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
       const draft = page.locator('#portfolio-sheet-source');
       await expect(draft).toBeFocused();
-      if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
-      const source = draft.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      const worksheet = draft.locator('..');
+      // The hydrated fragment handler may open the disclosure after native focus.
+      // Pressing Enter while waiting for that handler can close the newly open panel.
+      if (!javaScriptEnabled && await worksheet.getAttribute('open') === null) await draft.press('Enter');
+      await expect(worksheet).toHaveAttribute('open', '');
+      const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toBeVisible();
       expect(await source.inputValue()).toContain('لم يُشغّل');
       expect(await source.inputValue()).not.toContain('قيّمت زر الحفظ');

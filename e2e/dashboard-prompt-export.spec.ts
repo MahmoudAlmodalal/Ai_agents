@@ -180,11 +180,19 @@ test.describe('Learner dashboard and export', () => {
     const publicFiles = inspectWithPythonZipfile(await publicDownload.path());
     expect(publicFiles.get('course/topics/project-idea-mvp/lesson.html')).toContain('اختيار فكرة المشروع');
     expect(publicFiles.has('learner-data/records.json')).toBe(false);
+    expect(publicFiles.has('learner-data/activity-summary.md')).toBe(false);
+    expect(publicFiles.get('README.md')).toContain('افتح `index.html`');
+    expect(publicFiles.has('index.html')).toBe(true);
     expect([...publicFiles.values()].join('')).not.toContain('late-learner-only-offline-marker');
     await expect(materials).toBeFocused();
 
     const personalFiles = await downloadDashboardArchive(page);
     expect(personalFiles.get('learner-data/records.json')).toContain('late-learner-only-offline-marker');
+    expect(personalFiles.get('learner-data/activity-summary.md')).toBeTruthy();
+    expect(personalFiles.get('README.md')).toContain('افتح `learner-data/activity-summary.md`');
+    expect(personalFiles.get('README.md')).toContain('`learner-data/records.json`');
+    expect(personalFiles.get('README.md')).toContain('فهرس `index.html` خاص بحزمة مواد المسار فقط');
+    expect(personalFiles.has('index.html')).toBe(false);
     const publicLesson = publicFiles.get('course/topics/project-idea-mvp/lesson.html')!;
     expect(publicLesson).toContain('../../../index.html#group-01');
     // Only the materials archive includes index.html; otherwise the same lesson ships in both.
@@ -1643,7 +1651,12 @@ test.describe('dashboard handoff exercises without scripts', () => {
     const choices = summary.locator('..');
     await expect(choices).toContainText('مش دليل إنك نفّذت الاختبار');
     await expect(choices).toContainText('فكّ ضغط الحزمة كاملة');
-    await expect(choices.locator('bdi code')).toHaveText('index.html');
+    const materialsHelp = choices.locator('p').filter({ hasText: 'إذا نزّلت مواد المسار:' });
+    await expect(materialsHelp.locator('bdi[dir="ltr"] code')).toHaveText('index.html');
+    const personalHelp = choices.locator('p').filter({ hasText: 'إذا نزّلت الحزمة مع سجلاتك:' });
+    await expect(personalHelp.locator('bdi[dir="ltr"] code')).toHaveText(['README.md', 'learner-data/activity-summary.md', 'learner-data/records.json']);
+    await expect(personalHelp).toContainText('فهرس مواد المسار مش مرفق بهالحزمة');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await expect(choices).toContainText('نقل الفهرس لحاله بيقطع روابط الملفات');
     await expect(choices).toContainText('الفيديوهات الخارجية فبتحتاج اتصالًا');
     const link = choices.getByRole('link', { name: 'راجع مثال مشاركة الدليل في يوم العرض' });
