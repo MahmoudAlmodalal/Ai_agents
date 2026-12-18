@@ -343,14 +343,18 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   {projectDraft.id === PROJECT_STARTER_DRAFTS[0].id ? <>
                     <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد مراجعة أول تمرين: وثّق فكرتك</h2>
                     <p className="text-sm leading-7 text-[var(--text-muted)]">اكتب مين المستخدم، شو المشكلة، وشو بتشمل أول نسخة. حدّد كيف رح تعرف إنها نفعت. إذا لسه ما جرّبتها أو سألت المستخدم، سجّلها كفرضية بدها تحقق، مش كنتيجة.</p>
-                    <a href={`/templates#${projectDraft.id}`} className={projectActionClass}>افتح مسودة سياق المشروع الفارغة</a>
+                    <a href={`/templates#${projectDraft.id}`} aria-describedby="reader-draft-connection" className={projectActionClass}>افتح مسودة سياق المشروع الفارغة</a>
                   </> : <>
                     <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد المراجعة: وثّق مخرج مشروعك</h2>
                     <p className="text-sm leading-7 text-[var(--text-muted)]">{projectDraft.guidance} هاي مسودة فارغة، مش نتيجة تقييم أو دليل جاهز.</p>
-                    <a href={`/templates#${projectDraft.id}`} className={`${projectActionClass} min-w-0 flex-wrap gap-x-1.5`}>
+                    <a href={`/templates#${projectDraft.id}`} aria-describedby="reader-draft-connection" className={`${projectActionClass} min-w-0 flex-wrap gap-x-1.5`}>
                       <span>افتح المسودة الفارغة:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{projectDraft.path}</bdi>
                     </a>
                   </>}
+                  <p id="reader-draft-connection" className="text-xs leading-6 text-[var(--text-muted)]">
+                    فتح صفحة المسودة من هون يحتاج اتصالًا بالإنترنت؛ حفظ الدرس لحاله ما بحفظ المسودة. إذا سبق ونزّلت حزمة مواد المسار وفكّيت ضغطها، افتح <bdi dir="ltr"><code>index.html</code></bdi> واختَر «مسودات Markdown».
+                  </p>
+                  <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>ارجع لمراجعة المخرجات داخل الدرس</a>
                 </section>
               )}
             </div>

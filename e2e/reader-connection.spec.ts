@@ -48,3 +48,36 @@ test('losing the connection pauses only network save actions and a saved lesson 
   await expect(update).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a saved reader distinguishes an online project draft from its local rubric and extracted archive', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'full-stack-journey-testing';
+  const route = `/learn/${slug}`;
+  await page.goto(route);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
+  const tools = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  await tools.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).press('Enter');
+  await expect(tools.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 60_000 });
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(tools.getByText(/المتصفح بدون اتصال/)).toBeVisible();
+
+  const card = page.getByRole('region', { name: 'بعد المراجعة: وثّق مخرج مشروعك' });
+  const draft = card.getByRole('link', { name: 'افتح المسودة الفارغة: docs/TEST_RESULTS.md', exact: true });
+  await expect(draft).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت.*حفظ الدرس لحاله ما بحفظ المسودة.*index\.html.*مسودات Markdown/);
+  await expect(draft).toHaveAttribute('href', '/templates#starter-test-results');
+  await expect(card.locator('#reader-draft-connection bdi')).toHaveAttribute('dir', 'ltr');
+  const local = card.getByRole('link', { name: 'ارجع لمراجعة المخرجات داخل الدرس', exact: true });
+  expect((await local.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await local.press('Enter');
+  await expect(page).toHaveURL(route + '#reader-rubric');
+  await expect(page.locator('#reader-rubric')).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'مخرجات المشروع لمراجعتها' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await context.setOffline(false);
+  await draft.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-test-results');
+  await expect(page.locator('summary#starter-test-results')).toBeFocused();
+});
