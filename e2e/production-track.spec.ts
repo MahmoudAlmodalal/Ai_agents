@@ -451,6 +451,8 @@ test('lecture 15 records both outcomes when a browser test passes on retry witho
     await expect(question).toBeFocused();
     await expect(example.getByText('المحاولة الأولى', { exact: true }).locator('..')).toContainText('فشل: ما ظهر السجل');
     await expect(example.getByText('إعادة نفس الحالة', { exact: true }).locator('..')).toContainText('نجح عند الإعادة');
+    await expect(example).toContainText('وجوده بالقائمة عند الإعادة ما بيثبت إن الحفظ الثاني أنشأه');
+    await expect(example).toContainText('سجّل نتيجة الإعادة «غير مؤكدة»');
     await expect(example).toContainText('ولا تستبدل الفشل بنجاح الإعادة');
     await expect(example).toContainText('ما ثبت إصلاح');
     const worksheet = page.getByText('افتح قالب توثيق أدلة الاختبار', { exact: true });
