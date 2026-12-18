@@ -469,3 +469,45 @@ test('a missing screenshot is not a failed behavior check or a complete handoff'
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`testing one account locale does not prove the same save in another locale (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/15';
+      await page.goto(route);
+      const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+      await index.getByRole('link', { name: 'نفس الدور بإعداد لغة مختلف', exact: true }).press('Enter');
+      await expect(page).toHaveURL(route + '#qa-proof-account-locale');
+      const summary = page.locator('summary#qa-proof-account-locale');
+      await expect(summary).toBeFocused();
+      const answer = summary.locator('..');
+      if (!javaScriptEnabled && await answer.getAttribute('open') === null) await summary.press('Enter');
+      await expect(answer).toContainText('رحلة الحفظ بالإنجليزية نجحت');
+      await expect(answer).toContainText('حفظه وقراءته بالعربية «لم تُفحص»');
+      await expect(answer).toContainText('اختلاف كتابة، مش اختلاف موعد');
+      await expect(answer).toContainText('هذا فحص مستقل إذا كانت المواصفة بتطلبه');
+      const link = answer.getByRole('link', { name: 'افتح قالب توثيق الحفظ حسب اللغة' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(route + '#qa-evidence-worksheet');
+      const worksheet = page.locator('summary#qa-evidence-worksheet');
+      await expect(worksheet).toBeFocused();
+      const panel = worksheet.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(draft).toHaveValue(/إذا كان الفحص مطلوبًا بأكثر من لغة:.*لغة الحساب التجريبي ودوره.*قيمة السجل في قراءة مستقلة.*ما لم يُفحص لكل لغة/);
+      await expect(draft).not.toHaveValue(/١٣ يونيو|الحفظ بالإنجليزية نجحت/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('qa-evidence.md');
+      expect(await readFile(await download.path(), 'utf8')).toBe(await draft.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
