@@ -6,13 +6,14 @@ export type CheatsheetTopicSearchEntry = {
   title: string;
   outputs: readonly string[];
   promptTitles?: readonly string[];
+  draftTerms?: readonly string[];
 };
 
 export function buildCheatsheetTopicIndex(entries: readonly CheatsheetTopicSearchEntry[]) {
-  return entries.map(({ slug, number, title, outputs, promptTitles = [] }) => ({
+  return entries.map(({ slug, number, title, outputs, promptTitles = [], draftTerms = [] }) => ({
     slug,
     number: normalizeTopicNumber(number),
-    fields: buildTopicSearchFields([title, slug, ...outputs, ...promptTitles]),
+    fields: buildTopicSearchFields([title, slug, ...outputs, ...promptTitles, ...draftTerms]),
   }));
 }
 

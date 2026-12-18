@@ -107,7 +107,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
             />
             {query && <button type="button" onClick={clear} className={`min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>

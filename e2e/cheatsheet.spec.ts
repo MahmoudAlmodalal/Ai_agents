@@ -652,3 +652,44 @@ test('a missing rule leads to a single decision question and the blank log witho
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the cheatsheet opens the actual blank decisions draft (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', file => downloads.push(file.suggestedFilename()));
+      await page.goto('/cheatsheet');
+      const search = page.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+      const card = page.locator('details[data-cheatsheet-topic="discovery-grill-me"]');
+      const summary = card.locator('summary');
+      const query = 'docs/DECISIONS_LOG.md';
+      if (javaScriptEnabled) {
+        await search.fill(query);
+        await expect(card).toBeVisible();
+      }
+      await summary.press('Enter');
+      const link = card.getByRole('link', { name: /افتح مسودة سجل القرارات الفارغة/ });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(link.locator('bdi')).toHaveText(query);
+      await expect(card).toContainText('ملف تبدأ منه، مش مخرج جاهز');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-decisions-log');
+      const destination = page.locator('#starter-decisions-log');
+      await expect(destination).toBeFocused();
+      if (await destination.locator('..').getAttribute('open') === null) await destination.press('Enter');
+      await expect(destination.locator('..').locator('pre')).toContainText('[سؤال واحد]');
+      expect(downloads).toEqual([]);
+      if (javaScriptEnabled) {
+        await page.goBack();
+        await expect(search).toHaveValue(query);
+        await expect(card).toHaveAttribute('open', '');
+        await expect(link).toBeFocused();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

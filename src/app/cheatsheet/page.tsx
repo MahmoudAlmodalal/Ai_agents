@@ -1,3 +1,4 @@
+import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clipboard, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
@@ -139,11 +140,13 @@ export default function CheatsheetPage() {
             });
             const [prompt, ...additionalPrompts] = prompts;
             const outputs = topic.outputs?.length ? topic.outputs : [topic.goal];
+            const draft = AUTHORED_PROJECT_DRAFTS.find(item => item.topic === topic.slug);
             return {
               slug: topic.slug,
               number: topic.number,
               title: topic.title,
               outputs,
+              draftTerms: draft ? [draft.title, draft.path] : [],
               promptTitles: prompts.flatMap(({ titleAr, title }) => [titleAr, title]),
               content: (
                 <details data-cheatsheet-topic={topic.slug} className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
@@ -195,6 +198,14 @@ export default function CheatsheetPage() {
                           <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{item.benefit}</p>
                         </li>)}
                       </ul>
+                    </div>}
+                    {draft && <div className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 py-1">
+                      <Link href={`/templates#${draft.id}`} data-cheatsheet-reference={draft.id} prefetch={false}
+                        className="inline-flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                        <span>افتح مسودة {draft.title} الفارغة:</span>
+                        <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{draft.path}</bdi>
+                      </Link>
+                      <p className="px-1 pb-1 text-xs leading-6 text-[var(--text-muted)]">ملف تبدأ منه، مش مخرج جاهز. فتح المسودة ما بنزّلها لحاله.</p>
                     </div>}
                     <a href="#cheatsheet-topics" data-cheatsheet-return-to-finder
                       className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
