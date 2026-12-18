@@ -114,6 +114,7 @@ export default function CourseToolsGuide({
         <nav aria-label="من وين أبدأ في دليل الأدوات؟" className="mt-4 flex flex-wrap gap-2">
           <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرف شو تحتاج بمرحلتك</a>
           <a href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع بطاقات أدوات المسار</a>
+          <a href="#coding-agent-guide-title" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">قارن وكلاء البرمجة</a>
         </nav>
         <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm leading-7 text-[var(--text-muted)]">
           <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">محادثة ولا وكيل؟ اختَر حسب المطلوب</summary>

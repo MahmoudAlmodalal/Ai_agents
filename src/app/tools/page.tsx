@@ -108,7 +108,7 @@ export default function ToolsPage() {
         <CourseToolsGuide interactive={ready} searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} />
         <section aria-label="دليل وكلاء البرمجة التكميلي">
           <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
-            <h2 className="text-2xl font-black">دليل وكلاء البرمجة التكميلي</h2>
+            <h2 id="coding-agent-guide-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-2xl font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دليل وكلاء البرمجة التكميلي</h2>
             <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">
               قارن الخيارات عند بدء كود الفرونت واختر أداة واحدة. تاريخ المراجعة العامة أدناه، وتظهر التصحيحات الموثقة على بطاقاتها. راجع المصدر الرسمي للميزات والتوافق والسعر وحدود المجاني والتثبيت. لا تتطلب الدورة كل هذه الأدوات.
             </p>
@@ -126,6 +126,7 @@ export default function ToolsPage() {
             <nav ref={references} onClickCapture={rememberReference} aria-label="مراجعة قبل توصيل الأدوات" className="mt-4 flex flex-wrap gap-2">
               <Link href="/learn/agent-skills#skill-prompt-rule-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ميّز بين البرومبت والقاعدة والمهارة</Link>
               <Link href="/learn/mcp-protocol#mcp-folder-scope-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع صلاحية القراءة قبل توصيل MCP</Link>
+              <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول اختيار الأداة حسب المرحلة</a>
             </nav>
           </header>
 

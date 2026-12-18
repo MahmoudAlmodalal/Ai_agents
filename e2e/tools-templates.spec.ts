@@ -1297,6 +1297,16 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.locator('#course-tools-stage-table')).toBeFocused();
       await expect(page.getByRole('table', { name: 'جدول قرار الأداة — أي أداة في أي مرحلة' })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const agents = nav.getByRole('link', { name: 'قارن وكلاء البرمجة' });
+      expect((await agents.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await agents.press('Enter');
+      await expect(page).toHaveURL('/tools#coding-agent-guide-title');
+      await expect(page.locator('#coding-agent-guide-title')).toBeFocused();
+      const backFromAgents = page.getByRole('link', { name: 'ارجع لجدول اختيار الأداة حسب المرحلة' });
+      expect((await backFromAgents.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await backFromAgents.press('Enter');
+      await expect(page).toHaveURL('/tools#course-tools-stage-table');
+      await expect(page.locator('#course-tools-stage-table')).toBeFocused();
     } finally {
       await context.close();
     }
