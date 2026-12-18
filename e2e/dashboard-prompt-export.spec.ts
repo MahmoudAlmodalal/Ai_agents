@@ -1811,6 +1811,22 @@ test('the extracted archive index opens the selected summary separately from the
     const requests: string[] = [];
     reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
     const index = pathToFileURL(`${root}/index.html`).href;
+    await reader.goto(index);
+    await reader.getByRole('navigation', { name: 'أقسام الحزمة' })
+      .getByRole('link', { name: 'شو بيفتح بدون نت؟', exact: true }).press('Enter');
+    const scope = reader.getByRole('complementary', { name: 'شو بيفتح بدون نت؟' });
+    await expect(scope.getByRole('heading')).toBeFocused();
+    await expect(scope).toContainText('الحزمة ما بتولّد صور SVG');
+    await expect(scope).toContainText('وجود رابط أو عنوان فيديو ما يعني إن المحتوى نفسه مرفق');
+    await expect(scope).toContainText('المحاضرات التفاعلية نفسها بتفتح على الموقع');
+    const manifestLink = scope.getByRole('link', { name: /افتح قائمة الملفات وحدود التوفّر/ });
+    expect((await manifestLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const manifestUrl = new URL('./resources/availability-manifest.json', index).href;
+    await manifestLink.press('Enter');
+    await expect(reader).toHaveURL(manifestUrl);
+    const availability = JSON.parse(await reader.locator('pre').innerText());
+    expect(availability.renderedDiagramFilesIncluded).toBe(false);
+    expect(availability.includedTopicSummaries.some((item: { topicSlug: string }) => item.topicSlug === 'project-idea-mvp')).toBe(true);
     await reader.goto(index + '#group-01');
     const group = reader.locator('section[aria-labelledby="group-01"]');
     const path = 'course/topics/project-idea-mvp';

@@ -331,6 +331,9 @@ test('local course index links each bundled lesson once and only shows non-empty
   const topics = getAllTopics();
   const all = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
   const index = readTextFile(all, 'index.html');
+  assert.match(index, /href="#archive-resource-scope"/);
+  assert.match(index, /href="\.\/resources\/availability-manifest\.json"/);
+  assert.ok(all.some(file => file.path === 'resources/availability-manifest.json'));
   const hrefs = Array.from(index.matchAll(/href="(course\/topics\/[^"]+\/lesson\.html)"/g), match => match[1]);
   assert.equal(hrefs.length, topics.length);
   assert.equal(new Set(hrefs).size, topics.length);

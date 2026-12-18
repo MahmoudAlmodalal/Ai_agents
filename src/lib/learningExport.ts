@@ -604,7 +604,16 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
 <body><main><h1>فهرس مواد المسار</h1>
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
-<nav aria-label="أقسام الحزمة"><a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a></nav>
+<nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a></nav>
+<aside class="archive-group" aria-labelledby="archive-resource-scope">
+<h2 id="archive-resource-scope" tabindex="-1">شو بيفتح بدون نت؟</h2>
+<ul>
+  <li><strong>من الملفات المرفقة:</strong> شروحات الدروس وملخّصاتها، مسودات وقوالب للتعبئة، ونصوص البرومبتات. إذا في مخطط للدرس، افتح مصدر <bdi dir="ltr">.mmd</bdi> كنص. الحزمة ما بتولّد صور <bdi dir="ltr">SVG</bdi> من هالمصادر.</li>
+  <li><strong>بدّه اتصال:</strong> فيديو خارجي أو محرّر على الإنترنت، وأي جزء مكتوب عليه «على الموقع». وجود رابط أو عنوان فيديو ما يعني إن المحتوى نفسه مرفق.</li>
+  <li><strong>مش ضمن الحزمة:</strong> القوالب المرجعية الكاملة وملفات مشروعك وسجلات تقدّمك. قوالب محاضرات الإنتاج مرفقة للتعبئة، لكن المحاضرات التفاعلية نفسها بتفتح على الموقع.</li>
+</ul>
+<a class="back-link" href="./resources/availability-manifest.json">افتح قائمة الملفات وحدود التوفّر (<bdi dir="ltr">JSON</bdi>)</a>
+</aside>
 <section aria-labelledby="drafts">
 <h2 id="drafts">مسودات Markdown</h2>
 <p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. افتح المسودة وحدّد نصها للنسخ، أو افتح ملفها الموجود داخل المجلد المذكور.</p>
