@@ -189,8 +189,11 @@ test('the topic reader jumps to its applicable sections without touching saved c
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/learn/project-idea-mvp');
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
-  await expect(contents.getByRole('link')).toHaveCount(6);
-  for (const link of await contents.getByRole('link').all()) {
+  const sectionList = contents.locator(':scope > ul');
+  const sectionLinks = sectionList.getByRole('link');
+  await expect(sectionLinks).toHaveCount(7);
+  await expect(sectionList.getByRole('link', { name: 'مصطلحات هذا الدرس' })).toHaveAttribute('href', '#reader-glossary-title');
+  for (const link of await sectionLinks.all()) {
     const href = await link.getAttribute('href');
     expect(href).toMatch(/^#reader-/);
     await expect(page.locator(href!)).toHaveCount(1);

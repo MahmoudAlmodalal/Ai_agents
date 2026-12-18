@@ -213,6 +213,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               ? 'ابدأ بالشرح، وارجع للتمرين أو فحص المفاهيم وقت ما يناسبك.'
               : 'ابدأ بالشرح أو افتح الجزء الذي تحتاجه مباشرةً.'}
           </p>
+          {learningContent && (
+            <ReaderPlacePicker key={`${topic.slug}:${learningContent.contentVersion}`} slug={topic.slug} contentVersion={learningContent.contentVersion} sections={publicSections} />
+          )}
           <ul className="flex flex-wrap items-center gap-2">
             {sections.map(([id, label]) => (
               <li key={id}>
@@ -246,9 +249,6 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 ))}
               </ul>
             </details>
-          )}
-          {learningContent && (
-            <ReaderPlacePicker key={`${topic.slug}:${learningContent.contentVersion}`} slug={topic.slug} contentVersion={learningContent.contentVersion} sections={publicSections} />
           )}
         </nav>
       )}

@@ -300,7 +300,10 @@ test.describe('production offline bundles', () => {
     await backToContents.press('Enter');
     await expect(fresh).toHaveURL(route + '#reader-contents');
     await expect(fresh.getByRole('navigation', { name: 'داخل الموضوع' })).toBeFocused();
-    await expect(offlinePicker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toHaveAttribute('href', '#reader-checklist');
+    const offlineResume = offlinePicker.getByRole('link', { name: 'تابع من: قائمة التحقق' });
+    await expect(offlineResume).toHaveAttribute('href', '#reader-checklist');
+    await fresh.keyboard.press('Tab');
+    await expect(offlineResume).toBeFocused();
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     const saved = await context.newPage();

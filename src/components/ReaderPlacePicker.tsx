@@ -122,8 +122,8 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   };
 
   return (
-    <section className="no-print mt-4 border-t border-[var(--border-color)] pt-3" aria-label="موضع الرجوع في هذا الدرس">
-      {saved && <a ref={resumeRef} href={`#${saved[0]}`} className={`${controlClass} mb-2 text-[var(--primary)]`} onClick={() => {
+    <section className="no-print mb-3 border-b border-[var(--border-color)] pb-2" aria-label="موضع الرجوع في هذا الدرس">
+      {saved && <a ref={resumeRef} href={`#${saved[0]}`} className={`${controlClass} mb-2 text-start leading-6 text-[var(--primary)] [overflow-wrap:anywhere]`} onClick={() => {
         const target = document.getElementById(saved[0]);
         if (target?.matches('h3, h4') && !target.hasAttribute('tabindex')) target.tabIndex = -1;
       }}>

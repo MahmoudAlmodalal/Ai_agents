@@ -335,3 +335,31 @@ test('checking a selected reading destination leaves the saved location intact',
   await expect(field).toHaveValue('reader-explanation');
   await expect(preview).toHaveCount(0);
 });
+
+test('the saved reading place is the first keyboard stop inside the mobile lesson contents', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const lesson = '/learn/backend-database-deployment';
+  await page.goto(lesson);
+  const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+  const picker = contents.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('expected-api-environment-title');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  const storageKey = 'ai-agents-reader-place-v1:backend-database-deployment';
+  const record = await page.evaluate(key => localStorage.getItem(key), storageKey);
+  expect(JSON.parse(record!).anchor).toBe('expected-api-environment-title');
+
+  await page.goto(lesson + '#reader-contents');
+  const resume = picker.getByRole('link', { name: 'تابع من: مثال: رجع 200، بس من بيئة ثانية', exact: true });
+  await expect(resume).toBeVisible();
+  await expect(contents).toBeFocused();
+  expect((await resume.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  await expect(resume).toBeFocused();
+  await expect(resume).toBeInViewport();
+  await resume.press('Enter');
+  await expect(page).toHaveURL(lesson + '#expected-api-environment-title');
+  await expect(page.locator('#expected-api-environment-title')).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(record);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
