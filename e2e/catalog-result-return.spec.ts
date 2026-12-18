@@ -168,3 +168,50 @@ for (const hasAnotherFavorite of [true, false]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+
+for (const [path, label, phrase] of [
+  ['/learn#learn-stage-index', 'تصفّح الدروس حسب المرحلة', 'unmatched-private-stage-example-182'],
+  ['/templates#project-drafts-file-index', 'افتح فهرس أسماء المسودات', 'docs/unmatched-private-file-example-182.md'],
+]) {
+  test(`Back from ${path} restores the empty search and exact shortcut locally`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.goto('/');
+    const searchButton = page.getByRole('button', { name: 'البحث', exact: true });
+    await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    const category = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: /^الواجهات والفرونت إند/ });
+    const kind = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+    await category.press('Enter');
+    await kind.press('Enter');
+    await searchButton.press('Enter');
+    const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+    await search.fill(phrase);
+    const shortcut = page.getByRole('link', { name: label, exact: true });
+    await expect(shortcut).toHaveAttribute('href', path);
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(path);
+    await expect(page.locator(path.slice(path.indexOf('#')))).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(shortcut).toBeFocused();
+    await expect(shortcut).toBeInViewport();
+    await expect(category).toHaveAttribute('aria-pressed', 'true');
+    await expect(kind).toHaveAttribute('aria-pressed', 'true');
+    if (!await search.isVisible()) await searchButton.press('Enter');
+    await expect(search).toHaveValue(phrase);
+    expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain(phrase);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const fresh = await context.newPage();
+    try {
+      await fresh.setViewportSize({ width: 320, height: 820 });
+      await fresh.goto('/');
+      const open = fresh.getByRole('button', { name: 'البحث', exact: true });
+      await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+      await open.press('Enter');
+      await expect(fresh.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true })).toHaveValue('');
+    } finally {
+      await fresh.close();
+    }
+  });
+}

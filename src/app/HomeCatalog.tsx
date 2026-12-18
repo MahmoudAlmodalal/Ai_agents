@@ -110,6 +110,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const [catalogReady, setCatalogReady] = React.useState(false);
   React.useEffect(() => setCatalogReady(true), []);
   const topicGrid = React.useRef<HTMLDivElement>(null);
+  const emptyCatalogResults = React.useRef<HTMLDivElement>(null);
   const lectureResult = React.useRef<HTMLAnchorElement>(null);
   const moveTopicGridFocus = React.useRef(false);
   const favoriteRemovalFocus = React.useRef<{ opener: HTMLButtonElement; index: number } | null>(null);
@@ -441,10 +442,11 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     if (!returnTarget || (showFavoritesOnly && storageStatus === 'loading')) return;
     const frame = window.requestAnimationFrame(() => {
       const grid = topicGrid.current;
-      const links = grid?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]');
+      const links = [grid, emptyCatalogResults.current].flatMap(region =>
+        Array.from(region?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]') ?? []));
       const lectureLink = lectureResult.current;
       const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget
-        ? lectureLink : Array.from(links ?? []).find(link => link.dataset.catalogResult === returnTarget);
+        ? lectureLink : links.find(link => link.dataset.catalogResult === returnTarget);
       // The learner may remove this favorite in the reader before returning.
       // Keep the restored filters and land on a real remaining reading target.
       const fallback = showFavoritesOnly
@@ -1110,7 +1112,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           </div>
         ) : (
           /* Empty Search State */
-          <div className="text-center py-10 px-4 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-2xl shadow-2xs">
+          <div ref={emptyCatalogResults} onClickCapture={rememberCatalogResult} className="text-center py-10 px-4 bg-[var(--bg-surface)] border border-[var(--border-color)] rounded-2xl shadow-2xs">
             <div aria-hidden="true" className="mb-2 flex justify-center">
               <Search className="w-10 h-10 text-[var(--text-faint)]" />
             </div>
@@ -1162,11 +1164,11 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             </button>}
             {hasSearchQuery && !showFavoritesOnly && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
               إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
-              {' '}<a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
+              {' '}<Link prefetch={false} data-catalog-result="empty:stages" href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</Link>
             </p>}
             {hasSearchQuery && !showFavoritesOnly && /\.md`?$/i.test(searchQuery.trim()) && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
               شكله اسم ملف. فهرس القوالب بيفصل المسودات المتاحة عن الملفات المرجعية غير المرفوعة.
-              {' '}<a href="/templates#project-drafts-file-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المسودات</a>
+              {' '}<Link prefetch={false} data-catalog-result="empty:files" href="/templates#project-drafts-file-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المسودات</Link>
             </p>}
           </div>
         )}
