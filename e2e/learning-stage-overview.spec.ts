@@ -442,3 +442,50 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the lesson footer returns to the exact stage row without browsing the whole overview (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const lesson = '/learn/mermaid-syntax';
+      const stageRow = '#overview-topic-mermaid-syntax';
+      await page.goto('/learn' + stageRow);
+      const row = page.locator(stageRow);
+      await expect(row).toBeFocused();
+      await row.press('Enter');
+      await expect(page).toHaveURL(lesson);
+      const footer = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      const back = footer.getByRole('link', { name: 'ارجع لموضع هذا الدرس في مرحلة مسارات المستخدم', exact: true });
+      await expect(back).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت/);
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(footer.getByRole('link', { name: 'افتح فهرس مواضيع المسار', exact: true })).toHaveAttribute('href', '/learn');
+      await page.emulateMedia({ media: 'print' });
+      await expect(back).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+      if (javaScriptEnabled) {
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+          window.dispatchEvent(new Event('offline'));
+        });
+        await expect(back).toHaveCount(0);
+        await expect(footer.getByRole('link', { name: 'عرض الدروس المحفوظة', exact: true })).toHaveAttribute('href', '/saved');
+        await page.evaluate(() => {
+          Reflect.deleteProperty(navigator, 'onLine');
+          window.dispatchEvent(new Event('online'));
+        });
+      }
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn' + stageRow);
+      await expect(row).toBeFocused();
+      await expect(row).toBeInViewport();
+      const following = row.locator('..').locator('xpath=following-sibling::li[1]/a');
+      await page.keyboard.press('Tab');
+      await expect(following).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

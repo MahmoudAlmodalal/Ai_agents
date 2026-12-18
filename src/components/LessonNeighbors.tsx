@@ -17,7 +17,7 @@ function statusLabel(status?: TopicOfflineStatus) {
   return 'لم يتم التحقّق من النسخة المحلية';
 }
 
-export function LessonNeighbors({ previous, next, position, total, hasContents, hasProjectNext }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean; hasProjectNext: boolean }) {
+export function LessonNeighbors({ previous, next, position, total, hasContents, hasProjectNext, currentStage }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean; hasProjectNext: boolean; currentStage?: { name: string; href: string } }) {
   const [offline, setOffline] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
   const previousSlug = previous?.slug;
@@ -122,11 +122,16 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
             </>}
           </div>
         </div>}
-      {!offline && <p className="no-print text-sm leading-7 sm:col-span-2">
+      {!offline && <div className="no-print flex flex-wrap items-center gap-x-2 text-sm leading-7 sm:col-span-2">
+        {currentStage && <a href={currentStage.href} aria-describedby="reader-footer-stage-online"
+          className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع لموضع هذا الدرس في مرحلة {currentStage.name}
+        </a>}
         <Link href="/learn" prefetch={false} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
           افتح فهرس مواضيع المسار
         </Link>
-      </p>}
+        {currentStage && <p id="reader-footer-stage-online" className="basis-full px-2 text-xs text-[var(--text-muted)]">الرجوع لقائمة دروس المرحلة على الموقع يحتاج اتصالًا بالإنترنت.</p>}
+      </div>}
       {offline && (
         <p className="no-print text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
           أنت بدون اتصال.{' '}

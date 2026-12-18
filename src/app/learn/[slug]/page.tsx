@@ -484,6 +484,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         total={allTopics.length}
         hasContents={hasContents}
         hasProjectNext={hasProjectNext}
+        currentStage={stage && { name: stage.shortTitle, href: `/learn#${stageTopicAnchor(topic.slug)}` }}
         previous={previous && { slug: previous.slug, title: previous.title, stageChange: stageChangeFor(previous) }}
         next={next && { slug: next.slug, title: next.title, stageChange: stageChangeFor(next), legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
       />
