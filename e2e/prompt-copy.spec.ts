@@ -38,7 +38,7 @@ test.describe('Prompt Library Journey', () => {
     await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' }).getByRole('status')).toContainText('تم نسخ النص الكامل للنسخة المحددة.');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(fullPromptText);
 
-    await expect(page.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP' })).toHaveAttribute('href', '/learn/project-idea-mvp');
+    await expect(page.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true })).toHaveAttribute('href', '/learn/project-idea-mvp');
   });
 
   test('reports a clipboard failure instead of claiming the prompt was copied', async ({ page }) => {
@@ -74,7 +74,7 @@ test.describe('Prompt Library Journey', () => {
     await page.goto('/prompts/stage-example-deployment');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('مثال مرحلي: النشر');
     const relatedTopics = page.getByRole('heading', { name: 'الموضوعات المرتبطة' }).locator('xpath=..');
-    const deploymentTopic = relatedTopics.getByRole('link', { name: 'نشر Backend وربطه بقاعدة البيانات' });
+    const deploymentTopic = relatedTopics.getByRole('link', { name: 'نشر Backend وربطه بقاعدة البيانات', exact: true });
     await expect(deploymentTopic).toHaveAttribute('href', '/learn/backend-database-deployment');
     await deploymentTopic.click();
     await expect(page).toHaveURL(/\/learn\/backend-database-deployment$/, { timeout: 30000 });
@@ -623,6 +623,13 @@ for (const javaScriptEnabled of [true, false]) {
       const lesson = related.getByRole('link', { name: 'نشر Backend وربطه بقاعدة البيانات', exact: true });
       await expect(lesson).toHaveAccessibleDescription('منشور');
       expect((await lesson.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const steps = related.getByRole('link', { name: 'خطوات التطبيق: نشر Backend وربطه بقاعدة البيانات', exact: true });
+      expect((await steps.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(steps).toHaveAttribute('href', '/learn/backend-database-deployment#reader-steps');
+      await steps.press('Enter');
+      await expect(page).toHaveURL('/learn/backend-database-deployment#reader-steps');
+      await expect(page.getByRole('heading', { name: 'خطوات التطبيق على مشروعك' })).toBeFocused();
+      await page.goto(route + '#prompt-related-topics');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await related.getByRole('link', { name: 'كمّل من نص البرومبت' }).press('Enter');
       await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' })).toBeFocused();
