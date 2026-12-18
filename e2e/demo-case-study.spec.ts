@@ -312,7 +312,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(13);
+      await expect(links).toHaveCount(14);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -855,3 +855,48 @@ test('an expiring demo link separates a successful access check from availabilit
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the demo guides the reviewer to the evidence for one claim (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/20';
+      await page.goto(route);
+      const nav = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+      await nav.getByRole('link', { name: 'وين بالملف دليل الجملة؟', exact: true }).press('Enter');
+      await expect(page).toHaveURL(route + '#demo-pin-evidence');
+      const summary = page.locator('summary#demo-pin-evidence');
+      const answer = summary.locator('..');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await answer.getAttribute('open') === null) await summary.press('Enter');
+      await expect(answer).toContainText('ظل العدد صفرًا بعده ضمن مدة الفحص');
+      await expect(answer).toContainText('مش عدم إنشاء سجل');
+      await expect(answer).toContainText('بيقدر المراجع يلاقي الصف بالمعرّف والصفحة');
+      await expect(answer).toContainText('ما في تقرير فعلي مرفق');
+      const jump = answer.getByRole('link', { name: 'افتح قالب توثيق موضع الدليل' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#demo-case-study-worksheet');
+      const sheet = page.locator('summary#demo-case-study-worksheet');
+      const panel = sheet.locator('..');
+      await expect(sheet).toBeFocused();
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await sheet.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/موضع الدليل في الملف:.*الجملة التي يدعمها.*الصفحة أو عنوان القسم ومعرّف الحالة.*ما لا يثبته/);
+      await expect(field).not.toHaveValue(/SAVE-04|الصفحة ٣/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('case-study.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+      await page.goBack();
+      await expect(page).toHaveURL(route + '#demo-pin-evidence');
+      await expect(answer).toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
