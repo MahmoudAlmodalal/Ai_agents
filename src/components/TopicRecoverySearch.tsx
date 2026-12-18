@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
-import { matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases } from '@/src/lib/topicRecovery';
+import { matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-export function TopicRecoverySearch({ topics, prompts, aliases }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases }) {
+export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
   const firstResult = useRef<HTMLAnchorElement>(null);
@@ -24,13 +24,16 @@ export function TopicRecoverySearch({ topics, prompts, aliases }: { topics: Reco
   const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query);
   const lecture = lectureLookup?.lecture;
   const legacyLesson = !promptLookup && !lectureLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
-  const results = promptLookup || lectureLookup ? [] : legacyLesson ? [legacyLesson] : matchRecoveryTopics(query, topics);
+  const legacyGroup = !promptLookup && !lectureLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
+  const results = promptLookup || lectureLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
   const status = promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
     : legacyLesson
     ? 'لقينا الدرس المنشور المقابل للرابط القديم. الرابط بيفتح الدرس من بدايته، بدون الجزء القديم من الرابط.'
+    : legacyGroup
+    ? 'هالرابط القديم كان يجمع أكثر من درس. اختَر من الدروس المنشورة أدناه؛ ما اخترنا واحدًا عنك.'
     : !query.trim()
     ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : results.length > MAX_SHOWN
@@ -86,8 +89,11 @@ export function TopicRecoverySearch({ topics, prompts, aliases }: { topics: Reco
     {lectureLookup && <Link ref={firstResult} href={lecture?.href ?? PRODUCTION_LECTURE_INDEX_PATH} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 break-words">{lecture ? <>محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</> : 'افتح فهرس محاضرات الإنتاج'}</span>
     </Link>}
-    {results.length > 0 && <ul className="mt-3 space-y-2" aria-label="الدروس المطابقة">
-      {results.slice(0, MAX_SHOWN).map((topic, index) => <li key={topic.slug}>
+    {legacyGroup && <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
+      العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>
+    </p>}
+    {results.length > 0 && <ul className="mt-3 space-y-2" aria-label={legacyGroup ? 'الدروس المنشورة من العنوان القديم' : 'الدروس المطابقة'}>
+      {(legacyGroup ? results : results.slice(0, MAX_SHOWN)).map((topic, index) => <li key={topic.slug}>
         <Link ref={index === 0 ? firstResult : undefined} href={`/learn/${topic.slug}`} className={`flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
           <span dir="ltr" className="shrink-0 font-mono text-xs text-[var(--text-muted)]">{topic.number}</span>
           <span dir="auto" className="min-w-0 break-words">{topic.title}</span>

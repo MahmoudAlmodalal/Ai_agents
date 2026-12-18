@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
+import { matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
@@ -78,4 +78,14 @@ test('resolved lesson aliases use only the trusted destination and discard priva
   for (const query of ['/learn/retired-group', '/learn/prd/nested', 'https://example.invalid?url=/learn/prd', 'https://example.invalid#/learn/prd', 'javascript:/learn/prd', '/learn/constructor']) {
     assert.equal(matchLegacyLessonRecovery(query, aliases, topics), null);
   }
+});
+
+
+test('historical group recovery returns known choices without turning a partial group into a recommendation', () => {
+  const groups = { '/learn/topic-04': { title: 'مخططات', choices: ['use-case-diagram', 'state-diagram', 'unpublished', 'state-diagram'] } };
+  const query = 'https://example.invalid/learn/topic-04/?draft=private#old';
+  assert.deepEqual(matchLegacyLessonGroup(query, groups, topics)?.matches.map(topic => topic.slug), ['use-case-diagram', 'state-diagram']);
+  assert.equal(matchLegacyLessonGroup(query, groups, topics.filter(topic => topic.slug === 'state-diagram')), null);
+  assert.equal(matchLegacyLessonGroup('درس ٤', groups, topics), null);
+  assert.equal(matchLegacyLessonGroup('https://example.invalid/?url=/learn/topic-04', groups, topics), null);
 });

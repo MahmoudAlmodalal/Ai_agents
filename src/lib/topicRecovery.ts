@@ -42,9 +42,23 @@ export function matchProductionRecoveryLecture(input: string) {
 
 export type RecoveryAliases = Readonly<Record<string, string>>;
 
+function pastedLessonPath(input: string) {
+  return input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?(\/learn\/[a-z0-9-]+)\/?(?:[?#][^\s]*)?$/i)?.[1]?.toLowerCase();
+}
+
+export type RecoveryGroups = Readonly<Record<string, { title: string; choices: readonly string[] }>>;
+
+export function matchLegacyLessonGroup(input: string, groups: RecoveryGroups, topics: readonly RecoveryTopic[]) {
+  const key = pastedLessonPath(input);
+  if (!key || !Object.hasOwn(groups, key)) return null;
+  const group = groups[key];
+  const matches = [...new Set(group.choices)].flatMap(slug => topics.filter(topic => topic.slug === slug));
+  // Do not turn a group into a single guessed choice if some lessons no longer exist.
+  return matches.length > 1 ? { title: group.title, matches } : null;
+}
+
 export function matchLegacyLessonRecovery(input: string, aliases: RecoveryAliases, topics: readonly RecoveryTopic[]) {
-  const match = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?(\/learn\/[a-z0-9-]+)\/?(?:[?#][^\s]*)?$/i);
-  const key = match?.[1]?.toLowerCase();
+  const key = pastedLessonPath(input);
   if (!key || !Object.hasOwn(aliases, key)) return null;
   // Alias values come from the course, not the pasted URL. A composite redirect
   // whose destination is not an individual lesson does not resolve here.

@@ -237,3 +237,26 @@ test('a known legacy lesson URL resolves to its published lesson without carryin
   await expect(page).toHaveURL('/learn/git-project-docs');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a known composite legacy URL offers all published choices without assuming which one is wanted', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const missing = '/learn/group-recovery-example';
+  await page.goto(missing);
+  const field = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  const group = page.getByRole('list', { name: 'الدروس المنشورة من العنوان القديم' });
+  for (const query of ['/learn/topic-04', 'https://example.invalid/learn/git-github-user-flow/?draft=private#old']) {
+    await field.fill(query);
+    await expect(page.getByRole('status').filter({ hasText: 'ما اخترنا واحدًا عنك' })).toBeVisible();
+    await expect(group.getByRole('link')).toHaveCount(6);
+    await expect(group.getByRole('link').first()).toHaveAttribute('href', '/learn/conceptual-domain-model');
+    await expect(group.getByRole('link').last()).toHaveAttribute('href', '/learn/class-diagram-design');
+    await field.press('Enter');
+    await expect(group.getByRole('link').first()).toBeFocused();
+    await expect(page).toHaveURL(missing);
+  }
+  const choice = group.getByRole('link').last();
+  expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await choice.press('Enter');
+  await expect(page).toHaveURL('/learn/class-diagram-design');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
