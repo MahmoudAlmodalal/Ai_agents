@@ -91,6 +91,8 @@ for (const javaScriptEnabled of [true, false]) {
       await draft.press('Enter');
       const source = draft.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toHaveValue(/قياس التعافي/);
+      await expect(source).toHaveValue(/حالة كل مسار بعد التخفيف:.*إعداد التفعيل.*موقوف \/ لم يُفحص.*شرط للإغلاق/);
+      await expect(source).not.toHaveValue(/رجوعه لم يُفحص/);
       await expect(source).toHaveValue(/شرط إغلاق الحادث/);
       await expect(source).toHaveValue(/السبب: غير مؤكّد/);
       await expect(source).not.toHaveValue(/٢ فشل من ٢٠٠/);
