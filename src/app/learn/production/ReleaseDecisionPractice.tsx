@@ -42,6 +42,7 @@ const decisionCases = [
   ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
   ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
   ['release-student-role', 'صلاحية الطالب'],
+  ['release-first-save', 'أول حفظ من قائمة فارغة'],
   [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
   [observedBuildId, 'النسخة التي خدمت الاختبار'],
@@ -185,6 +186,19 @@ export function ReleaseDecisionPractice() {
           <div><dt>القرار</dt><dd>خلّي قرار الإصدار معلّق إذا رحلة الطالب ما انجرّبت. إذا انجرّبت وفشلت، أوقف النشر وراجع قاعدة الصلاحيات؛ لا تعطِ الطالب دور المشرف عشان يمرّ الاختبار. سجّل الدور المتوقع والنتيجة الفعلية لكل حساب اختبار.</dd></div>
         </dl>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-first-save" className={styles.jumpTarget}>الطالب حفظ من قائمة فيها واجبات. هل أول حفظ جاهز؟</summary>
+        <p><strong>مثال افتراضي:</strong> شرط الإصدار إن الطالب يقدر يضيف أول واجب من القائمة الفارغة. على النسخة المرشّحة، جرّبنا حساب طالب تجريبي عنده واجبات أصلًا. زر الإضافة فتح والحفظ نجح، لكن ما جرّبنا الشاشة الفارغة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>الحفظ من قائمة فيها واجبات نجح في المثال. أول حفظ من قائمة فارغة لم يُفحص، حتى لو الدور والنسخة متطابقين. القائمة اللي فرغت بسبب فلتر مش نفس حالة حساب ما عنده واجبات.</dd></div>
+          <div><dt>شو القرار؟</dt><dd>خلّي الشرط معلّقًا. جرّب حساب طالب تجريبي مجهّز بإذن ومن دون واجبات في بيئة اختبار معزولة، من غير ما تمسح بيانات حساب موجود. ابدأ من الشاشة الفارغة وتحقّق إن الطالب بقدر يوصل للإضافة وإن الواجب الاصطناعي ظهر مرة واحدة.</dd></div>
+          <div><dt>شو تسجّل؟</dt><dd>دوّن حالة البداية والنسخة والدور، وآخر خطوة والنتيجة بكل رحلة. إذا شاشة القائمة الفارغة ظهرت لكن زر الإضافة ما اشتغل لما جرّبته، هذا فشل مرصود للمسار. الفحص المقترح لم يُنفّذ.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حالة أول حفظ</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={RELEASE_FLAG_EXAMPLE_ID} className={styles.jumpTarget}>اختبار الحفظ نجح والميزة مطفّية. هل نفعّلها؟</summary>

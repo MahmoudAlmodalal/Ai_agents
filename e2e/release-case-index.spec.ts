@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(16);
+      await expect(links).toHaveCount(17);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -342,6 +342,36 @@ test('release evidence separates a manual success from the scheduled trigger and
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
     ]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a save from a populated list does not cover required first use from an empty account', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-case-index');
+    await page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' })
+      .getByRole('link', { name: 'أول حفظ من قائمة فارغة', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-first-save');
+    const heading = page.locator('#release-first-save');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    await expect(example).toContainText('أول حفظ من قائمة فارغة لم يُفحص');
+    await expect(example).toContainText('القائمة اللي فرغت بسبب فلتر مش نفس حالة حساب ما عنده واجبات');
+    await expect(example).toContainText('من غير ما تمسح بيانات حساب موجود');
+    await expect(example).toContainText('الفحص المقترح لم يُنفّذ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق حالة أول حفظ' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا كان أول حفظ شرطًا:.*حالة القائمة قبل الإضافة ومصدر التأكّد/u);
+    await expect(field).not.toHaveValue(/الحفظ من قائمة فيها واجبات نجح/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
