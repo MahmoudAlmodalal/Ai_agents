@@ -1352,3 +1352,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`agent choice and model answer comparison stay separate (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools');
+      const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+      if (javaScriptEnabled) await search.fill('Stitch');
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      const agentGuide = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
+      const compare = agentGuide.getByRole('link', { name: 'افتح قالب مقارنة الجواب على نفس المهمة', exact: true });
+      await expect(compare).toHaveAccessibleDescription(/قارن إعدادات الوكيل نفسه.*نفس المهمة والمدخلات.*ما بتعزل أثر الموديل/);
+      expect((await compare.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await compare.press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-template');
+      const summary = page.locator('summary#model-trial-template');
+      await expect(summary).toBeFocused();
+      const panel = summary.locator('..');
+      if (await panel.getAttribute('open') === null) await summary.press('Enter');
+      await expect(panel.locator('#model-trial-blank-text')).toContainText('نفس الطلب والملفات والصلاحيات');
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      if (javaScriptEnabled) {
+        await page.goBack();
+        await expect(page).toHaveURL('/tools');
+        await expect(search).toHaveValue('Stitch');
+        await expect(compare).toBeFocused();
+        await compare.press('Enter');
+      }
+      const back = page.getByRole('link', { name: 'قارن الوكلاء في /tools' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/tools#coding-agent-guide-title');
+      await expect(agentGuide.getByRole('heading', { name: 'دليل وكلاء البرمجة التكميلي', exact: true })).toBeFocused();
+    } finally {
+      await context.close();
+    }
+  });
+}

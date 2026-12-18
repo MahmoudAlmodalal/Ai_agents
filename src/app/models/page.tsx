@@ -83,7 +83,7 @@ export default function ModelsPage() {
         <a href="#model-trial-template" className="inline-flex min-h-[44px] items-center rounded-full bg-[var(--primary)] px-4 py-2 font-bold text-white">انتقل لقالب المقارنة ↓</a>
         <a href="#model-comparison-title" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لجدول الموديلات ↓</a>
         <a href="#model-cards-title" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ بطاقات الموديلات بدون تمرير أفقي ↓</a>
-        <Link href="/tools" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)]">قارن الوكلاء في /tools ←</Link>
+        <Link href="/tools#coding-agent-guide-title" className="inline-flex min-h-[44px] items-center rounded-full border border-[var(--border-color)] px-4 py-2 font-bold text-[var(--primary)]">قارن الوكلاء في /tools ←</Link>
       </div>
       <div className="mt-4 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-[var(--bg-card-subtle)] px-3 py-2 text-[var(--text-muted)]">المقارنة الأصلية: <span dir="ltr">{MODEL_COMPARISON_BASELINE}</span></span>
