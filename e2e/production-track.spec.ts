@@ -460,6 +460,9 @@ test('lecture 15 records both outcomes when a browser test passes on retry witho
     const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/الحالة: لم يُنفّذ/);
     await expect(blank).toHaveValue(/احتفظ بنتيجة كل محاولة/);
+    await expect(blank).toHaveValue(/دليل استقلال الإعادة:.*حالة البيانات قبل كل محاولة، معرّف المحاولة الجديدة/);
+    const [qaFile] = await Promise.all([page.waitForEvent('download'), worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter')]);
+    expect(readFileSync(await qaFile.path(), 'utf8')).toBe(await blank.inputValue());
     await expect(blank).not.toHaveValue(/فشل: ما ظهر السجل/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
