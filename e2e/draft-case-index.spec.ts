@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(18);
+      await expect(links).toHaveCount(19);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -348,3 +348,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('an unreadable source is not scored as a source that omits a date', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-index');
+    const nav = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    const link = nav.getByRole('link', { name: 'المصدر لا يذكر الموعد، ولا تعذّر فتحه؟', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const summary = page.locator('summary#draft-case-source-access');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('الموعد غير مذكور في المصدر المقروء');
+    await expect(example).toContainText('تعذّر التحقّق من الموعد');
+    await expect(example).toContainText('عرض المسودة ما حفظ شيئًا');
+    await expect(example).toContainText('ما قيّمت قدرة النموذج على الاستخراج');
+    await example.getByRole('link', { name: 'افتح قالب توثيق حالة قراءة المصدر', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/قراءة المصدر المطلوب:.*قُرئ ولم يذكرها \/ تعذّرت القراءة والسبب \/ لم يُفحص/);
+    await expect(template).not.toHaveValue(/جهّز الشرائح|الموعد غير مذكور في المصدر المقروء/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

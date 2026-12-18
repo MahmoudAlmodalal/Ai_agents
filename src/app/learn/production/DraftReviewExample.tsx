@@ -26,6 +26,7 @@ const reviewCases = [
 const draftCases = [
   ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
   ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
+  ['draft-case-source-access', 'المصدر لا يذكر الموعد، ولا تعذّر فتحه؟'],
   ['draft-case-source-version', 'اقتباس صحيح من نسخة قديمة'],
   ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
   ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
@@ -102,6 +103,17 @@ export function DraftReviewExample() {
           </details>
         </details>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>وثّق مطابقة الموعد مع مهمته</a>
+        <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-source-access" className={styles.jumpTarget}>خانة الموعد فارغة بالحالتين. هل السبب نفسه؟</summary>
+        <p><strong>مثال افتراضي:</strong> الطالب كتب «جهّز الشرائح؛ التعليمات بالمرفق». خلّي النص نفسه في حالتين، واستخدم مرفقًا اصطناعيًا بدل ملفات طلاب حقيقيين.</p>
+        <dl className={styles.concepts}>
+          <div><dt>قرأنا المصدر، وما ذكر موعدًا</dt><dd>المرفق اعتمدته وفتحته وقرأت التعليمات المقصودة كاملة، وفيها عدد الشرائح فقط. اكتب «الموعد غير مذكور في المصدر المقروء»، واترك الخانة فارغة للمراجعة.</dd></div>
+          <div><dt>ما قدرنا نقرأ المصدر</dt><dd>المرفق معروف لكن لم يُفتح بالصلاحيات المتاحة. اكتب «تعذّر التحقّق من الموعد». لا تقول إن المرفق ما فيه موعد، ولا تخترع تاريخًا. خلّي الطالب يكمل يدويًا أو يختار نسخة مسموح بقراءتها، من غير تغيير الصلاحيات.</dd></div>
+          <div><dt>شو تقارن؟</dt><dd>وجود خانة فارغة في الحالتين مش كفاية. تحقّق إن سبب الفراغ واضح قبل التأكيد وإن عرض المسودة ما حفظ شيئًا. وإذا كان اختبار جودة استخراج الموعد يتطلب قراءة المرفق، سجّل إن حالة منع القراءة ما قيّمت قدرة النموذج على الاستخراج. ما شغّلنا نموذج أو فتحنا مرفقًا حقيقيًا بهالمثال.</dd></div>
+        </dl>
+        <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حالة قراءة المصدر</a>
         <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
