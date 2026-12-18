@@ -122,6 +122,15 @@ export default function StartPage() {
                     <a href="/templates#starter-project-context" className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكتب اختيار تجربتك في المسودة الفارغة</a>
                     <a href={`/templates#${PROJECT_SKETCH_EVIDENCE_ID}`} className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف كيف توثّق نتيجة تجربة الرسم</a>
                   </details>
+                  <details className="mt-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm leading-7 text-[var(--text-muted)]">
+                    <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ما في مستخدم تقدر تجرّب معه اليوم؟</summary>
+                    <p className="mt-1">راجع الرسم بنفسك قبل المقابلة، بس افصل مراجعتك عن تجربة المستخدم. <strong>مثال افتراضي:</strong> بالحالة «جاهز» ما في كلمة توضّح إذا القطعة متاحة للاستعارة أو جاهزة للتسليم لشخص حجزها. غيّر الحالة إلى عبارة صريحة، وخلي اختيار القطعة اختبارًا لاحقًا مع طالب.</p>
+                    <ul className="mt-2 list-disc space-y-1 ps-5">
+                      <li><strong>مراجعة الرسم:</strong> لاحظت لبسًا في كلمة «جاهز» وعدّلتها في الرسم.</li>
+                      <li><strong>تجربة مع طالب:</strong> لم تُنفّذ. لسه ما بعرف إذا بقدر يحدد القطعة المتاحة من الرسم بدون مساعدتي.</li>
+                    </ul>
+                    <a href="/templates#starter-project-context" className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكتب الافتراض اللي بدك تتحقّق منه في المسودة</a>
+                  </details>
                 </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">

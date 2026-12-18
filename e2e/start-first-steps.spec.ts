@@ -551,3 +551,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a learner can review a sketch alone without claiming a user test, even without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start#start-no-idea');
+    const region = page.getByRole('region', { name: 'لسه ما عندك فكرة؟' });
+    const summary = region.getByText('ما في مستخدم تقدر تجرّب معه اليوم؟', { exact: true });
+    const example = summary.locator('..');
+    await expect(example.getByRole('list')).toBeHidden();
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(example).toContainText('مثال افتراضي');
+    await expect(example.getByRole('listitem').first()).toContainText('لبسًا في كلمة «جاهز»');
+    await expect(example.getByRole('listitem').last()).toContainText('تجربة مع طالب: لم تُنفّذ');
+    const draft = example.getByRole('link', { name: 'اكتب الافتراض اللي بدك تتحقّق منه في المسودة' });
+    expect((await draft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await draft.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-project-context');
+    const target = page.locator('#starter-project-context');
+    await expect(target).toBeFocused();
+    if (await target.locator('..').getAttribute('open') === null) await target.press('Enter');
+    const fields = target.locator('..').locator('pre');
+    await expect(fields).toContainText('افتراض يحتاج تحققًا');
+    await expect(fields).not.toContainText('لبسًا في كلمة');
+  } finally {
+    await context.close();
+  }
+});
