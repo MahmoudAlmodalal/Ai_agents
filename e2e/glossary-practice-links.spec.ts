@@ -345,3 +345,49 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a test assertion definition opens its exact QA example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(javaScriptEnabled ? '/glossary' : '/glossary#term-test-assertion');
+      const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toContainText('35 من 35 مصطلحًا');
+        for (const alias of ['توكيد الاختبار', 'assertion']) {
+          await search.fill(alias);
+          await expect(page.locator('#term-test-assertion')).toBeVisible();
+        }
+        await search.press('Enter');
+        await expect(page.locator('#term-test-assertion')).toBeFocused();
+      }
+      const definition = page.locator('#term-test-assertion').locator('..');
+      await expect(definition).toContainText('الضغط على الزر إجراء، مش تحقّق من النتيجة');
+      const exampleLink = definition.getByRole('link', { name: 'شوف كيف صار التقرير أخضر بدون ما يفحص الحفظ' });
+      expect((await exampleLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await exampleLink.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-unreached-assertion');
+      const heading = page.locator('#qa-proof-unreached-assertion');
+      const example = heading.locator('..');
+      await expect(heading).toBeFocused();
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await heading.press('Enter');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example).toContainText('التحقّق من ظهور الواجب لم يُنفّذ');
+      if (javaScriptEnabled) {
+        await page.goBack();
+        await expect(search).toHaveValue('assertion');
+        await expect(exampleLink).toBeFocused();
+        await expect(page).toHaveURL('/glossary');
+      } else {
+        await example.getByRole('link', { name: 'ارجع لتعريف شرط التحقّق' }).press('Enter');
+        await expect(page).toHaveURL('/glossary#term-test-assertion');
+        await expect(page.locator('#term-test-assertion')).toBeFocused();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

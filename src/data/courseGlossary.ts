@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { RECORD_VERSION_GLOSSARY_ID, SAVE_RESPONSE_AFTER_EDIT_ID, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
+import { RECORD_VERSION_GLOSSARY_ID, SAVE_RESPONSE_AFTER_EDIT_ID, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -328,6 +328,16 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     anchor: QA_STUB_GLOSSARY_ID,
     href: `/learn/production/15#${QA_STUB_EXAMPLE_ID}`,
     cta: 'شوف مثال ظهور الواجب مع ردّ تمثيلي',
+  },
+  {
+    term: 'Test Assertion',
+    label: 'شرط التحقّق في الاختبار (Test Assertion)',
+    meaning: 'خطوة تقارن اللي صار فعلًا بالنتيجة المتوقّعة، مثل التحقّق من ظهور الواجب الجديد بعد الحفظ. فتح الشاشة أو الضغط على الزر إجراء، مش تحقّق من النتيجة. إذا كود الاختبار مرّ بدون ما يوصل للمقارنة، لون التقرير الأخضر ما بيثبت تحقق الشرط.',
+    aliases: ['assertion', 'test assertion', 'توكيد الاختبار', 'تحقق داخل الاختبار', 'مقارنة الناتج المتوقع'],
+    anchor: QA_ASSERTION_GLOSSARY_ID,
+    slug: 'integrated-project-qa',
+    href: `/learn/production/15#${QA_ASSERTION_EXAMPLE_ID}`,
+    cta: 'شوف كيف صار التقرير أخضر بدون ما يفحص الحفظ',
   },
   {
     term: 'Skipped',

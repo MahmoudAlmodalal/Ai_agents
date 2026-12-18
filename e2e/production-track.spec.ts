@@ -1692,17 +1692,17 @@ for (const javaScriptEnabled of [true, false]) {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
-      await page.goto('/learn/production/15#qa-proof-test-not-run');
-      const summary = page.locator('#qa-proof-test-not-run');
+      await page.goto('/learn/production/15#qa-proof-unreached-assertion');
+      const summary = page.locator('#qa-proof-unreached-assertion');
       const example = summary.locator('..');
       await expect(summary).toBeFocused();
       if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
-      const assertion = example.getByRole('region', { name: 'اسم الحالة أخضر، بس هل وصلت للتحقّق المطلوب؟' });
+      const assertion = example;
       await expect(assertion).toBeVisible();
       await expect(assertion).toContainText('التقرير علّم الحالة «ناجحة»');
       await expect(assertion).toContainText('التحقّق من ظهور الواجب لم يُنفّذ');
       await expect(assertion).toContainText('سجّل الفشل عند الوصول للزر');
-      const worksheetLink = example.getByRole('link', { name: 'افتح قالب تسجيل الحالة اللي ما انشغّلت' });
+      const worksheetLink = example.getByRole('link', { name: 'افتح قالب تسجيل التحقّق الذي نُفّذ' });
       expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await worksheetLink.press('Enter');
       await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');

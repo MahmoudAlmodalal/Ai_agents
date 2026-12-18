@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_CASE_INDEX_ID as qaExampleIndex, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const choices = {
@@ -24,6 +24,7 @@ const qaExamples = [
   ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
+  [QA_ASSERTION_EXAMPLE_ID, 'تحقّق مطلوب ما اشتغل داخل حالة خضراء'],
   ['qa-proof-missing-capture', 'نتيجة مسجّلة ولقطة ناقصة'],
   ['qa-proof-keyboard-path', 'تفعيل الزر مش فحص الوصول إله'],
   ['qa-proof-touch-input', 'عرض الموبايل مش فحص اللمس'],
@@ -243,16 +244,19 @@ export function TestLevelPractice() {
           <p>اكتب «حالة واحدة انشغّلت وفشلت، وحالتان لم تُنفّذا». فشل المجموعة ما يعني إن كل الحالات فشلت. إذا التقرير ما بيأكد هل حالة معيّنة بدأت، سجّل تشغيلها «غير مؤكّد» بدل ما توصفها بإنها لم تبدأ.</p>
           <p>احتفظ بالتقرير الأول، وشغّل الحالات المتبقية بتجهيز مستقل إذا ممكن. سجّل النتائج الجديدة تحت تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول. إعادة الحالات لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
-        <section className={styles.traceTakeaways} aria-labelledby="qa-proof-unreached-assertion">
-          <h3 id="qa-proof-unreached-assertion">اسم الحالة أخضر، بس هل وصلت للتحقّق المطلوب؟</h3>
-          <p><strong>مثال افتراضي مستقل:</strong> اختبار المتصفح «حفظ واجب» فتح الشاشة. كود الاختبار بيحفظ ويتحقّق من ظهور الواجب بس إذا شاف زر «حفظ». الزر ما ظهر، فتجاوز الكود الخطوتين وخلص بدون خطأ. التقرير علّم الحالة «ناجحة».</p>
-          <dl className={styles.concepts}>
-            <div><dt>شو تسجّل؟</dt><dd>الحالة بدأت وفتحت الشاشة، لكن التحقّق من ظهور الواجب لم يُنفّذ. لون التقرير ما بيثبت نجاح الحفظ، وغياب الزر لحاله ما بيثبت سبب المشكلة.</dd></div>
-            <div><dt>كيف تصلّح الفحص؟</dt><dd>إذا ظهور الزر مطلوب لنفس الدور والبيانات، خليه خطوة لازم الاختبار يتحقّق منها. لو ما ظهر، سجّل الفشل عند الوصول للزر، والحفظ «لم يُنفّذ». لو اتّضح إن التجهيز نفسه غلط، سجّل عائق التجهيز بدل نسبه لسلوك المنتج.</dd></div>
-          </dl>
-          <p>احتفظ بالتقرير الأول وحدوده. أعد تشغيل الحالة بعد إصلاح الاختبار، واطلب دليلًا على تنفيذ خطوة الحفظ والتحقّق من السجل نفسه. الإعادة في هذا المثال لم تُنفّذ.</p>
-        </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id={QA_ASSERTION_EXAMPLE_ID} className={styles.jumpTarget}>اسم الحالة أخضر، بس هل وصلت للتحقّق المطلوب؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> اختبار المتصفح «حفظ واجب» فتح الشاشة. كود الاختبار بيحفظ ويتحقّق من ظهور الواجب بس إذا شاف زر «حفظ». الزر ما ظهر، فتجاوز الكود الخطوتين وخلص بدون خطأ. التقرير علّم الحالة «ناجحة».</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو تسجّل؟</dt><dd>الحالة بدأت وفتحت الشاشة، لكن التحقّق من ظهور الواجب لم يُنفّذ. لون التقرير ما بيثبت نجاح الحفظ، وغياب الزر لحاله ما بيثبت سبب المشكلة.</dd></div>
+          <div><dt>كيف تصلّح الفحص؟</dt><dd>إذا ظهور الزر مطلوب لنفس الدور والبيانات، خليه خطوة لازم الاختبار يتحقّق منها. لو ما ظهر، سجّل الفشل عند الوصول للزر، والحفظ «لم يُنفّذ». لو اتّضح إن التجهيز نفسه غلط، سجّل عائق التجهيز بدل نسبه لسلوك المنتج.</dd></div>
+        </dl>
+        <p>احتفظ بالتقرير الأول وحدوده. أعد تشغيل الحالة بعد إصلاح الاختبار، واطلب دليلًا على تنفيذ خطوة الحفظ والتحقّق من السجل نفسه. الإعادة في هذا المثال لم تُنفّذ.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل التحقّق الذي نُفّذ</a>
+        <Link href={`/glossary#${QA_ASSERTION_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>ارجع لتعريف شرط التحقّق</Link>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>
