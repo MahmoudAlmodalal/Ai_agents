@@ -36,6 +36,7 @@ const nextActionCard = [
   'بطاقة خطوتي الجاية',
   '',
   'فكرة وحدة فهمتها بكلماتي: ____________________',
+  'إذا كنت راجع للمشروع: آخر نتيجة تأكّدت منها ونسختها ومرجع دليلها: ____________________',
   'إجراء واحد رح أعمله على مشروعي: ____________________',
   'الدليل اللي رح أراجعه بعدها: ____________________',
   'ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد',
@@ -95,6 +96,15 @@ export default function StartPage() {
                 </li>)}
               </ul>
             </nav>
+            <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع للمشروع بعد فترة؟</summary>
+              <div className="space-y-2 border-t border-[var(--border-color)] py-3 text-sm leading-7 text-[var(--text-muted)]">
+                <p>ابدأ من آخر نتيجة إلها دليل، مش من آخر ملف تغيّر أو آخر درس فتحته. اكتب النسخة، شو تأكّدت منه، وشو تغيّر بعدها. احتفظ بالدليل القديم، بس ما تنقل نتيجته تلقائيًا للنسخة الجديدة.</p>
+                <p><strong className="text-[var(--text-main)]">مثال افتراضي:</strong> في النسخة «أ» تأكّدت إن قائمة المعدات فرّقت بين قطعة متاحة وأخرى محجوزة. في النسخة «ب» عندك لقطة للشكل الجديد وفيها زر «احجز»، بس ما جرّبت القائمة من جديد ولا اختبرت الحجز.</p>
+                <p><strong className="text-[var(--text-main)]">الخطوة الجاية:</strong> أعد فحص تمييز القطعتين على «ب» بنفس بيانات الاختبار قبل ما توسّع الشغل للحجز. سجّلها «لم تُنفّذ» لحد ما تشغّلها. مش لازم تعيد المشروع من الصفر، ولا تعتبر لقطة «ب» دليل إن الحجز اشتغل.</p>
+                <a href={`#${nextActionId}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح بطاقة الاستئناف وحدّد فحصًا واحدًا</a>
+              </div>
+            </details>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-idea-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لسه بتختار فكرة أو بتحدّد نطاقها؟</h3>

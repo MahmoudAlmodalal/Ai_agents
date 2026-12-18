@@ -653,3 +653,41 @@ test('every starting point names one file and the working-feature card opens the
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a returning learner starts from checked evidence rather than the newest screenshot (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start');
+      const toggle = page.getByText('راجع للمشروع بعد فترة؟', { exact: true });
+      const guide = toggle.locator('..');
+      const next = guide.getByRole('link', { name: 'افتح بطاقة الاستئناف وحدّد فحصًا واحدًا' });
+      await expect(next).toBeHidden();
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      await expect(guide).toContainText('مش من آخر ملف تغيّر أو آخر درس فتحته');
+      await expect(guide).toContainText('أعد فحص تمييز القطعتين على «ب» بنفس بيانات الاختبار');
+      await expect(guide).toContainText('لا تعتبر لقطة «ب» دليل إن الحجز اشتغل');
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.press('Enter');
+      await expect(page).toHaveURL('/start#start-next-action');
+      const summary = page.locator('#start-next-action');
+      const card = summary.locator('..');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await card.getAttribute('open') === null) await summary.press('Enter');
+      const download = card.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية' });
+      const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+      const blank = readFileSync(await file.path(), 'utf8');
+      expect(file.suggestedFilename()).toBe('course-next-action.txt');
+      expect(blank).toContain('آخر نتيجة تأكّدت منها ونسختها ومرجع دليلها: ____________________');
+      expect(blank).toContain('ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد');
+      expect(blank).not.toContain('قائمة المعدات');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
