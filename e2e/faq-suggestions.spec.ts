@@ -523,3 +523,34 @@ test('the exact offline version warning points to safe manual recovery', async (
   await expect(answer.getByRole('link', { name: 'إدارة النسخ المحفوظة' })).toHaveAttribute('href', '/saved');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`FAQ distinguishes a shared section link from personal reading state (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const question = page.locator('#faq-question-share-lesson-section');
+      await page.goto(javaScriptEnabled ? '/faq' : '/faq#faq-question-share-lesson-section');
+      if (javaScriptEnabled) {
+        const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+        await search.fill('ابعث رابط الفقرة');
+        await search.press('Enter');
+      }
+      await expect(question).toBeFocused();
+      await question.press('Enter');
+      const panel = question.locator('..');
+      await expect(panel).toContainText('«نسخ رابط الدرس» يفتح بداية الصفحة');
+      await expect(panel).toContainText('ما بينقل موضع قراءتك الشخصي أو إجاباتك أو النسخة المحفوظة بدون نت');
+      const link = panel.getByRole('link', { name: 'جرّب فتح مثال من منتصف الدرس' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/srs#srs-trace-evidence-title');
+      await expect(page.locator('#srs-trace-evidence-title')).toBeFocused();
+      await expect(page.locator('#srs-trace-evidence-title')).toBeInViewport();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+    } finally {
+      await context.close();
+    }
+  });
+}
