@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(17);
+      await expect(links).toHaveCount(18);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -300,3 +300,51 @@ test('zero given by the source is not an omitted attachment count', async ({ bro
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`partial review distinguishes unscored replies from missing replies (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled, baseURL, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/16';
+      await page.goto(route);
+      const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+      await index.getByRole('link', { name: 'وصلت الردود، بس المراجعة جزئية' }).press('Enter');
+      await expect(page).toHaveURL(route + '#draft-case-partial-review');
+      const summary = page.locator('summary#draft-case-partial-review');
+      const example = summary.locator('..');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      await expect(example).toHaveAttribute('open', '');
+      await expect(example).toContainText('وصلت ٥ من ٥ ردود');
+      await expect(example).toContainText('طابق ردّان من ردّين راجعناهما، و٣ ردود لم تُراجع');
+      await expect(example).toContainText('مش مخالف، ومش محاولة بلا رد');
+      await expect(example).toContainText('قبل ما تشوف ردّه');
+      await expect(example).toContainText('ما شغّلنا نموذجًا أو فحصنا الحفظ');
+      const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق المراجعة الجزئية' });
+      expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheetLink.press('Enter');
+      await expect(page).toHaveURL(route + '#ai-evaluation-worksheet');
+      const worksheet = page.locator('summary#ai-evaluation-worksheet');
+      const panel = worksheet.locator('..');
+      await expect(worksheet).toBeFocused();
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/إذا راجعت جزءًا من الردود:.*معرّفات ما روجع وكيف اختير.*ما بقي لم يُراجع/);
+      await expect(source).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(source).not.toHaveValue(/٥ من ٥|ردّان من ردّين/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('ai-evaluation.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[16]);
+      await page.goBack();
+      await expect(page).toHaveURL(route + '#draft-case-partial-review');
+      await expect(example).toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -40,6 +40,7 @@ const draftCases = [
   ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
   ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
   ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
+  ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
   ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
 ] as const;
 
@@ -293,6 +294,20 @@ export function DraftReviewExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المحاولات بلا رد</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-partial-review" className={styles.jumpTarget}>وصلت خمسة اقتراحات وراجعنا اثنين. شو بنقدر نقول؟</summary>
+        <p><strong>مثال افتراضي:</strong> وصلت ردود للملاحظات الاصطناعية الخمس. راجعنا أول ردّين لأن ملاحظاتهما فيها مواعيد صريحة. الاثنين حافظوا على الموعد المذكور. الثلاثة الباقيين نصوصها بتحتمل أكثر من موعد، وردودها موجودة بس لسه ما قارناها بالنص.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الوصول غير المطابقة</dt><dd>وصلت ٥ من ٥ ردود. طابق ردّان من ردّين راجعناهما، و٣ ردود لم تُراجع. الرد غير المراجَع مش مخالف، ومش محاولة بلا رد.</dd></div>
+          <div><dt>ليش ما نعمّم؟</dt><dd>معيار الموعد الصريح ما غطّى النصوص الملتبسة. لا تقول إن الخمسة طابقوا، ولا تحسب ٢ من ٥ نسبة دقّة. اذكر كيف اختَرت الردود اللي راجعتها.</dd></div>
+          <div><dt>شو تراجع بعدها؟</dt><dd>حدّد السلوك المطلوب للنص الملتبس قبل ما تشوف ردّه: يترك الموعد غير محسوم بدل التخمين. افحص الردود الثلاثة بمعرّفاتها، وسجّل النتيجة لكل واحد قبل تعميم الحكم على هاي المجموعة.</dd></div>
+        </dl>
+        <p>الأرقام للتوضيح فقط. ما شغّلنا نموذجًا أو فحصنا الحفظ هون.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المراجعة الجزئية</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>
