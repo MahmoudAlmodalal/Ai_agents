@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(12);
+      await expect(links).toHaveCount(13);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -203,6 +203,36 @@ test('a healthy request metric does not count journeys blocked before sending a 
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
     ]);
     expect(readFileSync((await download.path())!, 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('overlapping dashboard reads do not meet a two-window recovery gate', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+    await index.getByRole('link', { name: 'قراءتان متداخلتان لنسبة الفشل', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-overlapping-windows');
+    const heading = page.locator('summary#incident-example-overlapping-windows');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['13:00–13:15', '13:01–13:16', '13:00–13:15', '13:15–13:30']);
+    for (const text of ['بتتداخلان ١٤ دقيقة', 'ما بتقدر تجمعهما', 'لا تعتبر شرط الإغلاق متحققًا', 'مش مراقبة نفّذناها']) await expect(example).toContainText(text);
+    await example.getByRole('link', { name: 'افتح قالب توثيق حدود فترات القياس' }).press('Enter');
+    const worksheet = page.locator('summary#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/بداية ونهاية كل فترة، المنطقة الزمنية، متداخلة أو منفصلة/);
+    await expect(field).not.toHaveValue(/13:00|١٤ دقيقة/);
+    const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter')]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

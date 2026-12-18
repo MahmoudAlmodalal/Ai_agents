@@ -27,6 +27,7 @@ const incidentExamples = [
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
   ['incident-example-recovery-consecutive', 'التعافي في فترتين متتاليتين'],
+  ['incident-example-overlapping-windows', 'قراءتان متداخلتان لنسبة الفشل'],
   ['incident-example-attempts', 'محاولة فاشلة أو عملية فاشلة'],
   ['incident-pending-before-recovery', 'الطلبات العالقة'],
   ['incident-example-latency', 'متوسط السرعة والمحاولات البطيئة'],
@@ -146,6 +147,17 @@ export function IncidentRateExample() {
         <p>الإجمالي ٤ من ٣٠٠، أي حوالي ١٫٣٣٪. هذا يوصف كل المحاولات المجمّعة، بس ما بيثبت إن فترتين متتاليتين حققتا الشرط. لا تغلق الحادث بناءً على الإجمالي، وكمل المراقبة. إذا الفترة التالية ناقصة البيانات أو ما فيها العدد المطلوب، ما بتحسبها فترة مؤهّلة.</p>
         <p>سجّل حدّ كل فترة وشروط العدّ وقرار الإغلاق منفصلًا عن معرفة السبب. هاي شروط متفق عليها داخل المثال فقط، مش توصية عامة أو مراقبة نفّذناها فعلًا.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق فترات التعافي</a>
+        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-overlapping-windows" className={styles.jumpTarget}>اللوحة كانت خضراء بتحديثين. هل مرّوا فترتين كاملتين؟</summary>
+        <p><strong>مثال افتراضي:</strong> شرط إغلاق حادث حفظ الواجب في المثال هو فترتان متتاليتان غير متداخلتين، كل وحدة ١٥ دقيقة وفيها حجم قياس كافٍ. لوحة «آخر ١٥ دقيقة» عرضت ١ فشل من ١٠٠ في قراءتين: الأولى للفترة <bdi dir="ltr">13:00–13:15</bdi>، والثانية للفترة <bdi dir="ltr">13:01–13:16</bdi>، في نفس المنطقة الزمنية.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>القراءتان ضمن حد النسبة في المثال، لكنهما بتتداخلان ١٤ دقيقة. مش فترتين غير متداخلتين، وما بتقدر تجمعهما وتقول إنك قست ٢٠٠ محاولة مختلفة. من دون معرّفات ما بنعرف كم محاولة تكرّرت بينهما.</dd></div>
+          <div><dt>شو تعمل؟</dt><dd>اختَر حدودًا ثابتة حسب الشرط: الأولى <bdi dir="ltr">13:00–13:15</bdi> والثانية <bdi dir="ltr">13:15–13:30</bdi>. احسب كل محاولة داخل فترة واحدة وتحقّق من العدد والتغطية والنسبة في كل واحدة. إذا القراءة الثانية المطلوبة لسه ما توفّرت، لا تعتبر شرط الإغلاق متحققًا.</dd></div>
+        </dl>
+        <p>سجّل حدود الفترات والمنطقة الزمنية بدل تسجيل وقت تحديث الشاشة بسّ. المثال يشرح القرار، مش مراقبة نفّذناها.</p>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حدود فترات القياس</a>
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
       </details>
       <details className={styles.releaseAnswer}>
