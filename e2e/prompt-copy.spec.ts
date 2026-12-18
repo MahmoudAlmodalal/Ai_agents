@@ -630,6 +630,18 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL('/learn/backend-database-deployment#reader-steps');
       await expect(page.getByRole('heading', { name: 'خطوات التطبيق على مشروعك' })).toBeFocused();
       await page.goto(route + '#prompt-related-topics');
+      const review = related.getByRole('link', { name: 'راجع ناتج التطبيق: نشر Backend وربطه بقاعدة البيانات', exact: true });
+      await expect(review).toHaveAttribute('href', '/learn/backend-database-deployment#reader-rubric');
+      await expect(related).toContainText('للتقييم الذاتي، مش لنتيجة جاهزة');
+      expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await steps.focus();
+      await page.keyboard.press('Tab');
+      await expect(review).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/learn/backend-database-deployment#reader-rubric');
+      await expect(page.locator('#reader-rubric')).toBeFocused();
+      await expect(page.getByRole('heading', { name: 'مخرجات المشروع لمراجعتها' })).toBeVisible();
+      await page.goto(route + '#prompt-related-topics');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await related.getByRole('link', { name: 'كمّل من نص البرومبت' }).press('Enter');
       await expect(page.getByRole('region', { name: 'نص البرومبت وأدواته' })).toBeFocused();

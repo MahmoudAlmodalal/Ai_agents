@@ -1,3 +1,5 @@
+import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import { PROMPT_CATALOG_ID, promptCatalogCardId } from '@/src/lib/promptLibrarySections';
 import { PromptIdentityBadges } from '@/src/components/PromptIdentityBadges';
@@ -122,11 +124,12 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <h2 id="prompt-related-topics-heading" className="font-black text-[var(--text-main)]">الموضوعات المرتبطة</h2>
           {prompt.topicRefs.length ? (
             <>
-              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">افتح الدرس الأقرب لخطوتك إذا بدك تفهم الفكرة قبل استخدام النص. مش لازم تقرأ كل الدروس لتستخدم البرومبت. إذا بدك تنفّذ على مشروعك مباشرة، افتح «خطوات التطبيق» لما تكون متاحة.</p>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">افتح الدرس الأقرب لخطوتك إذا بدك تفهم الفكرة قبل استخدام النص. مش لازم تقرأ كل الدروس لتستخدم البرومبت. إذا بدك تنفّذ على مشروعك مباشرة، افتح «خطوات التطبيق» لما تكون متاحة. وإذا عندك مخرج بالفعل، «راجع ناتج التطبيق» بيوصّلك للتقييم الذاتي، مش لنتيجة جاهزة.</p>
               <ul className="mt-3 space-y-3">
                 {prompt.topicRefs.map((topic) => {
                   const statusId = `prompt-topic-status-${topic.slug}`;
                   const hasSteps = Boolean(topic.href && getTopicBySlug(topic.slug)?.steps?.length);
+                  const hasReview = Boolean(topic.href && getTopicLearningContent(topic.slug));
                   return <li key={topic.slug} className="text-sm leading-6">
                     {topic.href ? (
                       <Link href={topic.href} aria-describedby={statusId} className={jumpLinkClass}>{topic.title}</Link>
@@ -134,6 +137,10 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
                     {hasSteps && <Link href={`${topic.href}#reader-steps`} prefetch={false}
                       aria-label={`خطوات التطبيق: ${topic.title}`} aria-describedby={statusId} className={`ms-2 mt-1 ${jumpLinkClass}`}>
                       خطوات التطبيق
+                    </Link>}
+                    {hasReview && <Link href={`${topic.href}#${READER_ANCHORS.rubric}`} prefetch={false}
+                      aria-label={`راجع ناتج التطبيق: ${topic.title}`} aria-describedby={statusId} className={`ms-2 mt-1 ${jumpLinkClass}`}>
+                      راجع ناتج التطبيق
                     </Link>}
                     <span id={statusId} className="mt-1 block text-xs text-[var(--text-muted)]">
                       {topic.availability === 'available' ? 'منشور' : topic.availability === 'partial' ? 'المحتوى متاح؛ التفاصيل قيد الاستكمال' : 'لم يُنشر بعد'}
