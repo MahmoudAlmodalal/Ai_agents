@@ -267,7 +267,14 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </li>
                 ))}
               </ol>
-              {hasContents && <div className="no-print mt-3"><BackToReaderContents /></div>}
+              <div className="no-print mt-3 flex flex-wrap gap-2">
+                {hasContents && <BackToReaderContents />}
+                {linkedPrompts.length > 0 && <a
+                  href={linkedPrompts.length === 1 ? `/prompts/${linkedPrompts[0].slug}` : '#reader-related-prompts'}
+                  className={projectActionClass}>
+                  {linkedPrompts.length === 1 ? <>افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} /></> : 'اختَر من برومبتات التطبيق'}
+                </a>}
+              </div>
             </section>
           )}
 
@@ -371,7 +378,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <h2 className="mb-3 text-base font-black text-[var(--text-main)]">روابط عملية</h2>
             {linkedPrompts.length > 0 && (
               <nav aria-label="برومبتات مرتبطة بالدرس" className="no-print mb-4 border-b border-[var(--border-color)] pb-4">
-                <h3 className="text-sm font-black text-[var(--text-main)]">برومبتات مرتبطة بالدرس</h3>
+                <h3 id="reader-related-prompts" tabIndex={-1} className={`text-sm font-black text-[var(--text-main)] ${jumpTarget}`}>برومبتات مرتبطة بالدرس</h3>
                 <ul className="mt-2 space-y-2">
                   {linkedPrompts.map((prompt) => (
                     <li key={prompt.slug} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5">

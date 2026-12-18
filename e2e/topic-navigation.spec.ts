@@ -36,14 +36,22 @@ test.describe('Topic Navigation Journey', () => {
       await page.goto('/learn/srs');
       const related = page.getByRole('navigation', { name: 'برومبتات مرتبطة بالدرس' });
       await expect(related).toHaveCount(0);
+      await expect(page.locator('section[aria-labelledby="reader-steps"]').getByRole('link', { name: /برومبت/ })).toHaveCount(0);
       await expect(page.getByRole('complementary').getByRole('link', { name: 'مكتبة البرومبتات' })).toHaveAttribute('href', '/prompts');
 
       await page.goto('/learn/prd-specification');
       await expect(related.getByRole('link')).toHaveCount(2);
       await expect(related.getByRole('link').first()).toHaveAttribute('href', '/prompts/prompt-02-generate-prd-after-grill-me');
       await expect(related.getByRole('link').last()).toHaveAttribute('href', '/prompts/prompt-03-prd-review');
+      await page.getByRole('link', { name: 'اختَر من برومبتات التطبيق' }).press('Enter');
+      await expect(page.locator('#reader-related-prompts')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(related.getByRole('link').first()).toBeFocused();
 
       await page.goto('/learn/discovery-grill-me');
+      const shortcut = page.getByRole('link', { name: /افتح برومبت التطبيق: Grill Me/ });
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(shortcut).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
       const link = related.getByRole('link', { name: 'Grill Me: استكشاف المنتج' });
       await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
       await expect(link).toHaveAttribute('href', '/prompts/prompt-01-grill-me-product-discovery');
@@ -52,8 +60,7 @@ test.describe('Topic Navigation Journey', () => {
       await expect(related).toBeHidden();
       await page.emulateMedia({ media: 'screen' });
 
-      await link.focus();
-      await link.press('Enter');
+      await shortcut.press('Enter');
       await expect(page).toHaveURL(/prompt-01-grill-me-product-discovery$/);
       await expect(page.getByRole('heading', { level: 1, name: 'Grill Me: استكشاف المنتج' })).toBeVisible();
     } finally {
