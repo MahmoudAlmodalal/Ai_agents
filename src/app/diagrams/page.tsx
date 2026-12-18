@@ -125,6 +125,7 @@ export default function DiagramsPage() {
                 <a href="#diagram-guide-erd" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط قاعدة البيانات</a>
               </div>
             </dl>
+            <p className="mt-2"><strong>متى بكفي رسم واحد؟</strong> إذا المراجع بس بده يعرف متى الطلب بصير مقبول أو مرفوض، ابدأ بمخطط الحالة. أضف مخطط البيانات لما يصير السؤال كيف تربط الطلب بالطالب، أو استخدم المخطط الموجود إذا بيجاوب السؤال. إذا استخدمت الرسمين، وحّد أسماء الطلب والحالات، بس خلّي شروط الانتقال بمخطط الحالة بدل ما تكررها بالمخططين.</p>
             <Link href={STATE_ERD_COMPARISON_PATH} className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مقارنة State وERD في المختبر</Link>
           </details>
           <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
