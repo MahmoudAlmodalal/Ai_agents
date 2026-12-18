@@ -1569,6 +1569,9 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   await expect(personal).toBeEnabled();
   await expect(materials).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
   await expect(personal).toHaveAccessibleDescription(/مش مزامنة أو استعادة/);
+  await expect(materials).toHaveAccessibleDescription(/ai-agents-course-materials-/);
+  await expect(personal).toHaveAccessibleDescription(/ai-agents-learning-/);
+  await expect(choices.locator('bdi[dir="ltr"]')).toHaveText(['ai-agents-course-materials-', 'ai-agents-learning-']);
   await materials.focus();
   await page.keyboard.press('Tab');
   await expect(personal).toBeFocused();
