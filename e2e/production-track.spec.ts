@@ -1032,6 +1032,8 @@ test('an older demo recording does not establish that the current version saved 
     const blank = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/نسخة التسجيل أو اللقطة وما ظهر فيها/);
     await expect(blank).toHaveValue(/غير مؤكدة إذا لم تتحقق منها/);
+    await expect(blank).toHaveValue(/متابعة المحاولة بعد العرض:.*وقت القراءة ومصدرها والنتيجة/);
+    await expect(blank).toHaveValue(/لا تسجّل المتابعة كأنها ظهرت في العرض الحي/);
     const link = worksheet.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true });
     const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
     expect(download.suggestedFilename()).toBe('case-study.md');
