@@ -38,6 +38,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(partialAccess).toBeFocused();
       await expect(partialAccess.locator('..')).toContainText('التقرير متاح، مرفق النتيجة غير متاح للمراجع');
       expect(template).not.toContain('مرفق النتيجة غير متاح للمراجع');
+      await expect(access.locator('bdi[dir="ltr"]')).toHaveText('QA-21');
+      await expect(access).toContainText('التقرير فتح؛ نتيجة الحالة المحدّدة مش ظاهرة للمراجع');
+      await expect(access).toContainText('إتاحة السطر لم تُفحص');
+      await expect(access).toContainText('غيابها بهالعرض ما بيعني إن الاختبار فشل');
+      expect(template.match(/ما ظهر من الحالة والنسخة والنتيجة أو لم يُفحص الموضع/g)).toHaveLength(7);
+      expect(template).not.toContain('QA-21');
       const check = access.getByRole('link', { name: 'شوف مثال فحص الرابط بصلاحيات المشاهد' });
       await expect(check).toHaveAttribute('href', '/learn/production/20#demo-sharing-check');
       expect((await check.boundingBox())?.height).toBeGreaterThanOrEqual(44);
