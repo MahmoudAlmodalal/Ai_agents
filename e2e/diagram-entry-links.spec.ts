@@ -284,3 +284,25 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an unresolved diagram role leads to the actual blank decision log without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-role-or-flow');
+    const example = page.getByRole('region', { name: 'طلب واحد: مين يقدر ينفّذه، وكيف بيمشي؟' });
+    const link = example.getByRole('link', { name: 'سجّل الصلاحية المفتوحة قبل الرسم' });
+    await expect(link).toHaveAccessibleDescription(/صاحب القرار والجزء المتأثّر من التدفق/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const draft = page.locator('#starter-decisions-log');
+    await expect(draft).toBeFocused();
+    const fields = draft.locator('..').locator('pre');
+    await expect(fields).toContainText('سؤال مفتوح');
+    await expect(fields).not.toContainText('فرع الإلغاء');
+  } finally {
+    await context.close();
+  }
+});

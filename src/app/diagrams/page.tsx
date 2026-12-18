@@ -163,6 +163,8 @@ export default function DiagramsPage() {
             </div>
           </dl>
           <p className="mt-3">إذا ما في قرار معتمد مين بيلغي الطلب، سجّله سؤالًا مفتوحًا. لا تضيف صلاحية من الرسم، ولا تعتبر إخفاء زر دليل إن النظام يمنع الإجراء.</p>
+          <p id="diagram-role-decision-help" className="mt-1 text-[var(--text-muted)]">اكتب السؤال وصاحب القرار والجزء المتأثّر من التدفق. خَلّي فرع الإلغاء معلّقًا لحد ما يتوثّق الجواب.</p>
+          <a href="/templates#starter-decisions-log" aria-describedby="diagram-role-decision-help" className={exampleLinkClass}>سجّل الصلاحية المفتوحة قبل الرسم</a>
           <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الطالب نفسه عنده طلبان. هل دوره وحده بكفّي؟</summary>
             <div className="space-y-2 pb-3">
