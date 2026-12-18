@@ -1024,6 +1024,8 @@ test('an older demo recording does not establish that the current version saved 
     await expect(example).toContainText('هذا تسجيل من النسخة A');
     await expect(example).toContainText('ما بيثبت إن الحفظ تم على B');
     await expect(example).toContainText('انقطاع الاتصال لحاله ما بيثبت إنه فشل');
+    await expect(example).toContainText('ابحث عن نتيجة نفس المحاولة بقراءة مصرّح بها قبل أي إعادة إرسال');
+    await expect(example).toContainText('نفس رقم الإصدار ما بيخلّي التسجيل دليلًا على المحاولة');
     const heading = page.getByText('افتح قالب عرض الثلاث دقائق', { exact: true });
     await heading.press('Enter');
     const worksheet = heading.locator('..');
