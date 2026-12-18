@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
-import { PRODUCTION_GATE_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath, productionWorksheetCardPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath, productionWorksheetCardPath } from '@/src/lib/productionAnchors';
 
 function hasFullSelection(source: HTMLTextAreaElement) {
   return document.activeElement === source && source.value.length > 0 &&
@@ -91,6 +91,10 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         {worksheet && <a href={`#${PRODUCTION_GATE_ID}`} className={styles.secondary}>راجع شروط تسليم المحاضرة</a>}
         {worksheet && <a href={productionLessonCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{worksheet.lesson}</bdi> في الخريطة</a>}
         {worksheet && <a href={productionWorksheetCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة القالب في الفهرس</a>}
+        {worksheet && <div className="basis-full">
+          <p id={`${id}-portfolio-help`} className="text-xs leading-6 text-[var(--text-muted)]">إذا صار عندك دليل من مشروعك، اربط النتيجة والنسخة ومعرّف الحالة في فهرس الإنجاز. الفهرس اختياري؛ فتحه ما بينقل ملفاتك ولا بيحسب الفحص ناجح.</p>
+          <a href={PORTFOLIO_SHEET_PATH} aria-describedby={`${id}-portfolio-help`} className={styles.secondary}>جهّز رابطًا لهالدليل في فهرس الإنجاز</a>
+        </div>}
       </nav>}
       {!ready && <p className={styles.evidenceSheetLabel}>يمكن تحديد نص القالب ونسخه يدويًا حتى لو ما اشتغل زر النسخ.</p>}
     </>

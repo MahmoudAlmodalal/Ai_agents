@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`the blank evidence index downloads from the loaded page with the connection off (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -130,6 +131,39 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
     await expect(page).toHaveURL('/learn/production/15#qa-proof-partial-journey');
     await expect(page.locator('#qa-proof-partial-journey')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('each worksheet links to the optional blank evidence index without transferring a result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    for (const { lesson, id, artifact } of PRODUCTION_WORKSHEETS) {
+      await page.goto(`/learn/production/${lesson}#${id}`);
+      const worksheet = page.locator(`summary#${id}`);
+      const panel = worksheet.locator('..');
+      if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const local = panel.getByRole('link', { name: `تنزيل القالب: ${artifact}`, exact: true });
+      await expect(local).toBeVisible();
+      const jump = panel.getByRole('link', { name: 'جهّز رابطًا لهالدليل في فهرس الإنجاز', exact: true });
+      await expect(jump).toHaveAccessibleDescription(/النتيجة والنسخة ومعرّف الحالة.*الفهرس اختياري.*ما بينقل ملفاتك.*ولا بيحسب الفحص ناجح/);
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+      const summary = page.locator('summary#portfolio-sheet-source');
+      await expect(summary).toBeFocused();
+      const index = summary.locator('..');
+      if (await index.getAttribute('open') === null) await summary.press('Enter');
+      await expect(index.getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/النتيجة الفعلية ورابط الدليل: لم يُشغّل/);
+      const section = page.getByRole('region', { name: 'اجمع أدلة مشروعك لملف الإنجاز' });
+      await expect(section.locator(`a[href="/learn/production/${lesson}#evidence-title"]`)).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    expect(downloads).toBe(0);
   } finally {
     await context.close();
   }
