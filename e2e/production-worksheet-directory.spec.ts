@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 const cards = [
   ['مراجعة ربط الواجهة', 'integration-review.md', 14, 'integration-review-worksheet'],
@@ -294,7 +296,7 @@ for (const javaScriptEnabled of [true, false]) {
         const card = directory.getByRole('listitem').filter({ has: page.getByRole('link', { name: new RegExp(title) }) });
         const template = card.getByRole('link', { name: new RegExp(title) });
         const example = card.getByRole('link', { name: `${lecture === 14 ? 'مثال' : 'أمثلة'} محاضرة ${lecture}`, exact: true });
-        await expect(card.getByRole('link')).toHaveCount(2);
+        await expect(card.getByRole('link')).toHaveCount(3);
         await expect(template).toHaveAttribute('href', `/learn/production/${lecture}#${worksheet}`);
         await expect(template.locator('code')).toHaveText(filename);
         expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -384,3 +386,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('all blank directory worksheets download from the loaded page with scripts and network off', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/templates#production-worksheets';
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    await page.goto(route);
+    expect(downloads).toEqual([]);
+    await context.setOffline(true);
+
+    for (const [title, filename, lecture] of cards) {
+      const region = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+      const card = region.getByRole('listitem').filter({ has: page.getByRole('link', { name: new RegExp(title) }) });
+      const example = card.getByRole('link', { name: `${lecture === 14 ? 'مثال' : 'أمثلة'} محاضرة ${lecture}`, exact: true });
+      const link = card.getByRole('link', { name: `نزّل القالب الفارغ: ${filename}`, exact: true });
+      await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await example.focus();
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+      const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      expect(download.suggestedFilename()).toBe(filename);
+      expect(readFileSync((await download.path())!, 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[lecture]);
+      await expect(link).toBeFocused();
+      await expect(page).toHaveURL(route);
+    }
+    expect(downloads).toEqual(cards.map(([, filename]) => filename));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

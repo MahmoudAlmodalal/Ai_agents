@@ -1173,7 +1173,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL('/templates#production-worksheets');
       const index = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
       await expect(index).toBeFocused();
-      await expect(index.getByRole('link', { name: /runbook\.md/ })).toHaveAttribute('href', '/learn/production/19#incident-runbook-worksheet');
+      const runbook = index.locator('#production-worksheet-card-19');
+      await expect(runbook).toHaveAccessibleName(/runbook\.md/);
+      await expect(runbook).toHaveAttribute('href', '/learn/production/19#incident-runbook-worksheet');
+      await expect(index.getByRole('link', { name: 'نزّل القالب الفارغ: runbook.md', exact: true })).toHaveAttribute('download', 'runbook.md');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
