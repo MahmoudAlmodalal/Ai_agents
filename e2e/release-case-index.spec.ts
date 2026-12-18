@@ -218,6 +218,9 @@ test('release evidence is tied to tested configuration even on the same code rev
     await expect(example.locator('bdi[dir="ltr"]')).toContainText(['09:00 UTC+02:00', '07:00 UTC']);
     await expect(example).toContainText('اقرأ وقت إنشاء التقرير نفسه');
     await expect(example).toContainText('الفحص المقترح لم يُنفّذ');
+    await expect(example).toContainText('احتفظ بنتيجة العد للدالة فقط');
+    await expect(example).toContainText('ما يقرأ الوقت أو إعداد المنطقة بشكل مباشر أو عبر خدمة ثانية');
+    await expect(example).toContainText('سجّل الاعتماد «غير مؤكّد»');
     await example.getByRole('link', { name: 'افتح قالب توثيق الإعداد الذي جُرّب' }).press('Enter');
     const worksheet = page.locator('#release-decision-worksheet');
     await expect(worksheet).toBeFocused();
@@ -225,7 +228,8 @@ test('release evidence is tied to tested configuration even on the same code rev
     if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/إذا تغيّر إعداد التشغيل.*ما فُحص قبل التغيير وبعده.*لم يُفحص/);
-    await expect(template).not.toHaveValue(/UTC\+02:00|07:00/);
+    await expect(template).toHaveValue(/ما بقي ثابتًا، سبب عدم اعتماده على الإعداد أو غير مؤكّد، وحدود استخدام النتيجة/);
+    await expect(template).not.toHaveValue(/UTC\+02:00|07:00|اختبار وحدة عدّ/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
