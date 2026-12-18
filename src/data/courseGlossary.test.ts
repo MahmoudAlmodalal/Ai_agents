@@ -18,6 +18,7 @@ test('lesson suggestions use only definitions attributed to that lesson', () => 
   assert.ok(erd.some(item => item.anchor === 'erd'));
   assert.ok(erd.some(item => item.anchor === 'term-pk-fk'));
   assert.equal(getGlossaryForLesson('backend-architecture-api-contracts').find(item => item.term === 'API')?.anchor, 'api');
+  assert.ok(getGlossaryForLesson('backend-architecture-api-contracts').some(item => item.anchor === 'term-api-contract'));
   assert.ok(getGlossaryForLesson('react-components-state').some(item => item.term === 'Hydration'));
   assert.ok(getGlossaryForLesson('backend-database-deployment').some(item => item.term === 'Staging'));
   assert.ok(getGlossaryForLesson('integrated-project-qa').some(item => item.term === 'Skipped'));

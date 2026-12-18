@@ -211,6 +211,16 @@ export const SUPPLEMENTAL_API_GLOSSARY = {
 /** Lesson examples added separately from the 35 terms in the source. */
 export const SUPPLEMENTAL_LESSON_TERMS = [
   {
+    term: 'API Contract',
+    label: 'عقد واجهة البرمجة (API Contract)',
+    meaning: 'اتفاق مكتوب بين الواجهة والخادم على شو يرسل العميل، وشو يستقبل في النجاح والخطأ: أسماء الحقول، أنواعها، ومتى تكون مطلوبة. العنوان يحدد وين تبعت الطلب؛ العقد بيحدد شكل التبادل. إذا تغيّر اسم حقل والواجهة القديمة لسه بتقرأ اسمه الأول، ردّ 200 لحاله ما بيثبت التوافق.',
+    aliases: ['عقد API', 'عقد الواجهة', 'توافق العميل القديم', 'API response contract', 'API compatibility'],
+    anchor: 'term-api-contract',
+    slug: 'backend-architecture-api-contracts',
+    href: '/learn/backend-architecture-api-contracts#api-old-client-example',
+    cta: 'شوف كيف تغيير اسم حقل بيأثر على الواجهة القديمة',
+  },
+  {
     term: 'Code Rollback',
     label: 'الرجوع عن إصدار الكود (Code Rollback)',
     meaning: 'تشغيل نسخة سابقة من كود التطبيق بدل النسخة الحالية. رجوع الكود لحاله ما بيرجع أعمدة قاعدة البيانات أو البيانات التي تغيّرت، وما بيسحب إشعارًا وصل. قبل الاعتماد على الرجوع، افحص إن النسخة السابقة بتشتغل مع الحالة الحالية للبيانات في بيئة تجربة.',

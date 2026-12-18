@@ -318,3 +318,30 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the API contract definition reaches the existing compatibility example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(javaScriptEnabled ? '/glossary' : '/glossary#term-api-contract');
+      if (javaScriptEnabled) {
+        await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill('توافق العميل القديم');
+      }
+      const term = page.locator('#term-api-contract');
+      const card = page.getByRole('complementary').filter({ has: term });
+      await expect(term).toBeVisible();
+      await expect(card).toContainText('ردّ 200 لحاله ما بيثبت التوافق');
+      const link = card.getByRole('link', { name: 'شوف كيف تغيير اسم حقل بيأثر على الواجهة القديمة' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/backend-architecture-api-contracts#api-old-client-example');
+      const example = page.getByRole('region', { name: 'ردّ 200، ليش اختفى العدد من الواجهة القديمة؟' });
+      await expect(example.locator('#api-old-client-example')).toBeFocused();
+      await expect(example).toContainText('في الحالات الثلاث وصلت استجابة 200');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
