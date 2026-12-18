@@ -1,5 +1,5 @@
-import { PORTFOLIO_SHEET_FILENAME, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
-import { PORTFOLIO_EVIDENCE_ID, PORTFOLIO_SHEET_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
+import { PORTFOLIO_EVIDENCE_ID, PORTFOLIO_SHEET_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
@@ -65,14 +65,15 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
         <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
-        <p className="mb-2 text-sm font-bold">محتار شو تحط بالقالب؟ افتح مخرج المحاضرة نفسها.</p>
+        <p className="mb-2 text-sm font-bold">محتار شو تحط بالفهرس؟ راجع المخرج لتعرف شو مطلوب، أو افتح القالب الفارغ لتوثّق تجربة مشروعك. فتح القالب ما بيبدأ تنزيل.</p>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {PRODUCTION_LESSONS.map(lesson => (
-            <li key={lesson.number} className="min-w-0">
-              <a href={`${productionLessonPath(lesson.number)}#${PRODUCTION_OUTPUT_ID}`} className={`${styles.secondary} min-w-0 w-full flex-wrap justify-start gap-y-0.5 text-start`}>
-                <span>المحاضرة {lessonNumber.format(lesson.number)}</span>
-                <code dir="ltr" className="min-w-0 break-all text-xs">{lesson.artifact}</code>
-              </a>
+          {PRODUCTION_WORKSHEETS.map(({ lesson, id, artifact }) => (
+            <li key={lesson} className="min-w-0 rounded-xl border border-[var(--border-color)] p-3">
+              <p className="mb-1 break-words text-sm font-bold">المحاضرة {lessonNumber.format(lesson)}: <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{artifact}</bdi></code></p>
+              <div className="flex flex-wrap gap-2">
+                <a href={productionWorksheetPath(lesson, PRODUCTION_OUTPUT_ID)} className={styles.secondary} aria-label={`راجع المخرج المطلوب: ${artifact}`}>راجع المخرج المطلوب</a>
+                <a href={productionWorksheetPath(lesson, id)} className={styles.secondary} aria-label={`افتح قالب المحاضرة الفارغ: ${artifact}`}>افتح قالب المحاضرة الفارغ</a>
+              </div>
             </li>
           ))}
         </ul>

@@ -1225,13 +1225,13 @@ test('the evidence sheet links straight to the seven deliverables at phone width
   try {
     const page = await context.newPage();
     await page.goto('/learn/production#portfolio-evidence');
-    const links = page.getByRole('navigation', { name: 'ارجع إلى مخرجات المحاضرات' }).getByRole('link');
+    const links = page.getByRole('navigation', { name: 'ارجع إلى مخرجات المحاضرات' }).getByRole('link', { name: /^راجع المخرج المطلوب:/ });
     await expect(links).toHaveCount(7);
     expect(await links.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')))).toEqual(
       [14, 15, 16, 17, 18, 19, 20].map(number => `/learn/production/${number}#evidence-title`),
     );
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-    await links.filter({ hasText: 'qa-evidence.md' }).press('Enter');
+    await page.getByRole('link', { name: 'راجع المخرج المطلوب: qa-evidence.md', exact: true }).press('Enter');
     await expect(page).toHaveURL(/\/learn\/production\/15#evidence-title$/);
     const target = page.getByRole('heading', { name: /مخرج المحاضرة: qa-evidence\.md/ });
     await expect(target).toBeInViewport();

@@ -172,3 +172,40 @@ test('each worksheet links to the optional blank evidence index without transfer
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the portfolio index distinguishes the required output from each blank worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const portfolio = '/learn/production#portfolio-evidence';
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto(portfolio);
+      const directory = page.getByRole('navigation', { name: 'ارجع إلى مخرجات المحاضرات' });
+      await expect(directory).toContainText('فتح القالب ما بيبدأ تنزيل');
+      for (const { lesson, id, artifact } of PRODUCTION_WORKSHEETS) {
+        const output = directory.getByRole('link', { name: 'راجع المخرج المطلوب: ' + artifact, exact: true });
+        const worksheet = directory.getByRole('link', { name: 'افتح قالب المحاضرة الفارغ: ' + artifact, exact: true });
+        for (const link of [output, worksheet]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(worksheet.locator('../..').locator('bdi[dir="ltr"]')).toHaveText(artifact);
+        await expect(output).toHaveAttribute('href', `/learn/production/${lesson}#evidence-title`);
+        await expect(worksheet).not.toHaveAttribute('download');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await worksheet.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${lesson}#${id}`);
+        const summary = page.locator(`summary#${id}`);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        const panel = summary.locator('..');
+        if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+        await expect(panel.getByRole('link', { name: 'تنزيل القالب: ' + artifact, exact: true })).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(portfolio);
+      }
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
