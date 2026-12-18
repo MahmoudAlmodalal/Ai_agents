@@ -44,6 +44,9 @@ test('the release worksheet records keyboard and mouse checks separately', async
     const example = summary.locator('..');
     await expect(example).toContainText('رحلة الماوس نجحت في المثال');
     await expect(example).toContainText('رحلة الكيبورد فشلت عند زر التأكيد');
+    await expect(example).toContainText('الوصول للزر نجح');
+    await expect(example).toContainText('التفعيل والحفظ لم يُفحصا');
+    await expect(example).toContainText('اترك قرارها معلّق لحد ما تعيد الفحص');
     await expect(example).toContainText('أجّل نشر التغيير');
     await example.getByRole('link', { name: 'افتح قالب توثيق فحص الكيبورد' }).press('Enter');
     const worksheet = page.locator('#release-decision-worksheet');
