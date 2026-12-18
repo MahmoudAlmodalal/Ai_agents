@@ -25,6 +25,7 @@ const qaExamples = [
   ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
   ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
   ['qa-proof-keyboard-path', 'تفعيل الزر مش فحص الوصول إله'],
+  ['qa-proof-touch-input', 'عرض الموبايل مش فحص اللمس'],
   ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
   ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
   ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
@@ -255,6 +256,17 @@ export function TestLevelPractice() {
         <p>جرّب نفس الفكرة على زر واحد في مشروعك وسجّل نقطة البداية، وترتيب التركيز الملحوظ، ونتيجة التفعيل بشكل منفصل. المثال مش نتيجة اختبار لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مسار الكيبورد</a>
         <a href="/learn/production/18#release-keyboard-save" className={`${styles.secondary} mt-2`}>شوف أثر فشل رحلة الكيبورد على قرار الإصدار</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-touch-input" className={styles.jumpTarget}>ضيّقنا المتصفح. هل هيك جرّبنا اللمس؟</summary>
+        <p><strong>مثال افتراضي:</strong> متصفح الكمبيوتر على عرض ٣٢٠ بكسل، من غير تفعيل محاكاة اللمس. الطالب مرّر الماوس فوق أيقونة المساعدة فظهرت تعليمات موعد الواجب. المطلوب كمان إن التعليمات تنفتح بالنقر باللمس.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>المساعدة ظهرت عند مرور الماوس على العرض الضيّق. فتحها باللمس لم يُفحص؛ عرض الشاشة ما بيغيّر طريقة الإدخال لحاله.</dd></div>
+          <div><dt>شو تجرّب بعدين؟</dt><dd>خلي النسخة والعرض والحالة الأولى نفسها بقدر الإمكان، وجرّب لمس الأيقونة في محاكاة لمس محدّدة أو على جهاز فعلي. سجّل وين انعملت التجربة. نجاح المحاكاة ما يعني إنك جرّبت جهازًا حقيقيًا.</dd></div>
+          <div><dt>شو تكتب لو ما انفتحت؟</dt><dd>إذا جرّبت اللمس بطريقته ووصلت للأيقونة وما ظهرت التعليمات، سجّل الفشل لمسار اللمس ببيئته، مع الاحتفاظ بنتيجة الماوس. إذا ما جرّبته، خلي النتيجة «لم يُنفّذ». هذا مثال افتراضي، مش فحص على جهاز فعلي.</dd></div>
+        </dl>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق العرض وطريقة الإدخال</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>

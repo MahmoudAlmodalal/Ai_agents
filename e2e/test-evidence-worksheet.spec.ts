@@ -412,3 +412,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a narrow mouse-only run is not treated as a touch test', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/learn/production/15';
+    await page.goto(route);
+    await page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' }).getByRole('link', { name: 'عرض الموبايل مش فحص اللمس', exact: true }).press('Enter');
+    await expect(page).toHaveURL(route + '#qa-proof-touch-input');
+    const question = page.locator('summary#qa-proof-touch-input');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    if (await answer.getAttribute('open') === null) await question.press('Enter');
+    for (const text of ['المساعدة ظهرت عند مرور الماوس', 'فتحها باللمس لم يُفحص', 'نجاح المحاكاة ما يعني إنك جرّبت جهازًا حقيقيًا', 'مع الاحتفاظ بنتيجة الماوس']) {
+      await expect(answer).toContainText(text);
+    }
+    await answer.getByRole('link', { name: 'افتح قالب توثيق العرض وطريقة الإدخال', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/عرض نافذة المتصفح، طريقة الإدخال التي استُخدمت، محاكاة أو جهاز فعلي، والناتج لكل حالة/);
+    await expect(field).not.toHaveValue(/ظهرت عند مرور الماوس/);
+    await expect(panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
