@@ -365,7 +365,13 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const exactQuery = hasTextSearch ? normalizeTechnicalSearch(searchQuery) : '';
   const exactTopic = exactQuery ? searchScopedTopics.find(topic =>
     normalizeTechnicalSearch(topic.title) === exactQuery || normalizeTechnicalSearch(topic.slug) === exactQuery) : undefined;
-  const hiddenExactTopic = exactTopic && filteredTopics.length > 0 && !filteredTopics.includes(exactTopic) ? exactTopic : undefined;
+  const visibleOutputMatch = matchingOutputs.size > 0 && filteredTopics.some(topic => matchingOutputs.has(topic.id));
+  const outputTopic = matchingOutputs.size > 0 && !visibleOutputMatch
+    ? searchScopedTopics.find(topic => matchingOutputs.has(topic.id))
+    : undefined;
+  const preferredTopic = exactTopic ?? outputTopic;
+  const hiddenExactTopic = preferredTopic && filteredTopics.length > 0 && !filteredTopics.includes(preferredTopic) ? preferredTopic : undefined;
+  const hiddenOutput = hiddenExactTopic && matchingOutputs.get(hiddenExactTopic.id);
   const exactBlockedByCategory = hiddenExactTopic && selectedCategory !== 'all' && hiddenExactTopic.category !== selectedCategory;
   const exactBlockedByType = hiddenExactTopic && selectedContentType !== 'all' && !hiddenExactTopic.contentTypes.includes(selectedContentType);
 
@@ -1026,7 +1032,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         {/* Dynamic Topic Grid */}
         {hiddenExactTopic && (exactBlockedByCategory || exactBlockedByType) && (
           <aside aria-label="الدرس المطابق مخفي بفلتر" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)]">
-            <p>في درس مطابق بالضبط: <bdi dir="auto" className="font-bold">{hiddenExactTopic.title}</bdi>. مخبّيه {exactBlockedByCategory && exactBlockedByType ? 'فلتر القسم وفلتر نوع المحتوى' : exactBlockedByCategory ? 'فلتر القسم' : 'فلتر نوع المحتوى'}.</p>
+            <p>{hiddenOutput ? <>الملف <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{hiddenOutput}</bdi></code> من مخرجات درس: </> : 'في درس مطابق بالضبط: '}<bdi dir="auto" className="font-bold">{hiddenExactTopic.title}</bdi>. مخبّيه {exactBlockedByCategory && exactBlockedByType ? 'فلتر القسم وفلتر نوع المحتوى' : exactBlockedByCategory ? 'فلتر القسم' : 'فلتر نوع المحتوى'}.</p>
             <button type="button" onClick={() => revealFilteredSearchMatches(exactBlockedByCategory ? (exactBlockedByType ? 'both' : 'category') : 'type')}
               className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض الدرس المطابق مع إبقاء البحث</button>
           </aside>
