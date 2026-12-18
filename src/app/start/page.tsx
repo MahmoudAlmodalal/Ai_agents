@@ -277,6 +277,9 @@ export default function StartPage() {
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">
               هذه الخارطة تعرض {groups.length} مجموعة تفصيلية تشمل الموضوعات الـ{topicCount}، من الفكرة إلى التشغيل والتسليم. إذا أردت الصورة الكبيرة، استخدم <Link href="/learn" className="font-bold text-[var(--primary)] underline underline-offset-4">نظرة المراحل الست</Link> ثم ارجع للدرس الذي تحتاجه.
             </p>
+            <a href="#project-group-index" className="no-print mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              انتقل لاختيار مجموعة من الفهرس
+            </a>
             <div className="mt-3 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-xs sm:text-sm text-blue-950 dark:text-blue-200 space-y-1">
               <p className="font-bold">💡 إرشادات استرشادية لرحلة التعلم:</p>
               <p>

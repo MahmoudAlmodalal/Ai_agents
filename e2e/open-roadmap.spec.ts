@@ -41,8 +41,13 @@ test('the project map index jumps to real groups and returns by keyboard without
     await expect(index).toBeHidden();
     expect(await groupTargets.count()).toBeGreaterThan(1);
 
-    await summary.focus();
-    await summary.press('Enter');
+    const shortcut = page.getByRole('link', { name: 'انتقل لاختيار مجموعة من الفهرس', exact: true });
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL('/start#project-group-index');
+    await expect(summary).toBeFocused();
+    await expect(index).toBeHidden();
+    await page.keyboard.press('Enter');
     await expect(index).toBeVisible();
     await expect(index.getByRole('searchbox')).toHaveCount(0);
     const links = index.getByRole('link');
