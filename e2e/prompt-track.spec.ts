@@ -510,6 +510,7 @@ test('GitHub handoff does not apply an earlier review to a newer untested versio
     if (await draft.getAttribute('open') === null) await summary.press('Enter');
     await expect(draft.locator('pre')).not.toContainText('فحص الحفظ على ب');
     await expect(draft.locator('pre')).toContainText('القرار وصاحبه ومرجعه');
+    await expect(draft.locator('pre')).toContainText('معرّف النسخة المراجَعة ومرجع مراجعتها، وما تغيّر بعدها، والفحص المتأثر ونتيجته على النسخة المسلّمة');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
