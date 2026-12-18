@@ -46,6 +46,7 @@ const decisionCases = [
   [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
   [observedBuildId, 'النسخة التي خدمت الاختبار'],
+  ['release-rebuilt-package', 'نفس الكود، بس حزمة بناء ثانية'],
   ['release-changed-config', 'نفس الكود بإعدادات مختلفة'],
   ['release-cohort-expansion', 'قرار توسيع التجربة'],
   ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
@@ -256,6 +257,17 @@ export function ReleaseDecisionPractice() {
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
 
+      <details className={styles.releaseAnswer}>
+        <summary id="release-rebuilt-package" className={styles.jumpTarget}>أعدنا البناء من نفس الكود. هل الحزمة الجديدة مجرّبة؟</summary>
+        <p><strong>مثال افتراضي:</strong> فحص الفريق الحفظ وقراءة الواجب من حزمة الخادم <bdi dir="ltr"><code>BUILD-41</code></bdi> في بيئة التجربة. قبل النشر أعاد البناء من نفس معرّف الكود، وطلعت حزمة <bdi dir="ltr"><code>BUILD-42</code></bdi> ببصمة ملف مختلفة. الحزمة الثانية هي المرشّحة، لكن رحلة الحفظ ما انجرّبت عليها بعد.</p>
+        <dl className={styles.concepts}>
+          <div><dt>نفس المصدر، مش نفس الملف</dt><dd>بصمة الحزمة رقم يمثّل محتوى الملف. اختلاف البصمة بيثبت إن الملفين مش متطابقين، لكن ما بيثبت إن سلوك الحفظ تغيّر. لا تنقل نجاح الأولى للثانية ولا تسجّل الثانية فاشلة قبل الفحص.</dd></div>
+          <div><dt>قرار الإصدار</dt><dd>إذا فحص الحزمة المرشّحة شرط، خلّي القرار معلّق. جرّب الحزمة الثانية نفسها في بيئة اختبار معزولة، وتحقّق من الحفظ وقراءة نفس السجل. أو استخدم الحزمة المفحوصة نفسها إذا كانت مناسبة ومسموح بإعادة استخدامها. حتى وقتها، اختلاف إعدادات البيئة أو الصلاحيات يحتاج دليلًا منفصلًا.</dd></div>
+          <div><dt>شو تسجّل؟</dt><dd>معرّف الكود، مرجع الحزمة اللي فحصتها وبصمتها، مرجع الحزمة المرشّحة، ونتيجة كل فحص أو «لم يُنفّذ». لا تربط النتيجة باسم الحزمة وحده. ما صار بناء أو نشر فعلي في المثال.</dd></div>
+        </dl>
+        <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حزمة البناء الفعلية</a>
+        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+      </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-changed-config" className={styles.jumpTarget}>ما تغيّر الكود، بس تغيّر إعداد التوقيت. هل بيكفي الفحص القديم؟</summary>
         <p><strong>مثال افتراضي:</strong> تقرير الواجبات لازم يتولّد الساعة <bdi dir="ltr">09:00</bdi> حسب المنطقة المضبوطة للتطبيق. في بيئة اختبار معزولة اشتغل التقرير عند <bdi dir="ltr">09:00 UTC</bdi> مع إعداد <bdi dir="ltr">UTC</bdi>. قبل الإصدار، تغيّر الإعداد إلى فرق ثابت <bdi dir="ltr">UTC+02:00</bdi>، لكن معرّف الكود ظل نفسه.</p>

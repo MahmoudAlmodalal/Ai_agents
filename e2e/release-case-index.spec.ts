@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(17);
+      await expect(links).toHaveCount(18);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -377,3 +377,47 @@ test('a save from a populated list does not cover required first use from an emp
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a rebuilt artifact needs its own evidence even with the same source (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/18';
+      await page.goto(route);
+      const nav = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+      await nav.getByRole('link', { name: 'نفس الكود، بس حزمة بناء ثانية' }).press('Enter');
+      await expect(page).toHaveURL(route + '#release-rebuilt-package');
+      const example = page.locator('summary#release-rebuilt-package');
+      await expect(example).toBeFocused();
+      const answer = example.locator('..');
+      if (!javaScriptEnabled && await answer.getAttribute('open') === null) await example.press('Enter');
+      await expect(answer.locator('bdi')).toHaveText(['BUILD-41', 'BUILD-42']);
+      await expect(answer).toContainText('ما بيثبت إن سلوك الحفظ تغيّر');
+      await expect(answer).toContainText('اختلاف إعدادات البيئة أو الصلاحيات يحتاج دليلًا منفصلًا');
+      await expect(answer).toContainText('ما صار بناء أو نشر فعلي في المثال');
+      const jump = answer.getByRole('link', { name: 'افتح قالب توثيق حزمة البناء الفعلية' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#release-decision-worksheet');
+      const sheet = page.locator('summary#release-decision-worksheet');
+      await expect(sheet).toBeFocused();
+      const panel = sheet.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await sheet.press('Enter');
+      const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(draft).toHaveValue(/إذا أُعيد البناء من نفس الكود:.*بصمة الحزمة المفحوصة والحزمة المرشّحة.*لم يُنفّذ/);
+      await expect(draft).not.toHaveValue(/BUILD-4[12]/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+      ]);
+      expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[18]);
+      await page.goBack();
+      await expect(page).toHaveURL(route + '#release-rebuilt-package');
+      await expect(answer).toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
