@@ -156,8 +156,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <div className="mt-6 flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold text-[var(--text-muted)]">المخرجات المطلوبة:</span>
             {topic.outputs.map((output) => (
-              <code key={output} dir="ltr" className="rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)] px-3 py-1.5 text-xs font-mono font-bold text-[var(--text-main)]">
-                {output}
+              <code key={output} dir="auto" className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)] px-3 py-1.5 text-xs font-mono font-bold text-[var(--text-main)]">
+                <BidiText text={output} />
               </code>
             ))}
           </div>
@@ -264,7 +264,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-mono text-xs font-bold text-white mt-0.5 shadow-2xs">
                       {idx + 1}
                     </span>
-                    <span className="flex-1">{step.replace(/^\d+\.\s*/, '')}</span>
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><BidiText text={step.replace(/^\d+\.\s*/, '')} /></span>
                   </li>
                 ))}
               </ol>

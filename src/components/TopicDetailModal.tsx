@@ -7,6 +7,7 @@ import { TopicItem } from '@/src/types/topic.ts';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 import { MermaidViewer } from '@/src/components/MermaidViewer.tsx';
 import { getTopicDiagramSources } from '@/src/utils/diagramEngine';
+import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
@@ -461,9 +462,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                     {topic.outputs.map((out) => (
                       <span
                         key={out}
-                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300"
+                        dir="auto"
+                        className="min-w-0 max-w-full [overflow-wrap:anywhere] px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300"
                       >
-                        {out}
+                        <BidiText text={out} />
                       </span>
                     ))}
                   </div>
@@ -481,7 +483,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                         <span className="w-5 h-5 rounded-full bg-emerald-200 dark:bg-emerald-900 text-emerald-900 dark:text-emerald-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                           {idx + 1}
                         </span>
-                        <span>{step.replace(/^\d+\.\s*/, '')}</span>
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]"><BidiText text={step.replace(/^\d+\.\s*/, '')} /></span>
                       </li>
                     ))}
                   </ol>

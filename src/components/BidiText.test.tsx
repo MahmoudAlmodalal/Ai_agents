@@ -64,3 +64,12 @@ test('separates adjacent reference codes without splitting a slash inside a path
     { type: 'en', text: 'docs/SRS.md' },
   ]);
 });
+
+test('keeps an underscore-delimited path intact inside Arabic punctuation', () => {
+  const text = 'وثّق القرار في docs/DATABASE_PERFORMANCE_REPORT.md، وبعدين راجعه.';
+  assert.deepEqual(splitBidi(text), [
+    { type: 'ar', text: 'وثّق القرار في ' },
+    { type: 'en', text: 'docs/DATABASE_PERFORMANCE_REPORT.md' },
+    { type: 'ar', text: '، وبعدين راجعه.' },
+  ]);
+});

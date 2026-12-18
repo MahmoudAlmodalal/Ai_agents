@@ -86,3 +86,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+const reportPath = 'docs/DATABASE_PERFORMANCE_REPORT.md';
+const reportSlug = 'database-performance-engineering';
+
+test('mobile lesson paths stay left to right with exact source text, even without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(`/learn/${reportSlug}#reader-steps`);
+    const steps = page.getByRole('region', { name: 'خطوات التطبيق على مشروعك', exact: true });
+    const step = steps.getByRole('listitem').filter({ hasText: reportPath });
+    const path = step.locator('bdi[dir="ltr"]');
+    await expect(path).toHaveText(reportPath);
+    expect(await path.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.toString();
+    })).toBe(reportPath);
+    await expect(page.locator('header code bdi[dir="ltr"]').filter({ hasText: reportPath })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.goto('/learn/integrated-project-qa');
+    const arabic = page.locator('header code[dir="auto"]').getByText('قائمة عيوب قابلة لإعادة الإنتاج أو قرار جاهزية مع فجوات معلنة', { exact: true });
+    expect(await arabic.evaluate(node => getComputedStyle(node).direction)).toBe('rtl');
+  } finally {
+    await context.close();
+  }
+});
+
+test('the quick preview keeps the same file spelling and direction as the full reader', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('درس ٤٧');
+  const card = page.locator('article.topic-card').filter({ has: page.locator(`a[data-catalog-result="${reportSlug}:read"]`) });
+  await card.getByRole('button', { name: 'معاينة سريعة' }).press('Enter');
+  const dialog = page.getByRole('dialog');
+  const step = dialog.getByRole('listitem').filter({ has: page.locator('bdi[dir="ltr"]', { hasText: reportPath }) });
+  await expect(step.locator('bdi[dir="ltr"]')).toHaveText(reportPath);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
