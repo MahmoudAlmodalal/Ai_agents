@@ -185,6 +185,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const visibleTemplates = visibleSupporting.filter((prompt) => prompt.sourceGroup === 'cheatsheet-core');
   const visibleExamples = visibleSupporting.filter((prompt) => prompt.sourceGroup !== 'cheatsheet-core');
   const visibleCount = visibleSteps.length + visibleSupporting.length;
+  const hasVisibleSteps = visibleSteps.length > 0;
   const hasActiveFilters = [category, operation, sourceGroup, topicFilter].some(filter => filter !== 'all');
   const hiddenMatchCount = visibleCount === 0 && hasActiveFilters && query.trim() ? prompts.filter(matchesQuery).length : 0;
   const queryHiddenByFilters = hiddenMatchCount > 0;
@@ -334,30 +335,30 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           </div>
           <label className="text-xs font-bold text-[var(--text-muted)]">
             <span className="mb-1.5 block">التصنيف</span>
-            <select value={category} onChange={(event) => setCategory(event.target.value)} className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب التصنيف">
+            <select value={category} onChange={(event) => setCategory(event.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب التصنيف">
               <option value="all">كل التصنيفات</option>
               {categories.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <label className="text-xs font-bold text-[var(--text-muted)]">
             <span className="mb-1.5 block">نوع العملية</span>
-            <select value={operation} onChange={(event) => setOperation(event.target.value)} className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب نوع العملية">
+            <select value={operation} onChange={(event) => setOperation(event.target.value)} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب نوع العملية">
               <option value="all">كل العمليات</option>
               {operations.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
           <label className="text-xs font-bold text-[var(--text-muted)]">
             <span className="mb-1.5 block">نوع المصدر</span>
-            <select value={sourceGroup} onChange={(event) => setSourceGroup(event.target.value as PromptSourceGroup | 'all')} className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب نوع المصدر">
+            <select value={sourceGroup} onChange={(event) => setSourceGroup(event.target.value as PromptSourceGroup | 'all')} className="min-h-[44px] w-full min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-3 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب نوع المصدر">
               <option value="all">كل المصادر</option>
               {sourceGroups.map((item) => <option key={item} value={item}>{SOURCE_LABELS[item]}</option>)}
             </select>
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">
+          <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs font-bold text-[var(--text-muted)]">
             <span>الموضوع المرتبط</span>
-            <select value={topicFilter} onChange={(event) => setTopicFilter(event.target.value as TopicFilter)} className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب توفر الموضوع المرتبط">
+            <select value={topicFilter} onChange={(event) => setTopicFilter(event.target.value as TopicFilter)} className="min-h-[44px] min-w-0 max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm text-[var(--text-main)] outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label="صفِّ حسب توفر الموضوع المرتبط">
               <option value="all">كل الحالات</option>
               <option value="available">له صفحة موضوع متاحة</option>
               <option value="pending">له موضوع لم ينشر بعد</option>
@@ -365,26 +366,35 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-sm text-[var(--text-muted)]" aria-live="polite" aria-atomic="true">يعرض {visibleCount} من {prompts.length} برومبتًا</p>
-            <div className="flex rounded-lg border border-[var(--border-color)] p-0.5" role="group" aria-label="طريقة العرض">
+            <div className="flex min-w-0 max-w-full flex-wrap rounded-lg border border-[var(--border-color)] p-0.5" role="group" aria-label="طريقة العرض" aria-describedby="prompt-view-help">
               <button
                 type="button"
-                onClick={() => setView('list')}
+                onClick={() => { if (hasVisibleSteps) setView('list'); }}
                 aria-pressed={view === 'list'}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${view === 'list' ? 'bg-emerald-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                aria-disabled={!hasVisibleSteps || undefined}
+                aria-describedby="prompt-view-help"
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 aria-disabled:opacity-60 ${view === 'list' ? 'bg-emerald-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
               >
                 <ListOrdered className="h-3.5 w-3.5" aria-hidden="true" /> قائمة مرقّمة
               </button>
               <button
                 type="button"
-                onClick={() => setView('grid')}
+                onClick={() => { if (hasVisibleSteps) setView('grid'); }}
                 aria-pressed={view === 'grid'}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${view === 'grid' ? 'bg-emerald-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
+                aria-disabled={!hasVisibleSteps || undefined}
+                aria-describedby="prompt-view-help"
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 aria-disabled:opacity-60 ${view === 'grid' ? 'bg-emerald-600 text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`}
               >
                 <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" /> شبكة
               </button>
             </div>
           </div>
         </div>
+        <p id="prompt-view-help" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+          {hasVisibleSteps
+            ? 'طريقة العرض بتغيّر شكل الخطوات المرقّمة فقط. البحث والفلاتر ما بيتغيّروا.'
+            : 'ما في خطوات مرقّمة بالنتائج الحالية. طريقة العرض بتضلّ مثل ما كانت لما ترجع تظهر خطوات.'}
+        </p>
       </section> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">البحث والتصفية بحاجة إلى JavaScript. تقدر تتصفّح الأقسام وتفتح نص أي برومبت من الروابط أدناه.</p>}
 
       {visibleCount > 0 && <nav aria-label="انتقل داخل كتالوج البرومبتات" className="flex flex-wrap gap-2">
