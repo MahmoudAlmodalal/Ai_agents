@@ -17,7 +17,7 @@ function statusLabel(status?: TopicOfflineStatus) {
   return 'لم يتم التحقّق من النسخة المحلية';
 }
 
-export function LessonNeighbors({ previous, next, position, total, hasContents }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean }) {
+export function LessonNeighbors({ previous, next, position, total, hasContents, hasProjectNext }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean; hasProjectNext: boolean }) {
   const [offline, setOffline] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
   const previousSlug = previous?.slug;
@@ -135,6 +135,11 @@ export function LessonNeighbors({ previous, next, position, total, hasContents }
           </a>
         </p>
       )}
+      {hasProjectNext && <div className="no-print sm:col-span-2">
+        <a href={`#${READER_ANCHORS.projectNext}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع لخيارات التطبيق والمراجعة
+        </a>
+      </div>}
       {hasContents && <div className="no-print sm:col-span-2">
         <a href={`#${READER_ANCHORS.contents}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           الرجوع إلى فهرس الدرس

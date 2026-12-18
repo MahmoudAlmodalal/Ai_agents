@@ -89,6 +89,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const exampleSections = publicSections.slice(sections.length);
   const localExampleIds = new Set(exampleSections.map(([id]) => id));
   const lessonExamplePath = `/learn/${topic.slug}#`;
+  const hasProjectNext = Boolean(topic.steps?.length && learningContent);
   const hasContents = sections.length > 1 || exampleSections.length > 0;
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -321,14 +322,15 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <TopicHtmlContent key={topic.slug} html={withReaderHeadingTargets(topic.htmlContent, exampleSections)} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <SearchReplyPractice />}
-          {!!topic.steps?.length && learningContent && (
-            <nav aria-labelledby="reader-project-next-title" className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-              <h2 id="reader-project-next-title" className="text-base font-black text-[var(--text-main)]">بعد الشرح: طبّق وراجع</h2>
+          {hasProjectNext && (
+            <nav aria-labelledby={READER_ANCHORS.projectNext} className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <h2 id={READER_ANCHORS.projectNext} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>بعد الشرح: طبّق وراجع</h2>
               <p className="text-sm leading-7 text-[var(--text-muted)]">إذا لسه ما طبّقت، ارجع للخطوات ونفّذها على مشروعك. إذا بدك تتأكّد من فهمك للشرح، افتح فحص المفاهيم. وإذا عندك مخرج من التمرين، قارنه بمعايير المراجعة. إجابات فحص المفاهيم ما بتغني عن دليل من مشروعك.</p>
               <div className="flex flex-wrap gap-2">
                 <a href="#reader-steps" className={projectActionClass}>ارجع لخطوات تطبيق الدرس</a>
                 <a href={`#${READER_ANCHORS.quiz}`} className={projectActionClass}>افتح فحص المفاهيم</a>
                 <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع مخرجات تمرينك</a>
+                <a href={`#${READER_ANCHORS.neighbors}`} className={projectActionClass}>{next ? 'شوف خيارات متابعة المسار' : 'شوف خيارات متابعة مشروعك'}</a>
               </div>
             </nav>
           )}
@@ -452,6 +454,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         position={position + 1}
         total={allTopics.length}
         hasContents={hasContents}
+        hasProjectNext={hasProjectNext}
         previous={previous && { slug: previous.slug, title: previous.title, stageChange: stageChangeFor(previous) }}
         next={next && { slug: next.slug, title: next.title, stageChange: stageChangeFor(next), legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
       />

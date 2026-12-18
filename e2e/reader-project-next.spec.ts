@@ -126,3 +126,47 @@ test('the quick preview keeps the same file spelling and direction as the full r
   await expect(step.locator('bdi[dir="ltr"]')).toHaveText(reportPath);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`after reading, continuation jumps within the lesson and does not mark it complete (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const cases = [
+        ['project-idea-mvp', 'شوف خيارات متابعة المسار'],
+        ['project-portfolio-entry', 'شوف خيارات متابعة مشروعك'],
+      ] as const;
+      for (const [slug, label] of cases) {
+        const route = `/learn/${slug}`;
+        await page.goto(route);
+        const choice = page.getByRole('navigation', { name: 'بعد الشرح: طبّق وراجع' });
+        const jump = choice.getByRole('link', { name: label, exact: true });
+        const footer = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+        const back = footer.getByRole('link', { name: 'ارجع لخيارات التطبيق والمراجعة', exact: true });
+        for (const link of [jump, back]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const snapshot = () => page.evaluate(() => ({
+          readingPlace: localStorage.getItem(`ai-agents-reader-place-v1:${location.pathname.split('/').pop()}`),
+          keys: Object.keys(localStorage).filter(key => /checklist|progress/i.test(key)).sort().map(key => [key, localStorage.getItem(key)]),
+        }));
+        const before = await snapshot();
+        await jump.press('Enter');
+        await expect(page).toHaveURL(route + '#reader-neighbors');
+        await expect(footer).toBeFocused();
+        await expect(footer).toBeInViewport();
+        if (slug === 'project-portfolio-entry') {
+          await expect(footer.getByRole('link', { name: /الموضوع التالي/ })).toHaveCount(0);
+          await expect(footer.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' })).toHaveAttribute('href', '/learn/production#portfolio-evidence');
+        } else {
+          await expect(footer.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', /^\/learn\//);
+        }
+        await back.press('Enter');
+        await expect(page).toHaveURL(route + '#reader-project-next-title');
+        await expect(choice.getByRole('heading')).toBeFocused();
+        expect(await snapshot()).toEqual(before);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
