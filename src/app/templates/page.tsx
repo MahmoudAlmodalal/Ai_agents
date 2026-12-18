@@ -76,10 +76,13 @@ export default function TemplatesPage() {
           </nav>
         </details>
         <nav aria-label="تصفّح الملفات المتاحة بدون بحث" className="mt-4 border-t border-[var(--border-color)] pt-3">
-          <p className="text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش شغّال، بتقدر تفتح المسودات حسب اسم الملف أو تروح لقائمة قوالب المحاضرات:</p>
+          <p className="text-sm leading-7 text-[var(--text-muted)]">بدون بحث، بتقدر تفتح مسودة حسب اسم الملف، أو تروح لقوالب محاضرات الإنتاج أو لفهرس أدلة ملف الإنجاز. فتح الرابط ما بنزّل الملف تلقائيًا.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <a href="#template-starters" className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>مسودات لبدء المشروع</a>
             <a href={`#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`} className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>قوالب محاضرات الإنتاج</a>
+            <a href={PORTFOLIO_SHEET_PATH} className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+              <span>افتح فهرس أدلة ملف الإنجاز:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]"><code>portfolio-evidence.md</code></bdi>
+            </a>
           </div>
           <h3 id="project-drafts-file-index" tabIndex={-1} className={`mt-2 scroll-mt-28 rounded-md text-sm font-bold ${focusRing}`}>أسماء مسودات المشروع</h3>
           <ul aria-labelledby="project-drafts-file-index" className="mt-2 grid gap-2 sm:grid-cols-2">

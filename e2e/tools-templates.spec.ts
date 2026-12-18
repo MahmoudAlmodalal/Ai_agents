@@ -1205,6 +1205,31 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(runbook).toHaveAttribute('href', '/learn/production/19#incident-runbook-worksheet');
       await expect(index.getByRole('link', { name: 'نزّل القالب الفارغ: runbook.md', exact: true })).toHaveAttribute('download', 'runbook.md');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const portfolio = nav.getByRole('link', { name: 'افتح فهرس أدلة ملف الإنجاز: portfolio-evidence.md', exact: true });
+      expect((await portfolio.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(portfolio.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await expect(portfolio).not.toHaveAttribute('download');
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      await portfolio.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+      const summary = page.locator('#portfolio-sheet-source');
+      await expect(summary).toBeInViewport();
+      const sheet = page.getByRole('region', { name: 'اجمع أدلة مشروعك لملف الإنجاز' });
+      await expect(sheet).toContainText('فهرس فارغ لروابط أدلتك، مش حزمة ملفات المحاضرات');
+      if (!javaScriptEnabled && !await summary.locator('..').evaluate((element: HTMLDetailsElement) => element.open)) {
+        await summary.press('Enter');
+      }
+      const source = sheet.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeVisible();
+      expect(downloads).toEqual([]);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        sheet.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md', exact: true }).press('Enter'),
+      ]);
+      expect(file.suggestedFilename()).toBe('portfolio-evidence.md');
+      expect(readFileSync((await file.path())!, 'utf8')).toBe(await source.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
