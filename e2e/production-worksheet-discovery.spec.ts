@@ -108,6 +108,12 @@ for (const javaScriptEnabled of [true, false]) {
         await page.goBack();
         await expect(page).toHaveURL(`${path}#${worksheet}`);
         await expect(panel.getByRole('link', { name: `تنزيل القالب: ${filename}`, exact: true })).toBeVisible();
+        const preparation = nav.getByRole('link', { name: 'راجع شو تجهّز قبل تعبئة القالب' });
+        expect((await preparation.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await preparation.press('Enter');
+        await expect(page).toHaveURL(`${path}#lesson-entry`);
+        await expect(page.locator('#lesson-entry')).toBeFocused();
+        await expect(page.getByRole('region', { name: 'من وين أبدأ؟' })).toContainText('إذا لسه ما عندك:');
         expect(downloads).toBe(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       } finally {
