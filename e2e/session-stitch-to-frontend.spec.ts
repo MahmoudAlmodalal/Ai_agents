@@ -11,6 +11,9 @@ test('a partially approved screen yields a bounded task and a blank decision rec
     await page.goto('/learn/stitch-to-frontend#plan');
     const example = page.getByRole('region', { name: 'كيف تختار مهمة إذا جزء من التصميم معتمد؟' });
     await expect(example).toContainText('بطاقة معدّة واحدة بالبيانات الاصطناعية');
+    await expect(example).toContainText('اعتماد شكل البطاقة مش قرار عن سلوك الزر');
+    await expect(example).toContainText('هل يفتح مراجعة الطلب أو يرسله مباشرة');
+    await expect(example).toContainText('لا تربط الزر بإرسال طلب لحد ما ينحسم سلوكه');
     await expect(example).toContainText('سلوك القائمة الفارغة ورسالة الخطأ');
     await expect(example).toContainText('لا تعلّم مسار القائمة كاملًا «جاهز»');
     await expect(example).toContainText('مش تنفيذ أو نتيجة فحص');

@@ -677,6 +677,7 @@ export const sessionPlanHtml = `
       <li><strong>مهمة جاهزة إذا كانت مستقلة:</strong> نفّذ بطاقة معدّة واحدة بالبيانات الاصطناعية، وافحص الاسم وحالة التوفّر على عرض صغير مقابل المرجع المعتمد.</li>
       <li><strong>مهمة تنتظر قرارًا:</strong> سلوك القائمة الفارغة ورسالة الخطأ. اربط كل حالة بسؤالها في الخطة، ولا تعلّم مسار القائمة كاملًا «جاهز» بعد فحص البطاقة فقط.</li>
     </ul>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>ولو زر «اطلب استعارة» ظاهر بالتصميم؟</strong> اعتماد شكل البطاقة مش قرار عن سلوك الزر. إذا لسه ما اتّفقوا هل يفتح مراجعة الطلب أو يرسله مباشرة، اكتب السؤال بالخطة. نفّذ عرض الاسم والحالة كمهمة مستقلة إذا أمكن، ولا تربط الزر بإرسال طلب لحد ما ينحسم سلوكه.</p>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا البطاقة نفسها تعتمد على قرار مفتوح، اتركها تنتظر كمان. المثال خطة عمل، مش تنفيذ أو نتيجة فحص.</p>
     <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق ما شملته الموافقة في مسودة أدلة التصميم</a>
     <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
