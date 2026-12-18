@@ -536,6 +536,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(note).toContainText('الاختيار طابق المتوقّع، لكن القارئ قال إنه خمّن');
       await expect(note).toContainText('سبب الاختيار غير معروف');
       await expect(note).toContainText('القطعة المتاحة بمكان مختلف من القائمة');
+      await expect(note).toContainText('قال إنه كان متأكد');
+      await expect(note).toContainText('اختار قطعة غير متاحة قبل التلميح');
+      await expect(note).toContainText('الثقة مش دليل إن الاختيار طابق المتوقع');
+      await expect(note.locator('form, input, textarea')).toHaveCount(0);
       await page.keyboard.press('Tab');
       const back = page.getByRole('link', { name: 'ارجع للمسودة الفارغة واكتب سياق مشروعك' });
       await expect(back).toBeFocused();
@@ -547,6 +551,15 @@ for (const javaScriptEnabled of [true, false]) {
       if (!javaScriptEnabled && await panel.getAttribute('open') === null) await draft.press('Enter');
       await expect(panel.locator('pre')).toContainText('تجربة رسم مبكّرة (اختياري)');
       await expect(panel.locator('pre')).not.toContainText('وصل للإجابة بمساعدة');
+      const source = panel.locator('pre');
+      await expect(source).toContainText('موضع التوقّف أو الالتباس');
+      await expect(source).toContainText('وصف القارئ لثقته إن ذكره');
+      await expect(source).not.toContainText('قال إنه كان متأكد');
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل المسودة: PROJECT_CONTEXT.md', exact: true }).press('Enter'),
+      ]);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await source.textContent());
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
