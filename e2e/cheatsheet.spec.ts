@@ -7,7 +7,7 @@ test('two manual workflow copy panels announce distinct prompt names and select 
   await page.goto('/cheatsheet#cheatsheet-prompts');
   const titles = ['Prompt A — التحضير والتنفيذ', 'Prompt B — المراجعة'];
   for (const title of titles) {
-    const copy = page.getByRole('button', { name: `نسخ البرومبت: ${title}`, exact: true });
+    const copy = page.getByRole('button', { name: `نسخ الأصل: ${title}`, exact: true });
     await expect(copy).toBeEnabled();
     await copy.press('Enter');
   }
@@ -108,7 +108,7 @@ test.describe('Cheatsheet Page E2E', () => {
     await expect(activityPre).toContainText('Act as a Senior Business Process Analyst');
     const expectedActivityPrompt = await activityPre.textContent();
 
-    const copyButton = activityDetails.getByRole('button', { name: 'نسخ البرومبت: مخطط النشاط', exact: true });
+    const copyButton = activityDetails.getByRole('button', { name: 'نسخ الأصل: مخطط النشاط', exact: true });
     await expect(copyButton).toBeVisible();
     await copyButton.click();
     await expect(activityDetails.getByRole('status')).toHaveText('تم نسخ البرومبت.');
@@ -125,7 +125,7 @@ test.describe('Cheatsheet Page E2E', () => {
 
     await expect(redisTopicDetails).toContainText('لا يوجد برومبت مخصص');
     await expect(redisTopicDetails.locator('button')).toHaveCount(0);
-    await expect(redisTopicDetails.getByRole('button', { name: 'نسخ البرومبت' })).toHaveCount(0);
+    await expect(redisTopicDetails.getByRole('button', { name: /^نسخ (البرومبت|الأصل)/ })).toHaveCount(0);
     await expect(redisTopicDetails.locator('pre')).toHaveCount(0);
   });
   test('review and local handoff are separate mobile jump targets, with no push in the commands', async ({ page }) => {
@@ -247,7 +247,7 @@ test.describe('Cheatsheet Page E2E', () => {
       const prompt = (await django.locator('pre').textContent())!;
       expect(prompt).toContain('[ARCHITECTURE_DOC]');
 
-      const copy = django.getByRole('button', { name: /نسخ البرومبت: Prompt D/ });
+      const copy = django.getByRole('button', { name: /نسخ الأصل: Prompt D/ });
       await expect(copy).toBeDisabled();
       // Before hydration, the real control cannot take focus. Release scripts
       // and wait for readiness before emulating a keyboard user.
@@ -290,7 +290,7 @@ test.describe('Cheatsheet Page E2E', () => {
       const activity = page.locator('details').filter({ hasText: 'مخطط النشاط وسير العمليات' });
       await activity.locator('summary').tap();
       const source = (await activity.locator('pre').textContent())!;
-      await activity.getByRole('button', { name: 'نسخ البرومبت: مخطط النشاط', exact: true }).tap();
+      await activity.getByRole('button', { name: 'نسخ الأصل: مخطط النشاط', exact: true }).tap();
       await activity.getByRole('button', { name: /^تحديد نص البرومبت\s*: مخطط النشاط$/ }).tap();
       const manual = activity.getByRole('textbox', { name: /^نص البرومبت للنسخ اليدوي\s*: مخطط النشاط$/ });
       await expect(manual).toBeFocused();
@@ -326,7 +326,7 @@ test('a multi-prompt topic offers its additional prompts without changing the qu
   await expect(card).toContainText('للنسخ السريع: خطة Next.js للواجهة فقط');
   await expect(list.getByRole('link', { name: 'اختيار مرحلة التنفيذ التالية' })).toHaveAttribute('href', '/prompts/prompt-26-select-next-implementation-phase');
   const contents = await card.locator('pre').textContent();
-  await card.getByRole('button', { name: 'نسخ البرومبت: خطة Next.js للواجهة فقط', exact: true }).press('Enter');
+  await card.getByRole('button', { name: 'نسخ الأصل: خطة Next.js للواجهة فقط', exact: true }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(contents);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await list.getByRole('link', { name: 'خطة تنفيذ الواجهة على مراحل' }).press('Enter');
@@ -365,7 +365,10 @@ test('the quick-copy prompt also opens its own editor without replacing the orig
   await expect(search).toHaveValue('درس ٣٤');
   await expect(card).toHaveAttribute('open', '');
   await expect(library).toBeFocused();
-  await card.getByRole('button', { name: 'نسخ البرومبت: خطة Next.js للواجهة فقط', exact: true }).press('Enter');
+  const copyOriginal = card.getByRole('button', { name: 'نسخ الأصل: خطة Next.js للواجهة فقط', exact: true });
+  await expect(copyOriginal).toHaveText('نسخ الأصل');
+  await expect(card.getByText('الأصل للنسخ السريع: خطة Next.js للواجهة فقط', { exact: true })).toBeVisible();
+  await copyOriginal.press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(original);
   await expect(card.locator('pre')).not.toContainText(customText);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -513,7 +516,7 @@ for (const javaScriptEnabled of [true, false]) {
       for (const title of titles) {
         const card = page.getByRole('article', { name: title, exact: true });
         const source = card.getByLabel(`نص ${title}`, { exact: true });
-        const copy = card.getByRole('button', { name: `نسخ البرومبت: ${title}`, exact: true });
+        const copy = card.getByRole('button', { name: `نسخ الأصل: ${title}`, exact: true });
         await expect(source).toHaveAttribute('tabindex', '0');
         await expect(source).toHaveAttribute('dir', 'auto');
         if (javaScriptEnabled) {
@@ -613,7 +616,7 @@ test('two open topic cards expose distinct copy and lesson targets at 320px', as
     await expect(lesson).toHaveAttribute('href', `/learn/${slug}`);
     expect((await lesson.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Tab');
-    const copy = card.getByRole('button', { name: `نسخ البرومبت: ${name}`, exact: true });
+    const copy = card.getByRole('button', { name: `نسخ الأصل: ${name}`, exact: true });
     await expect(copy).toBeFocused();
     expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await copy.press('Enter');

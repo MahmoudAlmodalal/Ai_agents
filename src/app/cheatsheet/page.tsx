@@ -28,7 +28,7 @@ function PromptCard({ id, title, text }: { id: string; title: string; text: stri
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 id={id} className="font-black text-emerald-900 dark:text-emerald-200">{title}</h3>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <CopyTextWithFallback text={text} contextLabel={title} />
+          <CopyTextWithFallback text={text} contextLabel={title} copyOriginalPrompt />
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`} download={`${id}.txt`} aria-label={`تنزيل النص: ${title}`}
             className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نزّل النص</a>
         </div>
@@ -165,7 +165,7 @@ export default function CheatsheetPage() {
                         فتح الموضوع الكامل ←
                       </Link>
                       {prompt ? (
-                        <CopyTextWithFallback text={prompt.body} contextLabel={prompt.titleAr} />
+                        <CopyTextWithFallback text={prompt.body} contextLabel={prompt.titleAr} copyOriginalPrompt />
                       ) : (
                         <span className="text-xs text-[var(--text-muted)]">لا يوجد برومبت مخصص</span>
                       )}
@@ -173,7 +173,7 @@ export default function CheatsheetPage() {
                     {prompt ? (
                       <>
                         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                          <p className="text-sm font-bold">للنسخ السريع: {prompt.titleAr}</p>
+                          <p className="text-sm font-bold">الأصل للنسخ السريع: {prompt.titleAr}</p>
                           <Link href={`/prompts/${prompt.slug}`} data-cheatsheet-reference={prompt.slug} prefetch={false}
                             aria-label={`افتح البرومبت في المكتبة: ${prompt.titleAr}`}
                             className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
