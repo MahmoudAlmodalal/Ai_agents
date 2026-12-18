@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 const choices = [
@@ -306,3 +307,48 @@ test('an unresolved diagram role leads to the actual blank decision log without 
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the diagram practice offers a separate blank worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/diagram-lab');
+      const jump = page.getByRole('link', { name: 'ابدأ تمرين اختيار المخطط', exact: true });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
+      await expect(page.locator('#diagram-choice-title')).toBeFocused();
+      const practice = page.getByRole('group', { name: 'مين يرسل النتيجة للطالب؟' });
+      if (javaScriptEnabled) {
+        await practice.getByRole('button', { name: 'Sequence', exact: true }).press('Enter');
+        await expect(practice.getByRole('status')).toContainText('Sequence أنسب');
+      } else {
+        await practice.getByText('افتح التفسير', { exact: true }).press('Enter');
+        await expect(practice.getByText(/Sequence أنسب:/)).toBeVisible();
+      }
+      const toggle = page.getByText('ورقة فارغة لاختيار مخطط لمشروعك', { exact: true });
+      const worksheet = toggle.locator('..');
+      const source = worksheet.locator('pre');
+      await expect(source).toBeHidden();
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      await expect(worksheet).toContainText('الرسم ما بيثبت إن التطبيق نفّذها');
+      await expect(source).toContainText('حالة الفحص العملي: [لم يُنفّذ');
+      await expect(source).not.toContainText('Sequence أنسب');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const download = worksheet.getByRole('link', { name: /نزّل ورقة اختيار المخطط.*diagram-choice.md/ });
+      expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(download.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await context.setOffline(true);
+      const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+      expect(file.suggestedFilename()).toBe('diagram-choice.md');
+      expect(await readFile(await file.path(), 'utf8')).toBe(await source.textContent());
+      await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
+    } finally {
+      await context.close();
+    }
+  });
+}

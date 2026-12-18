@@ -8,6 +8,19 @@ const subscribe = () => () => {};
 const onClient = () => true;
 const onServer = () => false;
 
+const worksheetFilename = 'diagram-choice.md';
+const worksheet = [
+  '# اختيار مخطط لمشروعي',
+  '',
+  '- رحلة واحدة من مشروعي: [ابدأ من خطوة واضحة وحدّد وين تنتهي]',
+  '- السؤال الهندسي: [سؤال واحد لازم الرسم يجاوب عنه]',
+  '- مصدر القاعدة: [اسم الوثيقة أو قرار الفريق ومعرّفه، أو القاعدة غير محسومة]',
+  '- نوع المخطط ولماذا: [النوع، والجزء في الرسم اللي بيجاوب السؤال]',
+  '- مخطط بديل: [أي سؤال مختلف ممكن يجاوبه؟]',
+  '- ما لا يثبته الرسم: [قرار لم يُحسم أو سلوك يحتاج فحصًا عمليًا]',
+  '- حالة الفحص العملي: [لم يُنفّذ / اكتب الملاحظة والدليل إذا نفّذته]',
+].join('\n');
+
 const practiceCases = [
   {
     id: 'messages',
@@ -74,6 +87,16 @@ export function DiagramChoicePractice({ openDiagram }: {
           );
         })}
       </div>
+      <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+        <summary id="diagram-choice-worksheet" className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md py-2.5 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ورقة فارغة لاختيار مخطط لمشروعك</summary>
+        <div className="space-y-2 border-t border-[var(--border-color)] py-3">
+          <p className="text-sm leading-7 text-[var(--text-muted)]">الحل فوق لتمرين الاستعارة. هاي الورقة لمشروعك: اكتب السؤال ومصدر القاعدة قبل اختيار المخطط. إذا القاعدة لسه مش محسومة، اكتبها كسؤال مفتوح. الرسم ما بيثبت إن التطبيق نفّذها.</p>
+          <pre aria-label="حقول ورقة اختيار المخطط" dir="rtl" className="rounded-lg bg-[var(--bg-surface)] p-3 text-xs leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{worksheet}</pre>
+          <a download={worksheetFilename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(worksheet)}`} className="inline-flex min-h-[44px] flex-wrap items-center gap-x-1.5 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <span>نزّل ورقة اختيار المخطط:</span> <bdi dir="ltr"><code>{worksheetFilename}</code></bdi>
+          </a>
+        </div>
+      </details>
     </section>
   );
 }
