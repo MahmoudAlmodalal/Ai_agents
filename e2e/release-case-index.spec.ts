@@ -54,6 +54,7 @@ test('the release worksheet records keyboard and mouse checks separately', async
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/طرق التفاعل المطلوبة.*آخر خطوة جُرّبت.*لم يُفحص/);
+    await expect(template).toHaveValue(/نتيجة الوصول للزر، نتيجة تفعيله، ودليل الحفظ/);
     await expect(template).not.toHaveValue(/رحلة الكيبورد فشلت/);
   } finally {
     await context.close();
