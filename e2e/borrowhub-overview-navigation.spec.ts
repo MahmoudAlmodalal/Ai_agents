@@ -128,3 +128,50 @@ test('the unresolved room-booking case leads to the blank decision log, not a fa
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each BorrowHub phase has a separate lesson and direct application path (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const phaseGuide = '/borrowhub#case-stages';
+      const phases = [
+        ['prd-specification', 'صياغة PRD', 'docs/PRD.md'],
+        ['user-flow-modeling', 'نمذجة User Flow', 'docs/user-flow.md'],
+        ['relational-erd-design', 'تصميم الجداول و ERD', 'docs/ERD.md'],
+        ['screen-inventory', 'جرد الشاشات', 'docs/SCREEN_INVENTORY.md'],
+        ['full-stack-journey-testing', 'اختبار الرحلة المتكاملة', 'docs/TEST_RESULTS.md'],
+      ];
+      await page.goto(phaseGuide);
+      for (const [slug, label, output] of phases) {
+        const route = '/learn/' + slug;
+        const region = page.getByRole('region', { name: 'اربط المثال بمرحلة مشروعك' });
+        await expect(region).toContainText('مخرجات تكتبها أنت، مش تنزيلات جاهزة');
+        const stepsLink = region.getByRole('link', { name: 'خطوات التطبيق: ' + label, exact: true });
+        const card = region.getByRole('article').filter({ has: page.getByRole('link', { name: 'خطوات التطبيق: ' + label, exact: true }) });
+        const lessonLink = card.getByRole('link', { name: 'الدرس من البداية: ' + label, exact: true });
+        await expect(lessonLink).toHaveAttribute('href', route);
+        await expect(card.locator('code bdi[dir="ltr"]')).toHaveText(output);
+        await expect(card.locator('a[download]')).toHaveCount(0);
+        for (const link of [stepsLink, lessonLink]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(stepsLink).toHaveAttribute('href', route + '#reader-steps');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await stepsLink.press('Enter');
+        await expect(page).toHaveURL(route + '#reader-steps');
+        const steps = page.getByRole('region', { name: 'خطوات التطبيق على مشروعك', exact: true });
+        const heading = steps.getByRole('heading');
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(steps.getByRole('list')).toContainText(output);
+        await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+        )).toBe(true);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.goBack();
+        await expect(page).toHaveURL(phaseGuide);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -1,5 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import BorrowHubScenarioLab from './BorrowHubScenarioLab';
 import CaseStudyTools from './CaseStudyTools';
@@ -31,12 +32,12 @@ const tables = [
   ['loan_action_logs', 'من نفّذ الإجراء ومتى.'],
 ];
 const stages = [
-  ['الفكرة والمتطلبات', 'اكتب الهدف وحدود MVP ثم راجع أهلية الطالب وصلاحيات المسؤول في PRD.', '/learn/prd-specification', 'صياغة PRD'],
-  ['المسار والمفاهيم', 'قارن رحلة تقديم الطلب ومراجعة المسؤول، ثم افصل مفاهيم العمل عن تفاصيل الجداول.', '/learn/user-flow-modeling', 'نمذجة User Flow'],
-  ['البيانات', 'راجع العلاقات والقيود وتزامن تحديث المخزون بدل الاكتفاء برسم جداول.', '/learn/relational-erd-design', 'تصميم الجداول و ERD'],
-  ['الشاشات', 'استخرج شاشات الطالب والمسؤول وحالات الانتظار والرفض والتلف من الصلاحيات.', '/learn/screen-inventory', 'جرد الشاشات'],
-  ['التنفيذ والتحقق', 'نفّذ مهمة Frontend محددة ببيانات تمثيلية قبل مرحلة ربط Backend، ثم اختبر الرحلة كاملة.', '/learn/full-stack-journey-testing', 'اختبار الرحلة المتكاملة'],
-];
+  ['الفكرة والمتطلبات', 'اكتب الهدف وحدود MVP ثم راجع أهلية الطالب وصلاحيات المسؤول في PRD.', '/learn/prd-specification', 'صياغة PRD', 'docs/PRD.md'],
+  ['المسار والمفاهيم', 'قارن رحلة تقديم الطلب ومراجعة المسؤول، ثم افصل مفاهيم العمل عن تفاصيل الجداول.', '/learn/user-flow-modeling', 'نمذجة User Flow', 'docs/user-flow.md'],
+  ['البيانات', 'راجع العلاقات والقيود وتزامن تحديث المخزون بدل الاكتفاء برسم جداول.', '/learn/relational-erd-design', 'تصميم الجداول و ERD', 'docs/ERD.md'],
+  ['الشاشات', 'استخرج شاشات الطالب والمسؤول وحالات الانتظار والرفض والتلف من الصلاحيات.', '/learn/screen-inventory', 'جرد الشاشات', 'docs/SCREEN_INVENTORY.md'],
+  ['التنفيذ والتحقق', 'طبّق على رحلة واحدة في مشروعك. حدّد شو تحققت منه ببيانات تمثيلية وشو تحققت منه بعد الربط الفعلي.', '/learn/full-stack-journey-testing', 'اختبار الرحلة المتكاملة', 'docs/TEST_RESULTS.md'],
+] as const;
 export default function BorrowHubPage() {
   return <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className={`mb-6 ${quickLink}`}>→ الرئيسية</Link>
@@ -107,7 +108,23 @@ export default function BorrowHubPage() {
           <a href={`#${borrowHubRuleId(3)}`} className={quickLink}>راجع قاعدة الحدّ في BorrowHub</a>
           <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={quickLink}>افتح المسودة الفارغة واكتب حالة مشروعك</a>
         </div>
-      </details><div className="mt-4 grid gap-4 sm:grid-cols-2">{stages.map(([title, text, href, label]) => <article key={title} className="rounded-xl border border-[var(--border-color)] p-4"><h3 className="font-bold">{title}</h3><p className="my-3 text-sm leading-7 text-[var(--text-muted)]">{text}</p><Link href={href} className={quickLink}>{label}</Link></article>)}</div><ReturnToGuide /></section>
+      </details>
+      <p className="mt-4 text-sm leading-7 text-[var(--text-muted)]">اختَر مرحلة مشروعك. إذا فهمت الفكرة افتح الخطوات مباشرة، وإذا بدك الخلفية افتح الدرس من بدايته. أسماء الملفات أدناه مخرجات تكتبها أنت، مش تنزيلات جاهزة.</p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        {stages.map(([title, description, href, label, output]) => (
+          <article key={href} className="min-w-0 rounded-xl border border-[var(--border-color)] p-4">
+            <h3 className="font-bold">{title}</h3>
+            <p className="my-2 text-sm leading-7 text-[var(--text-muted)]">{description}</p>
+            <p className="text-sm leading-7"><strong>مخرج تبدأ فيه:</strong>{' '}<code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{output}</bdi></code></p>
+            <div className="mt-2 flex flex-wrap gap-x-2">
+              <a href={`${href}#${READER_ANCHORS.steps}`} className={quickLink}>خطوات التطبيق: {label}</a>
+              <Link href={href} className={quickLink}>الدرس من البداية: {label}</Link>
+            </div>
+          </article>
+        ))}
+      </div>
+      <ReturnToGuide />
+    </section>
     <section aria-label="ملفات دراسة الحالة" className={panel}><h2 id="case-files" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>ملفات دراسة الحالة</h2><p className="mt-3 leading-8 text-[var(--text-muted)]">هذه أسماء المخرجات المرجعية في المصدر، وليست ملفات تنزيل مرفوعة. تظهر حالة التوفر صراحة؛ استعن بالدروس المنشورة أعلاه وبالقوالب العامة، مع إبقاء قواعد المثال منفصلة عن مشروعك.</p><ul className="mt-4 space-y-3">{caseFiles.map(([name, purpose]) => <li key={name} className="rounded-xl border border-[var(--border-color)] p-3"><code dir="ltr" className="block break-all text-sm font-bold">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose} — <strong>غير متاح: ملف الحالة غير مرفوع</strong></p></li>)}</ul><aside aria-label="بديل عملي للملفات غير المرفوعة" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
       <p className="text-sm leading-7 text-[var(--text-muted)]">بدل انتظار ملفات BorrowHub، ابدأ بمسودة فارغة لمشروعك. اكتب قواعد مشروعك ومصادرها أنت؛ المسودة ما بتعيد إنشاء ملف الحالة وما فيها قرارات BorrowHub جاهزة.</p>
       <ul className="mt-1 flex flex-wrap gap-x-2">

@@ -1,6 +1,7 @@
 /** Stable destinations in the full lesson reader, not in a quick preview. */
 export const READER_ANCHORS = {
   contents: 'reader-contents',
+  steps: 'reader-steps',
   neighbors: 'reader-neighbors',
   projectNext: 'reader-project-next-title',
   glossary: 'reader-glossary-title',
