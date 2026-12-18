@@ -11,10 +11,18 @@ test('losing the connection pauses only network save actions and a saved lesson 
   const remove = tools.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true });
   const update = tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true });
   const notice = tools.getByText(/المتصفح بدون اتصال/);
+  const openedEdition = page.locator('#reader-opened-edition');
+  await expect(openedEdition).toContainText('مش إثبات إن النسخة محفوظة أو إنها آخر إصدار على الموقع');
+  const openedNumber = await openedEdition.locator('bdi').innerText();
+  expect(Number(openedNumber)).toBeGreaterThan(0);
+  await expect(openedEdition.locator('bdi')).toHaveAttribute('dir', 'ltr');
   await expect(save).toBeEnabled();
   await save.focus();
+  await page.locator('body').evaluate(node => { node.dataset.testReaderDocument = 'original-tab'; });
   await context.setOffline(true);
   await expect(notice).toBeVisible();
+  await expect(notice).toContainText('انقطاع الاتصال ما بيحوّل التبويب المفتوح لنسخة محفوظة');
+  await expect(openedEdition.locator('bdi')).toHaveText(openedNumber);
   await expect(save).toBeDisabled();
   await expect(save).toBeFocused();
   await page.keyboard.press('Enter');
@@ -23,6 +31,8 @@ test('losing the connection pauses only network save actions and a saved lesson 
   await expect(page.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();
   await context.setOffline(false);
   await expect(notice).toHaveCount(0);
+  await expect(page.locator('body')).toHaveAttribute('data-test-reader-document', 'original-tab');
+  await expect(openedEdition.locator('bdi')).toHaveText(openedNumber);
   await expect(save).toBeEnabled();
   await expect(save).toBeFocused();
   await page.keyboard.press('Enter');
@@ -39,6 +49,8 @@ test('losing the connection pauses only network save actions and a saved lesson 
   const savedLink = tools.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات' });
   await expect(savedLink).toHaveAttribute('href', '/saved#saved-lesson-project-idea-mvp');
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(page.locator('body')).not.toHaveAttribute('data-test-reader-document');
+  await expect(openedEdition.locator('bdi')).toHaveText(openedNumber);
   const map = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
   const stage = map.getByRole('link', { name: 'اعرض مكان هذا الدرس في مرحلة الفكرة والتوثيق' });
   await expect(stage).toHaveAttribute('href', '/learn#overview-topic-project-idea-mvp');
@@ -80,4 +92,23 @@ test('a saved reader distinguishes an online project draft from its local rubric
   await draft.press('Enter');
   await expect(page).toHaveURL('/templates#starter-test-results');
   await expect(page.locator('summary#starter-test-results')).toBeFocused();
+});
+
+test('the opened content edition is readable before scripts and is not an offline-save claim', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/project-idea-mvp');
+    const edition = page.locator('#reader-opened-edition');
+    await expect(edition).toBeVisible();
+    await expect(edition).toContainText('إصدار محتوى التبويب المفتوح:');
+    await expect(edition).toContainText('مش إثبات إن النسخة محفوظة');
+    await expect(edition.locator('bdi[dir="ltr"]')).toHaveText(/^\d+$/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.emulateMedia({ media: 'print' });
+    await expect(edition).toBeHidden();
+    await expect(page.getByText(/إصدار محتوى الدرس:/)).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

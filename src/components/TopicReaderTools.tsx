@@ -241,7 +241,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       {/* Offline Reading Controls */}
       {disconnected && offlineStatus !== 'unsupported' && (
         <p id={connectionNoticeId} role="status" className="basis-full text-sm leading-6 text-[var(--text-muted)]">
-          المتصفح بدون اتصال. تقدر تكمّل قراءة الصفحة المفتوحة، بس حفظ أو تحديث نسخة الدرس يحتاج إنترنت.
+          المتصفح بدون اتصال. تقدر تكمّل قراءة الصفحة المفتوحة، بس حفظ أو تحديث نسخة الدرس يحتاج إنترنت. انقطاع الاتصال ما بيحوّل التبويب المفتوح لنسخة محفوظة، ورجوعه ما بيحمّل إصدارًا جديدًا تلقائيًا.
         </p>
       )}
       {offlineStatus === 'unsaved' && (
