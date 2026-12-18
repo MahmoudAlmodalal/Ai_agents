@@ -190,3 +190,25 @@ test('a missing first read is preserved separately from later confirmation', asy
   expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('reported save success and unavailable readback stay separate in the integration worksheet', async ({ page }) => {
+  await page.goto('/learn/production/14#save-read-unavailable');
+  const summary = page.locator('#save-read-unavailable');
+  const example = summary.locator('..');
+  if (await example.getAttribute('open') === null) await summary.press('Enter');
+  await expect(example).toContainText('ردّ الحفظ أبلغ النجاح');
+  await expect(example).toContainText('القيمة المحفوظة لم تُتحقّق منها بقراءة مستقلة');
+  await expect(example).toContainText('تعذّر القراءة مش نتيجة «السجل مش موجود»');
+  await expect(example).toContainText('لا تعِد إنشاء الواجب بسبب تعذّر القراءة');
+  const link = example.getByRole('link', { name: 'افتح قالب توثيق تعذّر القراءة', exact: true });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  const worksheet = page.locator('#integration-review-worksheet');
+  await expect(worksheet).toBeFocused();
+  const panel = worksheet.locator('..');
+  if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+  const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(field).toHaveValue(/إذا تعذّرت القراءة المستقلة:.*ردّ الحفظ، معرّف السجل، مصدر القراءة وسبب تعذّرها/);
+  await expect(field).not.toHaveValue(/ردّ الحفظ أبلغ النجاح/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
