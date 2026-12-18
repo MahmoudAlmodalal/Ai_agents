@@ -1220,6 +1220,19 @@ for (const javaScriptEnabled of [true, false]) {
           await summary.press('Enter');
         }
         await expect(details).toHaveAttribute('open', '');
+        const guideToggle = details.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true });
+        const guide = guideToggle.locator('..');
+        await expect(guide).not.toHaveAttribute('open', '');
+        expect((await guideToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await guideToggle.press('Enter');
+        await expect(guide.getByRole('listitem')).toHaveCount(3);
+        await expect(guide.getByRole('listitem').nth(0)).toContainText(`docs/${filename}`);
+        await expect(guide.getByRole('listitem').nth(1)).toContainText('إذا الملف مش موجود');
+        await expect(guide.getByRole('listitem').nth(2)).toContainText('انقل الحقل أو القسم الناقص فقط');
+        if (draft === 'decisions-log') {
+          await expect(guide.getByText(/موعد الإرجاع لسه معلّق/)).toContainText('خلي القرار المعتمد ورقمه زي ما هم');
+        }
+        expect(downloads).toEqual([]);
         const download = details.getByRole('link', { name: `تنزيل المسودة: ${filename}` });
         await expect(download).toHaveAttribute('download', filename);
         const preview = await details.locator('pre').textContent();

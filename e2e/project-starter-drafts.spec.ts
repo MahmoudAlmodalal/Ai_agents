@@ -13,15 +13,15 @@ test('starter drafts contain their Markdown and lead to the next lesson while un
   const starters = page.getByRole('region', { name: 'مسودات لبدء مشروعك' });
   await expect(starters).toBeFocused();
   await expect(starters).toContainText('مستقلة عن القوالب المرجعية');
-  await expect(starters.locator('details')).toHaveCount(3);
+  await expect(starters.locator('details:has(> summary[id^="starter-"])')).toHaveCount(3);
 
   for (const [file, lesson, markers] of [
     ['docs/PROJECT_CONTEXT.md', '/learn/project-idea-mvp', ['ما نعرفه وما نفترضه', 'النتيجة التي يمكن ملاحظتها']],
     ['docs/DECISIONS_LOG.md', '/learn/discovery-grill-me', ['مصدر الموافقة', '## سؤال مفتوح', 'docs/PROJECT_CONTEXT.md']],
     ['docs/PRD_REVIEW.md', '/learn/prd-specification', ['التصحيح المقترح', 'أو لم يُحسم', 'أو لم يُفحص', 'ليست دليلًا على أن الميزة تعمل']],
   ] as const) {
-    const draft = starters.locator('details').filter({ has: page.locator('summary code', { hasText: file }) });
-    const summary = draft.locator('summary');
+    const draft = starters.locator('details:has(> summary[id^="starter-"])').filter({ has: page.locator('summary code', { hasText: file }) });
+    const summary = draft.locator(':scope > summary');
     await summary.focus();
     await summary.press('Enter');
     const markdown = draft.locator('pre');
@@ -42,8 +42,8 @@ test('blocked copy allows manual selection of the exact complete draft without r
   });
   await page.goto('/templates#template-starters');
   const starters = page.getByRole('region', { name: 'مسودات لبدء مشروعك' });
-  const draft = starters.locator('details').filter({ has: page.locator('summary code', { hasText: 'docs/DECISIONS_LOG.md' }) });
-  await draft.locator('summary').click();
+  const draft = starters.locator('details:has(> summary[id^="starter-"])').filter({ has: page.locator('summary code', { hasText: 'docs/DECISIONS_LOG.md' }) });
+  await draft.locator(':scope > summary').click();
   const copy = draft.getByRole('button', { name: 'نسخ المسودة' });
   await copy.focus();
   await page.keyboard.press('Enter');
@@ -133,7 +133,7 @@ test('the handoff lesson points to a separate copyable evidence draft', async ({
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await draft.textContent());
   await expect(section.getByRole('link', { name: 'افتح درس تسليم المشروع' })).toHaveAttribute('href', '/learn/project-handoff-package');
   await expect(section.getByRole('link', { name: 'شوف مثال فرق الكود والموقع وصلاحية النشر' })).toHaveAttribute('href', '/learn/project-handoff-package#handoff-three-deliverables');
-  await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details')).toHaveCount(3);
+  await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details:has(> summary[id^="starter-"])')).toHaveCount(3);
   await expect(page.locator('article a[download]')).toHaveCount(0);
 });
 
@@ -184,7 +184,7 @@ test('testing lesson opens a copyable draft with evidence scoped to each test', 
   await expect(section.locator('pre')).toContainText('معيار القبول ونسخته');
   const traceLink = section.getByRole('link', { name: 'شوف كيف تربط معيار القبول بنتيجة الاختبار' });
   await expect(traceLink).toHaveAttribute('href', '/learn/srs#srs-trace-evidence-title');
-  await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details')).toHaveCount(3);
+  await expect(page.getByRole('region', { name: 'مسودات لبدء مشروعك' }).locator('details:has(> summary[id^="starter-"])')).toHaveCount(3);
   await expect(page.locator('article a[download]')).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await traceLink.press('Enter');
@@ -251,8 +251,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL('/templates#starter-test-results');
       await expect(page.locator('#starter-test-results')).toBeFocused();
       await expect(illustration).toHaveAttribute('open', '');
-      const draft = section.locator('details').filter({ has: page.locator('#starter-test-results') });
-      if (await draft.getAttribute('open') === null) await draft.locator('summary').press('Enter');
+      const draft = section.locator('details:has(> summary[id^="starter-"])').filter({ has: page.locator('#starter-test-results') });
+      if (await draft.getAttribute('open') === null) await draft.locator(':scope > summary').press('Enter');
       const source = draft.getByLabel('نص مسودة نتائج الاختبارات', { exact: true });
       await expect(source).toContainText('المحاولة السابقة إن كانت إعادة فحص');
       await expect(source).toContainText('[ما تغيّر في النسخة أو بيانات البداية أو الإعداد');
@@ -302,6 +302,11 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      await page.keyboard.press('Tab');
+      const guideToggle = panel.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true });
+      await expect(guideToggle).toBeFocused();
+      await guideToggle.press('Enter');
+      await expect(guideToggle.locator('..').getByRole('listitem').first()).toContainText(draft.path);
       await page.keyboard.press('Tab');
       await expect(panel.locator('pre')).toBeFocused();
       expect(download.suggestedFilename()).toBe(filename);

@@ -393,7 +393,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
       </summary>
       <div className="space-y-3 border-t border-[var(--border-color)] p-3 sm:p-4">
         <p className="text-sm leading-7 text-[var(--text-muted)]">{draft.guidance}</p>
-        <p className="text-sm leading-7 text-[var(--text-muted)]">نزّل نسخة من المسودة، وافتحها بمحرّر نصوص. المسار <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi> إلك داخل مشروعك، مش مجلّد بينعمل بالتنزيل. إذا عندك ملف بنفس المسار، انقل الحقول اللي بتحتاجها بدل ما تستبدل محتواه.</p>
+        <p className="text-sm leading-7 text-[var(--text-muted)]">إذا عندك ملف بنفس المسار <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi>، لا تستبدله بالمسودة.</p>
         <noscript><p className="text-sm leading-7 text-[var(--text-muted)]">زر النسخ التلقائي بحاجة لجافاسكربت. التنزيل بشتغل بدونه، أو انسخ من النص المعروض يدويًا.</p></noscript>
         <div className="flex flex-wrap items-center gap-3">
           <a download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
@@ -404,6 +404,19 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           </a>
           <CopyTextWithFallback text={draft.markdown} kind="draft" />
         </div>
+        <details className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+          <summary className={`min-h-[44px] cursor-pointer rounded-xl px-3 py-2.5 text-sm font-bold leading-6 ${focusRing}`}>
+            كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟
+          </summary>
+          <div className="border-t border-[var(--border-color)] px-3 py-2 text-sm leading-7 text-[var(--text-muted)]">
+            <ol className="list-decimal space-y-1 ps-5">
+              <li>من جذر مشروعك، شوف إذا <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi> موجود. التنزيل بيحفظ اسم الملف فقط، وما بينشئ مجلّدات داخل مشروعك.</li>
+              <li><strong className="text-[var(--text-main)]">إذا الملف مش موجود:</strong> أنشئ المجلّد إذا كان ناقص، وانقل المسودة للمسار الموضّح. ابدأ بحقل واحد عندك مصدر إله.</li>
+              <li><strong className="text-[var(--text-main)]">إذا الملف موجود:</strong> افتح النسختين وانقل الحقل أو القسم الناقص فقط. راجع الفرق قبل الحفظ وتأكد إن النص القديم ما انحذف.</li>
+            </ol>
+            {draft.id === PROJECT_STARTER_DRAFTS[1].id && <p className="mt-2">مثلًا: إذا سجلّك فيه قرار معتمد عن عدد المختبرات، وخيار موعد الإرجاع لسه معلّق، ضيف السؤال تحت «سؤال مفتوح». خلي القرار المعتمد ورقمه زي ما هم.</p>}
+          </div>
+        </details>
         <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
         {draft.id === PROJECT_STARTER_DRAFTS[1].id && <section aria-labelledby="decisions-replaced-example" className="rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
           <h3 id="decisions-replaced-example" tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>مثال: قرار تغيّر بعد موافقة جديدة</h3>
