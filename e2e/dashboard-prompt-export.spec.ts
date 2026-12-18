@@ -1639,6 +1639,10 @@ test.describe('dashboard handoff exercises without scripts', () => {
     await summary.press('Enter');
     const choices = summary.locator('..');
     await expect(choices).toContainText('مش دليل إنك نفّذت الاختبار');
+    await expect(choices).toContainText('فكّ ضغط الحزمة كاملة');
+    await expect(choices.locator('bdi code')).toHaveText('index.html');
+    await expect(choices).toContainText('نقل الفهرس لحاله بيقطع روابط الملفات');
+    await expect(choices).toContainText('الفيديوهات الخارجية فبتحتاج اتصالًا');
     const link = choices.getByRole('link', { name: 'راجع مثال مشاركة الدليل في يوم العرض' });
     expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
