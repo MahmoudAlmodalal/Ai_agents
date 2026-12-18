@@ -420,3 +420,43 @@ test('all blank directory worksheets download from the loaded page with scripts 
     await context.close();
   }
 });
+
+test('no-match template search suggests three real files without downloading or navigating on selection', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const files = search.getByRole('group', { name: 'بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح' });
+  const field = search.getByRole('searchbox');
+  for (const [kind, filename, href, summary] of [
+    ['مسودة مشروع', 'docs/TEST_RESULTS.md', '/templates#starter-test-results', 'starter-test-results'],
+    ['قالب محاضرة', 'runbook.md', '/learn/production/19#incident-runbook-worksheet', 'incident-runbook-worksheet'],
+    ['فهرس ملف الإنجاز', 'portfolio-evidence.md', '/learn/production#portfolio-sheet-source', 'portfolio-sheet-source'],
+  ] as const) {
+    await page.goto('/templates');
+    await field.fill('unlisted-template.md');
+    await expect(search.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
+    await expect(search.getByRole('group', { name: 'جرّب بحثًا عن مرجع معروف' }).getByRole('button')).toHaveCount(3);
+    await expect(files.getByRole('button')).toHaveCount(3);
+    const choice = files.getByRole('button', { name: `${kind}: ${filename}`, exact: true });
+    await expect(choice.locator('bdi')).toHaveAttribute('dir', 'ltr');
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.press('Enter');
+    await expect(page).toHaveURL('/templates');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(filename);
+    await expect(files).toHaveCount(0);
+    const result = search.getByRole('link', { name: new RegExp(filename.replace('.', '\\.')) });
+    await expect(result).not.toHaveAttribute('download');
+    await field.press('Enter');
+    await expect(result).toBeFocused();
+    await expect(result).toBeInViewport();
+    await result.press('Enter');
+    await expect(page).toHaveURL(href);
+    const target = page.locator(`summary#${summary}`);
+    await expect(target).toBeFocused();
+    await expect(target.locator('..')).toHaveAttribute('open', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(downloads).toBe(0);
+  }
+});

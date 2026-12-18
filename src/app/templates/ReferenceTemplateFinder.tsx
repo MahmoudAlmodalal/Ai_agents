@@ -7,6 +7,11 @@ import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardI
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
+const exampleFileQueries = [
+  ['مسودة مشروع', 'docs/TEST_RESULTS.md'],
+  ['قالب محاضرة', 'runbook.md'],
+  ['فهرس ملف الإنجاز', PORTFOLIO_SHEET_FILENAME],
+] as const;
 
 export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: readonly { id: string; path: string }[] }) {
   const [ready, setReady] = useState(false);
@@ -106,10 +111,21 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
       {fileMatch.label} <bdi dir="ltr" className="break-all">{fileMatch.filename}</bdi>
     </a>}
-    {query.trim() && results.length === 0 && !fileMatch && <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
-      {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => chooseQuery(example)}
-        className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
-    </div>}
+    {query.trim() && results.length === 0 && !fileMatch && <>
+      <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
+        {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => chooseQuery(example)}
+          className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
+      </div>
+      <div role="group" aria-labelledby="reference-file-examples" className="mt-4">
+        <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {exampleFileQueries.map(([kind, filename]) => <button key={filename} type="button" onClick={() => chooseQuery(filename)}
+            className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+            <span>{kind}:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
+          </button>)}
+        </div>
+      </div>
+    </>}
     {results.length > 0 && <ul ref={resultsList} className="mt-2 grid gap-2 sm:grid-cols-2" aria-label="نتائج بحث القوالب">
       {results.map(result => <li key={result.id}>
         <a href={`#${referenceCardId(result.id)}`} className={`flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold ${focusRing}`}>
