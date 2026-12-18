@@ -2517,6 +2517,14 @@ test.describe('production offline bundles', () => {
     const offlineSource = offlineViewer.locator('pre').filter({ hasText: 'sequenceDiagram' });
     await expect(offlineSource).toBeVisible();
     expect(await offlineSource.textContent()).toBe(sequenceSource);
+    const sourceFilename = `${TOPIC_SLUG}-sequence.mmd`;
+    const exportSource = offlineViewer.getByRole('link', { name: `تنزيل مصدر المخطط: ${sourceFilename}`, exact: true });
+    await expect(exportSource).toHaveAccessibleDescription(/فيه كود المنظور المختار، مش صورة/);
+    const [sourceFile] = await Promise.all([fresh.waitForEvent('download'), exportSource.press('Enter')]);
+    expect(sourceFile.suggestedFilename()).toBe(sourceFilename);
+    expect(await sourceFile.failure()).toBeNull();
+    expect(await readFile(await sourceFile.path())).toEqual(Buffer.from(sequenceSource!, 'utf8'));
+    await expect(exportSource).toBeFocused();
     const exportSvg = offlineViewer.getByRole('button', { name: 'تنزيل كصورة SVG' });
     await expect(exportSvg).toBeEnabled();
     const [diagramFile] = await Promise.all([fresh.waitForEvent('download'), exportSvg.press('Enter')]);

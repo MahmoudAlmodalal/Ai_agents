@@ -404,9 +404,13 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
               <pre tabIndex={0} aria-label="عرض كود المخطط" className={`text-xs text-emerald-300 font-mono overflow-auto p-2 bg-slate-950 rounded-lg max-h-48 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${wrapSource ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}`} dir="ltr">{currentDiagramCode}</pre>
             )}
             <a href={sourceDownload} download={sourceFilename} aria-label={`تنزيل مصدر المخطط: ${sourceFilename}`}
+              aria-describedby={`${codePanelId}-download-help`}
               className={`${toolButton} mt-2 inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-lg border border-slate-500 px-3 text-xs font-bold text-slate-100 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2`}>
               <span>نزّل المصدر:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{sourceFilename}</bdi>
             </a>
+            <p id={`${codePanelId}-download-help`} className="mt-1 text-xs leading-6 text-slate-300">
+              ملف <bdi dir="ltr">.mmd</bdi> فيه كود المنظور المختار، مش صورة. افتحه بمحرّر نصوص؛ تنزيله ما بينتظر معاينة <bdi dir="ltr">SVG</bdi>.
+            </p>
           </div>
         )}
       </div>

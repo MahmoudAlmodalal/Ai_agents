@@ -69,6 +69,7 @@ test('a pending perspective cannot download the previous diagram under a new nam
   const exactSource = await codePanel.textContent();
   const link = diagram.getByRole('link', { name: 'تنزيل مصدر المخطط: user-flow-modeling-sequence.mmd', exact: true });
   await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+  await expect(link).toHaveAccessibleDescription(/تنزيله ما بينتظر معاينة SVG/);
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const [source] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
   expect(source.suggestedFilename()).toBe('user-flow-modeling-sequence.mmd');
