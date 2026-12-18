@@ -764,6 +764,8 @@ for (const javaScriptEnabled of [true, false]) {
       const exercise = page.getByRole('region', { name: 'نفس طلب الاستعارة، بس سؤالين مختلفين' });
       await exercise.getByText('أي سؤال إله State وأي سؤال إله ERD؟', { exact: true }).press('Enter');
       await expect(exercise).toContainText('أو استخدم المخطط الموجود إذا بيجاوب السؤال');
+      await expect(exercise.locator('bdi[dir="ltr"] code').filter({ hasText: /^loan_requests\.status$/ })).toBeVisible();
+      await expect(exercise).toContainText('لا توحّد الاسمين بالتخمين');
       await expect(exercise).toContainText('خلّي شروط الانتقال بمخطط الحالة بدل ما تكررها بالمخططين');
       const direct = exercise.getByRole('link', { name: 'افتح مقارنة State وERD في المختبر', exact: true });
       await direct.press('Enter');

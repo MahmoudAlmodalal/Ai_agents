@@ -126,6 +126,7 @@ export default function DiagramsPage() {
               </div>
             </dl>
             <p className="mt-2"><strong>متى بكفي رسم واحد؟</strong> إذا المراجع بس بده يعرف متى الطلب بصير مقبول أو مرفوض، ابدأ بمخطط الحالة. أضف مخطط البيانات لما يصير السؤال كيف تربط الطلب بالطالب، أو استخدم المخطط الموجود إذا بيجاوب السؤال. إذا استخدمت الرسمين، وحّد أسماء الطلب والحالات، بس خلّي شروط الانتقال بمخطط الحالة بدل ما تكررها بالمخططين.</p>
+            <p className="mt-2"><strong>لو التسميات مختلفة:</strong> في الرسم التدريبي، مخطط الحالة يقول «قيد المراجعة»، ومصدر مخطط البيانات فيه الحقل <bdi dir="ltr"><code>loan_requests.status</code></bdi> وقيمة <bdi dir="ltr"><code>PENDING</code></bdi>. وثّق الربط بين اسم الحالة وقيمتها بعد مراجعته مع المصدر المعتمد. إذا «معلّق» ممكن يعني انتظار الاستلام كمان، لا توحّد الاسمين بالتخمين. خلّي المعنى سؤالًا مفتوحًا قبل كتابة الاختبار.</p>
             <Link href={STATE_ERD_COMPARISON_PATH} className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مقارنة State وERD في المختبر</Link>
           </details>
           <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
