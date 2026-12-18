@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(14);
+      await expect(links).toHaveCount(15);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -267,3 +267,49 @@ test('a healthy page and an existing session do not verify fresh sign-in recover
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`two simultaneous mitigations do not prove their separate effects (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/19';
+      await page.goto(route);
+      const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+      await index.getByRole('link', { name: 'تخفيف بعد تغييرين معًا', exact: true }).press('Enter');
+      await expect(page).toHaveURL(route + '#incident-example-two-changes');
+      const question = page.locator('summary#incident-example-two-changes');
+      const answer = question.locator('..');
+      await expect(question).toBeFocused();
+      if (!javaScriptEnabled && await answer.getAttribute('open') === null) await question.press('Enter');
+      await expect(answer).toContainText('خفّ الفشل من ٨ من ٥٠ إلى ١ من ٥٠');
+      await expect(answer).toContainText('أثر كل تغيير لحاله غير معروف');
+      await expect(answer).toContainText('قارن الوضع الأول بكل تغيير لوحده وبالاثنين معًا');
+      await expect(answer).toContainText('ما صار فحص لخدمة حقيقية هون');
+      const link = answer.getByRole('link', { name: 'افتح قالب توثيق التغييرات معًا' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(route + '#incident-runbook-worksheet');
+      const sheet = page.locator('summary#incident-runbook-worksheet');
+      const panel = sheet.locator('..');
+      await expect(sheet).toBeFocused();
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await sheet.press('Enter');
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/إذا تغيّر أكثر من عامل معًا:.*النتيجة المشتركة.*أثر كل عامل أو لم يُفحص/);
+      await expect(source).toHaveValue(/السبب: غير مؤكّد/);
+      await expect(source).not.toHaveValue(/٨ من ٥٠|١ من ٥٠/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('runbook.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(await source.inputValue());
+      await page.goBack();
+      await expect(page).toHaveURL(route + '#incident-example-two-changes');
+      await expect(answer).toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
