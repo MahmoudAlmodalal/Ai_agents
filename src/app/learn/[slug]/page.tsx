@@ -316,9 +316,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           {!!topic.steps?.length && learningContent && (
             <nav aria-labelledby="reader-project-next-title" className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
               <h2 id="reader-project-next-title" className="text-base font-black text-[var(--text-main)]">بعد الشرح: طبّق وراجع</h2>
-              <p className="text-sm leading-7 text-[var(--text-muted)]">إذا لسه ما طبّقت، ارجع للخطوات ونفّذها على مشروعك. إذا عندك مخرج من التمرين، افتحه وقارنه بمعايير المراجعة. إجابات فحص المفاهيم ما بتغني عن دليل من مشروعك.</p>
+              <p className="text-sm leading-7 text-[var(--text-muted)]">إذا لسه ما طبّقت، ارجع للخطوات ونفّذها على مشروعك. إذا بدك تتأكّد من فهمك للشرح، افتح فحص المفاهيم. وإذا عندك مخرج من التمرين، قارنه بمعايير المراجعة. إجابات فحص المفاهيم ما بتغني عن دليل من مشروعك.</p>
               <div className="flex flex-wrap gap-2">
                 <a href="#reader-steps" className={projectActionClass}>ارجع لخطوات تطبيق الدرس</a>
+                <a href={`#${READER_ANCHORS.quiz}`} className={projectActionClass}>افتح فحص المفاهيم</a>
                 <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع مخرجات تمرينك</a>
               </div>
             </nav>

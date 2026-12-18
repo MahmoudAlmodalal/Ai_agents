@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`after the explanation, project steps and project review are separate destinations (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`after the explanation, project steps, concept check and project review are separate destinations (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
     try {
       const page = await context.newPage();
@@ -10,11 +10,18 @@ for (const javaScriptEnabled of [true, false]) {
       const path = page.getByRole('navigation', { name: 'بعد الشرح: طبّق وراجع' });
       await expect(path).toContainText('إجابات فحص المفاهيم ما بتغني عن دليل من مشروعك');
       const steps = path.getByRole('link', { name: 'ارجع لخطوات تطبيق الدرس' });
+      const quiz = path.getByRole('link', { name: 'افتح فحص المفاهيم', exact: true });
       const review = path.getByRole('link', { name: 'راجع مخرجات تمرينك' });
-      for (const link of [steps, review]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      for (const link of [steps, quiz, review]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await steps.press('Enter');
       await expect(page).toHaveURL(route + '#reader-steps');
       await expect(page.getByRole('heading', { name: 'خطوات التطبيق على مشروعك', exact: true })).toBeFocused();
+      await quiz.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-quiz');
+      const conceptCheck = page.locator('h3#reader-quiz');
+      await expect(conceptCheck).toBeFocused();
+      await expect(conceptCheck).toBeInViewport();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:project-idea-mvp'))).toBeNull();
       await review.press('Enter');
       await expect(page).toHaveURL(route + '#reader-rubric');
       await expect(page.getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين' })).toBeFocused();
