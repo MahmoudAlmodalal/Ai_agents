@@ -68,6 +68,13 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const status = getTopicImprovementStatus(topic.slug);
   const group = getGroupForTopic(topic.slug);
   const stage = getLearningStageForTopic(topic.slug);
+  function stageChangeFor(neighbor: { slug: string }) {
+    if (!stage) return undefined;
+    const destination = getLearningStageForTopic(neighbor.slug);
+    return destination && destination.stageNumber !== stage.stageNumber
+      ? destination.shortTitle
+      : undefined;
+  }
   const learningContent = getTopicLearningContent(topic.slug);
   const relatedSession = getSessionForTopic(topic.slug);
   const linkedPrompts = [...new Set(topic.promptRefs ?? [])]
@@ -436,8 +443,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         position={position + 1}
         total={allTopics.length}
         hasContents={hasContents}
-        previous={previous && { slug: previous.slug, title: previous.title }}
-        next={next && { slug: next.slug, title: next.title, legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
+        previous={previous && { slug: previous.slug, title: previous.title, stageChange: stageChangeFor(previous) }}
+        next={next && { slug: next.slug, title: next.title, stageChange: stageChangeFor(next), legacyPending: next.publicationStatus === 'legacy-pending-migration' }}
       />
     </div>
   );

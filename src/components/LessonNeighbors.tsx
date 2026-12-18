@@ -7,7 +7,7 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PORTFOLIO_EVIDENCE_PATH, PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { getTopicOfflineStatus, OFFLINE_STORAGE_CHANGE_EVENT, subscribeOfflineChangesFromOtherTabs, type TopicOfflineStatus } from '@/src/lib/offlineStorage';
 
-type Neighbor = { slug: string; title: string; legacyPending?: boolean };
+type Neighbor = { slug: string; title: string; stageChange?: string; legacyPending?: boolean };
 
 function statusLabel(status?: TopicOfflineStatus) {
   if (!status) return 'جارٍ التحقّق من النسخة المحلية';
@@ -86,6 +86,11 @@ export function LessonNeighbors({ previous, next, position, total, hasContents }
           <span>{isNext ? 'الموضوع التالي' : 'الموضوع السابق'}</span>
         </span>
         <strong className="mt-1 block [overflow-wrap:anywhere] text-[var(--text-main)] transition-colors group-hover:text-emerald-600">{neighbor.title}</strong>
+        {neighbor.stageChange && (
+          <span className="no-print mt-2 inline-block rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 text-xs font-semibold leading-5 text-[var(--text-muted)]">
+            {isNext ? 'بداية مرحلة' : 'آخر موضوع من مرحلة'} «{neighbor.stageChange}»
+          </span>
+        )}
         {neighbor.legacyPending && <span className="mt-2 block text-xs leading-6 text-amber-700 dark:text-amber-300">القراءة متاحة؛ خطوات التطبيق والمخرجات قيد الاستكمال</span>}
         {offline && (
           <span className={`no-print mt-2 inline-block rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 text-xs ${status === 'saved' ? 'font-bold text-emerald-800 dark:text-emerald-300' : 'text-[var(--text-muted)]'}`}>

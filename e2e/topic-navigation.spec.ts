@@ -468,3 +468,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`reader flags a real stage boundary without locking navigation (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/github-docs-collaboration');
+      const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+      const next = nav.getByRole('link', { name: /الموضوع التالي/ });
+      await expect(next).toHaveAccessibleName(/بداية مرحلة «مسارات المستخدم»/);
+      await expect(next).toHaveAttribute('href', '/learn/mermaid-syntax');
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(nav.getByRole('link', { name: /الموضوع السابق/ })).not.toContainText('آخر موضوع من مرحلة');
+      await next.press('Enter');
+      await expect(page).toHaveURL('/learn/mermaid-syntax');
+      const previous = nav.getByRole('link', { name: /الموضوع السابق/ });
+      await expect(previous).toHaveAccessibleName(/آخر موضوع من مرحلة «الفكرة والتوثيق»/);
+      await expect(nav.getByRole('link', { name: /الموضوع التالي/ })).not.toContainText('بداية مرحلة');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(previous.getByText(/آخر موضوع من مرحلة/)).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
+      await previous.press('Enter');
+      await expect(page).toHaveURL('/learn/github-docs-collaboration');
+    } finally {
+      await context.close();
+    }
+  });
+}
