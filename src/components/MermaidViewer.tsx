@@ -112,6 +112,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
 
   // Current Mermaid diagram markup
   const currentDiagramCode = sources[perspective];
+  const sourceDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(currentDiagramCode)}`;
+  const sourceFilename = `${topic.slug}-${perspective}.mmd`;
   // A late or previous view must not be displayed or downloaded as the selected one.
   const svgContent = rendered?.slug === topic.slug && rendered.perspective === perspective
     && rendered.version === contentVersion && rendered.source === currentDiagramCode ? rendered.svg : '';
@@ -329,8 +331,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
               aria-expanded={codePanelOpen}
               aria-controls={codePanelId}
             >
-              <span>{'{ }'}</span>
-              <span className="hidden md:inline">الكود</span>
+              <span aria-hidden="true">{'{ }'}</span>
+              <span>الكود</span>
             </button>
 
             {/* Copy Mermaid Code */}
@@ -401,6 +403,10 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             ) : (
               <pre tabIndex={0} aria-label="عرض كود المخطط" className={`text-xs text-emerald-300 font-mono overflow-auto p-2 bg-slate-950 rounded-lg max-h-48 text-left focus-visible:outline-2 focus-visible:outline-offset-2 ${wrapSource ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}`} dir="ltr">{currentDiagramCode}</pre>
             )}
+            <a href={sourceDownload} download={sourceFilename} aria-label={`تنزيل مصدر المخطط: ${sourceFilename}`}
+              className={`${toolButton} mt-2 inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-lg border border-slate-500 px-3 text-xs font-bold text-slate-100 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2`}>
+              <span>نزّل المصدر:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{sourceFilename}</bdi>
+            </a>
           </div>
         )}
       </div>
@@ -438,8 +444,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         ) : renderError ? (
           <div dir="rtl" className="w-full min-w-0 max-w-md rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm leading-7 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
             <p className="font-bold" role="status">تعذّر عرض الصورة. كود المنظور المختار لسه متاح.</p>
-            <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(currentDiagramCode)}`}
-              download={`${topic.slug}-${perspective}.mmd`}
+            <a href={sourceDownload}
+              download={sourceFilename}
               className={`${toolButton} mt-2 inline-flex items-center rounded-lg border border-current px-3 font-bold underline underline-offset-4`}>
               نزّل مصدر Mermaid بدل الصورة
             </a>

@@ -64,7 +64,17 @@ test('a pending perspective cannot download the previous diagram under a new nam
   await expect(download).toBeDisabled();
   await expect(download).toHaveAccessibleDescription(/بعد ما تظهر معاينة المنظور المختار/);
   await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
-  await expect(diagram.locator('pre')).toContainText('sequenceDiagram');
+  const codePanel = diagram.locator('pre');
+  await expect(codePanel).toContainText('sequenceDiagram');
+  const exactSource = await codePanel.textContent();
+  const link = diagram.getByRole('link', { name: 'تنزيل مصدر المخطط: user-flow-modeling-sequence.mmd', exact: true });
+  await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [source] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+  expect(source.suggestedFilename()).toBe('user-flow-modeling-sequence.mmd');
+  expect(readFileSync(await source.path(), 'utf8')).toBe(exactSource);
+  await expect(download).toBeDisabled();
+  await expect(link).toBeFocused();
   await page.evaluate(() => Reflect.get(window, 'releasePendingDiagram')());
   await expect(svg).toBeVisible();
   await expect(viewport).toHaveAttribute('aria-busy', 'false');
