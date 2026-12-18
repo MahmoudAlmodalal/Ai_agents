@@ -9,13 +9,14 @@ import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } 
 import { FAQ_GROUPS, FAQ_QUESTION_COUNT as totalQuestions } from './faqContent';
 import { faqMatches } from './faqSearch';
 
-const faqReturn = createLocalNavigationReturn<{ question: string; query: string }>();
+const faqReturn = createLocalNavigationReturn<{ source: string; query: string }>();
+const emptyGlossaryLinkId = 'faq-no-results-glossary';
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function FaqDirectory() {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
-  const [returnQuestion, setReturnQuestion] = useState<string | null>(null);
+  const [returnSource, setReturnSource] = useState<string | null>(null);
   const matches = useMemo(() => faqMatches(query), [query]);
   const inputRef = useRef<HTMLInputElement>(null);
   const frame = useRef(0);
@@ -66,7 +67,7 @@ export function FaqDirectory() {
     const previous = faqReturn.take(window.location.href);
     if (previous) {
       setQuery(previous.query);
-      setReturnQuestion(previous.question);
+      setReturnSource(previous.source);
     } else {
       visitFragment(true);
     }
@@ -78,21 +79,26 @@ export function FaqDirectory() {
   }, [visitFragment]);
 
   useEffect(() => {
-    if (!returnQuestion) return;
+    if (!returnSource) return;
     const restoreFrame = window.requestAnimationFrame(() => {
-      const question = document.getElementById(returnQuestion)?.closest('details');
-      const link = question?.querySelector<HTMLAnchorElement>('a[data-faq-reference]');
-      if (question && link) {
-        question.open = true;
-        restoreResultFocus(link);
+      const target = document.getElementById(returnSource);
+      if (returnSource === emptyGlossaryLinkId) {
+        if (target) restoreResultFocus(target);
+      } else {
+        const question = target?.closest('details');
+        const link = question?.querySelector<HTMLAnchorElement>('a[data-faq-reference]');
+        if (question && link) {
+          question.open = true;
+          restoreResultFocus(link);
+        }
       }
-      setReturnQuestion(null);
+      setReturnSource(null);
     });
     return () => window.cancelAnimationFrame(restoreFrame);
-  }, [returnQuestion]);
+  }, [returnSource]);
 
-  function rememberReference(event: MouseEvent<HTMLAnchorElement>, question: string) {
-    if (internalSameTabLink(event)) faqReturn.remember(window.location.href, { question, query });
+  function rememberReference(event: MouseEvent<HTMLAnchorElement>, source: string) {
+    if (internalSameTabLink(event)) faqReturn.remember(window.location.href, { source, query });
   }
 
   function revisitCurrentFragment(event: MouseEvent<HTMLAnchorElement>) {
@@ -161,7 +167,7 @@ export function FaqDirectory() {
             {suggestion}
           </button>)}
         </div>
-        <p className="mt-2">إذا كنت تبحث عن تعريف لمصطلح، <Link href="/glossary" className={`font-bold underline underline-offset-4 ${focusRing}`}>ابحث في القاموس</Link>.</p>
+        <p className="mt-2">إذا كنت تبحث عن تعريف لمصطلح، <Link href="/glossary" id={emptyGlossaryLinkId} onClick={event => rememberReference(event, emptyGlossaryLinkId)} className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline underline-offset-4 ${focusRing}`}>ابحث في القاموس</Link>.</p>
       </section>}
       <div className="space-y-6">
         {FAQ_GROUPS.map((group) => <section key={group.id} hidden={!group.questions.some(faq => matches.has(faq.id))} aria-labelledby={group.id} className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-6">

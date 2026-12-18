@@ -555,3 +555,35 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the empty FAQ glossary fallback keeps the query and exact link on Back in this tab only', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const field = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  const sample = 'اختبار-سياق-faq-4732';
+  await field.fill(sample);
+  const empty = page.getByRole('region', { name: 'جرّب عبارة أقصر' });
+  const glossary = empty.getByRole('link', { name: 'ابحث في القاموس', exact: true });
+  expect((await glossary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await glossary.press('Enter');
+  await expect(page).toHaveURL('/glossary');
+  await expect(page.getByRole('searchbox').first()).toHaveValue('');
+  await page.goBack();
+  await expect(page).toHaveURL('/faq');
+  await expect(field).toHaveValue(sample);
+  await expect(glossary).toBeFocused();
+  await expect(glossary).toBeInViewport();
+  expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain(sample);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const other = await context.newPage();
+  try {
+    await other.goto('/faq');
+    await expect(other.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' })).toHaveValue('');
+    await expect(other.getByRole('region', { name: 'جرّب عبارة أقصر' })).toHaveCount(0);
+  } finally {
+    await other.close();
+  }
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(empty).toHaveCount(0);
+});
