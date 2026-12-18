@@ -204,3 +204,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a matching model reply does not certify the feature workflow without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models#model-trial-template');
+    await page.locator('#model-trial-template').press('Enter');
+    const summary = page.getByText('الموديل طابق المعيار. هل نعتمد الميزة؟', { exact: true });
+    await summary.press('Enter');
+    const panel = summary.locator('..');
+    await expect(panel).toContainText('الجواب طابق المعيار');
+    await expect(panel).toContainText('سلوك نموذج التطبيق لم يُفحص');
+    await expect(panel).toContainText('قرار الاعتماد معلّق');
+    await expect(page.locator('#model-trial-blank-text')).not.toContainText('الجواب طابق المعيار');
+    const link = panel.getByRole('link', { name: 'افتح قالب تقييم الميزة، مش مقارنة الموديلات' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+    await expect(page.locator('#ai-evaluation-worksheet')).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});

@@ -169,6 +169,12 @@ export default function ModelsPage() {
           <a href="/learn/production/16#ai-evaluation-worksheet" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق قرارك في قالب تقييم الحل الأبسط</a>
         </div>
       </details>
+      <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الموديل طابق المعيار. هل نعتمد الميزة؟</summary>
+        <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> في المقارنة، الجواب قال إن مدة الاستعارة غير محدّدة. بس في التطبيق، لسه ما جرّبنا إذا النموذج بيعبي مدة تلقائيًا لما يكون جواب الموديل ناقصًا.</p>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل النتيجتين منفصلتين: «الجواب طابق المعيار»، و«سلوك نموذج التطبيق لم يُفحص». إذا كان منع حفظ مدة مخمّنة شرطًا لاعتماد الميزة، ضلّ قرار الاعتماد معلّق لحد ما تفحص المسار كاملًا.</p>
+        <a href="/learn/production/16#ai-evaluation-worksheet" className="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تقييم الميزة، مش مقارنة الموديلات</a>
+      </details>
       <pre id="model-trial-blank-text" tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 scroll-mt-28 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
       <div className="flex min-w-0 flex-wrap gap-2">
         <a href={trialTemplateDownload} download={trialTemplateFilename}
