@@ -12,6 +12,10 @@ for (const mode of ['disabled', 'blocked files'] as const) {
       }
       await page.goto('/saved#saved-lesson-project-idea-mvp');
       const area = page.getByRole('region', { name: 'المحفوظات المحلية' });
+      const jump = page.getByRole('link', { name: 'انتقل لقائمة الدروس المحفوظة' });
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/saved#saved-local-library');
+      await expect(area).toBeFocused();
       await expect(area).toHaveAttribute('aria-busy', 'false');
       await expect(area.getByRole('heading', { name: 'فحص المحفوظات ما بلّش بعد' })).toBeVisible();
       await expect(area).toContainText('عرض القائمة يحتاج JavaScript');

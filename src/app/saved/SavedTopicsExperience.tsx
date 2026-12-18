@@ -478,6 +478,17 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <p className="mt-2 text-sm sm:text-base text-[var(--text-muted)] max-w-2xl">
               افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية.
             </p>
+            <a href="#saved-local-library" onClick={(event) => {
+              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              const target = document.getElementById('saved-local-library');
+              if (!target) return;
+              // Avoid a fragment history entry resetting the active search on popstate.
+              event.preventDefault();
+              target.focus({ preventScroll: true });
+              target.scrollIntoView({ block: 'start' });
+            }} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              انتقل لقائمة الدروس المحفوظة
+            </a>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
               إذا الدرس فيه مخططات محفوظة، بتقدر تشوف معايناتها وتقرأ كودها من النسخة المحلية. الاختبار المتضمّن في النسخة بيفتح بدون نت كمان. الفيديوهات والمحرّرات الخارجية تحتاج اتصالًا.
             </p>
@@ -569,7 +580,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       </dialog>
 
       {/* Main List */}
-      <section className="mt-8" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
+      <section id="saved-local-library" tabIndex={-1} className="mt-8 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
         {!loading && linkedLesson && readStatus === 'ready' && canSaveOffline && !savedTopics.some((topic) => topic.slug === linkedLesson) && (
           <div className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
             <p role="status">ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.</p>
