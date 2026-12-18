@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight, Download } from 'lucide-react';
 import { PromptCopyPanel } from '@/src/components/PromptCopyPanel';
+import { PromptRelatedJump, PromptRelatedTopics } from '@/src/components/PromptRelatedTopics';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { getPromptLibraryRecord, PROMPT_BUILD_STEP_COUNT, PROMPT_BUILD_STEPS, PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
@@ -73,7 +74,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <nav aria-label="داخل صفحة البرومبت" className="mt-3 flex flex-wrap gap-2">
           <a href="#prompt-text-tools" className={jumpLinkClass}>انتقل إلى نص البرومبت</a>
           <a href="#prompt-use-details" className={jumpLinkClass}>راجع المدخلات والمخرجات</a>
-          {prompt.topicRefs.length > 0 && <a href="#prompt-related-topics" className={jumpLinkClass}>شوف الدروس المرتبطة</a>}
+          {prompt.topicRefs.length > 0 && <PromptRelatedJump href={`/prompts/${prompt.slug}#prompt-related-topics`} className={jumpLinkClass} />}
           <a href={`/prompts#${promptCatalogCardId(prompt.slug)}`} className={jumpLinkClass}
             aria-describedby="prompt-catalog-position-help">شوف مكان هذا البرومبت في المكتبة</a>
         </nav>
@@ -119,7 +120,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <a href="/templates#starter-handoff" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق النسخة المسلّمة وقرار قبولها</a>
         </section>}
         <DetailList title="تنبيهات الاستخدام" items={prompt.warnings} />
-        <section id="prompt-related-topics" tabIndex={-1} aria-labelledby="prompt-related-topics-heading"
+        <PromptRelatedTopics
           className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
           <h2 id="prompt-related-topics-heading" className="font-black text-[var(--text-main)]">الموضوعات المرتبطة</h2>
           {prompt.topicRefs.length ? (
@@ -151,7 +152,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
               <a href="#prompt-text-tools" className={`mt-3 ${jumpLinkClass}`}>كمّل من نص البرومبت</a>
             </>
           ) : <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لم يُسند هذا النص إلى موضوع محدد بعد.</p>}
-        </section>
+        </PromptRelatedTopics>
       </section>
 
       {buildIndex >= 0 ? <nav aria-label="التنقل بين خطوات البرومبتات" className="mt-6">
