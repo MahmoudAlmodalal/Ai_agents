@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ArrowUpLeft, BookOpen, CircleHelp, Compass, FileText, Layers } from 'lucide-react';
 import { TopicRecoverySearch } from '@/src/components/TopicRecoverySearch';
-import { getAllTopics } from '@/src/lib/topicRegistry';
+import { LEGACY_TOPIC_ID_MAP, TOPIC_SLUG_ALIASES } from '@/src/lib/topicIdentity';
+import { getAllTopics, LEGACY_ROUTE_DESTINATIONS } from '@/src/lib/topicRegistry';
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
@@ -18,6 +19,13 @@ const recoveryLinks = [
 
 export default function NotFound() {
   const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
+  const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
+  for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {
+    const lesson = destination.match(/^\/learn\/([a-z0-9-]+)$/)?.[1];
+    if (lesson) legacyRoutes[slug] = lesson;
+    else delete legacyRoutes[slug];
+  }
+  const aliases = Object.fromEntries(Object.entries(legacyRoutes).map(([old, current]) => ['/learn/' + old, current]));
   const prompts = PROMPT_LIBRARY.map(({ slug, titleAr }) => ({ slug, title: titleAr }));
   return <div className="w-full bg-[var(--bg-body)] px-4 py-9 sm:px-6 sm:py-12" dir="rtl">
     <div className="mx-auto max-w-3xl">
@@ -26,7 +34,7 @@ export default function NotFound() {
         <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-4xl">الصفحة غير موجودة</h1>
         <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>
       </header>
-      <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} /></div>
+      <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} aliases={aliases} /></div>
       <nav aria-label="روابط تساعدك تكمل" className="mt-4">
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {recoveryLinks.map(({ href, title, detail, icon: Icon }) => <li key={href}>

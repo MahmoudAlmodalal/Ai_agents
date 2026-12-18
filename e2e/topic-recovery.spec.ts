@@ -217,3 +217,23 @@ test('a pasted prompt link recovers the exact local prompt without forwarding pr
   await expect(page.getByRole('heading', { name: 'إعداد توثيق GitHub', exact: true })).toBeVisible();
   expect(externalRequests).toEqual([]);
 });
+
+test('a known legacy lesson URL resolves to its published lesson without carrying old URL details', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const missing = '/learn/old-link-recovery-example';
+  await page.goto(missing);
+  const field = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  const list = page.getByRole('list', { name: 'الدروس المطابقة' });
+  await field.fill('https://example.invalid/learn/lecture-04-pending/?draft=private#old-section');
+  await expect(page.getByRole('status').filter({ hasText: 'الدرس المنشور المقابل للرابط القديم' })).toBeVisible();
+  const link = list.getByRole('link');
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute('href', '/learn/git-project-docs');
+  await field.press('Enter');
+  await expect(link).toBeFocused();
+  await expect(page).toHaveURL(missing);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/git-project-docs');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

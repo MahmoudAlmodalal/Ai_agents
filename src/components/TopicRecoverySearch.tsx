@@ -5,12 +5,12 @@ import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
-import { matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt } from '@/src/lib/topicRecovery';
+import { matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-export function TopicRecoverySearch({ topics, prompts }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[] }) {
+export function TopicRecoverySearch({ topics, prompts, aliases }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases }) {
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
   const firstResult = useRef<HTMLAnchorElement>(null);
@@ -23,11 +23,14 @@ export function TopicRecoverySearch({ topics, prompts }: { topics: RecoveryTopic
   const promptLookup = matchPromptRecovery(query, prompts);
   const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query);
   const lecture = lectureLookup?.lecture;
-  const results = promptLookup || lectureLookup ? [] : matchRecoveryTopics(query, topics);
+  const legacyLesson = !promptLookup && !lectureLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
+  const results = promptLookup || lectureLookup ? [] : legacyLesson ? [legacyLesson] : matchRecoveryTopics(query, topics);
   const status = promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
+    : legacyLesson
+    ? 'لقينا الدرس المنشور المقابل للرابط القديم. الرابط بيفتح الدرس من بدايته، بدون الجزء القديم من الرابط.'
     : !query.trim()
     ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : results.length > MAX_SHOWN

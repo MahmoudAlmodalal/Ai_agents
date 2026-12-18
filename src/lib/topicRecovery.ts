@@ -40,6 +40,18 @@ export function matchProductionRecoveryLecture(input: string) {
 }
 
 
+export type RecoveryAliases = Readonly<Record<string, string>>;
+
+export function matchLegacyLessonRecovery(input: string, aliases: RecoveryAliases, topics: readonly RecoveryTopic[]) {
+  const match = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?(\/learn\/[a-z0-9-]+)\/?(?:[?#][^\s]*)?$/i);
+  const key = match?.[1]?.toLowerCase();
+  if (!key || !Object.hasOwn(aliases, key)) return null;
+  // Alias values come from the course, not the pasted URL. A composite redirect
+  // whose destination is not an individual lesson does not resolve here.
+  const slug = aliases[key];
+  return topics.find(topic => topic.slug === slug) ?? null;
+}
+
 export function matchRecoveryTopics(input: string, topics: readonly RecoveryTopic[]): RecoveryTopic[] {
   const trimmed = input.trim();
   const explicitNumber = parseTopicNumberQuery(trimmed);

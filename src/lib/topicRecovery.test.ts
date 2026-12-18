@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
+import { matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
@@ -67,5 +67,15 @@ test('pasted prompt URLs look up an exact public slug without using the host or 
   }
   for (const input of ['04', '/learn/prompt-04-demo', 'javascript:/prompts/prompt-04-demo', 'https://example.invalid/?url=/prompts/prompt-04-demo', '/prompts/prompt-04-demo/child']) {
     assert.equal(matchPromptRecovery(input, [prompt]), null);
+  }
+});
+
+
+test('resolved lesson aliases use only the trusted destination and discard private URL parts', () => {
+  const aliases = { '/learn/prd': 'prd-specification', '/learn/lecture-04-pending': 'git-project-docs', '/learn/retired-group': 'not-a-topic' };
+  assert.equal(matchLegacyLessonRecovery(' https://example.invalid/learn/prd/?key=private#old ', aliases, topics)?.slug, 'prd-specification');
+  assert.equal(matchLegacyLessonRecovery('/learn/lecture-04-pending', aliases, topics)?.slug, 'git-project-docs');
+  for (const query of ['/learn/retired-group', '/learn/prd/nested', 'https://example.invalid?url=/learn/prd', 'https://example.invalid#/learn/prd', 'javascript:/learn/prd', '/learn/constructor']) {
+    assert.equal(matchLegacyLessonRecovery(query, aliases, topics), null);
   }
 });
