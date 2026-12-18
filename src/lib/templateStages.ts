@@ -1,5 +1,7 @@
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
-import { normalizeTechnicalSearch, normalizeTopicNumber } from '@/src/utils/searchUtils';
+import { normalizePastedFilename as normalizePastedTemplateFilename, normalizeTechnicalSearch, normalizeTopicNumber } from '@/src/utils/searchUtils';
+
+export { normalizePastedFilename as normalizePastedTemplateFilename } from '@/src/utils/searchUtils';
 
 type ReferenceTemplate = typeof REFERENCE_TEMPLATES[number];
 
@@ -72,29 +74,6 @@ const REFERENCE_ALIASES: Partial<Record<ReferenceTemplate['id'], readonly string
 
 function normalizeReferenceQuery(value: string) {
   return normalizeTechnicalSearch(value).replace(/[٠-٩۰-۹]/g, digit => normalizeTopicNumber(digit) ?? digit);
-}
-
-const filenameWrappers = [
-  ['`', '`'], ['"', '"'], ["'", "'"], ['«', '»'], ['“', '”'], ['‘', '’'],
-] as const;
-
-function trimFilenameEdges(value: string) {
-  // RTL prose can wrap an LTR name with direction marks. Never remove
-  // characters inside a name: only the edges of the pasted value or quote.
-  return value.replace(/^[\s\u061c\u200e\u200f\u2066-\u2069]+|[\s\u061c\u200e\u200f\u2066-\u2069]+$/gu, '');
-}
-
-export function normalizePastedTemplateFilename(query: string): string | null {
-  let value = trimFilenameEdges(query);
-  // Sentence punctuation may follow a quoted name copied from prose.
-  // Only ignore it if the remaining value has a matching quote pair.
-  const quoted = trimFilenameEdges(value.replace(/[.,،؛;؟?!]+$/u, ''));
-  const pair = filenameWrappers.find(([opening, closing]) =>
-    quoted.length >= 2 && quoted.startsWith(opening) && quoted.endsWith(closing));
-  if (pair) value = trimFilenameEdges(quoted.slice(1, -1));
-  // This is only for matching authored filenames, never for parsing
-  // URLs or arbitrary file paths as destinations.
-  return /^[a-z0-9_./-]+$/i.test(value) ? value.toLowerCase() : null;
 }
 
 export function referenceCardId(id: ReferenceTemplate['id']) {

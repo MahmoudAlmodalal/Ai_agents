@@ -58,6 +58,42 @@ export function topicMatches(query: string, fields: ReturnType<typeof buildTopic
   return fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
 }
 
+const filenameWrappers = [
+  ['`', '`'], ['"', '"'], ["'", "'"], ['«', '»'], ['“', '”'], ['‘', '’'],
+] as const;
+
+function trimFilenameEdges(value: string) {
+  // RTL prose can wrap an LTR name with direction marks. Never remove
+  // characters inside a name: only the edges of the pasted value or quote.
+  return value.replace(/^[\s\u061c\u200e\u200f\u2066-\u2069]+|[\s\u061c\u200e\u200f\u2066-\u2069]+$/gu, '');
+}
+
+export function normalizePastedFilename(query: string): string | null {
+  let value = trimFilenameEdges(query);
+  // Sentence punctuation may follow a quoted name copied from prose.
+  // Only ignore it if the remaining value has a matching quote pair.
+  const quoted = trimFilenameEdges(value.replace(/[.,،؛;؟?!]+$/u, ''));
+  const pair = filenameWrappers.find(([opening, closing]) =>
+    quoted.length >= 2 && quoted.startsWith(opening) && quoted.endsWith(closing));
+  if (pair) value = trimFilenameEdges(quoted.slice(1, -1));
+  // This is only for matching indexed filenames, never for parsing
+  // URLs or arbitrary file paths as destinations.
+  return /^[a-z0-9_./-]+$/i.test(value) ? value.toLowerCase() : null;
+}
+
+/** Match a Markdown file explicitly named as an output, not an incidental mention in the lesson. */
+export function matchingMarkdownOutput(name: string, outputs: readonly string[]) {
+  if (!name.endsWith('.md')) return undefined;
+  for (const output of outputs) {
+    for (const match of output.matchAll(/(?:^|[^a-z0-9_./-])([a-z0-9_/-][a-z0-9_./-]*\.md)(?![a-z0-9_./-])/gi)) {
+      const original = match[1];
+      const path = original.toLowerCase();
+      if (path === name || (!name.includes('/') && path.split('/').at(-1) === name)) return original;
+    }
+  }
+  return undefined;
+}
+
 /** Prefer explicit topic identities without hiding or reranking other matches. */
 export function prioritizeExactTopicMatches<T extends { title: string; slug: string }>(
   query: string,

@@ -13,6 +13,7 @@ type CatalogCardTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'subtitle' | '
 interface TopicCardProps {
   topic: CatalogCardTopic;
   searchQuery: string;
+  matchingOutput?: string;
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
   onListenTopic: (opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
@@ -23,6 +24,7 @@ interface TopicCardProps {
 export const TopicCard: React.FC<TopicCardProps> = ({
   topic,
   searchQuery,
+  matchingOutput,
   onOpenTopic,
   onListenTopic,
   isCurrentlySpeaking,
@@ -150,6 +152,13 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         <p className="text-xs text-[var(--brand-primary)] font-medium mb-2 truncate">
           {renderBidiWithTechTerms(topic.subtitle, searchQuery, false)}
         </p>
+
+        {matchingOutput && (
+          <p className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1.5 text-xs leading-6 text-[var(--text-main)]">
+            <strong>اسم الملف من مخرجات الدرس:</strong>{' '}
+            <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{matchingOutput}</bdi></code>
+          </p>
+        )}
 
         {/* Student-facing Badges (Replacing internal editorial state) */}
         <div className="flex flex-wrap items-center gap-1.5 mb-2.5">

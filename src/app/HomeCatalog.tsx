@@ -16,7 +16,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { buildTopicSearchFields, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches, topicMatches } from '@/src/utils/searchUtils.ts';
+import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches, topicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -318,15 +318,29 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     ]));
   }, [hasTextSearch, TOPICS]);
 
+  const markdownFilename = hasTextSearch ? normalizePastedFilename(searchQuery) : null;
+  const matchingOutputs = React.useMemo(() => {
+    const matches = new Map<string, string>();
+    if (markdownFilename?.endsWith('.md')) {
+      for (const topic of TOPICS) {
+        const match = matchingMarkdownOutput(markdownFilename, topic.outputs);
+        if (match) matches.set(topic.id, match);
+      }
+    }
+    return matches;
+  }, [TOPICS, markdownFilename]);
+
   const searchMatches = React.useMemo(() => {
     const matches = TOPICS.filter((topic) => {
       if (productionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
-      return !searchFields || topicMatches(searchQuery, searchFields);
+      return matchingOutputs.has(topic.id) || !searchFields || topicMatches(searchQuery, searchFields);
     });
-    return hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
-  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, productionLecture, TOPICS]);
+    const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
+    if (!matchingOutputs.size) return ranked;
+    return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
+  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, productionLecture, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -1042,6 +1056,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                   <TopicCard
                     topic={topic}
                     searchQuery={searchQuery}
+                    matchingOutput={matchingOutputs.get(topic.id)}
                     onOpenTopic={handleOpenTopic}
                     onListenTopic={(opener) => playTTSForTopic(topic, ttsRate, opener)}
                     isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === topic.id}
@@ -1166,7 +1181,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
               {' '}<Link prefetch={false} data-catalog-result="empty:stages" href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</Link>
             </p>}
-            {hasSearchQuery && !showFavoritesOnly && /\.md`?$/i.test(searchQuery.trim()) && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
+            {hasSearchQuery && !showFavoritesOnly && markdownFilename?.endsWith('.md') && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
               شكله اسم ملف. فهرس القوالب بيفصل المسودات المتاحة عن الملفات المرجعية غير المرفوعة.
               {' '}<Link prefetch={false} data-catalog-result="empty:files" href="/templates#project-drafts-file-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس أسماء المسودات</Link>
             </p>}

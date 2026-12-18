@@ -101,3 +101,31 @@ test('an exact lesson slug leads the catalog without hiding other matches', asyn
   await cards.first().press('Enter');
   await expect(page).toHaveURL('/learn/use-case-diagram');
 });
+
+test('a pasted Markdown output leads to the authoring lesson, not only lessons that mention it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/');
+  const subheader = page.locator('.site-header-sub');
+  const open = subheader.getByRole('button', { name: 'البحث', exact: true });
+  await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await open.press('Enter');
+  const search = subheader.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const cards = page.locator('article.topic-card');
+  for (const value of ['«docs/SRS.MD»،', 'SRS.md']) {
+    await search.fill(value);
+    await expect(cards.first().getByRole('heading').getByRole('link')).toHaveAttribute('href', '/learn/srs');
+    const match = cards.first().getByText('اسم الملف من مخرجات الدرس:', { exact: true }).locator('..');
+    await expect(match.locator('bdi[dir="ltr"]')).toHaveText('docs/SRS.md');
+    expect(await cards.count()).toBeGreaterThan(1);
+    await expect(cards.nth(1).getByText('اسم الملف من مخرجات الدرس:', { exact: true })).toHaveCount(0);
+    await expect(search).toHaveValue(value);
+    await expect(page).toHaveURL('/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+  await search.fill('use-case-diagram');
+  await expect(cards.first().getByRole('heading').getByRole('link')).toHaveAttribute('href', '/learn/use-case-diagram');
+  await expect(cards.first().getByText('اسم الملف من مخرجات الدرس:', { exact: true })).toHaveCount(0);
+  await search.fill('SRS.md');
+  await cards.first().getByRole('heading').getByRole('link').press('Enter');
+  await expect(page).toHaveURL('/learn/srs');
+});
