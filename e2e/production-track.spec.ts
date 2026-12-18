@@ -1723,3 +1723,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`one displayed record does not prove a retry created no duplicate (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/14#integration-review-worksheet');
+      const summary = page.locator('#integration-review-worksheet');
+      const worksheet = summary.locator('..');
+      if (!javaScriptEnabled && await worksheet.getAttribute('open') === null) await summary.press('Enter');
+      const toggle = worksheet.getByText('ردّ الإعادة رجّع نفس المعرّف. هل تأكّدنا إنه ما في سجل مكرّر؟', { exact: true });
+      await expect(toggle).toBeVisible();
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      const example = toggle.locator('..');
+      await expect(example).toContainText('فحص عدم التكرار في التخزين لم يُنفّذ');
+      await expect(example).toContainText('نفس العملية أو علامة الاختبار');
+      await expect(example).toContainText('الفلتر أو الصفحة ممكن يخفوا سجلًا ثانيًا');
+      const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/نطاق القراءة المستقلة، العدد والمعرّفات قبل وبعد/);
+      await expect(source).not.toHaveValue(/HW-52/);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        worksheet.getByRole('link', { name: 'تنزيل القالب: integration-review.md', exact: true }).press('Enter'),
+      ]);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await source.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
