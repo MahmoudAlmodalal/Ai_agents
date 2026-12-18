@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INTEGRATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -56,6 +56,7 @@ export function IntegrationReviewTemplate() {
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
       </div>
     </section>
+    <a href={`#${SAVE_VALUE_WITHOUT_REQUEST_ID}`} className={`${styles.secondary} no-print`}>راجع مثال قيمة مطابقة وطلب غير مؤكّد</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
   </details>;
 }

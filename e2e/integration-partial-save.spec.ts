@@ -212,3 +212,44 @@ test('reported save success and unavailable readback stay separate in the integr
   await expect(field).not.toHaveValue(/ردّ الحفظ أبلغ النجاح/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`matching saved value does not identify the successful write (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/14';
+      await page.goto(route + '#integration-review-worksheet');
+      const worksheet = page.locator('summary#integration-review-worksheet');
+      const panel = worksheet.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const toExample = panel.getByRole('link', { name: 'راجع مثال قيمة مطابقة وطلب غير مؤكّد' });
+      expect((await toExample.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toExample.press('Enter');
+      await expect(page).toHaveURL(route + '#save-value-without-request');
+      const summary = page.locator('summary#save-value-without-request');
+      await expect(summary).toBeFocused();
+      const answer = summary.locator('..');
+      if (!javaScriptEnabled && await answer.getAttribute('open') === null) await summary.press('Enter');
+      await expect(answer).toContainText('الموعد المقروء لنفس السجل هو الأربعاء وقت الفحص');
+      await expect(answer).toContainText('نتيجة طلب التبويب الأول غير مؤكّدة');
+      await expect(answer).toContainText('ولا تعِد إرساله بصمت');
+      await expect(answer).toContainText('سجل استلام الطلب لحاله ما بيثبت إن الكتابة اكتملت');
+      await answer.getByRole('link', { name: 'افتح قالب فصل القيمة عن نتيجة الطلب' }).press('Enter');
+      await expect(page).toHaveURL(route + '#integration-review-worksheet');
+      await expect(worksheet).toBeFocused();
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/إذا تطابقت القيمة ولم يتحدّد مصدر التعديل:.*القيمة ووقت القراءة.*مرجع نتيجة كتابته.*غير مؤكّدة/);
+      await expect(source).not.toHaveValue(/HW-61|الأربعاء/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('integration-review.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[14]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

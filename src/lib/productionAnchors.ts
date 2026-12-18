@@ -1,4 +1,5 @@
 export const SAVE_PREVIEW_ID = 'save-preview-title';
+export const SAVE_VALUE_WITHOUT_REQUEST_ID = 'save-value-without-request';
 export const SAVE_RESPONSE_AFTER_EDIT_ID = 'save-response-after-edit';
 export const RECORD_VERSION_GLOSSARY_ID = 'term-record-version';
 export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';

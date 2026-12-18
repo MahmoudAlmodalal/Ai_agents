@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
@@ -99,6 +99,17 @@ export function SavePreviewPractice() {
         <div><dt>بعد رجوع القراءة</dt><dd>سجّل القراءة الجديدة بوقتها ومصدرها. قارن الحقول المطلوبة من نفس السجل؛ لو رجعت قيمة مختلفة، سجّل عدم التطابق بدل تغيير نتيجة القراءة الأولى. هاي خطة فحص، مش تشغيل فعلي.</dd></div>
       </dl>
       <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تعذّر القراءة</a>
+    </details>
+    <details className={styles.releaseAnswer}>
+      <summary id={SAVE_VALUE_WITHOUT_REQUEST_ID} className={styles.jumpTarget}>رجعت القيمة المطلوبة لنفس السجل. هل تأكّد طلبنا؟</summary>
+      <OpenDetailsFragment prefix={SAVE_VALUE_WITHOUT_REQUEST_ID} />
+      <p><strong>مثال افتراضي مستقل:</strong> في بيئة اختبار معزولة، طلب التبويب الأول تعديل موعد الواجب <bdi dir="ltr"><code>HW-61</code></bdi> من الاثنين للأربعاء. ما وصله ردّ. التبويب الثاني أرسل تعديلًا مستقلًا لنفس الواجب ونفس الموعد. قراءة المتابعة من خدمة الاختبار رجّعت الأربعاء لنفس الواجب، بس ردّ القراءة ما ذكر أي طلب سجّل التعديل.</p>
+      <dl className={styles.concepts}>
+        <div><dt>شو تأكّد؟</dt><dd>الموعد المقروء لنفس السجل هو الأربعاء وقت الفحص. إذا المطلوب فقط معرفة الموعد الحالي، هاي القراءة بتجاوب عليه.</dd></div>
+        <div><dt>شو بقي غير مؤكّد؟</dt><dd>نتيجة طلب التبويب الأول غير مؤكّدة. تطابق السجل والقيمة ممكن يكون نتيجة الطلب الثاني. لا تعتبر القراءة رفضًا للأول، ولا تعِد إرساله بصمت.</dd></div>
+        <div><dt>إذا لازم تتحقّق من نفس الطلب</dt><dd>دوّن المعرّفين الاصطناعيين وافحص دليلًا يربط نتيجة الكتابة بالطلب الأول إن كان متاحًا في بيئة الاختبار. سجل استلام الطلب لحاله ما بيثبت إن الكتابة اكتملت. إذا تعذّر الربط، خلّي نتيجة المحاولة غير مؤكّدة وافصلها عن القيمة الحالية. المثال لم يُنفّذ على خدمة فعلية.</dd></div>
+      </dl>
+      <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فصل القيمة عن نتيجة الطلب</a>
     </details>
     <details className={styles.releaseAnswer}>
       <summary>فتحنا نفس الواجب بتبويبين. أي تعديل لازم يبقى؟</summary>
