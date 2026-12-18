@@ -442,3 +442,30 @@ test('a narrow mouse-only run is not treated as a touch test', async ({ browser,
     await context.close();
   }
 });
+
+
+test('a missing screenshot is not a failed behavior check or a complete handoff', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-missing-capture');
+    const heading = page.locator('#qa-proof-missing-capture');
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    await expect(example).toContainText('فحص ظهور الواجب نجح حسب تقرير هذا التشغيل؛ حفظ اللقطة تعذّر');
+    await expect(example).toContainText('إذا اللقطة شرط للتسليم، سجّل الدليل المطلوب ناقص');
+    await expect(example).toContainText('نتيجة الفحص غير مؤكّدة');
+    await expect(example).toContainText('لا تستخدم لقطة من محاولة ثانية');
+    await example.getByRole('link', { name: 'افتح قالب تسجيل نتيجة الفحص والدليل الناقص', exact: true }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/نتيجة الحالة كما وردت أو غير مؤكّدة، ما تعذّر حفظه وأثره على المراجعة/);
+    await expect(source).not.toHaveValue(/فحص ظهور الواجب نجح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
