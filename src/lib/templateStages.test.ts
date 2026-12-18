@@ -37,3 +37,13 @@ test('filename normalization accepts only whole names with surrounding quote or 
     assert.equal(normalizePastedTemplateFilename(fragment), null);
   }
 });
+
+test('only punctuation outside a complete quoted filename is optional', () => {
+  for (const value of ['«RUNBOOK.md»،', '“runbook.md”؟', '«runbook.md»\u200f؛', '`runbook.md`.']) {
+    assert.equal(normalizePastedTemplateFilename(value), 'runbook.md');
+  }
+  for (const value of ['runbook.md،', '«runbook.md،»', '“runbook.md»؟', '«runbook.md»، شرح', '«runbook.md» «case-study.md»؟', '«https://example.invalid/runbook.md»،']) {
+    assert.equal(normalizePastedTemplateFilename(value), null);
+  }
+  assert.equal(normalizePastedTemplateFilename('«runbook.md.old»،'), 'runbook.md.old');
+});

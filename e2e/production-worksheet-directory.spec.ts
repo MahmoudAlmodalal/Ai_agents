@@ -250,8 +250,8 @@ test('a filename pasted from Arabic prose keeps its exact destination and never 
   const field = finder.getByRole('searchbox');
   const status = finder.getByRole('status');
   for (const [paste, file, href] of [
-    ['\u200F«\u2066RUNBOOK.md\u2069»\u200E', 'runbook.md', '/learn/production/19#incident-runbook-worksheet'],
-    ['“\u2066docs/TEST_RESULTS.md\u2069”', 'docs/TEST_RESULTS.md', '/templates#starter-test-results'],
+    ['\u200F«\u2066RUNBOOK.md\u2069»\u200E،', 'runbook.md', '/learn/production/19#incident-runbook-worksheet'],
+    ['“\u2066docs/TEST_RESULTS.md\u2069”؟', 'docs/TEST_RESULTS.md', '/templates#starter-test-results'],
     ['\u061C‘portfolio-evidence’', 'portfolio-evidence.md', '/learn/production#portfolio-sheet-source'],
   ] as const) {
     await field.fill(paste);
@@ -271,7 +271,7 @@ test('a filename pasted from Arabic prose keeps its exact destination and never 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await page.goto('/templates');
   }
-  for (const paste of ['«https://example.invalid/runbook.md»', '«other/runbook.md»', '«run\u200Fbook.md»', '“runbook.md»', '«runbook.md.old»']) {
+  for (const paste of ['«https://example.invalid/runbook.md»', '«other/runbook.md»', '«run\u200Fbook.md»', '“runbook.md»', '«runbook.md.old»،', '«runbook.md،»', 'runbook.md؟', '«runbook.md»، راجع الدرس']) {
     await field.fill(paste);
     await expect(finder.getByRole('link', { name: /^افتح (قالب|مسودة)/ })).toHaveCount(0);
     await expect(status).not.toContainText('يطابق');
