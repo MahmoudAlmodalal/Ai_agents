@@ -23,6 +23,7 @@ const deliveryChoices = [
 ] as const;
 
 const handoffApprovalId = 'handoff-receipt-vs-approval';
+const handoffRepeatId = 'handoff-rerun-starting-data';
 const qaUnchangedCountId = 'qa-unchanged-row-count';
 
 const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
@@ -284,6 +285,14 @@ export default function TemplatesPage() {
           </div>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>
         </details>
+        <OpenDetailsFragment prefix={handoffRepeatId} />
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary id={handoffRepeatId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>نفس النسخة ونفس النتيجة بالشاشة. هل تكرّر فحص الحفظ؟</summary>
+          <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> تقرير الفريق أثبت إنشاء واجب جديد بعد الحفظ وإعادة التحميل. المستلِم شغّل نفس النسخة وشاف واجبًا بالعنوان نفسه، بس بيانات البداية عنده كانت فيها نسخة من الواجب أصلًا. ما قارن السجل قبل وبعد.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل «الواجب ظهر للمستلِم» و«إنشاء سجل جديد في إعادة الفحص: لم يُتحقّق منه». ما تلغي نتيجة الفريق، وما تعتبر تطابق العنوان تأكيدًا مستقلًا. إذا إعادة الفحص شرط القبول، خليه معلّق لحد ما ينفّذ المستلِم الحالة المطلوبة.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">للمحاولة الجاية، جهّز بيانات اصطناعية معزولة بخط بداية معروف. سجّل حالة الواجب قبل الحفظ، وشو قرأت من سجل التجربة نفسه بعد التحديث. لا تمسح قاعدة مشتركة عشان تعيد الفحص. هذا مثال تعليمي، ما صار فيه قبول فعلي.</p>
+          <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل حدود إعادة الفحص</a>
+        </details>
       </section>
 
       <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
@@ -417,6 +426,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           </div>
         </section>}
         <div className="flex flex-wrap items-center gap-3">
+          {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffRepeatId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال بيانات البداية عند إعادة الفحص</a>}
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}
           {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}
           <Link href={`/learn/${draft.topic}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>افتح درس {draft.title} ←</Link>

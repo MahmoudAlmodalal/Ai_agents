@@ -856,3 +856,35 @@ test('a blocked independent rerun leads to the missing-fixture example without J
     await context.close();
   }
 });
+
+test('a pre-existing item does not make a handoff save check an independent pass', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-handoff');
+    const heading = page.locator('summary#starter-handoff');
+    const draft = heading.locator('..');
+    if (await draft.getAttribute('open') === null) await heading.press('Enter');
+    await draft.getByRole('link', { name: 'شوف مثال بيانات البداية عند إعادة الفحص', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/templates#handoff-rerun-starting-data');
+    const exampleHeading = page.locator('summary#handoff-rerun-starting-data');
+    await expect(exampleHeading).toBeFocused();
+    const example = exampleHeading.locator('..');
+    if (await example.getAttribute('open') === null) await exampleHeading.press('Enter');
+    for (const text of ['بيانات البداية عنده كانت فيها نسخة من الواجب أصلًا', 'إنشاء سجل جديد في إعادة الفحص: لم يُتحقّق منه', 'ما تلغي نتيجة الفريق', 'خليه معلّق', 'لا تمسح قاعدة مشتركة']) {
+      await expect(example).toContainText(text);
+    }
+    await example.getByRole('link', { name: 'ارجع للمسودة وسجّل حدود إعادة الفحص', exact: true }).press('Enter');
+    await expect(heading).toBeFocused();
+    await expect(draft.locator('pre')).toContainText('معرّف المحاولة، حالة بيانات البداية، اللي قُرئ قبل وبعد');
+    await expect(draft.locator('pre')).not.toContainText('الواجب ظهر للمستلِم');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      draft.getByRole('link', { name: 'تنزيل المسودة: HANDOFF.md', exact: true }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await draft.locator('pre').textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
