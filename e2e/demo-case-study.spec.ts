@@ -85,6 +85,8 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     expect(presentation).toContain('النسخة المخصّصة للمشاركة: [اسم الملف أو معرّف آمن');
     expect(presentation).toContain('ما راجعته في الملف النهائي، ودور الحساب الذي جرّب الوصول والنتيجة / لم يُفحص');
     expect(presentation).not.toContain('إجابات المشاركين');
+    expect(presentation).toContain('وقت فحص الوصول، وقت انتهاء الرابط والمنطقة الزمنية، موعد المراجعة');
+    expect(presentation).not.toContain('فتح وقت فحص الخميس');
     expect(rehearsalNotes).toContain('ما جرّبته أثناء التدريب: [الجزء الذي عرضته في التدريب / لم أجرّبه بعد]');
     expect(rehearsalNotes).toContain('تغيير واحد للجولة الجاية: [ما ستختصره أو توضّح أنه لم يُعرض]');
     expect(rehearsalNotes).not.toMatch(/طالب الجامعة|BorrowHub|تم التدريب/);
@@ -812,6 +814,36 @@ test('same-browser reload in a recording does not establish server persistence',
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter'),
     ]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an expiring demo link separates a successful access check from availability at review time', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-case-index');
+    await page.getByRole('navigation', { name: 'أمثلة قرارات العرض' })
+      .getByRole('link', { name: 'أمان مشاركة التسجيل', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-sharing-check');
+    const heading = page.locator('#demo-sharing-check');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    await expect(example.locator('p').filter({ hasText: /ولو الرابط بيفتح اليوم/ })).toContainText('الرابط بينتهي قبل المراجعة');
+    await expect(example).toContainText('نجاح فتحه الخميس ما بيثبت إن دليل الفيديو متاح الأحد');
+    await expect(example).toContainText('لا توسّع الصلاحيات لمجرّد إن الرابط بينتهي');
+    const template = example.getByRole('link', { name: 'ارجع للقالب وسجّل شو فحصت قبل المشاركة', exact: true });
+    expect((await template.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await template.press('Enter');
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' }))
+      .toHaveValue(/وقت فحص الوصول، وقت انتهاء الرابط والمنطقة الزمنية، موعد المراجعة/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
