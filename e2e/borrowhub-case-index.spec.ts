@@ -339,3 +339,24 @@ test('last unit records one real handover without inventing a priority policy', 
     await context.close();
   }
 });
+
+
+test('a cancelled request does not imply an inventory effect without a documented rule', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub#case-rules');
+    const summary = page.getByText('الطلب اتلغى. هل تزيد الكمية المتاحة؟', { exact: true });
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('ما في وحدة تتحرّر بسببه');
+    await expect(example).toContainText('نتيجة المخزون المتوقعة «لم تُحسم»');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.getByRole('link', { name: 'سجّل سؤال أثر الإلغاء على المخزون' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    await expect(page.locator('#starter-decisions-log')).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});

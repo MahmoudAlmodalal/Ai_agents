@@ -68,6 +68,12 @@ export default function BorrowHubPage() {
           </div>
         </li>)}
       </ol>
+      <details className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm leading-7 text-[var(--text-muted)]">
+        <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الطلب اتلغى. هل تزيد الكمية المتاحة؟</summary>
+        <p><strong>تمرين افتراضي:</strong> حالة طلب صارت «ملغى». هذا تغيير بحالة الطلب، مش دليل إن وحدة كانت محجوزة له أصلًا. لو الطلب ما خصّص أي وحدة، ما في وحدة تتحرّر بسببه.</p>
+        <p className="mt-2">قبل ما تتوقع تغيير الكمية، ارجع لقرار يحدّد متى تنحجز الوحدة ومتى يتحرّر الحجز. القواعد التسع المعروضة ما بتحدّد أثر إلغاء الطلب المعلّق على المخزون. إذا القرار مش موثّق، سجّل السؤال وخلّي نتيجة المخزون المتوقعة «لم تُحسم». هذا مش تعديل لقواعد BorrowHub.</p>
+        <a href="/templates#starter-decisions-log" className={`mt-1 ${quickLink}`}>سجّل سؤال أثر الإلغاء على المخزون</a>
+      </details>
       <p className="mt-4 leading-7 text-[var(--text-muted)]">هذه قواعد BorrowHub وليست قالبًا عامًا؛ حدد حدود مشروعك أنت بناءً على متطلباته.</p>
       <ReturnToGuide />
     </section>
