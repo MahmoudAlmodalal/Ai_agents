@@ -276,6 +276,8 @@ test('both archives include the exact blank course drafts separately from refere
   }
   const index = readTextFile(exports[0], 'index.html');
   assert.match(index, /href="#drafts">مسودات Markdown/);
+  assert.match(index, /لا تستبدل مجلدًا فيه ملاحظاتك أو قوالب عبّيتها/);
+  assert.match(index, /href="#lessons">ارجع لقائمة الدروس المرفقة/);
   assert.match(index, /href="#production-worksheets">قوالب محاضرات الإنتاج/);
   assert.match(index, /href="#production-worksheet-15">قالب المحاضرة ١٥/);
   assert.match(index, /<summary id="production-worksheet-15">[^<]+<bdi dir="ltr">qa-evidence\.md/);

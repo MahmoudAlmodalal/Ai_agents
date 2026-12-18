@@ -1815,7 +1815,7 @@ test('the extracted archive index opens the selected summary separately from the
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
   ]);
-  const root = testInfo.outputPath('lesson-summary-archive');
+  const root = testInfo.outputPath('lesson summary archive');
   const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
   expect(extracted.status, extracted.stderr).toBe(0);
   const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
@@ -1832,6 +1832,18 @@ test('the extracted archive index opens the selected summary separately from the
     await expect(scope).toContainText('الحزمة ما بتولّد صور SVG');
     await expect(scope).toContainText('وجود رابط أو عنوان فيديو ما يعني إن المحتوى نفسه مرفق');
     await expect(scope).toContainText('المحاضرات التفاعلية نفسها بتفتح على الموقع');
+    const repair = scope.getByText('فتح الفهرس، بس رابط الملف قال إنه مش موجود. شو أعمل؟', { exact: true });
+    const guidance = repair.locator('..');
+    await expect(guidance.getByRole('list')).toBeHidden();
+    expect((await repair.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await repair.press('Enter');
+    await expect(repair).toBeFocused();
+    for (const text of ['مش من معاينة ملف ZIP', 'لا تستبدل مجلدًا فيه ملاحظاتك', 'إعادة فك الضغط ما بتضيفه']) {
+      await expect(guidance).toContainText(text);
+    }
+    await guidance.getByRole('link', { name: 'ارجع لقائمة الدروس المرفقة' }).press('Enter');
+    await expect(reader).toHaveURL(index + '#lessons');
+    await expect(reader.getByRole('heading', { name: 'الدروس حسب مجموعات المسار' })).toBeFocused();
     const manifestLink = scope.getByRole('link', { name: /افتح قائمة الملفات وحدود التوفّر/ });
     expect((await manifestLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const manifestUrl = new URL('./resources/availability-manifest.json', index).href;

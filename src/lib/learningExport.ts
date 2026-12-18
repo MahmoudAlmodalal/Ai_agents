@@ -613,6 +613,15 @@ ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية ا
   <li><strong>مش ضمن الحزمة:</strong> القوالب المرجعية الكاملة وملفات مشروعك وسجلات تقدّمك. قوالب محاضرات الإنتاج مرفقة للتعبئة، لكن المحاضرات التفاعلية نفسها بتفتح على الموقع.</li>
 </ul>
 <a class="back-link" href="./resources/availability-manifest.json">افتح قائمة الملفات وحدود التوفّر (<bdi dir="ltr">JSON</bdi>)</a>
+<details>
+  <summary>فتح الفهرس، بس رابط الملف قال إنه مش موجود. شو أعمل؟</summary>
+  <ol>
+    <li><strong>إذا الرابط لملف مرفق:</strong> افتح <bdi dir="ltr"><code>index.html</code></bdi> من المجلد الناتج بعد فك الضغط، مش من معاينة ملف <bdi dir="ltr">ZIP</bdi>. تأكّد إن مجلدي <bdi dir="ltr"><code>course/</code></bdi> و<bdi dir="ltr"><code>resources/</code></bdi> موجودين جنب الفهرس.</li>
+    <li><strong>إذا نقلت الفهرس لحاله:</strong> فكّ الحزمة كاملة في مجلد جديد وافتح الفهرس من هناك. لا تستبدل مجلدًا فيه ملاحظاتك أو قوالب عبّيتها. الملف المرفق ما بيحتاج إنترنت عشان يفتح.</li>
+    <li><strong>إذا مكتوب «على الموقع»:</strong> المحتوى مش موجود بهالرابط المحلي. إعادة فك الضغط ما بتضيفه؛ افتح الجزء من موقع المسار لما يكون في اتصال.</li>
+  </ol>
+  <a class="back-link" href="#lessons">ارجع لقائمة الدروس المرفقة</a>
+</details>
 </aside>
 <section aria-labelledby="drafts">
 <h2 id="drafts">مسودات Markdown</h2>
