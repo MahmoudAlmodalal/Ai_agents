@@ -1637,3 +1637,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`equal AI evaluation counts do not override a mandatory criterion (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16#ai-evaluation-worksheet');
+      const parent = page.getByText('افتح قالب تقييم الاقتراح أو الحل الأبسط', { exact: true });
+      const worksheet = parent.locator('..');
+      if (!javaScriptEnabled && !await worksheet.evaluate((element: HTMLDetailsElement) => element.open)) {
+        await parent.press('Enter');
+      }
+      const toggle = worksheet.getByText('اقتراحان طابقوا ثلاثة من أربعة شروط. ليش قرارهم مختلف؟', { exact: true });
+      await expect(toggle).toBeVisible();
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      const example = toggle.locator('..');
+      await expect(example).toContainText('ما اجتاز شروط قبول الاقتراح');
+      await expect(example).toContainText('اجتاز شروط قبول الاقتراح في المثال، مع ملاحظة عرض');
+      await expect(example).toContainText('خطوة الحفظ لم تُختبر');
+      const source = await worksheet.getByRole('textbox', { name: 'قالب Markdown' }).inputValue();
+      expect(source).toContain('إلزامي أو تفضيل قبل التشغيل');
+      expect(source).not.toContain('التسليم الثلاثاء');
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        worksheet.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
+      ]);
+      expect(file.suggestedFilename()).toBe('ai-evaluation.md');
+      expect(Buffer.from(source, 'utf8')).toEqual(await readFile(await file.path()));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
