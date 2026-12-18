@@ -23,10 +23,13 @@ test('the offline worker ignores compiled navigation links without dropping real
     `'<img src="/_next/static/media/readme.svg">'`,
     `'<a href="/_next/static/chunks/">folder</a>'`,
     `'<a href="index.html">archive index</a>'`,
+    `'<a href="./resources/availability-manifest.json">archive manifest</a>'`,
+    `'<script src="/_next/static/chunks/data.json"></script>'`,
     `'<a href=")//templates">compiled pattern</a>'`,
   ].join(';');
   assert.deepEqual([...scan(contents, origin + '/_next/static/chunks/4445.archive.js')].sort(), [
     '/_next/static/chunks/255.chart.css',
+    '/_next/static/chunks/data.json',
     '/_next/static/chunks/helper.js',
     '/_next/static/media/readme.svg',
   ].map(path => origin + path));

@@ -237,7 +237,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       const active = document.activeElement;
       if (active instanceof HTMLAnchorElement) {
         if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
-        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug : active.dataset.savedUpdateSlug) ?? null;
+        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? active.dataset.savedOfflineQuizSlug : active.dataset.savedUpdateSlug) ?? null;
       }
       setIsOnline(online);
     };
@@ -772,6 +772,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           <div className="grid gap-4">
             {matchedTopics.map((item) => {
               const verified = !unverifiedSlugs.includes(item.slug);
+              const current = currentPlaces[item.slug];
+              const showQuizShortcut = !isOnline && verified && item.bundleId && item.quiz
+                && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.quiz);
               const candidate = rollbackCandidates[item.slug];
               const rollbackTarget = candidate?.fromBundleId === item.bundleId ? candidate?.target : undefined;
               const rollbackBundleId = rollbackTarget?.bundleId;
@@ -883,6 +886,18 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   </a>
 
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
+
+                  {showQuizShortcut && (
+                    <a
+                      href={`/learn/${item.slug}#${READER_ANCHORS.quiz}`}
+                      data-saved-offline-quiz-slug={item.slug}
+                      aria-describedby={savedLessonVersionLabelId(item.slug)}
+                      onClick={rememberSearchBeforeReading}
+                      className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                    >
+                      افتح فحص المفاهيم المحفوظ<span className="sr-only">: {item.title}</span>
+                    </a>
+                  )}
 
                   <button
                     type="button"

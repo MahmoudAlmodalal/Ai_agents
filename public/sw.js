@@ -179,11 +179,18 @@ function addAssetCandidate(candidate, baseUrl, into) {
   }
 }
 
-function assetsFromHtml(html, pageUrl) {
+function assetsFromHtml(html, pageUrl, insideScript = false) {
   const urls = new Set();
-  const pattern = /(?:src|href)\s*=\s*["']([^"']+)["']/gi;
+  const pattern = /(src|href)\s*=\s*["']([^"']+)["']/gi;
   let match;
-  while ((match = pattern.exec(html))) addAssetCandidate(match[1], pageUrl, urls);
+  while ((match = pattern.exec(html))) {
+    const [, attribute, candidate] = match;
+    // A relative JSON hyperlink in compiled archive markup points inside
+    // the extracted ZIP, not relative to the script in /_next/static/chunks.
+    if (insideScript && attribute.toLowerCase() === 'href' &&
+        !/^(?:\/|[a-z][\w+.-]*:)/i.test(candidate) && /^[^?#]+\.json(?:[?#]|$)/i.test(candidate)) continue;
+    addAssetCandidate(candidate, pageUrl, urls);
+  }
   return urls;
 }
 
@@ -198,9 +205,9 @@ function assetsFromCss(css, stylesheetUrl) {
 }
 
 function assetsFromJavaScript(js, scriptUrl) {
-  const urls = assetsFromHtml(js, scriptUrl);
+  const urls = assetsFromHtml(js, scriptUrl, true);
   // Next's webpack runtime stores lazy chunks as paths relative to /_next/.
-  const pattern = /(\/_next\/|_next\/|static\/)(?:static\/)?(?:chunks|css|media)\/[A-Za-z0-9_./@-]+\.(?:js|mjs|css|svg|png|webp|woff2?|ttf|otf)(?:\?[A-Za-z0-9_%=&-]+)?/gi;
+  const pattern = /(\/_next\/|_next\/|static\/)(?:static\/)?(?:chunks|css|media)\/[A-Za-z0-9_./@-]+\.(?:js|mjs|css|svg|png|webp|woff2?|ttf|otf)(?:\?[A-Za-z0-9_%=&-]+)?(?![A-Za-z0-9_./@%-])/gi;
   let match;
   while ((match = pattern.exec(js))) {
     let candidate = match[0];

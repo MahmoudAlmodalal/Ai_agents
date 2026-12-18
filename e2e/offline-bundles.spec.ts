@@ -2734,8 +2734,36 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => linkedLesson.evaluate((element) => element.getBoundingClientRect().top >=
       (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
     )).toBe(true);
-    await linkedLesson.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'قراءة الدرس' }).click();
-    await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
+    const card = linkedLesson.locator('xpath=ancestor::article[1]');
+    const read = card.getByRole('link', { name: /^قراءة الدرس/ });
+    const quizLink = card.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ });
+    // A fresh Chromium tab may report navigator.onLine separately from the
+    // emulated network route; exercise both the signal and real cache-only navigation.
+    const signalConnection = (online: boolean) => fresh.evaluate((value) => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => value });
+      window.dispatchEvent(new Event(value ? 'online' : 'offline'));
+    }, online);
+    await signalConnection(false);
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await expect(quizLink).toHaveAttribute('href', `${TOPIC}#reader-quiz`);
+    expect((await quizLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await quizLink.focus();
+    await context.setOffline(false);
+    await signalConnection(true);
+    await expect(quizLink).toHaveCount(0);
+    await expect(read).toBeFocused();
+    await context.setOffline(true);
+    await signalConnection(false);
+    await expect(quizLink).toBeVisible();
+    const [quizResponse] = await Promise.all([
+      fresh.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === TOPIC),
+      quizLink.press('Enter'),
+    ]);
+    expect(quizResponse.fromServiceWorker()).toBe(true);
+    await expect(fresh).toHaveURL(new RegExp(`${TOPIC}#reader-quiz$`));
+    await expect(fresh.locator('#reader-quiz')).toBeFocused();
+    await expect(fresh.locator('#reader-quiz')).toBeInViewport();
     const activity = fresh.locator('.learning-activities');
     await expect(activity).toHaveAttribute('data-offline-content-version', '2');
     await expect(activity.getByText('معاينة فحص ذاتي — لا تمثل إتقانًا')).toBeVisible();
@@ -2805,6 +2833,7 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('heading', { name: 'هذا الموضوع غير محفوظ للمطالعة بدون إنترنت' })).toBeVisible();
     await fresh.goto('/saved');
     await expect(fresh.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
+    await expect(fresh.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ })).toHaveCount(0);
   });
 
   test('validates actual cached HTML/assets for project-idea-mvp, rejecting orphaned localStorage records when cache is deleted', async ({ page }) => {
