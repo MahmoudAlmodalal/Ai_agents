@@ -393,3 +393,52 @@ test('starter filenames open the exact learning destination without scripts or a
     await context.close();
   }
 });
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the number index opens canonical topics and separates production lectures (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn');
+      const toggle = page.getByText('بعرف رقم الموضوع', { exact: true });
+      const index = page.getByRole('navigation', { name: 'بعرف رقم الموضوع' });
+      const links = index.locator('ol').getByRole('link');
+      await expect(index).toBeHidden();
+      expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      await expect(links).toHaveCount(58);
+      await page.keyboard.press('Tab');
+      await expect(links.first()).toBeFocused();
+      await expect(links.first()).toHaveAccessibleName(/^الموضوع 01\s*: .+/);
+      const canonical = await page.locator('a[id^="overview-topic-"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+      const numbered = await links.evaluateAll(nodes => nodes.map(node => ({
+        href: node.getAttribute('href'),
+        label: node.querySelector('bdi')?.textContent,
+        direction: node.querySelector('bdi')?.dir,
+        height: node.getBoundingClientRect().height,
+        width: node.getBoundingClientRect().width,
+      })));
+      expect(numbered.map(item => item.href)).toEqual(canonical);
+      expect(numbered.map(item => item.label)).toEqual(Array.from({ length: 58 }, (_, i) => String(i + 1).padStart(2, '0')));
+      expect(numbered.every(item => item.direction === 'ltr' && item.height >= 44 && item.width >= 44)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const production = index.getByRole('link', { name: 'افتح فهرس محاضرات الإنتاج بدلًا منه' });
+      await production.press('Enter');
+      const lectures = page.getByRole('region', { name: 'سبع خطوات لتسليم منتج' });
+      await expect(lectures).toBeFocused();
+      await expect(lectures.locator('#production-lecture-20')).toHaveAttribute('href', '/learn/production/20');
+
+      await page.goto('/learn');
+      if (!await toggle.locator('..').evaluate((details: HTMLDetailsElement) => details.open)) await toggle.press('Enter');
+      const topic20 = index.getByRole('link', { name: /^الموضوع 20\s*:/ });
+      await expect(topic20).toHaveAccessibleName(/20\s*:.*جرد الشاشات/);
+      await topic20.press('Enter');
+      await expect(page).toHaveURL('/learn/screen-inventory');
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('جرد الشاشات');
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -15,7 +15,7 @@ import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout'
 import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
 
 export const metadata = coursePageMetadata(
@@ -115,6 +115,22 @@ export default function LearnOverviewPage() {
               </Link>
             </div>
           </div>
+
+          <details className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+            <summary id="learn-topic-number-index" className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md px-1 py-2.5 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الموضوع</summary>
+            <nav aria-labelledby="learn-topic-number-index" className="border-t border-[var(--border-color)] py-3">
+              <p className="px-1 text-sm leading-6 text-[var(--text-muted)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
+              <ol className="mt-2 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
+                {topics.map(topic => <li key={topic.slug} className="min-w-0">
+                  <a href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi>
+                    <span className="sr-only">: {topic.title}</span>
+                  </a>
+                </li>)}
+              </ol>
+              <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
+            </nav>
+          </details>
 
           {/* Quick Metrics Bar */}
           <div className="mt-8 pt-6 border-t border-[var(--border-color)] grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
