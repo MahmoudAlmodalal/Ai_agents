@@ -917,6 +917,8 @@ test('the offline preparation answer distinguishes diagram source and external t
     await expect(panel).toContainText('افتح تبويب المصدر وتأكد إن النص ظاهر وقابل للتحديد');
     await expect(panel).toContainText('الفيديو والمحرّر الخارجيان يحتاجان اتصالًا');
     await expect(panel).toContainText('من نفس ملف المتصفح افتح صفحة المحفوظات من جديد');
+    await expect(panel).toContainText('مفضلة الدورة مش إشارة مرجعية بالمتصفح ولا بتحفظ نسخة بدون نت');
+    await expect(panel).toContainText('إذا قائمة المحفوظات ما فتحت، جرّب عنوان الدرس المحفوظ مباشرةً من نفس ملف المتصفح');
     const back = panel.getByRole('link', { name: 'ارجع لقائمة الدروس المحفوظة', exact: true });
     expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await back.press('Enter');

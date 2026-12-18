@@ -2384,11 +2384,18 @@ test.describe('production offline bundles', () => {
     });
     const savedResponse = await fresh.goto('/saved');
     expect(savedResponse?.fromServiceWorker()).toBe(true);
+    expect(savedResponse?.headers()['x-ai-agents-offline']).toBe('unavailable');
+    await fresh.setViewportSize({ width: 320, height: 800 });
     await expect(fresh.getByRole('heading', { name: 'تعذّر فتح صفحة المحفوظات بدون إنترنت' })).toBeVisible();
     await expect(fresh.getByText(/لا يعني أن الدروس المحفوظة اختفت/)).toBeVisible();
+    const recovery = fresh.getByText(/إذا عندك عنوان درس سبق وحفظته بدون نت/);
+    await expect(recovery).toContainText('عنوان الدرس مباشرةً من نفس ملف المتصفح');
+    await expect(recovery).toContainText('إذا ما فتح أو ما عندك عنوانه');
+    await expect(recovery).toContainText('بدون ما تمسح بيانات المتصفح');
     await expect(fresh.locator('a[href="/saved"]')).toHaveCount(0);
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-    await fresh.setViewportSize({ width: 320, height: 800 });
+    // Simulate opening the existing address from a browser bookmark.
     const cachedLesson = await fresh.goto(TOPIC);
     expect(cachedLesson?.fromServiceWorker()).toBe(true);
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toBeVisible();

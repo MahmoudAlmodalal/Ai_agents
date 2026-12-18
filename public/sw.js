@@ -412,7 +412,8 @@ function unavailableResponse(pathname, kind) {
     : kind === 'saved'
       ? {
           heading: 'تعذّر فتح صفحة المحفوظات بدون إنترنت',
-          description: 'تعذّر تحميل القائمة الآن، وهذا لا يعني أن الدروس المحفوظة اختفت. أعد الاتصال ثم افتح صفحة المحفوظات مرة ثانية.',
+          description: 'تعذّر تحميل القائمة الآن، وهذا لا يعني أن الدروس المحفوظة اختفت.',
+          recovery: 'إذا عندك عنوان درس سبق وحفظته بدون نت، جرّب تفتح عنوان الدرس مباشرةً من نفس ملف المتصفح، مثلًا من إشارة مرجعية فيه. إذا ما فتح أو ما عندك عنوانه، أعد الاتصال وافتح المحفوظات مرة ثانية بدون ما تمسح بيانات المتصفح.',
         }
       : {
           heading: 'هذه الصفحة غير متاحة بدون إنترنت',
@@ -440,6 +441,7 @@ function unavailableResponse(pathname, kind) {
   <p>بدون اتصال بالإنترنت</p>
   <h1>${copy.heading}</h1>
   <p>${copy.description}</p>
+  ${copy.recovery ? `<p>${copy.recovery}</p>` : ''}
   <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${retryLink}${homeLink}</nav>
 </main></html>`;
   return new Response(html, {

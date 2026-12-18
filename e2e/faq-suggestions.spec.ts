@@ -452,7 +452,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(answer).toContainText('افتح تبويب المصدر وتأكد إن النص ظاهر وقابل للتحديد');
       await expect(answer).toContainText('الفيديو والمحرّر الخارجيان يحتاجان اتصالًا');
       await expect(answer).toContainText('شرح مكتوب بدل الفيديو، تأكد إنه بيفتح');
-      await expect(answer).toContainText('من غير ما تمسح بياناته');
+      await expect(answer).toContainText('جرّب عنوان الدرس المحفوظ مباشرةً من نفس ملف المتصفح');
+      await expect(answer).toContainText('من غير ما تمسح بيانات المتصفح');
       await answer.getByRole('link', { name: 'ارجع لقائمة الدروس المحفوظة' }).press('Enter');
       await expect(page).toHaveURL('/saved');
       if (javaScriptEnabled) {
