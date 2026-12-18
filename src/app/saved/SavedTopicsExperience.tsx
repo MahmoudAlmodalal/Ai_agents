@@ -496,6 +496,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
             </p>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أجرّب الدرس بدون نت من هون؟</summary>
+              <ol className="list-decimal space-y-2 pb-3 ps-5 leading-6">
+                <li>بعد تأكيد الحفظ، افصل الاتصال وقت ما بناسبك. من نفس ملف المتصفح، افتح المحفوظات من جديد واضغط «قراءة الدرس». تبويب كان مفتوح من قبل ما بكفّي.</li>
+                <li>افتح الشي اللي رح تحتاجه: القسم، كود المخطط أو سؤال من الاختبار المحفوظ. إذا ظهر المخطط بس ما فتحت الكود، سجّل إن المعاينة فتحت والكود لسه ما جرّبته.</li>
+                <li>إذا النسخة ما فتحت، ارجع للاتصال وأعد فحصها من نفس ملف المتصفح. ما في داعي تحذف بيانات المتصفح عشان تتأكد. الفيديو والمحرّر الخارجي بيضلّوا بحاجة لاتصال.</li>
+              </ol>
+            </details>
+            <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟</summary>
               <dl className="space-y-2 pb-3 leading-6">
                 <div><dt className="font-bold text-[var(--text-main)]">الإصدار المحفوظ</dt><dd>رقم النسخة اللي بتقرأها بدون نت من هذا المتصفح. فتح الدرس ما بيستبدلها.</dd></div>

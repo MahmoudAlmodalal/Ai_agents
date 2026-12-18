@@ -34,6 +34,21 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(page.getByText(/إذا الدرس فيه مخططات محفوظة/)).toContainText('تشوف معايناتها وتقرأ كودها من النسخة المحلية');
   await expect(page.getByText(/إذا الدرس فيه مخططات محفوظة/)).toContainText('الفيديوهات والمحرّرات الخارجية تحتاج اتصالًا');
 
+  const offlineGuide = page.getByText('كيف أجرّب الدرس بدون نت من هون؟', { exact: true });
+  const checklist = offlineGuide.locator('..').getByRole('list');
+  await expect(checklist).toBeHidden();
+  expect((await offlineGuide.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const navigation = page.url();
+  await offlineGuide.press('Enter');
+  await expect(offlineGuide).toBeFocused();
+  await expect(checklist.getByRole('listitem')).toHaveCount(3);
+  await expect(checklist).toContainText('تبويب كان مفتوح من قبل ما بكفّي');
+  await expect(checklist).toContainText('المعاينة فتحت والكود لسه ما جرّبته');
+  await expect(checklist).toContainText('ما في داعي تحذف بيانات المتصفح');
+  await expect(page).toHaveURL(navigation);
+  await offlineGuide.press('Enter');
+  await expect(checklist).toBeHidden();
+
   const guide = page.getByText('ليش أحيانًا ما بيظهر «تابع من»؟', { exact: true });
   const guideAnswer = guide.locator('..').getByText(/الاختصار بيظهر لما تكون حافظ موضع قراءة/);
   const updateAnswer = guide.locator('..').getByText(/لتغيّر الموضع، افتح الدرس/);

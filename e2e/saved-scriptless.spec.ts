@@ -11,6 +11,13 @@ for (const mode of ['disabled', 'blocked files'] as const) {
         await page.route('**/_next/**', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
       }
       await page.goto('/saved#saved-lesson-project-idea-mvp');
+      const offlineGuide = page.getByText('كيف أجرّب الدرس بدون نت من هون؟', { exact: true });
+      await offlineGuide.press('Enter');
+      const steps = offlineGuide.locator('..').getByRole('list');
+      await expect(steps.getByRole('listitem')).toHaveCount(3);
+      await expect(steps).toContainText('بعد تأكيد الحفظ');
+      await expect(steps.getByRole('link')).toHaveCount(0);
+      await expect(page).toHaveURL('/saved#saved-lesson-project-idea-mvp');
       const versionHelp = page.getByText('شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟', { exact: true });
       const versionDetails = versionHelp.locator('..');
       expect((await versionHelp.boundingBox())!.height).toBeGreaterThanOrEqual(44);
