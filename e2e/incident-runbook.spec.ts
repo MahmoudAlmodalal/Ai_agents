@@ -16,12 +16,16 @@ test('new requests and a backlog are separate recovery checks without scripts', 
     await expect(answer.getByText(/٥ من ٥ يصف العيّنة الجديدة/)).toBeVisible();
     await expect(answer).toContainText('الطلبات الأربعة الباقية ما إلها نتيجة نهائية مؤكّدة');
     await expect(answer).toContainText('لا تعيد إرسالها');
+    const emptyQueue = answer.getByRole('region', { name: 'قائمة الانتظار صارت فاضية. هل كل التقارير وصلت؟' });
+    await expect(emptyQueue).toContainText('٨ ملفات جاهزة، ٣ طلبات انتهت مهلتها بدون تقرير، وطلب واحد نتيجته غير معروفة');
+    await expect(emptyQueue).toContainText('الشرط لسه ما تحقق');
     const worksheet = page.locator(anchor);
     await worksheet.press('Enter');
     const draft = worksheet.locator('..');
     const field = draft.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/الطلبات السابقة التي بقيت عالقة.*ما بقي بلا نتيجة/);
-    await expect(field).not.toHaveValue(/٨ ملفات صارت جاهزة/);
+    await expect(field).toHaveValue(/إذا فرغت قائمة الانتظار.*ما اكتمل بدليل، ما انتهت مهلته أو أُلغي، وما بقي مصيره غير معروف/);
+    await expect(field).not.toHaveValue(/٨ ملفات صارت جاهزة|٣ طلبات انتهت مهلتها/);
     const [download] = await Promise.all([page.waitForEvent('download'), draft.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter')]);
     expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
