@@ -31,6 +31,12 @@ for (const javaScriptEnabled of [true, false]) {
       const access = sheet.getByRole('complementary', { name: 'إتاحة الدليل للمراجع' });
       await expect(access).toContainText('خَلّي نتيجة الفحص كما هي');
       await expect(access).toContainText('لا تغيّر صلاحيات الملف');
+      const partialAccess = access.getByText('التقرير فتح، بس مرفق النتيجة لا. شو أسجّل؟', { exact: true });
+      expect((await partialAccess.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await partialAccess.press('Enter');
+      await expect(partialAccess).toBeFocused();
+      await expect(partialAccess.locator('..')).toContainText('التقرير متاح، مرفق النتيجة غير متاح للمراجع');
+      expect(template).not.toContain('مرفق النتيجة غير متاح للمراجع');
       const check = access.getByRole('link', { name: 'شوف مثال فحص الرابط بصلاحيات المشاهد' });
       await expect(check).toHaveAttribute('href', '/learn/production/20#demo-sharing-check');
       expect((await check.boundingBox())?.height).toBeGreaterThanOrEqual(44);
