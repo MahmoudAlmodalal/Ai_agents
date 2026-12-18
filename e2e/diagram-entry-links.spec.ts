@@ -352,3 +352,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`all eight diagram cards return to their own shortcut (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/diagrams');
+      const shortcuts = page.getByRole('navigation', { name: 'اختصارات دليل اختيار المخططات' }).getByRole('link');
+      await expect(shortcuts).toHaveCount(8);
+      for (let i = 0; i < 8; i++) {
+        const shortcut = shortcuts.nth(i);
+        const href = (await shortcut.getAttribute('href'))!;
+        const id = (await shortcut.getAttribute('id'))!;
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL('/diagrams' + href);
+        const heading = page.locator(href);
+        await expect(heading).toBeFocused();
+        const card = heading.locator('xpath=ancestor::article[1]');
+        const back = card.getByRole('link', { name: /^ارجع لنفس السؤال في الاختصارات/ });
+        const titleWord = (await heading.innerText()).trim().split(' ').slice(0, 2).join(' ');
+        await expect(back).toHaveAccessibleName(new RegExp(titleWord));
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/diagrams#' + id);
+        await expect(shortcut).toBeFocused();
+        await expect(shortcut).toBeInViewport();
+        await expect.poll(() => shortcut.evaluate(node => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return top >= (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0) && bottom <= innerHeight;
+        })).toBe(true);
+        if (i < 7) {
+          await page.keyboard.press('Tab');
+          await expect(shortcuts.nth(i + 1)).toBeFocused();
+        }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

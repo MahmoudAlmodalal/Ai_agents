@@ -10,6 +10,7 @@ export const metadata = coursePageMetadata(
 );
 
 const exampleIndexId = 'diagram-guide-example-index';
+const questionId = (diagram: string) => `diagram-guide-question-${diagram}`;
 const diagramExampleLinks = [
   ['diagram-guide-branch-example', 'مساران بعد فحص الطلب'],
   ['diagram-guide-state-or-erd', 'حالة الطلب ولا علاقات الجداول؟'],
@@ -56,7 +57,7 @@ export default function DiagramsPage() {
           <nav aria-label="اختصارات دليل اختيار المخططات" className="mt-3">
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {diagrams.map((item) => <li key={item.id} className="min-w-0">
-                <a href={`#diagram-guide-${item.id}`} className="block h-full min-h-[44px] rounded-xl border border-[var(--border-color)] p-3 text-sm text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <a id={questionId(item.id)} href={`#diagram-guide-${item.id}`} className="block h-full scroll-mt-28 min-h-[44px] rounded-xl border border-[var(--border-color)] p-3 text-sm text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   <BidiText text={item.title} as="span" className="block font-bold [overflow-wrap:anywhere]" />
                   <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={item.coreQuestion} /></p>
                 </a>
@@ -346,7 +347,9 @@ export default function DiagramsPage() {
                     المختبر التفاعلي
                   </Link>
                   {relatedExample && <a href={`#${relatedExample[0]}`} aria-label={`مثال اختيار المخطط: ${item.title}`} className={exampleLinkClass}>مثال: {relatedExample[1]}</a>}
-                  <a href="#diagram-guide-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات المخططات</a>
+                  <a href={`#${questionId(item.id)}`} className={exampleLinkClass}>
+                    <span>ارجع لنفس السؤال في الاختصارات<BidiText text={`: ${item.title}`} as="span" className="sr-only" /></span>
+                  </a>
                 </div>
               </article>
             );

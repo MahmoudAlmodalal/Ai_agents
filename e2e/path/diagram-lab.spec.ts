@@ -644,9 +644,10 @@ test.describe('diagram decision shortcuts without scripts', () => {
     const card = target.locator('xpath=ancestor::article[1]');
     await expect(card.getByRole('heading', { name: 'المدخلات المطلوبة قبل الرسم:' })).toBeVisible();
     await expect(card.getByRole('link', { name: /^المختبر التفاعلي: مخطط تسلسل التفاعلات/ })).toHaveAttribute('href', '/learn/diagram-lab#diagram-sequence');
-    await card.getByRole('link', { name: 'ارجع لاختصارات المخططات' }).press('Enter');
-    await expect(page.locator('#diagram-guide-index')).toBeFocused();
-    await expect(page.locator('#diagram-guide-index')).toBeInViewport();
+    await card.getByRole('link', { name: /^ارجع لنفس السؤال في الاختصارات/ }).press('Enter');
+    await expect(page).toHaveURL('/diagrams#diagram-guide-question-sequence');
+    await expect(shortcut).toBeFocused();
+    await expect(shortcut).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
