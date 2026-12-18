@@ -269,3 +269,34 @@ test('a valid quote from superseded instructions leaves the deadline unconfirmed
     await context.close();
   }
 });
+
+test('zero given by the source is not an omitted attachment count', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-index');
+    await page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' })
+      .getByRole('link', { name: 'شرط مفقود من الاقتراح', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-omission');
+    const heading = page.locator('#draft-case-omission');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    const zero = example.getByRole('region', { name: 'صفر مرفقات، ولا عدد المرفقات مش معروف؟' });
+    await expect(zero).toContainText('خانة فاضية في الحالة الأولى بتضيّع معلومة موجودة');
+    await expect(zero.locator('bdi').first()).toHaveText('0');
+    await expect(zero).toContainText('لا تحوّل الغياب إلى صفر من عندك');
+    await expect(zero).toContainText('فحص الحفظ هنا لم يُنفّذ');
+    await example.getByRole('link', { name: 'افتح قالب توثيق بقاء الشرط', exact: true }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/هل المصدر ذكر الصفر أو لم يحدد قيمة؟ ما رجع في الرد، وما ظهر في المراجعة/);
+    await expect(field).not.toHaveValue(/جهّز الشرائح بدون مرفقات/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
