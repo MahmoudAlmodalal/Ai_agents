@@ -71,8 +71,15 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(page).toHaveURL(route + '#reader-contents');
         await expect(contents).toBeFocused();
         await expect(contents).toBeInViewport();
+        if (javaScriptEnabled) {
+          // On an empty profile the reading-place picker comes before the section links.
+          const picker = contents.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' }).locator('summary');
+          await expect(picker).toBeVisible();
+          await page.keyboard.press('Tab');
+          await expect(picker).toBeFocused();
+        }
         await page.keyboard.press('Tab');
-        await expect(contents.getByRole('link').first()).toBeFocused();
+        await expect(contents.getByRole('link', { name: 'خطوات التطبيق', exact: true })).toBeFocused();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await page.emulateMedia({ media: 'print' });
@@ -209,3 +216,49 @@ test('the review offers only the authored matching blank draft, with scripts off
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`application steps lead straight to checklist and review without marking progress (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const slug = 'project-idea-mvp';
+      const route = '/learn/' + slug;
+      await page.goto(route + '#reader-steps');
+      const steps = page.getByRole('heading', { name: 'خطوات التطبيق على مشروعك' });
+      const actions = page.getByRole('navigation', { name: 'بعد خطوات التطبيق' });
+      const checklistLink = actions.getByRole('link', { name: 'افتح قائمة تحقق التطبيق', exact: true });
+      const review = actions.getByRole('link', { name: 'راجع ناتج الخطوات', exact: true });
+      const localState = () => page.evaluate(slug => [
+        localStorage.getItem('application-checklists-v1'),
+        localStorage.getItem('ai-agents-reader-place-v1:' + slug),
+      ], slug);
+      const initial = await localState();
+      for (const link of [checklistLink, review]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await checklistLink.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-checklist');
+      const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
+      await expect(checklist.getByRole('heading')).toBeFocused();
+      const back = checklist.getByRole('link', { name: 'ارجع من القائمة لخطوات التطبيق', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-steps');
+      await expect(steps).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(checklistLink).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(review).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-rubric');
+      await expect(page.getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين' })).toBeFocused();
+      expect(await localState()).toEqual(initial);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(actions).toBeHidden();
+      await expect(back).toBeHidden();
+      await expect(steps).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

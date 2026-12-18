@@ -273,14 +273,16 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </li>
                 ))}
               </ol>
-              <div className="no-print mt-3 flex flex-wrap gap-2">
+              <nav aria-label="بعد خطوات التطبيق" className="no-print mt-3 flex flex-wrap gap-2">
+                {hasChecklist && <a href={`#${READER_ANCHORS.checklist}`} className={projectActionClass}>افتح قائمة تحقق التطبيق</a>}
+                {learningContent && <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع ناتج الخطوات</a>}
                 {hasContents && <BackToReaderContents />}
                 {linkedPrompts.length > 0 && <a
                   href={linkedPrompts.length === 1 ? `/prompts/${linkedPrompts[0].slug}` : '#reader-related-prompts'}
                   className={projectActionClass}>
                   {linkedPrompts.length === 1 ? <>افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} /></> : 'اختَر من برومبتات التطبيق'}
                 </a>}
-              </div>
+              </nav>
             </section>
           )}
 
@@ -373,7 +375,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <span>قائمة تحقق التطبيق</span>
             </h2>
             <ApplicationChecklist topic={topic} items={topic.checklist} />
-            {hasContents && <div className="no-print mt-3"><BackToReaderContents /></div>}
+            <div className="no-print mt-3 flex flex-wrap gap-2">
+              {!!topic.steps?.length && <a href="#reader-steps" className={projectActionClass}>ارجع من القائمة لخطوات التطبيق</a>}
+              {hasContents && <BackToReaderContents />}
+            </div>
           </section>}
 
           {relatedSession && (
