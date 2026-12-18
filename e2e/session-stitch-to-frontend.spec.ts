@@ -319,3 +319,31 @@ test('the Stitch assignment distinguishes visual order from keyboard order witho
     await context.close();
   }
 });
+
+test('Start takes a partial design to an independent first task without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start');
+    const scope = page.getByRole('region', { name: 'الموافقة على لقطة وحدة، مش كل حالات الشاشة؟' });
+    const choice = scope.getByRole('link', { name: 'شوف مثال أول مهمة من تصميم معتمد جزئيًا', exact: true });
+    await expect(choice).toHaveAccessibleDescription(/مستقلّ عن القرارات المفتوحة.*ببيانات اصطناعية.*أجّل المهمة نفسها.*مش دليل إن الواجهة اشتغلت/);
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.press('Enter');
+    await expect(page).toHaveURL('/learn/stitch-to-frontend#plan-partial-design');
+    await expect(page.locator('#plan-partial-design')).toBeFocused();
+    const example = page.getByRole('region', { name: 'كيف تختار مهمة إذا جزء من التصميم معتمد؟' });
+    await expect(example).toContainText('مهمة جاهزة إذا كانت مستقلة');
+    await expect(example).toContainText('مهمة تنتظر قرارًا');
+    await example.getByRole('link', { name: 'وثّق ما شملته الموافقة في مسودة أدلة التصميم' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-design-evidence');
+    const draft = page.locator('summary#starter-design-evidence');
+    await expect(draft).toBeFocused();
+    const panel = draft.locator('..');
+    if (await panel.getAttribute('open') === null) await draft.press('Enter');
+    await expect(panel.locator('pre')).toContainText('الحالة المحددة: [اسم الشاشة + حالتها + نسخة التصميم]');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

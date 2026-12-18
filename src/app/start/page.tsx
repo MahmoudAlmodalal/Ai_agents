@@ -149,7 +149,8 @@ export default function StartPage() {
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-design-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
-                <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت. <Link href="/learn/screen-inventory#screen-reference-scope" className="rounded px-0.5 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>.</p>
+                <p className="text-sm leading-7 text-[var(--text-muted)]">حوّل رحلة واحدة من التصميم لخطة واجهة: المسارات، المكوّنات، وحالات التحميل والخطأ. لقطة الشاشة وحدها مش دليل إن كل الحالات اتحددت.</p>
+                <Link href="/learn/screen-inventory#screen-reference-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال من جرد الشاشات</Link>
                 <Link href="/learn/frontend-architecture-planning" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
                   خطّط أول مهمة للواجهة
                 </Link>
@@ -159,6 +160,8 @@ export default function StartPage() {
                 <section aria-labelledby="start-partial-design" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
                   <h4 id="start-partial-design" className="text-sm font-black text-[var(--text-main)]">الموافقة على لقطة وحدة، مش كل حالات الشاشة؟</h4>
                   <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">مثلًا: الفريق وافق على لقطة قائمة المعدات وهي مليانة، بس لسه ما حسم شو بيظهر إذا القائمة فاضية أو فشل التحميل. سجّل أي حالة اتعمدت ومع أي نسخة من التصميم، واكتب الحالات الباقية كأسئلة مفتوحة. لا تسجّلها كمعتمدة لمجرد إنها من نفس الشاشة.</p>
+                  <p id="start-first-design-task" className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا عرض اسم المعدّة وحالتها مستقلّ عن القرارات المفتوحة، خُده كمهمة واحدة ببيانات اصطناعية، وحدّد شو لازم يظهر على شاشة ضيّقة. إذا بيعتمد على قرار مفتوح، أجّل المهمة نفسها. هاي خطة شغل، مش دليل إن الواجهة اشتغلت.</p>
+                  {session && <a href={`${session.route}#plan-partial-design`} aria-describedby="start-first-design-task" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال أول مهمة من تصميم معتمد جزئيًا</a>}
                   <a href="/templates#starter-design-evidence" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة أدلة التصميم وسجّل نطاق الموافقة</a>
                 </section>
               </article>
