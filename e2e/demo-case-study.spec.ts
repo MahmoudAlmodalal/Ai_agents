@@ -556,10 +556,15 @@ test('a report for a different record does not prove the save shown in the demo'
     const example = summary.locator('..');
     await expect(summary).toBeFocused();
     if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
-    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['DEMO-17', 'DEMO-11']);
+    await expect(example.locator(':scope > p').first().locator('bdi[dir="ltr"]')).toHaveText(['DEMO-17', 'DEMO-11']);
     await expect(example).toContainText('نفس الإصدار، بس مش من نفس المحاولة');
     await expect(example).toContainText('حفظ هذا الواجب في قاعدة الاختبار لسه غير مؤكّد');
     await expect(example).toContainText('اختلاف المعرّف مش دليل إن الحفظ فشل');
+    const exportExample = example.getByRole('region', { name: 'ظهر إن التنزيل اكتمل. هل هيك شفنا محتوى التقرير؟' });
+    await expect(exportExample.locator('bdi[dir="ltr"]')).toHaveText('assignments-april.pdf');
+    await expect(exportExample).toContainText('اكتمل التنزيل حسب المتصفح؛ محتوى التقرير لم يُفحص');
+    await expect(exportExample).toContainText('إذا فحصته بعد العرض، سجّلها متابعة منفصلة');
+    await expect(exportExample).toContainText('فتح الملف ومطابقة المحتوى لم يُنفّذا في المثال');
     await example.getByRole('link', { name: 'افتح قالب ربط الدليل بمحاولة العرض' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
@@ -567,7 +572,8 @@ test('a report for a different record does not prove the save shown in the demo'
     if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/ربط الدليل بمحاولة العرض.*دليل مطابق من نفس المحاولة/);
-    await expect(template).not.toHaveValue(/DEMO-17|DEMO-11/);
+    await expect(template).toHaveValue(/هل فُتح ملف نفس المحاولة.*محتوى متوقّع ومشاهَد أو لم يُفحص/);
+    await expect(template).not.toHaveValue(/DEMO-17|DEMO-11|assignments-april/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
