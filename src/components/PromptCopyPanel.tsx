@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Download, FileText, Globe, RotateCcw, Save, Sparkles } from 'lucide-react';
+import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import {
   announcePromptCustomizationChange,
   getBrowserPromptCustomizationStore,
@@ -753,8 +754,11 @@ export function PromptCopyPanel({
           {(customization || draft !== body) && (
             <details className="mt-3 rounded-lg border border-slate-600 px-3">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">اعرض الأصل الحالي بجانب تخصيصك</summary>
-              <p className="text-xs leading-6 text-slate-200">هاي معاينة للقراءة. فتحها ما بغيّر نصّ المحرّر ولا بيحفظه، وزر النسخ بيظل ينسخ من المحرّر.</p>
+              <p className="text-xs leading-6 text-slate-200">زر «نسخ الأصل» هون بينسخ المعاينة بدون تعديل أو حفظ مسودتك. زر «نسخ النسخة المحددة» فوق بيظل ينسخ من المحرّر.</p>
               <pre dir="auto" tabIndex={0} aria-label="معاينة الأصل الحالي للمقارنة" className="my-2 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-slate-900 p-3 font-mono text-sm text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">{body}</pre>
+              <div className="flex min-w-0 flex-wrap items-start gap-2 pb-3 [&>p]:text-slate-200">
+                <CopyTextWithFallback text={body} copyOriginalPrompt contextLabel="معاينة المقارنة" />
+              </div>
             </details>
           )}
         </div>

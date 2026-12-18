@@ -199,6 +199,15 @@ test.describe('Prompt Library Journey', () => {
     await expect(editor).toHaveValue(changed);
     expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeComparison);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const comparePanel = compare.locator('..');
+    const copyOriginal = comparePanel.getByRole('button', { name: 'نسخ الأصل: معاينة المقارنة', exact: true });
+    expect((await copyOriginal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copyOriginal.press('Enter');
+    await expect(copyOriginal).toBeFocused();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(original);
+    await expect(comparePanel.getByRole('status')).toContainText('تم نسخ البرومبت');
+    await expect(editor).toHaveValue(changed);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeComparison);
     await copy.press('Enter');
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(changed);
     await expect(dirty).toBeVisible();
@@ -1032,3 +1041,34 @@ for (const clipboardBlocked of [false, true]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+
+test('a denied original copy in the comparison leaves an exact manual fallback and does not touch the editor', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    configurable: true, value: { writeText: async () => { throw new DOMException('Clipboard blocked', 'NotAllowedError'); } },
+  }));
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts/prompt-01-grill-me-product-discovery');
+  const original = await page.getByLabel('نص البرومبت الأصلي', { exact: true }).textContent();
+  await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+  const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
+  const draft = 'مسودة غير محفوظة للتجربة';
+  await editor.fill(draft);
+  const compare = page.getByText('اعرض الأصل الحالي بجانب تخصيصك', { exact: true });
+  await compare.press('Enter');
+  const panel = compare.locator('..');
+  const storageBefore = await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'));
+  await panel.getByRole('button', { name: 'نسخ الأصل: معاينة المقارنة', exact: true }).press('Enter');
+  await expect(panel.getByRole('status')).toContainText('تعذر النسخ التلقائي');
+  await expect(panel.getByRole('status')).not.toContainText('تم نسخ البرومبت');
+  const select = panel.getByRole('button', { name: /^تحديد نص البرومبت/ });
+  expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await select.press('Enter');
+  const fallback = panel.getByRole('textbox', { name: /^نص البرومبت للنسخ اليدوي/ });
+  await expect(fallback).toBeFocused();
+  await expect(fallback).toHaveAttribute('readonly');
+  expect(await fallback.evaluate((node: HTMLTextAreaElement) => node.value.slice(node.selectionStart, node.selectionEnd))).toBe(original);
+  await expect(editor).toHaveValue(draft);
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(storageBefore);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
