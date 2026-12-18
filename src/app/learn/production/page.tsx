@@ -38,6 +38,8 @@ export default function ProductionTrackPage() {
             <a className={styles.secondary} href={`#${PRODUCTION_LECTURE_INDEX_ID}`}>تصفّح المحاضرات السبع</a>
             <a className={styles.secondary} href={PRODUCTION_WORKSHEET_DIRECTORY_PATH}>تصفّح قوالب المحاضرات</a>
           </div>
+          <p id="production-plan-only-help" className={styles.arcHint}>إذا المواصفة والخطة جاهزات بس ما عندك كود شغّال، راجع الربط بين المتطلب ومهمة التنفيذ أولًا. فحص التطبيق بظلّ «لم يُنفّذ».</p>
+          <a href={`${productionLessonPath(14)}#lesson-entry`} aria-describedby="production-plan-only-help" className={styles.secondary}>عندي مواصفة وخطة بدون كود</a>
           <p className={styles.byline}>إعداد وتقديم: محمود المدلل</p>
         </div>
 

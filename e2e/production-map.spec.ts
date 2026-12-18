@@ -181,3 +181,21 @@ test('each production card opens its exact blank worksheet without starting a do
     await context.close();
   }
 });
+
+test('a plan-only learner goes directly to the document check without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production');
+    const start = page.getByRole('link', { name: 'عندي مواصفة وخطة بدون كود' });
+    expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(start).toHaveAccessibleDescription(/فحص التطبيق بظلّ «لم يُنفّذ»/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await start.press('Enter');
+    await expect(page).toHaveURL('/learn/production/14#lesson-entry');
+    await expect(page.locator('#lesson-entry')).toBeFocused();
+    await expect(page.getByRole('region', { name: 'من وين أبدأ؟' })).toContainText('فحص الربط يظل «لم يُنفّذ»');
+  } finally {
+    await context.close();
+  }
+});
