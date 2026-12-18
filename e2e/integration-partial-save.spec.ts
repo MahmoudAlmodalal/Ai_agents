@@ -253,3 +253,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('a lost save reply does not make a later unsubmitted draft part of the first request', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#save-response-after-edit');
+    const answer = page.locator('summary#save-response-after-edit');
+    await expect(answer).toBeFocused();
+    if (await answer.locator('..').getAttribute('open') === null) await answer.press('Enter');
+    const example = page.getByRole('region', { name: 'ولو الرد انقطع بعد تعديل المسودة؟', exact: true });
+    await expect(example).toContainText('حالة الطلب الأول «غير مؤكّدة» وحالة النص الجديد «مسودة لم تُرسل»');
+    await expect(example).toContainText('اقرأ للمتابعة بدلالة الطلب الأول من غير كتابة جديدة');
+    await expect(example).toContainText('طبّق التعديل على نفس السجل');
+    await expect(example).toContainText('لا تعِد إنشاء الواجب تلقائيًا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق فقد الرد مع مسودة جديدة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('summary#integration-review-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تغيّرت المسودة ثم غاب الردّ:.*ما بقي غير مُرسل.*عدد الكتابات قبل أي تأكيد جديد/);
+    await expect(field).not.toHaveValue(/واجب البرمجة النهائي/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
