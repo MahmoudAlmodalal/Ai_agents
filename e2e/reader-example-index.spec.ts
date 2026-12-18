@@ -12,7 +12,13 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const index = summary.locator('..');
       await expect(index.getByRole('link')).toHaveCount(0);
-      await summary.press('Enter');
+      const jump = page.getByRole('link', { name: 'انتقل لفهرس أمثلة الدرس' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/srs#reader-example-index');
+      await expect(summary).toBeFocused();
+      await expect(index.getByRole('link')).toHaveCount(0);
+      await page.keyboard.press('Enter');
       await expect(summary).toBeFocused();
       const entries = index.getByRole('link');
       await expect(entries).toHaveCount(2);
