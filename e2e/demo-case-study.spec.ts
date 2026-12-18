@@ -310,7 +310,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(12);
+      await expect(links).toHaveCount(13);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -785,3 +785,35 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('same-browser reload in a recording does not establish server persistence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
+    await index.getByRole('link', { name: 'بقاء السجل بعد تحديث نفس المتصفح', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-same-browser-reload');
+    const heading = page.locator('summary#demo-same-browser-reload');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    for (const text of ['الحفظ بالخادم لم يُتحقّق منه', 'تغيير المتصفح وحده ما بيثبت كتابة السجل', 'لا تمسح بيانات متصفحك الأساسي', 'الفحص المقترح لم يُنفّذ']) await expect(example).toContainText(text);
+    await example.getByRole('link', { name: 'افتح قالب توثيق التحديث ومصدر القراءة', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/هل كان نفس ملف المتصفح.*معرّف السجل ومصدر القراءة.*جُرّبت جلسة مستقلة/);
+    await expect(field).not.toHaveValue(/الواجب ظلّ ظاهر/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

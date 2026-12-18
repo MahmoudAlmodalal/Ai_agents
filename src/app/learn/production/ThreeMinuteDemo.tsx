@@ -35,6 +35,7 @@ const demoCases = [
   ['demo-viewer-scope', 'الفرق بين شاشة المقدّم وشاشة المشاهد'],
   ['demo-edited-evidence', 'فيديو مقصوص'],
   ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
+  ['demo-same-browser-reload', 'بقاء السجل بعد تحديث نفس المتصفح'],
   ['demo-match-run', 'مطابقة الدليل مع محاولة العرض'],
   ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
   ['demo-attempts-not-users', 'عدد المحاولات مش عدد المستخدمين'],
@@ -121,6 +122,17 @@ export function ThreeMinuteDemo() {
         <p>هاي طريقتان لوصف عرض افتراضي، مش نتائج تشغيل حقيقية.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
         <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-same-browser-reload" className={styles.jumpTarget}>الفيديو بيبيّن الواجب بعد التحديث. هل هيك ثبت الحفظ بالخادم؟</summary>
+        <p><strong>مثال افتراضي:</strong> سجّلت ظهور واجب تجريبي بعد الحفظ وبعد تحديث الصفحة في نفس ملف المتصفح. الفيديو ما بيبيّن مصدر القراءة بعد التحديث، والواجهة يمكن ترجع بيانات من تخزين هذا المتصفح.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الجملة المناسبة للعرض</dt><dd>«الواجب ظلّ ظاهر بعد تحديث الصفحة في نفس المتصفح؛ الحفظ بالخادم لم يُتحقّق منه». لا تقل إن التخزين كان محليًا فعلًا إذا ما عزلت المصدر، ولا تقل إنه فشل.</dd></div>
+          <div><dt>شو الدليل الإضافي؟</dt><dd>اقرأ السجل الاصطناعي نفسه بمعرّفه من مصدر معروف في بيئة الاختبار المصرّح بها. إذا شرط العرض إن البيانات تظهر بجلسة مستقلة، جرّب بملف متصفح اختبار منفصل وبنفس الدور المصرّح له، وتحقّق من مصدر الرد. تغيير المتصفح وحده ما بيثبت كتابة السجل في قاعدة محددة.</dd></div>
+          <div><dt>كيف توثّقها؟</dt><dd>افصل ما ظهر بعد التحديث، وما صار بجلسة مستقلة، وما عرفته عن مصدر القراءة. لا تمسح بيانات متصفحك الأساسي عشان تعمل التجربة. هذا تمرين توثيق، والفحص المقترح لم يُنفّذ.</dd></div>
+        </dl>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التحديث ومصدر القراءة</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <details className={styles.releaseAnswer}>
