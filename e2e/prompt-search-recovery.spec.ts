@@ -33,11 +33,17 @@ test('clearing filtering reveals a hidden prompt without losing its query or dis
   await search.fill('٢٦');
   await expect(page.getByRole('heading', { name: 'في نتائج مطابقة مخفيّة بالتصفية' })).toBeVisible();
   const reveal = page.getByRole('button', { name: 'اعرض نتائج البحث بدون تصفية' });
+  const hiddenCount = page.locator('#prompt-no-results-help bdi');
+  await expect(hiddenCount).toHaveText(/^\d+$/);
+  const expectedCount = Number(await hiddenCount.innerText());
+  expect(expectedCount).toBeGreaterThan(0);
+  await expect(reveal).toHaveAccessibleDescription(/عدد النتائج بدون تصفية: .*الاحتفاظ بعبارة البحث وطريقة العرض/);
   expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await reveal.press('Enter');
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('٢٦');
   await expect(operation).toHaveValue('all');
+  await expect(page.locator('#prompt-catalog a[href^="/prompts/"]')).toHaveCount(expectedCount);
   await expect(grid).toHaveAttribute('aria-pressed', 'true');
   const result = page.locator('#prompt-catalog a[href="/prompts/prompt-31-frontend-phased-implementation-plan"]');
   await expect(result).toBeVisible();
