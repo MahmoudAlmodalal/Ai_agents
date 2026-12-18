@@ -143,3 +143,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`self-assessment points to project evidence without exporting learner records (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', file => downloads.push(file.suggestedFilename()));
+      await page.goto('/dashboard#section-assessments');
+      const section = page.getByTestId('section-assessments');
+      const summary = section.getByText('شو أشارك بدل حكم التقييم الذاتي؟', { exact: true });
+      await summary.press('Enter');
+      const example = summary.locator('..');
+      await expect(example).toContainText('اربط نتيجة تجربة حفظ واحدة برقم النسخة');
+      await expect(example).toContainText('إذا ما جرّبت الحفظ، سجّل «لم يُنفّذ»');
+      const link = example.getByRole('link', { name: 'افتح قالب أدلة مشروعك الفارغ' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+      const draft = page.locator('#portfolio-sheet-source');
+      await expect(draft).toBeFocused();
+      if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+      const source = draft.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeVisible();
+      expect(await source.inputValue()).toContain('لم يُشغّل');
+      expect(await source.inputValue()).not.toContain('قيّمت زر الحفظ');
+      expect(downloads).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}

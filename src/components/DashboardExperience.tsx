@@ -1,6 +1,6 @@
 'use client';
 
-import { COURSE_MATERIALS_DOWNLOAD_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -627,6 +627,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             {topic && currentAssessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label={assessmentMatchesCurrent ? 'راجع تقييم تمرينك' : 'افتح التقييم الذاتي الحالي'} />}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.practicalStatus, 'لا توجد تقييمات ذاتية مسجلة.', 'تعذرت قراءة التقييمات العملية كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        <details className="mt-3 rounded-xl border border-[var(--border-color)] px-3 text-sm leading-7 text-[var(--text-muted)]">
+          <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو أشارك بدل حكم التقييم الذاتي؟</summary>
+          <p>مثال: «قيّمت زر الحفظ» وصف لحكمك. لدليل يقدر زميل يراجعه، اربط نتيجة تجربة حفظ واحدة برقم النسخة، واكتب شو توقّعت وشو شفت. إذا ما جرّبت الحفظ، سجّل «لم يُنفّذ» بدل ما تنقل حكمك كنتيجة.</p>
+          <a href={PORTFOLIO_SHEET_PATH} className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب أدلة مشروعك الفارغ</a>
+        </details>
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.practicalStatus)}.</p>
       </ActivitySection>
 
