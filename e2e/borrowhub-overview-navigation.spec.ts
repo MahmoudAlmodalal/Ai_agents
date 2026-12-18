@@ -41,6 +41,17 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(files.locator('a[download]')).toHaveCount(0);
       await expect(files.getByRole('link', { name: /القوالب العامة/ })).toHaveAttribute('href', '/templates');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const alternative = files.getByRole('complementary', { name: 'بديل عملي للملفات غير المرفوعة' });
+      await expect(alternative).toContainText('المسودة ما بتعيد إنشاء ملف الحالة');
+      const links = alternative.getByRole('link');
+      await expect(links.first()).toHaveAttribute('href', '/templates#starter-project-context');
+      const log = links.last();
+      expect((await log.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await log.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-decisions-log');
+      const target = page.locator('#starter-decisions-log');
+      await expect(target).toBeFocused();
+      await expect(target.locator('..').locator('pre')).toHaveText(PROJECT_STARTER_DRAFTS[1].markdown);
     } finally {
       await context.close();
     }

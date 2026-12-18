@@ -1,6 +1,6 @@
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import BorrowHubScenarioLab from './BorrowHubScenarioLab';
 import CaseStudyTools from './CaseStudyTools';
 import { caseFiles, rules } from './caseStudy';
@@ -108,6 +108,12 @@ export default function BorrowHubPage() {
           <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={quickLink}>افتح المسودة الفارغة واكتب حالة مشروعك</a>
         </div>
       </details><div className="mt-4 grid gap-4 sm:grid-cols-2">{stages.map(([title, text, href, label]) => <article key={title} className="rounded-xl border border-[var(--border-color)] p-4"><h3 className="font-bold">{title}</h3><p className="my-3 text-sm leading-7 text-[var(--text-muted)]">{text}</p><Link href={href} className={quickLink}>{label}</Link></article>)}</div><ReturnToGuide /></section>
-    <section aria-label="ملفات دراسة الحالة" className={panel}><h2 id="case-files" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>ملفات دراسة الحالة</h2><p className="mt-3 leading-8 text-[var(--text-muted)]">هذه أسماء المخرجات المرجعية في المصدر، وليست ملفات تنزيل مرفوعة. تظهر حالة التوفر صراحة؛ استعن بالدروس المنشورة أعلاه وبالقوالب العامة، مع إبقاء قواعد المثال منفصلة عن مشروعك.</p><ul className="mt-4 space-y-3">{caseFiles.map(([name, purpose]) => <li key={name} className="rounded-xl border border-[var(--border-color)] p-3"><code dir="ltr" className="block break-all text-sm font-bold">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose} — <strong>غير متاح: ملف الحالة غير مرفوع</strong></p></li>)}</ul><div className="flex flex-wrap items-baseline gap-x-3"><Link href="/templates" className={`mt-3 ${quickLink}`}>القوالب العامة وحالة توفرها ←</Link><ReturnToGuide /></div></section>
+    <section aria-label="ملفات دراسة الحالة" className={panel}><h2 id="case-files" tabIndex={-1} className={`text-xl font-black ${jumpTarget}`}>ملفات دراسة الحالة</h2><p className="mt-3 leading-8 text-[var(--text-muted)]">هذه أسماء المخرجات المرجعية في المصدر، وليست ملفات تنزيل مرفوعة. تظهر حالة التوفر صراحة؛ استعن بالدروس المنشورة أعلاه وبالقوالب العامة، مع إبقاء قواعد المثال منفصلة عن مشروعك.</p><ul className="mt-4 space-y-3">{caseFiles.map(([name, purpose]) => <li key={name} className="rounded-xl border border-[var(--border-color)] p-3"><code dir="ltr" className="block break-all text-sm font-bold">{name}</code><p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">{purpose} — <strong>غير متاح: ملف الحالة غير مرفوع</strong></p></li>)}</ul><aside aria-label="بديل عملي للملفات غير المرفوعة" className="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+      <p className="text-sm leading-7 text-[var(--text-muted)]">بدل انتظار ملفات BorrowHub، ابدأ بمسودة فارغة لمشروعك. اكتب قواعد مشروعك ومصادرها أنت؛ المسودة ما بتعيد إنشاء ملف الحالة وما فيها قرارات BorrowHub جاهزة.</p>
+      <ul className="mt-1 flex flex-wrap gap-x-2">
+        <li><a href={`/templates#${PROJECT_STARTER_DRAFTS[0].id}`} className={quickLink}>ابدأ بملف سياق مشروعك</a></li>
+        <li><a href={`/templates#${PROJECT_STARTER_DRAFTS[1].id}`} className={quickLink}>وثّق قواعد مشروعك في سجل القرارات</a></li>
+      </ul>
+    </aside><div className="flex flex-wrap items-baseline gap-x-3"><Link href="/templates" className={`mt-3 ${quickLink}`}>القوالب العامة وحالة توفرها ←</Link><ReturnToGuide /></div></section>
   </div></div>;
 }
