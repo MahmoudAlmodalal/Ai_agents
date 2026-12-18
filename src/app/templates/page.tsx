@@ -45,6 +45,7 @@ export default function TemplatesPage() {
         <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر المرحلة التي تعمل عليها الآن، وليس كل القوالب دفعة واحدة. افتح موضوع الاستخدام لمعرفة الخطوات، وانسخ الحقول المرجعية لتبدأ ملفّك الخاص.</p>
         <p className="mt-4 max-w-3xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">المتاح هنا أوصاف وحقول مرجعية، وليست ملفات قوالب كاملة. الملفات المرجعية الأربعة عشر غير مرفوعة حاليًا؛ ما في تنزيل لها من هاي البطاقات.</p>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+          <a href="#template-stages-heading" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اختَر القوالب حسب المرحلة</a>
           <a href="#template-starters" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ابدأ بمسودة قابلة للنسخ ↓</a>
           <a href="#starter-test-results" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة نتائج الاختبارات ↓</a>
           <a href="#starter-handoff" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة تسليم المشروع ↓</a>
@@ -104,10 +105,11 @@ export default function TemplatesPage() {
       </nav>
 
       <nav aria-labelledby="template-stages-heading" className="my-6">
-        <h2 id="template-stages-heading" className="text-lg font-black">بأي مرحلة أنت؟</h2>
+        <h2 id="template-stages-heading" tabIndex={-1} className={`scroll-mt-28 rounded-md text-lg font-black ${focusRing}`}>بأي مرحلة أنت؟</h2>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي أربع مجموعات للبطاقات المرجعية، مش مراحل مسار التعلّم الست. اختَر حسب الشغل اللي بإيدك، وما لازم تمرّ عليهم بالترتيب.</p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {REFERENCE_TEMPLATE_GROUPS.map((group, index) => <li key={group.id}>
-            <a href={`#${group.id}`} className={`flex h-full min-h-[44px] flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
+            <a id={`${group.id}-shortcut`} href={`#${group.id}`} className={`flex h-full min-h-[44px] scroll-mt-28 flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
               <span className="flex items-center justify-between gap-2 text-xs font-bold text-[var(--primary)]"><span>المرحلة {index + 1}</span><ArrowDownLeft className="h-4 w-4 shrink-0" aria-hidden="true" /></span>
               <span className="text-sm font-black">{group.title} <span className="text-xs font-medium text-[var(--text-muted)]">({group.templates.length})</span></span>
               <span className="text-xs leading-6 text-[var(--text-muted)]">{group.cue}</span>
@@ -324,6 +326,7 @@ export default function TemplatesPage() {
               <RelatedReferenceDraft referenceId={template.id} />
             </article>)}
           </div>
+          <a href={`#${group.id}-shortcut`} className={`no-print mt-4 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لاختصار «{group.title}»</a>
         </section>)}
       </div>
     </div>

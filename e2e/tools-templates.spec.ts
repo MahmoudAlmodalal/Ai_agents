@@ -1302,3 +1302,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`reference stage chooser opens from the header and returns to the chosen shortcut (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/templates');
+      const heroLink = page.getByRole('link', { name: 'اختَر القوالب حسب المرحلة', exact: true });
+      const chooser = page.getByRole('navigation', { name: 'بأي مرحلة أنت؟' });
+      expect((await heroLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await heroLink.press('Enter');
+      await expect(chooser.getByRole('heading')).toBeFocused();
+      await expect(chooser).toContainText('أربع مجموعات للبطاقات المرجعية، مش مراحل مسار التعلّم الست');
+      await page.keyboard.press('Tab');
+      await expect(chooser.getByRole('link').first()).toBeFocused();
+      await page.keyboard.press('Tab');
+      const modeling = chooser.getByRole('link', { name: /رحلة المستخدم ونمذجة النظام/ });
+      await expect(modeling).toBeFocused();
+      await modeling.press('Enter');
+      const section = page.getByRole('region', { name: 'رحلة المستخدم ونمذجة النظام' });
+      await expect(section).toBeFocused();
+      await expect(section.getByRole('article')).toHaveCount(5);
+      await expect(section.locator('a[download]')).toHaveCount(0);
+      const back = section.getByRole('link', { name: 'ارجع لاختصار «رحلة المستخدم ونمذجة النظام»' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/templates#template-modeling-shortcut');
+      await expect(modeling).toBeFocused();
+      await expect(modeling).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(chooser.getByRole('link', { name: /الشاشات والتصميم/ })).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
