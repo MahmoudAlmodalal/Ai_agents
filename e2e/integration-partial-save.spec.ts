@@ -166,3 +166,27 @@ test('a late older acknowledgement cannot replace the latest confirmed title', a
   expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a missing first read is preserved separately from later confirmation', async ({ page }) => {
+  await page.goto('/learn/production/14#save-first-read-missing');
+  const summary = page.locator('summary#save-first-read-missing');
+  const example = summary.locator('..');
+  if (await example.getAttribute('open') === null) await summary.press('Enter');
+  for (const text of ['الأولى: السجل ما ظهر في مصدر القراءة', 'تأكّد وجود سجل مرتبط بنفس الطلب', 'من غير إرسال طلب حفظ جديد', 'لم يتأكّد الحفظ ضمن المهلة', 'فشل شرط الظهور، مش فشل الحفظ نفسه', 'الفحص المقترح لم يُنفّذ']) {
+    await expect(example).toContainText(text);
+  }
+  await example.getByRole('link', { name: 'افتح قالب توثيق القراءتين والمهلة', exact: true }).press('Enter');
+  const worksheet = page.locator('summary#integration-review-worksheet');
+  await expect(worksheet).toBeFocused();
+  const panel = worksheet.locator('..');
+  if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+  const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(field).toHaveValue(/مصدر ووقت كل قراءة، معرّف الربط بالطلب، نتيجة كل قراءة، المهلة المتفق عليها/);
+  await expect(field).not.toHaveValue(/تأكّد وجود سجل مرتبط/);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md', exact: true }).press('Enter'),
+  ]);
+  expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
