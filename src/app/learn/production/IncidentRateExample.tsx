@@ -26,6 +26,7 @@ const incidentExamples = [
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
+  ['incident-example-new-session', 'الصفحة متاحة والدخول الجديد غير مفحوص'],
   ['incident-example-recovery-consecutive', 'التعافي في فترتين متتاليتين'],
   ['incident-example-overlapping-windows', 'قراءتان متداخلتان لنسبة الفشل'],
   ['incident-example-attempts', 'محاولة فاشلة أو عملية فاشلة'],
@@ -135,6 +136,19 @@ export function IncidentRateExample() {
         <p><strong>شو تكتب؟</strong> سجّل وقت الإجراء، النتيجة المرصودة، والشروط اللي لازم تتحقق قبل الإغلاق. نجاح التخفيف مش إثبات لسبب العطل. تابع فحص السبب حتى لو رجعت الخدمة ضمن الحدود المتفق عليها.</p>
         <p><strong>شو رجع بالضبط؟</strong> طول ما الاقتراح الاختياري مطفّي، نتيجة الحفظ بتوصف المسار اليدوي فقط. سجّل حالة الاقتراح «موقوف، رجوعه لم يُفحص». لو شرط الإغلاق يشمل رجوع الاقتراح، تحسّن الحفظ اليدوي ما بكفي. افحص المسار المطلوب قبل ما تعلن إنه رجع.</p>
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-new-session" className={styles.jumpTarget}>الصفحة فتحت. هل الطالب اللي لسه ما سجّل دخوله بقدر يحفظ؟</summary>
+        <p><strong>مثال افتراضي:</strong> بعد تخفيف العطل، صفحة البداية فتحت. طالب تجريبي كان مسجّل دخوله من قبل حفظ واجبًا وقرأه بنجاح. الفريق ما جرّب الدخول من جلسة جديدة، وشرط التعافي يشمل الدخول والحفظ.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو رجع في المثال؟</dt><dd>فتح الصفحة نجح، والحفظ بجلسة قائمة نجح. تسجيل الدخول من جلسة جديدة لم يُفحص. لا تعتبر الحادث مغلق إذا المسار الكامل شرط للتعافي.</dd></div>
+          <div><dt>كيف تفحص الرحلة المطلوبة؟</dt><dd>ابدأ بملف متصفح اختبار منفصل قبل تسجيل الدخول. استخدم حساب طالب تجريبي مصرّح به في بيئة معزولة. افحص الدخول، ثم احفظ واجبًا اصطناعيًا واقرأه بمعرّفه. ما تمسح جلسة المتصفح الأساسية، وما تسجّل أي كلمة مرور في الدليل.</dd></div>
+          <div><dt>شو تكتب إذا وقف الفحص عند الدخول؟</dt><dd>سجّل ما ظهر عند محاولة الدخول وأول خطوة توقّفت. في تلك المحاولة فحص الحفظ لم يُنفّذ، مش «الحفظ فشل». احتفظ بدليل الجلسة القائمة منفصلًا. التجربة الجديدة مقترحة وما نفّذناها.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الجلسة الجديدة</a>
+          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-recovery-consecutive" className={styles.jumpTarget}>النسبة الكلّية تحت الحد. هل تحقق شرط التعافي؟</summary>

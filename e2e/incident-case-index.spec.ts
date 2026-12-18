@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(13);
+      await expect(links).toHaveCount(14);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -233,6 +233,35 @@ test('overlapping dashboard reads do not meet a two-window recovery gate', async
     await expect(field).not.toHaveValue(/13:00|١٤ دقيقة/);
     const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter')]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a healthy page and an existing session do not verify fresh sign-in recovery', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-case-index');
+    await page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' })
+      .getByRole('link', { name: 'الصفحة متاحة والدخول الجديد غير مفحوص', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-new-session');
+    const heading = page.locator('#incident-example-new-session');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    await expect(example).toContainText('تسجيل الدخول من جلسة جديدة لم يُفحص');
+    await expect(example).toContainText('فحص الحفظ لم يُنفّذ، مش «الحفظ فشل»');
+    await expect(example).toContainText('التجربة الجديدة مقترحة وما نفّذناها');
+    await example.getByRole('link', { name: 'افتح قالب توثيق فحص الجلسة الجديدة' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/جلسة قائمة أو جديدة، الدور، نتيجة الدخول، ونتيجة الحفظ والقراءة/);
+    await expect(field).not.toHaveValue(/الحفظ بجلسة قائمة نجح/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
