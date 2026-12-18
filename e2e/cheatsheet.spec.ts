@@ -693,3 +693,28 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a passing behavior check does not authorize unrelated edits', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/cheatsheet#cheatsheet-prompts');
+    const jump = page.getByRole('link', { name: 'الفحص نجح بس الوكيل غيّر ملف خارج المهمة؟', exact: true });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/cheatsheet#cheatsheet-review-scope');
+    const summary = page.locator('summary#cheatsheet-review-scope');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    for (const text of ['عرض النص: نجح في المثال', 'نطاق التعديل: غير مقبول', 'لا تنسبه للوكيل ولا تمسح شغلًا موجودًا', 'نجاح النسخة المختلطة ما بينتقل', 'لم يُنفّذ هون']) {
+      await expect(example).toContainText(text);
+    }
+    await example.getByRole('link', { name: 'ارجع لأوامر فحص الفرق', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/cheatsheet#cheatsheet-verify');
+    await expect(page.locator('#cheatsheet-verify')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

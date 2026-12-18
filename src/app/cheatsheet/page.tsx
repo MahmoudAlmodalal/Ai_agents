@@ -117,6 +117,7 @@ export default function CheatsheetPage() {
               <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ولو المعيار واضح بس ما شغّلت الفحص على النسخة الحالية، سجّله «لم يُنفّذ». لا تحسبه نجاح أو فشل ولا تغيّر الكود من تقرير المراجعة بدون اعتماد.</p>
               <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح قالب توثيق ما فُحص وما لم يُنفّذ ←</a>
             </details>
+            <a href="#cheatsheet-review-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الفحص نجح بس الوكيل غيّر ملف خارج المهمة؟</a>
             <PromptCard id="cheatsheet-prompt-c" title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
           </div>
         </section>
@@ -229,6 +230,13 @@ export default function CheatsheetPage() {
               <summary className="min-h-11 cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: ليش ممكن ينحفظ ملف ما جهّزته أنا؟</summary>
               <p className="text-sm leading-7 text-[var(--text-muted)]">بدك تحفظ <code dir="ltr">docs/SRS.md</code> فقط، لكن فحص القائمة بيعرض معه <code dir="ltr">docs/notes.md</code>، لأنه كان مجهّزًا من مهمة ثانية. أمر الحفظ العادي يأخذ كل المجهّز، مش آخر ملف نفّذت عليه <code dir="ltr">git add</code>. لا تحفظ الدفعة بهالحالة.</p>
               <Link href="/learn/git-project-docs#git-staged-snapshot-example" className="mt-1 inline-flex min-h-11 items-center rounded-md text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف الفرق لو الملف نفسه فيه تعديلين</Link>
+            </details>
+            <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              <summary id="cheatsheet-review-scope" className={`min-h-11 cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>النتيجة طابقت المطلوب. هل التعديلات كلها مقبولة؟</summary>
+              <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> طلبت من الوكيل تعديل نص رسالة قائمة المعدات فقط. ظهر النص المطلوب في فحص الواجهة، بس الفرق أظهر تعديلًا كمان في وثيقة قواعد الموافقة على الاستعارة، وهي خارج المهمة.</p>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل نتيجتين: «عرض النص: نجح في المثال»، و«نطاق التعديل: غير مقبول». لا تحفظ الدفعة كلها لمجرد إن الفحص نجح. قارن الفرق بحالة الملفات قبل المهمة إذا عندك مرجع. إذا مش واضح مين عدّل الملف الثاني، لا تنسبه للوكيل ولا تمسح شغلًا موجودًا.</p>
+              <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اطلب فصل التغيير المطلوب عن باقي الشغل. بعد مراجعة الفرق النهائي، أعد فحص النص على الدفعة المقصودة نفسها؛ نجاح النسخة المختلطة ما بينتقل إلها تلقائيًا. الفحص المقترح لم يُنفّذ هون.</p>
+              <a href="#cheatsheet-verify" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لأوامر فحص الفرق</a>
             </details>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">في مشروع JavaScript يعرّف هذه الأوامر، شغّلها إلى جانب الاختبارات المناسبة. في Django أو أي مشروع آخر استخدم أوامر المشروع الموثقة. نجاح البناء لا يعني نجاح اختبار الميزة.</p>
             <pre tabIndex={0} aria-label="مثال أوامر الفحص" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{exampleProjectChecks}</pre>
