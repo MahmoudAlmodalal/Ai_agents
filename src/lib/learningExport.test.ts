@@ -335,6 +335,9 @@ test('local course index links each bundled lesson once and only shows non-empty
   assert.equal(hrefs.length, topics.length);
   assert.equal(new Set(hrefs).size, topics.length);
   assert.ok(hrefs.every(href => all.some(file => file.path === href)));
+  const summaries = Array.from(index.matchAll(/href="(course\/topics\/[^"]+\/learning-summary\.md)"/g), match => match[1]);
+  assert.deepEqual(summaries, hrefs.map(href => href.replace('lesson.html', 'learning-summary.md')));
+  assert.ok(summaries.every(href => all.some(file => file.path === href)));
   assert.equal(Array.from(index.matchAll(/<section class="archive-group" aria-labelledby="(?:group-|other-topics)/g)).length, 19);
   const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[0]], [], [], []);
   const partialIndex = readTextFile(partial, 'index.html');

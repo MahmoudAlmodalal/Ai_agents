@@ -1792,3 +1792,56 @@ test('both dashboard ZIP actions ask the browser but do not confirm a suppressed
   await expect(status).toContainText('تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the extracted archive index opens the selected summary separately from the full lesson', async ({ page, browser }, testInfo) => {
+  await page.goto('/dashboard');
+  const [archive] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+  ]);
+  const root = testInfo.outputPath('lesson-summary-archive');
+  const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
+  expect(extracted.status, extracted.stderr).toBe(0);
+  const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const reader = await context.newPage();
+    const requests: string[] = [];
+    reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+    const index = pathToFileURL(`${root}/index.html`).href;
+    await reader.goto(index + '#group-01');
+    const group = reader.locator('section[aria-labelledby="group-01"]');
+    const path = 'course/topics/project-idea-mvp';
+    const full = group.locator(`a[href="${path}/lesson.html"]`);
+    const title = (await full.textContent())!.trim();
+    const summary = group.getByRole('link', { name: `ملخص Markdown: ${title}`, exact: true });
+    await expect(summary).toHaveAttribute('href', `${path}/learning-summary.md`);
+    for (const link of [full, summary]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await full.focus();
+    await reader.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    const destination = new URL(`${path}/learning-summary.md`, index).href;
+    const opened = Promise.any([
+      reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'file' as const, file })),
+      reader.waitForURL(destination, { timeout: 6000 }).then(() => ({ kind: 'page' as const })),
+    ]);
+    await reader.keyboard.press('Enter');
+    const result = await opened;
+    const content = readFileSync(`${root}/${path}/learning-summary.md`, 'utf8');
+    expect(content).toContain('### خطوات التطبيق');
+    expect(content).toContain('### المخرجات');
+    if (result.kind === 'file') {
+      expect(result.file.url()).toBe(destination);
+      expect(readFileSync(await result.file.path(), 'utf8')).toBe(content);
+    } else {
+      await expect(reader).toHaveURL(destination);
+      await reader.goBack();
+    }
+    await full.press('Enter');
+    await expect(reader).toHaveURL(new URL(`${path}/lesson.html`, index).href);
+    await reader.goBack();
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(requests).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});

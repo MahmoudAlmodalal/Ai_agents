@@ -547,7 +547,13 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   );
   const sections = groups.map(group => `<section class="archive-group" aria-labelledby="${escapeHtmlAttribute(group.id)}">
 <h3 tabindex="-1" id="${escapeHtmlAttribute(group.id)}">${label(group)}</h3>
-<ul>${group.topics.map(topic => `<li><span dir="ltr" aria-hidden="true">${escapeHtmlText(topic.number)}</span> <a href="course/topics/${encodeURIComponent(topic.slug)}/lesson.html">${escapeHtmlText(topic.title)}</a></li>`).join('\n')}</ul>
+<ul>${group.topics.map(topic => {
+    const folder = `course/topics/${encodeURIComponent(topic.slug)}`;
+    return `<li class="archive-lesson-links"><bdi dir="ltr" aria-hidden="true">${escapeHtmlText(topic.number)}</bdi>
+<a href="${folder}/lesson.html">${escapeHtmlText(topic.title)}</a>
+<a href="${folder}/learning-summary.md" aria-label="ملخص Markdown: ${escapeHtmlAttribute(topic.title)}">ملخص <bdi dir="ltr">Markdown</bdi></a>
+</li>`;
+  }).join('\n')}</ul>
 <a class="back-link" href="#lessons">ارجع لفهرس المجموعات ↑</a>
 </section>`).join('\n');
   const drafts = projectDraftResources.map(draft => `
@@ -585,6 +591,8 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   .group-links a { display: block; border: 1px solid GrayText; border-radius: .5rem; }
   .archive-group { margin-block: 1.25rem; padding: .25rem .75rem; border: 1px solid GrayText; border-radius: .6rem; overflow-wrap: anywhere; }
   .archive-group ul { padding-inline-start: 1.25rem; }
+  .archive-lesson-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; padding: .1rem 0; }
+  .archive-lesson-links a { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; gap: .25rem; }
   :target { scroll-margin-block-start: .5rem; }
   :focus-visible, h3:target, summary:target { outline: 2px solid currentColor; outline-offset: .2rem; }
   details { border: 1px solid GrayText; border-radius: .6rem; padding-inline: .75rem; margin-block: .5rem; }
@@ -624,6 +632,7 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
 <ul>${corePromptLinks.join('\n')}</ul>
 </section>` : ''}
 <section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
+<p>اضغط عنوان الدرس عشان تقرأ الشرح. «ملخص Markdown» يفتح ملفًا نصيًا فيه الهدف وخطوات التطبيق والمخرجات، مش الشرح الكامل أو سجلاتك.</p>
 <nav aria-label="اقفز إلى مجموعة دروس"><ul class="group-links">${groupLinks}</ul></nav>
 ${sections}
 </section>
