@@ -26,6 +26,7 @@ const reviewCases = [
 const draftCases = [
   ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
   ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
+  ['draft-case-source-version', 'اقتباس صحيح من نسخة قديمة'],
   ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
   ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
   ['draft-case-omission', 'شرط مفقود من الاقتراح'],
@@ -101,6 +102,20 @@ export function DraftReviewExample() {
         </details>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>وثّق مطابقة الموعد مع مهمته</a>
         <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-source-version" className={styles.jumpTarget}>الاقتباس صحيح. هل المصدر لسه معتمد؟</summary>
+        <p><strong>مثال افتراضي:</strong> تعليمات تسليم الشرائح، النسخة ١: «سلّم الشرائح يوم ١٥ يونيو». النسخة ٢ المعتمدة بدلها: «موعد التسليم قيد التحديد». الاقتراح كتب ١٥ يونيو ووضع اقتباسًا حرفيًا من النسخة ١.</p>
+        <p>إذا فتحت رابط الاقتباس ووجدت النص نفسه، شو بتكون أثبتت؟ وهل تعبي خانة التسليم؟</p>
+        <details className={styles.releaseAnswer}>
+          <summary>اكشف الفرق بين صحة الاقتباس واعتماد المصدر</summary>
+          <p>أثبتت إن الاقتباس موجود بالنسخة ١، مش إنه الموعد حالي. في هالمثال النسخة ٢ معتمدة وبنفس نطاق المهمة؛ اترك موعد التسليم غير محدد وما تحفظ قبل تأكيد الطالب. لو ما قدرت تحدّد النسخة المعتمدة، سجّل إن المرجع غير مؤكّد بدل تخمين الموعد. رقم النسخة وحده ما بيثبت اعتمادها.</p>
+          <p>جهّز نسختين اصطناعيتين من نفس التعليمات ووسّم أي نسخة معتمدة. دوّن النسخة اللي وصلت للاقتراح واللي استشهد فيها، والموعد اللي ظهر فعلًا. إذا ما عرفت شو وصل للنموذج، ما تنسب الخطأ لجلب المصدر أو للنموذج. هذا تصميم فحص، ما شغّلنا نموذج عليه.</p>
+        </details>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نسخة المصدر</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-stale" className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>

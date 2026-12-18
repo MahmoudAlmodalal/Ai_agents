@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(16);
+      await expect(links).toHaveCount(17);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -222,6 +222,48 @@ test('an explicit date correction must leave unchanged details intact', async ({
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a valid quote from superseded instructions leaves the deadline unconfirmed', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    const anchor = index.getByRole('link', { name: 'اقتباس صحيح من نسخة قديمة', exact: true });
+    await anchor.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-source-version');
+    const heading = page.locator('summary#draft-case-source-version');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if (await example.getAttribute('open') === null) await heading.press('Enter');
+    await expect(example).toContainText('النسخة ٢ المعتمدة بدلها');
+    const disclosure = example.getByText('اكشف الفرق بين صحة الاقتباس واعتماد المصدر', { exact: true });
+    const answer = disclosure.locator('..');
+    await expect(answer).not.toHaveAttribute('open', '');
+    await disclosure.press('Enter');
+    await expect(answer).toHaveAttribute('open', '');
+    for (const text of [
+      'اترك موعد التسليم غير محدد',
+      'المرجع غير مؤكّد بدل تخمين الموعد',
+      'رقم النسخة وحده ما بيثبت اعتمادها',
+      'ما تنسب الخطأ لجلب المصدر أو للنموذج',
+      'ما شغّلنا نموذج عليه',
+    ]) await expect(answer).toContainText(text);
+    await example.getByRole('link', { name: 'افتح قالب توثيق نسخة المصدر', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/نسخة مصدر الاقتراح:.*النسخة المعتمدة.*اللي ظهرت في الاقتباس.*المرجع غير مؤكّد/);
+    await expect(source).not.toHaveValue(/١٥ يونيو|النسخة ٢/);
+    const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter')]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await source.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
