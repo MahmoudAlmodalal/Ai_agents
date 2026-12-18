@@ -11,6 +11,17 @@ for (const mode of ['disabled', 'blocked files'] as const) {
         await page.route('**/_next/**', route => route.request().resourceType() === 'script' ? route.abort() : route.continue());
       }
       await page.goto('/saved#saved-lesson-project-idea-mvp');
+      const versionHelp = page.getByText('شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟', { exact: true });
+      const versionDetails = versionHelp.locator('..');
+      expect((await versionHelp.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(versionDetails.locator('dl')).toBeHidden();
+      await versionHelp.press('Enter');
+      await expect(versionHelp).toBeFocused();
+      await expect(versionDetails.locator('dl')).toBeVisible();
+      await expect(versionDetails).toContainText('مش فحص مباشر لآخر نسخة على الموقع');
+      await expect(versionDetails).toContainText('الفهرس نفسه أقدم من النسخة اللي حفظتها');
+      await expect(versionDetails).toContainText('ما في داعي تحذف نسختك');
+      await expect(versionDetails.getByRole('button')).toHaveCount(0);
       const area = page.getByRole('region', { name: 'المحفوظات المحلية' });
       const jump = page.getByRole('link', { name: 'انتقل لقائمة الدروس المحفوظة' });
       await jump.press('Enter');

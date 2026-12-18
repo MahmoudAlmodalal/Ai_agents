@@ -496,6 +496,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
             </p>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟</summary>
+              <dl className="space-y-2 pb-3 leading-6">
+                <div><dt className="font-bold text-[var(--text-main)]">الإصدار المحفوظ</dt><dd>رقم النسخة اللي بتقرأها بدون نت من هذا المتصفح. فتح الدرس ما بيستبدلها.</dd></div>
+                <div><dt className="font-bold text-[var(--text-main)]">إصدار الفهرس المفتوح</dt><dd>رقم من الفهرس اللي فتحته، مش فحص مباشر لآخر نسخة على الموقع. ممكن يكون الفهرس نفسه أقدم من النسخة اللي حفظتها.</dd></div>
+                <div><dt className="font-bold text-[var(--text-main)]">إذا اختلف الرقم أو ما ظهر</dt><dd>إذا الفهرس بيعرض رقم أعلى، بتقدر تكمّل بالنسخة المحفوظة أو تختار تحديثها وأنت متصل. إذا رقم الفهرس أقل أو مش معروف، ما في داعي تحذف نسختك عشان المقارنة.</dd></div>
+              </dl>
+            </details>
+            <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
               <p className="leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
               <p className="mt-2 pb-3 leading-6">لتغيّر الموضع، افتح الدرس، اختَر قسمًا واضغط «احفظ الموضع». الاختيار بدون حفظ ما بيغيّر الرابط. إذا حفظته من تبويب ثاني في نفس ملف المتصفح، الاختصار هون بيتحدّث بدون ما يمسح بحثك.</p>

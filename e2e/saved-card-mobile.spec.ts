@@ -52,6 +52,14 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(guideAnswer).toBeHidden();
   await expect(updateAnswer).toBeHidden();
 
+  const versionHelp = page.getByText('شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟', { exact: true });
+  await versionHelp.press('Enter');
+  await expect(versionHelp.locator('..').locator('dl')).toBeVisible();
+  await expect(versionHelp.locator('..')).toContainText('فتح الدرس ما بيستبدلها');
+  await expect(versionHelp.locator('..')).toContainText('بتقدر تكمّل بالنسخة المحفوظة');
+  await versionHelp.press('Enter');
+  await expect(versionHelp.locator('..').locator('dl')).toBeHidden();
+
   const card = title.locator('xpath=ancestor::article[1]');
   const read = card.getByRole('link', { name: `قراءة الدرس : ${await title.innerText()}`, exact: true });
   const version = card.getByText(/إصدار المحتوى المحفوظ:/);
