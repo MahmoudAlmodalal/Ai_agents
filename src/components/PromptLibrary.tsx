@@ -168,8 +168,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
   const searchIndex = useMemo(() => buildPromptSearchIndex(prompts), [prompts]);
   const matchesQuery = useMemo(() => createPromptSearchMatcher(query, searchIndex), [query, searchIndex]);
-  const matchesFilters = useMemo(() => (prompt: PromptLibraryRecord) => {
-    if (!matchesQuery(prompt)) return false;
+  const matchesSelectedFilters = useMemo(() => (prompt: PromptLibraryRecord) => {
     if (category !== 'all' && prompt.category !== category) return false;
     if (operation !== 'all' && prompt.operation !== operation) return false;
     if (sourceGroup !== 'all' && prompt.sourceGroup !== sourceGroup) return false;
@@ -178,7 +177,8 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     if (topicFilter === 'available' && !hasTopicPage) return false;
     if (topicFilter === 'pending' && !hasPendingTopic) return false;
     return true;
-  }, [matchesQuery, category, operation, sourceGroup, topicFilter]);
+  }, [category, operation, sourceGroup, topicFilter]);
+  const matchesFilters = useMemo(() => (prompt: PromptLibraryRecord) => matchesQuery(prompt) && matchesSelectedFilters(prompt), [matchesQuery, matchesSelectedFilters]);
 
   const visibleSteps = useMemo(() => buildSteps.filter(matchesFilters), [buildSteps, matchesFilters]);
   const visibleSupporting = useMemo(() => supporting.filter(matchesFilters), [supporting, matchesFilters]);
@@ -188,8 +188,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const hasActiveFilters = [category, operation, sourceGroup, topicFilter].some(filter => filter !== 'all');
   const hiddenMatchCount = visibleCount === 0 && hasActiveFilters && query.trim() ? prompts.filter(matchesQuery).length : 0;
   const queryHiddenByFilters = hiddenMatchCount > 0;
-  const suggestions = visibleCount === 0 && !hasActiveFilters && query.trim()
-    ? ['٢٦', 'SRS', 'ERD'].filter(phrase => prompts.some(createPromptSearchMatcher(phrase, searchIndex)))
+  const suggestions = visibleCount === 0 && !queryHiddenByFilters && query.trim()
+    ? ['٢٦', 'SRS', 'ERD'].filter(phrase => {
+        const matchesSuggestion = createPromptSearchMatcher(phrase, searchIndex);
+        return prompts.some(prompt => matchesSelectedFilters(prompt) && matchesSuggestion(prompt));
+      })
     : [];
   const sectionLinks = [
     ['prompt-build-path', 'خطوات البناء', visibleSteps.length],
@@ -490,7 +493,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <h2 id="prompt-no-results-title" className="text-lg font-black text-[var(--text-main)]">{queryHiddenByFilters ? 'في نتائج مطابقة مخفيّة بالتصفية' : 'لا توجد نتائج مطابقة'}</h2>
           <p id="prompt-no-results-help" className="mt-2 text-sm text-[var(--text-muted)]">{queryHiddenByFilters ? <>عدد النتائج بدون تصفية: <bdi dir="ltr">{hiddenMatchCount}</bdi>. اعرضها مع الاحتفاظ بعبارة البحث وطريقة العرض.</> : 'غيّر كلمات البحث أو أعد ضبط خيارات التصفية.'}</p>
           {suggestions.length > 0 && <div role="group" aria-label="أمثلة للبحث في البرومبتات" className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-sm text-[var(--text-muted)]">جرّب رقم خطوة أو مصطلح:</span>
+            <span className="text-sm text-[var(--text-muted)]">{hasActiveFilters ? 'جرّب عبارة تطابق التصفية الحالية:' : 'جرّب رقم خطوة أو مصطلح:'}</span>
             {suggestions.map(phrase => <button key={phrase} type="button" onClick={() => { setQuery(phrase); searchInput.current?.focus(); }}
               className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{phrase}</bdi></button>)}
           </div>}
