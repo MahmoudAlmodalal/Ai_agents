@@ -135,3 +135,36 @@ test('mobile no-match recovery reopens the original search without clearing it',
   await match.press('Enter');
   await expect(page).toHaveURL('/learn/react-components-state');
 });
+
+for (const hasAnotherFavorite of [true, false]) {
+  test(`Back from a removed favorite focuses only what remains (another favorite ${hasAnotherFavorite})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 820 });
+    const kept = hasAnotherFavorite ? ['project-idea-mvp'] : [];
+    await page.addInitScript(initial => {
+      if (localStorage.getItem('engineering_guide_bookmarks') === null) {
+        localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(initial));
+      }
+    }, ['react-components-state', ...kept]);
+    await page.goto('/');
+    const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+    await favorites.press('Enter');
+    const removed = page.locator('[data-catalog-result="react-components-state:title"]');
+    await expect(removed).toBeVisible();
+    await removed.press('Enter');
+    await expect(page).toHaveURL('/learn/react-components-state');
+    const tools = page.getByRole('group', { name: 'أدوات قراءة الموضوع', exact: true });
+    await tools.getByRole('button', { name: 'إزالة من المفضلة', exact: true }).press('Enter');
+    await expect(tools.getByRole('button', { name: 'حفظ في المفضلة', exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+    await expect(removed).toHaveCount(0);
+    const destination = hasAnotherFavorite
+      ? page.locator('[data-catalog-result="project-idea-mvp:title"]')
+      : page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً', exact: true });
+    await expect(destination).toBeFocused();
+    await expect(destination).toBeInViewport();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_bookmarks')!))).toEqual(kept);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

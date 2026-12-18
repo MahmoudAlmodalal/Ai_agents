@@ -21,7 +21,7 @@ export function createLocalNavigationReturn<T>() {
   };
 }
 
-export function restoreResultFocus(link: HTMLAnchorElement, restoredFragment: HTMLElement | null = null) {
+export function restoreResultFocus(link: HTMLElement, restoredFragment: HTMLElement | null = null) {
   const active = document.activeElement;
   if (active !== document.body && active !== document.documentElement && active !== link && active !== restoredFragment && active?.id !== 'main-content') return;
   link.focus({ preventScroll: true });

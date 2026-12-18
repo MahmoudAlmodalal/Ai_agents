@@ -438,17 +438,24 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   }, []);
 
   React.useEffect(() => {
-    if (!returnTarget) return;
+    if (!returnTarget || (showFavoritesOnly && storageStatus === 'loading')) return;
     const frame = window.requestAnimationFrame(() => {
-      const links = topicGrid.current?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]');
+      const grid = topicGrid.current;
+      const links = grid?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]');
       const lectureLink = lectureResult.current;
       const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget
         ? lectureLink : Array.from(links ?? []).find(link => link.dataset.catalogResult === returnTarget);
-      if (target) restoreResultFocus(target);
+      // The learner may remove this favorite in the reader before returning.
+      // Keep the restored filters and land on a real remaining reading target.
+      const fallback = showFavoritesOnly
+        ? grid?.querySelector<HTMLElement>('h3 a[href]') ?? document.getElementById('catalog-empty-results-title')
+        : null;
+      const destination = target ?? fallback;
+      if (destination) restoreResultFocus(destination);
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics, productionLecture]);
+  }, [returnTarget, visibleTopics, productionLecture, showFavoritesOnly, storageStatus]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     const target = internalSameTabLink(event)?.dataset.catalogResult;
