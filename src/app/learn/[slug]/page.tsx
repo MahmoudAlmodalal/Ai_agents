@@ -91,7 +91,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const localExampleIds = new Set(exampleSections.map(([id]) => id));
   const lessonExamplePath = `/learn/${topic.slug}#`;
   const hasProjectNext = Boolean(topic.steps?.length && learningContent);
-  const hasContents = sections.length > 1 || exampleSections.length > 0;
+  const hasContents = sections.length > 1 || exampleSections.length > 0 || glossary.length > 0;
   const projectActionClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
   return (
@@ -221,6 +221,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 </a>
               </li>
             ))}
+            {glossary.length > 0 && <li>
+              <a href={`#${READER_ANCHORS.glossary}`} className={projectActionClass}>مصطلحات هذا الدرس</a>
+            </li>}
             <li>
               <a href={`#${READER_ANCHORS.neighbors}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 التنقّل بين الدروس
@@ -422,8 +425,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </section>
 
           {glossary.length > 0 && (
-            <section aria-labelledby="reader-glossary-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-              <h2 id="reader-glossary-title" className="text-base font-black text-[var(--text-main)]">مصطلحات هذا الدرس</h2>
+            <section aria-labelledby={READER_ANCHORS.glossary} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+              <h2 id={READER_ANCHORS.glossary} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>مصطلحات هذا الدرس</h2>
               <dl className="mt-3 space-y-3">
                 {glossary.map(item => {
                   const exampleId = 'example' in item && item.example ? item.example.anchor
@@ -433,6 +436,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                     <dt>
                       <Link
                         href={`/glossary#${item.anchor}`}
+                        aria-describedby="reader-glossary-connection"
                         prefetch={false}
                         dir="ltr"
                         className="inline-flex min-h-[44px] items-center rounded-lg font-mono text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
@@ -450,7 +454,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </div>;
                 })}
               </dl>
-              <p className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت.</p>
+              <p id="reader-glossary-connection" className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت.</p>
+              {hasContents && <BackToReaderContents />}
             </section>
           )}
 

@@ -1795,7 +1795,11 @@ test.describe('production offline bundles', () => {
     await filteredRun.locator('summary').press('Enter');
     await expect(filteredRun.locator('details p').first()).toBeVisible();
     await expect(filteredRun.locator('details')).toContainText('QA-07: Not Run');
+    const toc = fresh.getByRole('navigation', { name: 'داخل الموضوع' });
+    await toc.getByRole('link', { name: 'مصطلحات هذا الدرس', exact: true }).press('Enter');
     const terms = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+    await expect(fresh).toHaveURL(route + '#reader-glossary-title');
+    await expect(terms.getByRole('heading')).toBeFocused();
     await expect(terms).toContainText('الحالة المستبعَدة بفلتر ممكن ما تظهر في القائمة أصلًا');
     await expect(terms).toContainText('فتح صفحة القاموس يحتاج اتصالًا بالإنترنت');
     await expect(terms.getByRole('link', { name: 'Skipped', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');

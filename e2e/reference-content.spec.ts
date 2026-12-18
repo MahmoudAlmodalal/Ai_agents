@@ -262,7 +262,7 @@ test('saved lessons link to the exact troubleshooting answer and back at mobile 
   await expect(question).toBeFocused();
   const answer = question.locator('..');
   await expect(answer).toHaveAttribute('open', '');
-  await expect(answer).toContainText('أعد تحميله وأنت متصل');
+  await expect(answer).toContainText('أعد تحميل صفحة الدرس وأنت متصل');
   await expect(answer).toContainText('احذف فقط النسخ القديمة');
   await expect(answer).toContainText('ما في داعي تمسح كل بيانات المتصفح');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
@@ -379,7 +379,7 @@ test('the glossary anchors cover lesson tooltips and open the requested definiti
   const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
   await search.fill('واجهة برمجة التطبيقات');
   await expect(api).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('تعريف إضافي واحد');
+  await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toHaveText('تعريف إضافي واحد');
 });
 
 test('added technical definitions find Arabic aliases and open the exact examples', async ({ page }) => {
@@ -396,7 +396,7 @@ test('added technical definitions find Arabic aliases and open the exact example
     await expect(definitions.locator(term)).toBeVisible();
     await expect(definitions.getByRole('complementary')).toHaveCount(1);
     await expect(definitions.getByRole('link')).toHaveAttribute('href', target);
-    await expect(page.getByRole('status')).toHaveText('تعريف إضافي واحد');
+    await expect(page.getByRole('status', { name: 'نتائج بحث القاموس' })).toHaveText('تعريف إضافي واحد');
   }
   const exampleLink = definitions.getByRole('link', { name: 'شوف مثال الرد بدون JSON' });
   await exampleLink.focus();
@@ -926,3 +926,35 @@ test('the offline preparation answer distinguishes diagram source and external t
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the lesson contents reaches its own definitions and back while disconnected (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      const jump = contents.getByRole('link', { name: 'مصطلحات هذا الدرس', exact: true });
+      await page.goto('/learn/nextjs-app-router');
+      await expect(jump).toHaveCount(0);
+      const route = '/learn/relational-erd-design';
+      await page.goto(route);
+      await context.setOffline(true);
+      const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+      const back = terms.getByRole('link', { name: 'الرجوع إلى فهرس الدرس', exact: true });
+      for (const link of [jump, back]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-glossary-title');
+      await expect(terms.getByRole('heading')).toBeFocused();
+      await expect(terms.getByRole('heading')).toBeInViewport();
+      await expect(terms.locator('dd').first()).not.toBeEmpty();
+      await expect(terms.getByRole('link', { name: 'ERD', exact: true })).toHaveAccessibleDescription(/فتح صفحة القاموس يحتاج اتصالًا بالإنترنت/);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-contents');
+      await expect(contents).toBeFocused();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:relational-erd-design'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
