@@ -80,6 +80,9 @@ test('portfolio evidence points to the exact test inside a mixed report without 
     await expect(answer).toHaveAttribute('open', '');
     await expect(answer).toContainText('معرّف تعديل ملف التقرير ومعرّف نسخة التطبيق');
     await expect(answer).toContainText('بدل ما تستبدل الدليل بنتيجة «ب»');
+    await expect(answer).toContainText('تاريخ تصدير الملف مش تاريخ تشغيل الاختبار');
+    await expect(answer).toContainText('وقت الفحص غير مؤكّد');
+    await expect(answer).toContainText('أضف سطرًا جديدًا بدليله');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     expect((await template.inputValue()).match(/موضع الدليل داخل التقرير/g)).toHaveLength(7);
     await expect(template).toHaveValue(/معرّف الحالة أو عنوان القسم أو رقم الصفحة؛ لا ينطبق إذا ما فيه تقرير/);
@@ -87,7 +90,8 @@ test('portfolio evidence points to the exact test inside a mixed report without 
     expect(body.match(/نسخة التطبيق التي اختبرتها في هذه الحالة:/g)).toHaveLength(7);
     expect(body.match(/النسخة المحدّدة من ملف التقرير:/g)).toHaveLength(7);
     expect(body).toContain('غير متاحة / لا ينطبق؛ ليست معرّف نسخة التطبيق');
-    await expect(template).not.toHaveValue(/QA-11|QA-12/);
+    expect(body.match(/وقت تشغيل الفحص ووقت تصدير الدليل:/g)).toHaveLength(7);
+    await expect(template).not.toHaveValue(/QA-11|QA-12|يوم الاثنين|يوم الخميس/);
     const link = example.getByRole('link', { name: 'افتح مسودة لتوثيق كل حالة في تقرير الاختبار' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
