@@ -115,3 +115,23 @@ test('a hidden exact lesson is recoverable even when related lessons are already
   await expect(type).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('mobile no-match recovery reopens the original search without clearing it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const query = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+  await query.fill('zz-no-matching-lesson-zz');
+  await query.press('Enter');
+  await expect(query).toBeHidden();
+  const edit = page.getByRole('button', { name: 'ارجع لتعديل البحث' });
+  expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await edit.press('Enter');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('zz-no-matching-lesson-zz');
+  await expect(page).toHaveURL('/');
+  await query.fill('درس ٣١');
+  const match = page.locator('[data-catalog-result="react-components-state:title"]');
+  await match.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state');
+});

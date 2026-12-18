@@ -104,6 +104,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             <form onSubmit={submit} role="search" aria-label="بحث المواضيع" className={`${searchShell} flex-1`}>
               <Search className={searchIcon} aria-hidden="true" />
               <input
+                id="catalog-search-desktop"
                 ref={desktopInput}
                 type="search"
                 dir="auto"
@@ -269,6 +270,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <div className={searchShell}>
                 <Search className={searchIcon} aria-hidden="true" />
                 <input
+                  id="catalog-search-mobile"
                   ref={mobileInput}
                   type="search"
                   dir="auto"
