@@ -10,6 +10,8 @@ test('a public section link includes its heading only, not the lesson query or a
   await page.goto(`${route}?view=preview&learner=private-marker#${section}`);
   const tools = page.getByLabel('أدوات قراءة الموضوع');
   const sectionButton = tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  await expect(sectionButton).toHaveAccessibleDescription(/رابط القسم بيفتح عند: من قرار المتطلبات إلى اختبار تقدر تراجعه/);
+  await expect(tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true })).toHaveAccessibleDescription(/بيفتح من بداية الصفحة/);
   await sectionButton.press('Enter');
   const current = new URL(page.url());
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(current.origin + route + '#' + section);
@@ -20,10 +22,13 @@ test('a public section link includes its heading only, not the lesson query or a
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
   await contents.getByRole('link', { name: 'الشرح الكامل', exact: true }).press('Enter');
   await expect(page).toHaveURL(/#reader-explanation$/);
+  await expect(sectionButton).toHaveAccessibleDescription(/رابط القسم بيفتح عند: الشرح الكامل/);
   await sectionButton.press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(current.origin + route + '#reader-explanation');
   await page.evaluate(() => { location.hash = 'private-marker'; });
   await expect(sectionButton).toHaveCount(0);
+  await expect(tools.getByText('لرابط يبدأ من قسم معيّن، افتح القسم من فهرس الدرس أولًا.')).toBeVisible();
+  await expect(tools.getByText(/رابط القسم بيفتح عند:/)).toHaveCount(0);
   await expect(tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });

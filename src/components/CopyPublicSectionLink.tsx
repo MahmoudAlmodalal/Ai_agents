@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { BidiText } from '@/src/components/BidiText';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import type { ReaderSection } from '@/src/lib/readerPlace';
 
@@ -9,13 +10,14 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
   sections: readonly ReaderSection[];
   buttonClass: string;
 }) {
-  const [anchor, setAnchor] = useState<string | null>(null);
+  const previewId = useId();
+  const [section, setSection] = useState<ReaderSection | null>(null);
 
   useEffect(() => {
     function sync() {
       const fragment = window.location.hash.slice(1);
       const publicSection = sections.find(([id]) => id === fragment);
-      setAnchor(publicSection && document.getElementById(publicSection[0]) ? publicSection[0] : null);
+      setSection(publicSection && document.getElementById(publicSection[0]) ? publicSection : null);
     }
     sync();
     window.addEventListener('hashchange', sync);
@@ -26,7 +28,13 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
     };
   }, [sections]);
 
-  if (!anchor) return null;
-  return <CopyPageLink key={anchor} path={`/learn/${encodeURIComponent(slug)}#${encodeURIComponent(anchor)}`}
-    label="رابط القسم" buttonClass={buttonClass} />;
+  if (!section) return <p className="basis-full text-xs leading-6 text-[var(--text-muted)]">لرابط يبدأ من قسم معيّن، افتح القسم من فهرس الدرس أولًا.</p>;
+  const [anchor, title] = section;
+  return <>
+    <CopyPageLink key={anchor} path={`/learn/${encodeURIComponent(slug)}#${encodeURIComponent(anchor)}`}
+      label="رابط القسم" buttonClass={buttonClass} describedBy={previewId} />
+    <p id={previewId} className="basis-full text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+      رابط القسم بيفتح عند: <strong className="text-[var(--text-main)]"><BidiText text={title} /></strong>.
+    </p>
+  </>;
 }
