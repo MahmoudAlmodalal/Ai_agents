@@ -282,7 +282,7 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
   try {
     const page = await context.newPage();
     await page.goto('/templates');
-    await expect(page.locator('a[download]')).toHaveCount(AUTHORED_PROJECT_DRAFTS.length);
+    await expect(page.locator('details:has(> summary[id^="starter-"]) a[download]')).toHaveCount(AUTHORED_PROJECT_DRAFTS.length);
     await expect(page.locator('article a[download]')).toHaveCount(0);
     await context.setOffline(true);
     for (const draft of AUTHORED_PROJECT_DRAFTS) {

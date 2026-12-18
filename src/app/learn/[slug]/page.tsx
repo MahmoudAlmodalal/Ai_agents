@@ -29,7 +29,7 @@ import { formatReadingTime } from '@/src/utils/searchUtils';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { getGlossaryForLesson } from '@/src/data/courseGlossary';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
+import { AUTHORED_PROJECT_DRAFTS, PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
 
 // The registry includes aliases and retired routes. Unknown slugs should use
 // the server-rendered 404 rather than a streamed fallback that needs JavaScript.
@@ -76,6 +76,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
       : undefined;
   }
   const learningContent = getTopicLearningContent(topic.slug);
+  const projectDraft = AUTHORED_PROJECT_DRAFTS.find(draft => draft.topic === topic.slug);
   const relatedSession = getSessionForTopic(topic.slug);
   const linkedPrompts = [...new Set(topic.promptRefs ?? [])]
     .map(getPromptLibraryRecord)
@@ -337,11 +338,19 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           {learningContent && (
             <div id={READER_ANCHORS.practice} tabIndex={-1} className={jumpTarget}>
               <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} readerAnchors />
-              {topic.slug === 'project-idea-mvp' && (
+              {projectDraft && (
                 <section aria-labelledby="reader-first-project-output" className="no-print mt-4 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-                  <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد مراجعة أول تمرين: وثّق فكرتك</h2>
-                  <p className="text-sm leading-7 text-[var(--text-muted)]">اكتب مين المستخدم، شو المشكلة، وشو بتشمل أول نسخة. حدّد كيف رح تعرف إنها نفعت. إذا لسه ما جرّبتها أو سألت المستخدم، سجّلها كفرضية بدها تحقق، مش كنتيجة.</p>
-                  <a href={'/templates#' + PROJECT_STARTER_DRAFTS[0].id} className={projectActionClass}>افتح مسودة سياق المشروع الفارغة</a>
+                  {projectDraft.id === PROJECT_STARTER_DRAFTS[0].id ? <>
+                    <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد مراجعة أول تمرين: وثّق فكرتك</h2>
+                    <p className="text-sm leading-7 text-[var(--text-muted)]">اكتب مين المستخدم، شو المشكلة، وشو بتشمل أول نسخة. حدّد كيف رح تعرف إنها نفعت. إذا لسه ما جرّبتها أو سألت المستخدم، سجّلها كفرضية بدها تحقق، مش كنتيجة.</p>
+                    <a href={`/templates#${projectDraft.id}`} className={projectActionClass}>افتح مسودة سياق المشروع الفارغة</a>
+                  </> : <>
+                    <h2 id="reader-first-project-output" className="text-base font-black text-[var(--text-main)]">بعد المراجعة: وثّق مخرج مشروعك</h2>
+                    <p className="text-sm leading-7 text-[var(--text-muted)]">{projectDraft.guidance} هاي مسودة فارغة، مش نتيجة تقييم أو دليل جاهز.</p>
+                    <a href={`/templates#${projectDraft.id}`} className={`${projectActionClass} min-w-0 flex-wrap gap-x-1.5`}>
+                      <span>افتح المسودة الفارغة:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{projectDraft.path}</bdi>
+                    </a>
+                  </>}
                 </section>
               )}
             </div>

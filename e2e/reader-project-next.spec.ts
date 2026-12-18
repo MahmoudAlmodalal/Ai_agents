@@ -170,3 +170,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the review offers only the authored matching blank draft, with scripts off', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const cases = [
+      ['discovery-grill-me', 'starter-decisions-log', 'docs/DECISIONS_LOG.md', 'السؤال تحت المفتوح'],
+      ['prd-specification', 'starter-prd-review', 'docs/PRD_REVIEW.md', 'التصحيح المقترح'],
+      ['design-md-spec', 'starter-design-evidence', 'docs/DESIGN_TOKENS.md', 'القيمة من المصدر المعتمد'],
+      ['full-stack-journey-testing', 'starter-test-results', 'docs/TEST_RESULTS.md', 'تطابق المشاهَد مع المتوقع'],
+      ['project-handoff-package', 'starter-handoff', 'docs/HANDOFF.md', 'صلاحية الوصول'],
+    ] as const;
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    for (const [slug, target, filename, guidance] of cases) {
+      await page.goto(`/learn/${slug}#reader-rubric`);
+      const card = page.getByRole('region', { name: 'بعد المراجعة: وثّق مخرج مشروعك' });
+      await expect(card).toContainText(guidance);
+      await expect(card).toContainText('مش نتيجة تقييم أو دليل جاهز');
+      const link = card.getByRole('link', { name: `افتح المسودة الفارغة: ${filename}`, exact: true });
+      await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await expect(link).not.toHaveAttribute('download');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL(`/templates#${target}`);
+      const summary = page.locator(`summary#${target}`);
+      await expect(summary).toBeFocused();
+      const panel = summary.locator('..');
+      if (await panel.getAttribute('open') === null) await summary.press('Enter');
+      await expect(panel.locator('pre').first()).toContainText('[اسم المشروع]');
+    }
+    expect(downloads).toBe(0);
+    await page.goto('/learn/srs#reader-rubric');
+    await expect(page.getByRole('region', { name: 'بعد المراجعة: وثّق مخرج مشروعك' })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
