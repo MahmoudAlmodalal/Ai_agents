@@ -1685,3 +1685,41 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a green case does not prove an unexecuted assertion (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#qa-proof-test-not-run');
+      const summary = page.locator('#qa-proof-test-not-run');
+      const example = summary.locator('..');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+      const assertion = example.getByRole('region', { name: 'اسم الحالة أخضر، بس هل وصلت للتحقّق المطلوب؟' });
+      await expect(assertion).toBeVisible();
+      await expect(assertion).toContainText('التقرير علّم الحالة «ناجحة»');
+      await expect(assertion).toContainText('التحقّق من ظهور الواجب لم يُنفّذ');
+      await expect(assertion).toContainText('سجّل الفشل عند الوصول للزر');
+      const worksheetLink = example.getByRole('link', { name: 'افتح قالب تسجيل الحالة اللي ما انشغّلت' });
+      expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheetLink.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      const target = page.locator('#qa-evidence-worksheet');
+      const worksheet = target.locator('..');
+      if (!javaScriptEnabled && await worksheet.getAttribute('open') === null) await target.press('Enter');
+      const field = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/التحقّق المطلوب داخل الحالة.*خطوة لم تُنفّذ أو غير مؤكّدة/);
+      await expect(field).not.toHaveValue(/التقرير علّم الحالة/);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        worksheet.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
+      ]);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
