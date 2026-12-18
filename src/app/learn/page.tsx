@@ -15,7 +15,7 @@ import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout'
 import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
 
 export const metadata = coursePageMetadata(
@@ -83,6 +83,10 @@ export default function LearnOverviewPage() {
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
               <a href="#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل مباشرة لاختصارات المراحل</a>
               <a href="/start#start-route-title" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</a>
+              <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
+                <a href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
+                <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
+              </div>
             </div>
 
             <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">

@@ -336,3 +336,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`learning overview opens materials only without starting a download (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn');
+      const link = page.getByRole('link', { name: 'افتح خيار مواد المسار للمشاركة' });
+      await expect(link).toHaveAccessibleDescription(/بدون محاولاتك أو مفضّلتك أو تخصيصاتك/);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/dashboard#course-materials-download');
+      await expect(page.getByRole('heading', { name: 'مواد للمشاركة' })).toBeFocused();
+      await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط' })).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+      if (!javaScriptEnabled) await expect(page.getByTestId('archive-readiness')).toContainText('تنزيل الحزم يحتاج JavaScript');
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
