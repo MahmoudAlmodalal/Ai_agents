@@ -355,7 +355,14 @@ test('a cancelled request does not imply an inventory effect without a documente
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await example.getByRole('link', { name: 'سجّل سؤال أثر الإلغاء على المخزون' }).press('Enter');
     await expect(page).toHaveURL('/templates#starter-decisions-log');
-    await expect(page.locator('#starter-decisions-log')).toBeFocused();
+    const draft = page.locator('#starter-decisions-log');
+    await expect(draft).toBeFocused();
+    const panel = draft.locator('..');
+    if (await panel.getAttribute('open') === null) await draft.press('Enter');
+    const source = panel.locator('pre');
+    await expect(source).toContainText('مهمة مستقلة وسبب استقلالها');
+    await expect(source).toContainText('لا تملأ المتوقّع للحالة المعلّقة');
+    await expect(source).not.toContainText('هل تزيد الكمية المتاحة؟');
   } finally {
     await context.close();
   }
