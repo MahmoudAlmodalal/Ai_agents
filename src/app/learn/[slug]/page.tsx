@@ -148,7 +148,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
           ابدأ قراءة الشرح
         </a>
-        {exampleSections.length > 0 && <a href="#reader-example-index" className={`no-print ms-2 mt-2 ${projectActionClass}`}>انتقل لفهرس أمثلة الدرس</a>}
+        {exampleSections.length > 0 && <a href={`#${READER_ANCHORS.exampleIndex}`} className={`no-print ms-2 mt-2 ${projectActionClass}`}>انتقل لفهرس أمثلة الدرس</a>}
 
         {topic.goal && (
           <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">
@@ -238,7 +238,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </ul>
           {exampleSections.length > 0 && (
             <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
-              <summary id="reader-example-index" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-lg py-2 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <summary id={READER_ANCHORS.exampleIndex} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-lg py-2 text-sm font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 أمثلة وتمارين داخل الدرس <bdi dir="ltr">({exampleSections.length})</bdi>
               </summary>
               <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي روابط مباشرة داخل الدرس. فتح الرابط ما بيحفظ موضع القراءة.</p>
@@ -331,6 +331,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <TopicHtmlContent key={topic.slug} html={withReaderHeadingTargets(topic.htmlContent, exampleSections)} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <SearchReplyPractice />}
+          {exampleSections.length > 0 && (
+            <a href={`#${READER_ANCHORS.exampleIndex}`} className={`no-print ${projectActionClass}`}>ارجع لفهرس أمثلة الدرس</a>
+          )}
           {hasProjectNext && (
             <nav aria-labelledby={READER_ANCHORS.projectNext} className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
               <h2 id={READER_ANCHORS.projectNext} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>بعد الشرح: طبّق وراجع</h2>

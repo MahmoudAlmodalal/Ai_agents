@@ -95,3 +95,49 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('a shared example deep link and the return to the example index work while scripts are delayed', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, serviceWorkers: 'block', viewport: { width: 320, height: 800 } });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  try {
+    const page = await context.newPage();
+    let blocked = 0;
+    await page.route('**/_next/static/**/*.js', async route => {
+      blocked++;
+      await gate;
+      await route.continue();
+    });
+    await page.goto('/learn/srs#srs-trace-evidence-title', { waitUntil: 'commit' });
+    await expect.poll(() => blocked).toBeGreaterThan(0);
+    const title = page.locator('#srs-trace-evidence-title');
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+    await expect.poll(() => title.evaluate(el => el.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+    const back = page.getByRole('link', { name: 'ارجع لفهرس أمثلة الدرس', exact: true });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(page).toHaveURL('/learn/srs#reader-example-index');
+    const summary = page.locator('summary#reader-example-index');
+    await expect(summary).toBeFocused();
+    await expect(summary).toBeInViewport();
+    await page.keyboard.press('Enter');
+    const choices = summary.locator('..');
+    await choices.getByRole('link', { name: 'من قرار المتطلبات إلى اختبار تقدر تراجعه', exact: true }).press('Enter');
+    await expect(title).toBeFocused();
+    const print = page.getByRole('button', { name: 'طباعة كملف PDF', exact: true });
+    release();
+    await expect(print).toBeVisible();
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.emulateMedia({ media: 'print' });
+    await expect(back).toBeHidden();
+  } finally {
+    release();
+    await context.close();
+  }
+});

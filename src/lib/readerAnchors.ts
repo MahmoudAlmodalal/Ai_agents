@@ -2,6 +2,7 @@
 export const READER_ANCHORS = {
   contents: 'reader-contents',
   steps: 'reader-steps',
+  exampleIndex: 'reader-example-index',
   neighbors: 'reader-neighbors',
   projectNext: 'reader-project-next-title',
   glossary: 'reader-glossary-title',
