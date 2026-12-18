@@ -109,6 +109,12 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال تدريبي:</strong> وثيقة <bdi dir="ltr">BorrowHub</bdi> بتقول «الحساب يُعتمد تلقائيًا»، بينما القرار المسجّل إن الاعتماد يدوي. اكتب موضع التعارض ومرجع القرار واقترح تصحيح الجملة. إذا اقترح الوكيل كمان «الاعتماد خلال يوم»، سجّل المدة كسؤال منفصل لصاحب القرار، مش جزءًا من التصحيح. موافقة الفريق على الاعتماد اليدوي ما بتعني إنه وافق على مهلة.</p>
           <a href="/templates#starter-prd-review" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق ملاحظات المراجعة</a>
         </section>}
+        {prompt.slug === 'prompt-30-github-handoff' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="github-handoff-reviewed-version">
+          <h2 id="github-handoff-reviewed-version" className="font-black text-[var(--text-main)]">المراجع وافق، وبعدها رفعت تعديلًا. شو تكتب بالتسليم؟</h2>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال تدريبي:</strong> المراجع فحص حفظ واجب على النسخة «أ». بعد المراجعة رفعت النسخة «ب» على نفس الفرع وغيّرت التحقق قبل الحفظ. لا تنقل موافقة «أ» ولا نتيجة فحصها إلى «ب».</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل معرّف النسخة اللي راجعها، ومعرّف النسخة المعروضة للتسليم، والتغيير اللي بدّه مراجعة. إذا التحقق الجديد ما انفحص على «ب»، اكتب «فحص الحفظ على ب لم يُنفّذ» وخلي قرار قبولها معلّقًا لحد ما تراجع الدليل. وجود موافقة قديمة أو رابط للموقع ما بيثبت إن النسخة الجديدة انقبلت أو اننشرت.</p>
+          <a href="/templates#starter-handoff" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق النسخة المسلّمة وقرار قبولها</a>
+        </section>}
         <DetailList title="تنبيهات الاستخدام" items={prompt.warnings} />
         <section id="prompt-related-topics" tabIndex={-1} aria-labelledby="prompt-related-topics-heading"
           className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">

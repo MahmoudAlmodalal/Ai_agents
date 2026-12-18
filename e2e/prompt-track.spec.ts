@@ -489,3 +489,29 @@ test('the PRD review keeps a new deadline separate from correcting a documented 
     await context.close();
   }
 });
+
+
+test('GitHub handoff does not apply an earlier review to a newer untested version', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/prompts/prompt-30-github-handoff');
+    await page.getByRole('navigation', { name: 'داخل صفحة البرومبت' }).getByRole('link', { name: 'راجع المدخلات والمخرجات' }).press('Enter');
+    const example = page.getByRole('region', { name: 'المراجع وافق، وبعدها رفعت تعديلًا. شو تكتب بالتسليم؟' });
+    await expect(example).toContainText('لا تنقل موافقة «أ» ولا نتيجة فحصها إلى «ب»');
+    await expect(example).toContainText('فحص الحفظ على ب لم يُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح مسودة توثيق النسخة المسلّمة وقرار قبولها' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-handoff');
+    const summary = page.locator('#starter-handoff');
+    await expect(summary).toBeFocused();
+    const draft = summary.locator('..');
+    if (await draft.getAttribute('open') === null) await summary.press('Enter');
+    await expect(draft.locator('pre')).not.toContainText('فحص الحفظ على ب');
+    await expect(draft.locator('pre')).toContainText('القرار وصاحبه ومرجعه');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
