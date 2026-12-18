@@ -263,6 +263,7 @@ test('blocked command copy reveals an exact LTR selection in the chosen tool car
   const original = await next.locator('pre').textContent();
   expect(original).toContain('npx create-next-app@latest');
   const button = next.getByRole('button', { name: 'نسخ الأمر' });
+  await expect(button).toBeEnabled();
   await button.focus();
   await page.keyboard.press('Enter');
   await expect(next.getByRole('status')).toContainText('تعذر النسخ التلقائي');
@@ -654,6 +655,32 @@ test('returning from a tool reference restores the search and agent category wit
   await expect(search).toHaveValue('');
   await expect(filters.getByRole('button', { name: /^الكل/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(stages.getByRole('button', { name: /^كل المراحل/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the exact tool lesson link restores both filters and its card focus on Back', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  const design = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  await search.fill('Stitch');
+  await cli.press('Enter');
+  await design.press('Enter');
+  const link = page.getByRole('link', { name: 'موضوع الاستخدام: Google Stitch', exact: true });
+  await expect(link).toHaveAttribute('href', '/learn/stitch-reference-screen');
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/learn/stitch-reference-screen');
+  await page.goBack();
+  await expect(page).toHaveURL('/tools');
+  await expect(search).toHaveValue('Stitch');
+  await expect(cli).toHaveAttribute('aria-pressed', 'true');
+  await expect(design).toHaveAttribute('aria-pressed', 'true');
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const serialized = await page.evaluate(() => JSON.stringify({ history: window.history.state, local: { ...localStorage }, session: { ...sessionStorage } }));
+  expect(serialized).not.toContain('Stitch');
 });
 
 test('the model directory labels Gemini 2.5 Pro historical without recommending it for new work', async ({ page }) => {

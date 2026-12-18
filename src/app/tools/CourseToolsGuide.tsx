@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
-import { useRef, type RefObject } from 'react';
+import { useRef, type MouseEventHandler, type RefObject } from 'react';
 import {
   COURSE_TOOL_GUIDE,
   STAGE_DECISION_TABLE,
@@ -44,6 +44,7 @@ interface CourseToolsGuideProps {
   searchRef: RefObject<HTMLInputElement | null>;
   selectedStage: 'all' | ToolUsageStage;
   onStageChange: (stage: 'all' | ToolUsageStage) => void;
+  onTopicClick: MouseEventHandler<HTMLAnchorElement>;
 }
 
 export default function CourseToolsGuide({
@@ -53,6 +54,7 @@ export default function CourseToolsGuide({
   searchRef,
   selectedStage,
   onStageChange: setSelectedStage,
+  onTopicClick,
 }: CourseToolsGuideProps) {
   const resultsHeading = useRef<HTMLHeadingElement>(null);
 
@@ -478,7 +480,11 @@ export default function CourseToolsGuide({
                   <a href={tool.source} target="_blank" rel="noreferrer">
                     المصدر الرسمي
                   </a>
-                  <Link href={`/learn/${tool.topic}`}>موضوع الاستخدام</Link>
+                  <Link href={`/learn/${tool.topic}`} data-course-tool-topic={tool.name}
+                    onClickCapture={onTopicClick} aria-label={`موضوع الاستخدام: ${tool.name}`}
+                    className="inline-flex min-h-[44px] items-center rounded-lg px-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    موضوع الاستخدام
+                  </Link>
                 </div>
               </article>
             );

@@ -10,7 +10,7 @@ import { ToolSearchPhrase } from './ToolSearchPhrase';
 
 type AgentFilter = 'all' | AgentCategory;
 type StageFilter = 'all' | ToolUsageStage;
-type ToolsReturn = { from: string; destination: string; query: string; agent: AgentFilter; stage: StageFilter };
+type ToolsReturn = { from: string; destination: string; toolName?: string; query: string; agent: AgentFilter; stage: StageFilter };
 
 // The handoff exists only in this document's JS memory. No search is serialized.
 let pendingToolsReturn: ToolsReturn | null = null;
@@ -20,7 +20,7 @@ export default function ToolsPage() {
   const [searchQuery, setSearchQuery] = React.useState('');
   const [filter, setFilter] = React.useState<AgentFilter>('all');
   const [stage, setStage] = React.useState<StageFilter>('all');
-  const [returnLink, setReturnLink] = React.useState<string | null>(null);
+  const [returnLink, setReturnLink] = React.useState<Pick<ToolsReturn, 'destination' | 'toolName'> | null>(null);
   const allAgentsButton = React.useRef<HTMLButtonElement>(null);
   const agentResultsHeading = React.useRef<HTMLHeadingElement>(null);
   const directorySearch = React.useRef<HTMLInputElement>(null);
@@ -35,13 +35,17 @@ export default function ToolsPage() {
     setSearchQuery(saved.query);
     setFilter(saved.agent);
     setStage(saved.stage);
-    setReturnLink(saved.destination);
+    setReturnLink({ destination: saved.destination, toolName: saved.toolName });
   }, []);
 
   React.useEffect(() => {
     if (!returnLink) return;
     const frame = requestAnimationFrame(() => {
-      const link = Array.from(references.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? []).find(item => item.href === returnLink);
+      const links = returnLink.toolName
+        ? document.querySelectorAll<HTMLAnchorElement>('a[data-course-tool-topic]')
+        : references.current?.querySelectorAll<HTMLAnchorElement>('a[href]');
+      const link = Array.from(links ?? []).find(item => item.href === returnLink.destination
+        && item.dataset.courseToolTopic === returnLink.toolName);
       const active = document.activeElement;
       if (link && (active === document.body || active === document.documentElement || active === link || active?.id === 'main-content')) {
         link.focus({ preventScroll: true });
@@ -56,7 +60,15 @@ export default function ToolsPage() {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!(link instanceof HTMLAnchorElement) || link.origin !== window.location.origin || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
-    pendingToolsReturn = { from: window.location.href, destination: link.href, query: searchQuery, agent: filter, stage };
+    if (link.pathname === window.location.pathname) return;
+    pendingToolsReturn = {
+      from: window.location.href,
+      destination: link.href,
+      toolName: link.dataset.courseToolTopic,
+      query: searchQuery,
+      agent: filter,
+      stage,
+    };
   }
 
   const normQuery = normalizeArabic(searchQuery.trim());
@@ -105,7 +117,7 @@ export default function ToolsPage() {
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">
           → الرئيسية
         </Link>
-        <CourseToolsGuide interactive={ready} searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} />
+        <CourseToolsGuide interactive={ready} searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} onTopicClick={rememberReference} />
         <section aria-label="دليل وكلاء البرمجة التكميلي">
           <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
             <h2 id="coding-agent-guide-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-2xl font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دليل وكلاء البرمجة التكميلي</h2>
