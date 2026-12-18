@@ -40,6 +40,7 @@ const decisionCases = [
   [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
   ['release-pdf-locale', 'لغة ملف PDF'],
   ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
+  ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
   ['release-student-role', 'صلاحية الطالب'],
   [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
   [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
@@ -159,6 +160,19 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق جاهزية التقرير</a>
           <a href="#release-pdf-locale" className={styles.secondary}>راجع فحص محتوى PDF بعد التنزيل</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-scheduled-report" className={styles.jumpTarget}>التقرير طلع لما شغّلناه يدويًا. هل بيطلع بموعده؟</summary>
+        <p><strong>مثال افتراضي:</strong> الشرط إن تقرير الواجبات الداخلي يتولّد تلقائيًا بالموعد المتفق عليه. الفريق ضغط «ولّد الآن» في بيئة التجربة، وفتح تقريرًا جديدًا ببيانات اصطناعية. ما راقب أي تشغيل تلقائي.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو نجح وشو لسه؟</dt><dd>التوليد اليدوي نجح في المثال. التشغيل المجدول لم يُفحص؛ وجود تقرير جديد ما بيقول كيف بدأ. خلّي قرار الإصدار معلّق إذا الجدولة شرط للتسليم.</dd></div>
+          <div><dt>شو تفحص؟</dt><dd>على النسخة المرشّحة ببيئة اختبار معزولة، حدّد الموعد والمنطقة الزمنية ونافذة الانتظار المقبولة قبل الفحص. تأكّد إنه ما في تقرير جديد قبل الموعد. من دون ضغط «ولّد الآن»، راقب أثر بدء التشغيل من المجدول واربطه بتقرير جديد قابل للفتح لنفس الفترة. لا تستخدم بيانات حقيقية ولا ترسل التقرير لحدا.</dd></div>
+          <div><dt>شو تكتب بالنتيجة؟</dt><dd>إذا توقّفت قبل نهاية النافذة، سجّل «الفحص لم يكتمل». إذا انتهت النافذة وتحقّقت إن التقرير ما تولّد، سجّل فشل شرط التوليد ضمن المهلة، من غير ما تفترض سبب الفشل. إذا ما قدرت تعرف شو بدأ التوليد، سجّل مصدر التشغيل غير مؤكّد. هاي خطة فحص، مش تجربة شغّلناها.</dd></div>
+        </dl>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الجدولة</a>
           <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
         </div>
       </details>

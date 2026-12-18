@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(15);
+      await expect(links).toHaveCount(16);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -301,6 +301,47 @@ test('a save on a mixed rollout identifies both versions, not the planned pair',
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('release evidence separates a manual success from the scheduled trigger and result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/learn/production/18';
+    await page.goto(route + '#release-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'التشغيل اليدوي مش فحصًا للجدولة', exact: true }).press('Enter');
+    await expect(page).toHaveURL(route + '#release-scheduled-report');
+    const summary = page.locator('summary#release-scheduled-report');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    for (const text of [
+      'التوليد اليدوي نجح في المثال',
+      'التشغيل المجدول لم يُفحص',
+      'الموعد والمنطقة الزمنية ونافذة الانتظار',
+      'اربطه بتقرير جديد قابل للفتح لنفس الفترة',
+      'إذا توقّفت قبل نهاية النافذة، سجّل «الفحص لم يكتمل»',
+      'مصدر التشغيل غير مؤكّد',
+      'مش تجربة شغّلناها',
+    ]) await expect(example).toContainText(text);
+    await example.getByRole('link', { name: 'افتح قالب توثيق الجدولة', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/عند اشتراط تشغيل مجدول:.*الموعد والمنطقة الزمنية والمهلة، مصدر التشغيل.*اليدوي والتلقائي/);
+    await expect(source).not.toHaveValue(/التوليد اليدوي نجح في المثال/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await source.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
