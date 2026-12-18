@@ -1620,6 +1620,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example.getByText(/الحفظ اشتغل على النسخة A/)).toBeVisible();
       await expect(example).toContainText('فحص الحفظ على B لم يُنفّذ');
       await expect(example).toContainText('النسخة المشاهَدة غير مؤكّدة');
+      const transactions = example.getByRole('region', { name: 'صفحة حالة الخدمة بتقول إنها محدّثة. هل هي اللي حفظت؟' });
+      await expect(transactions).toContainText('والواجب ظهر في تجربة الحفظ والقراءة');
+      await expect(transactions).toContainText('نسخة معالجة هالطلبين غير مؤكّدة');
+      await expect(transactions.getByText('API-2').first().locator('..')).toHaveAttribute('dir', 'ltr');
       const jump = example.getByRole('link', { name: 'افتح قالب توثيق النسخة المشاهَدة' });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
@@ -1631,6 +1635,13 @@ for (const javaScriptEnabled of [true, false]) {
       const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/النسخة التي خدمت رحلة الاختبار فعلًا.*معرّفها ودليل الربط بها/);
       await expect(field).not.toHaveValue(/فحص الحفظ على B/);
+      await expect(field).toHaveValue(/معرّف آمن لكل خطوة مثل الحفظ والقراءة.*افصل ذلك عن معرّف صفحة الحالة/);
+      await expect(field).not.toHaveValue(/API-2/);
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+      ]);
+      expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
