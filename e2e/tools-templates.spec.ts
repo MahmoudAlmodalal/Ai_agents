@@ -12,6 +12,8 @@ test('tool choice starts with the task and links to the exact lesson without scr
     await expect(example).toContainText('ما بتحتاج صلاحية تعديل الملفات');
     await expect(example).toContainText('حدّد الملف والتغيير');
     await expect(example).toContainText('ما بتحتاج ربط خدمة خارجية لمجرد تعديله');
+    await expect(example).toContainText('قراءة الفرق بتأكد إن العبارة دخلت بالوثيقة');
+    await expect(example).toContainText('معيار القبول روجع؛ سلوك التطبيق لم يُفحص');
     const link = example.getByRole('link', { name: 'راجع الفرق بين المحادثة ووكيل البرمجة' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
