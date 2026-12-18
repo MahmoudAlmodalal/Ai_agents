@@ -2253,10 +2253,22 @@ test.describe('production offline bundles', () => {
     await search.fill(TOPIC_SLUG);
     await search.press('Enter');
     await expect(search).toBeFocused();
+    const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
+    const query = '  ' + TOPIC_SLUG + '  ';
+    await search.fill(query);
+    await order.selectOption('course');
     await onlineReader.press('Enter');
     await expect(page).toHaveURL(TOPIC);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('User Flow');
-    expect((await activeBundle(page))?.pointer.bundleId).toBe(original!.pointer.bundleId);
+    await page.goBack();
+    await expect(page).toHaveURL('/saved');
+    await expect(search).toHaveValue(query);
+    await expect(order).toHaveValue('course');
+    await expect(card.getByText('لم تُتحقّق هذه النسخة بعد')).toBeVisible();
+    await expect(readSaved).toHaveCount(0);
+    // Disarm the test-only read denial before inspecting the underlying bundle.
+    await page.evaluate(() => sessionStorage.removeItem('test-one-bundle-denied'));
+    expect(await activeBundle(page)).toEqual(original);
   });
 
   test('adjacent lesson cards label verified offline copies and keep navigation working', async ({ page, context }) => {
@@ -3275,6 +3287,22 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   const update = card.getByRole('link', { name: 'افتح أدوات التحديث في الدرس', exact: true });
   const read = card.getByRole('link', { name: /^قراءة الدرس :/ });
   await expect(update).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
+  await search.fill(TOPIC_SLUG);
+  await order.selectOption('course');
+  const updateHref = await update.getAttribute('href');
+  expect(updateHref).toMatch(new RegExp('^' + TOPIC + '#'));
+  await update.press('Enter');
+  await expect(page).toHaveURL(updateHref!);
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue(TOPIC_SLUG);
+  await expect(order).toHaveValue('course');
+  await expect(update).toBeVisible();
+  // Opening the update tools does not replace the older bundle or reading place.
+  expect(await activeBundle(page)).toEqual(fixture);
+  expect(await page.evaluate(key => localStorage.getItem(key), placeKey)).toBe(place);
 
   await update.focus();
   await context.setOffline(true);

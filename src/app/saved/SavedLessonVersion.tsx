@@ -5,8 +5,8 @@ import { savedLessonFragment } from '@/src/lib/savedLessonFragment';
 
 export const savedLessonVersionLabelId = (slug: string) => savedLessonFragment(slug) + '-version';
 
-export function SavedLessonVersion({ saved, catalog, online, slug }: {
-  saved: number; catalog?: number; online: boolean; slug: string;
+export function SavedLessonVersion({ saved, catalog, online, slug, onOpen }: {
+  saved: number; catalog?: number; online: boolean; slug: string; onOpen?: React.MouseEventHandler<HTMLAnchorElement>;
 }) {
   if (!Number.isSafeInteger(saved) || saved < 1) return null;
   const comparison = compareSavedContentVersion(saved, catalog);
@@ -27,7 +27,7 @@ export function SavedLessonVersion({ saved, catalog, online, slug }: {
         <p>
           هاي النسخة لسه قابلة للقراءة. فتح الدرس ما بيستبدلها. لتحديثها، افتح الدرس وأنت متصل، واختَر «تحديث النسخة المحفوظة» وانتظر تأكيد الحفظ.
         </p>
-        {online && <a data-saved-update-slug={slug} href={`/learn/${encodeURIComponent(slug)}#${READER_ANCHORS.saveTools}`}
+        {online && <a data-saved-update-slug={slug} onClick={onOpen} href={`/learn/${encodeURIComponent(slug)}#${READER_ANCHORS.saveTools}`}
           className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح أدوات التحديث في الدرس
         </a>}

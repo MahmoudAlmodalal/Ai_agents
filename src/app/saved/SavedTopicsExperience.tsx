@@ -678,7 +678,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">الترتيب يغيّر عرض النتائج فقط، وما بيغيّر النسخ المحفوظة.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. بعد القراءة، زر الرجوع في نفس التبويب بيرجعك لنفس البحث إذا المتصفح حفظه.
+              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -812,7 +812,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     {verified && !!item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
                   {verified ? <>
-                    <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} />
+                    <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} onOpen={rememberSearchBeforeReading} />
                     {rollbackTarget && rollbackBundleId && (
                       <p id={rollbackDescriptionId} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
                         النسخة السابقة حُفظت بتاريخ <bdi>{new Date(rollbackTarget.savedAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</bdi>.
@@ -851,10 +851,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   <div className="flex max-w-xs flex-col items-start gap-2">
                     <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
                     {isOnline && Object.prototype.hasOwnProperty.call(currentPlaces, item.slug) && <>
-                      <Link href={`/learn/${item.slug}`} prefetch={false} aria-describedby={`saved-online-only-${item.slug}`}
+                      <a href={`/learn/${item.slug}`} onClick={rememberSearchBeforeReading} aria-describedby={`saved-online-only-${item.slug}`}
                         className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-start text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                         افتح الدرس على الموقع<span className="sr-only">: {item.title}</span>
-                      </Link>
+                      </a>
                       <p id={`saved-online-only-${item.slug}`} className="text-xs leading-6 text-[var(--text-muted)]">للقراءة أثناء الاتصال. فتح الدرس ما بيأكّد سلامة النسخة المحلية ولا بيعيد حفظها.</p>
                     </>}
                   </div>
