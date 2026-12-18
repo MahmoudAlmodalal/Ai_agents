@@ -180,3 +180,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`dashboard project evidence paths do not export or prefill local activity (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      const privateMarker = 'private-recent-learning-marker-only';
+      page.on('download', file => downloads.push(file.suggestedFilename()));
+      await page.addInitScript(marker => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify([marker])), privateMarker);
+      for (const [label, description, href, fieldText] of [
+        ['افتح قالب توثيق اختبار واحد', 'لم يُنفّذ', '/learn/production/15#qa-evidence-worksheet', 'النتيجة التي شاهدتها: [املأ بعد التشغيل فقط]'],
+        ['افتح فهرس أدلة مشروعك', 'الفهرس ما بينشئ نتائج', '/learn/production#portfolio-sheet-source', 'لم يُشغّل'],
+      ]) {
+        await page.goto('/dashboard');
+        const paths = page.getByRole('navigation', { name: 'بدك توثّق شغل مشروعك؟' });
+        await expect(paths).toContainText('من غير ما ينقلوا سجلات المتصفح أو يبدؤوا تنزيلًا');
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        const link = paths.getByRole('link', { name: label, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(link).toHaveAccessibleDescription(new RegExp(description));
+        await link.press('Enter');
+        await expect(page).toHaveURL(href);
+        const target = page.locator(href.slice(href.indexOf('#')));
+        await expect(target).toBeInViewport();
+        const card = target.locator('..');
+        if (!javaScriptEnabled && await card.getAttribute('open') === null) await target.press('Enter');
+        const source = card.getByRole('textbox', { name: 'قالب Markdown' });
+        await expect(source).toBeVisible();
+        const contents = await source.inputValue();
+        expect(contents).toContain(fieldText);
+        expect(contents).not.toContain(privateMarker);
+        expect(downloads).toEqual([]);
+        expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify([privateMarker]));
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
