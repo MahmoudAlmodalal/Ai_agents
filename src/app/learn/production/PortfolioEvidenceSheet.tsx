@@ -1,5 +1,5 @@
 import { PORTFOLIO_SHEET_FILENAME, PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
-import { PORTFOLIO_EVIDENCE_ID, PORTFOLIO_SHEET_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_EVIDENCE_ID, PORTFOLIO_SHEET_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
@@ -69,7 +69,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
         <ul className="grid gap-2 sm:grid-cols-2">
           {PRODUCTION_LESSONS.map(lesson => (
             <li key={lesson.number} className="min-w-0">
-              <a href={`${productionLessonPath(lesson.number)}#evidence-title`} className={`${styles.secondary} min-w-0 w-full flex-wrap justify-start gap-y-0.5 text-start`}>
+              <a href={`${productionLessonPath(lesson.number)}#${PRODUCTION_OUTPUT_ID}`} className={`${styles.secondary} min-w-0 w-full flex-wrap justify-start gap-y-0.5 text-start`}>
                 <span>المحاضرة {lessonNumber.format(lesson.number)}</span>
                 <code dir="ltr" className="min-w-0 break-all text-xs">{lesson.artifact}</code>
               </a>

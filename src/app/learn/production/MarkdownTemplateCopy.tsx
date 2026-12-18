@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
-import { PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath, productionWorksheetCardPath } from '@/src/lib/productionAnchors';
+import { PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath, productionWorksheetCardPath } from '@/src/lib/productionAnchors';
 
 function hasFullSelection(source: HTMLTextAreaElement) {
   return document.activeElement === source && source.value.length > 0 &&
@@ -89,6 +89,7 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
         {worksheet && <a href="#lesson-entry" className={styles.secondary}>راجع شو تجهّز قبل تعبئة القالب</a>}
         {worksheet && <a href={`#${PRODUCTION_GATE_ID}`} className={styles.secondary}>راجع شروط تسليم المحاضرة</a>}
+        {worksheet && <a href={`#${PRODUCTION_OUTPUT_ID}`} className={styles.secondary}>شوف شو المطلوب في مخرج المحاضرة</a>}
         {worksheet && <a href={productionLessonCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة المحاضرة <bdi dir="ltr">{worksheet.lesson}</bdi> في الخريطة</a>}
         {worksheet && <a href={productionWorksheetCardPath(worksheet.lesson)} className={styles.secondary}>ارجع لبطاقة القالب في الفهرس</a>}
         {worksheet && <div className="basis-full">

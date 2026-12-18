@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -30,7 +30,7 @@ const lessonSections = [
   ['lesson-example', 'المثال والتمرين'],
   [PRODUCTION_LAB_ID, 'التطبيق'],
   [PRODUCTION_GATE_ID, 'قبل أن تسلّم'],
-  ['evidence-title', 'مخرج المحاضرة'],
+  [PRODUCTION_OUTPUT_ID, 'مخرج المحاضرة'],
   ['project-prompts-title', 'البرومبتات'],
 ] as const;
 export const dynamicParams = false;
@@ -95,7 +95,7 @@ export default async function ProductionLessonPage({ params }: Props) {
           <a className={styles.secondary} href="/learn/spec-kit-workflow#spec-kit-analysis-example-title">شوف مثال المتطلّب الناقص من المهام</a>
         </div>}
         <div className={styles.actions}>
-          {previous ? <a className={`${styles.secondary} min-w-0 flex-wrap justify-start`} href={`${productionLessonPath(previous.number)}#evidence-title`}>
+          {previous ? <a className={`${styles.secondary} min-w-0 flex-wrap justify-start`} href={`${productionLessonPath(previous.number)}#${PRODUCTION_OUTPUT_ID}`}>
             {lesson.number === 17 ? 'راجع قرار الميزة السابق (اختياري)' : 'راجع مخرج المحاضرة السابقة'}
             <code dir="ltr" className="min-w-0 break-all">{previous.artifact}</code>
           </a> : <a className={styles.secondary} href="/learn/production/start">افتح خطوات بناء أول ميزة</a>}
@@ -174,10 +174,10 @@ export default async function ProductionLessonPage({ params }: Props) {
         </section>
       </div>
 
-      <section className={styles.evidence} aria-labelledby="evidence-title">
+      <section className={styles.evidence} aria-labelledby={PRODUCTION_OUTPUT_ID}>
         <FileText size={23} aria-hidden="true" />
         <div>
-          <h2 id="evidence-title" tabIndex={-1} className={styles.jumpTarget}>مخرج المحاضرة: <code dir="ltr">{lesson.artifact}</code></h2>
+          <h2 id={PRODUCTION_OUTPUT_ID} tabIndex={-1} className={styles.jumpTarget}>مخرج المحاضرة: <code dir="ltr">{lesson.artifact}</code></h2>
           <p className={styles.artifactSummary}>{lesson.artifactSummary}</p>
           <p>اكتب ما نفّذته، وكيف تحققت منه، وما بقي غير مؤكد. لو استخدمت <bdi dir="ltr">AI Agent</bdi>، اطلب منه مراجعة الدليل فقط وتحديد ما ينقصه. راجع ملاحظاته بنفسك قبل تغيير مشروعك أو نسب أي نتيجة للاختبار.</p>
           {lesson.number === 14 && <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.cardLink} inline-flex min-h-[44px] items-center underline`}>افتح قالب مراجعة الربط</a>}

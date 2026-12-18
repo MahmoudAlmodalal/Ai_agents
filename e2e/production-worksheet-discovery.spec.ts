@@ -122,3 +122,46 @@ for (const javaScriptEnabled of [true, false]) {
     });
   }
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  for (const [lecture, worksheet, filename] of submissionRoutes) {
+    test(`lecture ${lecture} links the blank worksheet and its required output both ways (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+      const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+      try {
+        const page = await context.newPage();
+        let downloads = 0;
+        page.on('download', () => downloads++);
+        const path = `/learn/production/${lecture}`;
+        await page.goto(`${path}#${worksheet}`);
+        const summary = page.locator(`summary#${worksheet}`);
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && await details.getAttribute('open') === null) await summary.press('Enter');
+        const source = details.getByRole('textbox', { name: 'قالب Markdown' });
+        await expect(source).toHaveAttribute('readonly', '');
+        const before = await source.inputValue();
+        const outputLink = details.getByRole('navigation', { name: 'من القالب إلى المحاضرة' })
+          .getByRole('link', { name: 'شوف شو المطلوب في مخرج المحاضرة', exact: true });
+        expect((await outputLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await outputLink.press('Enter');
+        await expect(page).toHaveURL(`${path}#evidence-title`);
+        const section = page.getByRole('region', { name: `مخرج المحاضرة: ${filename}` });
+        const heading = section.getByRole('heading');
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        await expect(section).toContainText('ما بقي غير مؤكد');
+        const back = section.locator(`a[href="#${worksheet}"]`);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(`${path}#${worksheet}`);
+        await expect(summary).toBeFocused();
+        if (!javaScriptEnabled && await details.getAttribute('open') === null) await summary.press('Enter');
+        await expect(source).toHaveValue(before);
+        await expect(source).toBeVisible();
+        expect(downloads).toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+}
