@@ -524,3 +524,48 @@ test('the late-error example links to the distinct older-success practice', asyn
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a warm retry keeps first-save evidence and a cold retest separate (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/17';
+      await page.goto(route);
+      await page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' }).getByRole('link', { name: 'جاهزية الحفظ' }).press('Enter');
+      await expect(page).toHaveURL(route + '#clean-start-readiness');
+      const summary = page.locator('summary#clean-start-readiness');
+      await expect(summary).toBeFocused();
+      const answer = summary.locator('..');
+      if (!javaScriptEnabled && await answer.getAttribute('open') === null) await summary.press('Enter');
+      const example = answer.getByRole('region', { name: 'نجح الحفظ بعد الانتظار. هل انحلّت مشكلة أول حفظ؟' });
+      await expect(example).toContainText('أول حفظ فشل قبل الجاهزية');
+      await expect(example).toContainText('الحفظ والقراءة نجحا بعد الجاهزية');
+      await expect(example).toContainText('مش مدة انتظار ثابتة');
+      await expect(example).toContainText('فحص التعديل من تشغيل جديد لم يُنفّذ');
+      const jump = answer.getByRole('link', { name: 'افتح قالب توثيق أول حفظ وإعادته' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#clean-start-worksheet');
+      const worksheet = page.locator('summary#clean-start-worksheet');
+      await expect(worksheet).toBeFocused();
+      const details = worksheet.locator('..');
+      if (!javaScriptEnabled && await details.getAttribute('open') === null) await worksheet.press('Enter');
+      const source = details.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/وقت أول محاولة ونتيجتها.*دليل الجاهزية.*نتيجة الحفظ والقراءة.*إعادة الفحص من تشغيل جديد/);
+      await expect(source).not.toHaveValue(/أول حفظ فشل|عشرين ثانية/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        details.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('local-deployment.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(await source.inputValue());
+      await page.goBack();
+      await expect(page).toHaveURL(route + '#clean-start-readiness');
+      await expect(example).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
