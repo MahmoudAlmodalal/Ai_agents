@@ -26,6 +26,9 @@ test('a partially approved screen yields a bounded task and a blank decision rec
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const draft = summary.locator('..').locator('pre');
     await expect(draft).toContainText('داخل نطاق الموافقة / خارج النطاق / لم يُحسم');
+    await expect(draft).toContainText('ما اعتمد من الشكل، وما اعتُمد من سلوك التفاعل');
+    await expect(draft).toContainText('السلوك الذي يحتاج اتفاقًا، المهمة التي تنتظره');
+    await expect(draft).not.toContainText('يرسله مباشرة');
     await expect(draft).not.toContainText('قائمة المعدات');
   } finally {
     await context.close();
