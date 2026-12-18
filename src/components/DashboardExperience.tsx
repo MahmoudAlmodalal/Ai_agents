@@ -549,6 +549,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الزيارة وموضع القراءة والمحاولة؟</summary>
           <ul className="list-disc space-y-2 pb-3 ps-5">
             <li><strong>فتحت درسًا:</strong> بتظهر زيارة، حتى لو ما قرأته كله.</li>
+            <li><strong>رجعت تفتح نفس الدرس:</strong> بيرجع لأول القائمة بدون سطر مكرّر. العدد بيمثّل المواضيع الأخيرة المسجّلة هون، مش عدد مرات الفتح ولا عدد الدروس اللي خلّصتها.</li>
             <li><strong>حفظت موضع قراءة:</strong> رابط «تابع من» بيرجعك للقسم اللي اخترته، مش دليل إنك خلّصت الأقسام قبله.</li>
             <li><strong>ما أرسلت فحص المفاهيم:</strong> ما في محاولة جديدة مسجّلة من هالزيارة. هذا ما بيحكي إذا جرّبت من جهاز أو متصفح ثاني.</li>
           </ul>

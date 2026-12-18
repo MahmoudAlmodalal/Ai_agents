@@ -1452,6 +1452,31 @@ test('recent visits surface an explicitly saved reading place but do not export 
   await expect(page.locator('#reader-checklist')).toBeFocused();
 });
 
+test('reopening a lesson updates recency without adding a duplicate or a completion', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const first = 'project-idea-mvp';
+  const second = 'discovery-grill-me';
+  const storedVisits = () => page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_recently_viewed') ?? '[]'));
+  for (const [slug, expected] of [[first, [first]], [second, [second, first]], [first, [first, second]]] as const) {
+    await page.goto(`/learn/${slug}`);
+    await expect.poll(storedVisits).toEqual(expected);
+  }
+  await page.goto('/dashboard');
+  const recent = page.getByRole('region', { name: 'زيارات المواضيع الأخيرة' });
+  const rows = recent.locator('[data-dashboard-reading-entry]');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0).locator(':scope > div > a')).toHaveAttribute('href', `/learn/${first}`);
+  await expect(rows.nth(1).locator(':scope > div > a')).toHaveAttribute('href', `/learn/${second}`);
+  const guide = recent.getByText('شو الفرق بين الزيارة وموضع القراءة والمحاولة؟', { exact: true });
+  expect((await guide.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await guide.press('Enter');
+  await expect(guide).toBeFocused();
+  await expect(guide.locator('..')).toContainText('بيرجع لأول القائمة بدون سطر مكرّر');
+  await expect(guide.locator('..')).toContainText('مش عدد مرات الفتح ولا عدد الدروس اللي خلّصتها');
+  await expect(rows.getByRole('link', { name: /تابع من|اعرض آخر محاولة/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
 test('optional five-minute sheet works from the extracted materials ZIP with no network or scripts', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
   const materials = page.getByTestId('course-materials-export');
