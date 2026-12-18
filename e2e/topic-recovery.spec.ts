@@ -105,11 +105,28 @@ test.describe('without JavaScript', () => {
     const response = await page.goto('/learn/missing-lesson-without-scripts');
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
-    const fallback = page.getByRole('region', { name: 'دور على الدرس اللي كنت بدك تفتحه' }).getByRole('link', { name: 'فهرس الموضوعات', exact: true });
-    await expect(fallback).toBeVisible();
-    await fallback.click();
-    await expect(page).toHaveURL(/\/#topics$/);
-    await expect(page.locator('#topics')).toBeVisible();
+    const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
+    await expect(routes.getByRole('link')).toHaveCount(3);
+    for (const link of await routes.getByRole('link').all()) {
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await routes.getByRole('link', { name: 'كل الدروس حسب المرحلة' }).press('Enter');
+    await expect(page).toHaveURL('/learn#learn-stage-index');
+    await expect(page.locator('#learn-stage-index')).toBeFocused();
+    await page.getByRole('navigation', { name: 'اختصارات المراحل الست' }).getByRole('link').last().press('Enter');
+    await expect(page).toHaveURL('/learn#overview-stage-06');
+    await page.locator('#overview-stage-06-lessons').press('Enter');
+    await page.locator('#overview-topic-project-portfolio-entry').press('Enter');
+    await expect(page).toHaveURL('/learn/project-portfolio-entry');
+  });
+
+  test('the non-interactive recovery panel opens the prompt catalog directly', async ({ page }) => {
+    expect((await page.goto('/prompts/old-unpublished-prompt'))?.status()).toBe(404);
+    const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
+    await routes.getByRole('link', { name: 'فهرس البرومبتات' }).press('Enter');
+    await expect(page).toHaveURL('/prompts#prompt-catalog');
+    await expect(page.locator('#prompt-catalog')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
 
