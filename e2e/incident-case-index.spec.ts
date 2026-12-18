@@ -150,6 +150,18 @@ test('partial telemetry shows possible bounds without claiming an observed failu
     await expect(example).toContainText('إذا النتائج الـ٦٠ تخص محاولات مختلفة');
     await expect(example).toContainText('نطاق احتمالات من ٠٪ إلى ٤٠٪، مش قياس فعلي');
     await expect(example).toContainText('ما في دليل كافٍ لإغلاق الحادث');
+    const equality = example.getByRole('region', { name: 'العدادان بيقولوا ١٠٠. هل نفس المحاولات؟', exact: true });
+    await expect(equality).toContainText('ونتيجتين لمحاولتين من فترة سابقة');
+    await expect(equality).toContainText('٠ فشل من ٩٨ محاولة مقاسة في الفترة؛ نتيجتان غير معروفتين من أصل ١٠٠');
+    await expect(equality).toContainText('تطابق المحاولات غير مؤكّد');
+    await example.getByRole('link', { name: 'افتح قالب سجل الحادث الفارغ', exact: true }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/مطابقة المحاولات والنتائج لنفس الفترة:.*عدد المعرّفات المطابقة.*المحاولات بلا نتيجة/);
+    await expect(field).not.toHaveValue(/٩٨|نتيجتان غير معروفتين/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
