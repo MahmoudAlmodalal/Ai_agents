@@ -40,20 +40,49 @@ export default function ToolsPage() {
 
   React.useEffect(() => {
     if (!returnLink) return;
-    const frame = requestAnimationFrame(() => {
+    let frame = 0;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      setReturnLink(null);
+    };
+    const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
+    for (const event of inputEvents) window.addEventListener(event, finish, { capture: true, passive: true });
+    frame = requestAnimationFrame(() => {
       const links = returnLink.toolName
         ? document.querySelectorAll<HTMLAnchorElement>('a[data-course-tool-topic]')
         : references.current?.querySelectorAll<HTMLAnchorElement>('a[href]');
       const link = Array.from(links ?? []).find(item => item.href === returnLink.destination
         && item.dataset.courseToolTopic === returnLink.toolName);
       const active = document.activeElement;
-      if (link && (active === document.body || active === document.documentElement || active === link || active?.id === 'main-content')) {
-        link.focus({ preventScroll: true });
-        link.scrollIntoView({ behavior: 'instant', block: 'center' });
+      if (!link || (active !== document.body && active !== document.documentElement && active !== link && active?.id !== 'main-content')) {
+        finish();
+        return;
       }
-      setReturnLink(null);
+      link.focus({ preventScroll: true });
+      link.scrollIntoView({ behavior: 'instant', block: 'center' });
+
+      // Browser/router scroll restoration can land after the first focus.
+      // Check briefly, but never pull the viewport back after learner input.
+      const deadline = performance.now() + 180;
+      function keepVisible(now: number) {
+        if (!link?.isConnected || document.activeElement !== link) {
+          finish();
+          return;
+        }
+        const { top, bottom } = link.getBoundingClientRect();
+        const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+        if (top < header || bottom > window.innerHeight) {
+          link.scrollIntoView({ behavior: 'instant', block: 'center' });
+        }
+        if (now < deadline) frame = requestAnimationFrame(keepVisible);
+        else finish();
+      }
+      frame = requestAnimationFrame(keepVisible);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const event of inputEvents) window.removeEventListener(event, finish, true);
+    };
   }, [returnLink]);
 
   function rememberReference(event: React.MouseEvent<HTMLElement>) {

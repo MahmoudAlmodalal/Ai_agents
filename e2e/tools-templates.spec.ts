@@ -657,31 +657,68 @@ test('returning from a tool reference restores the search and agent category wit
   await expect(stages.getByRole('button', { name: /^كل المراحل/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the exact tool lesson link restores both filters and its card focus on Back', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto('/tools');
-  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
-  const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
-  const design = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
-  await search.fill('Stitch');
-  await cli.press('Enter');
-  await design.press('Enter');
-  const link = page.getByRole('link', { name: 'موضوع الاستخدام: Google Stitch', exact: true });
-  await expect(link).toHaveAttribute('href', '/learn/stitch-reference-screen');
-  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await link.press('Enter');
-  await expect(page).toHaveURL('/learn/stitch-reference-screen');
-  await page.goBack();
-  await expect(page).toHaveURL('/tools');
-  await expect(search).toHaveValue('Stitch');
-  await expect(cli).toHaveAttribute('aria-pressed', 'true');
-  await expect(design).toHaveAttribute('aria-pressed', 'true');
-  await expect(link).toBeFocused();
-  await expect(link).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  const serialized = await page.evaluate(() => JSON.stringify({ history: window.history.state, local: { ...localStorage }, session: { ...sessionStorage } }));
-  expect(serialized).not.toContain('Stitch');
-});
+for (const scroll of ['normal', 'late restoration', 'learner scroll'] as const) {
+  test(`the exact tool lesson link restores both filters and its card focus on Back (${scroll})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/tools');
+    const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+    const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+    const design = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+    await search.fill('Stitch');
+    await cli.press('Enter');
+    await design.press('Enter');
+    const link = page.getByRole('link', { name: 'موضوع الاستخدام: Google Stitch', exact: true });
+    await expect(link).toHaveAttribute('href', '/learn/stitch-reference-screen');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/stitch-reference-screen');
+    if (scroll !== 'normal') {
+      await page.evaluate(learnerScroll => {
+        // Simulate a browser restoring a stale scroll position after app focus.
+        const onFocus = (event: FocusEvent) => {
+          if (!(event.target instanceof HTMLAnchorElement) || event.target.dataset.courseToolTopic !== 'Google Stitch') return;
+          document.removeEventListener('focusin', onFocus);
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (learnerScroll) window.dispatchEvent(new WheelEvent('wheel', { deltaY: -1000 }));
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            document.documentElement.dataset.testToolsLateScroll = 'yes';
+          }));
+        };
+        document.addEventListener('focusin', onFocus);
+      }, scroll === 'learner scroll');
+    }
+    await page.goBack();
+    await expect(page).toHaveURL('/tools');
+    await expect(search).toHaveValue('Stitch');
+    await expect(cli).toHaveAttribute('aria-pressed', 'true');
+    await expect(design).toHaveAttribute('aria-pressed', 'true');
+    await expect(link).toBeFocused();
+    if (scroll !== 'normal') await expect(page.locator('html')).toHaveAttribute('data-test-tools-late-scroll', 'yes');
+    if (scroll === 'learner scroll') {
+      const positions = await page.evaluate(() => new Promise<number[]>(resolve => {
+        const samples: number[] = [];
+        const start = performance.now();
+        function sample() {
+          samples.push(window.scrollY);
+          if (performance.now() - start > 220) resolve(samples);
+          else requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      }));
+      expect(positions.every(position => position === 0)).toBe(true);
+    } else {
+      await expect(link).toBeInViewport();
+      await expect.poll(() => link.evaluate(node => {
+        const { top, bottom } = node.getBoundingClientRect();
+        const header = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+        return top >= header && bottom <= innerHeight;
+      })).toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const serialized = await page.evaluate(() => JSON.stringify({ history: window.history.state, local: { ...localStorage }, session: { ...sessionStorage } }));
+    expect(serialized).not.toContain('Stitch');
+  });
+}
 
 test('the model directory labels Gemini 2.5 Pro historical without recommending it for new work', async ({ page }) => {
   await page.goto('/models');
