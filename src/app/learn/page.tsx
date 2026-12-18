@@ -15,7 +15,7 @@ import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout'
 import { BidiText } from '@/src/components/BidiText';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
 
 export const metadata = coursePageMetadata(
@@ -32,6 +32,13 @@ const stageWorkingResources: Record<string, { href: string; action: string; deta
   '05': { href: `/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`, action: 'افتح مسودة نتائج الاختبار', detail: 'مسودة فارغة لتكتب شو توقّعت، وشو شفت، وشو ما جرّبته.' },
   '06': { href: PORTFOLIO_SHEET_PATH, action: 'افتح قالب فهرس أدلة التسليم', detail: 'قالب فارغ لجمع روابط أدلتك، مش إثبات نشر أو تسليم.' },
 };
+
+const starterFileLessons = [
+  { file: PROJECT_STARTER_DRAFTS[0].path, href: `/learn/${PROJECT_STARTER_DRAFTS[0].topic}`, purpose: 'تحديد المشكلة والمستخدم وأصغر نسخة' },
+  { file: 'docs/user-flow.md', href: '/learn/user-flow-modeling', purpose: 'رسم رحلة واحدة وفروعها' },
+  { file: 'docs/FRONTEND_TASKS.md', href: '/learn/frontend-architecture-planning', purpose: 'كتابة أول مهمة واجهة قابلة للفحص' },
+  { file: 'qa-evidence.md', href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), purpose: 'فتح قالب المحاضرة ١٥ لتوثيق فحص واحد' },
+] as const;
 
 function StageDeliverable({ text }: { text: string }) {
   // Only a real document path is code. Keep learner-facing prose in RTL and
@@ -83,6 +90,7 @@ export default function LearnOverviewPage() {
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
               <a href="#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل مباشرة لاختصارات المراحل</a>
               <a href="/start#start-route-title" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</a>
+              <a href="#learn-starter-files" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">روح للدرس حسب اسم ملف البداية</a>
               <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
                 <a href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
                 <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
@@ -128,6 +136,19 @@ export default function LearnOverviewPage() {
             </div>
           </div>
         </header>
+
+        <section aria-labelledby="learn-starter-files" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <h2 id="learn-starter-files" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دروس ملفات البداية الأربعة</h2>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا اخترت مخرج البداية من صفحة «ابدأ هنا»، اختَر اسم ملفه لتوصل للشرح. هاي روابط قراءة، ما بتنشئ ملف بمشروعك ولا بتنزل شي لحالها.</p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            {starterFileLessons.map(({ file, href, purpose }) => <li key={file} className="min-w-0">
+              <a href={href} className="flex min-h-[44px] min-w-0 flex-wrap items-baseline gap-x-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <bdi dir="ltr" className="min-w-0"><code>{file}</code></bdi>
+                <span className="min-w-0">{purpose}</span>
+              </a>
+            </li>)}
+          </ul>
+        </section>
 
         <ProductionTrackCallout />
 

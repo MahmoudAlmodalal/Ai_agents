@@ -360,3 +360,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('starter filenames open the exact learning destination without scripts or automatic downloads', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/learn');
+    await page.getByRole('link', { name: 'روح للدرس حسب اسم ملف البداية', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn#learn-starter-files');
+    const index = page.getByRole('region', { name: 'دروس ملفات البداية الأربعة' });
+    await expect(index.getByRole('heading')).toBeFocused();
+    await expect(index.getByRole('link')).toHaveCount(4);
+    for (const [file, href] of [
+      ['docs/PROJECT_CONTEXT.md', '/learn/project-idea-mvp'],
+      ['docs/user-flow.md', '/learn/user-flow-modeling'],
+      ['docs/FRONTEND_TASKS.md', '/learn/frontend-architecture-planning'],
+      ['qa-evidence.md', '/learn/production/15#qa-evidence-worksheet'],
+    ] as const) {
+      const link = index.getByRole('link').filter({ has: page.getByText(file, { exact: true }) });
+      await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(href);
+      await page.goBack();
+      await expect(page).toHaveURL('/learn#learn-starter-files');
+    }
+    expect(downloads).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
