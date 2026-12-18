@@ -36,6 +36,21 @@ export type CurrentReaderPlaces = Record<string, { version: number; sections: Re
 
 const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
+const SAVED_LIBRARY_ID = 'saved-local-library';
+const SAVED_OFFLINE_GUIDE_ID = 'saved-offline-guide';
+
+const jumpToSavedPanel: MouseEventHandler<HTMLAnchorElement> = event => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const target = document.getElementById(event.currentTarget.hash.slice(1));
+  if (!target) return;
+  // Keep the query, sort and existing history while jumping within this page.
+  event.preventDefault();
+  const disclosure = target.tagName === 'SUMMARY' ? target.parentElement : null;
+  if (disclosure instanceof HTMLDetailsElement) disclosure.open = true;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'start' });
+};
+
 function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   item: SavedTopicMetadata;
   isOnline: boolean;
@@ -478,15 +493,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <p className="mt-2 text-sm sm:text-base text-[var(--text-muted)] max-w-2xl">
               افتح نسخة الدرس من نفس الجهاز ونفس ملف المتصفح (البروفايل) اللي حفظت منه. النسخة ما بتنتقل لملف ثاني أو لنافذة خفية.
             </p>
-            <a href="#saved-local-library" onClick={(event) => {
-              if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              const target = document.getElementById('saved-local-library');
-              if (!target) return;
-              // Avoid a fragment history entry resetting the active search on popstate.
-              event.preventDefault();
-              target.focus({ preventScroll: true });
-              target.scrollIntoView({ block: 'start' });
-            }} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               انتقل لقائمة الدروس المحفوظة
             </a>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--text-muted)]">
@@ -496,12 +503,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               عند الاتصال، القراءة ممكن تفتح نسخة الموقع. بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح. فتح الدرس لحاله ما بيحدّث النسخة المحفوظة.
             </p>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
-              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أجرّب الدرس بدون نت من هون؟</summary>
+              <summary id={SAVED_OFFLINE_GUIDE_ID} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كيف أجرّب الدرس بدون نت من هون؟</summary>
               <ol className="list-decimal space-y-2 pb-3 ps-5 leading-6">
                 <li>بعد تأكيد الحفظ، افصل الاتصال وقت ما بناسبك. من نفس ملف المتصفح، افتح المحفوظات من جديد واضغط «قراءة الدرس». تبويب كان مفتوح من قبل ما بكفّي.</li>
                 <li>افتح الشي اللي رح تحتاجه: القسم، كود المخطط أو سؤال من الاختبار المحفوظ. إذا ظهر المخطط بس ما فتحت الكود، سجّل إن المعاينة فتحت والكود لسه ما جرّبته.</li>
                 <li>إذا النسخة ما فتحت، ارجع للاتصال وأعد فحصها من نفس ملف المتصفح. ما في داعي تحذف بيانات المتصفح عشان تتأكد. الفيديو والمحرّر الخارجي بيضلّوا بحاجة لاتصال.</li>
               </ol>
+              <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لقائمة المحفوظات</a>
             </details>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟</summary>
@@ -596,7 +604,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       </dialog>
 
       {/* Main List */}
-      <section id="saved-local-library" tabIndex={-1} className="mt-8 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
+      <section id={SAVED_LIBRARY_ID} tabIndex={-1} className="mt-8 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
         {!loading && linkedLesson && readStatus === 'ready' && canSaveOffline && !savedTopics.some((topic) => topic.slug === linkedLesson) && (
           <div className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
             <p role="status">ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.</p>
@@ -706,6 +714,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             )}
           </div>
         )}
+        <a href={`#${SAVED_OFFLINE_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح دليل تجربة الدرس بدون نت</a>
         {!localCheckStarted ? (
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
             <h2 className="font-black text-[var(--text-main)]">فحص المحفوظات ما بلّش بعد</h2>

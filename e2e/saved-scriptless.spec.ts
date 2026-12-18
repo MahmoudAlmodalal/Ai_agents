@@ -34,6 +34,13 @@ for (const mode of ['disabled', 'blocked files'] as const) {
       await jump.press('Enter');
       await expect(page).toHaveURL('/saved#saved-local-library');
       await expect(area).toBeFocused();
+      await area.getByRole('link', { name: 'افتح دليل تجربة الدرس بدون نت', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/saved#saved-offline-guide');
+      await expect(offlineGuide).toBeFocused();
+      await expect(steps).toBeVisible();
+      await offlineGuide.locator('..').getByRole('link', { name: 'ارجع لقائمة المحفوظات', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/saved#saved-local-library');
+      await expect(area).toBeFocused();
       await expect(area).toHaveAttribute('aria-busy', 'false');
       await expect(area.getByRole('heading', { name: 'فحص المحفوظات ما بلّش بعد' })).toBeVisible();
       await expect(area).toContainText('عرض القائمة يحتاج JavaScript');

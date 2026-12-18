@@ -124,6 +124,17 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('ai-coding-agent');
   await expect(sort).toHaveValue('course');
+  const localHelp = library.getByRole('link', { name: 'افتح دليل تجربة الدرس بدون نت', exact: true });
+  expect((await localHelp.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await localHelp.press('Enter');
+  await expect(offlineGuide).toBeFocused();
+  await expect(checklist).toBeVisible();
+  await expect(page).toHaveURL('/saved');
+  await offlineGuide.locator('..').getByRole('link', { name: 'ارجع لقائمة المحفوظات', exact: true }).press('Enter');
+  await expect(library).toBeFocused();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue('ai-coding-agent');
+  await expect(sort).toHaveValue('course');
   await search.press('Enter');
   await expect(read).toBeFocused();
   const [response] = await Promise.all([
