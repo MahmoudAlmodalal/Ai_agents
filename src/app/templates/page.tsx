@@ -5,7 +5,7 @@ import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
 export const metadata = coursePageMetadata(
@@ -167,6 +167,16 @@ export default function TemplatesPage() {
       <section aria-labelledby="template-test-results-title" className="my-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
         <h2 id="template-test-results-title" className="text-xl font-black">مسودة لتوثيق الاختبارات</h2>
         <p className="mt-2 pb-3 text-sm leading-7 text-[var(--text-muted)]">سجّل كل حالة لوحدها: شو توقعت، شو شفت، وشو لسه ما شغّلته. بعدين اربط التقرير بملف التسليم بدل تكرار النتائج.</p>
+        <nav aria-label="اختَر ملف توثيق الاختبار" className="mb-4 grid gap-2 sm:grid-cols-2">
+          <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 pb-3">
+            <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} aria-describedby="template-test-practice-help" className={`inline-flex min-h-[44px] items-center rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>تمرّن على حالة واحدة من المحاضرة</a>
+            <p id="template-test-practice-help" className="text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr"><code>qa-evidence.md</code></bdi> ورقة تدريب فارغة لتمييز المتوقّع عن المشاهَد. تعبئة المثال ما بتثبت نتيجة على مشروعك.</p>
+          </div>
+          <div className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 pb-3">
+            <a href={`#${PROJECT_TEST_RESULTS_DRAFT.id}`} aria-describedby="template-test-report-help" className={`inline-flex min-h-[44px] items-center rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>وثّق فحوصات مشروعك للتسليم</a>
+            <p id="template-test-report-help" className="text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr"><code>{PROJECT_TEST_RESULTS_DRAFT.path}</code></bdi> مسودة تقرير تحتفظ فيها بمحاولاتك الفعلية والنسخ وحالات «لم يُشغّل».</p>
+          </div>
+        </nav>
         <nav aria-label="أمثلة توثيق الاختبار حسب الحالة" className="mb-3 flex flex-wrap gap-x-3 text-sm">
           {[
             ['qa-partial-check', 'فحصت جزءًا من المعيار'],

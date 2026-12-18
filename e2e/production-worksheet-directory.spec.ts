@@ -351,3 +351,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`templates separate a QA practice from a project test report (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', file => downloads.push(file.suggestedFilename()));
+      const route = '/templates';
+      await page.goto(route);
+      const guide = page.getByRole('navigation', { name: 'اختَر ملف توثيق الاختبار' });
+      const practice = guide.getByRole('link', { name: 'تمرّن على حالة واحدة من المحاضرة' });
+      const report = guide.getByRole('link', { name: 'وثّق فحوصات مشروعك للتسليم' });
+      await expect(practice).toHaveAccessibleDescription(/qa-evidence.md.*تعبئة المثال ما بتثبت نتيجة على مشروعك/);
+      await expect(report).toHaveAccessibleDescription(/docs\/TEST_RESULTS.md.*محاولاتك الفعلية/);
+      for (const link of [practice, report]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await practice.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      await expect(page.locator('#qa-evidence-worksheet')).toBeFocused();
+      await page.goto(route);
+      await report.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      const draft = page.locator('#starter-test-results');
+      await expect(draft).toBeFocused();
+      if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+      await expect(draft.locator('..').locator('pre')).toContainText('لم يُشغّل');
+      expect(downloads).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}
