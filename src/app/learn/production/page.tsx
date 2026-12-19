@@ -79,7 +79,7 @@ export default function ProductionTrackPage() {
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
-          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك. للمراجعة السريعة، رابط «طبّق المحاضرة» بيفتح خطوات التطبيق مباشرة.</p>
+          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك. للمراجعة السريعة، «أمثلة المحاضرة» بيفتح الشرح التطبيقي، و«طبّق المحاضرة» بيفتح خطوات التطبيق. رابط القالب بيفتح نسخة فارغة تكتب فيها، بدون تنزيل تلقائي.</p>
         </div>
         <a className={`${styles.secondary} mb-3`} href={CORE_TOPIC_NUMBER_INDEX_PATH}>قصدي رقم موضوع أساسي: افتح فهرس المواضيع</a>
         <ol className={styles.lessonList}>
@@ -109,9 +109,14 @@ export default function ProductionTrackPage() {
                 <a className={styles.secondary} href={`${productionLessonPath(lesson.number)}#${PRODUCTION_LAB_ID}`}>
                   طبّق المحاضرة <bdi dir="ltr">{lesson.number}</bdi>
                 </a>
-                {worksheet && <a className={`${styles.secondary} min-w-0 flex-wrap`} href={productionWorksheetPath(lesson.number, worksheet.id)}>
-                  <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
-                </a>}
+                {worksheet && <>
+                  <a className={styles.secondary} href={productionWorksheetPath(lesson.number, worksheet.examplesId)}>
+                    أمثلة المحاضرة <bdi dir="ltr">{lesson.number}</bdi>
+                  </a>
+                  <a className={`${styles.secondary} min-w-0 flex-wrap`} href={productionWorksheetPath(lesson.number, worksheet.id)}>
+                    <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
+                  </a>
+                </>}
               </li>
             );
           })}

@@ -169,3 +169,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the lecture index opens teaching examples independently of practice and blank worksheets (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production#lectures');
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      for (const { lesson: number, examplesId, id, artifact } of PRODUCTION_WORKSHEETS) {
+        const route = '/learn/production/' + number;
+        const card = page.locator('#production-lecture-' + number).locator('..');
+        const practice = card.getByRole('link', { name: 'طبّق المحاضرة ' + number, exact: true });
+        const example = card.getByRole('link', { name: 'أمثلة المحاضرة ' + number, exact: true });
+        const sheet = card.getByRole('link', { name: 'قالب المحاضرة: ' + artifact, exact: true });
+        await expect(practice).toHaveAttribute('href', route + '#lab-title');
+        await expect(example).toHaveAttribute('href', route + '#' + examplesId);
+        await expect(sheet).toHaveAttribute('href', route + '#' + id);
+        await expect(example).not.toHaveAttribute('download');
+        expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await practice.focus();
+        await page.keyboard.press('Tab');
+        await expect(example).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page).toHaveURL(route + '#' + examplesId);
+        const target = page.locator('#' + examplesId);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        const footer = page.getByRole('navigation', { name: 'التنقل بين المحاضرات' });
+        await footer.locator(`a[href="/learn/production#production-lecture-${number}"]`).press('Enter');
+        await expect(page.locator('#production-lecture-' + number)).toBeFocused();
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

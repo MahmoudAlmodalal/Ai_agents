@@ -62,7 +62,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
       const returnToTopics = index.getByRole('link', { name: 'قصدي رقم موضوع أساسي: افتح فهرس المواضيع' });
-      await expect(index.getByRole('link')).toHaveCount(22);
+      await expect(index.getByRole('link')).toHaveCount(1 + 4 * PRODUCTION_WORKSHEETS.length);
       await page.keyboard.press('Tab');
       await expect(returnToTopics).toBeFocused();
       await page.keyboard.press('Tab');
@@ -162,6 +162,8 @@ test('each production card opens its exact blank worksheet without starting a do
       const card = page.locator(`#production-lecture-${lesson}`);
       await expect(card).toBeFocused();
       await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await expect(card.locator('..').getByRole('link', { name: `أمثلة المحاضرة ${lesson}`, exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       const link = card.locator('..').getByRole('link', { name: `قالب المحاضرة: ${artifact}`, exact: true });
       await expect(link).toBeFocused();
