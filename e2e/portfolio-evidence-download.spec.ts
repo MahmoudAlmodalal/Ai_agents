@@ -138,6 +138,16 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
     await expect(combined.locator('..')).toContainText('ب: ظهور سجل قديم بعد التحديث');
     await expect(combined.locator('..')).toContainText('على نفس النسخة وبنفس معرّف الواجب');
     await expect(combined.locator('..')).toContainText('الرحلة المجمّعة لم تُفحص');
+    const duplicate = caseExample.getByText('عندي تقرير ونسخة PDF منه. أنسبهم لتجربتين؟', { exact: true });
+    expect((await duplicate.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await duplicate.press('Enter');
+    await expect(duplicate).toBeFocused();
+    const duplicateExample = duplicate.locator('..');
+    await expect(duplicateExample).toHaveAttribute('open', '');
+    await expect(duplicateExample.locator('code')).toHaveText('RUN-07');
+    await expect(duplicateExample).toContainText('تشغيل واحد، مش اثنين');
+    await expect(duplicateExample).toContainText('علاقة الملفين بالتشغيل غير مؤكّدة');
+    await expect(duplicateExample).toContainText('معرّف التشغيل الجديد وما شاهدته فيه كسطر مستقل');
     const performance = caseExample.getByText('قست وقت النسخة الجديدة بس. بقدر أقول إنها أسرع؟', { exact: true });
     expect((await performance.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await performance.press('Enter');
@@ -163,7 +173,9 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
     ]);
     const downloaded = await readFile(await download.path(), 'utf8');
     expect(downloaded).toBe(await source.inputValue());
-    expect(downloaded).not.toMatch(/FOCUS-01-[AB]|أعدنا فحص الوصول للزر/);
+    expect(downloaded.match(/إذا أرفقت أكثر من ملف لنفس النتيجة/g)).toHaveLength(7);
+    expect(downloaded).toContain('وهل الملفات نسخ من نفس التشغيل أو من تشغيل منفصل / غير مؤكّد / لا ينطبق');
+    expect(downloaded).not.toMatch(/FOCUS-01-[AB]|أعدنا فحص الوصول للزر|RUN-07|تشغيل واحد، مش اثنين/);
     const keyboard = retestExample.getByRole('link', { name: 'راجع الفرق بين الوصول للزر وتفعيله' });
     expect((await keyboard.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await keyboard.press('Enter');
