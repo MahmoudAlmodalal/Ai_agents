@@ -3,6 +3,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clipboard, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
@@ -22,11 +23,11 @@ const jumpLinks = [
   ['cheatsheet-handoff', 'الحفظ والتسليم'],
 ] as const;
 
-function PromptCard({ id, title, text }: { id: string; title: string; text: string }) {
+function PromptCard({ id, title, text, followUp }: { id: string; title: string; text: string; followUp?: { href: string; label: string } }) {
   return (
     <article aria-labelledby={id} className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id={id} className="font-black text-emerald-900 dark:text-emerald-200">{title}</h3>
+        <h3 id={id} tabIndex={-1} className={`rounded-md font-black text-emerald-900 dark:text-emerald-200 ${headingJump}`}>{title}</h3>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <CopyTextWithFallback text={text} contextLabel={title} copyOriginalPrompt />
           <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(text)}`} download={`${id}.txt`} aria-label={`تنزيل النص: ${title}`}
@@ -34,6 +35,7 @@ function PromptCard({ id, title, text }: { id: string; title: string; text: stri
         </div>
       </div>
       <pre tabIndex={0} aria-label={`نص ${title}`} className="mt-4 max-h-64 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md text-start text-xs leading-7 text-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:text-emerald-100" dir="auto">{text}</pre>
+      {followUp && <a href={followUp.href} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">{followUp.label}</a>}
       <noscript><p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">زر النسخ يحتاج JavaScript. تقدر تنزّل النص أو تحدّده وتنسخه يدويًا.</p></noscript>
     </article>
   );
@@ -92,7 +94,9 @@ export default function CheatsheetPage() {
               <a href="/templates#starter-decisions-log" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجلّ القرارات</a>
             </details>
             <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
-            <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt} />
+            <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt}
+              followUp={{ href: '#cheatsheet-review-verdict', label: 'راجع مثال كيف تحكم على نتيجة الفحص' }} />
+            <OpenDetailsFragment prefix="cheatsheet-review-verdict" />
             <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
               <summary id="cheatsheet-review-verdict" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>مثال مراجعة: ناجح، فشل، لم يُنفّذ، أو سؤال مفتوح؟</summary>
               <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">حالة افتراضية من BorrowHub للتدريب. هاي مش نتائج فحوصات شغّلناها على مشروعك.</p>
@@ -115,6 +119,7 @@ export default function CheatsheetPage() {
                 </div>
               </dl>
               <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ولو المعيار واضح بس ما شغّلت الفحص على النسخة الحالية، سجّله «لم يُنفّذ». لا تحسبه نجاح أو فشل ولا تغيّر الكود من تقرير المراجعة بدون اعتماد.</p>
+              <a href="#cheatsheet-prompt-b" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">ارجع لبرومبت المراجعة</a>
               <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح قالب توثيق ما فُحص وما لم يُنفّذ ←</a>
             </details>
             <a href="#cheatsheet-review-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الفحص نجح بس الوكيل غيّر ملف خارج المهمة؟</a>

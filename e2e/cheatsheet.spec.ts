@@ -721,3 +721,32 @@ test('a passing behavior check does not authorize unrelated edits', async ({ bro
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the review prompt and example link both ways without acting on the prompt (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/cheatsheet');
+      const review = page.getByRole('article', { name: 'Prompt B — المراجعة', exact: true });
+      const source = review.getByLabel('نص Prompt B — المراجعة');
+      const original = await source.textContent();
+      const link = review.getByRole('link', { name: 'راجع مثال كيف تحكم على نتيجة الفحص' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/cheatsheet#cheatsheet-review-verdict');
+      const summary = page.locator('#cheatsheet-review-verdict');
+      await expect(summary).toBeFocused();
+      const panel = summary.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+      const back = panel.getByRole('link', { name: 'ارجع لبرومبت المراجعة' });
+      await back.press('Enter');
+      await expect(page).toHaveURL('/cheatsheet#cheatsheet-prompt-b');
+      await expect(review.getByRole('heading')).toBeFocused();
+      expect(await source.textContent()).toBe(original);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
