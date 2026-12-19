@@ -121,6 +121,12 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
     await expect(caseExample).toContainText('الحفظ شغّال على كل الأجهزة');
     await expect(caseExample).toContainText('الجوال وإعادة التحميل لم يُفحصا');
     await expect(caseExample).toContainText('لا توسّع الجملة الأولى');
+    const combined = caseExample.getByText('عندي دليل لكل خطوة، بس من نسختين. بقدر أجمعهم؟', { exact: true });
+    expect((await combined.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await combined.press('Enter');
+    await expect(combined.locator('..')).toContainText('ب: ظهور سجل قديم بعد التحديث');
+    await expect(combined.locator('..')).toContainText('على نفس النسخة وبنفس معرّف الواجب');
+    await expect(combined.locator('..')).toContainText('الرحلة المجمّعة لم تُفحص');
     const performance = caseExample.getByText('قست وقت النسخة الجديدة بس. بقدر أقول إنها أسرع؟', { exact: true });
     expect((await performance.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await performance.press('Enter');
@@ -129,6 +135,8 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
     await expect(performance.locator('..')).toContainText('لنفس البحث والبيانات وظروف التشغيل');
     const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/الادّعاء الذي يدعمه الدليل:.*للدور والبيئة والنسخة/);
+    await expect(source).toHaveValue(/إذا جمعت أكثر من نتيجة:.*الحالة والنسخة لكل دليل.*لم تُفحص/);
+    await expect(source).not.toHaveValue(/ب: ظهور سجل قديم بعد التحديث/);
     await expect(source).not.toHaveValue(/ظهر الواجب في قائمة الطالب|كل الأجهزة|ثانية واحدة في تجربة البحث المحدّدة/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
