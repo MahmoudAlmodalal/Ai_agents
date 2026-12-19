@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(18);
+      await expect(links).toHaveCount(19);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -454,6 +454,43 @@ test('passing checks on a new candidate do not carry over an older release appro
     const source = target.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/إذا النشر يحتاج موافقة: \[النسخة التي تشملها، دور صاحب القرار/);
     await expect(source).not.toHaveValue(/فحص الحفظ على B نجح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a matching export row count does not hide one missing and one unexpected row', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    await page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' })
+      .getByRole('link', { name: 'عدد الصفوف صحيح، بس هل السجلات نفسها؟' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-report-row-scope');
+    const summary = page.locator('#release-report-row-scope');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: 'HW-13' })).toHaveCount(2);
+    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: 'HW-99' })).toHaveCount(2);
+    await expect(example).toContainText('٣ صفوف متوقّعة و٣ فعليّة، سجل مفتوح ناقص وسجل مؤرشف زائد');
+    await expect(example).toContainText('إعادة الفحص من الصفحة الثانية لم تُنفّذ');
+    await expect(example).toContainText('محتوى الملف خالف الشرط');
+    await expect(example).toContainText('ما شغّلنا تصديرًا حقيقيًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق صفوف التصدير' }).press('Enter');
+    const summarySheet = page.locator('#release-decision-worksheet');
+    await expect(summarySheet).toBeFocused();
+    const panel = summarySheet.locator('..');
+    if (await panel.getAttribute('open') === null) await summarySheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/نطاق صفوف التصدير شرطًا:.*الفلتر والصفحة عند الطلب.*مصدر المعرّفات المتوقّعة.*ما نقص أو زاد أو تكرّر/);
+    await expect(field).not.toHaveValue(/HW-13|HW-99/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

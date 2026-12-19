@@ -40,6 +40,7 @@ const decisionCases = [
   [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
   ['release-pdf-locale', 'لغة ملف PDF'],
   ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
+  ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
   ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
   ['release-student-role', 'صلاحية الطالب'],
   ['release-first-save', 'أول حفظ من قائمة فارغة'],
@@ -168,6 +169,20 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق جاهزية التقرير</a>
           <a href="#release-pdf-locale" className={styles.secondary}>راجع فحص محتوى PDF بعد التنزيل</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-report-row-scope" className={styles.jumpTarget}>التقرير فيه ٣ صفوف مثل المتوقع. هل هي نفس الواجبات؟</summary>
+        <p><strong>مثال افتراضي:</strong> المطلوب تصدير كل الواجبات المفتوحة للطالب، مش بس اللي ظاهرة بالصفحة الحالية. في بيانات الاختبار الثابتة، أول صفحة فيها <bdi dir="ltr"><code>HW-11</code></bdi> و<bdi dir="ltr"><code>HW-12</code></bdi>، والثانية فيها <bdi dir="ltr"><code>HW-13</code></bdi>. الواجب <bdi dir="ltr"><code>HW-99</code></bdi> مؤرشف، وما لازم يظهر في التقرير.</p>
+        <dl className={styles.concepts}>
+          <div><dt>العدد طابق، والمحتوى خالف</dt><dd>فتحنا الملف في المثال: أول واجبين موجودين، بس بدل <bdi dir="ltr"><code>HW-13</code></bdi> فيه <bdi dir="ltr"><code>HW-99</code></bdi>. سجّل «٣ صفوف متوقّعة و٣ فعليّة، سجل مفتوح ناقص وسجل مؤرشف زائد». تطابق العدد مش نجاح لفحص المحتوى.</dd></div>
+          <div><dt>اعمل فحص تقدر تعيده</dt><dd>حدّد المعرّفات المتوقّعة من بيانات اختبار معزولة قبل التنزيل، وتحقّق من اللي لازم يدخل واللي لازم يظل برّا. اطلب التقرير من الصفحة الثانية بنفس الفلتر وتحقّق من نفس المجموعة بدون تكرار. إعادة الفحص من الصفحة الثانية لم تُنفّذ في المثال.</dd></div>
+          <div><dt>قرار الإصدار</dt><dd>إذا شمول كل النتائج المطابقة للفلتر شرط للإصدار، أوقفه: محتوى الملف خالف الشرط. لو عرفت العدد بس وما فتحت الصفوف، سجّل «محتوى الصفوف لم يُفحص»، مش «فشل» ولا «نجاح».</dd></div>
+        </dl>
+        <p>الملف والسجلات للتوضيح؛ ما شغّلنا تصديرًا حقيقيًا.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق صفوف التصدير</a>
           <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
         </div>
       </details>
