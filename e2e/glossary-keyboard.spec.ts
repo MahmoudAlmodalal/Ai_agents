@@ -4,7 +4,7 @@ test('Enter focuses the first matching glossary definition, including supplement
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/glossary');
   const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
-  await expect(search).toHaveAccessibleDescription(/أول تعريف/);
+  await expect(search).toHaveAccessibleDescription(/للاسم المطابق أولًا/);
   for (const [query, target] of [['E.R.D.', '#erd'], ['سباق الردود', '#term-race-condition']]) {
     await search.fill(query);
     await search.press('Enter');
@@ -117,5 +117,34 @@ test('a filtered glossary index jumps to any matching definition without resetti
   await expect(indexToggle).toHaveCount(0);
   await search.press('Escape');
   await expect(page.getByText('افتح فهرس أسماء المصطلحات', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('an exact API name comes before definitions that only mention API', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  await search.fill('A.P.I.');
+  const direct = page.getByRole('link', { name: /^افتح تعريف الاسم المطابق\s*:\s*API$/ });
+  const fragment = '#api';
+  await expect(direct).toHaveAttribute('href', fragment);
+  expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const api = page.locator(fragment);
+  const contract = page.locator('#term-api-contract');
+  await expect(contract).toBeVisible();
+  await search.press('Enter');
+  await expect(api).toBeFocused();
+  await expect(page).toHaveURL('/glossary');
+  await page.getByText('افتح فهرس نتائج البحث', { exact: true }).press('Enter');
+  const index = page.getByRole('navigation', { name: 'روابط نتائج بحث القاموس' });
+  await expect(index.getByRole('link').first()).toHaveAttribute('href', fragment!);
+  await direct.press('Enter');
+  await expect(page).toHaveURL('/glossary' + fragment);
+  await expect(api).toBeFocused();
+  await expect(search).toHaveValue('A.P.I.');
+  await search.fill('عقد API');
+  await search.press('Enter');
+  await expect(contract).toBeFocused();
+  await expect(search).toHaveValue('عقد API');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { glossaryMatches } from './glossarySearch';
+import { glossaryExactName, glossaryMatches } from './glossarySearch';
 
 test('glossary search accepts punctuation, dotted abbreviations and word order', () => {
   assert.equal(glossaryMatches('PK/FK', ['PK / FK', 'مفاتيح أساسية وأجنبية']), true);
@@ -15,4 +15,11 @@ test('glossary search handles Arabic labels, mixed languages and empty queries',
   assert.equal(glossaryMatches('وثيقه متطلبات المنتج', fields), true);
   assert.equal(glossaryMatches('  ', fields), true);
   assert.equal(glossaryMatches('123 غير موجود', fields), false);
+});
+
+test('exact glossary names ignore punctuation but not extra words or empty queries', () => {
+  assert.equal(glossaryExactName('A.P.I.', ['API', 'واجهة برمجة التطبيقات']), true);
+  assert.equal(glossaryExactName('واجهة برمجة التطبيقات', ['API', 'واجهَة برمجة التطبيقات']), true);
+  assert.equal(glossaryExactName('API', ['API Contract']), false);
+  assert.equal(glossaryExactName('...', ['', 'API']), false);
 });

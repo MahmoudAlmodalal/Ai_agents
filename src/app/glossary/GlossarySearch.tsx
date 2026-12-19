@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { CopyPageLink } from '@/src/components/CopyPageLink';
 import { COURSE_GLOSSARY, SUPPLEMENTAL_API_GLOSSARY, SUPPLEMENTAL_LESSON_TERMS } from '@/src/data/courseGlossary';
 import { GLOSSARY_TOOLTIP_TERMS } from '@/src/data/glossaryTerms';
-import { glossaryMatches } from '@/src/utils/glossarySearch';
+import { glossaryExactName, glossaryMatches } from '@/src/utils/glossarySearch';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const additionalTerms = [
@@ -48,10 +48,18 @@ export default function GlossarySearch() {
   const additionalCount = additionalResults.length === 1 ? 'تعريف إضافي واحد'
     : additionalResults.length > 1 ? `تعريفات إضافية: ${additionalResults.length}` : '';
   const resultLabel = [primaryCount, additionalCount].filter(Boolean).join(' · ') || 'لا توجد نتائج؛ جرّب كلمة أخرى.';
-  const firstMatchAnchor = query.trim() ? visible[0]?.anchor ?? additionalResults[0]?.anchor : undefined;
   const noMatches = query.trim().length > 0 && visible.length === 0 && additionalResults.length === 0;
   const filtered = query.trim().length > 0;
-  const indexTerms = [...visible, ...additionalResults];
+  const matches = [...visible, ...additionalResults];
+  const exactNames = (item: typeof matches[number]) => {
+    const labels = 'label' in item ? [item.label, ...item.aliases] : [GLOSSARY_TOOLTIP_TERMS[item.term]?.label ?? ''];
+    return [item.term, ...labels, ...labels.map(label => label.replace(/\s*\([^)]*\)\s*$/, ''))];
+  };
+  const exact = filtered ? matches.filter(item => glossaryExactName(query, exactNames(item))) : [];
+  const exactAnchors = new Set(exact.map(item => item.anchor));
+  const indexTerms = exact.length ? [...exact, ...matches.filter(item => !exactAnchors.has(item.anchor))] : matches;
+  const firstMatchAnchor = filtered ? indexTerms[0]?.anchor : undefined;
+  const exactShortcut = exact.length === 1 && matches.length > 1 ? exact[0] : undefined;
   const showIndex = !filtered || indexTerms.length > 1;
   function changeLookup(value: string) {
     setLookup({ query: value, displaced: null });
@@ -167,7 +175,7 @@ export default function GlossarySearch() {
         }} className="min-h-12 min-w-0 grow basis-52 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD" />
         {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
       </div>
-      <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول تعريف، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+      <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك للاسم المطابق أولًا، أو لأول تعريف إذا ما في تطابق تام. و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
 
     </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
       التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
@@ -187,6 +195,9 @@ export default function GlossarySearch() {
       </nav>
     </details>}
     <p role="status" aria-label="نتائج بحث القاموس" className="my-4 text-sm text-[var(--text-muted)]">{resultLabel}</p>
+    {exactShortcut && <a href={`#${exactShortcut.anchor}`} className={`mb-3 ${copyDefinitionClass} underline underline-offset-4`}>
+      افتح تعريف الاسم المطابق: <bdi dir="auto">{exactShortcut.term}</bdi>
+    </a>}
     {noMatches && <div className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-label="جرّب بحثًا جاهزًا">
       <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>
       <div className="mt-2 flex flex-wrap gap-2">
