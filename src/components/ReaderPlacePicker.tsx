@@ -147,7 +147,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           <summary ref={summaryRef} className={`${controlClass} cursor-pointer gap-2`}>
             احفظ قسم للرجوع إله <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/reader-place:rotate-180" />
           </summary>
-          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل.</p>
+          <p id={hintId} className={`${quietNotice} mt-2`}>الموضع في هذا المتصفح وعلى هذا الجهاز فقط. ما بحفظ الدرس للتصفح بدون إنترنت، ولا يحسبه مكتمل. حفظ الموضع مش مشاركة: إذا بدك تبعت قسمًا، افتحه من الفهرس وانسخ رابطه من أدوات الدرس.</p>
           <Link prefetch={false} href="/faq#faq-question-reading-place" className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             كيف يشتغل موضع الرجوع؟ (عند الاتصال)
           </Link>

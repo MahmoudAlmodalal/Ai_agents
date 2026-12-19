@@ -35,6 +35,7 @@ export function CopyPublicSectionLink({ slug, sections, buttonClass }: {
       label="رابط القسم" buttonClass={buttonClass} describedBy={previewId} />
     <p id={previewId} className="basis-full text-xs leading-6 text-[var(--text-muted)] [overflow-wrap:anywhere]">
       رابط القسم بيفتح عند: <strong className="text-[var(--text-main)]"><BidiText text={title} /></strong>.
+      هذا رابط عام للقسم؛ نسخه ما بيغيّر موضع الرجوع المحفوظ ولا بينقله لحدا.
     </p>
   </>;
 }

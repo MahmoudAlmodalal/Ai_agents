@@ -64,7 +64,18 @@ test('a stored reading place alone does not cause a section link to appear or ch
   const tools = page.getByLabel('أدوات قراءة الموضوع');
   await expect(tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true })).toHaveCount(0);
   await tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true }).press('Enter');
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(page.url()).origin + route);
+  const origin = new URL(page.url()).origin;
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(origin + route);
+  const before = await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'));
+  expect(before).not.toBeNull();
+  await picker.locator('summary').press('Enter');
+  await expect(picker).toContainText('حفظ الموضع مش مشاركة');
+  await page.getByRole('navigation', { name: 'داخل الموضوع' }).getByRole('link', { name: 'الشرح الكامل', exact: true }).press('Enter');
+  const copySection = tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  await expect(copySection).toHaveAccessibleDescription(/الشرح الكامل.*ما بيغيّر موضع الرجوع المحفوظ ولا بينقله/);
+  await copySection.press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(origin + route + '#reader-explanation');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBe(before);
 });
 
 test('manual lesson and section selection target separate public links and report a blocked selection', async ({ page }) => {
