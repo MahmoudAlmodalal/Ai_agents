@@ -197,6 +197,15 @@ export function CleanStartExample() {
           <div><dt>اختبر التصحيح بدل ما تفترض السبب</dt><dd>خلّي الدليل ومرجع التشغيل يطابقوا المسار المُسلّم. أعد نفس خطوة التجهيز من نسخة نظيفة في بيئة الاختبار اللي ظهر فيها العائق، بدون نسخ ملف من جهازك. نجاح جهاز المطوّر لحاله ما بيثبت ليش اختلفت النتيجة.</dd></div>
           <div><dt>افصل نتيجة التجهيز عن حفظ الواجب</dt><dd>في هذا المثال التجهيز تعذّر، ورحلة الحفظ لم تُنفّذ. بعد نجاح التجهيز، سجّل الحفظ والقراءة كفحص منفصل. إعادة الفحص المقترحة لم تُنفّذ هنا.</dd></div>
         </dl>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-space-in-path">
+          <h3 id="clean-start-space-in-path">وإذا المجلّد موجود واسمه فيه مسافة؟</h3>
+          <p><strong>مثال منفصل في Bash:</strong> نسخة التدريب داخل مجلّد اسمه <bdi dir="ltr"><code>Demo Workshop</code></bdi>. من المجلّد الأب، السطر الأول بيقسّم المسار لكلمتين وبيوقف عند الانتقال. السطر الثاني بيخلّي المسار كله وسيطًا واحدًا.</p>
+          <dl className={styles.concepts}>
+            <div><dt>السطر اللي توقّف</dt><dd><bdi dir="ltr"><code className="[overflow-wrap:anywhere]">cd ./Demo Workshop/web</code></bdi> ← <bdi dir="ltr"><code>too many arguments</code></bdi>.</dd></div>
+            <div><dt>السطر المصحّح</dt><dd><bdi dir="ltr"><code className="[overflow-wrap:anywhere]">cd "./Demo Workshop/web"</code></bdi>. بعده استخدم <bdi dir="ltr"><code>pwd</code></bdi> لتتأكّد من المجلّد قبل تشغيل أي خطوة ثانية.</dd></div>
+          </dl>
+          <p>إذا الانتقال فشل، وقف عند هالخطوة بدل ما تشغّل الأوامر التالية بمجلّد غلط. نجاح الانتقال ما بيثبت تشغيل التطبيق أو حفظ الواجب؛ هالخطوتين لم تُنفّذا في هذا المثال. عند توثيق الدليل استخدم مسارًا نسبيًا غير حسّاس.</p>
+        </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار المستخدم</a>
       </details>
       <details className={styles.releaseAnswer}>

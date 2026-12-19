@@ -405,7 +405,10 @@ test('a differently spelled fixture path is recorded apart from an absent file o
     await expect(summary).toBeFocused();
     const example = summary.locator('..');
     if (await example.getAttribute('open') === null) await summary.press('Enter');
-    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['fixtures/tasks.json', 'fixtures/Tasks.json']);
+    await expect(example.locator(':scope > p bdi[dir="ltr"]')).toHaveText(['fixtures/tasks.json', 'fixtures/Tasks.json']);
+    const spaced = example.getByRole('region', { name: 'وإذا المجلّد موجود واسمه فيه مسافة؟' });
+    await expect(spaced.locator('dl code')).toHaveText(['cd ./Demo Workshop/web', 'too many arguments', 'cd "./Demo Workshop/web"', 'pwd']);
+    await expect(spaced).toContainText('نجاح الانتقال ما بيثبت تشغيل التطبيق أو حفظ الواجب');
     await expect(example).toContainText('المسار الحرفي في الرسالة بمسار الملف في نفس النسخة');
     await expect(example).toContainText('نجاح جهاز المطوّر لحاله ما بيثبت ليش اختلفت النتيجة');
     await expect(example).toContainText('رحلة الحفظ لم تُنفّذ');
@@ -416,7 +419,8 @@ test('a differently spelled fixture path is recorded apart from an absent file o
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(draft).toHaveValue(/مجلد تنفيذ الخطوة، المسار المطلوب حرفيًا، المسار في النسخة المسلّمة، ونتيجة الإعادة أو لم تُنفّذ/);
-    await expect(draft).not.toHaveValue(/fixtures\/[Tt]asks\.json/);
+    await expect(draft).toHaveValue(/الأمر والمسار النسبي المنقّح، رسالة الخطأ، المجلّد الفعلي قبل وبعد، وهل نُفّذت الخطوة التالية/);
+    await expect(draft).not.toHaveValue(/fixtures\/[Tt]asks\.json|Demo Workshop/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
