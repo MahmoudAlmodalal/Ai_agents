@@ -50,6 +50,15 @@ export function CleanStartExample() {
         <p><strong>مثال على عائق:</strong> زميلك وقف لأن تعليمات التشغيل ما ذكرت إعداد الاتصال بقاعدة الاختبار. وضّح اسم الإعداد ومكانه وإيش يعبّي محليًا، بدون رفع كلمة مرور. بعدها يعيد التجربة من نسخة نظيفة.</p>
         <p><strong>إذا ما جرّبه زميل:</strong> اكتب إنك جرّبته في بيئة نظيفة بنفسك. لا تسجّل تجربة على جهاز آخر إذا ما صارت.</p>
       </div>
+      <nav className={styles.lessonContents} aria-labelledby="clean-start-stop-point">
+        <h3 id="clean-start-stop-point" className="w-full">وين وقف أول تشغيل؟</h3>
+        <p className="w-full text-sm">اختَر آخر خطوة متأكّد منها. فتح الصفحة، حفظ سجل، وبقاء التعديل بعد إعادة التشغيل ثلاث نتائج مختلفة.</p>
+        <ul aria-label="اختصارات حسب نقطة التوقّف">
+          <li><a href="#clean-start-fresh-install">التثبيت الجديد مش مؤكّد</a></li>
+          <li><a href="#clean-start-readiness">الصفحة فتحت وأول حفظ ما زبط</a></li>
+          <li><a href="#clean-start-restart-value">الحفظ نجح بس التعديل اختفى بعد التشغيل</a></li>
+        </ul>
+      </nav>
       <nav className={styles.lessonContents} aria-labelledby={CLEAN_START_CASE_INDEX_ID}>
         <h3 id={CLEAN_START_CASE_INDEX_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة التشغيل</h3>
         <ul>

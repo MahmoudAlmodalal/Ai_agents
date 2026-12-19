@@ -599,3 +599,30 @@ test('fresh source in an inherited shell does not prove the guide was sufficient
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`startup checkpoints lead to separate evidence examples (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const path = '/learn/production/17';
+      await page.goto(path);
+      const nav = page.getByRole('navigation', { name: 'وين وقف أول تشغيل؟' });
+      await expect(nav).toContainText('ثلاث نتائج مختلفة');
+      for (const id of ['clean-start-fresh-install', 'clean-start-readiness', 'clean-start-restart-value']) {
+        const link = nav.locator(`a[href="#${id}"]`);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(path + '#' + id);
+        const summary = page.locator(`summary#${id}`);
+        await expect(summary).toBeFocused();
+        const answer = summary.locator('..');
+        if (!javaScriptEnabled && await answer.getAttribute('open') === null) await summary.press('Enter');
+        await expect(answer).toHaveAttribute('open', '');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
