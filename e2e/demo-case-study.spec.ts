@@ -601,6 +601,11 @@ test('the Demo Day worksheet keeps an unshown planned step separate from earlier
     await expect(example).toContainText('مخطّط، لم يُعرض');
     await expect(example).toContainText('مش دليل إنه فشل أو إنه ما اتفحص من قبل');
     await expect(example).toContainText('لا تقول إن الجمهور شاف الرفض أو راجع التقرير');
+    const question = example.getByRole('region', { name: 'الجمهور سأل عن حالة ما جرّبناها أصلًا. شو نحكي؟', exact: true });
+    await expect(question).toBeVisible();
+    await expect(question).toContainText('إعلانها بقارئ الشاشة لسه ما فحصناه');
+    await expect(question).toContainText('غياب الفحص مش دليل إن الإعلان فشل');
+    await expect(question).toContainText('كمحاولة منفصلة بعد العرض');
     await example.getByRole('link', { name: 'افتح قالب توثيق ما لم يُعرض' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
@@ -609,7 +614,8 @@ test('the Demo Day worksheet keeps an unshown planned step separate from earlier
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/ما كان مخطّطًا ولم يُعرض:.*دليل منفصل إن وُجد دون نسبته للعرض/);
     await expect(template).toHaveValue(/طريقة العرض: لم يُعرض بعد/);
-    await expect(template).not.toHaveValue(/رفض العنوان الفارغ|انتهى وقت العرض/);
+    await expect(template).toHaveValue(/سؤال من الجمهور عن حالة غير مفحوصة:.*السؤال بلا أسماء.*معرّف المتابعة/);
+    await expect(template).not.toHaveValue(/رفض العنوان الفارغ|انتهى وقت العرض|قارئ الشاشة بيعلن التأكيد/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
