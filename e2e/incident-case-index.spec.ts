@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(15);
+      await expect(links).toHaveCount(16);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -325,3 +325,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('equal rounded values do not satisfy the same recovery threshold', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+    await index.getByRole('link', { name: 'تقريب النسبة عند حدّ التعافي' }).press('Enter');
+    const summary = page.locator('#incident-example-rounded-rate');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('٥١ فشلًا من ٢٥٠٠ = ٢٫٠٤٪');
+    await expect(example).toContainText('٥٠ فشلًا من ٢٥٠٠ = ٢٪ بالضبط');
+    await expect(example).toContainText('تحقّق الحدّ غير مؤكّد');
+    await expect(example).toContainText('ما بيثبت إن باقي شروط الإغلاق تحققت');
+    await example.getByRole('link', { name: 'افتح قالب توثيق النسبة قبل التقريب' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/عدد الفشل والإجمالي قبل التقريب، النسبة المعروضة، الحدّ وطريقة المقارنة/);
+    await expect(template).not.toHaveValue(/٢٥٠٠|٢٫٠٤٪/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

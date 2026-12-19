@@ -29,6 +29,7 @@ const incidentExamples = [
   ['incident-example-two-changes', 'تخفيف بعد تغييرين معًا'],
   ['incident-example-new-session', 'الصفحة متاحة والدخول الجديد غير مفحوص'],
   ['incident-example-recovery-consecutive', 'التعافي في فترتين متتاليتين'],
+  ['incident-example-rounded-rate', 'تقريب النسبة عند حدّ التعافي'],
   ['incident-example-overlapping-windows', 'قراءتان متداخلتان لنسبة الفشل'],
   ['incident-example-attempts', 'محاولة فاشلة أو عملية فاشلة'],
   ['incident-pending-before-recovery', 'الطلبات العالقة'],
@@ -179,6 +180,18 @@ export function IncidentRateExample() {
         <p>الإجمالي ٤ من ٣٠٠، أي حوالي ١٫٣٣٪. هذا يوصف كل المحاولات المجمّعة، بس ما بيثبت إن فترتين متتاليتين حققتا الشرط. لا تغلق الحادث بناءً على الإجمالي، وكمل المراقبة. إذا الفترة التالية ناقصة البيانات أو ما فيها العدد المطلوب، ما بتحسبها فترة مؤهّلة.</p>
         <p>سجّل حدّ كل فترة وشروط العدّ وقرار الإغلاق منفصلًا عن معرفة السبب. هاي شروط متفق عليها داخل المثال فقط، مش توصية عامة أو مراقبة نفّذناها فعلًا.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق فترات التعافي</a>
+        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-rounded-rate" className={styles.jumpTarget}>اللوحة عرضت ٢٫٠٪. هل النسبة الفعلية ضمن الحدّ؟</summary>
+        <p><strong>مثال افتراضي:</strong> حدّ الفشل المتفق عليه هو ٢٪ أو أقل، واللوحة تعرض منزلة عشرية واحدة. قارن نافذتين لهما نفس عدد المحاولات المكتملة القياس.</p>
+        <dl className={styles.concepts}>
+          <div><dt>النافذة أ</dt><dd>٥١ فشلًا من ٢٥٠٠ = ٢٫٠٤٪. اللوحة تعرض ٢٫٠٪، لكن النسبة الفعلية أعلى من الحدّ.</dd></div>
+          <div><dt>النافذة ب</dt><dd>٥٠ فشلًا من ٢٥٠٠ = ٢٪ بالضبط. اللوحة تعرض ٢٫٠٪ أيضًا، وشرط النسبة تحقق لهذه النافذة.</dd></div>
+          <div><dt>قرار بدون تقريب</dt><dd>حدّ ٢٪ من ٢٥٠٠ يسمح بـ٥٠ فشلًا. قارن الأعداد الأصلية بالحدّ قبل تنسيق النسبة للعرض. إذا ما عندك غير الرقم المقرّب، سجّل «تحقّق الحدّ غير مؤكّد» بدل اعتبار التطابق الظاهري نجاحًا.</dd></div>
+        </dl>
+        <p>نجاح شرط النسبة لحاله ما بيثبت إن باقي شروط الإغلاق تحققت. الأرقام للتوضيح؛ ما راقبنا خدمة حقيقية.</p>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسبة قبل التقريب</a>
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
       </details>
       <details className={styles.releaseAnswer}>
