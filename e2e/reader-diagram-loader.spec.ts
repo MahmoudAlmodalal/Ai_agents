@@ -16,6 +16,7 @@ test('a lesson exposes source before rendering and lets the keyboard request its
   const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
   const rendered = diagram.locator('.mermaid-zoombox svg');
   await expect(rendered).toHaveCount(0);
+  await expect(diagram.getByRole('button', { name: 'لائم عرض المخطط' })).toBeDisabled();
   await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
   await expect(diagram.locator('pre')).toContainText('flowchart');
   await expect(rendered).toHaveCount(0);
@@ -388,3 +389,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a touch user can fit both diagram edges at 320px and return to the original scale', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, hasTouch: true, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/user-flow-modeling#reader-diagram');
+    const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+    const canvas = diagram.getByRole('region', { name: 'معاينة المخطط', exact: true });
+    const fit = diagram.getByRole('button', { name: 'لائم عرض المخطط' });
+    const reset = diagram.getByRole('button', { name: 'إعادة ضبط المقياس' });
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(fit).toBeEnabled({ timeout: 20_000 });
+    await expect(fit).toHaveAccessibleDescription(/طرفي الرسم.*الارتفاع قد يحتاج تمريرًا/);
+    expect((await fit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const metrics = () => canvas.evaluate(el => {
+      const viewport = el.getBoundingClientRect();
+      const svg = el.querySelector('.mermaid-zoombox > svg')!.getBoundingClientRect();
+      return { width: svg.width, left: svg.left - viewport.left, right: viewport.right - svg.right, overflow: el.scrollWidth - el.clientWidth };
+    });
+    const original = await metrics();
+    expect(original.overflow).toBeGreaterThan(20);
+    await fit.tap();
+    await expect.poll(async () => (await metrics()).overflow).toBeLessThanOrEqual(1);
+    const fitted = await metrics();
+    expect(fitted.width).toBeLessThan(original.width);
+    expect(fitted.left).toBeGreaterThanOrEqual(0);
+    expect(fitted.right).toBeGreaterThanOrEqual(0);
+    await expect(reset).toHaveAccessibleDescription(/المقياس الحالي: [0-9]+ بالمئة/);
+    await reset.tap();
+    await expect(reset).toHaveText('100%');
+    await expect.poll(async () => (await metrics()).width).toBeCloseTo(original.width, 0);
+    await fit.press('Enter');
+    await expect(fit).toBeFocused();
+    await expect.poll(async () => (await metrics()).overflow).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -66,6 +66,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const codePanelId = useId();
   const downloadHintId = useId();
   const panHintId = useId();
+  const zoomDescriptionId = useId();
+  const fitHintId = useId();
   const selected = copyFeedback?.result === 'selected';
   const manualCopy = selected || copyFeedback?.result === 'manual';
   const copied = copyFeedback?.result === 'copied';
@@ -273,8 +275,21 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
 
   // Zoom handlers
   const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.2, 2.5));
-  const handleZoomOut = () => setZoomLevel((prev) => Math.max(prev - 0.2, 0.5));
+  const handleZoomOut = () => setZoomLevel((prev) => prev <= 0.5 ? prev : Math.max(prev - 0.2, 0.5));
   const handleResetZoom = () => setZoomLevel(1);
+
+  function handleFitWidth() {
+    const canvas = containerRef.current;
+    const svg = canvas?.querySelector('.mermaid-zoombox > svg');
+    if (!readyToInspect || !canvas || !svg) return;
+    const naturalWidth = svg.getBoundingClientRect().width / zoomLevel;
+    const { paddingLeft, paddingRight } = getComputedStyle(canvas);
+    const innerWidth = canvas.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+    if (innerWidth <= 1 || naturalWidth <= 0) return;
+    // Leave one CSS pixel for fractional rounding at the edges of the preview.
+    setZoomLevel(Math.min(1, (innerWidth - 1) / naturalWidth));
+    canvas.scrollLeft = 0;
+  }
 
   return (
     <div
@@ -327,6 +342,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
               className={`${toolButton} px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-all cursor-pointer flex items-center justify-center font-mono text-xs`}
               title="إعادة ضبط المقياس 100%"
               aria-label="إعادة ضبط المقياس"
+              aria-describedby={zoomDescriptionId}
             >
               {Math.round(zoomLevel * 100)}%
             </button>
@@ -340,6 +356,19 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             >
               -
             </button>
+            <button
+              type="button"
+              onClick={handleFitWidth}
+              disabled={!readyToInspect}
+              aria-describedby={fitHintId}
+              className={`${toolButton} rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-main)] hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-50`}
+            >
+              لائم عرض المخطط
+            </button>
+            <span id={zoomDescriptionId} className="sr-only" aria-live="polite">
+              المقياس الحالي: {Math.round(zoomLevel * 100)} بالمئة.
+            </span>
+            <span id={fitHintId} className="sr-only">يعرض طرفي الرسم بعرض المعاينة الحالية. كبّر إذا صغر النص؛ الارتفاع قد يحتاج تمريرًا.</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {/* Toggle Syntax Code */}

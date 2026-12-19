@@ -380,7 +380,7 @@ test('diagram perspective tools are touch-sized, explain the view, and copy its 
   const perspectives = diagram.getByRole('group', { name: 'مناظير المخطط' });
   const tools = diagram.getByRole('group', { name: 'أدوات المخطط' });
   await expect(perspectives.getByRole('button')).toHaveCount(3);
-  await expect(tools.getByRole('button')).toHaveCount(6);
+  await expect(tools.getByRole('button')).toHaveCount(7);
   for (const button of [...await perspectives.getByRole('button').all(), ...await tools.getByRole('button').all()]) {
     const bounds = await button.boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
