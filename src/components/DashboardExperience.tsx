@@ -568,8 +568,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             </div>
             {topic.readingPlace && <RecentReaderPlace topic={topic} placeInfo={topic.readingPlace} />}
             {latestAttemptByTopic.has(topic.slug) && (
-              <a href={`#dashboard-latest-quiz-${topic.slug}`} aria-label={`اعرض آخر محاولة محفوظة: ${topic.title}`}
-                className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <a id={`dashboard-visit-quiz-${topic.slug}`} href={`#dashboard-latest-quiz-${topic.slug}`} aria-label={`اعرض آخر محاولة محفوظة: ${topic.title}`}
+                className={`scroll-mt-28 ${storageStatusLinkClass}`}>
                 اعرض آخر محاولة محفوظة
               </a>
             )}
@@ -615,7 +615,13 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : attempt.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{quizMatchesCurrent ? currentQuiz!.title : <>اختبار محفوظ (<bdi dir="ltr" className="[overflow-wrap:anywhere]">{attempt.quizId}</bdi>) · {QUIZ_ATTEMPT_EDITION_LABEL[edition]}</>} · نسخة الاختبار {attempt.quizVersion}</p></div><strong className="text-lg font-black" dir="ltr">{attempt.score} / {attempt.maxScore}</strong></div>
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">صحيح: {attempt.correctCount} · غير صحيح: {attempt.incorrectCount} · بلا إجابة: {attempt.unansweredCount} · {formatDate(attempt.submittedAt)}</p>
             <p className="mt-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-xs leading-6">{attempt.previewOnly ? 'نتيجة معاينة لفحصك الذاتي وفق سياسة التصحيح المعتمدة، وبانتظار المراجعة التعليمية للموضوع.' : 'نتيجة فحص ذاتي معتمدة ومحفوظة.'} لا تعني هذه النتيجة إكمال العمل العملي أو إتقانه، والتقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.</p>
-            {topic && currentQuiz && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.quiz} label={quizMatchesCurrent ? 'افتح الفحص الذاتي' : 'افتح الإصدار الحالي من الفحص'} />}
+            <div className="flex flex-wrap gap-x-3">
+              {topic && latestKnownAttempt && validRecent.some(visit => visit.slug === topic.slug) && (
+                <a href={`#dashboard-visit-quiz-${topic.slug}`} aria-label={`ارجع لاختصار الزيارة: ${topic.title}`}
+                  className={storageStatusLinkClass}>ارجع لاختصار الزيارة</a>
+              )}
+              {topic && currentQuiz && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.quiz} label={quizMatchesCurrent ? 'افتح الفحص الذاتي' : 'افتح الإصدار الحالي من الفحص'} />}
+            </div>
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.quizStatus, 'لا توجد محاولات اختبار مسجلة.', 'تعذرت قراءة نتائج الاختبارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.quizStatus)}.</p>

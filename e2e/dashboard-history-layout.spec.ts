@@ -266,3 +266,45 @@ test('a recent visit jumps to the matching saved checklist, not to old marks or 
   expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [currentKey, legacy])).toEqual(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('only the newest attempt links back to its exact recent-visit shortcut without writing an attempt', async ({ page }) => {
+  const slug = 'project-idea-mvp';
+  const other = 'discovery-grill-me';
+  const storage = 'ai-agents-quiz-attempts-v1';
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/' + slug + '#reader-quiz');
+  const quiz = page.getByRole('region', { name: 'فحص ذاتي للمفاهيم', exact: true });
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await submit.press('Enter');
+  await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
+  await quiz.getByRole('button', { name: 'إعادة المحاولة', exact: true }).press('Enter');
+  await quiz.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true }).check();
+  await submit.press('Enter');
+  await expect(quiz.getByText('عرض سجل المحاولات (2)', { exact: true })).toBeVisible();
+  await page.goto('/learn/' + other);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_recently_viewed') ?? '[]'))).toEqual([other, slug]);
+  const saved = () => page.evaluate(key => localStorage.getItem(key), storage);
+  const before = await saved();
+  expect(before).not.toBeNull();
+
+  await page.goto('/dashboard');
+  const visits = page.getByTestId('section-recent-views');
+  const jump = visits.getByRole('link', { name: /^اعرض آخر محاولة محفوظة:/ });
+  await expect(jump).toHaveCount(1);
+  await jump.press('Enter');
+  await expect(page).toHaveURL('/dashboard#dashboard-latest-quiz-' + slug);
+  const rows = page.getByTestId('quiz-attempt-row');
+  await expect(rows).toHaveCount(2);
+  const newest = rows.first();
+  await expect(newest).toBeFocused();
+  await expect(newest).toContainText('صحيح: 1');
+  const back = newest.getByRole('link', { name: /^ارجع لاختصار الزيارة:/ });
+  await expect(rows.last().getByRole('link', { name: /^ارجع لاختصار الزيارة:/ })).toHaveCount(0);
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await back.press('Enter');
+  await expect(page).toHaveURL('/dashboard#dashboard-visit-quiz-' + slug);
+  await expect(jump).toBeFocused();
+  await expect(jump).toBeInViewport();
+  expect(await saved()).toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
