@@ -22,6 +22,7 @@ const checklistNumber = new Intl.NumberFormat('ar-PS');
 export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items: string[] }) {
   const helpId = React.useId();
   const progressRef = React.useRef<HTMLParagraphElement>(null);
+  const checklistRef = React.useRef<HTMLDivElement>(null);
   const retryRef = React.useRef<HTMLButtonElement>(null);
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => setReady(true), []);
@@ -44,7 +45,7 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
   const canRetry = storageStatus === 'read-error' || storageStatus === 'write-error';
 
   return (
-    <div role="group" aria-label="قائمة تحقق التطبيق" aria-describedby={helpId} className="space-y-2.5">
+    <div ref={checklistRef} role="group" aria-label="قائمة تحقق التطبيق" aria-describedby={helpId} className="space-y-2.5">
       <p id={helpId} className="text-xs leading-6 text-[var(--text-muted)]">
         هذه قائمة تقييم ذاتي لتطبيقك، مستقلة عن قراءة المواضيع أو تقدم التصفح. علامة الاختيار تذكير إلك، مش دليل إنك نفّذت البند. تُحفظ الاختيارات محلياً في هذا المتصفح على هذا الجهاز فقط، وتُفقد عند مسح بيانات المتصفح ولا تنتقل إلى متصفح آخر.
       </p>
@@ -52,6 +53,14 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
         البنود المحدّدة: {checklistNumber.format(selectedCount)} من {checklistNumber.format(items.length)}
       </p>
       {!ready && <p className="text-xs leading-6 text-[var(--text-muted)] print:hidden">يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.</p>}
+      {ready && items.length > 0 && <button type="button" aria-disabled={allSelected} onClick={() => {
+        const firstUnselected = checklistRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]:not(:disabled):not(:checked)');
+        if (!firstUnselected) return;
+        firstUnselected.focus({ preventScroll: true });
+        firstUnselected.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }} className="no-print inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-2 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-default aria-disabled:opacity-60">
+        روح لأول بند مش محدّد
+      </button>}
       {items.map((item) => {
         const key = applicationChecklistItemKey(item);
         return (

@@ -89,6 +89,7 @@ test('keeps checklist criteria readable without JavaScript without claiming prog
     const group = checklist(page);
     await expect(group.getByText('يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.')).toBeVisible();
     await expect(group.getByText(/^البنود المحدّدة:/)).toBeHidden();
+    await expect(group.getByRole('button', { name: 'روح لأول بند مش محدّد' })).toHaveCount(0);
     await expect(group.getByRole('checkbox').first()).toBeDisabled();
   } finally {
     await context.close();
@@ -309,4 +310,39 @@ test('selecting every checklist item prompts for evidence without recording a ru
   await expect(detail).toHaveCount(0);
   await expect(boxes.first()).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the checklist jumps to the first unchecked item without selecting or saving anything', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp#reader-checklist');
+  const group = checklist(page);
+  const options = group.getByRole('checkbox');
+  const jump = group.getByRole('button', { name: 'روح لأول بند مش محدّد' });
+  const readSaved = () => page.evaluate(key => localStorage.getItem(key), storageKey);
+  await expect(jump).toBeEnabled();
+  expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await jump.press('Enter');
+  await expect(options.first()).toBeFocused();
+  await expect(options.first()).not.toBeChecked();
+  expect(await readSaved()).toBeNull();
+
+  await options.first().check();
+  await options.nth(2).check();
+  const before = await readSaved();
+  await jump.press('Enter');
+  await expect(options.nth(1)).toBeFocused();
+  await expect(options.nth(1)).toBeInViewport();
+  await expect(options.nth(1)).not.toBeChecked();
+  expect(await readSaved()).toBe(before);
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-checklist');
+  for (const option of await options.all()) await option.check();
+  await expect(jump).toBeDisabled();
+  await jump.focus();
+  const completed = await readSaved();
+  await page.keyboard.press('Enter');
+  await expect(jump).toBeFocused();
+  expect(await readSaved()).toBe(completed);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: 'print' });
+  await expect(jump).toBeHidden();
 });
