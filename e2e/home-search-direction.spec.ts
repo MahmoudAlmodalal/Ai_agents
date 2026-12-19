@@ -126,6 +126,41 @@ test('a pasted Markdown output leads to the authoring lesson, not only lessons t
   await expect(cards.first().getByRole('heading').getByRole('link')).toHaveAttribute('href', '/learn/use-case-diagram');
   await expect(cards.first().getByText('اسم الملف من مخرجات الدرس:', { exact: true })).toHaveCount(0);
   await search.fill('SRS.md');
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  const outputLink = cards.first().getByRole('link', { name: 'شوف مخرجات الدرس', exact: true });
+  expect((await outputLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(outputLink).toHaveAccessibleDescription(/docs\/SRS.md/);
+  await expect(outputLink).not.toHaveAttribute('download');
+  await outputLink.press('Enter');
+  await expect(page).toHaveURL('/learn/srs#reader-outputs');
+  const outputs = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
+  await expect(outputs).toBeFocused();
+  await expect(outputs).toBeInViewport();
+  await expect(outputs.locator('bdi[dir="ltr"]').filter({ hasText: 'docs/SRS.md' })).toBeVisible();
+  await expect(outputs).toContainText('مش رابط لتنزيله');
+  expect(downloads).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL('/');
+  await expect(outputLink).toBeFocused();
+  await open.press('Enter');
+  await expect(search).toHaveValue('SRS.md');
   await cards.first().getByRole('heading').getByRole('link').press('Enter');
   await expect(page).toHaveURL('/learn/srs');
+});
+
+test('the stable reader outputs link works without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/srs#reader-outputs');
+    const outputs = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
+    await expect(outputs).toBeFocused();
+    await expect(outputs).toBeInViewport();
+    await expect(outputs).toContainText('docs/SRS.md');
+    await expect(outputs.getByRole('link')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

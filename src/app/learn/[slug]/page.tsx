@@ -165,14 +165,17 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         )}
 
         {topic.outputs && topic.outputs.length > 0 && (
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-[var(--text-muted)]">المخرجات المطلوبة:</span>
-            {topic.outputs.map((output) => (
-              <code key={output} dir="auto" className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)] px-3 py-1.5 text-xs font-mono font-bold text-[var(--text-main)]">
-                <BidiText text={output} />
-              </code>
-            ))}
-          </div>
+          <section id={READER_ANCHORS.outputs} aria-labelledby="reader-outputs-label" tabIndex={-1} className={`mt-6 rounded-md ${jumpTarget}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span id="reader-outputs-label" className="text-xs font-bold text-[var(--text-muted)]">المخرجات المطلوبة:</span>
+              {topic.outputs.map((output) => (
+                <code key={output} dir="auto" className="min-w-0 max-w-full [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] border border-[var(--border-color)] px-3 py-1.5 text-xs font-mono font-bold text-[var(--text-main)]">
+                  <BidiText text={output} />
+                </code>
+              ))}
+            </div>
+            <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هاي المخرجات اللي بتجهّزها في مشروعك. ظهور اسم ملف هون مش رابط لتنزيله.</p>
+          </section>
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">
           <div role="group" aria-label="أدوات قراءة الموضوع">

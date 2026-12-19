@@ -154,10 +154,17 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         </p>
 
         {matchingOutput && (
-          <p className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1.5 text-xs leading-6 text-[var(--text-main)]">
-            <strong>اسم الملف من مخرجات الدرس:</strong>{' '}
-            <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{matchingOutput}</bdi></code>
-          </p>
+          <div className="mb-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1.5 text-xs leading-6 text-[var(--text-main)]">
+            <p id={`catalog-output-match-${topic.slug}`}>
+              <strong>اسم الملف من مخرجات الدرس:</strong>{' '}
+              <code className="[overflow-wrap:anywhere]"><bdi dir="ltr">{matchingOutput}</bdi></code>
+            </p>
+            <Link href={`/learn/${topic.slug}#${READER_ANCHORS.outputs}`} prefetch={false}
+              data-catalog-result={`${topic.slug}:outputs`} aria-describedby={`catalog-output-match-${topic.slug}`}
+              className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              شوف مخرجات الدرس
+            </Link>
+          </div>
         )}
 
         {/* Student-facing Badges (Replacing internal editorial state) */}
