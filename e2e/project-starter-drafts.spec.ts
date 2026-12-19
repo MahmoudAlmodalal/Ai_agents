@@ -755,14 +755,15 @@ test('the template index separates worked examples from blank downloads without 
     const page = await context.newPage();
     await page.goto('/templates');
     const examples = page.getByRole('navigation', { name: 'أمثلة محلولة قبل ما تعبّي المسودة' });
-    await expect(examples.getByRole('link')).toHaveCount(3);
+    await expect(examples.getByRole('listitem')).toHaveCount(3);
+    await expect(examples.getByRole('link')).toHaveCount(6);
     await expect(examples.locator('[download]')).toHaveCount(0);
     let downloads = 0;
     page.on('download', () => downloads++);
-    for (const [label, id] of [
-      ['كيف تكتب سياق المشروع؟', 'starter-context-worked-example'],
-      ['كيف توثّق قرارًا تغيّر؟', 'decisions-replaced-example'],
-      ['كيف تراجع معيار قبول قديم؟', 'prd-stale-decision-example'],
+    for (const [label, id, draftId, filename] of [
+      ['كيف تكتب سياق المشروع؟', 'starter-context-worked-example', 'starter-project-context', 'PROJECT_CONTEXT.md'],
+      ['كيف توثّق قرارًا تغيّر؟', 'decisions-replaced-example', 'starter-decisions-log', 'DECISIONS_LOG.md'],
+      ['كيف تراجع معيار قبول قديم؟', 'prd-stale-decision-example', 'starter-prd-review', 'PRD_REVIEW.md'],
     ]) {
       const jump = examples.getByRole('link', { name: label, exact: true });
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -770,6 +771,18 @@ test('the template index separates worked examples from blank downloads without 
       await expect(page).toHaveURL('/templates#' + id);
       await expect(page.locator('#' + id)).toBeFocused();
       await expect(page.locator('#' + id)).toBeInViewport();
+      const sibling = jump.locator('..').getByRole('link', { name: 'افتح مسودة فارغة: ' + filename, exact: true });
+      expect((await sibling.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(sibling.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      await expect(sibling).toHaveAttribute('href', '#' + draftId);
+      await sibling.press('Enter');
+      await expect(page).toHaveURL('/templates#' + draftId);
+      const summary = page.locator('summary#' + draftId);
+      await expect(summary).toBeFocused();
+      const panel = summary.locator('..');
+      if (await panel.getAttribute('open') === null) await summary.press('Enter');
+      const source = AUTHORED_PROJECT_DRAFTS.find(draft => draft.id === draftId)!;
+      await expect(panel.locator('pre')).toHaveText(source.markdown, { useInnerText: true });
     }
     await expect(page.getByRole('list', { name: 'أسماء مسودات المشروع' }).getByRole('link')).toHaveCount(6);
     expect(downloads).toBe(0);

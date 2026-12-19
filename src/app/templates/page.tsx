@@ -97,14 +97,17 @@ export default function TemplatesPage() {
 
       <nav aria-labelledby="project-drafts-example-index" className="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
         <h2 id="project-drafts-example-index" className="font-black">أمثلة محلولة قبل ما تعبّي المسودة</h2>
-        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي للقراءة. إذا بدك ملف تكتب فيه، اختار اسم الملف من فهرس المسودات فوق.</p>
-        <ul className="mt-2 grid gap-1 sm:grid-cols-3">
-          {[
-            [PROJECT_CONTEXT_EXAMPLE_ID, 'كيف تكتب سياق المشروع؟'],
-            ['decisions-replaced-example', 'كيف توثّق قرارًا تغيّر؟'],
-            ['prd-stale-decision-example', 'كيف تراجع معيار قبول قديم؟'],
-          ].map(([id, label]) => <li key={id}>
-            <a href={`#${id}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{label}</a>
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">اقرأ المثال للتدريب، أو افتح مسودّته الفارغة عشان تكتب من مشروعك. فتح المسودة ما بينزّل الملف ولا بينقل إجابة المثال.</p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-3">
+          {([
+            [PROJECT_CONTEXT_EXAMPLE_ID, 'كيف تكتب سياق المشروع؟', PROJECT_STARTER_DRAFTS[0]],
+            ['decisions-replaced-example', 'كيف توثّق قرارًا تغيّر؟', PROJECT_STARTER_DRAFTS[1]],
+            ['prd-stale-decision-example', 'كيف تراجع معيار قبول قديم؟', PROJECT_STARTER_DRAFTS[2]],
+          ] as const).map(([id, label, draft]) => <li key={id} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1">
+            <a href={`#${id}`} className={`flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{label}</a>
+            <a href={`#${draft.id}`} className={`flex min-h-[44px] flex-wrap items-center gap-x-1.5 rounded-md px-1 text-xs font-bold text-[var(--text-main)] underline underline-offset-4 ${focusRing}`}>
+              <span>افتح مسودة فارغة:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]"><code>{draft.path.split('/').at(-1)}</code></bdi>
+            </a>
           </li>)}
         </ul>
       </nav>
