@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, HANDOFF_ACCESS_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, HANDOFF_ACCESS_EXAMPLE_PATH, PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -21,6 +21,11 @@ export function DemoCaseStudyTemplate() {
       <p className="mt-3">العرض بيبيّن شو اشتغل قدّام الجمهور. التسليم خطوة ثانية: تأكّد إن المستلم نفسه بقدر يفتح النسخة وأدلة الفحص.</p>
       <a className={styles.secondary} href={HANDOFF_ACCESS_EXAMPLE_PATH}>شوف مثال التسليم إذا دليل الاختبار ما فتح للمستلم</a>
     </div>
+    <section className={styles.traceTakeaways} aria-labelledby="demo-evidence-index-bridge">
+      <h3 id="demo-evidence-index-bridge">شو بتنقل من العرض لفهرس أدلة المشروع؟</h3>
+      <p>انقل النتيجة اللي عندك دليل عليها، ومعها نسخة التطبيق وموضع الدليل في الملف: مثل رقم الحالة أو عنوان القسم. إذا خطوة كانت بالخطة بس ما ظهرت بالعرض، سجّل «لم تُعرض». وإذا ما اختبرتها أصلًا، سجّل «لم تُفحص» بدل نسب نتيجة إلها.</p>
+      <a className={styles.secondary} href={PORTFOLIO_SHEET_PATH}>افتح فهرس أدلة المشروع ومثال تحديد موضع الدليل</a>
+    </section>
     <section aria-labelledby="demo-contribution-example">
       <h3 id="demo-contribution-example">مثال افتراضي: عرضت الميزة، بس مين نفّذها؟</h3>
       <p>في مشروع <bdi dir="ltr">BorrowHub</bdi>، حساب معتمد يقدر يرسل طلب إعارة للمراجعة. هذا لا يعني إن الإعارة نفسها اتوافق عليها.</p>

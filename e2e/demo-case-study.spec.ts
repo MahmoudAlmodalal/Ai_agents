@@ -900,3 +900,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the demo worksheet hands off observed evidence to the separate blank portfolio index (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20#demo-case-study-worksheet');
+      const worksheet = page.locator('#demo-case-study-worksheet');
+      if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+      const bridge = page.getByRole('region', { name: 'شو بتنقل من العرض لفهرس أدلة المشروع؟' });
+      await expect(bridge).toContainText('لم تُعرض');
+      await expect(bridge).toContainText('لم تُفحص');
+      const link = bridge.getByRole('link', { name: 'افتح فهرس أدلة المشروع ومثال تحديد موضع الدليل' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+      const summary = page.locator('#portfolio-sheet-source');
+      await expect(summary).toBeFocused();
+      const index = summary.locator('..');
+      if (!javaScriptEnabled && await index.getAttribute('open') === null) await summary.press('Enter');
+      await expect(index.getByRole('heading', { name: 'تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟' })).toBeVisible();
+      const source = index.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeVisible();
+      await expect(source).not.toHaveValue(/QA-11|QA-12/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
