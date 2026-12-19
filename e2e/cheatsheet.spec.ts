@@ -750,3 +750,46 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the review example index opens exact exercises without touching prompt text (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/cheatsheet');
+      const nav = page.getByRole('navigation', { name: 'أمثلة المراجعة حسب سؤالك' });
+      const heading = nav.getByRole('heading');
+      await expect(nav.getByRole('link')).toHaveCount(3);
+      const prompt = page.getByLabel('نص Prompt B — المراجعة', { exact: true });
+      const original = await prompt.textContent();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      for (const [label, id, expected] of [
+        ['قاعدة الشغل لسه مش معتمدة', 'cheatsheet-open-rule', 'مين بعتمد طلب تمديد الإعارة؟'],
+        ['بدي أحكم على نتيجة الفحص', 'cheatsheet-review-verdict', 'هاي مش نتائج فحوصات'],
+        ['ظهر تعديل خارج المطلوب', 'cheatsheet-review-scope', 'نطاق التعديل: غير مقبول'],
+      ]) {
+        const link = nav.getByRole('link', { name: label, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/cheatsheet#' + id);
+        const summary = page.locator('summary#' + id);
+        await expect(summary).toBeFocused();
+        await expect(summary).toBeInViewport();
+        const panel = summary.locator('..');
+        if (await panel.getAttribute('open') === null) await page.keyboard.press('Enter');
+        await expect(panel).toHaveAttribute('open', '');
+        await expect(panel).toContainText(expected);
+        await panel.getByRole('link', { name: 'ارجع لفهرس أمثلة المراجعة', exact: true }).press('Enter');
+        await expect(page).toHaveURL('/cheatsheet#cheatsheet-practice-index');
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+      }
+      expect(await prompt.textContent()).toBe(original);
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

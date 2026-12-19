@@ -23,6 +23,17 @@ const jumpLinks = [
   ['cheatsheet-handoff', 'الحفظ والتسليم'],
 ] as const;
 
+const practiceJumps = [
+  ['cheatsheet-open-rule', 'قاعدة الشغل لسه مش معتمدة'],
+  ['cheatsheet-review-verdict', 'بدي أحكم على نتيجة الفحص'],
+  ['cheatsheet-review-scope', 'ظهر تعديل خارج المطلوب'],
+] as const;
+const practiceLink = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function BackToPracticeIndex() {
+  return <a href="#cheatsheet-practice-index" className={`mt-2 ${practiceLink}`}>ارجع لفهرس أمثلة المراجعة</a>;
+}
+
 function PromptCard({ id, title, text, followUp }: { id: string; title: string; text: string; followUp?: { href: string; label: string } }) {
   return (
     <article aria-labelledby={id} className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900 dark:bg-emerald-950/20">
@@ -64,6 +75,14 @@ export default function CheatsheetPage() {
           {jumpLinks.map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>)}
         </nav>
 
+        <nav aria-labelledby="cheatsheet-practice-index" className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <h2 id="cheatsheet-practice-index" tabIndex={-1} className={`rounded-md text-sm font-black text-[var(--text-main)] ${headingJump}`}>أمثلة المراجعة حسب سؤالك</h2>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر سؤالًا للانتقال للمثال. إذا ظلّ مطويّ، افتحه من عنوانه. الاختصارات ما بتنسخ برومبت ولا بتشغّل فحص.</p>
+          <ul className="mt-1 flex flex-wrap gap-x-2">
+            {practiceJumps.map(([id, label]) => <li key={id}><a href={`#${id}`} className={practiceLink}>{label}</a></li>)}
+          </ul>
+        </nav>
+
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <Clipboard className="h-5 w-5 text-[var(--primary)]" />
@@ -88,10 +107,11 @@ export default function CheatsheetPage() {
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">مثال: بدّل <code dir="ltr">[NEXT_DELIVERABLE]</code> في برومبت التنفيذ بـ«جدول لحالات قبول طلب استعارة واحد»، مش بـ«ابنِ نظام الاستعارة كاملًا».</p>
           <div className="mt-5 space-y-4">
             <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-              <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold">شو أطلب لو قاعدة العمل لسه مفتوحة؟</summary>
+              <summary id="cheatsheet-open-rule" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>شو أطلب لو قاعدة العمل لسه مفتوحة؟</summary>
               <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">في مثال تدريبي، تمديد الإعارة لسه بلا قرار. لا تطلب من الوكيل يبرمج التمديد أو يختار مدته. بدل هيك، خلّي المخرج التالي سؤالًا واحدًا مكتوبًا: «مين بعتمد طلب تمديد الإعارة؟»</p>
               <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل السؤال كـ«مفتوح» واكتب مين لازم يجاوب. لما تتوثّق الإجابة، حوّلها لحالة قبول واحدة. السؤال مش قرار معتمد، وما بننفّذ الميزة قبل ما تتوضّح القاعدة.</p>
               <a href="/templates#starter-decisions-log" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجلّ القرارات</a>
+              <BackToPracticeIndex />
             </details>
             <PromptCard id="cheatsheet-prompt-a" title="Prompt A — التحضير والتنفيذ" text={preparePrompt} />
             <PromptCard id="cheatsheet-prompt-b" title="Prompt B — المراجعة" text={reviewPrompt}
@@ -121,6 +141,7 @@ export default function CheatsheetPage() {
               <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ولو المعيار واضح بس ما شغّلت الفحص على النسخة الحالية، سجّله «لم يُنفّذ». لا تحسبه نجاح أو فشل ولا تغيّر الكود من تقرير المراجعة بدون اعتماد.</p>
               <a href="#cheatsheet-prompt-b" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">ارجع لبرومبت المراجعة</a>
               <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">افتح قالب توثيق ما فُحص وما لم يُنفّذ ←</a>
+              <BackToPracticeIndex />
             </details>
             <a href="#cheatsheet-review-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الفحص نجح بس الوكيل غيّر ملف خارج المهمة؟</a>
             <PromptCard id="cheatsheet-prompt-c" title="Prompt C — التسليم والتوثيق" text={handoffPrompt} />
@@ -242,6 +263,7 @@ export default function CheatsheetPage() {
               <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل نتيجتين: «عرض النص: نجح في المثال»، و«نطاق التعديل: غير مقبول». لا تحفظ الدفعة كلها لمجرد إن الفحص نجح. قارن الفرق بحالة الملفات قبل المهمة إذا عندك مرجع. إذا مش واضح مين عدّل الملف الثاني، لا تنسبه للوكيل ولا تمسح شغلًا موجودًا.</p>
               <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اطلب فصل التغيير المطلوب عن باقي الشغل. بعد مراجعة الفرق النهائي، أعد فحص النص على الدفعة المقصودة نفسها؛ نجاح النسخة المختلطة ما بينتقل إلها تلقائيًا. الفحص المقترح لم يُنفّذ هون.</p>
               <a href="#cheatsheet-verify" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لأوامر فحص الفرق</a>
+              <BackToPracticeIndex />
             </details>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">في مشروع JavaScript يعرّف هذه الأوامر، شغّلها إلى جانب الاختبارات المناسبة. في Django أو أي مشروع آخر استخدم أوامر المشروع الموثقة. نجاح البناء لا يعني نجاح اختبار الميزة.</p>
             <pre tabIndex={0} aria-label="مثال أوامر الفحص" className="mt-3 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{exampleProjectChecks}</pre>
