@@ -351,6 +351,9 @@ test.describe('Learner dashboard and export', () => {
     expect(personalFiles.get('prompts/customized/prompt-01-grill-me-product-discovery.txt')).toBe(privatePromptMarker);
     expect(personalFiles.get('learner-data/records.json')).toContain(privateRecordMarker);
     expect(personalFiles.get('learner-data/records.json')).toContain(privateQuizMarker);
+    expect(personalFiles.get('learner-data/records.json')).toContain(privatePromptMarker);
+    expect(personalFiles.get('README.md')).toContain('حذف ملف النص لا يزيله من السجلات');
+    expect(publicFiles.get('README.md')).not.toContain('حذف ملف النص لا يزيله من السجلات');
     expect(personalFiles.get(qaPath)).toBe(qaDraft);
     expect(personalFiles.get(productionPath)).toBe(publicFiles.get(productionPath));
     expect(personalFiles.get(portfolioFile)).toBe(publicFiles.get(portfolioFile));
@@ -1888,4 +1891,25 @@ test('the extracted archive index opens the selected summary separately from the
   } finally {
     await context.close();
   }
+});
+
+test('personal export explains duplicate private text and links to the separate materials option without downloading', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const downloads: string[] = [];
+  page.on('download', file => downloads.push(file.suggestedFilename()));
+  await page.goto('/dashboard');
+  const personal = page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي' });
+  await expect(personal).toHaveAccessibleDescription(/حذف ملف واحد بعد فك الضغط ما بيحوّل الحزمة الشخصية لمواد مشاركة/);
+  const summary = page.getByText('شو جوّا حزمة التعلّم؟', { exact: true });
+  await summary.press('Enter');
+  const help = summary.locator('..');
+  const privacy = help.locator('p').filter({ hasText: 'ليش حذف ملف البرومبت مش كفاية؟' });
+  await expect(privacy.locator('bdi code')).toHaveText('learner-data/records.json');
+  const safeOption = privacy.getByRole('link', { name: 'ارجع لخيار مواد المسار فقط' });
+  expect((await safeOption.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await safeOption.press('Enter');
+  await expect(page).toHaveURL('/dashboard#course-materials-download');
+  await expect(page.locator('#course-materials-download')).toBeFocused();
+  expect(downloads).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
