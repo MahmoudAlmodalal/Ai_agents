@@ -19,6 +19,8 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await page.goto('/saved');
   const title = page.locator(id);
   await expect(title).toBeVisible();
+  const readMode = title.locator('xpath=ancestor::article[1]').getByText(/القراءة مع اتصال:|القراءة بدون اتصال:/);
+  await expect(readMode).toContainText('ممكن تفتح نسخة الموقع');
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
@@ -80,6 +82,8 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   const version = card.getByText(/إصدار المحتوى المحفوظ:/);
   await expect(card.getByText('رقم الإصدار مطابق للفهرس المفتوح، من غير فحص مباشر للموقع.', { exact: true })).toBeVisible();
   const versionNumber = await version.locator('bdi').innerText();
+  await expect(readMode).toContainText('الإصدار المحفوظ بهذا المتصفح، مش تحديث من الموقع');
+  await expect(read).toHaveAccessibleDescription(/القراءة بدون اتصال/);
   await expect(read).toHaveAccessibleDescription(new RegExp('بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح.*إصدار المحتوى المحفوظ: ' + versionNumber + '.*مطابق للفهرس المفتوح، من غير فحص مباشر للموقع'));
   await expect(version.locator('bdi')).toHaveAttribute('dir', 'ltr');
   const remove = card.getByRole('button', { name: /إزالة موضوع وكيل البرمجة/ });

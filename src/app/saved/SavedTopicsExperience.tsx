@@ -881,11 +881,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     </button>
                   )}
 
+                  <p id={`saved-read-mode-${item.slug}`} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+                    {isOnline
+                      ? 'القراءة مع اتصال: ممكن تفتح نسخة الموقع. الحفظ المحلي ما بيتحدّث من مجرد القراءة.'
+                      : 'القراءة بدون اتصال: المتاح هو الإصدار المحفوظ بهذا المتصفح، مش تحديث من الموقع.'}
+                  </p>
                   {/* A document navigation can use the saved HTML even when
                       the network dropped before the connection indicator changed. */}
                   <a
                     href={`/learn/${item.slug}`}
-                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)}
+                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug) + ` saved-read-mode-${item.slug}`}
                     data-saved-lesson-read=""
                     onClick={rememberSearchBeforeReading}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
