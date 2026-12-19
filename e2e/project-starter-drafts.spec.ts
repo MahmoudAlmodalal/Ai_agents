@@ -284,8 +284,10 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
     await page.goto('/templates');
     await expect(page.locator('details:has(> summary[id^="starter-"]) a[download]')).toHaveCount(AUTHORED_PROJECT_DRAFTS.length);
     await expect(page.locator('article a[download]')).toHaveCount(0);
+    let downloads = 0;
+    page.on('download', () => downloads++);
     await context.setOffline(true);
-    for (const draft of AUTHORED_PROJECT_DRAFTS) {
+    for (const [index, draft] of AUTHORED_PROJECT_DRAFTS.entries()) {
       const summary = page.locator('#' + draft.id);
       await summary.press('Enter');
       const panel = summary.locator('..');
@@ -302,7 +304,26 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await expect(summary).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
+      const preview = panel.getByRole('link', { name: 'اقرأ نص المسودة قبل التنزيل', exact: true });
+      const back = panel.getByRole('link', { name: 'ارجع لخيار تنزيل نفس المسودة', exact: true });
+      for (const jump of [preview, back]) expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Tab');
+      await expect(preview).toBeFocused();
+      await page.keyboard.press('Enter');
+      const source = panel.locator('pre');
+      await expect(page).toHaveURL('/templates#preview-' + draft.id);
+      await expect(source).toBeFocused();
+      await expect(source).toBeInViewport();
+      expect(await source.textContent()).toBe(draft.markdown);
+      await page.keyboard.press('Tab');
+      await expect(back).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/templates#download-' + draft.id);
+      await expect(link).toBeFocused();
+      expect(downloads).toBe(index);
       const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+      await page.keyboard.press('Tab');
+      await expect(preview).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true })).toBeFocused();
       await page.keyboard.press('Tab');

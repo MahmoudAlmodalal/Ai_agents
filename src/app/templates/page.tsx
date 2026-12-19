@@ -403,6 +403,8 @@ type Draft = {
 function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number }) {
   const filename = draft.path.slice(draft.path.lastIndexOf('/') + 1);
   const downloadScopeId = `${draft.id}-download-scope`;
+  const previewId = `preview-${draft.id}`;
+  const downloadId = `download-${draft.id}`;
   return (
     <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
       <summary id={draft.id} className={`min-h-11 scroll-mt-28 cursor-pointer rounded-2xl px-4 py-3 font-bold leading-7 ${focusRing}`}>
@@ -414,14 +416,15 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
         <noscript><p className="text-sm leading-7 text-[var(--text-muted)]">زر النسخ التلقائي بحاجة لجافاسكربت. التنزيل بشتغل بدونه، أو انسخ من النص المعروض يدويًا.</p></noscript>
         <div className="flex flex-wrap items-center gap-3">
           <p id={downloadScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">مسودة للتعبئة:</strong> الملف فيه الحقول والإرشادات، مش المثال المحلول. التنزيل ما بينشئ الملف أو بيعدّل شي بمشروعك.</p>
-          <a download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
+          <a id={downloadId} download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
             aria-label={`تنزيل المسودة: ${filename}`}
             aria-describedby={downloadScopeId}
-            className={`inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+            className={`inline-flex min-h-[44px] min-w-0 max-w-full scroll-mt-28 items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 [overflow-wrap:anywhere]">تنزيل المسودة: <bdi dir="ltr"><code>{filename}</code></bdi></span>
           </a>
           <CopyTextWithFallback text={draft.markdown} kind="draft" />
+          <a href={`#${previewId}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اقرأ نص المسودة قبل التنزيل</a>
         </div>
         <div className="no-print" aria-label="الرجوع من المسودة">
           <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>
@@ -439,7 +442,8 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
             {draft.id === PROJECT_STARTER_DRAFTS[1].id && <p className="mt-2">مثلًا: إذا سجلّك فيه قرار معتمد عن عدد المختبرات، وخيار موعد الإرجاع لسه معلّق، ضيف السؤال تحت «سؤال مفتوح». خلي القرار المعتمد ورقمه زي ما هم.</p>}
           </div>
         </details>
-        <pre tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
+        <pre id={previewId} tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 scroll-mt-28 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
+        <a href={`#${downloadId}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لخيار تنزيل نفس المسودة</a>
         {draft.id === PROJECT_STARTER_DRAFTS[1].id && <section aria-labelledby="decisions-replaced-example" className="rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
           <h3 id="decisions-replaced-example" tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>مثال: قرار تغيّر بعد موافقة جديدة</h3>
           <p>في مثال <bdi dir="ltr">BorrowHub</bdi>، <bdi dir="ltr">DEC-001</bdi> حصر العرض بمختبر واحد لتجربة الفكرة. لاحقًا وافق مسؤول المختبر على عرض التوفّر لمختبرين في النسخة التالية. سجّل <bdi dir="ltr">DEC-002</bdi> مع سبب التغيير ومصدر الموافقة وتاريخ سريانه.</p>

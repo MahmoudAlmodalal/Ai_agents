@@ -55,6 +55,10 @@ for (const definition of PRODUCTION_WORKSHEETS) {
     await expect(reopen).not.toHaveAttribute('download');
     expect((await reopen.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Tab');
+    const example = lab.getByRole('link', { name: 'راجع مثالًا قبل التطبيق', exact: true });
+    await expect(example).toBeFocused();
+    await expect(example).toHaveAttribute('href', `#${definition.examplesId}`);
+    await page.keyboard.press('Tab');
     await expect(reopen).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(`/learn/production/${lesson}#${id}`);
