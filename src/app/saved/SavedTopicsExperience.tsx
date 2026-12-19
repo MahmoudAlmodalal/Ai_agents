@@ -119,7 +119,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<'recent' | 'course'>('recent');
   const [linkedLesson, setLinkedLesson] = useState<string | null>(null);
-  const [returnToReader, setReturnToReader] = useState<string | null>(null);
+  const [returnToReader, setReturnToReader] = useState<{ slug: string; diagram: boolean } | null>(null);
   const handledFragment = useRef<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -182,9 +182,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       setOrder(entry?.order === 'course' ? 'course' : 'recent');
     };
     const recallReadingLink = () => {
-      const slug = window.history.state?.[SAVED_SEARCH_HISTORY_KEY]?.readingSlug;
+      const entry = window.history.state?.[SAVED_SEARCH_HISTORY_KEY];
+      const slug = entry?.readingSlug;
       if (!window.location.hash && typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug)) {
-        setReturnToReader(slug);
+        setReturnToReader({ slug, diagram: entry.readingPart === 'diagram' });
       }
     };
     const onPageShow = (event: PageTransitionEvent) => {
@@ -209,15 +210,16 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     if (loading || !returnToReader) return;
     setReturnToReader(null);
     if (window.location.hash || document.activeElement !== document.body) return;
-    const card = document.getElementById(savedLessonFragment(returnToReader))?.closest('article');
-    const link = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
+    const card = document.getElementById(savedLessonFragment(returnToReader.slug))?.closest('article');
+    const link = (returnToReader.diagram ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-diagram-slug]') : null)
+      ?? card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
     (link ?? searchInput.current ?? savedHeading.current)?.focus();
   }, [loading, returnToReader]);
 
-  const keepSearchInCurrentEntry = (nextQuery: string, readingSlug?: string) => {
+  const keepSearchInCurrentEntry = (nextQuery: string, readingSlug?: string, readingPart?: 'diagram') => {
     try {
       // The query stays in this history entry, not the URL or course storage.
-      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order, readingSlug } };
+      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order, readingSlug, readingPart } };
       window.history.replaceState(state, '');
     } catch {
       // Browsers can restrict history writes. Reading the lesson still works.
@@ -230,7 +232,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const readingSlug = link.hasAttribute('data-saved-lesson-read')
       ? link.getAttribute('href')?.match(/^\/learn\/([a-z0-9-]+)$/)?.[1]
       : undefined;
-    keepSearchInCurrentEntry(query, readingSlug);
+    const diagramSlug = link.dataset.savedOfflineDiagramSlug;
+    keepSearchInCurrentEntry(query, diagramSlug ?? readingSlug, diagramSlug ? 'diagram' : undefined);
   };
 
   const clearSearch = () => {
@@ -290,7 +293,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       if (active instanceof HTMLAnchorElement) {
         if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
         if (!online && missingCopyNotice.current?.contains(active)) displacedMissingCopyHref.current = active.getAttribute('href');
-        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? active.dataset.savedOfflineQuizSlug : active.dataset.savedUpdateSlug) ?? null;
+        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? active.dataset.savedOfflineQuizSlug ?? active.dataset.savedOfflineDiagramSlug : active.dataset.savedUpdateSlug) ?? null;
       }
       setIsOnline(online);
     };
@@ -841,6 +844,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.quiz);
               const offlineQuizWithoutShortcut = !isOnline && verified && item.quiz && !showQuizShortcut;
               const quizReadHintId = `saved-quiz-reading-${item.slug}`;
+              const showDiagramShortcut = !isOnline && verified && item.bundleId && item.diagramCount > 0
+                && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.diagram);
+              const offlineDiagramWithoutShortcut = !isOnline && verified && item.diagramCount > 0 && !showDiagramShortcut;
+              const diagramReadHintId = `saved-diagram-reading-${item.slug}`;
               const candidate = rollbackCandidates[item.slug];
               const rollbackTarget = candidate?.fromBundleId === item.bundleId ? candidate?.target : undefined;
               const rollbackBundleId = rollbackTarget?.bundleId;
@@ -947,7 +954,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       the network dropped before the connection indicator changed. */}
                   <a
                     href={`/learn/${item.slug}`}
-                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug) + ` saved-read-mode-${item.slug}` + (offlineQuizWithoutShortcut ? ` ${quizReadHintId}` : '')}
+                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug) + ` saved-read-mode-${item.slug}` + (offlineQuizWithoutShortcut ? ` ${quizReadHintId}` : '') + (offlineDiagramWithoutShortcut ? ` ${diagramReadHintId}` : '')}
                     data-saved-lesson-read=""
                     onClick={rememberSearchBeforeReading}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
@@ -962,6 +969,22 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <p id={quizReadHintId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
                       فحص المفاهيم موجود في هذا الحفظ، بس رابط القسم المباشر مش مؤكّد. افتح «قراءة الدرس» ودور على فحص المفاهيم في فهرس النسخة المحفوظة.
                     </p>
+                  )}
+                  {offlineDiagramWithoutShortcut && (
+                    <p id={diagramReadHintId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+                      معاينات المخططات محفوظة، بس رابط القسم المباشر مش مؤكّد. افتح «قراءة الدرس» ودور على المخطط في فهرس النسخة المحفوظة.
+                    </p>
+                  )}
+                  {showDiagramShortcut && (
+                    <a
+                      href={`/learn/${item.slug}#${READER_ANCHORS.diagram}`}
+                      data-saved-offline-diagram-slug={item.slug}
+                      aria-describedby={savedLessonVersionLabelId(item.slug)}
+                      onClick={rememberSearchBeforeReading}
+                      className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                    >
+                      افتح المخطط المحفوظ<span className="sr-only">: {item.title}</span>
+                    </a>
                   )}
                   {showQuizShortcut && (
                     <a

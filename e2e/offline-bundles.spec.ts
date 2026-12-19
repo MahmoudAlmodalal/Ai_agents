@@ -3331,6 +3331,8 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
   await expect(card.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ })).toHaveCount(0);
   await expect(read).toHaveAccessibleDescription(/فحص المفاهيم موجود في هذا الحفظ.*فهرس النسخة المحفوظة/);
+  await expect(card.getByRole('link', { name: /^افتح المخطط المحفوظ/ })).toHaveCount(0);
+  await expect(read).toHaveAccessibleDescription(/معاينات المخططات محفوظة، بس رابط القسم المباشر مش مؤكّد/);
   expect(await activeBundle(page)).toEqual(fixture);
   const resume = card.getByRole('link', { name: /^تابع من: خطوات التطبيق/ });
   await expect(resume).toHaveAttribute('href', TOPIC + '#reader-steps');
@@ -3354,4 +3356,55 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('نمذجة مسارات تدفق المستخدم');
   await expect(page.getByRole('heading', { name: 'فحص ذاتي للمفاهيم', exact: true })).toBeVisible();
   expect(await activeBundle(page)).toEqual(fixture);
+});
+
+test('an offline saved card jumps to its verified diagram and Back restores that exact shortcut', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = await activeBundle(page);
+  expect(original?.payload.metadata.diagramCount).toBeGreaterThan(0);
+  await page.goto('/saved');
+  const name = /^افتح المخطط المحفوظ/;
+  await expect(page.getByRole('link', { name })).toHaveCount(0);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const card = page.getByRole('article');
+  const diagramLink = card.getByRole('link', { name });
+  const read = card.getByRole('link', { name: /^قراءة الدرس/ });
+  await expect(diagramLink).toHaveAttribute('href', TOPIC + '#reader-diagram');
+  expect((await diagramLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await diagramLink.focus();
+  await context.setOffline(false);
+  const signal = (value: boolean) => page.evaluate(online => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: online });
+    window.dispatchEvent(new Event(online ? 'online' : 'offline'));
+  }, value);
+  await signal(true);
+  await expect(diagramLink).toHaveCount(0);
+  await expect(read).toBeFocused();
+  await context.setOffline(true);
+  await signal(false);
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  await search.fill(TOPIC_SLUG);
+  const [response] = await Promise.all([
+    page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === TOPIC),
+    diagramLink.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(TOPIC + '#reader-diagram');
+  await expect(page.locator('#reader-diagram')).toBeFocused();
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  await expect(diagram.locator('.mermaid-zoombox svg')).toBeVisible({ timeout: 20_000 });
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue(TOPIC_SLUG);
+  await expect(diagramLink).toBeFocused();
+  expect(await activeBundle(page)).toEqual(original);
+  expect(await page.evaluate(key => localStorage.getItem(key), 'ai-agents-reader-place-v1:' + TOPIC_SLUG)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
