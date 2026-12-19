@@ -357,6 +357,9 @@ test('local course index links each bundled lesson once and only shows non-empty
     assert.ok(fragment, `missing return for ${href}`);
     const section = index.split(`aria-labelledby="${fragment}">`)[1]?.split('</section>')[0];
     assert.ok(section?.includes(`href="${href}"`), `${href} returns to the wrong group`);
+    const rowId = `archive-lesson-${href.split('/')[2]}`;
+    assert.ok(section?.includes(`id="${rowId}" href="${href}"`), `${href} has no exact lesson row inside its group`);
+    assert.ok(html.includes(`href="../../../index.html#${rowId}"`), `${href} cannot return to its own row`);
   }
   const ungrouped = { ...topics[0], slug: 'unlisted-test-topic' };
   const fallback = buildCourseMaterialsExportFiles(snapshot().generatedAt, [ungrouped], [], [], []);

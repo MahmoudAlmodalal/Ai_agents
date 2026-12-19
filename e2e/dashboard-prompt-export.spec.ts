@@ -1885,7 +1885,14 @@ test('the extracted archive index opens the selected summary separately from the
     }
     await full.press('Enter');
     await expect(reader).toHaveURL(new URL(`${path}/lesson.html`, index).href);
-    await reader.goBack();
+    const returnToRow = reader.getByRole('navigation', { name: 'فهرس الحزمة', exact: true }).getByRole('link', { name: /^ارجع لنفس الدرس في الفهرس/ });
+    expect((await returnToRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await returnToRow.press('Enter');
+    await expect(reader).toHaveURL(index + '#archive-lesson-project-idea-mvp');
+    await expect(full).toBeFocused();
+    await expect(full).toBeInViewport();
+    await reader.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
     expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     expect(requests).toEqual([]);
   } finally {

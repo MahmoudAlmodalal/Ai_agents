@@ -109,6 +109,10 @@ function courseArchiveGroups(topics: TopicItem[]) {
 
 type CourseArchiveGroup = ReturnType<typeof courseArchiveGroups>[number];
 
+function archiveLessonRowId(slug: string) {
+  return `archive-lesson-${encodeURIComponent(slug)}`;
+}
+
 function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
   const adjacent = [
     previous && { item: previous, label: 'الدرس السابق' },
@@ -116,7 +120,9 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   ].filter(entry => entry !== undefined);
   const navigation = adjacent.length ? `<nav class="archive-adjacent" aria-label="التنقل بين الدروس المرفقة">${adjacent.map(({ item, label }) =>
     `<a href="../${encodeURIComponent(item.slug)}/lesson.html"><span>${label}</span><strong>${escapeHtmlText(item.title)}</strong></a>`).join('')}</nav>` : '';
-  const groupLink = group ? `<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة"><a href="../../../index.html#${escapeHtmlAttribute(group.id)}"><span>ارجع لمجموعة الدرس في الفهرس</span><strong>${escapeHtmlText(group.title)}</strong></a></nav>` : '';
+  const groupLink = group ? `<nav class="archive-adjacent archive-group-return" aria-label="فهرس الحزمة">`
+    + `<a href="../../../index.html#${escapeHtmlAttribute(group.id)}"><span>ارجع لمجموعة الدرس في الفهرس</span><strong>${escapeHtmlText(group.title)}</strong></a>`
+    + `<a href="../../../index.html#${escapeHtmlAttribute(archiveLessonRowId(topic.slug))}"><span>ارجع لنفس الدرس في الفهرس</span><strong>${escapeHtmlText(topic.title)}</strong></a></nav>` : '';
   const diagramSources = topic.diagramCount > 0 ? `<aside aria-labelledby="archive-mermaid-title">
     <h2 id="archive-mermaid-title">مصادر مخططات الدرس</h2>
     <p>هذه ملفات Mermaid نصية مرفقة بالحزمة، وليست صورًا جاهزة. افتح المصدر في محرر يدعم Mermaid إذا بدك تعدّله أو تعرضه.</p>
@@ -550,7 +556,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
 <ul>${group.topics.map(topic => {
     const folder = `course/topics/${encodeURIComponent(topic.slug)}`;
     return `<li class="archive-lesson-links"><bdi dir="ltr" aria-hidden="true">${escapeHtmlText(topic.number)}</bdi>
-<a href="${folder}/lesson.html">${escapeHtmlText(topic.title)}</a>
+<a id="${escapeHtmlAttribute(archiveLessonRowId(topic.slug))}" href="${folder}/lesson.html">${escapeHtmlText(topic.title)}</a>
 <a href="${folder}/learning-summary.md" aria-label="ملخص Markdown: ${escapeHtmlAttribute(topic.title)}">ملخص <bdi dir="ltr">Markdown</bdi></a>
 </li>`;
   }).join('\n')}</ul>
@@ -688,7 +694,7 @@ export function buildCourseMaterialsExportFiles(
         '',
         '## من وين تبدأ؟',
         '',
-        '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده ورابط يرجّعك لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
+        '- فكّ ضغط الحزمة وافتح `index.html` للتنقل بين مجموعات الدروس. داخل الدرس تلاقي روابط للدروس المرفقة قبله وبعده وروابط ترجعك لنفس الدرس أو لمجموعته في الفهرس. تجد `lesson.html` و`learning-summary.md` لكل موضوع داخل `course/topics/<topic-slug>/`.',
         ...(includePracticeSheet ? [`- إذا بدك تبدأ بتطبيق واحد، افتح \`${archivePracticeSheet.path}\`: تمرين قصير قابل للطباعة.`] : []),
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
