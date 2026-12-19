@@ -18,6 +18,7 @@ const diagramExampleLinks = [
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
   ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
   ['diagram-guide-domain-or-class', 'مفاهيم الاستعارة ولا مسؤوليات الكود؟'],
+  ['diagram-guide-type-or-unit', 'طلب نوع الكاميرا ولا تعيين قطعة محدّدة؟'],
   ['diagram-guide-unconfirmed-save', 'الصف ظهر قبل تأكيد الحفظ'],
 ] as const;
 const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -227,6 +228,25 @@ export default function DiagramsPage() {
             </dl>
             <p className="mt-2">في نموذج المجال، «طلب الاستعارة» لسه مفهوم واحد. اختلاف الحقول بين الإدخال والسجل والعرض ما بيعني إن عندك ثلاثة طلبات أو ثلاثة جداول. ارسم الأشكال اللازمة لمشروعك حسب مسؤولياتها، مش لأن المثال استخدم ثلاثة.</p>
           </details>
+          <BackToDiagramExamples />
+        </section>
+
+        <section aria-labelledby="diagram-guide-type-or-unit" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-type-or-unit" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">كاميرتان بنفس الاسم: هل الطلب على النوع أم على قطعة؟</h2>
+          <p className="mt-2"><strong>تمرين افتراضي، مش قاعدة BorrowHub:</strong> نفترض إن مختبرًا بده يتتبّع كل قطعة برقمها. عنده كاميرتان من نفس النوع وبنفس الاسم الظاهر، لكن وحدة رقمها <bdi dir="ltr"><code>CAM-01</code></bdi> والثانية <bdi dir="ltr"><code>CAM-02</code></bdi>. الطالب يطلب النوع أولًا، والمختبر يعيّن القطعة عند التسليم في هذا التمرين.</p>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]"><bdi dir="ltr">Domain Model</bdi>: شو عم يطلب الطالب؟</dt>
+              <dd>فرّق بين نوع المعدّة المطلوب والقطعة اللي بتتسلّم فعليًا. قبل التسليم ما في قطعة معيّنة في هذا التمرين. إذا مشروعك لسه ما حسم وقت التعيين، سجّله سؤالًا مفتوحًا بدل اختراع قاعدة من الرسم.</dd>
+              <dd><a href="#diagram-guide-domain-model" className={exampleLinkClass}>راجع مدخلات نموذج المجال</a></dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]"><bdi dir="ltr">ERD</bdi>: وين بنحفظ الرقم اللي يميّز القطعة؟</dt>
+              <dd>اربط القطعة بنوعها، والطلب بالنوع المطلوب. وقت التعيين، اربط سجل التسليم بمعرّف القطعة الفعلية. حفظ اسم «كاميرا» وحده ما بيميّز أي وحدة طلعت من المختبر.</dd>
+              <dd><a href="#diagram-guide-erd" className={exampleLinkClass}>راجع مدخلات مخطط قاعدة البيانات</a></dd>
+            </div>
+          </dl>
+          <p className="mt-3"><strong>شو تفحص؟</strong> في بيانات معزولة، عيّن <bdi dir="ltr"><code>CAM-02</code></bdi> ثم اقرأ سجل التسليم نفسه؛ لازم يذكر رقمها، مش بس نوع الكاميرا أو اسمها. إذا غيّرت الاسم الظاهر بعد التسليم، لازم يضل المعرّف يشير لنفس القطعة. الرسم يجهّز هالفحص، وما بثبت إن التطبيق نفّذه.</p>
           <BackToDiagramExamples />
         </section>
 

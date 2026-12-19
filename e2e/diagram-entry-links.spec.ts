@@ -464,3 +464,39 @@ test('parallel activity checks distinguish the first result from permission to c
     await context.close();
   }
 });
+
+test('the equipment example separates a requested type from an assigned physical unit without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-example-index');
+    const nav = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    const jump = nav.getByRole('link', { name: 'طلب نوع الكاميرا ولا تعيين قطعة محدّدة؟', exact: true });
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/diagrams#diagram-guide-type-or-unit');
+    const example = page.getByRole('region', { name: 'كاميرتان بنفس الاسم: هل الطلب على النوع أم على قطعة؟' });
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example).toContainText('مش قاعدة BorrowHub');
+    await expect(example.getByText('CAM-01', { exact: true })).toBeVisible();
+    await expect(example.getByText('CAM-02', { exact: true })).toHaveCount(2);
+    await expect(example).toContainText('وقت التعيين، اربط سجل التسليم بمعرّف القطعة الفعلية');
+    await expect(example).toContainText('ما بثبت إن التطبيق نفّذه');
+    for (const [label, target] of [
+      ['راجع مدخلات نموذج المجال', 'diagram-guide-domain-model'],
+      ['راجع مدخلات مخطط قاعدة البيانات', 'diagram-guide-erd'],
+    ]) {
+      const link = example.getByRole('link', { name: label, exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/diagrams#' + target);
+      await expect(page.locator('#' + target)).toBeFocused();
+      await page.goBack();
+      await expect(page).toHaveURL('/diagrams#diagram-guide-type-or-unit');
+    }
+    await example.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات', exact: true }).press('Enter');
+    await expect(nav.getByRole('heading')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
