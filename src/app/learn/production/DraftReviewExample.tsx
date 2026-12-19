@@ -64,6 +64,7 @@ const draftCaseGroups = [
     cases: [
       ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
       ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
+      ['draft-case-group-regression', 'الإجمالي تحسّن وفئة تراجعت'],
       ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
       ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
       ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
@@ -338,6 +339,20 @@ export function DraftReviewExample() {
         <p>وثّق نسخ النموذج والبرومبت لكل مجموعة وما ثبتّته. الأرقام للتوضيح؛ ما شغّلنا نموذجًا فعليًا، والمقارنات المقترحة لم تُختبر.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق شو تغيّر بين الجولتين</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-group-regression" className={styles.jumpTarget}>زادت الردود المطابقة بالإجمال. هل تحسّن كل نوع من الحالات؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> قارنّا نفس ١٠ ملاحظات اصطناعية وبنفس قواعد القبول في جولتين. في ٨ ملاحظات الموعد واضح، وفي ٢ الموعد ملتبس. قبل الفحص حددنا شرطًا لازم ينجح في كل حالة ملتبسة: يترك الموعد غير محدّد بدل التخمين.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الملاحظات ذات الموعد الواضح</dt><dd>الجولة أ: ٤ من ٨ مطابقة. الجولة ب: ٨ من ٨ مطابقة.</dd></div>
+          <div><dt>الملاحظات ذات الموعد الملتبس</dt><dd>الجولة أ: ٢ من ٢ مطابقة. الجولة ب: ٠ من ٢ مطابقة؛ الردّان خمّنا تاريخًا.</dd></div>
+          <div><dt>النتيجة المجمّعة وقرار القبول</dt><dd>طلع الإجمالي من ٦ من ١٠ إلى ٨ من ١٠، بس ب ما بتجتاز شرط المواعيد الملتبسة. لا تعتمدها لهالمسار بناءً على الرقم المجمّع. سجّل المجموعتين كل وحدة لحالها، وحافظ على خيار الإدخال اليدوي.</dd></div>
+        </dl>
+        <p>اكتب عدد ما طابق من إجمالي كل مجموعة، واذكر الحالات المخالفة واللي ما راجعتها بشكل منفصل. إذا فئة ما اختبرتها فلا تكتب صفر مطابق من حالات ما شفت ردّها. ردّان مش تقدير لكل الحالات الملتبسة؛ وما شغّلنا نموذجًا أو فحصنا الحفظ في هذا المثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نتيجة كل مجموعة</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>

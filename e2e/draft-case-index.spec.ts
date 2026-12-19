@@ -13,7 +13,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['هل الاقتراح مستند للمصدر؟', 6, 'draft-case-source-access'],
         ['شو تغيّر قبل التأكيد؟', 6, 'draft-case-cancelled'],
         ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
-        ['كيف نقارن جودة الردود؟', 5, 'draft-case-review-disagreement'],
+        ['كيف نقارن جودة الردود؟', 6, 'draft-case-review-disagreement'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
       for (const [name, count, sample] of groups) {
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(21);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(21);
+      await expect(links).toHaveCount(22);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(22);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -463,6 +463,43 @@ test('a self-reported confidence score does not replace the source check', async
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a higher aggregate does not pass the predefined criterion for ambiguous dates', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    await index.getByRole('link', { name: 'الإجمالي تحسّن وفئة تراجعت', exact: true }).press('Enter');
+    const summary = page.locator('#draft-case-group-regression');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.getByText('الملاحظات ذات الموعد الواضح', { exact: true }).locator('..')).toContainText('٤ من ٨ مطابقة. الجولة ب: ٨ من ٨ مطابقة');
+    await expect(example.getByText('الملاحظات ذات الموعد الملتبس', { exact: true }).locator('..')).toContainText('٢ من ٢ مطابقة. الجولة ب: ٠ من ٢ مطابقة');
+    await expect(example).toContainText('من ٦ من ١٠ إلى ٨ من ١٠');
+    await expect(example).toContainText('ب ما بتجتاز شرط المواعيد الملتبسة');
+    await expect(example).toContainText('ما شغّلنا نموذجًا أو فحصنا الحفظ');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق نتيجة كل مجموعة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    const template = await panel.getByRole('textbox', { name: 'قالب Markdown' }).inputValue();
+    expect(template).toMatch(/إذا قسمت المقارنة لمجموعات:.*المطابق من إجمالي الحالات.*شرط القبول المحدّد مسبقًا/);
+    expect(template).not.toMatch(/٠ من ٢|جولة ب|ب ما بتجتاز/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(template);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
