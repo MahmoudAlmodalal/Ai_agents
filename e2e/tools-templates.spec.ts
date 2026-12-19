@@ -1010,6 +1010,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(backToText).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(repeated.locator('..').getByRole('link', { name: 'ارجع للقالب وسجّل المدخلات المشتركة' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(example.getByText('شو بتختار لو ما بتعرف اسم الموديل؟', { exact: true })).toBeFocused();
       const settings = example.getByText('نفس الموديل بإعدادين. ليش جواب واحد ناقص؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(settings).toBeFocused();
@@ -1655,6 +1657,48 @@ test('the first agent exercise offers exact synthetic file bytes without includi
     expect(file.suggestedFilename()).toBe('sample-scope.md');
     expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
     await expect(page).toHaveURL(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the model exercise rates unchanged answers before revealing the source and leaves the worksheet blank', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models#model-trial-template');
+    const worksheet = page.locator('#model-trial-template');
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const panel = worksheet.locator('..');
+    await panel.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+    const summary = panel.getByText('شو بتختار لو ما بتعرف اسم الموديل؟', { exact: true });
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    for (const [id, wording] of [['R-04', 'سبعة أيام'], ['R-09', 'مدة الاستعارة لسه غير محددة']]) {
+      await expect(example.locator('dt bdi[dir="ltr"]').getByText(id, { exact: true })).toBeVisible();
+      await expect(example.getByText(new RegExp(wording))).toBeVisible();
+    }
+    const reveal = example.getByText('اكشف الحكم حسب المعيار', { exact: true });
+    const verdict = reveal.locator('..').locator('p').first();
+    await expect(verdict).toBeHidden();
+    expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await reveal.press('Enter');
+    await expect(verdict).toContainText('R-09 طابق المعيار الافتراضي');
+    await expect(reveal.locator('..')).toContainText('لا تقص المحتوى لتخفيه');
+    await expect(reveal.locator('..')).toContainText('ما شغّلنا أي موديل حقيقي');
+    await example.getByRole('link', { name: 'ارجع للقالب وسجّل الحكم قبل كشف الاسم' }).press('Enter');
+    const blank = page.locator('#model-trial-blank-text');
+    await expect(blank).toBeFocused();
+    await expect(blank).toContainText('الحكم قبل كشف المصدر ومرجعه');
+    await expect(blank).not.toContainText('R-09');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل قالب المقارنة Markdown', exact: true }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('model-comparison.md');
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await blank.textContent());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

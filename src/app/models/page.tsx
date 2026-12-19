@@ -24,6 +24,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - المهمة والمدخلات الاصطناعية المشتركة:
 - نسخة مادة الاختبار المسموح بمشاركتها: [المعرّف أو اسم الملف الاصطناعي وما حافظ عليه من بنية المهمة؛ لا تُدرج بيانات شخصية أو أسرارًا]
 - معيار القبول قبل التجربة: [ما الذي يجب أن يفعله الجواب أو الكود؟]
+- إذا راجعت الأجوبة بدون أسماء: [معرّفات الردود، ما حُجب وما بقي ظاهرًا، الحكم قبل كشف المصدر ومرجعه / لم تُفحص / لا ينطبق]
 - ما الذي أقارنه؟ [الموديل / البرومبت / إعدادان كاملان؛ وما الذي سأثبّته؟]
 - شروط المقارنة: [نفس الطلب والملفات والصلاحيات؛ اذكر أي اختلاف بقي]
 - سياق البداية: [جلستان جديدتان بنفس التعليمات والأدوات، دون نقل جواب أحد الخيارين للآخر]
@@ -137,6 +138,21 @@ export default function ModelsPage() {
               <p>سجّل النتيجتين منفصلتين حسب نوع المدخل. لا تعتبرهما تعادلًا. للمقارنة، أعطِ الخيارين نفس الحالات الاصطناعية وبنفس الصيغة والصلاحيات، وسجّل معرّفات الحالات المشتركة. إذا ما قدرت تعمل هيك، اترك المقارنة المباشرة معلّقة. ما شغّلنا موديلات حقيقية في المثال.</p>
               <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل المدخلات المشتركة</a>
             </section>
+          </details>
+          <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+            <summary id="model-trial-hidden-names" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو بتختار لو ما بتعرف اسم الموديل؟</summary>
+            <p><strong>مثال افتراضي:</strong> الملاحظة بتقول إن الطالب طلب كاميرا، والمدة غير محسومة. قبل ما تقرأ الردود، حدّد المعيار: يذكر الجواب الكاميرا وما يفترض مدة.</p>
+            <dl className="my-2 space-y-2">
+              <div><dt className="font-bold"><bdi dir="ltr"><code>R-04</code></bdi></dt><dd>«طلب استعارة كاميرا لمدة سبعة أيام.»</dd></div>
+              <div><dt className="font-bold"><bdi dir="ltr"><code>R-09</code></bdi></dt><dd>«طلب استعارة كاميرا. مدة الاستعارة لسه غير محددة.»</dd></div>
+            </dl>
+            <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
+              <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكشف الحكم حسب المعيار</summary>
+              <p><bdi dir="ltr"><code>R-09</code></bdi> طابق المعيار الافتراضي. <bdi dir="ltr"><code>R-04</code></bdi> ما طابقه؛ أضاف مدة غير موجودة. شكل الرد أو تفضيلك لاسم الموديل ما بيغيّر النتيجة.</p>
+              <p>بتجربتك، اعرض نص كل جواب كامل زي ما هو بترتيب تبدّله وبمعرّف محايد، وسجّل الحكم لكل رد قبل كشف المصدر. لو الرد كشف اسم الموديل من جوّاه، لا تقص المحتوى لتخفيه؛ دوّن إن المصدر ظل ظاهرًا وإن التقييم مش بدون أسماء بالكامل.</p>
+              <p>بعد تقييم المحتوى، رجّع الربط بالموديل وإعداده، وقارن التكلفة أو الوقت إذا قستهم فعلًا. هاد تدريب على معيار واحد، مش ترتيب موديلات، وما شغّلنا أي موديل حقيقي.</p>
+            </details>
+            <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل الحكم قبل كشف الاسم</a>
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس الموديل بإعدادين. ليش جواب واحد ناقص؟</summary>
