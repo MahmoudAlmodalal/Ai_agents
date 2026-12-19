@@ -1167,7 +1167,8 @@ test('the lesson contents link works by keyboard and keeps the target below the 
   await page.goto('/learn/production/15');
 
   const contents = page.getByRole('navigation', { name: 'داخل المحاضرة' });
-  await expect(contents.getByRole('link')).toHaveCount(8);
+  await expect(contents.getByRole('link')).toHaveCount(9);
+  await expect(contents.getByRole('link', { name: 'أمثلة تطبيقية من المحاضرة' })).toHaveAttribute('href', '#qa-evidence-example-index');
   for (const link of await contents.getByRole('link').all()) {
     const href = await link.getAttribute('href');
     expect(href).toMatch(/^#/);

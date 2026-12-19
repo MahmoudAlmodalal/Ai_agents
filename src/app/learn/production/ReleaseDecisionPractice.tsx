@@ -33,6 +33,7 @@ const cases = [
 ] as const;
 
 const observedBuildId = 'release-observed-build';
+const sampleCsv = 'assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n';
 const decisionCases = [
   [RELEASE_CODE_ROLLBACK_ID, 'رجوع الكود ومخطط القاعدة'],
   ['release-rollback-new-write', 'قراءة تعديل جديد بعد الرجوع'],
@@ -41,6 +42,7 @@ const decisionCases = [
   ['release-pdf-locale', 'لغة ملف PDF'],
   ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
   ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
+  ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
   ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
   ['release-student-role', 'صلاحية الطالب'],
   ['release-first-save', 'أول حفظ من قائمة فارغة'],
@@ -183,6 +185,22 @@ export function ReleaseDecisionPractice() {
         <p>الملف والسجلات للتوضيح؛ ما شغّلنا تصديرًا حقيقيًا.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق صفوف التصدير</a>
+          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-csv-id-preview" className={styles.jumpTarget}>الملف فيه 00017، ليش برنامج الجداول أظهر 17؟</summary>
+        <p><strong>مثال افتراضي:</strong> في هذا التطبيق المعرّف نص، و<bdi dir="ltr"><code>00017</code></bdi> غير <bdi dir="ltr"><code>17</code></bdi>. محتوى ملف <bdi dir="ltr">CSV</bdi> فيه المعرّفان بشكل صحيح، لكن برنامج الجداول في المثال قرأ العمود كأرقام وأظهر <bdi dir="ltr"><code>17</code></bdi> للسجلين.</p>
+        <pre dir="ltr" aria-label="محتوى ملف CSV التدريبي" className="my-2 max-w-full overflow-x-auto rounded-lg border border-[var(--border-color)] p-2 text-start text-xs"><code>{sampleCsv.replace(/\r\n/g, '\n')}</code></pre>
+        <dl className={styles.concepts}>
+          <div><dt>افصل النتيجتين</dt><dd>فحص المعرّف في الملف نفسه نجح في المثال؛ عرضه بطريقة الفتح المجرّبة فشل. ما تحوّل المعرّفات لأرقام في التطبيق لمجرد إن برنامج الجداول عرضها هيك.</dd></div>
+          <div><dt>أعِد الفحص بالطريقة المطلوبة</dt><dd>افتح النسخة الأصلية من الملف بمحرّر نصوص، ثم جرّب استيراد نفس الملف مع اختيار نوع عمود المعرّف «نص» إذا كانت أداة الفريق بتدعمه. طابق المعرّف مع عنوان الواجب في الحالتين. لا تعِد حفظ الملف من برنامج الجداول قبل ما تفحص الأصل.</dd></div>
+          <div><dt>قرار الإصدار</dt><dd>إذا الفتح المباشر في برنامج الجداول شرط، خلّي القرار معلّق لحد ما تحقق الشرط. نجاح الاستيراد كنص، لو ثبت، دليل لطريقة ثانية فقط. الاستيراد كنص لم يُفحص في المثال.</dd></div>
+        </dl>
+        <p>العينة اصطناعية، مش ناتجة عن تصدير مشروع. لو جرّبتها، سجّل اسم البرنامج وطريقة الفتح والقيمة اللي ظهرت، بدل ما تفترض إن كل البرامج بتتصرف بنفس الطريقة.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص المعرّف</a>
           <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
         </div>
       </details>

@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(19);
+      await expect(links).toHaveCount(20);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -491,6 +491,45 @@ test('a matching export row count does not hide one missing and one unexpected r
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the CSV practice preserves both textual identifiers in the downloaded fixture without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'معرّف CSV تغيّر في برنامج الجداول' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-csv-id-preview');
+    const summary = page.locator('#release-csv-id-preview');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('فحص المعرّف في الملف نفسه نجح في المثال');
+    await expect(example).toContainText('الاستيراد كنص لم يُفحص في المثال');
+    await expect(example).toContainText('العينة اصطناعية');
+    const source = example.getByLabel('محتوى ملف CSV التدريبي');
+    await expect(source).toHaveAttribute('dir', 'ltr');
+    const downloadLink = example.getByRole('link', { name: 'نزّل عينة CSV للتجربة' });
+    expect((await downloadLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await context.setOffline(true);
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('assignment-id-sample.csv');
+    const csv = readFileSync(await download.path(), 'utf8');
+    expect(csv).toBe('assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n');
+    expect(csv.replaceAll('\r\n', '\n')).toBe(await source.textContent());
+    await example.getByRole('link', { name: 'افتح قالب توثيق فحص المعرّف' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/المعرّف المتوقع، القيمة في الملف الأصلي.*القيمة المعروضة، نتيجة كل فحص على حدة/);
+    await expect(field).not.toHaveValue(/00017/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
