@@ -20,11 +20,12 @@ export function IncidentRunbookTemplate() {
       <ol className="list-decimal space-y-2 ps-5">
         <li>هل زميلك بقدر يعيد حساب النسبة من عدد المحاولات ونتائجها، ضمن نفس الفترة؟ إذا تعذّر الحساب، اكتب ليش بدل ما تترك صفر يوحي إنه ما صار فشل.</li>
         <li>هل بيقدر يميّز اللي رصدته عن اللي بقي مجهول أو ما قسته؟ اربط الدليل من غير بيانات شخصية، واكتب أي نقص ممكن يغيّر القرار.</li>
-        <li>هل قرار الإغلاق مطابق للشرط اللي اتفقتوا عليه قبل القياس؟ وضّح شو أثبت الإجراء المؤقت، ولا تسجّل السبب كأنه مؤكّد بدون دليل.</li>
+        <li>هل قرار الإغلاق مطابق للشرط اللي اتفقتوا عليه قبل القياس؟ وضّح شو أثبت الإجراء المؤقت، ولا تسجّل السبب كأنه مؤكّد بدون دليل. إذا الشرط فترتان كاملتان، قراءة تحسّن واحدة ما بتكفّي.</li>
       </ol>
       <div className={styles.evidenceSheetActions}>
         <a href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`} className={styles.secondary}>ارجع لمثال تغطية القياس</a>
         <a href={`#${INCIDENT_VISIBILITY_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال غياب قياس العرض في المتصفح</a>
+        <a href="#incident-example-recovery-consecutive" className={styles.secondary}>راجع مثال فترتين قبل إغلاق الحادث</a>
       </div>
     </section>
   </details>;

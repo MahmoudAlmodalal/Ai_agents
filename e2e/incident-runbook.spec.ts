@@ -220,3 +220,33 @@ test('missing browser visibility measurements do not count as failed display or 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the incident worksheet points to the consecutive recovery evidence (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/19#incident-runbook-worksheet');
+      const summary = page.locator('#incident-runbook-worksheet');
+      const worksheet = summary.locator('..');
+      if (!javaScriptEnabled && await worksheet.getAttribute('open') === null) await summary.press('Enter');
+      const review = worksheet.getByRole('region', { name: 'قبل ما تعتمد سجلّ المراقبة' });
+      await expect(review).toContainText('قراءة تحسّن واحدة ما بتكفّي');
+      const link = review.getByRole('link', { name: 'راجع مثال فترتين قبل إغلاق الحادث' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-example-recovery-consecutive');
+      const example = page.locator('#incident-example-recovery-consecutive');
+      await expect(example).toBeFocused();
+      const panel = example.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await example.press('Enter');
+      await expect(panel).toHaveAttribute('open', '');
+      await panel.getByRole('link', { name: 'افتح قالب توثيق فترات التعافي' }).press('Enter');
+      await expect(summary).toBeFocused();
+      await expect(worksheet.getByRole('textbox', { name: 'قالب Markdown' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
