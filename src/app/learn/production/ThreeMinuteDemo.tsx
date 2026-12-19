@@ -29,22 +29,28 @@ const demoSteps = [
   },
 ] as const;
 
-const demoCases = [
-  ['demo-older-recording', 'تسجيل من نسخة أقدم'],
-  ['demo-planned-not-shown', 'مسار مخطّط وما انعرض'],
-  ['demo-manual-fallback', 'عرض المسار اليدوي بدل اقتراح الذكاء'],
-  ['demo-viewer-scope', 'الفرق بين شاشة المقدّم وشاشة المشاهد'],
-  ['demo-edited-evidence', 'فيديو مقصوص'],
-  ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
-  ['demo-same-browser-reload', 'بقاء السجل بعد تحديث نفس المتصفح'],
-  ['demo-match-run', 'مطابقة الدليل مع محاولة العرض'],
-  ['demo-pin-evidence', 'وين بالملف دليل الجملة؟'],
-  ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
-  ['demo-attempts-not-users', 'عدد المحاولات مش عدد المستخدمين'],
-  ['demo-sharing-check', 'أمان مشاركة التسجيل'],
-  ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
-  ['demo-assisted-first-use', 'عرض بمساعدة واستخدام أول مرة'],
-  ['demo-without-audio', 'عرض مفهوم بدون صوت'],
+const demoCaseGroups: ReadonlyArray<{ id: string; title: string; cases: ReadonlyArray<readonly [string, string]> }> = [
+  { id: 'live', title: 'إذا تعثّر العرض أو احتاج مساعدة', cases: [
+    ['demo-older-recording', 'تسجيل من نسخة أقدم'],
+    ['demo-planned-not-shown', 'مسار مخطّط وما انعرض'],
+    ['demo-manual-fallback', 'عرض المسار اليدوي بدل اقتراح الذكاء'],
+    ['demo-assisted-first-use', 'عرض بمساعدة واستخدام أول مرة'],
+  ] },
+  { id: 'proof', title: 'إذا بدك تحدّد شو بيثبت الدليل', cases: [
+    ['demo-edited-evidence', 'فيديو مقصوص'],
+    ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
+    ['demo-same-browser-reload', 'بقاء السجل بعد تحديث نفس المتصفح'],
+    ['demo-match-run', 'مطابقة الدليل مع محاولة العرض'],
+    ['demo-pin-evidence', 'وين بالملف دليل الجملة؟'],
+    ['demo-timing-comparison', 'مقارنة زمن العمل اليدوي وبمساعدة الوكيل'],
+    ['demo-attempts-not-users', 'عدد المحاولات مش عدد المستخدمين'],
+  ] },
+  { id: 'audience', title: 'إذا بدك تتأكد شو وصل للجمهور', cases: [
+    ['demo-viewer-scope', 'الفرق بين شاشة المقدّم وشاشة المشاهد'],
+    ['demo-sharing-check', 'أمان مشاركة التسجيل'],
+    ['demo-without-audio', 'عرض مفهوم بدون صوت'],
+    ['demo-follow-up-experiment', 'ملاحظة من الجمهور'],
+  ] },
 ] as const;
 
 export function ThreeMinuteDemo() {
@@ -64,10 +70,17 @@ export function ThreeMinuteDemo() {
         <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
         <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. ارجع إلى <Link href={productionLessonPath(15)}>تمرين اختيار نوع الاختبار</Link> لو بدك تختار دليل أقوى، أو <Link href="/learn/production#portfolio-evidence">افتح قالب أدلة ملف الإنجاز</Link> لترتّب أدلة المحاضرات.</p>
       </div>
-      {demoCases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} />)}
+      {demoCaseGroups.map(group => group.cases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} />))}
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
         <h3 id={DEMO_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرارات العرض</h3>
-        <ul>{demoCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        <div className="grid w-full min-w-0 gap-3">
+          {demoCaseGroups.map(({ id, title, cases }) => (
+            <section key={id} aria-labelledby={`demo-example-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
+              <h4 id={`demo-example-group-${id}`} className="mb-1 text-sm font-bold">{title}</h4>
+              <ul>{cases.map(([target, label]) => <li key={target}><a href={`#${target}`}>{label}</a></li>)}</ul>
+            </section>
+          ))}
+        </div>
       </nav>
       <details className={styles.releaseAnswer}>
         <summary id="demo-older-recording" className={styles.jumpTarget}>لو التسجيل من نسخة أقدم، شو أحكي للجمهور؟</summary>

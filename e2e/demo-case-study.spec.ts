@@ -309,10 +309,19 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/20');
       await page.getByRole('navigation', { name: 'داخل المحاضرة' }).getByRole('link', { name: 'أمثلة قرارات العرض' }).press('Enter');
       const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
-      const heading = index.getByRole('heading');
+      const heading = index.getByRole('heading', { name: 'أمثلة قرارات العرض', exact: true });
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
       await expect(links).toHaveCount(15);
+      const groups = [
+        ['إذا تعثّر العرض أو احتاج مساعدة', ['#demo-older-recording', '#demo-planned-not-shown', '#demo-manual-fallback', '#demo-assisted-first-use']],
+        ['إذا بدك تحدّد شو بيثبت الدليل', ['#demo-edited-evidence', '#demo-mocked-service', '#demo-same-browser-reload', '#demo-match-run', '#demo-pin-evidence', '#demo-timing-comparison', '#demo-attempts-not-users']],
+        ['إذا بدك تتأكد شو وصل للجمهور', ['#demo-viewer-scope', '#demo-sharing-check', '#demo-without-audio', '#demo-follow-up-experiment']],
+      ] as const;
+      for (const [label, targets] of groups) {
+        const group = index.getByRole('region', { name: label, exact: true });
+        expect(await group.getByRole('link').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')))).toEqual(targets);
+      }
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -488,7 +497,7 @@ test('a pending example jump does not steal focus from the return-to-index link'
     await expect(back).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL('/learn/production/20#demo-case-index');
-    await expect(index.getByRole('heading')).toBeFocused();
+    await expect(index.getByRole('heading', { name: 'أمثلة قرارات العرض', exact: true })).toBeFocused();
     await expect(details).toHaveAttribute('open', '');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
@@ -685,7 +694,7 @@ test('a shared viewer example link opens the exact disclosure in a fresh tab', a
   await expect(panel).toContainText('ظهر له لما شغّل التسجيل لاحقًا');
   await panel.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض', exact: true }).press('Enter');
   const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
-  await expect(index.getByRole('heading')).toBeFocused();
+  await expect(index.getByRole('heading', { name: 'أمثلة قرارات العرض', exact: true })).toBeFocused();
   await expect(index.getByRole('link', { name: 'الفرق بين شاشة المقدّم وشاشة المشاهد' })).toHaveAttribute('href', '#demo-viewer-scope');
 });
 
