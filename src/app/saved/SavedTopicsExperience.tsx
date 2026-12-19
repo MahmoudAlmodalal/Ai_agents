@@ -152,11 +152,15 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const connectionHelp = useRef<HTMLElement>(null);
   const connectionStatus = useRef<HTMLDivElement>(null);
   const displacedHelpHref = useRef<string | null>(null);
+  const missingCopyNotice = useRef<HTMLDivElement>(null);
+  const displacedMissingCopyHref = useRef<string | null>(null);
   const displacedLessonSlug = useRef<string | null>(null);
   const [canSaveOffline, setCanSaveOffline] = useState<boolean | null>(null);
   const [storageEstimate, setStorageEstimate] = useState<{ usedMb: string; quotaMb: string } | null>(null);
   const { showToast } = useToast();
 
+  const missingLinkedCopy = !loading && !!linkedLesson && readStatus === 'ready'
+    && canSaveOffline === true && !savedTopics.some(topic => topic.slug === linkedLesson);
   const searchTerm = query.trim();
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
@@ -285,6 +289,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       const active = document.activeElement;
       if (active instanceof HTMLAnchorElement) {
         if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
+        if (!online && missingCopyNotice.current?.contains(active)) displacedMissingCopyHref.current = active.getAttribute('href');
         displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? active.dataset.savedOfflineQuizSlug : active.dataset.savedUpdateSlug) ?? null;
       }
       setIsOnline(online);
@@ -317,6 +322,19 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       const reader = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
       (reader ?? (isOnline ? savedHeading.current : connectionStatus.current))?.focus();
     }
+    const missingCopyHref = displacedMissingCopyHref.current;
+    if (missingCopyHref) {
+      if (!isOnline) {
+        if (active === document.body || active === document.documentElement) missingCopyNotice.current?.focus();
+        else displacedMissingCopyHref.current = null;
+      } else {
+        displacedMissingCopyHref.current = null;
+        if (active === missingCopyNotice.current) {
+          Array.from(missingCopyNotice.current?.querySelectorAll('a') ?? [])
+            .find(link => link.getAttribute('href') === missingCopyHref)?.focus();
+        }
+      }
+    }
     if (!displaced) return;
     if (!isOnline) {
       if (active === document.body || active === document.documentElement) connectionStatus.current?.focus();
@@ -345,7 +363,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     if (!linkedLesson || loading || handledFragment.current === linkedLesson) return;
     const frame = window.requestAnimationFrame(() => {
       if (readSavedLessonFragment(window.location.hash) !== linkedLesson) return;
-      const target = document.getElementById(savedLessonFragment(linkedLesson));
+      const target = document.getElementById(savedLessonFragment(linkedLesson))
+        ?? (missingLinkedCopy ? missingCopyNotice.current : null);
       if (!target) return;
       handledFragment.current = linkedLesson;
       if (document.activeElement !== document.body && document.activeElement !== target) return;
@@ -353,7 +372,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       target.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [linkedLesson, loading, searchTerm]);
+  }, [linkedLesson, loading, missingLinkedCopy, searchTerm]);
 
   useEffect(() => {
     if (loading || !actionFocusTargets.current) return;
@@ -638,9 +657,12 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
       {/* Main List */}
       <section id={SAVED_LIBRARY_ID} tabIndex={-1} className="mt-8 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
-        {!loading && linkedLesson && readStatus === 'ready' && canSaveOffline && !savedTopics.some((topic) => topic.slug === linkedLesson) && (
-          <div className="mb-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)]">
-            <p role="status">ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.</p>
+        {missingLinkedCopy && linkedLesson && (
+          <div ref={missingCopyNotice} tabIndex={-1} role="region" aria-labelledby="saved-missing-copy-title" aria-describedby="saved-missing-copy-notice"
+            className="mb-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <h2 id="saved-missing-copy-title" className="font-black text-[var(--text-main)]">النسخة المطلوبة مش موجودة هون</h2>
+            <p id="saved-missing-copy-notice">ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.</p>
+            {!isOnline && <p role="status" className="mt-1 text-xs">أنت بدون اتصال. إذا بدك تفتح الدرس من الموقع أو تحفظه هون، ارجع للاتصال أولًا.</p>}
             {isOnline && Object.prototype.hasOwnProperty.call(currentPlaces, linkedLesson) && <>
               <Link href={`/learn/${linkedLesson}`} prefetch={false} aria-describedby="saved-missing-copy-help"
                 className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

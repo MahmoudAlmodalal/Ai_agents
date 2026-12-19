@@ -2015,6 +2015,9 @@ test.describe('production offline bundles', () => {
     await page.goto('/saved#saved-lesson-user-flow-modeling');
     const notice = page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false });
     await expect(notice).toBeVisible();
+    const recovery = page.getByRole('region', { name: 'النسخة المطلوبة مش موجودة هون' });
+    await expect(recovery).toBeFocused();
+    await expect(recovery).toBeInViewport();
     await expect(page.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toBeVisible();
     const read = page.getByRole('link', { name: 'افتح نفس الدرس على الموقع', exact: true });
@@ -2024,12 +2027,27 @@ test.describe('production offline bundles', () => {
     const setup = page.getByRole('link', { name: 'افتح أدوات حفظ نفس الدرس', exact: true });
     await expect(setup).toHaveAccessibleDescription(/ما بحفظ الدرس تلقائيًا/);
     expect((await setup.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Tab');
+    await expect(read).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(setup).toBeFocused();
     await context.setOffline(true);
     await expect(notice).toBeVisible();
     await expect(read).toHaveCount(0);
     await expect(setup).toHaveCount(0);
+    await expect(recovery.getByRole('status')).toContainText('أنت بدون اتصال');
+    await expect(recovery).toBeFocused();
+    await context.setOffline(false);
+    await expect(setup).toBeFocused();
+
+    await context.setOffline(true);
+    await expect(recovery).toBeFocused();
+    await page.keyboard.press('Tab');
+    const guide = page.getByRole('link', { name: 'افتح دليل تجربة الدرس بدون نت', exact: true });
+    await expect(guide).toBeFocused();
     await context.setOffline(false);
     await expect(read).toBeVisible();
+    await expect(guide).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await read.press('Enter');
     await expect(page).toHaveURL(/\/learn\/user-flow-modeling$/);
@@ -2129,8 +2147,9 @@ test.describe('production offline bundles', () => {
     const original = await activeBundle(page);
     expect(original).not.toBeNull();
     await page.evaluate(() => sessionStorage.setItem('test-offline-read-denied', 'yes'));
-    await page.goto('/saved');
+    await page.goto('/saved#saved-lesson-' + TOPIC_SLUG);
     await expect(page.getByRole('heading', { name: 'تعذّر عرض المحفوظات المحلية' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'النسخة المطلوبة مش موجودة هون' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
     await expect(page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'إفراغ كل المحفوظات' })).toHaveCount(0);
