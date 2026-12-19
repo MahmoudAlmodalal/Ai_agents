@@ -1025,6 +1025,11 @@ details.example-accordion > .example-body {
     transform: translateY(-0.04rem) rotate(45deg);
   }
 
+  /* A print-only preference never changes the learner's checked inputs. */
+  body:has([data-print-blank-application-checklist]:checked) .application-checklist-row .print-checklist-mark::after {
+    content: none;
+  }
+
   /* Authored session checklists (and HTML without hydration) keep native boxes. */
   .checklist-card .checklist-item input[type="checkbox"]:not(:has(+ .print-checklist-mark)) {
     display: inline-block !important;

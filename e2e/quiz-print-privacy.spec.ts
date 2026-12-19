@@ -79,3 +79,52 @@ test('print guidance opens the selected checklist before sharing a PDF without a
   await expect(link).toBeHidden();
   await expect(checklist.locator('.print-checklist-mark').first()).toBeVisible();
 });
+
+test('a blank print checklist leaves selected items and browser storage unchanged', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp#reader-print');
+  const guidance = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
+  const choice = guidance.getByRole('checkbox', { name: 'اطبع قائمة التطبيق بدون علاماتي', exact: true });
+  await expect(choice).toBeEnabled();
+  await expect(choice).not.toBeChecked();
+  await expect(choice).toHaveAccessibleDescription(/ما بمسح اختياراتك/);
+  expect((await choice.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
+  const first = checklist.getByRole('checkbox').first();
+  await first.check();
+  const stored = () => page.evaluate(() => Object.keys(localStorage).filter(key => /checklist/i.test(key)).sort().map(key => [key, localStorage.getItem(key)]));
+  const before = await stored();
+  expect(before.length).toBeGreaterThan(0);
+  const mark = checklist.locator('.print-checklist-mark').first();
+  const markContent = () => mark.evaluate(el => getComputedStyle(el, '::after').content);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(mark).toBeVisible();
+  expect(await markContent()).not.toBe('none');
+  await page.emulateMedia({ media: 'screen' });
+  await choice.press('Space');
+  await expect(choice).toBeChecked();
+  await expect(guidance).toContainText('بخانات فارغة في الطباعة');
+  await expect(first).toBeChecked();
+  expect(await stored()).toEqual(before);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(mark).toBeVisible();
+  expect(await markContent()).toBe('none');
+  await expect(choice).toBeHidden();
+  const firstPrintInput = checklist.getByRole('checkbox', { includeHidden: true }).first();
+  await expect(firstPrintInput).toBeHidden();
+  expect(await firstPrintInput.evaluate(input => (input as HTMLInputElement).checked)).toBe(true);
+  const pdf = await page.pdf({ path: testInfo.outputPath('lesson-blank-print-checklist.pdf'), preferCSSPageSize: true });
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  await page.emulateMedia({ media: 'screen' });
+  await expect(first).toBeChecked();
+  expect(await stored()).toEqual(before);
+
+  await choice.press('Space');
+  await page.emulateMedia({ media: 'print' });
+  await expect(mark).toBeVisible();
+  expect(await markContent()).not.toBe('none');
+  await page.emulateMedia({ media: 'screen' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
