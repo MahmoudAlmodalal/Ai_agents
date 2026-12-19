@@ -32,6 +32,7 @@ const demoSteps = [
 const demoCases = [
   ['demo-older-recording', 'تسجيل من نسخة أقدم'],
   ['demo-planned-not-shown', 'مسار مخطّط وما انعرض'],
+  ['demo-manual-fallback', 'عرض المسار اليدوي بدل اقتراح الذكاء'],
   ['demo-viewer-scope', 'الفرق بين شاشة المقدّم وشاشة المشاهد'],
   ['demo-edited-evidence', 'فيديو مقصوص'],
   ['demo-mocked-service', 'عرض ببيانات اصطناعية أو ردّ تمثيلي'],
@@ -95,6 +96,19 @@ export function ThreeMinuteDemo() {
         </section>
         <a href="#demo-viewer-scope" className={`${styles.secondary} mt-2`}>افتح مثال شاشة المشاهد</a>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما لم يُعرض</a>
+        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="demo-manual-fallback" className={styles.jumpTarget}>اقتراح الذكاء ما ظهر، فكمّلنا يدوي. شو بنحكي للجمهور؟</summary>
+        <p><strong>مثال افتراضي:</strong> في عرض تطبيق الواجبات، المقدّم كتب ملاحظة اصطناعية وطلب اقتراح عنوان. انتهت مهلة العرض من غير ما يطلع اقتراح. قال للجمهور إنه رح يكمل يدوي، وكتب العنوان بنفسه وضغط «حفظ». ظهر الواجب بالقائمة في نفس الجلسة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>احكِ شو انعرض فعلًا</dt><dd>«الاقتراح ما ظهر خلال مهلة العرض، فكتبنا العنوان يدويًا. شفنا الواجب يظهر بالقائمة». لا تحكي إن الذكاء استخرج العنوان أو وفّر وقتًا؛ ما ظهر اقتراح نقيمه.</dd></div>
+          <div><dt>افصل المسارين في الملف</dt><dd>سجّل إن المسار اليدوي انعرض وإن ظهور الصف تأكّد في المثال. ما عرفنا سبب غياب الاقتراح، وجودته لم تُفحص. بقاء الواجب بعد إعادة التحميل لم يُفحص أيضًا؛ ظهور الصف مش إثبات للحفظ بالخادم.</dd></div>
+          <div><dt>كيف تكمّل بعد العرض؟</dt><dd>إذا ميزة الاقتراح شرط للمشروع، جرّبها بحالة اصطناعية منفصلة على نسخة محدّدة، وسجّل المهلة والرد إن وصل. لا تنقل نتيجة المتابعة كأنها ظهرت قدّام الجمهور في العرض الأصلي.</dd></div>
+        </dl>
+        <p>هاي حالة تعليمية؛ ما شغّلنا نموذجًا أو نفّذنا عرضًا حيًا.</p>
+        <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار اليدوي في العرض</a>
+        <a href="/learn/production/16#draft-case-missing-output" className={`${styles.secondary} mt-2`}>راجع كيف تسجّل محاولة بلا اقتراح</a>
         <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
       </details>
       <details className={styles.releaseAnswer}>

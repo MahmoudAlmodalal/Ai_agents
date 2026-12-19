@@ -312,7 +312,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(14);
+      await expect(links).toHaveCount(15);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const link of await links.all()) {
@@ -936,3 +936,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the manual fallback demo does not turn a missing AI suggestion into a demonstrated feature', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20');
+    const opener = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' }).getByRole('link', { name: 'عرض المسار اليدوي بدل اقتراح الذكاء', exact: true });
+    await opener.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-manual-fallback');
+    const summary = page.locator('#demo-manual-fallback');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('فكتبنا العنوان يدويًا');
+    await expect(example).toContainText('جودته لم تُفحص');
+    await expect(example).toContainText('بقاء الواجب بعد إعادة التحميل لم يُفحص');
+    await expect(example).toContainText('ما شغّلنا نموذجًا أو نفّذنا عرضًا حيًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق المسار اليدوي في العرض' }).press('Enter');
+    const sheet = page.locator('#demo-case-study-worksheet');
+    const panel = sheet.locator('..');
+    await expect(sheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا تحوّلت للمسار اليدوي:.*آخر خطوة في المسار الأصلي.*ما ظهر للجمهور.*بقي غير معروف/);
+    await expect(blank).not.toHaveValue(/فكتبنا العنوان يدويًا/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await blank.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
