@@ -1704,3 +1704,55 @@ test('the model exercise rates unchanged answers before revealing the source and
     await context.close();
   }
 });
+
+test('both tools result sections return to the same search without changing the query, filters or URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const stage = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await stage.press('Enter');
+  await cli.press('Enter');
+  await search.fill('Google Stitch');
+  const jump = page.getByRole('navigation', { name: 'انتقل لنتائج البحث' });
+  for (const [title, list, query] of [
+    ['نتائج أدوات المسار', 'الأدوات', 'Google Stitch'],
+    ['نتائج دليل الوكلاء', 'الوكلاء', 'كـلايـن'],
+  ] as const) {
+    await search.fill(query);
+    await jump.getByRole('link', { name: title, exact: true }).press('Enter');
+    const target = page.getByRole('heading', { name: title, exact: true });
+    await expect(target).toBeFocused();
+    const back = page.getByRole('button', { name: 'ارجع لحقل البحث المشترك من نتائج ' + list, exact: true });
+    expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const before = page.url();
+    const historyLength = await page.evaluate(() => history.length);
+    await back.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toBeInViewport();
+    await expect.poll(() => search.evaluate(el => el.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+    await expect(search).toHaveValue(query);
+    await expect(stage).toHaveAttribute('aria-pressed', 'true');
+    await expect(cli).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL(before);
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('scriptless result lists do not offer a jump to a missing search field', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/tools');
+    const index = page.getByRole('navigation', { name: 'تصفّح أدلة الأدوات والوكلاء' });
+    for (const title of ['نتائج أدوات المسار', 'نتائج دليل الوكلاء']) {
+      await index.getByRole('link', { name: title, exact: true }).press('Enter');
+      await expect(page.getByRole('heading', { name: title, exact: true })).toBeFocused();
+    }
+    await expect(page.getByRole('button', { name: /ارجع لحقل البحث المشترك/ })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});

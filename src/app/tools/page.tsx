@@ -7,6 +7,7 @@ import type { ToolUsageStage } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import CourseToolsGuide from './CourseToolsGuide';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
+import { ToolsSearchReturn } from './ToolsSearchReturn';
 
 type AgentFilter = 'all' | AgentCategory;
 type StageFilter = 'all' | ToolUsageStage;
@@ -222,6 +223,7 @@ export default function ToolsPage() {
           </div>}
 
           <h2 ref={agentResultsHeading} id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
+          {ready && <div className="mt-2"><ToolsSearchReturn searchRef={directorySearch} resultList="الوكلاء" /></div>}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
             <span aria-live="polite">
               عدّاد وكلاء البرمجة المعروضين: {shown.length} من {AGENTS.length} وكيل

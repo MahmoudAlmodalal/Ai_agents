@@ -11,6 +11,7 @@ import {
 } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
+import { ToolsSearchReturn } from './ToolsSearchReturn';
 
 const pinnedStageColumn = 'sticky start-0 z-10 w-28 min-w-28 border-e border-[var(--border-color)] text-right [overflow-wrap:anywhere]';
 
@@ -312,6 +313,7 @@ export default function CourseToolsGuide({
 
         <h2 ref={resultsHeading} id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] w-fit items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول قرار الأدوات</a>
+        {interactive && <ToolsSearchReturn searchRef={searchRef} resultList="الأدوات" />}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
           <span aria-live="polite">
             عدّاد الأدوات المعروضة: {filteredTools.length} من {COURSE_TOOL_GUIDE.length} أداة
