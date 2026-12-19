@@ -40,6 +40,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
   assert.deepEqual([...faqMatches('preview rate limit')], ['branch-preview']);
   assert.deepEqual([...faqMatches('commit بعد الدمج')], ['merge-snapshot']);
   assert.deepEqual([...faqMatches('زر تحميل المخطط ما بشتغل')], ['diagram-download-wait']);
+  assert.deepEqual([...faqMatches('انقطع النت بعد الحفظ')], ['save-response-lost']);
+  assert.deepEqual([...faqMatches('save response timeout')], ['save-response-lost']);
   assert.deepEqual([...faqMatches('ارجع لنسخة قديمة')], ['offline-restore']);
   assert.deepEqual([...faqMatches('rollback offline lesson')], ['offline-restore']);
   assert.equal(faqMatches('').size, FAQ_QUESTION_COUNT);

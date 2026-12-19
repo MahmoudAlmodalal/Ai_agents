@@ -616,3 +616,63 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the lost save reply FAQ reaches the actual practice or its written cases (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const key = 'انقطع النت بعد الحفظ';
+      const id = 'faq-question-save-response-lost';
+      const query = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+      const question = page.locator('#' + id);
+      await page.goto(javaScriptEnabled ? '/faq' : '/faq#' + id);
+      if (javaScriptEnabled) {
+        await query.fill(key);
+        await query.press('Enter');
+        await expect(question).toBeFocused();
+        await expect(page.locator('#faq-question-offline-unverified')).toBeHidden();
+      } else {
+        await expect(query).toHaveCount(0);
+        await expect(question).toBeInViewport();
+      }
+      await question.press('Enter');
+      const answer = question.locator('..');
+      await expect(answer).toContainText('انقطاع الرد بعد الإرسال مش رفض صريح');
+      await expect(answer).toContainText('معرّف نفس الطلب');
+      await expect(answer).toContainText('قراءة ما لقت السجل، ما بيحسموا النتيجة');
+      const practiceLink = answer.getByRole('link', { name: 'جرّب حالة انقطاع رد الحفظ في المحاضرة ١٤' });
+      expect((await practiceLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await practiceLink.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#save-preview-title');
+      const practice = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+      await expect(practice.getByRole('heading', { level: 2 })).toBeInViewport();
+      await expect(practice).toContainText('المحاكاة لا ترسل طلبًا ولا تحفظ بيانات');
+      if (javaScriptEnabled) {
+        const networkWrites: string[] = [];
+        page.on('request', req => {
+          if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method())) networkWrites.push(req.url());
+        });
+        await practice.getByRole('button', { name: 'حاكِ ضغط زر الحفظ' }).press('Enter');
+        await practice.getByRole('button', { name: 'حاكِ انقطاع الرد' }).press('Enter');
+        await expect(practice.getByRole('status')).toContainText('ما وصل تأكيد ولا رفض');
+        await practice.getByRole('button', { name: 'حاكِ قراءة لقت واجب بنفس العنوان' }).press('Enter');
+        await expect(practice.getByRole('status')).toContainText('الحفظ ما زال غير مؤكّد');
+        await practice.getByRole('button', { name: 'حاكِ قراءة لقت السجل المطابق' }).press('Enter');
+        await expect(practice.getByRole('status')).toContainText('من غير إرسال الطلب مرة ثانية');
+        expect(networkWrites).toEqual([]);
+        await page.goBack();
+        await expect(query).toHaveValue(key);
+        await expect(practiceLink).toBeFocused();
+      } else {
+        await expect(practice.getByRole('button')).toHaveCount(0);
+        await practice.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true }).press('Enter');
+        await expect(practice.getByText(/إذا لقيت نفس العنوان من طلب مختلف/)).toBeVisible();
+        await expect(practice.getByText(/هاي نتائج الحالات الافتراضية/)).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
