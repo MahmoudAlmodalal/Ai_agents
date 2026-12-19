@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { COURSE_GLOSSARY } from '@/src/data/courseGlossary';
-import { PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
+import { PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { EntryQuestion } from '@/src/components/EntryQuestion';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { BidiText } from '@/src/components/BidiText';
@@ -246,8 +246,17 @@ export default function StartPage() {
                 className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 نزّل بطاقة خطوتك الجاية
               </a>
-              <p>البطاقة لتختار شو رح تجرّب. بعد تشغيل الفحص، بتقدر تنقل المتوقّع والمشاهَد ورقم النسخة لسجلّ الاختبارات في مشروعك. إذا ما شغّلته، سجّل السبب بدل كتابة نتيجة.</p>
-              <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق نتيجة الفحص</a>
+              <p className="font-bold text-[var(--text-main)]">وين تسجّل اللي شفته؟</p>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+                  <p id="start-action-test-scope"><strong className="text-[var(--text-main)]">إذا جرّبت التطبيق:</strong> انقل المتوقّع والمشاهَد ورقم النسخة لسجلّ الاختبارات في مشروعك. إذا ما شغّلت الفحص، سجّل «لم يُنفّذ» والسبب بدل كتابة نتيجة.</p>
+                  <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} aria-describedby="start-action-test-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق نتيجة الفحص</a>
+                </li>
+                <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+                  <p id="start-action-design-scope"><strong className="text-[var(--text-main)]">إذا راجعت الرسم فقط:</strong> سجّل نسخة الرسم والحالة اللي ظهرت فيه. لا تنقل الملاحظة كنتيجة اختبار للتطبيق.</p>
+                  <a href={`/templates#${PROJECT_DESIGN_EVIDENCE_DRAFT.id}`} aria-describedby="start-action-design-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة أدلة الرسم والتصميم</a>
+                </li>
+              </ul>
             </div>
           </details>
         </section>

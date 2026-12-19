@@ -277,6 +277,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(copy).toBeFocused();
       }
       await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(panel.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(blank).toBeFocused();
@@ -699,6 +701,40 @@ for (const javaScriptEnabled of [true, false]) {
       expect(blank).toContain('ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد');
       expect(blank).not.toContain('قائمة المعدات');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the first-action card leads to distinct evidence for a sketch and an app test (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#start-next-action');
+      const entry = page.locator('#start-next-action');
+      const card = entry.locator('..');
+      if (!javaScriptEnabled && await card.getAttribute('open') === null) await entry.press('Enter');
+      const testResult = card.getByRole('link', { name: 'افتح مسودة توثيق نتيجة الفحص' });
+      const design = card.getByRole('link', { name: 'افتح مسودة أدلة الرسم والتصميم' });
+      await expect(testResult).toHaveAttribute('href', '/templates#starter-test-results');
+      await expect(testResult).toHaveAccessibleDescription(/إذا جرّبت التطبيق:.*لم يُنفّذ/);
+      await expect(design).toHaveAccessibleDescription(/إذا راجعت الرسم فقط:.*لا تنقل الملاحظة كنتيجة اختبار للتطبيق/);
+      await testResult.focus();
+      await page.keyboard.press('Tab');
+      await expect(design).toBeFocused();
+      expect((await design.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-design-evidence');
+      const summary = page.locator('#starter-design-evidence');
+      await expect(summary).toBeFocused();
+      if (!javaScriptEnabled && await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const draft = summary.locator('..').locator('pre');
+      await expect(draft).toBeVisible();
+      await expect(draft).toContainText('الشاشات والحالات التي راجعناها فعلاً');
+      await expect(draft).not.toContainText('طلب استعارة');
     } finally {
       await context.close();
     }
