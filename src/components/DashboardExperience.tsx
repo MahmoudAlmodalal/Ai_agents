@@ -291,6 +291,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   const latestVisitedTopic = snapshot.loaded && snapshot.recentStatus === 'available' && snapshot.recentlyViewed[0]
     ? topicBySlug.get(snapshot.recentlyViewed[0]) : undefined;
   const unresolvedRecent = snapshot.recentlyViewed.filter((slug) => !topicBySlug.has(slug));
+  const hasUnlinkedLatestVisit = snapshot.loaded && snapshot.recentStatus === 'available'
+    && snapshot.recentlyViewed.length > 0 && latestVisitedTopic === undefined;
   const topicsWithSavedChecklist = new Set(snapshot.checklist.entries
     .filter(entry => entry.kind === 'application-checklist' && entry.storageStatus === 'available'
       && !entry.sessionOnly && entry.selectedItems.length > 0)
@@ -450,6 +452,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             </p>
             {latestVisitedTopic.readingPlace && <RecentReaderPlace topic={latestVisitedTopic} placeInfo={latestVisitedTopic.readingPlace} latest />}
           </div>}
+          {hasUnlinkedLatestVisit && <div className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <p id="dashboard-unlinked-visit-help" className="text-sm leading-7 text-[var(--text-muted)]">آخر زيارة محفوظة، بس ما قدرنا نربطها بدرس في الفهرس الحالي. إذا في درس أقدم بالقائمة، بتقدر تفتحه منها؛ مش هو آخر زيارة.</p>
+            <a href="#section-recent-views" aria-describedby="dashboard-unlinked-visit-help" className={storageStatusLinkClass}>افتح سجل الزيارات الأخيرة</a>
+          </div>}
         </div>
         <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
           <h2 id="dashboard-downloads-title" className="text-base font-black text-[var(--text-main)]">أي حزمة بدك تنزّل؟</h2>
@@ -520,7 +526,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <nav id="dashboard-activity-summary" tabIndex={-1} className="mt-5 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="ملخص محلي للأنشطة المسجلة">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {([
-            ['مواضيع زرتها مؤخرًا', validRecent.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], '#section-recent-views', 'عدد المواضيع الظاهرة بالقائمة، مش مرات الفتح'],
+            ['مواضيع زرتها مؤخرًا', validRecent.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], '#section-recent-views', 'عدد المواضيع المرتبطة بالفهرس، مش مرات الفتح'],
             ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, activityMetricIds['section-bookmarks'], '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
             ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, activityMetricIds['section-quizzes'], '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
             ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, activityMetricIds['section-assessments'], '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],
@@ -531,6 +537,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               <span className="flex items-start justify-between gap-1.5 text-xs font-bold text-[var(--text-main)]"><span>{label}</span><ArrowUpLeft className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]" aria-hidden="true" /></span>
               <strong className="mt-1 block text-2xl font-black text-[var(--text-main)]">{snapshot.loaded && status === 'available' ? value : '—'}</strong>
               <span className="mt-1 block text-xs leading-5 text-[var(--text-muted)]">{hint}</span>
+              {testId === activityMetricIds['section-recent-views'] && status === 'available' && unresolvedRecent.length > 0 &&
+                <span className="mt-1 block text-xs leading-5 text-[var(--text-muted)]">سجلات زيارة خارج العدد: {unresolvedRecent.length}</span>}
               <span className="mt-1 block text-xs font-medium text-[var(--text-muted)]">{status === 'loading' ? (awaitingScripts ? 'بحاجة إلى JavaScript' : 'جارٍ تحميل العدد') : status === 'available' ? 'محلي فقط' : 'العدد غير مؤكد'}</span>
             </>;
             const className = 'block h-full rounded-2xl border border-transparent bg-[var(--bg-card-subtle)] p-3 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:p-4';
@@ -583,7 +591,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           </ul>
         </details>
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.recentStatus)}.</p>
-        {unresolvedRecent.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedRecent.join('، ')}. حُفظت كما هي ولم تُنسب إلى موضوع مختلف.</div>}
+        {unresolvedRecent.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedRecent.map((slug, index) => <span key={slug}>{index > 0 && '، '}<bdi dir="ltr" className="[overflow-wrap:anywhere]">{slug}</bdi></span>)}. حُفظت كما هي ولم تُنسب إلى موضوع مختلف.</div>}
       </ActivitySection>
 
       <ActivitySection testId="section-bookmarks" title="المفضلة" icon={Heart} description="الموضوعات التي وضعتها في المفضلة، مستقلة عن الزيارات والاختبارات والتقييم العملي.">

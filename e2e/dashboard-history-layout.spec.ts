@@ -83,7 +83,7 @@ test('historical dashboard records remain readable on a 320px phone', async ({ p
 test('unmatched historical records are not mistaken for an empty dashboard or assigned to a different topic', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const bookmark = 'legacy-bookmark-no-current-topic';
-  const visit = 'legacy-visit-no-current-topic';
+  const visit = 'legacy-visit-no-current-topic-' + 'syntheticIdentifier'.repeat(8);
   const checklistKey = 'application-html-checklist-v1:["legacy-checklist-no-current-topic","step-1"]';
   await page.addInitScript(({ bookmark, visit, checklistKey }) => {
     localStorage.setItem('engineering_guide_bookmarks', JSON.stringify([bookmark]));
@@ -101,7 +101,12 @@ test('unmatched historical records are not mistaken for an empty dashboard or as
   await expect(favorites.getByRole('link', { name: 'افتح قائمة الدروس المحفوظة بدون إنترنت', exact: true })).toHaveAttribute('href', '/saved');
   await expect(visits).toContainText('في زيارات محفوظة');
   await expect(visits).toContainText(visit);
+  await assertTextWithinCard(visits.getByText(visit, { exact: true }), visits);
   await expect(visits.getByRole('link')).toHaveCount(0);
+  const metric = page.getByTestId('metric-recent-views');
+  await expect(metric.locator('strong')).toHaveText('0');
+  await expect(metric).toContainText('سجلات زيارة خارج العدد: 1');
+  await expect(page.getByRole('link', { name: 'افتح سجل الزيارات الأخيرة', exact: true })).toBeVisible();
   await expect(checklists).toContainText('في عناصر قديمة محفوظة');
   await expect(checklists).toContainText('مفاتيح قديمة غير محسومة: 1');
   await expect(checklists.getByRole('link')).toHaveCount(0);
@@ -129,6 +134,17 @@ test('the dashboard shortcut opens the actual latest visit without claiming a sa
   const history = page.getByTestId('section-recent-views');
   await expect(history.getByText(/legacy-unresolved-latest/)).toBeVisible();
   await expect(recent).toHaveCount(0);
+  const fallback = page.getByRole('link', { name: 'افتح سجل الزيارات الأخيرة', exact: true });
+  expect((await fallback.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(fallback).toHaveAccessibleDescription(/مش هو آخر زيارة/);
+  await fallback.press('Enter');
+  await expect(page).toHaveURL('/dashboard#section-recent-views');
+  await expect(history).toBeFocused();
+  await expect(history.locator('a[href="/learn/project-idea-mvp"]')).toBeVisible();
+  const metric = page.getByTestId('metric-recent-views');
+  await expect(metric.locator('strong')).toHaveText('1');
+  await expect(metric).toContainText('سجلات زيارة خارج العدد: 1');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_recently_viewed')!))).toEqual(['legacy-unresolved-latest', 'project-idea-mvp']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

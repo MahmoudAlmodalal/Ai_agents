@@ -241,3 +241,23 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an unread visit history stays unknown and is not labeled as unlinked', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const key = 'engineering_guide_recently_viewed';
+    localStorage.setItem(key, JSON.stringify(['synthetic-unlinked-visit']));
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (name) {
+      if (name === key) throw new DOMException('Test read failure', 'SecurityError');
+      return original.call(this, name);
+    };
+  });
+  await page.goto('/dashboard');
+  const metric = page.getByTestId('metric-recent-views');
+  await expect(metric).toContainText('العدد غير مؤكد');
+  await expect(metric.locator('strong')).toHaveText('—');
+  await expect(metric).not.toContainText('سجلات زيارة خارج العدد');
+  await expect(page.getByRole('link', { name: 'افتح سجل الزيارات الأخيرة', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('section-recent-views')).toContainText('لا يمكن تأكيد عدم وجود سجل');
+});
