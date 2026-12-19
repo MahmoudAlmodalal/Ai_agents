@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -78,10 +78,8 @@ export default async function ProductionLessonPage({ params }: Props) {
               <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
             </a>
           </li>}
-          {lesson.number === 20 && <>
-            <li><a href={`#${DEMO_REHEARSAL_ID}`}>مؤقّت التدريب</a></li>
-            <li><a href={`#${DEMO_EXAMPLES_ID}`}>أمثلة قرارات العرض</a></li>
-          </>}
+          {lesson.number === 20 && <li><a href={`#${DEMO_REHEARSAL_ID}`}>مؤقّت التدريب</a></li>}
+          {worksheet && <li><a href={`#${worksheet.examplesId}`}>{lesson.number === 20 ? 'أمثلة قرارات العرض' : 'أمثلة تطبيقية من المحاضرة'}</a></li>}
         </ul>
       </nav>
 
@@ -153,6 +151,10 @@ export default async function ProductionLessonPage({ params }: Props) {
         <section className={styles.panel} aria-labelledby={PRODUCTION_LAB_ID}>
           <h2 id={PRODUCTION_LAB_ID} tabIndex={-1} className={styles.jumpTarget}><ClipboardList size={21} aria-hidden="true" /> طبّق على مشروعك</h2>
           <ol>{lesson.lab.map(step => <li key={step}>{step}</li>)}</ol>
+          {worksheet && <div className="mt-3 no-print">
+            <a href={`#${worksheet.examplesId}`} aria-describedby="production-lab-example-scope" className={styles.secondary}>راجع مثالًا قبل التطبيق</a>
+            <p id="production-lab-example-scope" className="mt-1 text-sm">المثال للتدريب. بعده سجّل النتيجة اللي شفتها أنت على مشروعك، أو اكتب إن الفحص لم يُنفّذ.</p>
+          </div>}
           <p className="mt-3 text-sm">قبل ما تسلّم، راجع شو نفّذت وشو ظلّ بدون فحص. فتح شروط التسليم ما بيسجّل إنك أنجزتها.</p>
           <div className={`${styles.actions} mt-3 no-print`}>
             {worksheet && <a href={`#${worksheet.id}`} className={`${styles.secondary} min-w-0 flex-wrap gap-x-1.5`}>

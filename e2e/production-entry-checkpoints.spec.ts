@@ -137,3 +137,41 @@ test('lecture 14 entry opens the save explanation by keyboard without running a 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each lecture links to the same practice example from its contents and tasks (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const { lesson, examplesId } of PRODUCTION_WORKSHEETS) {
+        const route = '/learn/production/' + lesson;
+        await page.goto(route);
+        const contents = page.getByRole('navigation', { name: 'داخل المحاضرة', exact: true });
+        const shortcut = contents.locator(`a[href="#${examplesId}"]`);
+        await expect(shortcut).toHaveCount(1);
+        expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await shortcut.press('Enter');
+        const target = page.locator('#' + examplesId);
+        await expect(page).toHaveURL(route + '#' + examplesId);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        await contents.getByRole('link', { name: 'التطبيق', exact: true }).press('Enter');
+        const lab = page.getByRole('region', { name: 'طبّق على مشروعك', exact: true });
+        const labLink = lab.getByRole('link', { name: 'راجع مثالًا قبل التطبيق', exact: true });
+        await expect(labLink).toHaveAccessibleDescription(/على مشروعك.*الفحص لم يُنفّذ/);
+        await expect(labLink).not.toHaveAttribute('download');
+        expect((await labLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await labLink.press('Enter');
+        await expect(page).toHaveURL(route + '#' + examplesId);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        await page.emulateMedia({ media: 'print' });
+        await expect(labLink).toBeHidden();
+        await page.emulateMedia({ media: 'screen' });
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

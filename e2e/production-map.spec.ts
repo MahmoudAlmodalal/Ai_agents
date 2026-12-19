@@ -117,6 +117,8 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(link).not.toHaveAttribute('download');
         }
         await page.keyboard.press('Tab');
+        await expect(lab.getByRole('link', { name: 'راجع مثالًا قبل التطبيق' })).toBeFocused();
+        await page.keyboard.press('Tab');
         await expect(worksheet).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(review).toBeFocused();
@@ -132,6 +134,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(page).toHaveURL(`/learn/production/${lecture}#lab-title`);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(lab.getByRole('link', { name: 'راجع مثالًا قبل التطبيق' })).toBeFocused();
         await page.keyboard.press('Tab');
         await expect(worksheet).toBeFocused();
         await page.keyboard.press('Tab');
