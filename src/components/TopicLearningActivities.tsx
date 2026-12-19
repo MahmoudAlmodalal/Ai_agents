@@ -93,6 +93,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const instanceId = React.useId().replace(/:/gu, '');
   const quizHeadingId = readerAnchors ? READER_ANCHORS.quiz : `${instanceId}-quiz`;
   const rubricHeadingId = readerAnchors ? READER_ANCHORS.rubric : `${instanceId}-rubric`;
+  const rubricOutputId = (id: string) => `${rubricHeadingId}-output-${id}`;
+  const rubricCriterionId = (id: string) => `${rubricHeadingId}-criterion-${id}`;
   const activityHeadingClass = 'text-lg font-black text-[var(--text-main)] scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
   const refreshQuiz = React.useCallback(() => {
@@ -266,6 +268,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   }, [submittedAttemptId, displayedAttempt?.attemptId]);
 
   const retiredRatings = oldRubricRatings(practicalRecord, content);
+  const rubricJump = 'no-print inline-flex min-h-[44px] min-w-0 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] [overflow-wrap:anywhere]';
 
   return (
     <section
@@ -554,7 +557,20 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <h4 className="font-bold text-[var(--text-main)]">مخرجات المشروع لمراجعتها</h4>
           <ul className="mt-2 list-disc space-y-1 pe-6 text-sm leading-7 text-[var(--text-muted)]">
-            {content.practicalAssessment.outputs.map((output) => <li key={output.id} dir="auto">{output.description}</li>)}
+            {content.practicalAssessment.outputs.map((output) => {
+              const relatedCriteria = readerAnchors ? content.practicalAssessment.criteria.filter(criterion => criterion.outputId === output.id) : [];
+              return <li key={output.id} id={readerAnchors ? rubricOutputId(output.id) : undefined} tabIndex={readerAnchors ? -1 : undefined}
+                className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <p id={readerAnchors ? `${rubricOutputId(output.id)}-description` : undefined} dir="auto">{output.description}</p>
+                {readerAnchors && (relatedCriteria.length > 0 ? (
+                  <ul aria-label="معايير هذا المخرج" className="no-print mt-1 flex flex-wrap gap-x-1">
+                    {relatedCriteria.map(criterion => <li key={criterion.id} className="min-w-0">
+                      <a href={`#${rubricCriterionId(criterion.id)}`} className={rubricJump}>راجع معيار: <bdi dir="auto" className="ms-1">{criterion.name}</bdi></a>
+                    </li>)}
+                  </ul>
+                ) : <p className="no-print mt-1 text-xs leading-6">مخرج مطلوب، لكن ما إله معيار منفصل في هالمراجعة.</p>)}
+              </li>;
+            })}
           </ul>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">BorrowHub مثال اختياري؛ استخدم مشروعك أنت في هذا التقييم.</p>
         </div>
@@ -563,7 +579,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           {content.practicalAssessment.criteria.map((criterion) => {
             const output = content.practicalAssessment.outputs.find((item) => item.id === criterion.outputId);
             return <fieldset key={`${criterion.id}-${criterion.version}`} className="space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4" disabled={!ready}>
-              <legend className="max-w-full px-1 font-bold text-[var(--text-main)]" dir="auto">{criterion.name}</legend>
+              <legend id={readerAnchors ? rubricCriterionId(criterion.id) : undefined} tabIndex={readerAnchors ? -1 : undefined}
+                className="max-w-full scroll-mt-28 rounded-sm px-1 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                dir="auto">{criterion.name}</legend>
               {output && <p className="text-xs font-semibold text-[var(--text-muted)]" dir="auto">المخرج: {output.description}</p>}
               <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto">{criterion.description}</p>
               <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto"><strong className="text-[var(--text-main)]">اسأل نفسك: </strong>{criterion.evidencePrompt}</p>
@@ -580,6 +598,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               <ul className="space-y-1 text-xs leading-6 text-[var(--text-muted)]">
                 {content.practicalAssessment.scale.levels.map((level) => <li key={level.id}><strong className="text-[var(--text-main)]">{level.label}: </strong>{level.description}</li>)}
               </ul>
+              {readerAnchors && output && <a href={`#${rubricOutputId(output.id)}`} aria-describedby={`${rubricOutputId(output.id)}-description`} className={rubricJump}>
+                ارجع لوصف المخرج المرتبط
+              </a>}
             </fieldset>;
           })}
         </div>

@@ -348,3 +348,48 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`rubric output links reach their own criteria and return without changing ratings (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/project-idea-mvp#reader-rubric');
+      const rubric = page.getByRole('region', { name: 'مراجعة ذاتية لمخرجات التمرين', exact: true });
+      const projectContext = rubric.locator('#reader-rubric-output-project-context');
+      const followup = rubric.locator('#reader-rubric-output-next-topic-input');
+      await expect(projectContext).toContainText('docs/PROJECT_CONTEXT.md');
+      await expect(followup).toContainText('مخرج مطلوب، لكن ما إله معيار منفصل');
+      await expect(followup.getByRole('link')).toHaveCount(0);
+      const criteria = projectContext.getByRole('list', { name: 'معايير هذا المخرج' }).getByRole('link');
+      await expect(criteria).toHaveCount(2);
+      const form = rubric.getByRole('group', { name: 'اكتمال رحلة MVP وحدودها', exact: true });
+      if (javaScriptEnabled) await form.getByLabel('اختيارك للتقييم الذاتي').selectOption('in-progress');
+      const saved = () => page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'));
+      const before = await saved();
+      if (javaScriptEnabled) expect(before).not.toBeNull();
+      for (const [name, id] of [['صياغة المشكلة ودليلها', 'idea-mvp-r-problem'], ['اكتمال رحلة MVP وحدودها', 'idea-mvp-r-scope']]) {
+        const link = projectContext.getByRole('link', { name: `راجع معيار: ${name}`, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        const legend = rubric.locator(`#reader-rubric-criterion-${id}`);
+        await expect(legend).toBeFocused();
+        await expect(legend).toBeInViewport();
+        await expect(page).toHaveURL(`/learn/project-idea-mvp#reader-rubric-criterion-${id}`);
+        const back = rubric.getByRole('group', { name, exact: true }).getByRole('link', { name: 'ارجع لوصف المخرج المرتبط' });
+        await expect(back).toHaveAccessibleDescription(/PROJECT_CONTEXT[.]md/);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(projectContext).toBeFocused();
+        await expect(page).toHaveURL('/learn/project-idea-mvp#reader-rubric-output-project-context');
+      }
+      expect(await saved()).toBe(before);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(criteria.first()).toBeHidden();
+      await expect(projectContext).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
