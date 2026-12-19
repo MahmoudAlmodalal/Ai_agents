@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
@@ -33,6 +34,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onRateChange,
 }) => {
   const speedHelpId = React.useId();
+  const textHelpId = React.useId();
   const sequenceHelpId = React.useId();
   const playing = status === 'playing';
   const pending = status === 'pending';
@@ -79,14 +81,16 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           />
         </div>
 
-        <div className="min-w-0">
-          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block truncate">
-            {currentTopic ? `موضوع ${currentTopic.number}` : 'القارئ الصوتي'}
-          </span>
-          <p className="text-xs font-bold text-[var(--text-main)] truncate sm:max-w-xs">
-            {currentTopic ? currentTopic.title : 'جاهز للقراءة'}
-          </p>
-        </div>
+        {currentTopic ? <Link
+          href={`/learn/${encodeURIComponent(currentTopic.slug)}#${READER_ANCHORS.explanation}`}
+          prefetch={false}
+          aria-describedby={textHelpId}
+          className={`flex min-h-[44px] min-w-0 flex-col justify-center rounded-md px-1 py-0.5 ${focusRing}`}
+        >
+          <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">موضوع <bdi dir="ltr">{currentTopic.number}</bdi></span>
+          <span className="truncate text-xs font-bold text-[var(--text-main)] sm:max-w-xs" dir="auto">{currentTopic.title}</span>
+          <span className="text-[11px] font-bold text-[var(--primary)] underline underline-offset-4">اقرأ نص هذا الدرس</span>
+        </Link> : <p className="min-w-0 truncate text-xs font-bold text-[var(--text-main)]">جاهز للقراءة</p>}
       </div>
 
       {/* Center: Playback Controls */}
@@ -162,10 +166,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       </div>
       <div className={pending || failed ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
         <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّرت القراءة الصوتية لهذا الدرس.' : ''}</p>
-        {failed && currentTopic && <a href={`/learn/${encodeURIComponent(currentTopic.slug)}#${READER_ANCHORS.explanation}`}
-          className={`inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اقرأ نص هذا الدرس</a>}
       </div>
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
+      <p id={textHelpId} className="sr-only">فتح الشرح في نفس التبويب يوقف القراءة الصوتية.</p>
       <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>
     </motion.aside>
   );

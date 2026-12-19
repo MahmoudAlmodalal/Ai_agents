@@ -159,7 +159,7 @@ test('audio navigation distinguishes both course boundaries from filtered result
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('queued audio is not announced as playing, and only the current failure offers its exact lesson', async ({ page }) => {
+test('queued audio is not announced as playing, and only the current failure changes playback status', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.addInitScript(() => {
     const utterances: SpeechSynthesisUtterance[] = [];
@@ -188,11 +188,11 @@ test('queued audio is not announced as playing, and only the current failure off
   await emit(0, 'error');
   await emit(0, 'start');
   await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
-  await expect(player.getByRole('link', { name: 'اقرأ نص هذا الدرس' })).toHaveCount(0);
+  const text = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
+  await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me#reader-explanation');
   await emit(1, 'error');
   await expect(status).toHaveText('تعذّرت القراءة الصوتية لهذا الدرس.');
   await expect(next).toBeFocused();
-  const text = player.getByRole('link', { name: 'اقرأ نص هذا الدرس' });
   await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me#reader-explanation');
   expect((await text.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 
@@ -238,4 +238,43 @@ test('closing audio returns to its card or the catalog toggle when the card is f
   await expect(player).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'القارئ الصوتي', exact: true })).toBeFocused();
   await expect(search).toHaveValue('درس ٥٨');
+});
+
+test('the current audio topic opens its written explanation even while playing and stops speech on departure', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    let cancels = 0;
+    let playing = false;
+    Reflect.set(window, 'testAudioForWrittenLink', () => ({ cancels, playing }));
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      get speaking() { return playing; },
+      speak(item: SpeechSynthesisUtterance) { playing = true; item.dispatchEvent(new Event('start')); },
+      cancel() { cancels++; playing = false; },
+      pause() { playing = false; },
+      resume() { playing = true; },
+    } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const written = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
+  await expect(written).toHaveCount(1);
+  await expect(written).toHaveAccessibleDescription('فتح الشرح في نفس التبويب يوقف القراءة الصوتية.');
+  await expect(written).toHaveAttribute('href', '/learn/project-idea-mvp#reader-explanation');
+  await player.getByRole('button', { name: 'الموضوع التالي' }).press('Enter');
+  await expect(written).toHaveAttribute('href', '/learn/discovery-grill-me#reader-explanation');
+  await expect(player.getByRole('button', { name: 'إيقاف مؤقت' })).toBeEnabled();
+  const { height, width, x } = (await written.boundingBox())!;
+  expect(height).toBeGreaterThanOrEqual(44);
+  expect(width).toBeGreaterThanOrEqual(44);
+  expect(x + width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const audio = () => page.evaluate(() => Reflect.get(window, 'testAudioForWrittenLink')() as { cancels: number; playing: boolean });
+  const before = await audio();
+  expect(before.playing).toBe(true);
+  await written.press('Enter');
+  await expect(page).toHaveURL('/learn/discovery-grill-me#reader-explanation');
+  await expect(player).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
+  await expect.poll(audio).toEqual({ playing: false, cancels: before.cancels + 1 });
 });
