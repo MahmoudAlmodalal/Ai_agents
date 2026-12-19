@@ -727,6 +727,15 @@ body {
   color: #cbd5e1;
   font-size: 0.75rem;
 }
+/* On a narrow screen with scripts disabled, retain indentation and fold long
+   display lines without changing the underlying source or the desktop view. */
+@media screen and (max-width: 480px) and (scripting: none) {
+  .topic-authored-html .code-container > pre.code-content,
+  .topic-authored-html .code-container > pre.code-content > code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
 pre.code-content[data-code-overflow]:focus-visible {
   outline: 2px solid #7dd3fc;
   outline-offset: -3px;

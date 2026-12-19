@@ -96,3 +96,38 @@ test('arrow keys scroll long code inside the preview instead of changing lessons
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+test('without scripts, narrow screens wrap authored code without changing its selected text', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/conceptual-domain-model');
+    const block = page.getByRole('region', { name: 'الشرح الكامل' }).locator('.code-container')
+      .filter({ has: page.locator('pre code', { hasText: 'flowchart LR' }) }).first();
+    const pre = block.locator('pre');
+    const code = pre.locator('code');
+    await expect(pre).toHaveCSS('white-space', 'pre-wrap');
+    await expect(code).toHaveCSS('white-space', 'pre-wrap');
+    await expect(pre).toHaveCSS('direction', 'ltr');
+    await expect.poll(() => extraWidth(pre)).toBeLessThanOrEqual(1);
+    await expect(block.getByRole('button')).toHaveCount(0);
+    const original = await code.textContent();
+    expect(original).toContain('<br/>');
+    expect(original).toContain('\n');
+    const selected = await code.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return selection.toString();
+    });
+    expect(selected).toBe(original);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(pre).toHaveCSS('white-space', 'pre');
+    expect(await code.textContent()).toBe(original);
+  } finally {
+    await context.close();
+  }
+});
