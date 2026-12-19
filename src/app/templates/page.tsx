@@ -390,6 +390,7 @@ type Draft = {
 
 function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number }) {
   const filename = draft.path.slice(draft.path.lastIndexOf('/') + 1);
+  const downloadScopeId = `${draft.id}-download-scope`;
   return (
     <details className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
       <summary id={draft.id} className={`min-h-11 scroll-mt-28 cursor-pointer rounded-2xl px-4 py-3 font-bold leading-7 ${focusRing}`}>
@@ -400,8 +401,10 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
         <p className="text-sm leading-7 text-[var(--text-muted)]">إذا عندك ملف بنفس المسار <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi>، لا تستبدله بالمسودة.</p>
         <noscript><p className="text-sm leading-7 text-[var(--text-muted)]">زر النسخ التلقائي بحاجة لجافاسكربت. التنزيل بشتغل بدونه، أو انسخ من النص المعروض يدويًا.</p></noscript>
         <div className="flex flex-wrap items-center gap-3">
+          <p id={downloadScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">مسودة للتعبئة:</strong> الملف فيه الحقول والإرشادات، مش المثال المحلول. التنزيل ما بينشئ الملف أو بيعدّل شي بمشروعك.</p>
           <a download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
             aria-label={`تنزيل المسودة: ${filename}`}
+            aria-describedby={downloadScopeId}
             className={`inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 [overflow-wrap:anywhere]">تنزيل المسودة: <bdi dir="ltr"><code>{filename}</code></bdi></span>

@@ -292,6 +292,7 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       const filename = draft.path.split('/').at(-1);
       const link = panel.getByRole('link', { name: 'تنزيل المسودة: ' + filename, exact: true });
       await expect(link).toHaveText('تنزيل المسودة: ' + filename);
+      await expect(link).toHaveAccessibleDescription(/مسودة للتعبئة:.*مش المثال المحلول.*ما بينشئ الملف أو بيعدّل شي بمشروعك/);
       await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
       await expect(panel.getByText(/إذا عندك ملف بنفس المسار/)).toContainText(draft.path);
       await expect(panel.getByText(/التنزيل بشتغل بدونه/)).toBeVisible();
