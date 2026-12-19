@@ -215,6 +215,10 @@ test('a pasted prompt link recovers the exact local prompt without forwarding pr
   await prompt.press('Enter');
   await expect(page).toHaveURL('/prompts/prompt-04-github-documentation-setup');
   await expect(page.getByRole('heading', { name: 'إعداد توثيق GitHub', exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(stale);
+  await expect(search).toHaveValue('https://example.invalid/prompts/%70rompt-04-github-documentation-setup/?private=marker#draft');
+  await expect(prompt).toBeFocused();
   expect(externalRequests).toEqual([]);
 });
 
@@ -259,4 +263,59 @@ test('a known composite legacy URL offers all published choices without assuming
   await choice.press('Enter');
   await expect(page).toHaveURL('/learn/class-diagram-design');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('Back to a legacy recovery restores the exact selected result without persisting pasted text', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const missing = '/learn/group-recovery-example';
+  const pasted = 'https://example.invalid/learn/git-github-user-flow/?draft=private-recovery-marker#old';
+  const externalRequests: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).hostname === 'example.invalid') externalRequests.push(request.url());
+  });
+  expect((await page.goto(missing))?.status()).toBe(404);
+  const field = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  await field.fill(pasted);
+  const list = page.getByRole('list', { name: 'الدروس المنشورة من العنوان القديم' });
+  await field.press('Enter');
+  await expect(list.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Tab');
+  const chosen = list.getByRole('link').nth(1);
+  await expect(chosen).toBeFocused();
+  const destination = await chosen.getAttribute('href');
+  await chosen.press('Enter');
+  await expect(page).toHaveURL(destination!);
+  await expect(page).not.toHaveURL(/private-recovery-marker|#old/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(missing);
+  await expect(field).toHaveValue(pasted);
+  await expect(chosen).toBeFocused();
+  await expect(chosen).toBeInViewport();
+  await page.keyboard.press('Tab');
+  await expect(list.getByRole('link').nth(2)).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('private-recovery-marker');
+  expect(externalRequests).toEqual([]);
+
+  const newTab = await context.newPage();
+  await newTab.goto(missing);
+  await expect(newTab.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveValue('');
+  await newTab.close();
+});
+
+test('Back from a recovered production lecture keeps the typed number and restores its link', async ({ page }) => {
+  const missing = '/learn/production/99';
+  await page.goto(missing);
+  const field = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  await field.fill('محاضرة ٢٠');
+  await field.press('Enter');
+  const lecture = page.getByRole('link', { name: /محاضرة 20.*يوم العرض/ });
+  await expect(lecture).toBeFocused();
+  await lecture.press('Enter');
+  await expect(page).toHaveURL('/learn/production/20');
+  await page.goBack();
+  await expect(page).toHaveURL(missing);
+  await expect(field).toHaveValue('محاضرة ٢٠');
+  await expect(lecture).toBeFocused();
 });
