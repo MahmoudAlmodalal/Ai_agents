@@ -7,6 +7,7 @@ import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { architectureReviewPrompt, checkStagedCommands, exampleProjectChecks, handoffPrompt, localCommitCommand, preparePrompt, reviewPrompt, stageOutputCommand, verificationGitCommands } from '@/src/lib/cheatsheetWorkflow';
 
@@ -187,9 +188,14 @@ export default function CheatsheetPage() {
                       <strong className="text-[var(--text-main)]">المخرج:</strong> {outputs.join('، ')}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                      <Link href={`/learn/${topic.slug}`} data-cheatsheet-reference="lesson" aria-label={`فتح الموضوع الكامل: ${topic.title}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                        فتح الموضوع الكامل ←
-                      </Link>
+                      <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                        <Link href={`/learn/${topic.slug}`} data-cheatsheet-reference="lesson" aria-label={`فتح الموضوع الكامل: ${topic.title}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          فتح الموضوع الكامل ←
+                        </Link>
+                        {!!topic.outputs?.length && <Link href={`/learn/${topic.slug}#${READER_ANCHORS.outputs}`} data-cheatsheet-reference="outputs" prefetch={false}
+                          aria-label={`شوف المخرجات داخل الدرس: ${topic.title}`}
+                          className={practiceLink}>شوف المخرجات داخل الدرس</Link>}
+                      </div>
                       {prompt ? (
                         <CopyTextWithFallback text={prompt.body} contextLabel={prompt.titleAr} copyOriginalPrompt />
                       ) : (

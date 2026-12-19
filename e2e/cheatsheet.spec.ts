@@ -616,6 +616,10 @@ test('two open topic cards expose distinct copy and lesson targets at 320px', as
     await expect(lesson).toHaveAttribute('href', `/learn/${slug}`);
     expect((await lesson.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.keyboard.press('Tab');
+    const outputs = card.getByRole('link', { name: /شوف المخرجات داخل الدرس:/ });
+    await expect(outputs).toBeFocused();
+    await expect(outputs).toHaveAttribute('href', `/learn/${slug}#reader-outputs`);
+    await page.keyboard.press('Tab');
     const copy = card.getByRole('button', { name: `نسخ الأصل: ${name}`, exact: true });
     await expect(copy).toBeFocused();
     expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -787,6 +791,56 @@ for (const javaScriptEnabled of [true, false]) {
       }
       expect(await prompt.textContent()).toBe(original);
       expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the Cheatsheet opens the actual required outputs directly (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/cheatsheet#cheatsheet-topics');
+      const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
+      const search = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
+      const cards = directory.locator('details[data-cheatsheet-topic]');
+      const paths = await cards.evaluateAll(nodes => nodes.map(card => ({
+        slug: card.getAttribute('data-cheatsheet-topic'),
+        href: card.querySelector('a[data-cheatsheet-reference="outputs"]')?.getAttribute('href'),
+      })));
+      expect(paths).toHaveLength(58);
+      expect(paths.every(({ slug, href }) => href === `/learn/${slug}#reader-outputs`)).toBe(true);
+      const card = directory.locator('[data-cheatsheet-topic="srs"]');
+      const summary = card.locator('summary');
+      if (javaScriptEnabled) {
+        await search.fill('docs/SRS.md');
+        await search.press('Enter');
+        await expect(summary).toBeFocused();
+      } else {
+        await expect(search).toHaveCount(0);
+      }
+      await summary.press('Enter');
+      const link = card.getByRole('link', { name: /شوف المخرجات داخل الدرس:/ });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(card.getByRole('link', { name: /فتح الموضوع الكامل/ })).toHaveAttribute('href', '/learn/srs');
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/srs#reader-outputs');
+      const outputs = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
+      await expect(outputs).toBeFocused();
+      await expect(outputs).toBeInViewport();
+      await expect(outputs).toContainText('docs/SRS.md');
+      await expect(outputs).toContainText('مصفوفة تتبع المتطلبات');
+      await expect(outputs.getByRole('link', { name: 'افتح خطوات إعداد هالمخرجات' })).toHaveAttribute('href', '#reader-steps');
+      if (javaScriptEnabled) {
+        await page.goBack();
+        await expect(page).toHaveURL('/cheatsheet#cheatsheet-topics');
+        await expect(search).toHaveValue('docs/SRS.md');
+        await expect(card).toHaveAttribute('open', '');
+        await expect(link).toBeFocused();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
