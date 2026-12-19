@@ -214,3 +214,39 @@ test('the visit explanation distinguishes reading position and submitting a quiz
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a recent visit jumps to the matching saved checklist, not to old marks or another lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const slug = 'project-idea-mvp';
+  const other = 'discovery-grill-me';
+  const legacy = 'application-html-checklist-v1:["discovery-grill-me","old-step"]';
+  const currentKey = 'application-checklists-v1';
+
+  await page.goto('/learn/' + other);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('engineering_guide_recently_viewed'))).toContain(other);
+  await page.evaluate(key => localStorage.setItem(key, 'true'), legacy);
+  await page.goto('/learn/' + slug);
+  const mark = page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first();
+  await mark.check();
+  await expect.poll(() => page.evaluate(key => localStorage.getItem(key), currentKey)).toContain(slug);
+  const before = await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [currentKey, legacy]);
+
+  await page.goto('/dashboard');
+  const visits = page.getByTestId('section-recent-views');
+  const shortcuts = visits.getByRole('link', { name: /^اعرض اختيارات القائمة المحفوظة:/ });
+  await expect(shortcuts).toHaveCount(1);
+  await expect(shortcuts).toHaveAttribute('href', '#dashboard-saved-checklist-' + slug);
+  expect((await shortcuts.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const records = page.getByTestId('section-checklists');
+  await expect(records).toContainText('قائمة محفوظة قديمة');
+
+  await shortcuts.press('Enter');
+  const exact = records.locator('#dashboard-saved-checklist-' + slug);
+  await expect(page).toHaveURL('/dashboard#dashboard-saved-checklist-' + slug);
+  await expect(exact).toBeFocused();
+  await expect(exact).toBeInViewport();
+  await expect(exact).toContainText('قائمة الموضوع الحالية');
+  await expect(exact).toContainText('1 اختيار ذاتي ظاهر');
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [currentKey, legacy])).toEqual(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

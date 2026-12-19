@@ -291,6 +291,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   const latestVisitedTopic = snapshot.loaded && snapshot.recentStatus === 'available' && snapshot.recentlyViewed[0]
     ? topicBySlug.get(snapshot.recentlyViewed[0]) : undefined;
   const unresolvedRecent = snapshot.recentlyViewed.filter((slug) => !topicBySlug.has(slug));
+  const topicsWithSavedChecklist = new Set(snapshot.checklist.entries
+    .filter(entry => entry.kind === 'application-checklist' && entry.storageStatus === 'available'
+      && !entry.sessionOnly && entry.selectedItems.length > 0)
+    .map(entry => entry.topicSlug));
   const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   const unresolvedBookmarks = snapshot.bookmarks.filter((slug) => !topicBySlug.has(slug));
   const sortedAttempts = [...snapshot.quizAttempts].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
@@ -557,6 +561,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
                 اعرض آخر محاولة محفوظة
               </a>
             )}
+            {topicsWithSavedChecklist.has(topic.slug) && (
+              <a href={`#dashboard-saved-checklist-${topic.slug}`} aria-label={`اعرض اختيارات القائمة المحفوظة: ${topic.title}`}
+                className={storageStatusLinkClass}>اعرض اختيارات القائمة المحفوظة</a>
+            )}
             {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
@@ -604,7 +612,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <ActivitySection testId="section-checklists" title="قوائم التحقق العملية" icon={CheckSquare} description="هذه اختيارات ذاتية محفوظة. عرض الاختيار لا يعني أن المخرج تحقق أو أنه مكتمل.">
         {snapshot.checklist.entries.length ? <ul className="space-y-3">{snapshot.checklist.entries.map((entry, index) => {
           const topic = topicBySlug.get(entry.topicSlug);
-          return <li key={`${entry.kind}-${entry.topicSlug}-${index}`} className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
+          const hasSavedShortcut = entry.kind === 'application-checklist' && topicsWithSavedChecklist.has(entry.topicSlug);
+          return <li key={`${entry.kind}-${entry.topicSlug}-${index}`}
+            id={hasSavedShortcut ? `dashboard-saved-checklist-${entry.topicSlug}` : undefined} tabIndex={hasSavedShortcut ? -1 : undefined}
+            className="scroll-mt-28 rounded-2xl bg-[var(--bg-card-subtle)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             <div className="flex flex-wrap items-center justify-between gap-2"><TopicLink topic={topic} prefix={topic ? '' : entry.topicSlug} /><span className="rounded-full border border-[var(--border-color)] px-2 py-1 text-[10px] text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? 'قائمة الموضوع الحالية' : 'قائمة محفوظة قديمة'}</span></div>
             {entry.kind === 'application-checklist' ? <ul className="mt-3 space-y-1 text-sm leading-6">{entry.selectedItems.map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">✓</span><span>{item}</span></li>)}</ul> : <ul className="mt-3 space-y-1 text-sm leading-6">{entry.historicalStates?.map((item) => <li key={item.item} className="flex gap-2"><span aria-hidden="true">{item.selected ? '✓' : '○'}</span><span>{item.item}</span></li>)}</ul>}
             {entry.sessionOnlyChanges?.length ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">تغييرات جلسة غير مؤكدة الحفظ: {entry.sessionOnlyChanges.map(({ item, checked }) => `${checked ? 'تحديد' : 'إلغاء التحديد'} — ${item}`).join('؛ ')}</p> : null}
