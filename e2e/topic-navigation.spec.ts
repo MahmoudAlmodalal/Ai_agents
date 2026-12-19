@@ -513,3 +513,55 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('loss and return of the connection preserve the keyboard path between lesson indexes', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/discovery-grill-me#reader-neighbors');
+  const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+  const stage = nav.getByRole('link', { name: /ارجع لموضع هذا الدرس/ });
+  const catalog = nav.getByRole('link', { name: 'افتح فهرس مواضيع المسار' });
+  const saved = nav.getByRole('link', { name: 'عرض الدروس المحفوظة' });
+  const previous = nav.getByRole('link', { name: /الموضوع السابق/ });
+  // Wait for a real hydrated control before using the connection listener.
+  await expect(page.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toBeEnabled();
+  await stage.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await expect(stage).toHaveCount(0);
+  await expect(saved).toHaveAttribute('href', '/saved');
+  expect((await saved.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await context.setOffline(false);
+  await expect(stage).toBeFocused();
+
+  await catalog.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await context.setOffline(false);
+  await expect(catalog).toBeFocused();
+
+  await stage.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await previous.focus();
+  await context.setOffline(false);
+  await expect(stage).toBeVisible();
+  await expect(previous).toBeFocused();
+  await expect(page).toHaveURL('/learn/discovery-grill-me#reader-neighbors');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:discovery-grill-me'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the offline navigation returns focus to the final lesson’s exact continuation link', async ({ page, context }) => {
+  await page.goto('/learn/project-portfolio-entry#reader-neighbors');
+  const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
+  const lectures = nav.getByRole('link', { name: 'فهرس محاضرات الإنتاج' });
+  const saved = nav.getByRole('link', { name: 'عرض الدروس المحفوظة' });
+  await expect(page.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toBeEnabled();
+  await lectures.focus();
+  await context.setOffline(true);
+  await expect(saved).toBeFocused();
+  await expect(lectures).toHaveCount(0);
+  await context.setOffline(false);
+  await expect(lectures).toBeFocused();
+  await expect(lectures).toHaveAttribute('href', '/learn/production#lectures');
+});

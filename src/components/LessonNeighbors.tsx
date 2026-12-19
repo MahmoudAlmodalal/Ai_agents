@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
@@ -20,6 +20,10 @@ function statusLabel(status?: TopicOfflineStatus) {
 export function LessonNeighbors({ previous, next, position, total, hasContents, hasProjectNext, currentStage }: { previous?: Neighbor; next?: Neighbor; position: number; total: number; hasContents: boolean; hasProjectNext: boolean; currentStage?: { name: string; href: string } }) {
   const [offline, setOffline] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, TopicOfflineStatus>>({});
+  const navigation = useRef<HTMLElement>(null);
+  const connection = useRef(false);
+  const onlineReturn = useRef<string | null>(null);
+  const pendingFocus = useRef<string | null>(null);
   const previousSlug = previous?.slug;
   const nextSlug = next?.slug;
 
@@ -31,6 +35,21 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
     async function refresh(background = false) {
       const id = ++revision;
       const offlineNow = !navigator.onLine;
+      if (connection.current !== offlineNow) {
+        connection.current = offlineNow;
+        const activeElement = document.activeElement as HTMLElement | null;
+        const insideNavigation = activeElement && navigation.current?.contains(activeElement);
+        pendingFocus.current = null;
+        if (offlineNow) {
+          onlineReturn.current = insideNavigation ? activeElement.dataset.neighborOnlineAction ?? null : null;
+          if (onlineReturn.current) pendingFocus.current = '[data-neighbor-offline-action]';
+        } else {
+          if (insideNavigation && activeElement.hasAttribute('data-neighbor-offline-action')) {
+            pendingFocus.current = `[data-neighbor-online-action="${onlineReturn.current ?? 'catalog'}"]`;
+          }
+          onlineReturn.current = null;
+        }
+      }
       setOffline(offlineNow);
       if (!background || !offlineNow) setStatuses({});
       if (!offlineNow || slugs.length === 0) return;
@@ -62,6 +81,14 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
       window.removeEventListener(OFFLINE_STORAGE_CHANGE_EVENT, refreshChanged);
     };
   }, [previousSlug, nextSlug]);
+
+  useLayoutEffect(() => {
+    const selector = pendingFocus.current;
+    pendingFocus.current = null;
+    // A user who moved elsewhere before the controls swapped keeps their focus.
+    if (!selector || document.activeElement !== document.body) return;
+    navigation.current?.querySelector<HTMLElement>(selector)?.focus();
+  }, [offline]);
 
   function renderNeighbor(neighbor: Neighbor, direction: 'previous' | 'next') {
     const isNext = direction === 'next';
@@ -102,7 +129,7 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
   }
 
   return (
-    <nav id={READER_ANCHORS.neighbors} tabIndex={-1} className="mt-8 grid scroll-mt-24 gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-2" aria-label="التنقل بين المواضيع">
+    <nav ref={navigation} id={READER_ANCHORS.neighbors} tabIndex={-1} className="mt-8 grid scroll-mt-24 gap-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-2" aria-label="التنقل بين المواضيع">
       <p className="text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
         ترتيب هذا الموضوع في المسار: <bdi>{position}</bdi> من <bdi>{total}</bdi>. هاد ترتيب الدرس، مش تقدّمك بالدورة.
       </p>
@@ -116,18 +143,18 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
             {offline ? <p>روابط قالب الأدلة ومحاضرات الإنتاج تحتاج اتصالًا بالإنترنت.</p> : <>
               <p className="text-xs">محاضرات الإنتاج إلها ترقيم منفصل عن مواضيع الفهرس.</p>
               <div className="mt-1 flex flex-wrap gap-x-2">
-                <Link href={PORTFOLIO_EVIDENCE_PATH} prefetch={false} className="inline-flex min-h-[44px] items-center rounded px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">قالب أدلة ملف الإنجاز</Link>
-                <Link href={PRODUCTION_LECTURE_INDEX_PATH} prefetch={false} className="inline-flex min-h-[44px] items-center rounded px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">فهرس محاضرات الإنتاج</Link>
+                <Link href={PORTFOLIO_EVIDENCE_PATH} prefetch={false} data-neighbor-online-action="evidence" className="inline-flex min-h-[44px] items-center rounded px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">قالب أدلة ملف الإنجاز</Link>
+                <Link href={PRODUCTION_LECTURE_INDEX_PATH} prefetch={false} data-neighbor-online-action="lectures" className="inline-flex min-h-[44px] items-center rounded px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">فهرس محاضرات الإنتاج</Link>
               </div>
             </>}
           </div>
         </div>}
       {!offline && <div className="no-print flex flex-wrap items-center gap-x-2 text-sm leading-7 sm:col-span-2">
-        {currentStage && <a href={currentStage.href} aria-describedby="reader-footer-stage-online"
+        {currentStage && <a href={currentStage.href} data-neighbor-online-action="stage" aria-describedby="reader-footer-stage-online"
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           ارجع لموضع هذا الدرس في مرحلة {currentStage.name}
         </a>}
-        <Link href="/learn" prefetch={false} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+        <Link href="/learn" prefetch={false} data-neighbor-online-action="catalog" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
           افتح فهرس مواضيع المسار
         </Link>
         {currentStage && <p id="reader-footer-stage-online" className="basis-full px-2 text-xs text-[var(--text-muted)]">الرجوع لقائمة دروس المرحلة على الموقع يحتاج اتصالًا بالإنترنت.</p>}
@@ -135,7 +162,7 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
       {offline && (
         <p className="no-print text-sm leading-7 text-[var(--text-muted)] sm:col-span-2">
           أنت بدون اتصال.{' '}
-          <a href="/saved" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
+          <a href="/saved" data-neighbor-offline-action="" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--text-main)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">
             عرض الدروس المحفوظة
           </a>
         </p>
