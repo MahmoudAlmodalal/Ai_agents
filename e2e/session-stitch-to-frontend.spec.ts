@@ -394,3 +394,46 @@ test('a narrow card check preserves the distinguishing identifier without assumi
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`Stitch assignment jumps to each practice and submission criteria by keyboard (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const path = '/learn/stitch-to-frontend';
+      await page.goto(path);
+      const assignment = page.getByRole('navigation', { name: 'محتويات الجلسة' }).getByRole('link', { name: /التكليف العملي/ });
+      if (javaScriptEnabled) await expect(page.locator('.topic-authored-html')).toHaveAttribute('data-code-copy-ready', '');
+      await assignment.press('Enter');
+      await expect(page).toHaveURL(path + '#assignment');
+      // The enhanced reader focuses the section heading; native navigation
+      // focuses the section itself and lets Tab continue into the same content.
+      await expect(page.locator(javaScriptEnabled ? '#stitch-assignment-title' : '#assignment')).toBeFocused();
+      const nav = page.getByRole('navigation', { name: 'اختصارات التكليف' });
+      const shortcuts = nav.getByRole('link');
+      await expect(shortcuts).toHaveCount(4);
+      for (const shortcut of await shortcuts.all()) {
+        const hash = (await shortcut.getAttribute('href'))!;
+        const target = page.locator(hash);
+        expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL(path + hash);
+        await expect(target).toBeFocused();
+        await expect.poll(() => target.evaluate(el => el.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+        const panel = target.locator('..');
+        if (await target.evaluate(el => el.tagName === 'SUMMARY') && await panel.getAttribute('open') === null) {
+          await page.keyboard.press('Enter');
+        }
+        const back = panel.getByRole('link', { name: 'ارجع لاختصارات التكليف', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(path + '#stitch-assignment-index');
+        await expect(nav.getByRole('heading')).toBeFocused();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -1125,6 +1125,10 @@ Report the relevant changed files, suspicious changes, and recommended next acti
 </section>
 `;
 
+const assignmentFocus = 'scroll-mt-32 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const assignmentJump = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ' + assignmentFocus;
+const assignmentReturn = `<a href="#stitch-assignment-index" class="mt-2 ${assignmentJump}">ارجع لاختصارات التكليف</a>`;
+
 export const sessionClosingHtml = `
 <section id="example" class="topic-section" style="scroll-margin-top:5.5rem">
   <div class="step-header">
@@ -1196,13 +1200,23 @@ export const sessionClosingHtml = `
   </div>
 </section>
 
-<section id="assignment" class="topic-section" style="scroll-margin-top:5.5rem">
+<section id="assignment" tabindex="-1" aria-labelledby="stitch-assignment-title" class="topic-section ${assignmentFocus}">
   <div class="step-header">
     <div class="step-title-wrap">
-      <h2 class="step-title">التكليف العملي للمتدربين</h2>
+      <h2 id="stitch-assignment-title" class="step-title">التكليف العملي للمتدربين</h2>
       <div class="step-subtitle">طبّق الخطوات على مشروعك الحقيقي، وليس على مشروع جديد</div>
     </div>
   </div>
+
+  <nav aria-labelledby="stitch-assignment-index" class="my-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    <h3 id="stitch-assignment-index" tabindex="-1" class="font-black ${assignmentFocus}">اختصارات التكليف</h3>
+    <ul class="mt-1 flex flex-wrap gap-x-2">
+      <li><a href="#stitch-assignment-first-task" class="${assignmentJump}">دليل أول مهمة</a></li>
+      <li><a href="#stitch-assignment-link-names" class="${assignmentJump}">تمييز روابط الطلبات</a></li>
+      <li><a href="#stitch-mobile-tab-order" class="${assignmentJump}">فحص ترتيب الكيبورد</a></li>
+      <li><a href="#stitch-assignment-submission" class="${assignmentJump}">معايير التسليم</a></li>
+    </ul>
+  </nav>
 
   <ol class="list-decimal list-inside space-y-3 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
     <li>تنفيذ فحص المشروع وإنتاج تقرير <code>PROJECT_AUDIT.md</code>.</li>
@@ -1216,7 +1230,7 @@ export const sessionClosingHtml = `
   </ol>
 
   <details class="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
-    <summary class="min-h-[44px] cursor-pointer rounded-md py-2 font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: شو أسلّم بعد تنفيذ أول مهمة واجهة؟</summary>
+    <summary id="stitch-assignment-first-task" class="min-h-[44px] cursor-pointer py-2 font-black ${assignmentFocus}">مثال: شو أسلّم بعد تنفيذ أول مهمة واجهة؟</summary>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>حالة افتراضية في BorrowHub:</strong> التصميم المعتمد فيه شاشة «طلباتي». أول مهمة هي عرض الحالة الفارغة عند استلام قائمة فارغة. ما بنغيّر التنقّل، وما بنربط الخادم بهاي المهمة.</p>
     <dl class="my-3 grid gap-2 text-sm leading-7">
       <div><dt class="font-bold">مرجع التغيير</dt><dd>اربط المهمة بموضع الحالة الفارغة في التصميم المعتمد، وحدّد ملف الشاشة اللي غيّرته. ما تحتاج ترفق مشروعًا جديدًا أو تغيّر الشاشات الثانية.</dd></div>
@@ -1225,10 +1239,11 @@ export const sessionClosingHtml = `
     </dl>
     <p class="text-sm leading-7 text-[var(--text-muted)]">التصميم مش دليل تشغيل. اكتب «لم يُنفّذ» إذا ما شغّلت الفحص لسه. المثال مش نتيجة جاهزة للتسليم.</p>
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة نتائج اختبار أول مهمة</a>
+    ${assignmentReturn}
   </details>
 
   <details class="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
-    <summary class="min-h-[44px] cursor-pointer rounded-md py-2 font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: رابطان بنفس الاسم. كيف أعرف أي طلب رح يفتح؟</summary>
+    <summary id="stitch-assignment-link-names" class="min-h-[44px] cursor-pointer py-2 font-black ${assignmentFocus}">مثال: رابطان بنفس الاسم. كيف أعرف أي طلب رح يفتح؟</summary>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>حالة افتراضية في BorrowHub:</strong> في شاشة «طلباتي» رابط «افتح الطلب» بكل بطاقة. تصميم البطاقتين واضح بصريًا، لكن لما تُقرأ الروابط لوحدها، اسم الرابطين نفسه. واحد يخص الطلب التجريبي ١٧ والثاني يخص ٢٤.</p>
     <dl class="my-3 grid gap-2 text-sm leading-7">
       <div><dt class="font-bold">المهمة المحدودة</dt><dd>خلّي اسم الرابط يميّز السجل، مثل «افتح الطلب ١٧» و«افتح الطلب ٢٤». أبقِ عبارة «افتح الطلب» ضمن الاسم، وما تحتاج تضيف اسم طالب أو بيانات خاصة.</dd></div>
@@ -1236,9 +1251,10 @@ export const sessionClosingHtml = `
       <div><dt class="font-bold">اكتب شو جرّبت فقط</dt><dd>إذا اعتمدت على بيانات تمثيلية، الفحص يخص تسمية الروابط وتنقّل الواجهة. لا تسجّل نجاح الخادم أو اختبار قارئ الشاشة إذا ما شغّلته. نتيجة المثال «لم يُنفّذ».</dd></div>
     </dl>
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق أسماء الروابط والتنقّل</a>
+    ${assignmentReturn}
   </details>
   <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-    <summary id="stitch-mobile-tab-order" class="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: ترتيب الأزرار صح بالصورة. هل التنقّل بالكيبورد واضح؟</summary>
+    <summary id="stitch-mobile-tab-order" class="min-h-[44px] cursor-pointer py-2 font-bold ${assignmentFocus}">مثال: ترتيب الأزرار صح بالصورة. هل التنقّل بالكيبورد واضح؟</summary>
     <p class="mt-2 text-sm leading-7"><strong>مثال افتراضي:</strong> نموذج تصفية طلبات الاستعارة يعرض «حالة الطلب» ثم «طبّق الفلتر» على الموبايل. لقطته تطابق التصميم، لكن تجربة الكيبورد تنقل التركيز إلى «طبّق الفلتر» قبل حقل الحالة. الشرط في هذه المهمة أن يصل الطالب للحقل أولًا من غير لف ودوران.</p>
     <dl class="mt-3 space-y-2 text-sm leading-7">
       <div><dt class="font-bold">شو تقارن؟</dt><dd>على عرض موبايل واتجاه عربي، ابدأ قبل النموذج. سجّل ترتيب التركيز الظاهر مع <bdi dir="ltr">Tab</bdi>، ثم ارجع مع <bdi dir="ltr">Shift+Tab</bdi>. قارن الترتيب بمسار الاستخدام، مش بمكان الأزرار في لقطة الشاشة فقط.</dd></div>
@@ -1247,9 +1263,11 @@ export const sessionClosingHtml = `
     </dl>
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق ترتيب التنقّل</a>
     <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
+    ${assignmentReturn}
   </details>
 
-  <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">معايير التسليم</h3>
+  <section aria-labelledby="stitch-assignment-submission">
+  <h3 id="stitch-assignment-submission" tabindex="-1" class="text-xl font-black text-[var(--text-main)] mt-8 mb-3 ${assignmentFocus}">معايير التسليم</h3>
   <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
     <li>تقرير فحص مدعوم بأدلة من المشروع.</li>
     <li>خطة Frontend مرتبطة بالشاشات والمتطلبات.</li>
@@ -1257,6 +1275,8 @@ export const sessionClosingHtml = `
     <li>تغيير برمجي محدود يمكن مراجعته.</li>
     <li>نتائج فحوصات حقيقية، مع توضيح أي اختبار تعذّر تشغيله.</li>
   </ul>
+  ${assignmentReturn}
+  </section>
 </section>
 
 <section id="summary" class="topic-section" style="scroll-margin-top:5.5rem">
