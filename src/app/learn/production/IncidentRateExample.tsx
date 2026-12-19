@@ -37,6 +37,7 @@ const incidentExamples = [
   [INCIDENT_VISIBILITY_EXAMPLE_ID, 'نجاح الخادم وظهور الواجب'],
   ['incident-example-late-measurement', 'نتيجة وصلت بعد إغلاق الفترة'],
   ['incident-example-duplicate-events', 'تكرار سطر القياس'],
+  ['incident-example-alert-delivery', 'إنشاء التنبيه أو وصوله'],
 ] as const;
 
 export function IncidentRateExample() {
@@ -291,6 +292,20 @@ export function IncidentRateExample() {
         <p>احتفظ بعدّ السجل الخام واذكر قاعدة إزالة التكرار في التقرير. سبب وصول القياس أكثر من مرة مش ثابت هون، وما تغيّر أي سجل حقيقي في المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تكرار القياس</a>
+          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-alert-delivery" className={styles.jumpTarget}>المراقبة أنشأت تنبيهًا. هل وصل للمناوب بوقته؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> الشرط وصول التنبيه لقناة الاختبار خلال خمس دقائق من تحقق شرط الفشل. الشرط تحقق ١٠:٠٠، ونظام المراقبة سجّل إنشاء التنبيه <bdi dir="ltr"><code>ALERT-T7</code></bdi> الساعة ١٠:٠١. كل الأوقات في المثال بنفس المنطقة الزمنية.</p>
+        <dl className={styles.concepts}>
+          <div><dt>من سجل المراقبة</dt><dd>الشرط اشتغل والتنبيه انعمل. هذا ما بيثبت إنه وصل لقناة الاختبار.</dd></div>
+          <div><dt>من قناة الاختبار</dt><dd>سجل القناة أظهر نفس المعرّف الساعة ١٠:٠٧. وصل التنبيه، بس بعد سبع دقائق من تحقق الشرط؛ فشل شرط الوصول خلال خمس دقائق. لو ما قدرت تقرأ سجل القناة، اكتب «الوصول غير مؤكّد» بدل «ما وصل».</dd></div>
+          <div><dt>من الشخص المسؤول</dt><dd>وجود الرسالة بالقناة ما بيثبت إن المناوب شافها أو ردّ عليها. تأكيد الاطّلاع لم يُفحص في المثال.</dd></div>
+        </dl>
+        <p>إذا بدك تجرّب التنبيه في مشروعك، استخدم قناة اختبار مأذون فيها، وسجّل معرّف التنبيه ووقت كل خطوة ودليلها. هاي أرقام للتدريب، وما انبعت أي تنبيه فعلي.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق وصول التنبيه</a>
           <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
         </div>
       </details>

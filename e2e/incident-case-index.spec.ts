@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(16);
+      await expect(links).toHaveCount(17);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -354,6 +354,42 @@ test('equal rounded values do not satisfy the same recovery threshold', async ({
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an incident alert has separate trigger, delivery deadline and acknowledgement evidence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+    await index.getByRole('link', { name: 'إنشاء التنبيه أو وصوله' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-alert-delivery');
+    const summary = page.locator('#incident-example-alert-delivery');
+    const answer = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await answer.getAttribute('open') === null) await summary.press('Enter');
+    await expect(answer).toContainText('ALERT-T7');
+    await expect(answer).toContainText('بعد سبع دقائق من تحقق الشرط؛ فشل شرط الوصول خلال خمس دقائق');
+    await expect(answer).toContainText('الوصول غير مؤكّد');
+    await expect(answer).toContainText('تأكيد الاطّلاع لم يُفحص في المثال');
+    await expect(answer).toContainText('ما انبعت أي تنبيه فعلي');
+    await answer.getByRole('link', { name: 'افتح قالب توثيق وصول التنبيه' }).press('Enter');
+    const sheet = page.locator('#incident-runbook-worksheet');
+    const panel = sheet.locator('..');
+    await expect(sheet).toBeFocused();
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const text = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(text).toHaveValue(/وقت تحقق الشرط وإنشاء التنبيه، مهلة الوصول، وقت ودليل الاستلام.*تأكيد الاطّلاع/);
+    await expect(text).not.toHaveValue(/ALERT-T7|١٠:٠٧/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await text.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
