@@ -128,6 +128,11 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <h2 id="prd-review-next-step" className="font-black text-[var(--text-main)]">وين تكتب ملاحظة المراجعة؟</h2>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر ملاحظة وحدة من الرد، وارجع لمكانها في وثيقة المتطلبات. سجّل النص اللي شفته، أثره، والتصحيح المقترح. لو لسه ما اتّفقتوا على التصحيح، اترك الحالة «مفتوح»؛ اقتراح الوكيل مش قرار معتمد.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال تدريبي:</strong> وثيقة <bdi dir="ltr">BorrowHub</bdi> بتقول «الحساب يُعتمد تلقائيًا»، بينما القرار المسجّل إن الاعتماد يدوي. اكتب موضع التعارض ومرجع القرار واقترح تصحيح الجملة. إذا اقترح الوكيل كمان «الاعتماد خلال يوم»، سجّل المدة كسؤال منفصل لصاحب القرار، مش جزءًا من التصحيح. موافقة الفريق على الاعتماد اليدوي ما بتعني إنه وافق على مهلة.</p>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 pb-2">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الوثيقة فتحت، بس مرجع القرار ما فتح. شو تكتب؟</summary>
+            <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي مستقل:</strong> نسخة الـPRD اللي قدر المراجع يقرأها تقول إن الحساب يُعتمد تلقائيًا، لكن رابط القرار ما فتح بحساب المراجعة. سجّل الجملة اللي قرأتها ونسخة الوثيقة. لحكم التوافق اكتب «المقارنة لم تُنفّذ: تعذّر الوصول لمرجع القرار»؛ ما بتقدر تحكم «متوافق» أو «متعارض» من طرف واحد.</p>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">«المرجع ما فتح» مش «لا يوجد قرار». اطلب من صاحب القرار مقتطفًا مسموحًا يبيّن القاعدة ومعرّفها، أو خليه يراجع النص بنفسه. ما تحتاج بيانات دخوله أو نقل الملف الخاص. لما يصير عندك دليل، قارن النصين وسجّل النتيجة؛ لا تعدّل الـPRD بناءً على تخمين.</p>
+          </details>
           <a href="/templates#starter-prd-review" className={`mt-2 ${jumpLinkClass}`}>افتح مسودة توثيق ملاحظات المراجعة</a>
         </section>}
         {prompt.slug === 'prompt-30-github-handoff' && <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:col-span-2" aria-labelledby="github-handoff-reviewed-version">

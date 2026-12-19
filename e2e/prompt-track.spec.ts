@@ -475,6 +475,15 @@ test('the PRD review keeps a new deadline separate from correcting a documented 
     await expect(practice).toContainText('اكتب موضع التعارض ومرجع القرار');
     await expect(practice).toContainText('الاعتماد خلال يوم');
     await expect(practice).toContainText('سجّل المدة كسؤال منفصل لصاحب القرار');
+    const missingSource = practice.locator('summary').filter({ hasText: 'الوثيقة فتحت، بس مرجع القرار ما فتح' });
+    expect((await missingSource.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await missingSource.press('Enter');
+    await expect(missingSource).toBeFocused();
+    const caseNotes = missingSource.locator('..');
+    await expect(caseNotes.getByText(/المقارنة لم تُنفّذ: تعذّر الوصول لمرجع القرار/)).toBeVisible();
+    await expect(caseNotes).toContainText('مش «لا يوجد قرار»');
+    await expect(caseNotes).toContainText('مقتطفًا مسموحًا يبيّن القاعدة ومعرّفها');
+    await expect(caseNotes).toContainText('ما تحتاج بيانات دخوله أو نقل الملف الخاص');
     const link = practice.getByRole('link', { name: 'افتح مسودة توثيق ملاحظات المراجعة' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
@@ -483,6 +492,9 @@ test('the PRD review keeps a new deadline separate from correcting a documented 
     await expect(draft).toBeFocused();
     if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
     const blank = PROJECT_STARTER_DRAFTS.find(item => item.id === 'starter-prd-review')!;
+    const source = draft.locator('..').locator('pre');
+    await expect(source).toContainText('إذا تعذّرت المقارنة: [النص والنسخة التي قُرئت، المرجع الذي لم يُقرأ وسبب عدم وصوله، خطوة التحقّق التالية');
+    await expect(source).not.toContainText('الحساب يُعتمد تلقائيًا');
     await expect(draft.locator('..').locator('pre')).toHaveText(blank.markdown, { useInnerText: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
