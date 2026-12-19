@@ -954,7 +954,7 @@ test('the state preparation example distinguishes names from transition rules wi
   }
 });
 
-test('the comparison returns to the selectors without resetting a swapped pair', async ({ page }) => {
+test('each comparison result is reachable before returning to the selectors of a swapped pair', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/learn/diagram-lab#compare-state-erd');
   const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
@@ -962,6 +962,22 @@ test('the comparison returns to the selectors without resetting a swapped pair',
   const second = panel.getByRole('combobox', { name: 'المخطط الثاني:', exact: true });
   await expect(first).toHaveValue('state');
   await panel.getByRole('button', { name: 'بدّل ترتيب المخططين' }).press('Enter');
+  const resultsJump = panel.getByRole('group', { name: 'انتقل لنتائج المقارنة' });
+  for (const [label, id, title] of [
+    ['اقرأ نتيجة المخطط الأول', 'diagram-comparison-result-first', /ERD/],
+    ['اقرأ نتيجة المخطط الثاني', 'diagram-comparison-result-second', /State/],
+  ] as const) {
+    const jump = resultsJump.getByRole('button', { name: label, exact: true });
+    const heading = panel.locator('#' + id);
+    await expect(jump).toHaveAccessibleDescription(title);
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+    await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
+  }
   const back = panel.getByRole('button', { name: 'ارجع لاختيار المخططين', exact: true });
   expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await back.press('Enter');

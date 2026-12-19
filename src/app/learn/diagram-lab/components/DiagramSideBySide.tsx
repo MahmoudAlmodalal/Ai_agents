@@ -96,8 +96,18 @@ const PRESET_COMPARISONS: PresetComparison[] = [
   },
 ];
 
+const resultJumpClass = 'inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+const resultTitleClass = 'scroll-mt-32 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function focusComparisonPart(target: HTMLElement | null) {
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
 export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset }) => {
   const firstSelector = useRef<HTMLSelectElement>(null);
+  const firstResult = useRef<HTMLHeadingElement>(null);
+  const secondResult = useRef<HTMLHeadingElement>(null);
   const initial = PRESET_COMPARISONS.find(preset => preset.id === initialPreset);
   const [diagramAId, setDiagramAId] = useState<string>(initial?.diagramAId ?? 'user-flow');
   const [diagramBId, setDiagramBId] = useState<string>(initial?.diagramBId ?? 'sequence');
@@ -229,6 +239,13 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
         <ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> بدّل ترتيب المخططين
       </button>
 
+      <div role="group" aria-label="انتقل لنتائج المقارنة" className="flex flex-wrap gap-2">
+        <button type="button" className={resultJumpClass} aria-describedby="diagram-comparison-result-first"
+          onClick={() => focusComparisonPart(firstResult.current)}>اقرأ نتيجة المخطط الأول</button>
+        <button type="button" className={resultJumpClass} aria-describedby="diagram-comparison-result-second"
+          onClick={() => focusComparisonPart(secondResult.current)}>اقرأ نتيجة المخطط الثاني</button>
+      </div>
+
       {/* Side-by-Side Cards Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* Column A */}
@@ -243,7 +260,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
               </span>
             </div>
 
-            <h4 className="text-xl font-black text-[var(--text-main)]">
+            <h4 ref={firstResult} id="diagram-comparison-result-first" tabIndex={-1} className={resultTitleClass}>
               {diagramA.title}
             </h4>
 
@@ -351,7 +368,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
               </span>
             </div>
 
-            <h4 className="text-xl font-black text-[var(--text-main)]">
+            <h4 ref={secondResult} id="diagram-comparison-result-second" tabIndex={-1} className={resultTitleClass}>
               {diagramB.title}
             </h4>
 
@@ -448,11 +465,8 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
         </div>
       </div>
       <button type="button"
-        onClick={() => {
-          firstSelector.current?.focus({ preventScroll: true });
-          firstSelector.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
-        }}
-        className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        onClick={() => focusComparisonPart(firstSelector.current)}
+        className={resultJumpClass}>
         ارجع لاختيار المخططين
       </button>
     </div>
