@@ -277,11 +277,17 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(copy).toBeFocused();
       }
       await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'اقرأ نص المسودة قبل التنزيل', exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'افتح خطوات تطبيق المسودة في الدرس', exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(panel.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       await expect(blank).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'ارجع لخيار تنزيل نفس المسودة', exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       const readExample = panel.getByRole('link', { name: 'شوف مثال تعبئة مسودة السياق', exact: true });
       await expect(readExample).toBeFocused();
@@ -823,3 +829,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a next action that needs a decision reaches the blank decision log without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start#start-next-action');
+    const summary = page.locator('#start-next-action');
+    const card = summary.locator('..');
+    if (await card.getAttribute('open') === null) await summary.press('Enter');
+    const design = card.getByRole('link', { name: 'افتح مسودة أدلة الرسم والتصميم' });
+    const decision = card.getByRole('link', { name: 'افتح مسودة سجل القرارات للخطوة الجاية' });
+    await expect(decision).toHaveAccessibleDescription(/سؤالًا مفتوحًا.*اقتراح الوكيل مش موافقة/);
+    expect((await decision.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      card.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية' }).press('Enter'),
+    ]);
+    const emptyAction = readFileSync(await file.path(), 'utf8');
+    expect(emptyAction).toContain('السؤال أو القرار، ومصدر الموافقة إن وُجد: ____________________');
+    expect(emptyAction).not.toContain('موعد الغرفة');
+    await design.focus();
+    await page.keyboard.press('Tab');
+    await expect(decision).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const log = page.locator('#starter-decisions-log');
+    await expect(log).toBeFocused();
+    if (await log.locator('..').getAttribute('open') === null) await log.press('Enter');
+    const draft = log.locator('..').locator('pre');
+    await expect(draft).toContainText('## سؤال مفتوح');
+    await expect(draft).toContainText('مصدر الموافقة: [ملاحظة مقابلة أو مرجع معروف]');
+    await expect(draft).not.toContainText('موعد الغرفة');
+  } finally {
+    await context.close();
+  }
+});

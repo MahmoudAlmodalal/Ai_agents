@@ -39,6 +39,7 @@ const nextActionCard = [
   'إذا كنت راجع للمشروع: آخر نتيجة تأكّدت منها ونسختها ومرجع دليلها: ____________________',
   'إجراء واحد رح أعمله على مشروعي: ____________________',
   'الدليل اللي رح أراجعه بعدها: ____________________',
+  'إذا الخطوة قرار: السؤال أو القرار، ومصدر الموافقة إن وُجد: ____________________',
   'ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد',
   '',
 ].join('\n');
@@ -279,6 +280,11 @@ export default function StartPage() {
                 <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
                   <p id="start-action-design-scope"><strong className="text-[var(--text-main)]">إذا راجعت الرسم فقط:</strong> سجّل نسخة الرسم والحالة اللي ظهرت فيه. لا تنقل الملاحظة كنتيجة اختبار للتطبيق.</p>
                   <a href={`/templates#${PROJECT_DESIGN_EVIDENCE_DRAFT.id}`} aria-describedby="start-action-design-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة أدلة الرسم والتصميم</a>
+                </li>
+                <li className="min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 sm:col-span-2">
+                  <p id="start-action-decision-scope"><strong className="text-[var(--text-main)]">إذا خطوتك حسم قاعدة:</strong> اكتب السؤال ومين لازم يحسمه وشو بيتوقّف عليه. إذا ما وصل قرار من صاحبه، خلّيه سؤالًا مفتوحًا. اقتراح الوكيل مش موافقة.</p>
+                  <p className="mt-1">مثلًا: لو فريقان طلبوا نفس موعد الغرفة، هل الأولوية لأول طلب أو لموافقة المشرف؟ وثّق السؤال قبل ما تكتب سلوكًا متوقّعًا للحجز.</p>
+                  <a href="/templates#starter-decisions-log" aria-describedby="start-action-decision-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجل القرارات للخطوة الجاية</a>
                 </li>
               </ul>
             </div>
