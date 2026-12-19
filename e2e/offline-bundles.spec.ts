@@ -3486,3 +3486,54 @@ test('returning from a saved quiz restores its own shortcut from the list and a 
   expect(await activeBundle(page)).toEqual(original);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a saved rubric opens on the same local lesson and returns to its own shortcut', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = await activeBundle(page);
+  const records = () => page.evaluate(() => ({
+    attempts: localStorage.getItem('ai-agents-quiz-attempts-v1'),
+    rubric: localStorage.getItem('ai-agents-practical-assessments-v1'),
+    place: localStorage.getItem('ai-agents-reader-place-v1:user-flow-modeling'),
+  }));
+  const before = await records();
+  await page.goto('/saved');
+  const shortcut = page.getByRole('link', { name: /^افتح معايير التمرين المحفوظة/ });
+  await expect(shortcut).toHaveCount(0);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  await search.fill(TOPIC_SLUG);
+  await expect(shortcut).toHaveAttribute('href', TOPIC + '#reader-rubric');
+  await expect(shortcut).toHaveAccessibleDescription(/إصدار المحتوى المحفوظ/);
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [response] = await Promise.all([
+    page.waitForResponse(res => res.request().isNavigationRequest() && new URL(res.url()).pathname === TOPIC),
+    shortcut.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(TOPIC + '#reader-rubric');
+  const rubric = page.locator('#reader-rubric');
+  await expect(rubric).toBeFocused();
+  await expect(rubric).toBeInViewport();
+  await expect(rubric.locator('xpath=ancestor::section[1]').getByText('مخرجات المشروع لمراجعتها', { exact: true })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue(TOPIC_SLUG);
+  await expect(shortcut).toBeFocused();
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(shortcut).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^قراءة الدرس/ })).toBeFocused();
+  expect(await activeBundle(page)).toEqual(original);
+  expect(await records()).toEqual(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

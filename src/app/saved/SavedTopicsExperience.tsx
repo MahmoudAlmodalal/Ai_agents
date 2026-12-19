@@ -116,7 +116,7 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   </a>;
 }
 
-const savedReadingParts = ['diagram', 'steps', 'quiz'] as const;
+const savedReadingParts = ['diagram', 'steps', 'quiz', 'rubric'] as const;
 type SavedReadingPart = (typeof savedReadingParts)[number];
 
 export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
@@ -304,7 +304,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       if (active instanceof HTMLAnchorElement) {
         if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
         if (!online && missingCopyNotice.current?.contains(active)) displacedMissingCopyHref.current = active.getAttribute('href');
-        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? active.dataset.savedOfflineQuizSlug ?? active.dataset.savedOfflineDiagramSlug ?? active.dataset.savedOfflineStepsSlug : active.dataset.savedUpdateSlug) ?? null;
+        const part = savedReadingParts.find(kind => active.hasAttribute(`data-saved-offline-${kind}-slug`));
+        const offlineSlug = part ? active.getAttribute(`data-saved-offline-${part}-slug`) : null;
+        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? offlineSlug : active.dataset.savedUpdateSlug) ?? null;
       }
       setIsOnline(online);
     };
@@ -858,14 +860,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             {matchedTopics.map((item) => {
               const verified = !unverifiedSlugs.includes(item.slug);
               const current = currentPlaces[item.slug];
-              const showQuizShortcut = !isOnline && verified && item.bundleId && item.quiz
-                && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.quiz);
+              const hasSavedSection = (anchor: string) => !isOnline && verified && Boolean(item.bundleId)
+                && current?.version === item.contentVersion && current.sections.some(([id]) => id === anchor);
+              const showQuizShortcut = Boolean(item.quiz) && hasSavedSection(READER_ANCHORS.quiz);
               const offlineQuizWithoutShortcut = !isOnline && verified && item.quiz && !showQuizShortcut;
               const quizReadHintId = `saved-quiz-reading-${item.slug}`;
-              const showStepsShortcut = !isOnline && verified && item.bundleId
-                && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.steps);
-              const showDiagramShortcut = !isOnline && verified && item.bundleId && item.diagramCount > 0
-                && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.diagram);
+              const showStepsShortcut = hasSavedSection(READER_ANCHORS.steps);
+              const showDiagramShortcut = item.diagramCount > 0 && hasSavedSection(READER_ANCHORS.diagram);
+              const showRubricShortcut = hasSavedSection(READER_ANCHORS.rubric);
               const offlineDiagramWithoutShortcut = !isOnline && verified && item.diagramCount > 0 && !showDiagramShortcut;
               const diagramReadHintId = `saved-diagram-reading-${item.slug}`;
               const candidate = rollbackCandidates[item.slug];
@@ -1026,6 +1028,18 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                     >
                       افتح فحص المفاهيم المحفوظ<span className="sr-only">: {item.title}</span>
+                    </a>
+                  )}
+
+                  {showRubricShortcut && (
+                    <a
+                      href={`/learn/${item.slug}#${READER_ANCHORS.rubric}`}
+                      data-saved-offline-rubric-slug={item.slug}
+                      aria-describedby={savedLessonVersionLabelId(item.slug)}
+                      onClick={rememberSearchBeforeReading}
+                      className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                    >
+                      افتح معايير التمرين المحفوظة<span className="sr-only">: {item.title}</span>
                     </a>
                   )}
 
