@@ -8,6 +8,7 @@ import { normalizeArabic } from '@/src/utils/searchUtils';
 import CourseToolsGuide from './CourseToolsGuide';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
 import { ToolsSearchReturn } from './ToolsSearchReturn';
+import { ResultCardIndex, resultCardFocusClass, resultCardLinkClass } from './ResultCardIndex';
 
 type AgentFilter = 'all' | AgentCategory;
 type StageFilter = 'all' | ToolUsageStage;
@@ -15,6 +16,9 @@ type ToolsReturn = { from: string; destination: string; toolName?: string; query
 
 // The handoff exists only in this document's JS memory. No search is serialized.
 let pendingToolsReturn: ToolsReturn | null = null;
+
+const agentCardIndexId = 'agent-directory-card-index';
+const agentCardId = (slug: string) => `agent-directory-card-${slug}`;
 
 const FIRST_AGENT_SAMPLE_NAME = 'sample-scope.md';
 const FIRST_AGENT_SAMPLE = '# سجل قرارات تدريبي\n\n- حالة قرار تمديد الإعارة: التمديد غير محسوم.\n';
@@ -243,6 +247,11 @@ export default function ToolsPage() {
             </span>
           </div>
 
+          <ResultCardIndex id={agentCardIndexId} title="افتح فهرس الوكلاء المعروضين"
+            label="روابط بطاقات الوكلاء المعروضة"
+            note="بتنتقل لبطاقة الوكيل ضمن النتائج الحالية. الرابط ما بيفتح موقع الوكيل ولا بيغيّر البحث أو الفئة."
+            items={shown.map(agent => ({ id: agentCardId(agent.slug), name: agent.nameEn }))} />
+
           {shown.length === 0 ? (
             <div
               id="agent-directory-results"
@@ -284,7 +293,7 @@ export default function ToolsPage() {
               {shown.map((a) => (
                 <article key={a.slug} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-black text-[var(--text-main)]">
+                    <h2 id={agentCardId(a.slug)} tabIndex={-1} className={`font-black text-[var(--text-main)] ${resultCardFocusClass}`}>
                       {a.nameAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{a.nameEn}</span>
                     </h2>
                     <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -313,7 +322,7 @@ export default function ToolsPage() {
                   )}
 
                   <details className="mt-3 rounded-xl bg-[var(--bg-card-subtle)] p-3 text-xs leading-6 text-[var(--text-muted)]">
-                    <summary className="cursor-pointer font-bold text-[var(--text-main)]">
+                    <summary className={`min-h-[44px] cursor-pointer py-2 font-bold text-[var(--text-main)] ${resultCardFocusClass}`}>
                       المميزات والحدود والسعر والتثبيت والأنسب
                     </summary>
 
@@ -370,6 +379,7 @@ export default function ToolsPage() {
                   {!a.setupNotice && <a href={a.officialUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-bold text-emerald-600" dir="ltr">
                     {a.officialUrl} ← الموقع الرسمي
                   </a>}
+                  <a href={`#${agentCardIndexId}`} className={`mt-2 ${resultCardLinkClass}`}>ارجع لفهرس الوكلاء</a>
                 </article>
               ))}
             </div>

@@ -583,7 +583,7 @@ test('old setup terms lead to current migration guidance or an explicit archive'
   await expect(roo.getByRole('link', { name: 'إعلان إيقاف Roo Code' })).toHaveAttribute('href', /Roo-Code-Docs.*sunset/);
   await roo.locator('summary').click();
   await expect(roo.locator('code')).toHaveCount(0);
-  await expect(roo.getByRole('link')).toHaveCount(1);
+  await expect(roo.getByRole('link').and(roo.locator('a[target="_blank"]'))).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -1846,6 +1846,55 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(summary).toHaveCount(0);
         await search.fill('stitch');
         await expect(summary).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the agent card index preserves both directory filters (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools');
+      const tools = page.getByRole('region', { name: 'دليل أدوات المسار' });
+      const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+      const stage = tools.getByRole('button', { name: /^التصميم \(/ });
+      const category = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+      if (javaScriptEnabled) {
+        await search.fill('opencode');
+        await stage.press('Enter');
+        await category.press('Enter');
+      }
+      const summary = page.locator('#agent-directory-card-index');
+      await summary.press('Enter');
+      const index = page.getByRole('navigation', { name: 'روابط بطاقات الوكلاء المعروضة' });
+      await expect(index.getByRole('link')).toHaveCount(javaScriptEnabled ? 1 : 13);
+      const jump = index.getByRole('link', { name: 'OpenCode', exact: true });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/tools#agent-directory-card-opencode');
+      const heading = page.locator('#agent-directory-card-opencode');
+      await expect(heading).toBeFocused();
+      await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      await page.keyboard.press('Tab');
+      const article = page.getByRole('article').filter({ has: heading });
+      const details = article.getByText('المميزات والحدود والسعر والتثبيت والأنسب', { exact: true });
+      await expect(details).toBeFocused();
+      expect((await details.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await article.getByRole('link', { name: 'ارجع لفهرس الوكلاء', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/tools#agent-directory-card-index');
+      await expect(summary).toBeFocused();
+      if (javaScriptEnabled) {
+        await expect(search).toHaveValue('opencode');
+        await expect(stage).toHaveAttribute('aria-pressed', 'true');
+        await expect(category).toHaveAttribute('aria-pressed', 'true');
+        await search.fill('no-agent-card-xyz');
+        await expect(summary).toHaveCount(0);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {

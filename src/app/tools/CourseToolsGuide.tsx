@@ -12,10 +12,10 @@ import {
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
 import { ToolsSearchReturn } from './ToolsSearchReturn';
+import { ResultCardIndex, resultCardFocusClass, resultCardLinkClass } from './ResultCardIndex';
 
 const toolCardIndexId = 'course-tool-card-index';
 const toolCardId = (name: string) => 'course-tool-card-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
-const toolIndexLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 const pinnedStageColumn = 'sticky start-0 z-10 w-28 min-w-28 border-e border-[var(--border-color)] text-right [overflow-wrap:anywhere]';
 
@@ -366,17 +366,10 @@ export default function CourseToolsGuide({
           data-course-tool-topic={`stage-decision:${decision.stage}`} onClickCapture={onTopicClick}>{decision.practice.label}</Link>
       </section>}
 
-      {filteredTools.length > 0 && <details className="my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
-        <summary id={toolCardIndexId} className="min-h-[44px] scroll-mt-32 cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس البطاقات المعروضة</summary>
-        <nav aria-label="روابط بطاقات الأدوات المعروضة" className="pb-2">
-          <p className="text-xs leading-6 text-[var(--text-muted)]">بتنتقل لبطاقة الأداة ضمن النتائج الحالية. الرابط ما بيفتح المصدر الخارجي ولا بيغيّر البحث.</p>
-          <ul className="mt-1 flex flex-wrap gap-x-2">
-            {filteredTools.map(tool => <li key={tool.name} className="min-w-0">
-              <a href={`#${toolCardId(tool.name)}`} className={toolIndexLinkClass}><bdi dir="ltr">{tool.name}</bdi></a>
-            </li>)}
-          </ul>
-        </nav>
-      </details>}
+      <ResultCardIndex id={toolCardIndexId} title="افتح فهرس البطاقات المعروضة"
+        label="روابط بطاقات الأدوات المعروضة"
+        note="بتنتقل لبطاقة الأداة ضمن النتائج الحالية. الرابط ما بيفتح المصدر الخارجي ولا بيغيّر البحث."
+        items={filteredTools.map(tool => ({ id: toolCardId(tool.name), name: tool.name }))} />
 
       {/* قائمة بطاقات الأدوات أو رسالة الفراغ */}
       {filteredTools.length === 0 ? (
@@ -430,7 +423,7 @@ export default function CourseToolsGuide({
                     <span className="inline-block rounded-md bg-[var(--bg-card-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--text-muted)]">
                       {tool.stage}
                     </span>
-                    <h2 id={toolCardId(tool.name)} tabIndex={-1} className="mt-1 scroll-mt-32 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">
+                    <h2 id={toolCardId(tool.name)} tabIndex={-1} className={`mt-1 text-xl font-black text-[var(--text-main)] ${resultCardFocusClass}`} dir="auto">
                       {tool.name}
                     </h2>
                   </div>
@@ -513,7 +506,7 @@ export default function CourseToolsGuide({
                     className="inline-flex min-h-[44px] items-center rounded-lg px-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     موضوع الاستخدام
                   </Link>
-                  <a href={`#${toolCardIndexId}`} className={toolIndexLinkClass}>ارجع لفهرس البطاقات</a>
+                  <a href={`#${toolCardIndexId}`} className={resultCardLinkClass}>ارجع لفهرس البطاقات</a>
                 </div>
               </article>
             );
