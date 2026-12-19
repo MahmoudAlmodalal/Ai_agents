@@ -112,3 +112,47 @@ test('the opened content edition is readable before scripts and is not an offlin
     await context.close();
   }
 });
+
+test('offline save reports progress and completion in place without stealing focus on update', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp?offline-test-commit-delay=2500#reader-save-tools');
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
+  const tools = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  const status = tools.locator('[role="status"][tabindex="-1"]');
+  const savedLink = tools.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات' });
+  await tools.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).press('Enter');
+  await expect(status).toContainText('الحفظ لسه ما اكتمل');
+  await expect(status).toBeFocused();
+  await expect(savedLink).toHaveCount(0);
+  await expect(status).toContainText('اكتمل حفظ نسخة الدرس في هذا المتصفح', { timeout: 30_000 });
+  await expect(status).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(savedLink).toBeFocused();
+  await expect(savedLink).toHaveAttribute('href', '/saved#saved-lesson-project-idea-mvp');
+
+  await tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true }).press('Enter');
+  await expect(status).toContainText('التحديث لسه ما اكتمل');
+  await expect(status).toBeFocused();
+  const bookmark = tools.getByRole('button', { name: 'حفظ في المفضلة', exact: true });
+  await bookmark.focus();
+  await expect(status).toContainText('اكتمل تحديث النسخة المحفوظة في هذا المتصفح', { timeout: 30_000 });
+  await expect(bookmark).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a refused first offline save keeps focus near the actual recovery message', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/user-flow-modeling?offline-test-source-version=999#reader-save-tools');
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
+  const tools = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  const status = tools.locator('[role="status"][tabindex="-1"]');
+  await tools.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).press('Enter');
+  await expect(status).toContainText('الحفظ ما اكتمل', { timeout: 30_000 });
+  await expect(status).toBeFocused();
+  await expect(tools.getByRole('alert')).toContainText('أعد تحميل الصفحة وأنت متصل');
+  await expect(tools.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات' })).toHaveCount(0);
+  await page.keyboard.press('Tab');
+  await expect(tools.getByRole('button', { name: 'أعد تحميل الدرس' })).toBeFocused();
+});

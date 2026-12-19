@@ -61,6 +61,18 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const [offlineContentVersion, setOfflineContentVersion] = React.useState<number | null>(null);
   const [offlineQuizSaved, setOfflineQuizSaved] = React.useState(false);
   const [saveFailure, setSaveFailure] = React.useState<{ message: string; recovery: OfflineSaveRecovery; updating: boolean; previousVerified: boolean } | null>(null);
+  const [localSaveAction, setLocalSaveAction] = React.useState<'save' | 'update' | null>(null);
+  const saveProgressRef = React.useRef<HTMLParagraphElement>(null);
+  const saveKeyboardOrigin = React.useRef<HTMLButtonElement | null>(null);
+  React.useLayoutEffect(() => {
+    const origin = saveKeyboardOrigin.current;
+    const status = saveProgressRef.current;
+    if (!origin || !status || status.hidden) return;
+    saveKeyboardOrigin.current = null;
+    if (document.activeElement === origin || (!origin.isConnected && document.activeElement === document.body)) {
+      status.focus();
+    }
+  }, [offlineStatus, localSaveAction]);
   const saveFailureId = React.useId();
   const connectionNoticeId = React.useId();
   const updateScopeId = React.useId();
@@ -180,11 +192,13 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     setAudioState('playing');
   };
 
-  async function saveOffline(updating: boolean) {
+  async function saveOffline(updating: boolean, event: React.MouseEvent<HTMLButtonElement>) {
     if (!navigator.onLine) {
       setDisconnected(true);
       return;
     }
+    saveKeyboardOrigin.current = event.detail === 0 && document.activeElement === event.currentTarget ? event.currentTarget : null;
+    setLocalSaveAction(updating ? 'update' : 'save');
     setSaveFailure(null);
     setOfflineStatus(updating ? 'updating' : 'saving');
     const result = await saveTopicOffline(topic, { learningContent, diagramSources, isUpdate: updating });
@@ -209,12 +223,13 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     }
   }
 
-  const handleSaveOffline = () => saveOffline(false);
-  const handleUpdateOffline = () => saveOffline(true);
+  const handleSaveOffline = (event: React.MouseEvent<HTMLButtonElement>) => saveOffline(false, event);
+  const handleUpdateOffline = (event: React.MouseEvent<HTMLButtonElement>) => saveOffline(true, event);
 
   const handleRemoveOffline = async () => {
     const res = await removeTopicOffline(topic.slug);
     if (res.success) {
+      setLocalSaveAction(null);
       setOfflineStatus('unsaved');
       showToast('تمت إزالة النسخة المحفوظة من المتصفح (سجلاتك محفوظة)');
     } else {
@@ -229,6 +244,12 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     </div>;
   }
 
+  const savingNow = offlineStatus === 'saving' || offlineStatus === 'updating';
+  const saveProgress = offlineStatus === 'saving' ? 'جاري تجهيز نسخة الدرس. الحفظ لسه ما اكتمل.' :
+    offlineStatus === 'updating' ? 'جاري تجهيز التحديث. التحديث لسه ما اكتمل.' :
+    localSaveAction && offlineStatus === 'saved' ?
+      (localSaveAction === 'update' ? 'اكتمل تحديث النسخة المحفوظة في هذا المتصفح.' : 'اكتمل حفظ نسخة الدرس في هذا المتصفح.') :
+    localSaveAction && offlineStatus === 'failed' ? 'الحفظ ما اكتمل. راجع رسالة الخطأ وخيارات المتابعة أدناه.' : '';
   const versionComparison = compareSavedContentVersion(offlineContentVersion, learningContent?.contentVersion);
   const networkAction = {
     'aria-disabled': disconnected || undefined,
@@ -257,20 +278,16 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         </button>
       )}
 
-      {offlineStatus === 'saving' && (
-        <button
-          type="button"
-          disabled
-          className={`${buttonClass} opacity-80 cursor-wait`}
-          aria-label="جاري الحفظ بدون إنترنت"
-        >
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
-          <span>جاري الحفظ محلياً...</span>
-        </button>
-      )}
+      <p ref={saveProgressRef} role="status" tabIndex={-1} hidden={!saveProgress}
+        className="basis-full rounded-lg text-sm font-bold leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+        {savingNow && <Loader2 className="me-1 inline h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />}
+        {saveProgress}
+      </p>
 
       {offlineStatus === 'saved' && (
         <>
+          {/* Use the cached document rather than a client-side route payload when offline. */}
+          <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>اعرض نسخة هذا الدرس في المحفوظات</a>
           <button
             type="button"
             onClick={handleRemoveOffline}
@@ -293,8 +310,6 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>تحديث النسخة المحفوظة</span>
           </button>
-          {/* Use the cached document rather than a client-side route payload when offline. */}
-          <a href={`/saved#${savedLessonFragment(topic.slug)}`} className={buttonClass}>اعرض نسخة هذا الدرس في المحفوظات</a>
           {versionComparison !== 'unknown' && (
             <p id={versionPairId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
               الإصدار المفتوح: <bdi dir="ltr">{learningContent?.contentVersion}</bdi> · الإصدار المحفوظ في هذا المتصفح: <bdi dir="ltr">{offlineContentVersion}</bdi>.
@@ -302,18 +317,6 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
           )}
           <p id={updateScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.</p>
         </>
-      )}
-
-      {offlineStatus === 'updating' && (
-        <button
-          type="button"
-          disabled
-          className={`${buttonClass} opacity-80 cursor-wait`}
-          aria-label="جاري تحديث النسخة المحفوظة"
-        >
-          <Loader2 className="h-4 w-4 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
-          <span>جاري التحديث...</span>
-        </button>
       )}
 
       {offlineStatus === 'failed' && (
