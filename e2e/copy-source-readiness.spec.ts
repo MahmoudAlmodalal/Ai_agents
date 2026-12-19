@@ -79,3 +79,63 @@ test('prompt originals remain readable with a truthful notice when JavaScript is
     await context.close();
   }
 });
+
+test('a slow clipboard retry replaces the last result and preserves active manual selection', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const attempts: Array<{ text: string; finish: (success: boolean) => void }> = [];
+    Object.assign(window, { courseClipboardAttempts: attempts });
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: (text: string) => new Promise<void>((resolve, reject) => {
+        attempts.push({ text, finish: success => success ? resolve() : reject(new Error('Clipboard denied')) });
+      }),
+    } });
+  });
+  type Attempt = { text: string; finish: (success: boolean) => void };
+  const attempts = () => page.evaluate(() =>
+    (window as unknown as { courseClipboardAttempts: Attempt[] }).courseClipboardAttempts.map(attempt => attempt.text));
+  const finish = (index: number, success: boolean) => page.evaluate(({ index, success }) =>
+    (window as unknown as { courseClipboardAttempts: Attempt[] }).courseClipboardAttempts[index].finish(success), { index, success });
+
+  await page.goto('/models');
+  const summary = page.locator('#model-trial-template');
+  const worksheet = summary.locator('..');
+  await summary.press('Enter');
+  const source = await worksheet.locator('pre').textContent() ?? '';
+  const copy = worksheet.getByRole('button', { name: 'نسخ المسودة', exact: true });
+  const status = worksheet.getByRole('status');
+  const field = worksheet.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي' });
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  await expect(status).toHaveText('بانتظار استجابة الحافظة…');
+  await expect(copy).toBeFocused();
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Enter');
+  expect(await attempts()).toEqual([source]);
+  await finish(0, true);
+  await expect(status).toHaveText('تم نسخ المسودة.');
+
+  await copy.press('Enter');
+  await expect(status).toHaveText('بانتظار استجابة الحافظة…');
+  await expect(status).toBeVisible();
+  await expect(worksheet.getByText('تم نسخ المسودة.', { exact: true })).toHaveCount(0);
+  await finish(1, false);
+  await expect(status).toContainText('تعذر النسخ التلقائي');
+  await expect(field).toHaveValue(source);
+
+  await copy.press('Enter');
+  await expect(field).toBeVisible();
+  await worksheet.getByRole('button', { name: 'تحديد نص المسودة', exact: true }).press('Enter');
+  await expect(field).toBeFocused();
+  await finish(2, true);
+  await expect(status).toHaveText('تم نسخ المسودة.');
+  await expect(field).toBeFocused();
+  expect(await field.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd))).toBe(source);
+  expect(await attempts()).toEqual([source, source, source]);
+
+  await field.press('Escape');
+  await expect(field).toHaveCount(0);
+  await expect(copy).toBeFocused();
+  await expect(status).toBeEmpty();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -17,10 +17,12 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const isCommand = kind === 'command';
   const id = useId();
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'pending' | 'copied' | 'error'>('idle');
+  const [manualOpen, setManualOpen] = useState(false);
   const [selectionFailed, setSelectionFailed] = useState(false);
   const copyButton = useRef<HTMLButtonElement>(null);
   const manualText = useRef<HTMLTextAreaElement>(null);
+  const manualPanel = useRef<HTMLDivElement>(null);
   const revision = useRef(0);
   const resetTimer = useRef<number | undefined>(undefined);
 
@@ -46,35 +48,46 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
     revision.current += 1;
     window.clearTimeout(resetTimer.current);
     setStatus('idle');
+    setManualOpen(false);
     setSelectionFailed(false);
     copyButton.current?.focus();
   }
 
   async function copy() {
+    if (!ready || status === 'pending') return;
     const attempt = ++revision.current;
-    setSelectionFailed(false);
+    setStatus('pending');
     const isCurrent = () => copyButton.current?.isConnected && attempt === revision.current;
     window.clearTimeout(resetTimer.current);
     try {
       await navigator.clipboard.writeText(text);
       if (!isCurrent()) return;
+      // An in-flight retry can finish while the learner is selecting text.
+      // Keep that panel mounted rather than discarding their focus/selection.
+      if (!manualPanel.current?.contains(document.activeElement)) {
+        setManualOpen(false);
+        setSelectionFailed(false);
+      }
       setStatus('copied');
       resetTimer.current = window.setTimeout(() => setStatus('idle'), 1600);
     } catch {
-      if (isCurrent()) setStatus('error');
+      if (isCurrent()) {
+        setManualOpen(true);
+        setStatus('error');
+      }
     }
   }
 
   return (
     <>
-      <button ref={copyButton} type="button" onClick={copy} disabled={!ready} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60`}>
-        {status === 'copied' && !contextLabel ? 'تم النسخ ✓' : copyLabel}
+      <button ref={copyButton} type="button" onClick={copy} disabled={!ready} aria-disabled={status === 'pending' || undefined} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait`}>
+        {copyLabel}
       </button>
-      <p role="status" className={status === 'error' || ((isCommand || contextLabel) && status === 'copied') ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
-        {status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? (selectionFailed ? 'تعذّر تحديد النص تلقائيًا. حدّده بنفسك داخل الحقل وانسخه.' : 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.') : ''}
+      <p role="status" className={status !== 'idle' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+        {status === 'pending' ? 'بانتظار استجابة الحافظة…' : status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? (selectionFailed ? 'تعذّر تحديد النص تلقائيًا. حدّده بنفسك داخل الحقل وانسخه.' : 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.') : ''}
       </p>
-      {status === 'error' && (
-        <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
+      {manualOpen && (
+        <div ref={manualPanel} className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
           onKeyDown={event => {
             if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
