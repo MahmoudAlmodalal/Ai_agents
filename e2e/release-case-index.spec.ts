@@ -114,6 +114,12 @@ test('reading an old value after rollback does not satisfy the latest confirmed 
     await expect(example).toContainText('HW-72');
     await expect(example).toContainText('المفروض يظل الموعد ١٢ يونيو، لكن النسخة القديمة عرضت ١٠ يونيو');
     await expect(example).toContainText('مش إن التعديل انحذف من قاعدة البيانات');
+    const writing = example.getByRole('region', { name: 'القراءة بعد الرجوع نجحت. هل حفظنا تعديلًا جديدًا؟', exact: true });
+    await expect(writing).toBeVisible();
+    await expect(writing).toContainText('قراءة القيمة السابقة بعد الرجوع: نجحت');
+    await expect(writing).toContainText('بقاء التعديل الجديد بعد الحفظ: فشل في المثال');
+    await expect(writing).toContainText('الكتابة خارج النطاق');
+    await expect(writing).toContainText('مش تراجع نفّذناه على مشروعك');
     await example.getByRole('link', { name: 'افتح قالب فحص التعديل بعد الرجوع' }).press('Enter');
     const worksheet = page.locator('#release-decision-worksheet');
     const panel = worksheet.locator('..');
@@ -121,7 +127,8 @@ test('reading an old value after rollback does not satisfy the latest confirmed 
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/قراءة تعديل جديد بعد الرجوع:.*نسخة الكتابة ونسخة القراءة.*لم يُفحص/);
-    await expect(field).not.toHaveValue(/HW-72|١[٠٢] يونيو/);
+    await expect(field).toHaveValue(/كتابة بعد الرجوع.*نتيجة قراءة القيمة السابقة.*القراءة المستقلة لنفس السجل.*لا ينطبق/);
+    await expect(field).not.toHaveValue(/HW-72|١[٠٢] يونيو|رجّعت الثلاثاء/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
