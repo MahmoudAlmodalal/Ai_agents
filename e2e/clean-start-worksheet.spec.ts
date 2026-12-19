@@ -626,3 +626,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a fresh start in display-only mode does not verify the test service', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-effective-config');
+    const summary = page.locator('#clean-start-effective-config');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'القائمة فتحت عند الزميل. من وين إجت البيانات؟', exact: true });
+    await expect(example).toBeVisible();
+    await expect(example).toContainText('ظهر نفس عنوان الواجب في الوضعين');
+    await expect(example).toContainText('فتح العرض التجريبي؛ الربط بخدمة الاختبار لم يُفحص');
+    await expect(example).toContainText('المصدر الفعلي، اكتبه «غير متحقق»');
+    await expect(example).toContainText('إعادة الفحص لم تُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق مصدر البيانات', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('#clean-start-worksheet');
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const blank = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/مصدر بيانات التشغيل الذي تحقّقت منه:.*عرض تمثيلي.*خدمة الاختبار المعزولة.*غير متحقق/);
+    await expect(blank).not.toHaveValue(/فتح العرض التجريبي؛ الربط بخدمة الاختبار لم يُفحص/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
