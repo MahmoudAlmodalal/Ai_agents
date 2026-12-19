@@ -359,6 +359,8 @@ for (const javaScriptEnabled of [true, false]) {
     try {
       const page = await context.newPage();
       await page.goto('/diagrams');
+      // The native focus and fragment jumps must not compete with an earlier smooth scroll.
+      await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
       const shortcuts = page.getByRole('navigation', { name: 'اختصارات دليل اختيار المخططات' }).getByRole('link');
       await expect(shortcuts).toHaveCount(8);
       for (let i = 0; i < 8; i++) {
