@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { PRODUCTION_LESSONS } from '@/src/data/productionTrack';
-import { DEMO_CASE_STUDY_PATH, PRODUCTION_NUMBERING_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_PATH, PRODUCTION_NUMBERING_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { borrowHubCaseId } from '../borrowhub/scenarioLab';
 export const metadata = { title: 'عن Ai_agents', description: 'مسار تطبيقي لهندسة البرمجيات بمساعدة وكلاء الذكاء الاصطناعي.' };
 
@@ -12,7 +13,8 @@ const journey = [
   {
     title: '١. صف مشكلة المستخدم',
     example: 'طالب بده يستعير كاميرا من المعمل ويعرف وين وصل طلبه. اختَر أول رحلة تبنيها بدل محاولة رقمنة كل المعمل.',
-    artifact: 'docs/PROJECT_CONTEXT.md',
+    artifact: PROJECT_STARTER_DRAFTS[0].path,
+    draft: { href: `/templates#${PROJECT_STARTER_DRAFTS[0].id}`, label: 'افتح مسودة سياق مشروعك' },
     href: '/learn/project-idea-mvp',
     label: 'ابدأ بتحديد أول ميزة',
   },
@@ -27,6 +29,7 @@ const journey = [
     title: '٣. سجّل اللي شفته فعلًا',
     example: 'المعيار يصف اللي لازم يصير، مش اللي صار. بعد التجربة سجّل النتيجة المرصودة ودليلها؛ وإذا ما نفّذت الحالة، اتركها «لم يُنفّذ».',
     artifact: 'qa-evidence.md',
+    draft: { href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), label: 'افتح قالب دليل اختبار واحد الفارغ' },
     href: `/borrowhub#${borrowHubCaseId('calendar-limit')}`,
     label: 'شوف الحالة ومسودة الاختبار',
   },
@@ -61,7 +64,7 @@ export default function AboutPage() {
     </nav>
     <section aria-labelledby="about-example-title" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <h2 id="about-example-title" className="text-xl font-black">شو بتطلع بإيدك من المسار؟</h2>
-      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">أربع محطات من نفس مثال BorrowHub التعليمي، من مشكلة الطالب لعرض الدليل. طبّق التسلسل على فكرتك، مش قواعد الاستعارة على مشروعك.</p>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">أربع محطات من نفس مثال BorrowHub التعليمي، من مشكلة الطالب لعرض الدليل. طبّق التسلسل على فكرتك، مش قواعد الاستعارة على مشروعك. أسماء الملفات مخرجات بتجهّزها أنت؛ روابط القوالب الفارغة منفصلة عن الأمثلة وما بتنزّل شي لحالها.</p>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2">
         {journey.map(step => <li key={step.artifact} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
           <h3 className="font-bold">{step.title}</h3>
@@ -69,9 +72,12 @@ export default function AboutPage() {
           <div><code className="break-all text-xs font-bold" dir="ltr">{step.artifact}</code></div>
           {/* The case heading is in the initial HTML. Let the browser land there
               directly, without depending on scroll timing in a client transition. */}
-          {step.href.startsWith('/borrowhub#')
-            ? <a href={step.href} className={`mt-1 ${action}`}>{step.label}</a>
-            : <Link href={step.href} className={`mt-1 ${action}`}>{step.label}</Link>}
+          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {step.href.startsWith('/borrowhub#')
+              ? <a href={step.href} className={action}>{step.label}</a>
+              : <Link href={step.href} className={action}>{step.label}</Link>}
+            {'draft' in step && <a href={step.draft.href} className={action}>{step.draft.label}</a>}
+          </div>
         </li>)}
       </ol>
     </section>

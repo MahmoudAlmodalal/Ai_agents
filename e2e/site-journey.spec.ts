@@ -489,3 +489,42 @@ test('arrow keys scroll the wide preview table instead of changing lessons', asy
   await expect(matrix).toHaveCount(0);
   await expect(dialog).toHaveAccessibleName(/AI Coding Agent/);
 });
+
+test('the course overview separates its worked exercise from two blank project files without downloading', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const downloads: string[] = [];
+    page.on('download', file => downloads.push(file.suggestedFilename()));
+    await page.goto('/about');
+    const overview = page.getByRole('region', { name: 'شو بتطلع بإيدك من المسار؟' });
+    await expect(overview).toContainText('روابط القوالب الفارغة منفصلة عن الأمثلة');
+    const projectContext = overview.getByRole('link', { name: 'افتح مسودة سياق مشروعك' });
+    expect((await projectContext.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await projectContext.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-project-context');
+    const draft = page.locator('#starter-project-context');
+    await expect(draft).toBeFocused();
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    await expect(draft.locator('..').locator('pre')).toContainText('[اسم المشروع]');
+    expect(downloads).toEqual([]);
+
+    await page.goBack();
+    const example = overview.getByRole('link', { name: 'شوف الحالة ومسودة الاختبار' });
+    await expect(example).toHaveAttribute('href', '/borrowhub#borrowhub-case-calendar-limit');
+    const testDraft = overview.getByRole('link', { name: 'افتح قالب دليل اختبار واحد الفارغ' });
+    expect((await testDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await testDraft.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const text = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(text).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(text).not.toHaveValue(/طلب 11 يومًا/);
+    expect(downloads).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
