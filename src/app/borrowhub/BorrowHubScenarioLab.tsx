@@ -61,6 +61,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
   const [checked, setChecked] = useState(false);
   const [reading, setReading] = useState(true);
   const readingAnswer = useRef<HTMLDetailsElement>(null);
+  const firstChoice = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!ready) return;
     const answer = readingAnswer.current;
@@ -92,17 +93,27 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
       <fieldset aria-describedby={statusId} className="mt-4 min-w-0">
         <legend className="text-sm font-bold">{scenario.question}</legend>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {scenario.choices.map((choice) => (
+          {scenario.choices.map((choice, index) => (
             <label key={choice.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm leading-6 has-[:checked]:border-[var(--primary)] has-[:checked]:bg-[var(--bg-card-subtle)]">
-              <input type="radio" name={scenario.id} value={choice.id} checked={selected === choice.id} onChange={() => { setSelected(choice.id); setChecked(false); }} className={`h-5 w-5 shrink-0 accent-[var(--primary)] ${focusRing}`} />
+              <input ref={index === 0 ? firstChoice : undefined} type="radio" name={scenario.id} value={choice.id} checked={selected === choice.id} onChange={() => { setSelected(choice.id); setChecked(false); }} className={`h-5 w-5 shrink-0 accent-[var(--primary)] ${focusRing}`} />
               <span>{choice.label}</span>
             </label>
           ))}
         </div>
       </fieldset>
-      <button type="button" disabled={!selected} onClick={() => setChecked(true)} className={`mt-3 inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}>
-        راجع اختياري
-      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" disabled={!selected} onClick={() => setChecked(true)} className={`inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}>
+          راجع اختياري
+        </button>
+        {selected && <button type="button" aria-describedby={borrowHubCaseId(scenario.id)} onClick={() => {
+          setSelected('');
+          setChecked(false);
+          firstChoice.current?.focus({ preventScroll: true });
+          firstChoice.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+          امسح اختياري في هاي الحالة
+        </button>}
+      </div>
 
       <div id={statusId} aria-live="polite" aria-atomic="true">
         {review && <p className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">

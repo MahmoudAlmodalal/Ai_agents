@@ -367,3 +367,44 @@ test('a cancelled request does not imply an inventory effect without a documente
     await context.close();
   }
 });
+
+test('the learner can retry one BorrowHub case without losing another checked case or its open draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/borrowhub#borrowhub-case-calendar-limit');
+  const first = page.getByRole('article', { name: 'عند حدّ مدة الاستعارة' });
+  const second = page.getByRole('article', { name: 'محاولة تقديم طلب ثالث' });
+  const firstChoice = first.getByRole('radio').first();
+  const wrongChoice = first.getByRole('radio').last();
+  const secondChoice = second.getByRole('radio').last();
+  const resetName = 'امسح اختياري في هاي الحالة';
+  const reset = first.getByRole('button', { name: resetName });
+  await expect(reset).toHaveCount(0);
+  await wrongChoice.check();
+  await first.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+  await expect(first.getByText('هنا في شرط لازم تراجعه.')).toBeVisible();
+  await secondChoice.check();
+  await second.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+  await second.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+  const secondDraft = second.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
+  const before = await secondDraft.inputValue();
+  await expect(reset).toHaveAccessibleDescription('عند حدّ مدة الاستعارة');
+  expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reset.press('Enter');
+  await expect(firstChoice).toBeFocused();
+  await expect(firstChoice).toBeInViewport();
+  await expect(first.locator('input:checked')).toHaveCount(0);
+  await expect(first.getByRole('button', { name: 'راجع اختياري' })).toBeDisabled();
+  await expect(first.getByText('هنا في شرط لازم تراجعه.')).toHaveCount(0);
+  await expect(first.getByText('افتح مسودة اختبار القبول', { exact: true })).toHaveCount(0);
+  await expect(secondChoice).toBeChecked();
+  await expect(second.getByText('اختيارك يطابق القاعدة.')).toBeVisible();
+  await expect(secondDraft).toBeVisible();
+  await expect(secondDraft).toHaveValue(before);
+  await expect(page).toHaveURL('/borrowhub#borrowhub-case-calendar-limit');
+
+  await page.keyboard.press('Space');
+  await expect(firstChoice).toBeChecked();
+  await first.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
+  await expect(first.getByText('اختيارك يطابق القاعدة.')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
