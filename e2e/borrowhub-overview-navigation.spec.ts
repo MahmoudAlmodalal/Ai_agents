@@ -74,6 +74,10 @@ test('the transfer exercise uses the student’s own requirement and an unfilled
     await expect(example).toContainText('الحدّ طلبان نشطان');
     await expect(example).toContainText('حجزًا مؤكّدًا واحدًا لكل نادٍ');
     await expect(example).toContainText('بدون إنشاء حجز إضافي أو تغيير الحجز الموجود');
+    const atLimit = example.getByText('عند الحدّ', { exact: true }).locator('..');
+    await expect(atLimit).toContainText('اقرأ نفس الحجز وتحقّق إن حالته ما تغيّرت');
+    await expect(atLimit).toContainText('المحاولة الجديدة ما أنشأت حجزًا');
+    await expect(atLimit).toContainText('أثر المحاولة على الحجوزات لم يُفحص');
     const independentClub = example.getByText('نفس الحدّ، نادٍ مختلف', { exact: true }).locator('..');
     await expect(independentClub).toContainText('لنفس الغرفة المتاحة');
     await expect(independentClub).toContainText('حدّ النادي «أ» ما يمنع طلب النادي «ب»');
