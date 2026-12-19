@@ -13,6 +13,7 @@ const exampleIndexId = 'diagram-guide-example-index';
 const questionId = (diagram: string) => `diagram-guide-question-${diagram}`;
 const diagramExampleLinks = [
   ['diagram-guide-branch-example', 'مساران بعد فحص الطلب'],
+  ['diagram-guide-parallel-review', 'فحصان بالتوازي: متى نكمّل؟'],
   ['diagram-guide-state-or-erd', 'حالة الطلب ولا علاقات الجداول؟'],
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
   ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
@@ -109,6 +110,22 @@ export default function DiagramsPage() {
             <a href="#diagram-guide-activity" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط النشاط</a>
             <Link href={ACTIVITY_SEQUENCE_COMPARISON_PATH} className={`mt-1 ${exampleLinkClass}`}>افتح مقارنة Activity وSequence في المختبر</Link>
           </details>
+          <BackToDiagramExamples />
+        </section>
+
+        <section aria-labelledby="diagram-guide-parallel-review" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-parallel-review" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">فحصان بالتوازي: متى نكمّل؟</h2>
+          <p className="mt-2"><strong>مثال افتراضي:</strong> بمشروع حجز قاعة، نفحص توفّر القاعة واكتمال الطلب بخطوتين مستقلّتين. في هالتمرين اتّفقنا إن التأكيد يتطلّب نجاح الاثنين، بغض النظر عن مين خلص أول.</p>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt className="font-bold">التوفّر نجح، والاكتمال لسه ما خلص</dt><dd>الطلب ينتظر. «لسه ما خلص» مش رفض، ومش إذن بالتأكيد.</dd></div>
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt className="font-bold">الفحصان نجحا</dt><dd>الطلب مؤهّل للانتقال إلى التأكيد حسب قاعدة التمرين. لو فشل واحد، ما منكمّل للتأكيد حتى لو الثاني نجح.</dd></div>
+          </dl>
+          <p className="mt-2">بمخطط النشاط، بيّن إن الفحصين ممكن يبدأوا بدون ترتيب ثابت، واكتب شرط المتابعة «نجاح الفحصين». ما ترسم أول سهم راجع كأنه يفتح التأكيد. وإذا ما في قاعدة معتمدة بتقول لازم الاثنين، سجّل شرط المتابعة سؤالًا مفتوحًا بالمتطلبات قبل ما تثبّته بالرسم.</p>
+          <p className="mt-2">للتطبيق، بدّل أي فحص بيخلص أولًا وسجّل النتيجة قبل اكتمال الثاني وبعده. هاي حالات متوقّعة للتدريب؛ فحص التطبيق لم يُنفّذ.</p>
+          <div className="mt-1 flex flex-wrap gap-x-2">
+            <a href="#diagram-guide-activity" className={exampleLinkClass}>راجع مدخلات مخطط النشاط</a>
+            <a href="/learn/production/15#qa-evidence-worksheet" className={exampleLinkClass}>افتح قالب تسجيل نتيجة الفحصين</a>
+          </div>
           <BackToDiagramExamples />
         </section>
 
@@ -237,11 +254,12 @@ export default function DiagramsPage() {
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {diagrams.map((item) => {
             const topicInfo = resolveDiagramTopicLink(item);
-            const relatedExample = item.id === 'activity' || item.id === 'sequence' ? diagramExampleLinks[0]
-              : item.id === 'state' || item.id === 'erd' ? diagramExampleLinks[1]
-              : item.id === 'use-case' || item.id === 'user-flow' ? diagramExampleLinks[3]
-              : item.id === 'domain-model' || item.id === 'class' ? diagramExampleLinks[4]
+            const relatedExampleId = item.id === 'activity' || item.id === 'sequence' ? 'diagram-guide-branch-example'
+              : item.id === 'state' || item.id === 'erd' ? 'diagram-guide-state-or-erd'
+              : item.id === 'use-case' || item.id === 'user-flow' ? 'diagram-guide-role-or-flow'
+              : item.id === 'domain-model' || item.id === 'class' ? 'diagram-guide-domain-or-class'
               : null;
+            const relatedExample = diagramExampleLinks.find(([id]) => id === relatedExampleId);
             return (
               <article
                 key={item.id}

@@ -363,6 +363,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
       const shortcuts = page.getByRole('navigation', { name: 'اختصارات دليل اختيار المخططات' }).getByRole('link');
       await expect(shortcuts).toHaveCount(8);
+      const examples: Record<string, string> = {
+        activity: 'branch-example', sequence: 'branch-example',
+        state: 'state-or-erd', erd: 'state-or-erd',
+        'use-case': 'role-or-flow', 'user-flow': 'role-or-flow',
+        'domain-model': 'domain-or-class', class: 'domain-or-class',
+      };
       for (let i = 0; i < 8; i++) {
         const shortcut = shortcuts.nth(i);
         const href = (await shortcut.getAttribute('href'))!;
@@ -372,6 +378,10 @@ for (const javaScriptEnabled of [true, false]) {
         const heading = page.locator(href);
         await expect(heading).toBeFocused();
         const card = heading.locator('xpath=ancestor::article[1]');
+        const diagram = href.replace('#diagram-guide-', '');
+        expect(examples[diagram]).toBeTruthy();
+        await expect(card.getByRole('link', { name: /^مثال اختيار المخطط:/ }))
+          .toHaveAttribute('href', '#diagram-guide-' + examples[diagram]);
         const back = card.getByRole('link', { name: /^ارجع لنفس السؤال في الاختصارات/ });
         const titleWord = (await heading.innerText()).trim().split(' ').slice(0, 2).join(' ');
         await expect(back).toHaveAccessibleName(new RegExp(titleWord));
@@ -413,6 +423,43 @@ test('the guide distinguishes external editors from its built-in practice withou
     await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
     await expect(page.locator('#diagram-choice-title')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('parallel activity checks distinguish the first result from permission to continue', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 820 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    const link = index.getByRole('link', { name: 'فحصان بالتوازي: متى نكمّل؟', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const section = page.getByRole('region', { name: 'فحصان بالتوازي: متى نكمّل؟', exact: true });
+    await expect(page).toHaveURL('/diagrams#diagram-guide-parallel-review');
+    await expect(section.getByRole('heading')).toBeFocused();
+    await expect(section.getByRole('heading')).toBeInViewport();
+    await expect(section).toContainText('لسه ما خلص» مش رفض، ومش إذن بالتأكيد');
+    await expect(section).toContainText('لو فشل واحد، ما منكمّل للتأكيد حتى لو الثاني نجح');
+    await expect(section).toContainText('سجّل شرط المتابعة سؤالًا مفتوحًا بالمتطلبات');
+    await expect(section).toContainText('فحص التطبيق لم يُنفّذ');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.keyboard.press('Tab');
+    await expect(section.getByRole('link', { name: 'راجع مدخلات مخطط النشاط' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const sheet = section.getByRole('link', { name: 'افتح قالب تسجيل نتيجة الفحصين' });
+    await expect(sheet).toBeFocused();
+    await expect(sheet).not.toHaveAttribute('download');
+    await sheet.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const summary = page.locator('#qa-evidence-worksheet');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const draft = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(draft).not.toHaveValue(/توفّر القاعة/);
   } finally {
     await context.close();
   }
