@@ -1808,3 +1808,48 @@ test('manual template copy can be dismissed and a delayed failed retry cannot re
   await expect(status).toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the tool results index links only to displayed cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools');
+      const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+      const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+      if (javaScriptEnabled) {
+        await search.fill('stitch');
+        await guide.getByRole('button', { name: /^التصميم \(/ }).press('Enter');
+      }
+      const summary = guide.getByText('افتح فهرس البطاقات المعروضة', { exact: true });
+      await summary.press('Enter');
+      const index = guide.getByRole('navigation', { name: 'روابط بطاقات الأدوات المعروضة' });
+      await expect(index.getByRole('link')).toHaveCount(javaScriptEnabled ? 1 : 16);
+      if (javaScriptEnabled) await expect(index.getByRole('link', { name: 'Stitch MCP', exact: true })).toHaveCount(0);
+      const jump = index.getByRole('link', { name: 'Google Stitch', exact: true });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/tools#course-tool-card-google-stitch');
+      const heading = page.locator('#course-tool-card-google-stitch');
+      await expect(heading).toBeFocused();
+      await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      const back = guide.getByRole('article').filter({ has: heading }).getByRole('link', { name: 'ارجع لفهرس البطاقات', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/tools#course-tool-card-index');
+      await expect(summary).toBeFocused();
+      if (javaScriptEnabled) {
+        await expect(search).toHaveValue('stitch');
+        await expect(guide.getByRole('button', { name: /^التصميم \(/ })).toHaveAttribute('aria-pressed', 'true');
+        await search.fill('no-card-match-xyz');
+        await expect(summary).toHaveCount(0);
+        await search.fill('stitch');
+        await expect(summary).toBeVisible();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
