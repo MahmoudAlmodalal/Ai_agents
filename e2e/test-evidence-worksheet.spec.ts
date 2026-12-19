@@ -652,3 +652,38 @@ test('a provisional row is not evidence that a rejected save was persisted', asy
     await context.close();
   }
 });
+
+test('the list order practice separates membership from order and leaves its evidence fields blank', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-evidence-example-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    await index.getByRole('link', { name: 'نفس السجلات بترتيب مختلف' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-list-order');
+    const summary = page.locator('#qa-proof-list-order');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dl code')).toHaveText(['Q-20 → Q-10 → Q-30', 'Q-10 → Q-20 → Q-30']);
+    await expect(example).toContainText('وجود السجلات الثلاثة طابق؛ ترتيب العرض فشل');
+    await expect(example).toContainText('ما فحص مصدر الفرز');
+    await expect(example).toContainText('نتائج افتراضية');
+    await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب القائمة' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/تسلسل المعرّفات المتوقع والمشاهَد قبل إعادة الترتيب.*نتيجة الوجود ونتيجة الترتيب منفصلتين/);
+    await expect(template).not.toHaveValue(/Q-(10|20|30)/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await file.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

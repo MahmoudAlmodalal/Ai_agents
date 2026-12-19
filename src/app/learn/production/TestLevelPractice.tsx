@@ -39,6 +39,7 @@ const qaExampleGroups = [
     ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
     ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
     ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
+    ['qa-proof-list-order', 'نفس السجلات بترتيب مختلف'],
   ] },
 ] as const;
 
@@ -394,6 +395,19 @@ export function TestLevelPractice() {
         </dl>
         <p>هاي حالة تعليمية؛ نتائج الإعادة المقترحة تبقى «لم يُنفّذ» لحد ما تجربها بمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب الاختبارات</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-list-order" className={styles.jumpTarget}>كل الواجبات موجودة. هل ترتيب عرضها صحيح؟</summary>
+        <p><strong>مثال افتراضي:</strong> معيار القبول إن قائمة الواجبات تبدأ بأقرب موعد. جهّز الفريق ثلاثة واجبات اصطناعية بمواعيد مختلفة: <bdi dir="ltr"><code>Q-20</code></bdi> يوم ١٠ يونيو، <bdi dir="ltr"><code>Q-10</code></bdi> يوم ١٢ يونيو، و<bdi dir="ltr"><code>Q-30</code></bdi> يوم ١٥ يونيو.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ترتيب العرض المتوقع</dt><dd><bdi dir="ltr"><code>Q-20 → Q-10 → Q-30</code></bdi></dd></div>
+          <div><dt>الترتيب الذي ظهر</dt><dd><bdi dir="ltr"><code>Q-10 → Q-20 → Q-30</code></bdi></dd></div>
+          <div><dt>نتيجتان مختلفتان</dt><dd>وجود السجلات الثلاثة طابق؛ ترتيب العرض فشل. إذا رتّب الاختبار القائمتين حسب المعرّف قبل المقارنة، بيمحي الفرق وبيفحص المجموعة فقط، مش ترتيب اللي شافه الطالب.</dd></div>
+        </dl>
+        <p><strong>كيف تعيد الفحص؟</strong> ثبّت خيار الفرز والفلتر مسبقًا. سجّل التسلسل اللي ظهر قبل أي ترتيب إضافي داخل الاختبار، وقارنه بالمتوقع. مثالنا يفحص ترتيب العرض فقط؛ ما فحص مصدر الفرز، ولا حالة واجبين لهما نفس الموعد. إذا ترتيب الصفوف مش شرطًا في مشروعك، لا تعتبر اختلاف الترتيب فشلًا من عندك.</p>
+        <p>هاي نتائج افتراضية للتوضيح، مش اختبارًا شغّلناه على مشروعك.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب القائمة</a>
         <BackToQaExamples />
       </details>
     </section>
