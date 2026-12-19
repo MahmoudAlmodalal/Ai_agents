@@ -6,15 +6,15 @@ import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, DEMO_TIME_RANGES, formatDemoS
 import styles from './production.module.css';
 
 type Clock =
-  | { status: 'idle' | 'paused' | 'done'; elapsed: number }
-  | { status: 'running'; elapsed: number; start: number; carried: number };
+  | { status: 'idle' | 'paused' | 'done'; elapsed: number; hadPause: boolean }
+  | { status: 'running'; elapsed: number; start: number; carried: number; hadPause: boolean };
 
-const idleClock: Clock = { status: 'idle', elapsed: 0 };
+const idleClock: Clock = { status: 'idle', elapsed: 0, hadPause: false };
 
 function updateClock(clock: Clock, now: number): Clock {
   if (clock.status !== 'running') return clock;
   const elapsed = Math.min(DEMO_DURATION_MS, clock.carried + Math.max(0, now - clock.start));
-  return elapsed === DEMO_DURATION_MS ? { status: 'done', elapsed } : { ...clock, elapsed };
+  return elapsed === DEMO_DURATION_MS ? { status: 'done', elapsed, hadPause: clock.hadPause } : { ...clock, elapsed };
 }
 
 type Phase = { title: string; script: string };
@@ -57,10 +57,10 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     setClock(current => {
       if (current.status === 'running') {
         const updated = updateClock(current, now);
-        return updated.status === 'done' ? updated : { status: 'paused', elapsed: updated.elapsed };
+        return updated.status === 'done' ? updated : { status: 'paused', elapsed: updated.elapsed, hadPause: true };
       }
       const carried = current.status === 'done' ? 0 : current.elapsed;
-      return { status: 'running', elapsed: carried, start: now, carried };
+      return { status: 'running', elapsed: carried, start: now, carried, hadPause: current.status === 'done' ? false : current.hadPause };
     });
   }
 
@@ -88,6 +88,9 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       {done && <div className="mt-3 rounded-xl border border-current p-3 text-sm">
         <h4 className="font-bold">راجع التدريب قبل العرض</h4>
         <p>اكتب شو قدرت تعرضه فعليًا، وشو ضل خارج الوقت. اختَر جزءًا واحدًا تختصره بالمحاولة الجاية، أو اذكر بوضوح إنك ما عرضته بدل ما تحسبه ضمن العرض.</p>
+        {clock.hadPause
+          ? <p>وقّفت العدّ أثناء هالتدريب. الثلاث دقائق هون وقت العدّ فقط؛ وقت التوقّف مش محسوب. إذا بدك تتأكّد إن العرض بينفع بثلاث دقائق متواصلة، جرّبه مرة ثانية بدون ما توقّف العدّ.</p>
+          : <p>العدّ مشي بدون ما توقّفه. إذا سكتّ أو انشغلت خلاله، المؤقّت ما بيقدر يعرف؛ وثّق شو عرضت فعلًا.</p>}
         <p>انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات. ما انكتب شي تلقائيًا في القالب.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب العرض لتدوّن ملاحظاتك</a>
       </div>}

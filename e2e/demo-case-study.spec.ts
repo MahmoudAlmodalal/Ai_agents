@@ -152,12 +152,16 @@ test('the rehearsal clock pauses, changes demo phases, stops at three minutes an
   const review = rehearsal.getByRole('link', { name: 'افتح قالب العرض لتدوّن ملاحظاتك' });
   await expect(rehearsal.getByRole('heading', { name: 'راجع التدريب قبل العرض' })).toBeVisible();
   await expect(rehearsal).toContainText('انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات');
+  await expect(rehearsal).toContainText('وقت التوقّف مش محسوب');
+  await expect(rehearsal).not.toContainText('العدّ مشي بدون ما توقّفه');
   expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await review.press('Enter');
   await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
   const worksheet = page.locator('#demo-case-study-worksheet');
   await expect(worksheet).toBeFocused();
   await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/لم يُعرض بعد/);
+  await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(/هل وقفت العدّ؟ وقت التدريب أو لم يُقَس/);
+  await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/وقّفت العدّ أثناء هالتدريب/);
   await expect(time).toContainText('0:00');
   const reset = rehearsal.getByRole('button', { name: 'صفّر المؤقّت' });
   expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -979,4 +983,28 @@ test('the manual fallback demo does not turn a missing AI suggestion into a demo
   } finally {
     await context.close();
   }
+});
+
+test('a new rehearsal starts without inheriting the previous rehearsal pause', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const region = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const state = region.getByRole('status');
+  await region.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
+  await page.clock.fastForward(5_000);
+  await region.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
+  await page.clock.fastForward(10_000);
+  await region.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
+  await page.clock.fastForward(181_000);
+  await expect(state).toHaveText('خلصت الثلاث دقائق.');
+  await expect(region).toContainText('وقت التوقّف مش محسوب');
+
+  await region.getByRole('button', { name: 'ابدأ من جديد' }).press('Enter');
+  await expect(region.getByRole('button', { name: 'وقّف مؤقتًا' })).toBeFocused();
+  await page.clock.fastForward(181_000);
+  await expect(state).toHaveText('خلصت الثلاث دقائق.');
+  await expect(region).toContainText('العدّ مشي بدون ما توقّفه');
+  await expect(region).toContainText('المؤقّت ما بيقدر يعرف');
+  await expect(region).not.toContainText('وقت التوقّف مش محسوب');
 });
