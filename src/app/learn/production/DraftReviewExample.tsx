@@ -1,3 +1,4 @@
+import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
@@ -72,6 +73,8 @@ const draftCaseGroups = [
   },
 ] as const;
 
+const draftCaseIds = draftCaseGroups.flatMap(({ cases }) => cases.map((entry: readonly [string, string]) => entry[0]));
+
 export function DraftReviewExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="draft-review-title">
@@ -96,6 +99,7 @@ export function DraftReviewExample() {
       <OpenDetailsFragment prefix="draft-case-" />
       <nav className={styles.lessonContents} aria-labelledby={draftCaseIndex}>
         <h3 id={draftCaseIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة مراجعة اقتراح الذكاء</h3>
+        <CollapseDraftExamples ids={draftCaseIds} />
         <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">
           {draftCaseGroups.map(({ id, title, cases }) => (
             <section key={id} aria-labelledby={`draft-example-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">

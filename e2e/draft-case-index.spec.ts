@@ -505,3 +505,55 @@ test('a higher aggregate does not pass the predefined criterion for ambiguous da
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`collapse applies only to open draft cases, not worksheets (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16#draft-case-index');
+      const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+      const collapse = index.getByRole('button', { name: 'طيّ الأمثلة المفتوحة' });
+      if (javaScriptEnabled) await expect(collapse).toHaveAttribute('aria-disabled', 'true');
+      else await expect(collapse).toHaveCount(0);
+      const examples = page.locator('details:has(> summary[id^="draft-case-"])');
+      const worksheet = page.locator('#ai-evaluation-worksheet');
+      await worksheet.press('Enter');
+      await expect(worksheet.locator('..')).toHaveAttribute('open', '');
+      const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      const content = await template.inputValue();
+      for (const id of ['draft-case-format', 'draft-case-group-regression']) {
+        await index.locator(`a[href="#${id}"]`).press('Enter');
+        const summary = page.locator(`#${id}`);
+        if (!javaScriptEnabled && await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+        await expect(summary.locator('..')).toHaveAttribute('open', '');
+        await summary.locator('..').getByRole('link', { name: 'ارجع لفهرس أمثلة مراجعة الاقتراح' }).press('Enter');
+      }
+      await expect(page.locator('details[open]:has(> summary[id^="draft-case-"])')).toHaveCount(2);
+      if (javaScriptEnabled) {
+        expect((await collapse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(collapse).toBeEnabled();
+        await collapse.press('Enter');
+        await expect(collapse).toBeFocused();
+        await expect(collapse).toHaveAttribute('aria-disabled', 'true');
+        await expect(index.getByRole('status')).toContainText('انطوت أمثلة المراجعة فقط');
+        for (const example of await examples.all()) await expect(example).not.toHaveAttribute('open');
+        await expect(page).toHaveURL('/learn/production/16#draft-case-index');
+        await page.keyboard.press('Tab');
+        await expect(index.getByRole('link').first()).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#draft-case-format').locator('..')).toHaveAttribute('open', '');
+        await expect(collapse).toBeEnabled();
+      } else {
+        await page.locator('#draft-case-format').press('Enter');
+        await expect(page.locator('#draft-case-format').locator('..')).not.toHaveAttribute('open');
+        await expect(page.locator('#draft-case-group-regression').locator('..')).toHaveAttribute('open', '');
+      }
+      await expect(worksheet.locator('..')).toHaveAttribute('open', '');
+      await expect(template).toHaveValue(content);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
