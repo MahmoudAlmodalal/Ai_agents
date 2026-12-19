@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(13);
+      await expect(links).toHaveCount(14);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -32,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(13);
+      expect(seen.size).toBe(14);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -650,6 +650,40 @@ test('a fresh start in display-only mode does not verify the test service', asyn
     const blank = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/مصدر بيانات التشغيل الذي تحقّقت منه:.*عرض تمثيلي.*خدمة الاختبار المعزولة.*غير متحقق/);
     await expect(blank).not.toHaveValue(/فتح العرض التجريبي؛ الربط بخدمة الاختبار لم يُفحص/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an installed runtime does not prove the terminal used the version required by the project', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-cases');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+    await index.getByRole('link', { name: 'إصدار الأداة المثبّت مش اللي اشتغل' }).press('Enter');
+    const summary = page.locator('#clean-start-runtime-version');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['Node 22', 'v20.0.0', 'node --version']);
+    await expect(example).toContainText('فتح التطبيق وحفظ الواجب «لم يُنفّذا»');
+    await expect(example).toContainText('مش إثبات إنه السبب الوحيد');
+    await expect(example).toContainText('مش توصية بإصدار لكل المشاريع');
+    await example.getByRole('link', { name: 'افتح قالب توثيق إصدار التشغيل الفعلي' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/الإصدار المطلوب ومصدره، الإصدار الفعلي من نافذة ومجلد المحاولة/);
+    await expect(template).not.toHaveValue(/Node 22|v20\.0\.0/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

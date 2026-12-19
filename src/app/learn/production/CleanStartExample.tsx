@@ -28,6 +28,7 @@ const caseLinks = [
   ['clean-start-readiness', 'جاهزية الحفظ'],
   ['clean-start-port-conflict', 'المنفذ مستخدم والصفحة تفتح'],
   ['clean-start-fresh-install', 'تثبيت الاعتماديات'],
+  ['clean-start-runtime-version', 'إصدار الأداة المثبّت مش اللي اشتغل'],
   ['clean-start-missing-fixture', 'ملف موجود على جهازك بس مش في النسخة'],
   ['clean-start-path-case', 'الملف موجود بس كتابة المسار مختلفة'],
   ['clean-start-effective-config', 'الإعداد الفعلي'],
@@ -160,6 +161,17 @@ export function CleanStartExample() {
           <p>راجع مع مسؤول المشروع طريقة الوصول المصرّح بها، ووثّق المطلوب في الدليل بدون نسخ مفاتيح الوصول أو استخدام حساب زميلك. بعد التحقّق من الوصول، أعد التثبيت من مصدره المعتمد، ثم نفّذ رحلة الحفظ بشكل منفصل. هاي الإعادة مقترحة ولم تُنفّذ في المثال.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق عائق تنزيل الحزمة</a>
         </section>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-runtime-version" className={styles.jumpTarget}>الإصدار المطلوب مثبّت. هل هو اللي استخدمته نافذة التشغيل؟</summary>
+        <p><strong>مثال افتراضي:</strong> دليل هذا المشروع يطلب <bdi dir="ltr"><code>Node 22</code></bdi>. زميلك عنده ٢٢ مثبّت، وظهر في نافذة طرفية ثانية. بس في النافذة اللي استخدمها لخطوات المشروع، فحص الإصدار رجّع <bdi dir="ltr"><code>v20.0.0</code></bdi>، وخطوة التثبيت توقفت قبل فتح التطبيق.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو تراجع أولًا؟</dt><dd>من نفس نافذة الطرفية ومجلد التشغيل، اقرأ نتيجة <bdi dir="ltr"><code>node --version</code></bdi> وقارنها بشرط المشروع. وجود ٢٢ على الجهاز مش دليل إن الأمر اختاره في هالنافذة. هذا فحص قراءة، مش أمر لتغيير الإصدار.</dd></div>
+          <div><dt>شو تسجّل؟</dt><dd>الإصدار المطلوب ٢٢، والفعلي في نافذة المحاولة ٢٠. التثبيت لم يكتمل في المثال؛ فتح التطبيق وحفظ الواجب «لم يُنفّذا». اختلاف الإصدار دليل على عدم مطابقة الشرط، مش إثبات إنه السبب الوحيد للتوقّف.</dd></div>
+          <div><dt>كيف تعيد التجربة؟</dt><dd>اتّبع طريقة الفريق المعتمدة لاختيار الإصدار لهالمشروع، وأعد قراءة النسخة من النافذة نفسها قبل التثبيت. بعدها سجّل نتيجة التثبيت وجرّب الحفظ كخطوة منفصلة. ما تحتاج تغيّر إصدار مشاريع ثانية أو تنشر مسارات خاصة من جهازك.</dd></div>
+        </dl>
+        <p>الأرقام لتوضيح الحالة، مش توصية بإصدار لكل المشاريع. إعادة التشغيل لم تُنفّذ هنا.</p>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق إصدار التشغيل الفعلي</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-missing-fixture" className={styles.jumpTarget}>ملف بيانات التجربة عندك، بس زميلك ما لقاه. وين المشكلة؟</summary>
