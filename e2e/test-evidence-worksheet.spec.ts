@@ -668,6 +668,12 @@ test('the list order practice separates membership from order and leaves its evi
     await expect(example.locator('dl code')).toHaveText(['Q-20 → Q-10 → Q-30', 'Q-10 → Q-20 → Q-30']);
     await expect(example).toContainText('وجود السجلات الثلاثة طابق؛ ترتيب العرض فشل');
     await expect(example).toContainText('ما فحص مصدر الفرز');
+    const tie = example.getByRole('region', { name: 'وإذا واجبان إلهم نفس الموعد؟' });
+    await expect(tie.getByText('T-A → T-B → T-C', { exact: true })).toBeVisible();
+    await expect(tie.getByText('T-B → T-A → T-C', { exact: true })).toBeVisible();
+    await expect(tie).toContainText('مش مخالفة لقاعدة المواعيد');
+    await expect(tie).toContainText('طريقة ترتيب المتساويين غير محدّدة');
+    await expect(tie).toContainText('ترتيب المواعيد طابق، وترتيب المتساويين فشل');
     await expect(example).toContainText('نتائج افتراضية');
     await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب القائمة' }).press('Enter');
     const worksheet = page.locator('#qa-evidence-worksheet');
@@ -676,7 +682,8 @@ test('the list order practice separates membership from order and leaves its evi
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/تسلسل المعرّفات المتوقع والمشاهَد قبل إعادة الترتيب.*نتيجة الوجود ونتيجة الترتيب منفصلتين/);
-    await expect(template).not.toHaveValue(/Q-(10|20|30)/);
+    await expect(template).toHaveValue(/إذا تساوت قيم الفرز: \[معرّفات السجلات الاصطناعية المتساوية، قاعدة ترتيبها ومصدرها أو غير محدّدة، ترتيب العرض الفعلي، وحكم الفرز الأساسي منفصلًا عن ترتيب المتساويين/);
+    await expect(template).not.toHaveValue(/Q-(10|20|30)|T-[ABC]/);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
