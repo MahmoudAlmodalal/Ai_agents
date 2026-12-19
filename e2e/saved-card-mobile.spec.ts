@@ -153,6 +153,8 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await expect(page).toHaveURL('/saved');
   await expect(search).toHaveValue('ai-coding-agent');
   await expect(sort).toHaveValue('course');
+  await expect(read).toBeFocused();
+  await expect(read).toBeInViewport();
   await search.press('Escape');
   await expect(search).toHaveValue('');
   await read.press('Enter');
@@ -160,12 +162,16 @@ test('long saved titles stay readable and reading and removal are touch-sized on
   await page.goBack();
   await expect(search).toHaveValue('');
   await expect(sort).toHaveValue('course');
+  await expect(read).toBeFocused();
 
   const fresh = await context.newPage();
   try {
     expect((await fresh.goto('/saved'))?.fromServiceWorker()).toBe(true);
     await expect(fresh.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' })).toHaveValue('');
     await expect(fresh.getByRole('combobox', { name: 'رتّب الدروس' })).toHaveValue('recent');
+    const freshRead = fresh.locator('a[data-saved-lesson-read]');
+    await expect(freshRead).toBeVisible();
+    await expect(freshRead).not.toBeFocused();
   } finally {
     await fresh.close();
   }

@@ -119,6 +119,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<'recent' | 'course'>('recent');
   const [linkedLesson, setLinkedLesson] = useState<string | null>(null);
+  const [returnToReader, setReturnToReader] = useState<string | null>(null);
   const handledFragment = useRef<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -176,15 +177,43 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       setQuery(typeof entry?.query === 'string' ? entry.query : '');
       setOrder(entry?.order === 'course' ? 'course' : 'recent');
     };
+    const recallReadingLink = () => {
+      const slug = window.history.state?.[SAVED_SEARCH_HISTORY_KEY]?.readingSlug;
+      if (!window.location.hash && typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug)) {
+        setReturnToReader(slug);
+      }
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) recallReadingLink();
+    };
+    const leaveFocusAlone = () => setReturnToReader(null);
+    const inputEvents = ['keydown', 'pointerdown', 'touchstart', 'wheel'] as const;
     restore();
+    const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+    if (navigation?.type === 'back_forward') recallReadingLink();
     window.addEventListener('popstate', restore);
-    return () => window.removeEventListener('popstate', restore);
+    window.addEventListener('pageshow', onPageShow);
+    for (const event of inputEvents) window.addEventListener(event, leaveFocusAlone, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('popstate', restore);
+      window.removeEventListener('pageshow', onPageShow);
+      for (const event of inputEvents) window.removeEventListener(event, leaveFocusAlone, true);
+    };
   }, []);
 
-  const keepSearchInCurrentEntry = (nextQuery: string) => {
+  useEffect(() => {
+    if (loading || !returnToReader) return;
+    setReturnToReader(null);
+    if (window.location.hash || document.activeElement !== document.body) return;
+    const card = document.getElementById(savedLessonFragment(returnToReader))?.closest('article');
+    const link = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
+    (link ?? searchInput.current ?? savedHeading.current)?.focus();
+  }, [loading, returnToReader]);
+
+  const keepSearchInCurrentEntry = (nextQuery: string, readingSlug?: string) => {
     try {
       // The query stays in this history entry, not the URL or course storage.
-      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order } };
+      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order, readingSlug } };
       window.history.replaceState(state, '');
     } catch {
       // Browsers can restrict history writes. Reading the lesson still works.
@@ -193,7 +222,11 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
   const rememberSearchBeforeReading: MouseEventHandler<HTMLAnchorElement> = (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    keepSearchInCurrentEntry(query);
+    const link = event.currentTarget;
+    const readingSlug = link.hasAttribute('data-saved-lesson-read')
+      ? link.getAttribute('href')?.match(/^\/learn\/([a-z0-9-]+)$/)?.[1]
+      : undefined;
+    keepSearchInCurrentEntry(query, readingSlug);
   };
 
   const clearSearch = () => {
@@ -686,7 +719,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">الترتيب يغيّر عرض النتائج فقط، وما بيغيّر النسخ المحفوظة.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم.
+              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
