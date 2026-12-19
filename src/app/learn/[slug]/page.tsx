@@ -334,6 +334,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           {exampleSections.length > 0 && (
             <a href={`#${READER_ANCHORS.exampleIndex}`} className={`no-print ${projectActionClass}`}>ارجع لفهرس أمثلة الدرس</a>
           )}
+          {glossary.length > 0 && (
+            <a id="reader-terms-shortcut" href={`#${READER_ANCHORS.glossary}`} className={`no-print ${projectActionClass} ${jumpTarget}`}>راجع تعريفات الدرس هون</a>
+          )}
           {hasProjectNext && (
             <nav aria-labelledby={READER_ANCHORS.projectNext} className="no-print space-y-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
               <h2 id={READER_ANCHORS.projectNext} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>بعد الشرح: طبّق وراجع</h2>
@@ -466,7 +469,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 })}
               </dl>
               <p id="reader-glossary-connection" className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت.</p>
-              {hasContents && <BackToReaderContents />}
+              <div className="no-print flex flex-wrap gap-2">
+                <a href="#reader-terms-shortcut" className={projectActionClass}>ارجع لنهاية الشرح</a>
+                {hasContents && <BackToReaderContents />}
+              </div>
             </section>
           )}
 

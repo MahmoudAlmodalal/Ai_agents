@@ -137,3 +137,32 @@ test('a blocked glossary clipboard offers the exact link and Escape returns focu
   await expect(copy).toBeFocused();
   await expect(search).toHaveValue('٢٠٢');
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lesson definitions and the end of the explanation link back to each other (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/auth-permissions';
+      await page.goto(route);
+      const shortcut = page.getByRole('link', { name: 'راجع تعريفات الدرس هون', exact: true });
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-glossary-title');
+      const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+      await expect(terms.getByRole('heading')).toBeFocused();
+      await expect(terms.getByRole('link', { name: 'JWT', exact: true })).toHaveAttribute('href', '/glossary#term-jwt');
+      await expect(terms).toContainText('التعريفات هنا ضمن الدرس');
+      const back = terms.getByRole('link', { name: 'ارجع لنهاية الشرح', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-terms-shortcut');
+      await expect(shortcut).toBeFocused();
+      await expect(shortcut).toBeInViewport();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:auth-permissions'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
