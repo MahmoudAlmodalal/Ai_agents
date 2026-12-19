@@ -391,3 +391,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the GitHub and Pull Request definitions reach different examples without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const path = '/learn/github-docs-collaboration';
+    for (const [term, label, id] of [
+      ['GitHub', 'شوف كيف تتحقّق من الفرع البعيد', 'github-remote-branch-evidence'],
+      ['Pull Request', 'راجع مثال تعديل الفرع بعد دمج الطلب', 'github-after-merge-snapshot'],
+    ]) {
+      await page.goto('/glossary');
+      const card = page.getByRole('article', { name: term, exact: true });
+      await expect(card.getByRole('link', { name: 'اقرأ الموضوع ' + term })).toHaveAttribute('href', path);
+      const example = card.getByRole('link', { name: label, exact: true });
+      expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await example.press('Enter');
+      await expect(page).toHaveURL(path + '#' + id);
+      await expect(page.locator('#' + id)).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+  } finally {
+    await context.close();
+  }
+});

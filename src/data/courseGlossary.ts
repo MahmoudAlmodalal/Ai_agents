@@ -51,7 +51,8 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "GitHub",
     meaning: "استضافة المستودع والتعاون.",
-    slug: "github-docs-collaboration"
+    slug: "github-docs-collaboration",
+    example: { anchor: "github-remote-branch-evidence", label: "شوف كيف تتحقّق من الفرع البعيد" }
   },
   {
     term: "Commit",
@@ -66,7 +67,8 @@ const sourceTerms: GlossaryTerm[] = [
   {
     term: "Pull Request",
     meaning: "طلب دمج تغييرات مع مراجعة.",
-    slug: "github-docs-collaboration"
+    slug: "github-docs-collaboration",
+    example: { anchor: "github-after-merge-snapshot", label: "راجع مثال تعديل الفرع بعد دمج الطلب" }
   },
   {
     term: "User Flow",
