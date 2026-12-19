@@ -1034,6 +1034,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(conflictAnswer).toContainText('الملاحظة أ بتقول مدة الاستعارة يومان، والملاحظة ب بتقول ثلاثة أيام');
       await expect(conflicting.locator('..')).toContainText('ينسب كل وحدة لمصدرها، ويقول إن المدة المعتمدة غير محسومة');
       await expect(conflicting.locator('..')).toContainText('ما شغّلنا موديلات حقيقية في هالمثال');
+      const cost = example.getByText('المحاولة أرخص. هل الجواب المقبول أرخص كمان؟', { exact: true });
+      await page.keyboard.press('Tab');
+      await expect(cost).toBeFocused();
+      expect((await cost.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const privacy = example.getByText('ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(privacy).toBeFocused();

@@ -253,3 +253,33 @@ test('equal scores on disjoint inputs do not establish a head-to-head tie', asyn
     await context.close();
   }
 });
+
+test('the written model cost example counts unacceptable attempts but never fills the learner worksheet', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models#model-trial-template');
+    await page.locator('#model-trial-template').press('Enter');
+    await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+    const question = page.getByText('المحاولة أرخص. هل الجواب المقبول أرخص كمان؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer.locator('dd')).toHaveText([
+      '٦ وحدات إجمالًا، وثلاثة أجوبة مقبولة. وحدتان للمحاولة بالمتوسط، ووحدتان للجواب المقبول.',
+      '٣ وحدات إجمالًا، وجواب مقبول واحد. وحدة للمحاولة بالمتوسط، وثلاث وحدات للجواب المقبول.',
+    ]);
+    await expect(answer).toContainText('بما فيها اللي ما طابقت');
+    await expect(answer).toContainText('الإجمالي ناقص وما تعتبرها صفر');
+    await expect(answer).toContainText('لا توجد نتيجة مقبولة لحساب التكلفة لكل جواب');
+    await expect(answer).toContainText('ما شغّلنا موديلًا أو قسنا فاتورة');
+    const source = page.getByLabel('نص قالب مقارنة الموديلات');
+    await expect(source).toContainText('إجمالي تكلفة المحاولات بما فيها غير المطابقة');
+    await expect(source).not.toContainText('٦ وحدات');
+    await expect(source).not.toContainText('ثلاث وحدات للجواب المقبول');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

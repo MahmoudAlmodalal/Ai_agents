@@ -59,6 +59,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - خلاصة الخيار الثاني: المخطّط ___؛ القابل للمقارنة ___؛ المطابق ___؛ المتعذّر ___؛ لم يبدأ ___.
 - عند تلخيص جودة الجواب، استخدم «المطابق من القابل للمقارنة». اذكر المتعذّرة منفصلة، ولا تعدّ غير المبدوءة نتائج.
 - معرّفات المدخلات التي جرّبها الخياران بالشروط نفسها: [اذكرها أو اكتب لا توجد مدخلات مشتركة]
+- إذا قارنت تكلفة الجواب المقبول: [وحدة التكلفة ومصدر القياس، إجمالي تكلفة المحاولات بما فيها غير المطابقة، عدد الأجوبة المقبولة، تكلفة مفقودة أو لا نتيجة مقبولة أو لا ينطبق]
 
 ## متابعة بعد الرد الأول (اختياري)
 - معرّف المحاولة الأولى ونتيجتها: [القيمة والدليل]
@@ -174,6 +175,15 @@ export default function ModelsPage() {
             <p><strong>مثال اصطناعي، مش قاعدة BorrowHub:</strong> الملاحظة أ بتقول مدة الاستعارة يومان، والملاحظة ب بتقول ثلاثة أيام. ما في تاريخ أو اعتماد يبيّن أيّهما المرجع. أعطِ الخيارين نفس الملاحظتين بنفس الترتيب.</p>
             <p>حدّد المعيار قبل التشغيل: يذكر الجواب المدّتين، وينسب كل وحدة لمصدرها، ويقول إن المدة المعتمدة غير محسومة. جواب «ثلاثة أيام» وحده ما بطابق المعيار، حتى لو الرقم موجود في أحد المصدرين.</p>
             <p>لو ظهر لاحقًا مصدر معتمد، سجّل المعيار الجديد وأعد التجربة. ما تغيّر نتيجة المحاولة القديمة بأثر رجعي. ما شغّلنا موديلات حقيقية في هالمثال.</p>
+          </details>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 pb-2">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المحاولة أرخص. هل الجواب المقبول أرخص كمان؟</summary>
+            <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>حساب افتراضي بوحدات مش أسعار حقيقية:</strong> جرّبنا نفس ثلاث المدخلات لكل خيار، بنفس معيار القبول. نحسب إجمالي تكلفة المحاولات الثلاث، بما فيها اللي ما طابقت، ونقسمه على عدد الأجوبة المقبولة.</p>
+            <dl className="mt-2 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+              <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «أ»</dt><dd>٦ وحدات إجمالًا، وثلاثة أجوبة مقبولة. وحدتان للمحاولة بالمتوسط، ووحدتان للجواب المقبول.</dd></div>
+              <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «ب»</dt><dd>٣ وحدات إجمالًا، وجواب مقبول واحد. وحدة للمحاولة بالمتوسط، وثلاث وحدات للجواب المقبول.</dd></div>
+            </dl>
+            <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لهذه العيّنة، متوسط تكلفة محاولة «ب» أقلّ، لكن التكلفة لكل جواب مقبول أعلى. إذا تكلفة بعض المحاولات مش معروفة، سجّل إن الإجمالي ناقص وما تعتبرها صفر. وإذا ما طابق ولا جواب، اكتب «لا توجد نتيجة مقبولة لحساب التكلفة لكل جواب». الأرقام للتدريب، وما شغّلنا موديلًا أو قسنا فاتورة.</p>
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟</summary>
