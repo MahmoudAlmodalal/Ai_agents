@@ -417,6 +417,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {linkedPrompts.length > 0 && (
               <nav aria-label="برومبتات مرتبطة بالدرس" className="no-print mb-4 border-b border-[var(--border-color)] pb-4">
                 <h3 id="reader-related-prompts" tabIndex={-1} className={`text-sm font-black text-[var(--text-main)] ${jumpTarget}`}>برومبتات مرتبطة بالدرس</h3>
+                <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">الشرح والأمثلة بيوضّحوا الفكرة. البرومبت مسودة تعليمات بتكيّفها مع مشروعك: اختَر حسب المخرج اللي بدك تعمله وراجع النتيجة قبل اعتمادها.</p>
                 <ul className="mt-2 space-y-2">
                   {linkedPrompts.map((prompt) => (
                     <li key={prompt.slug} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5">
@@ -434,6 +435,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 </ul>
                 <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت.</p>
               </nav>
+            )}
+            {linkedPrompts.length > 1 && !!topic.steps?.length && (
+              <a href={`#${READER_ANCHORS.steps}`} className={`no-print mb-3 ${projectActionClass}`}>ارجع من البرومبتات لخطوات التطبيق</a>
             )}
             <Link href="/prompts" className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
               <FileText className="h-4 w-4" /> مكتبة البرومبتات

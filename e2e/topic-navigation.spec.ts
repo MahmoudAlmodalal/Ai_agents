@@ -48,6 +48,15 @@ test.describe('Topic Navigation Journey', () => {
       await page.keyboard.press('Tab');
       await expect(related.getByRole('link').first()).toBeFocused();
 
+      await expect(related).toContainText('الشرح والأمثلة بيوضّحوا الفكرة');
+      await expect(related).toContainText('اختَر حسب المخرج اللي بدك تعمله');
+      const back = page.getByRole('link', { name: 'ارجع من البرومبتات لخطوات التطبيق', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/prd-specification#reader-steps');
+      await expect(page.locator('#reader-steps')).toBeFocused();
+      await expect(page.locator('#reader-steps')).toBeInViewport();
+
       await page.goto('/learn/discovery-grill-me');
       const shortcut = page.getByRole('link', { name: /افتح برومبت التطبيق: Grill Me/ });
       expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
