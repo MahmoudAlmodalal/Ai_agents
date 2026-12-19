@@ -784,6 +784,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               const current = currentPlaces[item.slug];
               const showQuizShortcut = !isOnline && verified && item.bundleId && item.quiz
                 && current?.version === item.contentVersion && current.sections.some(([id]) => id === READER_ANCHORS.quiz);
+              const offlineQuizWithoutShortcut = !isOnline && verified && item.quiz && !showQuizShortcut;
+              const quizReadHintId = `saved-quiz-reading-${item.slug}`;
               const candidate = rollbackCandidates[item.slug];
               const rollbackTarget = candidate?.fromBundleId === item.bundleId ? candidate?.target : undefined;
               const rollbackBundleId = rollbackTarget?.bundleId;
@@ -890,7 +892,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       the network dropped before the connection indicator changed. */}
                   <a
                     href={`/learn/${item.slug}`}
-                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug) + ` saved-read-mode-${item.slug}`}
+                    aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug) + ` saved-read-mode-${item.slug}` + (offlineQuizWithoutShortcut ? ` ${quizReadHintId}` : '')}
                     data-saved-lesson-read=""
                     onClick={rememberSearchBeforeReading}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl bg-[var(--action-bg)] px-3.5 text-xs font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors shadow-2xs"
@@ -901,6 +903,11 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 
+                  {offlineQuizWithoutShortcut && (
+                    <p id={quizReadHintId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+                      فحص المفاهيم موجود في هذا الحفظ، بس رابط القسم المباشر مش مؤكّد. افتح «قراءة الدرس» ودور على فحص المفاهيم في فهرس النسخة المحفوظة.
+                    </p>
+                  )}
                   {showQuizShortcut && (
                     <a
                       href={`/learn/${item.slug}#${READER_ANCHORS.quiz}`}

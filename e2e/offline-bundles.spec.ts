@@ -3310,6 +3310,8 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   await expect(read).toBeFocused();
   await expect(read).toBeInViewport();
   await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
+  await expect(card.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ })).toHaveCount(0);
+  await expect(read).toHaveAccessibleDescription(/فحص المفاهيم موجود في هذا الحفظ.*فهرس النسخة المحفوظة/);
   expect(await activeBundle(page)).toEqual(fixture);
   const resume = card.getByRole('link', { name: /^تابع من: خطوات التطبيق/ });
   await expect(resume).toHaveAttribute('href', TOPIC + '#reader-steps');
@@ -3331,5 +3333,6 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   expect(cached.fromServiceWorker()).toBe(true);
   await page.waitForURL(TOPIC, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1 }).first()).toContainText('نمذجة مسارات تدفق المستخدم');
+  await expect(page.getByRole('heading', { name: 'فحص ذاتي للمفاهيم', exact: true })).toBeVisible();
   expect(await activeBundle(page)).toEqual(fixture);
 });
