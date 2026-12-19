@@ -18,6 +18,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const id = useId();
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const [selectionFailed, setSelectionFailed] = useState(false);
   const copyButton = useRef<HTMLButtonElement>(null);
   const manualText = useRef<HTMLTextAreaElement>(null);
   const revision = useRef(0);
@@ -28,8 +29,30 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
     return () => window.clearTimeout(resetTimer.current);
   }, []);
 
+  function selectManualText() {
+    const field = manualText.current;
+    if (!field) return;
+    try {
+      field.focus();
+      field.select();
+      setSelectionFailed(document.activeElement !== field || field.selectionStart !== 0 || field.selectionEnd !== field.value.length);
+    } catch {
+      setSelectionFailed(true);
+    }
+  }
+
+  function dismissManualText() {
+    // A late retry must not reopen the panel after the learner dismisses it.
+    revision.current += 1;
+    window.clearTimeout(resetTimer.current);
+    setStatus('idle');
+    setSelectionFailed(false);
+    copyButton.current?.focus();
+  }
+
   async function copy() {
     const attempt = ++revision.current;
+    setSelectionFailed(false);
     const isCurrent = () => copyButton.current?.isConnected && attempt === revision.current;
     window.clearTimeout(resetTimer.current);
     try {
@@ -48,20 +71,26 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
         {status === 'copied' && !contextLabel ? 'تم النسخ ✓' : copyLabel}
       </button>
       <p role="status" className={status === 'error' || ((isCommand || contextLabel) && status === 'copied') ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
-        {status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.' : ''}
+        {status === 'copied' ? (isCommand ? 'تم نسخ الأمر؛ راجع المصدر الرسمي قبل تشغيله.' : `تم نسخ ${item}.`) : status === 'error' ? (selectionFailed ? 'تعذّر تحديد النص تلقائيًا. حدّده بنفسك داخل الحقل وانسخه.' : 'تعذر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.') : ''}
       </p>
       {status === 'error' && (
-        <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
+          onKeyDown={event => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismissManualText();
+          }}>
           <label htmlFor={id} className="block text-xs font-bold text-[var(--text-main)]">نص {item} للنسخ اليدوي{contextLabel && <span className="sr-only">: {contextLabel}</span>}</label>
           <button
             type="button"
             className={`my-2 ${buttonClass}`}
-            onClick={() => {
-              manualText.current?.focus();
-              manualText.current?.select();
-            }}
+            onClick={selectManualText}
           >
             تحديد نص {item}{contextLabel && <span className="sr-only">: {contextLabel}</span>}
+          </button>
+          <button type="button" className={`ms-2 my-2 ${buttonClass}`} onClick={dismissManualText}>
+            إغلاق النسخ اليدوي<span className="sr-only">: {item}{contextLabel && `، ${contextLabel}`}</span>
           </button>
           <textarea
             ref={manualText}

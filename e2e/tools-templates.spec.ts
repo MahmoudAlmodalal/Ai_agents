@@ -1756,3 +1756,55 @@ test('scriptless result lists do not offer a jump to a missing search field', as
     await context.close();
   }
 });
+
+test('manual template copy can be dismissed and a delayed failed retry cannot reopen it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const failures: Array<() => void> = [];
+    Object.assign(window, { templateClipboardFailures: failures });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => new Promise<void>((_, reject) => failures.push(() => reject(new Error('Blocked')))),
+    } });
+    // Model a browser that focuses the textarea but does not select its contents.
+    HTMLTextAreaElement.prototype.select = function () { this.setSelectionRange(0, 0); };
+  });
+  await page.goto('/templates#template-modeling');
+  const sequence = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sequence Template', exact: true }) });
+  const copy = sequence.getByRole('button', { name: 'نسخ الحقول المرجعية', exact: true });
+  const select = sequence.getByRole('button', { name: 'تحديد نص الحقول المرجعية', exact: true });
+  const close = sequence.getByRole('button', { name: /^إغلاق النسخ اليدوي\s*:\s*الحقول المرجعية$/ });
+  const status = sequence.getByRole('status');
+  const field = sequence.getByRole('textbox', { name: 'نص الحقول المرجعية للنسخ اليدوي' });
+  const rejectAttempt = async (index: number) => {
+    await expect.poll(() => page.evaluate(() => (window as unknown as { templateClipboardFailures: Array<() => void> }).templateClipboardFailures.length)).toBe(index + 1);
+    await page.evaluate(async i => {
+      (window as unknown as { templateClipboardFailures: Array<() => void> }).templateClipboardFailures[i]();
+      await new Promise(requestAnimationFrame);
+    }, index);
+  };
+
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  await rejectAttempt(0);
+  await expect(status).toContainText('تعذر النسخ التلقائي');
+  await select.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Sequence Template\nParticipants + Messages + Alternatives.');
+  await expect(status).toContainText('تعذّر تحديد النص تلقائيًا');
+  expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await field.press('Escape');
+  await expect(copy).toBeFocused();
+  await expect(field).toHaveCount(0);
+  await expect(status).toBeEmpty();
+
+  await copy.press('Enter');
+  await rejectAttempt(1);
+  await expect(close).toBeVisible();
+  await copy.press('Enter');
+  await close.press('Enter');
+  await expect(copy).toBeFocused();
+  await rejectAttempt(2);
+  await expect(field).toHaveCount(0);
+  await expect(status).toBeEmpty();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
