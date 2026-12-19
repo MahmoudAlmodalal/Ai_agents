@@ -20,8 +20,13 @@ export function TestEvidenceTemplate() {
       <p>لو حسبت القيمة المتوقّعة بنفس دالّة العدّ، بتقارن <bdi dir="ltr">3</bdi> مع <bdi dir="ltr">3</bdi> وبيمرّ الاختبار رغم مخالفة القاعدة. خُد المتوقّع من القاعدة والمدخلات المعروفة: اكتب <bdi dir="ltr">2</bdi> ودوّن إن الواجب المؤرشف مستبعد.</p>
       <p>في مشروعك سجّل النتيجة الفعلية بعد التشغيل، مش من المثال. وحتى لو نجح فحص العدّ، ما بيثبت إن الرقم ظهر صح بالواجهة؛ هذا فحص منفصل.</p>
     </details>
-    <p>إذا الحالة تخصّ الكيبورد، القالب بيفصل بين «وصلت للزر» و«فعّلت الزر». سجّل كل خطوة لحالها، واللي ما جرّبته اكتب عنه «لم يُنفّذ».</p>
-    <a href="#qa-proof-keyboard-path" className={`${styles.secondary} mt-2`}>راجع مثال الوصول للزر وتفعيله</a>
+    <section aria-labelledby="qa-worksheet-input-method" className={styles.traceTakeaways}>
+      <h3 id="qa-worksheet-input-method">شو كانت طريقة الإدخال في فحصك؟</h3>
+      <p id="qa-worksheet-keyboard-scope">إذا الحالة تخصّ الكيبورد، القالب بيفصل بين «وصلت للزر» و«فعّلت الزر». سجّل كل خطوة لحالها، واللي ما جرّبته اكتب عنه «لم يُنفّذ».</p>
+      <a href="#qa-proof-keyboard-path" aria-describedby="qa-worksheet-keyboard-scope" className={`${styles.secondary} mt-2`}>راجع مثال الوصول للزر وتفعيله</a>
+      <p id="qa-worksheet-touch-scope" className="mt-2">إذا ضيّقت الشاشة واستخدمت الماوس، سجّل فحص العرض والماوس فقط. ما تسجّل فحص اللمس ناجحًا إلا إذا جرّبت اللمس فعلًا، واذكر إذا كان على جهاز أو بمحاكاة.</p>
+      <a href="#qa-proof-touch-input" aria-describedby="qa-worksheet-touch-scope" className={`${styles.secondary} mt-2`}>راجع مثال فحص اللمس على شاشة ضيّقة</a>
+    </section>
     <p>إذا الحالة تسليم بين دورين، خصّص بطاقة لكل مسار. سجّل نفس رقم الطلب، ومين كان فاتح كل قائمة، وشو ظهر قبل الاستكمال وبعده. إذا ما فتحت قائمة المراجع، اكتب «استلام المراجع لم يُفحص» بدل ما تستنتجه من رسالة الطالب.</p>
     <a href="/diagrams#diagram-guide-handoff-criteria" className={`${styles.secondary} mt-2`}>ارجع لشرط قبول تسليم الطلب في دليل المخططات</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />

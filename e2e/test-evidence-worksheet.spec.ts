@@ -536,3 +536,31 @@ test('QA records a checked field separately from an unchecked field in the same 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the QA worksheet points to distinct keyboard and touch evidence (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#qa-evidence-worksheet');
+      const worksheet = page.locator('#qa-evidence-worksheet');
+      if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+      const paths = page.getByRole('region', { name: 'شو كانت طريقة الإدخال في فحصك؟' });
+      const keyboard = paths.getByRole('link', { name: 'راجع مثال الوصول للزر وتفعيله' });
+      await expect(keyboard).toHaveAttribute('href', '#qa-proof-keyboard-path');
+      await expect(keyboard).toHaveAccessibleDescription(/وصلت للزر.*فعّلت الزر/);
+      const touch = paths.getByRole('link', { name: 'راجع مثال فحص اللمس على شاشة ضيّقة' });
+      await expect(touch).toHaveAccessibleDescription(/فحص العرض والماوس فقط.*على جهاز أو بمحاكاة/);
+      expect((await touch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await touch.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-touch-input');
+      const target = page.locator('#qa-proof-touch-input');
+      await expect(target).toBeFocused();
+      if (!javaScriptEnabled && await target.locator('..').getAttribute('open') === null) await target.press('Enter');
+      await expect(target.locator('..')).toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
