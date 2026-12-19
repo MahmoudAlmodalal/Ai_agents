@@ -158,6 +158,20 @@ export function FaqDirectory() {
         </ul>
       </nav>
 
+      <nav aria-labelledby="faq-practical-shortcuts" className="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+        <h2 id="faq-practical-shortcuts" className="text-sm font-black">اختصارات لأسئلة عملية</h2>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {([
+            ['project-draft-file', 'وين أنزّل مسودة المشروع؟'],
+            ['offline-preflight', 'كيف أفحص الدرس قبل ما أفصل النت؟'],
+            ['branch-preview', 'رفعت التعديل بس المعاينة ما ظهرت'],
+          ] as const).map(([id, label]) => <li key={id}>
+            <a href={`#faq-question-${id}`} onClick={revisitCurrentFragment}
+              className={`inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{label}</a>
+          </li>)}
+        </ul>
+      </nav>
+
       {ready && matches.size === 0 && <section className="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7" aria-labelledby="faq-search-suggestions">
         <h2 id="faq-search-suggestions" className="font-black">جرّب عبارة أقصر</h2>
         <div className="mt-2 flex flex-wrap gap-2">

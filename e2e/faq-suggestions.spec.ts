@@ -587,3 +587,32 @@ test('the empty FAQ glossary fallback keeps the query and exact link on Back in 
   await expect(field).toHaveValue('');
   await expect(empty).toHaveCount(0);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`practical FAQs can be reached from direct shortcuts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/faq');
+      const search = page.getByRole('searchbox');
+      if (javaScriptEnabled) await search.fill('API Key');
+      const nav = page.getByRole('navigation', { name: 'اختصارات لأسئلة عملية' });
+      for (const id of ['project-draft-file', 'offline-preflight', 'branch-preview']) {
+        const link = nav.locator(`a[href="#faq-question-${id}"]`);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/faq#faq-question-' + id);
+        const summary = page.locator('#faq-question-' + id);
+        await expect(summary).toBeFocused();
+        const answer = summary.locator('..');
+        if (!javaScriptEnabled && await answer.getAttribute('open') === null) await summary.press('Enter');
+        await expect(answer).toHaveAttribute('open', '');
+        if (id === 'project-draft-file') await expect(answer).toContainText('«تنزيل المسودة»');
+      }
+      if (javaScriptEnabled) await expect(search).toHaveValue('');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
