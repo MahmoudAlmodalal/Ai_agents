@@ -484,7 +484,13 @@ export function PromptCopyPanel({
         </div>
       </div>
 
-      {ready && <p id={copyScopeId} className="border-b border-slate-800 px-4 py-2 text-xs leading-6 text-slate-300">{copyScope}</p>}
+      {ready && <div className="border-b border-slate-800 px-4 py-2 text-xs leading-6 text-slate-300">
+        <p id={copyScopeId}>{copyScope}</p>
+        {mode !== 'original' && <p className="mt-1">
+          النص ممكن يحتوي تفاصيل مشروعك. للمشاركة بدونها،
+          {' '}<a href="#prompt-public-sharing" className="inline-flex min-h-[44px] items-center rounded px-1 font-bold text-emerald-300 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">انتقل لنسخ الرابط العام</a>.
+        </p>}
+      </div>}
 
       {showOffEditorDraft && <p id={offEditorDraftId} role="status" className="border-b border-amber-800/70 bg-amber-950/40 px-4 py-2 text-xs leading-6 text-amber-200">
         في تعديلات غير محفوظة في «تخصيصي». التبديل بين النسخ ما بحفظها. ارجع إلى «تخصيصي» واحفظها قبل إعادة تحميل الصفحة.

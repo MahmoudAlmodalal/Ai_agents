@@ -1072,3 +1072,29 @@ test('a denied original copy in the comparison leaves an exact manual fallback a
   expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(storageBefore);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the prompt editor links to a public URL without copying or saving the unsaved draft', async ({ page, context, baseURL }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = '/prompts/prompt-01-grill-me-product-discovery';
+  await page.goto(path);
+  await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+  const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
+  const draft = 'تفاصيل تدريبية خاصة غير محفوظة';
+  await editor.fill(draft);
+  await page.evaluate(() => navigator.clipboard.writeText('clipboard check'));
+  const link = page.getByRole('link', { name: 'انتقل لنسخ الرابط العام' });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  await expect(page).toHaveURL(path + '#prompt-public-sharing');
+  await expect(page.locator('#prompt-public-sharing')).toBeFocused();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('clipboard check');
+  await page.keyboard.press('Tab');
+  const copy = page.getByRole('button', { name: 'نسخ رابط البرومبت العام', exact: true });
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(new URL(path, baseURL).href);
+  await expect(editor).toHaveValue(draft);
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

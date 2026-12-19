@@ -85,7 +85,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل البرومبت الأصلي
         </a>
         <p id="original-prompt-file-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملف نصي من المصدر فقط، بدون تخصيصك أو مدخلات مشروعك.</p>
-        <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
+        <div id="prompt-public-sharing" tabIndex={-1} className="mt-3 flex min-w-0 scroll-mt-28 flex-wrap items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           <CopyPageLink path={`/prompts/${encodeURIComponent(prompt.slug)}`} label="رابط البرومبت العام" buttonClass={jumpLinkClass} describedBy="prompt-public-link-scope" afterHydration />
           <p id="prompt-public-link-scope" className="basis-full text-xs leading-6 text-[var(--text-muted)]">رابط المشاركة بيفتح صفحة البرومبت، بدون تخصيصك أو مدخلات مشروعك.</p>
         </div>
