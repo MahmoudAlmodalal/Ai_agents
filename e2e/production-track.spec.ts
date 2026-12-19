@@ -1193,7 +1193,8 @@ test('lecture 16 supports a documented choice not to add AI', async ({ page }) =
   await page.goto('/learn/production/16');
   const example = page.getByRole('complementary', { name: 'مثال توثيق قرار بدون نموذج' });
   await expect(example).toContainText('ما بيستخرج موعدًا من نص حر');
-  await expect(example).toContainText('فحوص النموذج اللغوي: لم تُختبر');
+  await expect(example).toContainText('فحوص النموذج اللغوي: لا تنطبق');
+  await expect(example).toContainText('بقاء الواجب بعد إعادة التحميل: لم يُختبر');
   await expect(page.getByRole('region', { name: 'قبل أن تسلّم' })).toContainText('إذا اخترت الحل الأبسط');
   const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
   const prompt = workshop.getByText('وثّق اختيارك أو صمّم اقتراحًا قابلًا للمراجعة', { exact: true });

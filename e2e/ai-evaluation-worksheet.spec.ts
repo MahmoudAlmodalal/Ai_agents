@@ -383,3 +383,30 @@ test('a real quote from a different task does not establish this task date', asy
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a no-model choice distinguishes inapplicable checks from unrun manual checks (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16');
+      const example = page.getByRole('complementary', { name: 'مثال توثيق قرار بدون نموذج' });
+      await expect(example).toContainText('فحوص النموذج اللغوي: لا تنطبق');
+      await expect(example).toContainText('بقاء الواجب بعد إعادة التحميل: لم يُختبر');
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق قرار الحل الأبسط' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+      const summary = page.locator('#ai-evaluation-worksheet');
+      await expect(summary).toBeFocused();
+      const draft = summary.locator('..');
+      if (!javaScriptEnabled && await draft.getAttribute('open') === null) await summary.press('Enter');
+      const source = draft.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeVisible();
+      await expect(source).not.toHaveValue(/بقاء الواجب بعد إعادة التحميل/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
