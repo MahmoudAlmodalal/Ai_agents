@@ -1131,3 +1131,45 @@ test('the comparison downloads exactly each displayed source offline and updates
   await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the diagram matrix filters keep keyboard focus and expose horizontal scrolling at phone width', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab');
+  await page.getByRole('tab', { name: /جدول المقارنة الشاملة/ }).press('Enter');
+  const panel = page.getByRole('tabpanel', { name: /جدول المقارنة الشاملة/ });
+  const filters = panel.getByRole('group', { name: 'تصفية جدول المقارنة حسب الصيغة' });
+  const all = filters.getByRole('button', { name: /الكل/ });
+  const dbml = filters.getByRole('button', { name: /DBML/ });
+  const table = panel.getByRole('table', { name: 'مقارنة صيغ المخططات وأسئلتها' });
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(table.getByRole('row')).toHaveCount(9);
+  for (const control of await filters.getByRole('button').all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await dbml.press('Enter');
+  await expect(dbml).toBeFocused();
+  await expect(dbml).toHaveAttribute('aria-pressed', 'true');
+  await expect(all).toHaveAttribute('aria-pressed', 'false');
+  await expect(panel.getByRole('status')).toHaveText('المعروض في الجدول: 1 من 8 مخططات.');
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table.getByRole('row').nth(1)).toContainText('DBML');
+
+  await page.keyboard.press('Tab');
+  const scroller = panel.getByRole('region', { name: 'تمرير جدول مقارنة المخططات' });
+  await expect(scroller).toBeFocused();
+  await expect(scroller).toHaveAccessibleDescription(/سهمَي اليمين واليسار/);
+  const initial = await scroller.evaluate(element => element.scrollLeft);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(() => scroller.evaluate(element => element.scrollLeft)).toBeLessThan(initial);
+  const moved = await scroller.evaluate(element => element.scrollLeft);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => scroller.evaluate(element => element.scrollLeft)).toBeGreaterThan(moved);
+  await page.keyboard.press('Tab');
+  const editor = table.getByRole('link', { name: /مرجع المحرر: .*تبويب جديد/ });
+  await expect(editor).toBeFocused();
+  expect((await editor.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await all.press('Enter');
+  await expect(table.getByRole('row')).toHaveCount(9);
+  await expect(panel.getByRole('status')).toHaveText('المعروض في الجدول: 8 من 8 مخططات.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
