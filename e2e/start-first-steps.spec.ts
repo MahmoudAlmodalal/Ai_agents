@@ -411,7 +411,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(index.getByRole('link')).toHaveCount(4);
       for (const [label, id, href] of [
         ['عندي فكرة أو لسه بختارها', 'start-idea-route', '/learn/project-idea-mvp'],
-        ['معي متطلبات', 'start-requirements-route', '/learn/user-flow-modeling'],
+        ['معي متطلبات متّفق عليها', 'start-requirements-route', '/learn/user-flow-modeling'],
         ['الشاشات معتمدة', 'start-design-route', '/learn/frontend-architecture-planning'],
         ['عندي ميزة شغّالة', 'start-working-route', '/learn/production'],
       ]) {
@@ -735,6 +735,43 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(draft).toBeVisible();
       await expect(draft).toContainText('الشاشات والحالات التي راجعناها فعلاً');
       await expect(draft).not.toContainText('طلب استعارة');
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`undecided starting routes jump to exact guidance and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#start-route-title');
+      const shortcuts = page.getByRole('navigation', { name: 'اختصارات لما الموافقة لسه ناقصة' });
+      for (const [name, id, file] of [
+        ['معي مسودّة متطلبات', 'start-draft-prd', 'starter-prd-review'],
+        ['الموافقة على جزء من التصميم', 'start-partial-design', 'starter-design-evidence'],
+      ]) {
+        const link = shortcuts.getByRole('link', { name, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/start#' + id);
+        const target = page.locator('#' + id);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        const details = target.locator('..');
+        const blank = details.locator(`a[href="/templates#${file}"]`);
+        await expect(blank).toBeVisible();
+        await expect(blank).not.toHaveAttribute('download');
+        const back = details.getByRole('link', { name: 'ارجع لنفس اختيار البداية' });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/start#shortcut-' + id);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
     } finally {
       await context.close();
     }

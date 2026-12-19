@@ -88,11 +88,22 @@ export default function StartPage() {
               <ul className="mt-1 flex flex-wrap gap-2">
                 {([
                   ['start-idea-route', 'عندي فكرة أو لسه بختارها'],
-                  ['start-requirements-route', 'معي متطلبات'],
+                  ['start-requirements-route', 'معي متطلبات متّفق عليها'],
                   ['start-design-route', 'الشاشات معتمدة'],
                   ['start-working-route', 'عندي ميزة شغّالة'],
                 ] as const).map(([id, label]) => <li key={id}>
                   <a href={`#${id}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>
+                </li>)}
+              </ul>
+            </nav>
+            <nav aria-label="اختصارات لما الموافقة لسه ناقصة" className="mt-2">
+              <p className="text-xs leading-6 text-[var(--text-muted)]">عندك شي مكتوب أو مرسوم بس الموافقة لسه ناقصة؟</p>
+              <ul className="mt-1 flex flex-wrap gap-2">
+                {([
+                  ['start-draft-prd', 'معي مسودّة متطلبات'],
+                  ['start-partial-design', 'الموافقة على جزء من التصميم'],
+                ] as const).map(([id, label]) => <li key={id}>
+                  <a id={`shortcut-${id}`} href={`#${id}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>
                 </li>)}
               </ul>
             </nav>
@@ -152,12 +163,13 @@ export default function StartPage() {
                 <Link href="/learn/user-flow-modeling" className="mt-auto inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ارسم أول رحلة مستخدم</Link>
                 <Link href="/templates#reference-user-flow" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف حقول مرجع رحلة المستخدم</Link>
                 <section aria-labelledby="start-draft-prd" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
-                  <h4 id="start-draft-prd" className="text-sm font-black text-[var(--text-main)]">معك مسودّة متطلبات ولسه ما اعتمدتوها؟</h4>
+                  <h4 id="start-draft-prd" tabIndex={-1} className="scroll-mt-28 rounded-md text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">معك مسودّة متطلبات ولسه ما اعتمدتوها؟</h4>
                   <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">وجود ملف <bdi dir="ltr">PRD</bdi> مش دليل إن قواعده اتّفقتم عليها، حتى لو الوكيل كتبه كامل. اختَر قرارًا واحدًا يغيّر الرحلة. مثلًا: «هل الطالب بقدر يلغي الطلب قبل المراجعة؟» سجّل السؤال ومين بحسمه، واترك مسار الإلغاء مفتوحًا بدل ما ترسمه كقرار معتمد. بعد ما ينحسم، ارسم أول رحلة مبنية عليه.</p>
                   <div className="flex flex-wrap gap-x-2">
                     <a href="/learn/discovery-grill-me#grill-me-one-question-example" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال حسم سؤال واحد</a>
                     <a href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل القرار المفتوح في مسودة مراجعة المتطلبات</a>
                   </div>
+                  <a href="#shortcut-start-draft-prd" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختيار البداية</a>
                 </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
@@ -172,11 +184,12 @@ export default function StartPage() {
                   افتح قسم التخطيط في الجلسة التطبيقية
                 </Link>}
                 <section aria-labelledby="start-partial-design" className="mt-1 w-full border-t border-[var(--border-color)] pt-3">
-                  <h4 id="start-partial-design" className="text-sm font-black text-[var(--text-main)]">الموافقة على لقطة وحدة، مش كل حالات الشاشة؟</h4>
+                  <h4 id="start-partial-design" tabIndex={-1} className="scroll-mt-28 rounded-md text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الموافقة على لقطة وحدة، مش كل حالات الشاشة؟</h4>
                   <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">مثلًا: الفريق وافق على لقطة قائمة المعدات وهي مليانة، بس لسه ما حسم شو بيظهر إذا القائمة فاضية أو فشل التحميل. سجّل أي حالة اتعمدت ومع أي نسخة من التصميم، واكتب الحالات الباقية كأسئلة مفتوحة. لا تسجّلها كمعتمدة لمجرد إنها من نفس الشاشة.</p>
                   <p id="start-first-design-task" className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا عرض اسم المعدّة وحالتها مستقلّ عن القرارات المفتوحة، خُده كمهمة واحدة ببيانات اصطناعية، وحدّد شو لازم يظهر على شاشة ضيّقة. إذا بيعتمد على قرار مفتوح، أجّل المهمة نفسها. هاي خطة شغل، مش دليل إن الواجهة اشتغلت.</p>
                   {session && <a href={`${session.route}#plan-partial-design`} aria-describedby="start-first-design-task" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال أول مهمة من تصميم معتمد جزئيًا</a>}
                   <a href="/templates#starter-design-evidence" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة أدلة التصميم وسجّل نطاق الموافقة</a>
+                  <a href="#shortcut-start-partial-design" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختيار البداية</a>
                 </section>
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
