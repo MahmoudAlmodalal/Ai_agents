@@ -18,6 +18,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -35,10 +36,10 @@ const stageWorkingResources: Record<string, { href: string; action: string; deta
 };
 
 const starterFileLessons = [
-  { file: PROJECT_STARTER_DRAFTS[0].path, href: `/learn/${PROJECT_STARTER_DRAFTS[0].topic}`, purpose: 'تحديد المشكلة والمستخدم وأصغر نسخة' },
-  { file: 'docs/user-flow.md', href: '/learn/user-flow-modeling', purpose: 'رسم رحلة واحدة وفروعها' },
-  { file: 'docs/FRONTEND_TASKS.md', href: '/learn/frontend-architecture-planning', purpose: 'كتابة أول مهمة واجهة قابلة للفحص' },
-  { file: 'qa-evidence.md', href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), purpose: 'فتح قالب المحاضرة ١٥ لتوثيق فحص واحد' },
+  { file: PROJECT_STARTER_DRAFTS[0].path, type: 'project-output', href: `/learn/${PROJECT_STARTER_DRAFTS[0].topic}`, purpose: 'تحديد المشكلة والمستخدم وأصغر نسخة' },
+  { file: 'docs/user-flow.md', type: 'project-output', href: '/learn/user-flow-modeling', purpose: 'رسم رحلة واحدة وفروعها' },
+  { file: 'docs/FRONTEND_TASKS.md', type: 'project-output', href: '/learn/frontend-architecture-planning', purpose: 'كتابة أول مهمة واجهة قابلة للفحص' },
+  { file: 'qa-evidence.md', type: 'worksheet', href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), purpose: 'فتح قالب المحاضرة ١٥ لتوثيق فحص واحد' },
 ] as const;
 
 function StageDeliverable({ text }: { text: string }) {
@@ -158,13 +159,19 @@ export default function LearnOverviewPage() {
 
         <section aria-labelledby="learn-starter-files" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <h2 id="learn-starter-files" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دروس ملفات البداية الأربعة</h2>
-          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">إذا اخترت مخرج البداية من صفحة «ابدأ هنا»، اختَر اسم ملفه لتوصل للشرح. هاي روابط قراءة، ما بتنشئ ملف بمشروعك ولا بتنزل شي لحالها.</p>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">اختَر اسم الملف لتوصل للشرح، أو روح مباشرة لمخرجات الدرس إذا بتعرف الفكرة وبدك تعرف شو تكتب. الثلاثة الأولى ملفات بتجهّزها بمشروعك، والأخيرة قالب فارغ لمحاضرة. فتح أي رابط ما بينشئ ملف ولا ببلّش تنزيل.</p>
           <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            {starterFileLessons.map(({ file, href, purpose }) => <li key={file} className="min-w-0">
-              <a href={href} className="flex min-h-[44px] min-w-0 flex-wrap items-baseline gap-x-2 rounded-lg border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                <bdi dir="ltr" className="min-w-0"><code>{file}</code></bdi>
+            {starterFileLessons.map(({ file, href, purpose, type }, index) => <li key={file} className="min-w-0 rounded-lg border border-[var(--border-color)]">
+              <a href={href} className="flex min-h-[44px] min-w-0 flex-wrap items-baseline gap-x-2 rounded-lg px-3 py-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <bdi id={`learn-starter-filename-${index}`} dir="ltr" className="min-w-0"><code>{file}</code></bdi>
                 <span className="min-w-0">{purpose}</span>
               </a>
+              {type === 'project-output' && (
+                <a href={`${href}#${READER_ANCHORS.outputs}`} aria-labelledby={`learn-starter-action-${index} learn-starter-filename-${index}`}
+                  className="mx-2 mb-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <span id={`learn-starter-action-${index}`}>شوف مخرجات الدرس</span>
+                </a>
+              )}
             </li>)}
           </ul>
         </section>

@@ -372,7 +372,8 @@ test('starter filenames open the exact learning destination without scripts or a
     await expect(page).toHaveURL('/learn#learn-starter-files');
     const index = page.getByRole('region', { name: 'دروس ملفات البداية الأربعة' });
     await expect(index.getByRole('heading')).toBeFocused();
-    await expect(index.getByRole('link')).toHaveCount(4);
+    await expect(index.getByRole('listitem')).toHaveCount(4);
+    await expect(index.getByRole('link', { name: /^شوف مخرجات الدرس / })).toHaveCount(3);
     for (const [file, href] of [
       ['docs/PROJECT_CONTEXT.md', '/learn/project-idea-mvp'],
       ['docs/user-flow.md', '/learn/user-flow-modeling'],
@@ -386,6 +387,23 @@ test('starter filenames open the exact learning destination without scripts or a
       await expect(page).toHaveURL(href);
       await page.goBack();
       await expect(page).toHaveURL('/learn#learn-starter-files');
+      const row = index.getByRole('listitem').filter({ has: page.getByText(file, { exact: true }) });
+      const outputs = row.getByRole('link', { name: `شوف مخرجات الدرس ${file}`, exact: true });
+      if (file === 'qa-evidence.md') {
+        await expect(outputs).toHaveCount(0);
+      } else {
+        await expect(outputs).toHaveAccessibleName(`شوف مخرجات الدرس ${file}`);
+        expect((await outputs.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await outputs.press('Enter');
+        await expect(page).toHaveURL(href + '#reader-outputs');
+        const target = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
+        await expect(target).toBeFocused();
+        await expect(target.locator('bdi[dir="ltr"]').filter({ hasText: file }).first()).toBeVisible();
+        await expect(target).toContainText('مش رابط لتنزيله');
+        await expect(target.getByRole('link', { name: 'افتح خطوات إعداد هالمخرجات', exact: true })).toHaveAttribute('href', '#reader-steps');
+        await page.goBack();
+        await expect(page).toHaveURL('/learn#learn-starter-files');
+      }
     }
     expect(downloads).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
