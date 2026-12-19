@@ -524,13 +524,26 @@ test('QA records a checked field separately from an unchecked field in the same 
     const example = panel.getByRole('region', { name: 'فحصنا العنوان ونجح. هل تأكّد موعد الواجب؟', exact: true });
     await expect(example).toContainText('«العنوان طابق» و«الموعد لم يُفحص»');
     await expect(example).toContainText('قراءة السجل مش نفس التحقّق من كل حقوله');
+    const pairs = panel.getByRole('region', { name: 'العدد صح، وكل المواعيد موجودة. هل كل واجب أخذ موعده؟', exact: true });
+    await expect(pairs.getByRole('term').nth(0).locator('bdi')).toHaveText('QA-A');
+    await expect(pairs.getByRole('definition').nth(0)).toHaveText('المتوقّع: الثلاثاء. المشاهَد: الخميس.');
+    await expect(pairs.getByRole('term').nth(1).locator('bdi')).toHaveText('QA-B');
+    await expect(pairs.getByRole('definition').nth(1)).toHaveText('المتوقّع: الخميس. المشاهَد: الثلاثاء.');
+    await expect(pairs).toContainText('مش بموقع الصف في القائمة');
+    await expect(pairs).toContainText('ربط الموعد بالواجب لم يُفحص');
     await panel.getByRole('link', { name: 'افتح قالب تسجيل التحقّق الذي نُفّذ', exact: true }).press('Enter');
     const worksheet = page.locator('summary#qa-evidence-worksheet');
     await expect(worksheet).toBeFocused();
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/أكثر من حقل:.*اسم كل حقل.*لم يُفحص/);
-    await expect(field).not.toHaveValue(/العنوان طابق/);
+    await expect(field).toHaveValue(/لكل معرّف اصطناعي، القيمة المتوقّعة والمشاهَدة وحكم المطابقة/);
+    await expect(field).not.toHaveValue(/العنوان طابق|QA-A|QA-B|الثلاثاء|الخميس/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
