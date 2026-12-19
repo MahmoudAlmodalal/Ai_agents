@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(20);
+      await expect(links).toHaveCount(21);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -415,6 +415,41 @@ test('reviewers can disagree on one unchanged answer without overwriting the ori
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a self-reported confidence score does not replace the source check', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    await index.getByRole('link', { name: 'نسبة ثقة عالية بلا دليل في النص' }).press('Enter');
+    const summary = page.locator('#draft-case-confidence');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('اترك حقل الموعد فارغًا للمراجعة');
+    await expect(example).toContainText('الموعد مدعوم بالجملة نفسها');
+    await expect(example).toContainText('الحفظ لسه بحاجة لتأكيد الطالب');
+    await expect(example).toContainText('رقم الثقة واحد، بس حكم دعم الموعد مختلف');
+    await expect(example).toContainText('ما استدعينا نموذجًا أو حفظنا واجبًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق الثقة ودليل المصدر' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/مصدر الرقم، دليل القيمة من النص، وحكم الدعم أو لم يُفحص/);
+    await expect(template).not.toHaveValue(/٩٨٪|١٥ يونيو/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

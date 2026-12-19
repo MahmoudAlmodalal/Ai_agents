@@ -28,6 +28,7 @@ const draftCases = [
   ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
   ['draft-case-source-access', 'المصدر لا يذكر الموعد، ولا تعذّر فتحه؟'],
   ['draft-case-source-version', 'اقتباس صحيح من نسخة قديمة'],
+  ['draft-case-confidence', 'نسبة ثقة عالية بلا دليل في النص'],
   ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
   ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
   ['draft-case-omission', 'شرط مفقود من الاقتراح'],
@@ -130,6 +131,18 @@ export function DraftReviewExample() {
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نسخة المصدر</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-confidence" className={styles.jumpTarget}>الرد قال «متأكّد ٩٨٪». هل نعتمد الموعد؟</summary>
+        <p><strong>مثال افتراضي:</strong> في حالتين مستقلّتين، يقترح الرد موعد ١٥ يونيو ويكتب بجانبه «متأكّد ٩٨٪». النسبة جزء من نص الرد، مش نتيجة فحص للدقّة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>المدخل الأول</dt><dd>«جهّز شرائح عن الـ API». ما في موعد بالنص. اترك حقل الموعد فارغًا للمراجعة، حتى لو الرد جازم.</dd></div>
+          <div><dt>المدخل الثاني</dt><dd>«جهّز شرائح عن الـ API وسلّمها يوم ١٥ يونيو». الموعد مدعوم بالجملة نفسها؛ اعرضه في المسودة، والحفظ لسه بحاجة لتأكيد الطالب.</dd></div>
+          <div><dt>شو تسجّل بالتقييم؟</dt><dd>في الحالتين رقم الثقة واحد، بس حكم دعم الموعد مختلف. دوّن النص والقيمة المقترحة ومصدر النسبة إن عُرف. إذا ما انقاس معنى النسبة بتجربة مستقلة، لا تكتب «دقّة النموذج ٩٨٪» ولا تستخدمها بديلًا عن فحص المصدر.</dd></div>
+        </dl>
+        <p>فحص دعم الموعد منفصل عن فحص الحفظ. هاي أمثلة مكتوبة للتدريب؛ ما استدعينا نموذجًا أو حفظنا واجبًا.</p>
+        <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الثقة ودليل المصدر</a>
+        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-stale" className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>
