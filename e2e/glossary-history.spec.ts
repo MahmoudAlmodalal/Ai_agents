@@ -166,3 +166,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('Back from the glossary returns to the exact lesson term without saving a reading place', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const [slug, term, anchor] of [
+    ['srs', 'Acceptance Criteria', 'term-acceptance-criteria'],
+    ['backend-architecture-api-contracts', 'Backward Compatibility', 'term-backward-compatibility'],
+  ] as const) {
+    const origin = '/learn/' + slug + '#reader-glossary-title';
+    await page.goto(origin);
+    const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
+    const link = terms.getByRole('link', { name: term, exact: true });
+    await expect(link).toHaveAttribute('href', '/glossary#' + anchor);
+    await expect(link).toHaveAccessibleDescription(/زر الرجوع في المتصفح/);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/glossary#' + anchor);
+    await expect(page.locator('#' + anchor)).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(origin);
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport();
+    expect(await page.evaluate(slug => localStorage.getItem('ai-agents-reader-place-v1:' + slug), slug)).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+  const fresh = await context.newPage();
+  await fresh.goto('/learn/srs');
+  const freshTerm = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' }).getByRole('link', { name: 'Acceptance Criteria', exact: true });
+  await expect(freshTerm).not.toBeFocused();
+});

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
 import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
@@ -462,7 +463,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </section>
 
           {glossary.length > 0 && (
-            <section aria-labelledby={READER_ANCHORS.glossary} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+            <ReaderGlossaryTerms headingId={READER_ANCHORS.glossary} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
               <h2 id={READER_ANCHORS.glossary} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>مصطلحات هذا الدرس</h2>
               <dl className="mt-3 space-y-3">
                 {glossary.map(item => {
@@ -473,6 +474,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                     <dt>
                       <Link
                         href={`/glossary#${item.anchor}`}
+                        data-reader-glossary-term=""
                         aria-describedby="reader-glossary-connection"
                         prefetch={false}
                         dir="ltr"
@@ -491,12 +493,12 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </div>;
                 })}
               </dl>
-              <p id="reader-glossary-connection" className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت.</p>
+              <p id="reader-glossary-connection" className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.</p>
               <div className="no-print flex flex-wrap gap-2">
                 <a href="#reader-terms-shortcut" className={projectActionClass}>ارجع لنهاية الشرح</a>
                 {hasContents && <BackToReaderContents />}
               </div>
-            </section>
+            </ReaderGlossaryTerms>
           )}
 
           <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">
