@@ -10,7 +10,7 @@ import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
-import { productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { CLEAN_START_WORKSHEET_ID, productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 
 export const metadata = coursePageMetadata(
@@ -90,9 +90,10 @@ export default function StartPage() {
                   ['start-idea-route', 'عندي فكرة أو لسه بختارها'],
                   ['start-requirements-route', 'معي متطلبات متّفق عليها'],
                   ['start-design-route', 'الشاشات معتمدة'],
+                  ['start-existing-code-route', 'معي كود ولسه ما شغّلته'],
                   ['start-working-route', 'عندي ميزة شغّالة'],
                 ] as const).map(([id, label]) => <li key={id}>
-                  <a href={`#${id}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>
+                  <a id={`shortcut-${id}`} href={`#${id}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{label}</a>
                 </li>)}
               </ul>
             </nav>
@@ -215,6 +216,16 @@ export default function StartPage() {
                 </div>
               </article>
             </div>
+            <section aria-labelledby="start-existing-code-route" className="mt-3 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+              <h3 id="start-existing-code-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استلمت مشروعًا ولسه ما تأكّدت إنه بيشتغل؟</h3>
+              <p className="text-sm leading-7 text-[var(--text-muted)]">ما تعيد المشروع من الفكرة، ولا تبدأ بإضافة ميزة. ثبّت النسخة اللي استلمتها، واقرأ تعليمات التشغيل، وجرّبها في مجلد جديد بإعدادات وبيانات اختبار مأذون فيها. إذا ناقصك إعداد أو صلاحية، اكتب العائق ولا تستعمل بيانات الإنتاج بدلها.</p>
+              <p id="start-existing-code-output" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> سجّل محاولة تشغيل واحدة في <bdi dir="ltr"><code>local-deployment.md</code></bdi>: النسخة، خطوات التشغيل اللي عملتها، وأول نتيجة شفتها أو مكان التوقّف. إذا ما شغّلته، سجّل «لم يُنفّذ». ظهور الصفحة لحاله ما بيثبت إن النسخة اللي استلمتها هي اللي اشتغلت.</p>
+              <div className="flex flex-wrap gap-x-2">
+                <a href={productionWorksheetPath(17, CLEAN_START_WORKSHEET_ID)} aria-describedby="start-existing-code-output" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب أول محاولة تشغيل</a>
+                <a href={productionWorksheetPath(17, 'clean-start-port-conflict')} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال صفحة فتحت من نسخة ثانية</a>
+                <a href="#shortcut-start-existing-code-route" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختيار البداية</a>
+              </div>
+            </section>
             <Link href="/start#project-path" className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">
               خارطة المشروع <span aria-hidden="true">↓</span>
             </Link>

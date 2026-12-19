@@ -408,11 +408,12 @@ for (const javaScriptEnabled of [true, false]) {
       const title = page.locator('#start-route-title');
       await expect(title).toBeInViewport();
       const index = page.getByRole('navigation', { name: 'اختصارات حسب مرحلة مشروعك', exact: true });
-      await expect(index.getByRole('link')).toHaveCount(4);
+      await expect(index.getByRole('link')).toHaveCount(5);
       for (const [label, id, href] of [
         ['عندي فكرة أو لسه بختارها', 'start-idea-route', '/learn/project-idea-mvp'],
         ['معي متطلبات متّفق عليها', 'start-requirements-route', '/learn/user-flow-modeling'],
         ['الشاشات معتمدة', 'start-design-route', '/learn/frontend-architecture-planning'],
+        ['معي كود ولسه ما شغّلته', 'start-existing-code-route', '/learn/production/17#clean-start-worksheet'],
         ['عندي ميزة شغّالة', 'start-working-route', '/learn/production'],
       ]) {
         const link = index.getByRole('link', { name: label, exact: true });
@@ -772,6 +773,51 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(link).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`existing code leads to first-run evidence without assuming the project already starts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/start');
+      const shortcut = page.getByRole('link', { name: 'معي كود ولسه ما شغّلته', exact: true });
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL('/start#start-existing-code-route');
+      const region = page.getByRole('region', { name: 'استلمت مشروعًا ولسه ما تأكّدت إنه بيشتغل؟' });
+      await expect(region.getByRole('heading')).toBeFocused();
+      await expect(region).toContainText('ولا تبدأ بإضافة ميزة');
+      await expect(region).toContainText('اكتب العائق ولا تستعمل بيانات الإنتاج بدلها');
+      await expect(region.locator('bdi[dir="ltr"] code')).toHaveText('local-deployment.md');
+      const example = region.getByRole('link', { name: 'شوف مثال صفحة فتحت من نسخة ثانية' });
+      const worksheet = region.getByRole('link', { name: 'افتح قالب أول محاولة تشغيل' });
+      const back = region.getByRole('link', { name: 'ارجع لنفس اختيار البداية', exact: true });
+      for (const link of [example, worksheet, back]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(shortcut).toBeFocused();
+      await shortcut.press('Enter');
+      await example.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-port-conflict');
+      await expect(page.locator('#clean-start-port-conflict')).toBeFocused();
+      await page.goBack();
+      await expect(worksheet).toHaveAccessibleDescription(/إذا ما شغّلته، سجّل «لم يُنفّذ»/);
+      await worksheet.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-worksheet');
+      const target = page.locator('#clean-start-worksheet');
+      await expect(target).toBeFocused();
+      const panel = target.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await target.press('Enter');
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeVisible();
+      await expect(source).toHaveValue(/لم يُنفّذ/);
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
