@@ -410,3 +410,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a copied relative deadline keeps the supported title and waits before date-dependent actions', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#ai-evaluation-worksheet');
+    const summary = page.locator('#ai-evaluation-worksheet');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const panel = summary.locator('..');
+    const question = panel.getByText('الرسالة بتقول «بكرا»، بس متى انكتبت؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    const answer = question.locator('..');
+    await expect(answer).toContainText('«ملخّص القراءة» عنوانًا للمسودة');
+    await expect(answer).toContainText('شو تاريخ التسليم المقصود في الرسالة؟');
+    await expect(answer).toContainText('لا تجدول تذكير على تاريخ مخمّن');
+    await expect(answer).toContainText('إذا الموعد اختياري، يقدر يؤكّد حفظها بدون موعد');
+    await expect(answer).toContainText('لم يُشغّل على نموذج أو تطبيق');
+
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا ذكر المصدر موعدًا نسبيًا:.*مرجعها الزمني.*الإجراء الذي انتظر/);
+    await expect(blank).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(blank).not.toHaveValue(/ملخّص القراءة|شو تاريخ التسليم المقصود/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('ai-evaluation.md');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await blank.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
