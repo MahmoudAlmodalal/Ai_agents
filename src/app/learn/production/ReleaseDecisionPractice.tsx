@@ -34,27 +34,51 @@ const cases = [
 
 const observedBuildId = 'release-observed-build';
 const sampleCsv = 'assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n';
-const decisionCases = [
-  [RELEASE_CODE_ROLLBACK_ID, 'رجوع الكود ومخطط القاعدة'],
-  ['release-rollback-new-write', 'قراءة تعديل جديد بعد الرجوع'],
-  ['release-migration-preview', 'معاينة الترحيل دون تنفيذ'],
-  [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
-  ['release-pdf-locale', 'لغة ملف PDF'],
-  ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
-  ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
-  ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
-  ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
-  ['release-student-role', 'صلاحية الطالب'],
-  ['release-first-save', 'أول حفظ من قائمة فارغة'],
-  [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
-  [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
-  [observedBuildId, 'النسخة التي خدمت الاختبار'],
-  ['release-rebuilt-package', 'نفس الكود، بس حزمة بناء ثانية'],
-  ['release-changed-config', 'نفس الكود بإعدادات مختلفة'],
-  ['release-cohort-expansion', 'قرار توسيع التجربة'],
-  ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
-  ['release-overlapping-saves', 'الحفظ بالتتابع مش الحفظ بالتزامن'],
-  ['release-restore-missing-write', 'نسخة احتياطية لا تشمل حفظًا أحدث'],
+const decisionCaseGroups = [
+  {
+    id: 'candidate',
+    title: 'أي نسخة أو إعداد فحصت؟',
+    cases: [
+      [observedBuildId, 'النسخة التي خدمت الاختبار'],
+      ['release-rebuilt-package', 'نفس الكود، بس حزمة بناء ثانية'],
+      ['release-changed-config', 'نفس الكود بإعدادات مختلفة'],
+      [RELEASE_FLAG_EXAMPLE_ID, 'اختبار ميزة مطفّية'],
+      ['release-cohort-expansion', 'قرار توسيع التجربة'],
+    ],
+  },
+  {
+    id: 'save-journey',
+    title: 'مين جرّب رحلة الحفظ، وكيف؟',
+    cases: [
+      ['release-student-role', 'صلاحية الطالب'],
+      ['release-first-save', 'أول حفظ من قائمة فارغة'],
+      ['release-keyboard-save', 'رحلة الحفظ بالكيبورد'],
+      ['release-overlapping-saves', 'الحفظ بالتتابع مش الحفظ بالتزامن'],
+    ],
+  },
+  {
+    id: 'reports',
+    title: 'شو ثبت عن التقرير أو التصدير؟',
+    cases: [
+      ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
+      ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
+      ['release-pdf-locale', 'لغة ملف PDF'],
+      ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
+      ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
+    ],
+  },
+  {
+    id: 'rollback',
+    title: 'لو وقفنا الإصدار، شو بضل وشو برجع؟',
+    cases: [
+      [RELEASE_CODE_ROLLBACK_ID, 'رجوع الكود ومخطط القاعدة'],
+      ['release-rollback-new-write', 'قراءة تعديل جديد بعد الرجوع'],
+      ['release-migration-preview', 'معاينة الترحيل دون تنفيذ'],
+      [RELEASE_COMPATIBILITY_STATUS_ID, 'توافق التبويب القديم'],
+      [RELEASE_SIDE_EFFECT_ID, 'آثار خارج التطبيق'],
+      ['release-restore-missing-write', 'نسخة احتياطية لا تشمل حفظًا أحدث'],
+    ],
+  },
 ] as const;
 
 export function ReleaseDecisionPractice() {
@@ -81,7 +105,14 @@ export function ReleaseDecisionPractice() {
       <OpenDetailsFragment prefix="release-" />
       <nav className={styles.lessonContents} aria-labelledby={decisionIndex}>
         <h3 id={decisionIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة قرار الإصدار</h3>
-        <ul>{decisionCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">
+          {decisionCaseGroups.map(({ id, title, cases }) => (
+            <section key={id} aria-labelledby={`release-case-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
+              <h4 id={`release-case-group-${id}`} className="mb-1 text-sm font-bold">{title}</h4>
+              <ul>{cases.map(([target, label]) => <li key={target}><a href={`#${target}`}>{label}</a></li>)}</ul>
+            </section>
+          ))}
+        </div>
       </nav>
       <p><strong>جرّب قرارًا ثانيًا:</strong> النسخة الجديدة بتشتغل في Staging، بس ترحيلها حذف العمود القديم اللي بتحتاجه نسخة الرجوع. هل رقم النسخة القديمة وحده بكفي كخطة رجوع؟</p>
       <details className={styles.releaseAnswer}>

@@ -9,8 +9,21 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn/production/18');
       const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+      const groups = [
+        ['أي نسخة أو إعداد فحصت؟', 5, 'release-changed-config'],
+        ['مين جرّب رحلة الحفظ، وكيف؟', 4, 'release-keyboard-save'],
+        ['شو ثبت عن التقرير أو التصدير؟', 5, 'release-csv-id-preview'],
+        ['لو وقفنا الإصدار، شو بضل وشو برجع؟', 6, 'release-restore-missing-write'],
+      ] as const;
+      await expect(index.getByRole('region')).toHaveCount(groups.length);
+      for (const [name, count, sample] of groups) {
+        const group = index.getByRole('region', { name, exact: true });
+        await expect(group.getByRole('link')).toHaveCount(count);
+        await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
+      }
       const links = index.getByRole('link');
       await expect(links).toHaveCount(20);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(20);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -23,7 +36,7 @@ for (const javaScriptEnabled of [true, false]) {
         const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة الإصدار' });
         await back.press('Enter');
         await expect(page).toHaveURL('/learn/production/18#release-case-index');
-        await expect(index.getByRole('heading')).toBeFocused();
+        await expect(index.getByRole('heading', { name: 'أمثلة قرار الإصدار', exact: true })).toBeFocused();
         await expect(details).toHaveAttribute('open', '');
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
