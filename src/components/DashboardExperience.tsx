@@ -305,6 +305,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     if (!latestAttemptByTopic.has(attempt.topicSlug)) latestAttemptByTopic.set(attempt.topicSlug, attempt);
   }
   const sortedAssessments = [...snapshot.practicalAssessments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const recentAssessmentSlugs = new Set(snapshot.practicalStatus === 'available'
+    ? sortedAssessments.filter(record => (record.ratings.length > 0 || record.history.length > 0)
+      && validRecent.some(visit => visit.slug === record.topicSlug)).map(record => record.topicSlug)
+    : []);
   const draftBadges = previewBadgeRules({
     recentlyViewedTopicSlugs: validRecent.map((topic) => topic.slug),
     quizAttempts: snapshot.quizAttempts.filter((attempt) => attempt.selfCheck),
@@ -585,6 +589,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               <a href={`#dashboard-saved-checklist-${topic.slug}`} aria-label={`اعرض اختيارات القائمة المحفوظة: ${topic.title}`}
                 className={storageStatusLinkClass}>اعرض اختيارات القائمة المحفوظة</a>
             )}
+            {recentAssessmentSlugs.has(topic.slug) && (
+              <a id={`dashboard-visit-assessment-${topic.slug}`} href={`#dashboard-saved-assessment-${topic.slug}`}
+                aria-label={`اعرض سجل التقييم المحفوظ: ${topic.title}`}
+                className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض سجل التقييم المحفوظ</a>
+            )}
             {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
           </li>;
         })}</ol></div> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
@@ -668,16 +677,23 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             && rating.scaleId === currentAssessment.scale.id && rating.scaleVersion === currentAssessment.scale.version
             ? currentAssessment.scale.levels.find((level) => level.id === rating.ratingId)?.label ?? 'حكم محفوظ'
             : 'حكم محفوظ لإصدار سابق';
-          return <li key={`${record.topicSlug}-${record.assessmentId}`} data-testid="practical-assessment-row" className="rounded-2xl bg-[var(--bg-card-subtle)] p-4">
+          const hasRecentShortcut = recentAssessmentSlugs.has(record.topicSlug);
+          return <li key={`${record.topicSlug}-${record.assessmentId}`} data-testid="practical-assessment-row"
+            id={hasRecentShortcut ? `dashboard-saved-assessment-${record.topicSlug}` : undefined} tabIndex={hasRecentShortcut ? -1 : undefined}
+            className="scroll-mt-28 rounded-2xl bg-[var(--bg-card-subtle)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : record.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{assessmentTitle}{assessmentMatchesCurrent ? null : <> · <span dir="ltr">{record.assessmentId}</span></>} · نسخة التقييم {record.assessmentVersion} · نسخة سلم التقدير {record.scaleVersion}</p></div><span className="text-xs text-[var(--text-muted)]">{formatDate(record.updatedAt)}</span></div>
             {record.ratings.length ? <ul className="mt-3 space-y-2">{record.ratings.map((rating) => <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}`} className="rounded-lg border border-[var(--border-color)] p-3"><strong className="text-sm">{criteriaMatchCurrent.get(`${rating.criterionId}:${rating.criterionVersion}`) ?? 'معيار محفوظ لإصدار سابق'}</strong><span className="ms-2 text-xs text-[var(--text-muted)]">{ratingLabel(rating)}</span><p className="mt-1 text-[10px] text-[var(--text-faint)]">إصدار المعيار {rating.criterionVersion} · إصدار سلم التقدير {rating.scaleVersion} · {formatDate(rating.ratedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-[var(--text-muted)]">لا توجد أحكام حالية على المعايير؛ لا يُضاف هذا السجل إلى عدد المواضيع التي قيّمتها ذاتيًا.</p>}
-            {record.history.length > 0 && <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3"><summary className="cursor-pointer text-xs font-bold">أحكام محفوظة لإصدارات أقدم ({record.history.length})</summary><ul className="mt-2 space-y-1 text-xs">{record.history.map((rating, index) => {
+            {record.history.length > 0 && <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3"><summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أحكام محفوظة لإصدارات أقدم ({record.history.length})</summary><ul className="mt-2 space-y-1 text-xs">{record.history.map((rating, index) => {
               const sourceAssessmentId = 'assessmentId' in rating && typeof rating.assessmentId === 'string' ? rating.assessmentId : null;
               const sourceAssessmentVersion = 'assessmentVersion' in rating && typeof rating.assessmentVersion === 'number' ? rating.assessmentVersion : null;
               return <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}-${index}`}>معيار محفوظ · <span dir="ltr">{rating.criterionId}</span> · حكم <span dir="ltr">{rating.ratingId}</span> · سلم <span dir="ltr">{rating.scaleId}</span> v{rating.scaleVersion} · إصدار المعيار {rating.criterionVersion}{sourceAssessmentId ? <> · تقييم <span dir="ltr">{sourceAssessmentId}</span>{sourceAssessmentVersion !== null ? ` v${sourceAssessmentVersion}` : ''}</> : null} · {formatDate(rating.ratedAt)}</li>;
             })}</ul></details>}
             <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">{record.previewOnly ? 'تقييم ذاتي محفوظ كمعاينة وفق سلم التقييم المعتمد؛ التقييم الذاتي هو تقدير المتعلم الخاص وليس تحققًا مستقلًا، ولا يثبت إتقانًا أو إكمالاً.' : 'تقييم ذاتي كما سُجل، وهو تقدير المتعلم الخاص وليس تحققًا مستقلًا؛ لا يثبت صحة العمل أو إتقانه.'}</p>
-            {topic && currentAssessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label={assessmentMatchesCurrent ? 'راجع تقييم تمرينك' : 'افتح التقييم الذاتي الحالي'} />}
+            <div className="flex flex-wrap gap-x-3">
+              {hasRecentShortcut && topic && <a href={`#dashboard-visit-assessment-${record.topicSlug}`}
+                aria-label={`ارجع لاختصار تقييم الزيارة: ${topic.title}`} className={storageStatusLinkClass}>ارجع لاختصار الزيارة</a>}
+              {topic && currentAssessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label={assessmentMatchesCurrent ? 'راجع تقييم تمرينك' : 'افتح التقييم الذاتي الحالي'} />}
+            </div>
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.practicalStatus, 'لا توجد تقييمات ذاتية مسجلة.', 'تعذرت قراءة التقييمات العملية كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         <details className="mt-3 rounded-xl border border-[var(--border-color)] px-3 text-sm leading-7 text-[var(--text-muted)]">
