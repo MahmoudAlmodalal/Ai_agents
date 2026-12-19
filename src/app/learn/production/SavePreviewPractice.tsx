@@ -8,6 +8,14 @@ import styles from './production.module.css';
 
 type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'not-found' | 'different-request' | 'found';
 
+const simulatedRequest = 'REQ-A17';
+const otherRequest = 'REQ-B24';
+
+function RequestId({ value }: { value: string }) {
+  return <bdi dir="ltr"><code>{value}</code></bdi>;
+}
+
+
 const steps = {
   idle: { message: 'ابدأ بمسودة جاهزة، والقائمة لسه فاضية.', row: 'ما في صف بالقائمة', count: 'لا يوجد' },
   pending: { message: 'ظهر صف مؤقت، بس الخادم لسه ما أكّد الحفظ.', row: 'واجب البرمجة · بانتظار التأكيد', count: 'لا يوجد' },
@@ -25,6 +33,7 @@ export function SavePreviewPractice() {
   const result = useRef<HTMLParagraphElement>(null);
   const moveFocus = useRef(false);
   const step = steps[phase];
+  const readRequest = phase === 'found' ? simulatedRequest : phase === 'different-request' ? otherRequest : null;
 
   useEffect(() => setReady(true), []);
   useEffect(() => {
@@ -51,6 +60,7 @@ export function SavePreviewPractice() {
         <div><dt>رفض صريح</dt><dd>أزل الصف المؤقت واترك النص في النموذج حتى يعدّله الطالب. ما انحفظ واجب.</dd></div>
         <div><dt>انقطاع الرد</dt><dd>خلّي الحالة غير مؤكّدة واعمل قراءة متابعة بدل إعادة الإرسال مباشرة. إذا لقيت نفس العنوان من طلب مختلف أو ما لقيت السجل، النتيجة لسه غير مؤكّدة. إذا لقيت سجلًا مرتبطًا بمعرّف نفس الطلب، تأكّد الحفظ بدون إرسال جديد.</dd></div>
       </dl>
+      <p><strong>مثال المعرّفات:</strong> إذا طلبنا <RequestId value={simulatedRequest} /> ورجعت القراءة بـ<RequestId value={otherRequest} />، العنوان نفسه ما بكفّي. لو رجع <RequestId value={simulatedRequest} /> في نتيجة القراءة، المطابقة هون لنفس الطلب.</p>
       <p>هاي نتائج الحالات الافتراضية، مش طلبات أو سجلات حقيقية.</p>
     </details>
     {ready && <>
@@ -60,6 +70,14 @@ export function SavePreviewPractice() {
       <div><dt>المعروض بالقائمة</dt><dd>{step.row}</dd></div>
       <div><dt>واجبات أكّدها الخادم</dt><dd>{step.count}</dd></div>
     </dl>
+    {phase !== 'idle' && <div role="group" aria-labelledby="save-preview-request-trace" className={styles.traceTakeaways}>
+      <h3 id="save-preview-request-trace">معرّفات المحاكاة</h3>
+      <dl className={styles.concepts}>
+        <div><dt>معرّف طلب الحفظ</dt><dd><RequestId value={simulatedRequest} /></dd></div>
+        <div><dt>معرّف الطلب في آخر قراءة متابعة</dt><dd>{readRequest ? <RequestId value={readRequest} /> : phase === 'not-found' ? 'ما ظهر سجل بالقراءة' : 'ما جرّبنا قراءة متابعة بعد'}</dd></div>
+      </dl>
+      <p>قراءة المتابعة بتغيّر نتيجة القراءة فقط؛ معرّف طلب الحفظ الأول ما بيتغيّر.</p>
+    </div>}
     <div className={styles.actions}>
       {phase === 'idle' && <button type="button" className={styles.primary} onClick={() => show('pending')}>حاكِ ضغط زر الحفظ</button>}
       {phase === 'pending' && <>
