@@ -33,7 +33,7 @@ const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[
   'project-brief': { draft: PROJECT_STARTER_DRAFTS[0], use: 'ابدأ بتوثيق المشكلة وحدود النسخة الأولى.' },
   'decision-log': { draft: PROJECT_STARTER_DRAFTS[1], use: 'افصل القرار المعتمد عن السؤال اللي لسه مفتوح.' },
   'requirements-review': { draft: PROJECT_STARTER_DRAFTS[2], use: 'سجّل نواقص ومتطلبات بدها توضيح. المسودة ما بتكتب وثيقة المتطلبات بدلًا عنك.' },
-  'design-md': { draft: PROJECT_DESIGN_EVIDENCE_DRAFT, use: 'دوّن مصدر القيم وحدودها قبل نقل المؤكّد منها إلى ملف التصميم.' },
+  'design-md': { draft: PROJECT_DESIGN_EVIDENCE_DRAFT, use: 'دوّن مصدر القيم وحدودها في المسودة الفارغة. هي مش ملف تصميم معتمد؛ انقل إلى DESIGN.md القيم اللي تحقّقت منها فقط.' },
   'qa-checklist': { draft: PROJECT_TEST_RESULTS_DRAFT, use: 'سجّل اللي شفته بكل فحص، واترك اللي ما شغّلته واضح.' },
 };
 

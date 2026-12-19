@@ -79,6 +79,10 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     href: productionWorksheetPath(exactWorksheet.lesson, exactWorksheet.id), label: 'افتح قالب المحاضرة', filename: exactWorksheet.artifact,
     status: 'اسم الملف يطابق قالب محاضرة. الرابط بيفتح القالب بدون تنزيل تلقائي.',
   } : null;
+  const designDraft = !fileMatch && fileQuery === 'design.md' && results.some(result => result.id === 'design-md')
+    ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
+    : undefined;
+
   function chooseQuery(value: string) {
     setQuery(value);
     field.current?.focus();
@@ -105,7 +109,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     </div>
     <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
-      {query.trim() ? (fileMatch?.status ?? (results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
+      {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
     {fileMatch && <a ref={worksheetLink} href={fileMatch.href}
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
@@ -134,5 +138,11 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         </a>
       </li>)}
     </ul>}
+    {designDraft && <aside aria-label="مسودة مرتبطة بمرجع التصميم" className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
+      <p id="reference-design-draft-scope" className="text-sm leading-7 text-[var(--text-muted)]">إذا بدك توثّق من وين جبت قيم التصميم، افتح المسودة الفارغة. هي لتسجيل المصدر والقيم اللي تحقّقت منها، مش نسخة معتمدة من <bdi dir="ltr"><code>DESIGN.md</code></bdi>.</p>
+      <a href={`#${designDraft.id}`} aria-describedby="reference-design-draft-scope" className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+        <span>افتح مسودة أدلة التصميم:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{designDraft.path}</bdi>
+      </a>
+    </aside>}
   </div>;
 }

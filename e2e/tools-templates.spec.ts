@@ -1008,6 +1008,8 @@ for (const javaScriptEnabled of [true, false]) {
       const backToText = repeated.locator('..').getByRole('link', { name: 'ارجع للنص الفارغ وسجّل الردّين' });
       await page.keyboard.press('Tab');
       await expect(backToText).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(repeated.locator('..').getByRole('link', { name: 'ارجع للقالب وسجّل المدخلات المشتركة' })).toBeFocused();
       const settings = example.getByText('نفس الموديل بإعدادين. ليش جواب واحد ناقص؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(settings).toBeFocused();
@@ -1501,3 +1503,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('searching DESIGN.md separates its reference card from the blank design evidence draft', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const search = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const input = search.getByRole('searchbox');
+  await input.fill('DESIGN.md');
+  await expect(search.getByRole('status')).toContainText('بطاقة مرجعية، مش ملف جاهز للتنزيل');
+  const reference = search.getByRole('link', { name: /DESIGN\.md Template/ });
+  const draft = search.getByRole('link', { name: 'افتح مسودة أدلة التصميم: docs/DESIGN_TOKENS.md', exact: true });
+  await expect(reference).toHaveAttribute('href', '#reference-design-md');
+  await expect(draft).toHaveAttribute('href', '#starter-design-evidence');
+  await expect(draft).toHaveAccessibleDescription(/مش نسخة معتمدة/);
+  await expect(draft.locator('bdi')).toHaveAttribute('dir', 'ltr');
+  for (const link of [reference, draft]) {
+    await expect(link).not.toHaveAttribute('download');
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  await input.press('Enter');
+  await expect(reference).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#reference-design-md')).toBeFocused();
+  await page.locator('#reference-design-md').getByRole('link', { name: 'ارجع لفهرس القوالب' }).press('Enter');
+  await expect(input).toHaveValue('DESIGN.md');
+
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await draft.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-design-evidence');
+  const summary = page.locator('summary#starter-design-evidence');
+  await expect(summary).toBeFocused();
+  await expect(summary.locator('..').locator('pre')).toContainText('UNKNOWN');
+  expect(downloads).toBe(0);
+  await input.fill('DESIGN_TOKENS.md');
+  await expect(draft).toHaveCount(0);
+  await expect(search.getByRole('link', { name: /افتح مسودة المشروع.*DESIGN_TOKENS.md/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
