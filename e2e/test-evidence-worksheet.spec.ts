@@ -511,3 +511,28 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('QA records a checked field separately from an unchecked field in the same record', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-unreached-assertion');
+    const summary = page.locator('summary#qa-proof-unreached-assertion');
+    await expect(summary).toBeFocused();
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const example = panel.getByRole('region', { name: 'فحصنا العنوان ونجح. هل تأكّد موعد الواجب؟', exact: true });
+    await expect(example).toContainText('«العنوان طابق» و«الموعد لم يُفحص»');
+    await expect(example).toContainText('قراءة السجل مش نفس التحقّق من كل حقوله');
+    await panel.getByRole('link', { name: 'افتح قالب تسجيل التحقّق الذي نُفّذ', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/أكثر من حقل:.*اسم كل حقل.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/العنوان طابق/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
