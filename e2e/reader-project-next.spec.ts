@@ -308,3 +308,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`project steps and required outputs link directly to each other (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/project-idea-mvp';
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      await page.goto(route + '#reader-steps');
+      const steps = page.getByRole('region', { name: 'خطوات التطبيق على مشروعك', exact: true });
+      const outputs = page.getByRole('region', { name: 'المخرجات المطلوبة:', exact: true });
+      const toOutputs = steps.getByRole('link', { name: 'شوف شو لازم تطلّع من الخطوات', exact: true });
+      const toSteps = outputs.getByRole('link', { name: 'افتح خطوات إعداد هالمخرجات', exact: true });
+      for (const link of [toOutputs, toSteps]) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await toOutputs.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-outputs');
+      await expect(outputs).toBeFocused();
+      await expect(outputs).toBeInViewport();
+      await expect(outputs.getByText('docs/PROJECT_CONTEXT.md', { exact: true })).toBeVisible();
+      await expect(outputs.getByRole('link')).toHaveCount(1);
+      await page.keyboard.press('Tab');
+      await expect(toSteps).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-steps');
+      await expect(steps.getByRole('heading')).toBeFocused();
+      expect(downloads).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:project-idea-mvp'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(toOutputs).toBeHidden();
+      await expect(toSteps).toBeHidden();
+      await expect(outputs.getByText('docs/PROJECT_CONTEXT.md', { exact: true })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -158,7 +158,8 @@ test('the stable reader outputs link works without scripts', async ({ browser, b
     await expect(outputs).toBeFocused();
     await expect(outputs).toBeInViewport();
     await expect(outputs).toContainText('docs/SRS.md');
-    await expect(outputs.getByRole('link')).toHaveCount(0);
+    await expect(outputs.getByRole('link', { name: /docs\/SRS[.]md/ })).toHaveCount(0);
+    await expect(outputs.getByRole('link', { name: 'افتح خطوات إعداد هالمخرجات' })).toHaveAttribute('href', '#reader-steps');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

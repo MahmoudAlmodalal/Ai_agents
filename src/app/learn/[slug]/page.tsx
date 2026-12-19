@@ -179,6 +179,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               ))}
             </div>
             <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هاي المخرجات اللي بتجهّزها في مشروعك. ظهور اسم ملف هون مش رابط لتنزيله.</p>
+            {!!topic.steps?.length && (
+              <a href={`#${READER_ANCHORS.steps}`} className={`no-print mt-2 ${projectActionClass}`}>افتح خطوات إعداد هالمخرجات</a>
+            )}
           </section>
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">
@@ -300,6 +303,9 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   className={projectActionClass}>
                   {linkedPrompts.length === 1 ? <>افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} /></> : 'اختَر من برومبتات التطبيق'}
                 </a>}
+                {!!topic.outputs?.length && (
+                  <a href={`#${READER_ANCHORS.outputs}`} className={projectActionClass}>شوف شو لازم تطلّع من الخطوات</a>
+                )}
               </nav>
             </section>
           )}
