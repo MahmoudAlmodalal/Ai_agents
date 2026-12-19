@@ -411,7 +411,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.locator(javaScriptEnabled ? '#stitch-assignment-title' : '#assignment')).toBeFocused();
       const nav = page.getByRole('navigation', { name: 'اختصارات التكليف' });
       const shortcuts = nav.getByRole('link');
-      await expect(shortcuts).toHaveCount(4);
+      await expect(shortcuts).toHaveCount(5);
       for (const shortcut of await shortcuts.all()) {
         const hash = (await shortcut.getAttribute('href'))!;
         const target = page.locator(hash);
@@ -466,6 +466,43 @@ test('related Stitch session lessons can open the explanation or exact practice 
     await expect(page.locator('#reader-steps')).toBeFocused();
     await expect(page.locator('#reader-steps')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('Stitch example preserves different status meanings in forced colors without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/stitch-to-frontend#assignment');
+    const jump = page.getByRole('navigation', { name: 'اختصارات التكليف' }).getByRole('link', { name: 'تمييز الحالات بدون لون' });
+    await jump.press('Enter');
+    const summary = page.locator('#stitch-status-without-color');
+    await expect(summary).toBeFocused();
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const preview = panel.getByRole('list', { name: 'معاينة نص حالتي الطلب' });
+    const first = preview.getByRole('listitem').filter({ hasText: 'طلب تجريبي ١٧' });
+    const last = preview.getByRole('listitem').filter({ hasText: 'طلب تجريبي ٢٤' });
+    const backgrounds = () => preview.locator('[data-stitch-status-label]').evaluateAll(nodes =>
+      nodes.map(node => getComputedStyle(node).backgroundColor));
+    expect(new Set(await backgrounds()).size).toBe(2);
+    await page.emulateMedia({ forcedColors: 'active' });
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches)).toBe(true);
+    expect(new Set(await backgrounds()).size).toBe(1);
+    await expect(first.getByText('قيد المراجعة', { exact: true })).toBeVisible();
+    await expect(last.getByText('الحالة غير معروفة: تعذّر تحميلها', { exact: true })).toBeVisible();
+    await expect(panel).toContainText('هذا مش رفض');
+    await expect(panel).toContainText('مش دليل إن الخادم رجّع الحالة أو إن قارئ الشاشة أعلنها');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const link = panel.getByRole('link', { name: 'افتح مسودة لتوثيق فحص الحالات' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-test-results');
+    const draft = page.locator('#starter-test-results');
+    if (await draft.locator('..').getAttribute('open') === null) await draft.press('Enter');
+    await expect(draft.locator('..').locator('pre')).toHaveText(PROJECT_TEST_RESULTS_DRAFT.markdown, { useInnerText: true });
   } finally {
     await context.close();
   }

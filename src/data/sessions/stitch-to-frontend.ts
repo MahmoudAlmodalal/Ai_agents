@@ -1214,6 +1214,7 @@ export const sessionClosingHtml = `
       <li><a href="#stitch-assignment-first-task" class="${assignmentJump}">دليل أول مهمة</a></li>
       <li><a href="#stitch-assignment-link-names" class="${assignmentJump}">تمييز روابط الطلبات</a></li>
       <li><a href="#stitch-mobile-tab-order" class="${assignmentJump}">فحص ترتيب الكيبورد</a></li>
+      <li><a href="#stitch-status-without-color" class="${assignmentJump}">تمييز الحالات بدون لون</a></li>
       <li><a href="#stitch-assignment-submission" class="${assignmentJump}">معايير التسليم</a></li>
     </ul>
   </nav>
@@ -1263,6 +1264,28 @@ export const sessionClosingHtml = `
     </dl>
     <a href="/templates#starter-test-results" class="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة توثيق ترتيب التنقّل</a>
     <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
+    ${assignmentReturn}
+  </details>
+
+  <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+    <summary id="stitch-status-without-color" class="min-h-[44px] cursor-pointer py-2 font-bold ${assignmentFocus}">مثال: إذا اختفى اللون، بتقدر تميّز حالة الطلب؟</summary>
+    <p class="mt-2 text-sm leading-7"><strong>حالة افتراضية في BorrowHub:</strong> كانت الواجهة تعرض لكل طلب نقطة ملوّنة فقط. في الطلب الأول نعرف إنه قيد المراجعة. في الثاني تعذّر تحميل الحالة، فما منعرف قرار الطلب. هذا مش رفض، وما بنعامله كأنه قيد المراجعة.</p>
+    <ul aria-label="معاينة نص حالتي الطلب" class="mt-3 grid gap-2 text-sm leading-6 sm:grid-cols-2">
+      <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-2">
+        <strong>طلب تجريبي ١٧</strong>
+        <span data-stitch-status-label class="mt-1 block rounded-md bg-amber-100 px-2 py-1 text-amber-950 dark:bg-amber-950 dark:text-amber-100">قيد المراجعة</span>
+      </li>
+      <li class="min-w-0 rounded-lg border border-[var(--border-color)] p-2">
+        <strong>طلب تجريبي ٢٤</strong>
+        <span data-stitch-status-label class="mt-1 block rounded-md bg-rose-100 px-2 py-1 text-rose-950 dark:bg-rose-950 dark:text-rose-100">الحالة غير معروفة: تعذّر تحميلها</span>
+      </li>
+    </ul>
+    <dl class="mt-3 space-y-2 text-sm leading-7">
+      <div><dt class="font-bold">شو تتوقّع؟</dt><dd>يظل النص ظاهر بجانب رقم الطلب حتى لو المتصفح غيّر الألوان. اللون المساعد ممكن يضل، بس مش هو اللي يحدّد المعنى.</dd></div>
+      <div><dt class="font-bold">شو تسجّل بعد الفحص؟</dt><dd>شغّل الواجهة بعرض موبايل مع وضع الألوان القسرية أو وضع التباين المتاح. سجّل المتصفح والوضع والنص اللي ظهر لكل طلب. إذا ما جرّبت الوضع، اكتب «لم يُنفّذ».</dd></div>
+      <div><dt class="font-bold">شو ما بيثبته؟</dt><dd>ظهور النص بالمعاينة التمثيلية دليل على عرض الواجهة فقط، مش دليل إن الخادم رجّع الحالة أو إن قارئ الشاشة أعلنها عند التغيير.</dd></div>
+    </dl>
+    <a href="/templates#starter-test-results" class="mt-2 ${assignmentJump}">افتح مسودة لتوثيق فحص الحالات</a>
     ${assignmentReturn}
   </details>
 
