@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(19);
+      await expect(links).toHaveCount(20);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -379,6 +379,42 @@ test('an unreadable source is not scored as a source that omits a date', async (
       page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('reviewers can disagree on one unchanged answer without overwriting the original verdict', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    await page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' })
+      .getByRole('link', { name: 'نفس الرد ومراجعان اختلفوا بالحكم' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-review-disagreement');
+    const summary = page.locator('#draft-case-review-disagreement');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('لا تحسبهما ردّين');
+    await expect(example).toContainText('الرد طابق الأول وخالف الثاني');
+    await expect(example).toContainText('احتفظ بالحكم الأول ونسخة المعيار');
+    await expect(example).toContainText('راجع نفس الردود المتأثرة');
+    await expect(example).toContainText('ما شغّلنا نموذجًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق اختلاف المراجعين' }).press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا اختلف المراجعون: \[معرّف الرد نفسه، نسخة المعيار، الحكمان وسببهما، التوضيح المعتمد ونسخته، الحالات المتأثرة والحكم بعد إعادة المراجعة/);
+    await expect(field).not.toHaveValue(/الرد طابق الأول وخالف الثاني/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

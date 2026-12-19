@@ -42,6 +42,7 @@ const draftCases = [
   ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
   ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
   ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
+  ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
   ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
 ] as const;
 
@@ -320,6 +321,20 @@ export function DraftReviewExample() {
         <p>الأرقام للتوضيح فقط. ما شغّلنا نموذجًا أو فحصنا الحفظ هون.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المراجعة الجزئية</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-review-disagreement" className={styles.jumpTarget}>مراجعان شافوا نفس الرد. ليش واحد قبله والثاني رفضه؟</summary>
+        <p><strong>مثال افتراضي:</strong> النص بيقول «جهّز ٣ شرائح عن الشبكات، بعد الحصّة». الرد اقترح العنوان وترك تاريخ التسليم فارغًا، لكنه ما نقل «بعد الحصّة» لخانة الملاحظات. المعيار الأول قال بس «لا تخمّن موعدًا».</p>
+        <dl className={styles.concepts}>
+          <div><dt>نفس الرد، مش تجربتين للنموذج</dt><dd>المراجع الأول اعتبر غياب التاريخ مطابقًا. الثاني اعتبر ضياع عبارة «بعد الحصّة» مشكلة. سجّل الرأيين وحدّد الجزء المختلف عليه؛ لا تحسبهما ردّين ولا تعتبر واحدًا منهما النتيجة النهائية قبل توضيح المتطلّب.</dd></div>
+          <div><dt>خلّي القاعدة قابلة للفحص</dt><dd>اتّفقوا مع صاحب المتطلّب على معيارين: لا تستنتج تاريخًا من عبارة غير كافية، واحتفظ بالعبارة للمراجعة إذا كانت قيدًا على التسليم. حسب هذا القرار الافتراضي، الرد طابق الأول وخالف الثاني؛ ما بنعبّي التاريخ من عندنا.</dd></div>
+          <div><dt>كيف تعيد المراجعة بعد التوضيح؟</dt><dd>احتفظ بالحكم الأول ونسخة المعيار. راجع نفس الردود المتأثرة بالمعيار المحدّث، مش بس الرد المختلف عليه، ودوّن الأحكام الجديدة منفصلة. إذا غيّرت البرومبت وشغّلت حالات من جديد، سجّلها جولة أخرى.</dd></div>
+        </dl>
+        <p>هذا مثال على مراجعة رد مكتوب للتوضيح؛ ما شغّلنا نموذجًا أو فحصنا الحفظ هون.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق اختلاف المراجعين</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>
