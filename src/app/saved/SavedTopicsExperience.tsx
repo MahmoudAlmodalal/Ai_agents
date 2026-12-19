@@ -115,7 +115,8 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   </a>;
 }
 
-type SavedReadingPart = 'diagram' | 'steps';
+const savedReadingParts = ['diagram', 'steps', 'quiz'] as const;
+type SavedReadingPart = (typeof savedReadingParts)[number];
 
 export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
   const [query, setQuery] = useState('');
@@ -186,10 +187,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const recallReadingLink = () => {
       const entry = window.history.state?.[SAVED_SEARCH_HISTORY_KEY];
       const slug = entry?.readingSlug;
-      if (!window.location.hash && typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug)) {
-        const part = entry.readingPart;
-        setReturnToReader({ slug, part: part === 'diagram' || part === 'steps' ? part : undefined });
-      }
+      if (typeof slug !== 'string' || !/^[a-z0-9-]+$/.test(slug)) return;
+      const part = savedReadingParts.find(kind => kind === entry.readingPart);
+      const hash = window.location.hash;
+      if (!hash || (part && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part });
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) recallReadingLink();
@@ -212,10 +213,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   useEffect(() => {
     if (loading || !returnToReader) return;
     setReturnToReader(null);
-    if (window.location.hash || document.activeElement !== document.body) return;
-    const card = document.getElementById(savedLessonFragment(returnToReader.slug))?.closest('article');
-    const shortcutSelector = returnToReader.part === 'diagram' ? 'a[data-saved-offline-diagram-slug]'
-      : returnToReader.part === 'steps' ? 'a[data-saved-offline-steps-slug]' : null;
+    const hash = window.location.hash;
+    const returningToLinkedCard = Boolean(returnToReader.part && readSavedLessonFragment(hash) === returnToReader.slug);
+    if (hash && !returningToLinkedCard) return;
+    const heading = document.getElementById(savedLessonFragment(returnToReader.slug));
+    if (document.activeElement !== document.body && !(returningToLinkedCard && document.activeElement === heading)) return;
+    const card = heading?.closest('article');
+    const shortcutSelector = returnToReader.part ? `a[data-saved-offline-${returnToReader.part}-slug]` : null;
     const link = (shortcutSelector ? card?.querySelector<HTMLAnchorElement>(shortcutSelector) : null)
       ?? card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
     (link ?? searchInput.current ?? savedHeading.current)?.focus();
@@ -237,9 +241,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const readingSlug = link.hasAttribute('data-saved-lesson-read')
       ? link.getAttribute('href')?.match(/^\/learn\/([a-z0-9-]+)$/)?.[1]
       : undefined;
-    const diagramSlug = link.dataset.savedOfflineDiagramSlug;
-    const stepsSlug = link.dataset.savedOfflineStepsSlug;
-    keepSearchInCurrentEntry(query, stepsSlug ?? diagramSlug ?? readingSlug, stepsSlug ? 'steps' : diagramSlug ? 'diagram' : undefined);
+    const part = savedReadingParts.find(kind => link.hasAttribute(`data-saved-offline-${kind}-slug`));
+    const shortcutSlug = part ? link.getAttribute(`data-saved-offline-${part}-slug`) : null;
+    keepSearchInCurrentEntry(query, shortcutSlug ?? readingSlug, part);
   };
 
   const clearSearch = () => {

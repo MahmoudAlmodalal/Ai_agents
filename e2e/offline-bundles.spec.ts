@@ -3452,3 +3452,37 @@ test('saved practice steps open from verified offline HTML and Back preserves se
   expect(await page.evaluate(key => localStorage.getItem(key), 'ai-agents-reader-place-v1:' + TOPIC_SLUG)).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('returning from a saved quiz restores its own shortcut from the list and a direct card link', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = await activeBundle(page);
+  expect(original?.payload.metadata.quiz?.questionCount).toBeGreaterThan(0);
+  await page.goto('/saved');
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  for (const savedPath of ['/saved', '/saved#saved-lesson-user-flow-modeling']) {
+    const loaded = await page.goto(savedPath);
+    expect((loaded ?? await page.reload())?.fromServiceWorker()).toBe(true);
+    const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    await search.fill(TOPIC_SLUG);
+    const link = page.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ });
+    await expect(link).toHaveAttribute('href', TOPIC + '#reader-quiz');
+    const [response] = await Promise.all([
+      page.waitForResponse(res => res.request().isNavigationRequest() && new URL(res.url()).pathname === TOPIC),
+      link.press('Enter'),
+    ]);
+    expect(response.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole('heading', { name: 'فحص ذاتي للمفاهيم', exact: true })).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL(savedPath);
+    await expect(search).toHaveValue(TOPIC_SLUG);
+    await expect(link).toBeFocused();
+  }
+  expect(await activeBundle(page)).toEqual(original);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
