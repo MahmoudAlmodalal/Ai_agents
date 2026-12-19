@@ -29,6 +29,7 @@ import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSecti
 import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
@@ -599,6 +600,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <Link href="/faq#faq-question-offline-preflight" prefetch={false} className="mt-2 ms-3 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               كيف أتأكد من النسخة قبل ما أفصل النت؟
             </Link>
+            <div className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 pb-2">
+              <Link href={`/dashboard#${COURSE_MATERIALS_DOWNLOAD_ID}`} prefetch={false} aria-describedby="saved-share-materials-scope"
+                className="inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                افتح خيار حزمة مواد الدورة للمشاركة
+              </Link>
+              <p id="saved-share-materials-scope" className="text-xs leading-6 text-[var(--text-muted)]">رابط النسخة المحفوظة هون ما بينقلها لزميلك. الحزمة بتضم مواد الدورة بدون سجلاتك أو تخصيصاتك، ومش نسخة من قائمة محفوظاتك. فتح الخيار ما ببلّش التنزيل.</p>
+            </div>
             </nav>}
           </div>
 

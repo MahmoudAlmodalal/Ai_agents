@@ -256,3 +256,29 @@ test('going offline moves focus only when a focused help link disappears', async
   await expect(guide).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved lessons lead to shareable course materials without transferring local copies or automatically downloading', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const downloads: string[] = [];
+  page.on('download', item => downloads.push(item.suggestedFilename()));
+  await page.goto('/saved');
+  const help = page.getByRole('navigation', { name: 'مساعدة الحفظ عند الاتصال' });
+  await expect(page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true })).toBeVisible();
+  const link = help.getByRole('link', { name: 'افتح خيار حزمة مواد الدورة للمشاركة' });
+  await expect(link).toHaveAccessibleDescription(/ما بينقلها لزميلك.*بدون سجلاتك أو تخصيصاتك.*ما ببلّش التنزيل/);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(link).toHaveAttribute('href', '/dashboard#course-materials-download');
+  await link.focus();
+  await context.setOffline(true);
+  await expect(link).toHaveCount(0);
+  await expect(page.getByRole('status', { name: 'حالة الاتصال للمساعدة' })).toBeFocused();
+  await context.setOffline(false);
+  await expect(link).toBeFocused();
+  await link.press('Enter');
+  await expect(page).toHaveURL('/dashboard#course-materials-download');
+  await expect(page.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'نسخة لسجلاتك الخاصة', exact: true })).not.toBeFocused();
+  expect(downloads).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
