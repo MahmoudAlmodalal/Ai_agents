@@ -280,6 +280,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 {hasChecklist && <a href={`#${READER_ANCHORS.checklist}`} className={projectActionClass}>افتح قائمة تحقق التطبيق</a>}
                 {learningContent && <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع ناتج الخطوات</a>}
                 {hasContents && <BackToReaderContents />}
+                {diagramSources && <a href={`#${READER_ANCHORS.diagram}`} className={projectActionClass}>ارجع لمعاينة المخطط</a>}
                 {linkedPrompts.length > 0 && <a
                   href={linkedPrompts.length === 1 ? `/prompts/${linkedPrompts[0].slug}` : '#reader-related-prompts'}
                   className={projectActionClass}>
@@ -318,6 +319,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   تصيير محلي
                 </span>
               </div>
+              {!!topic.steps?.length && <div className="no-print">
+                <p id="reader-diagram-apply-help" className="text-sm leading-6 text-[var(--text-muted)]">المعاينة بتشرح الفكرة. اختَر حالة من مشروعك وراجع قرارًا أو علاقة في مخططك، بدل ما تعتبر ظهور الرسم دليلًا إن السلوك صحيح.</p>
+                <a href={`#${READER_ANCHORS.steps}`} aria-describedby="reader-diagram-apply-help" className={`mt-2 ${projectActionClass}`}>افتح خطوات تطبيق المخطط</a>
+              </div>}
               <LessonDiagramWithoutScripts slug={topic.slug} sources={diagramSources} />
               <div data-lesson-mermaid-interactive>
                 <MermaidViewer key={topic.slug} topic={{ id: topic.id, slug: topic.slug }} sources={diagramSources} contentVersion={learningContent?.contentVersion ?? null} deferUntilVisible />

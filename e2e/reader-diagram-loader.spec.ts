@@ -342,3 +342,33 @@ test('scrolling a diagram with arrow keys does not switch the preview to another
   await expect(dialog).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`diagram and application steps link in both directions (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/user-flow-modeling';
+      await page.goto(route + '#reader-diagram');
+      const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي', exact: true });
+      const apply = diagram.getByRole('link', { name: 'افتح خطوات تطبيق المخطط', exact: true });
+      await expect(apply).toHaveAccessibleDescription(/راجع قرارًا أو علاقة في مخططك/);
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-steps');
+      const steps = page.getByRole('region', { name: 'خطوات التطبيق على مشروعك', exact: true });
+      await expect(steps.getByRole('heading')).toBeFocused();
+      await expect(steps.getByRole('list')).toContainText('docs/user-flow.md');
+      const back = steps.getByRole('link', { name: 'ارجع لمعاينة المخطط', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#reader-diagram');
+      await expect(diagram.getByRole('heading')).toBeFocused();
+      await expect(diagram.getByRole('heading')).toBeInViewport();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:user-flow-modeling'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
