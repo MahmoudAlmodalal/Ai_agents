@@ -144,6 +144,14 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
     await expect(performance).toBeFocused();
     await expect(performance.locator('..')).toContainText('المقارنة مع النسخة السابقة لم تُنفّذ');
     await expect(performance.locator('..')).toContainText('لنفس البحث والبيانات وظروف التشغيل');
+    const retest = caseExample.getByText('أعدت الفحص بعد الإصلاح. شو أعرض عن النتيجتين؟', { exact: true });
+    expect((await retest.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await retest.press('Enter');
+    await expect(retest).toBeFocused();
+    const retestExample = retest.locator('..');
+    await expect(retestExample.getByText('FOCUS-01-A').locator('xpath=ancestor::div[1]')).toContainText('فشل على النسخة «أ»');
+    await expect(retestExample.getByText('FOCUS-01-B').locator('xpath=ancestor::div[1]')).toContainText('التفعيل والحفظ لم يُفحصا في الإعادة');
+    await expect(retestExample).toContainText('نتيجة الإعادة ما بتمسح الفشل الأول');
     const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/الادّعاء الذي يدعمه الدليل:.*للدور والبيئة والنسخة/);
     await expect(source).toHaveValue(/إذا جمعت أكثر من نتيجة:.*الحالة والنسخة لكل دليل.*لم تُفحص/);
@@ -153,7 +161,17 @@ test('portfolio evidence narrows a broad claim and leaves the downloadable sheet
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md' }).press('Enter'),
     ]);
-    expect(await readFile(await download.path(), 'utf8')).toBe(await source.inputValue());
+    const downloaded = await readFile(await download.path(), 'utf8');
+    expect(downloaded).toBe(await source.inputValue());
+    expect(downloaded).not.toMatch(/FOCUS-01-[AB]|أعدنا فحص الوصول للزر/);
+    const keyboard = retestExample.getByRole('link', { name: 'راجع الفرق بين الوصول للزر وتفعيله' });
+    expect((await keyboard.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await keyboard.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-keyboard-path');
+    await expect(page.locator('#qa-proof-keyboard-path')).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
     const related = caseExample.getByRole('link', { name: 'راجع مثال خطوة نجحت وخطوة لم تُفحص' });
     expect((await related.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await related.press('Enter');
