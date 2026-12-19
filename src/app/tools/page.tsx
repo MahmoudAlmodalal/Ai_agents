@@ -15,6 +15,10 @@ type ToolsReturn = { from: string; destination: string; toolName?: string; query
 // The handoff exists only in this document's JS memory. No search is serialized.
 let pendingToolsReturn: ToolsReturn | null = null;
 
+const FIRST_AGENT_SAMPLE_NAME = 'sample-scope.md';
+const FIRST_AGENT_SAMPLE = '# سجل قرارات تدريبي\n\n- حالة قرار تمديد الإعارة: التمديد غير محسوم.\n';
+
+
 export default function ToolsPage() {
   const [ready, setReady] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
@@ -176,6 +180,15 @@ export default function ToolsPage() {
             <section aria-labelledby="first-agent-trial" className="mt-4 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)] sm:p-4">
               <h3 id="first-agent-trial" className="scroll-mt-28 text-base font-black text-[var(--text-main)]">قبل الشغل الحقيقي: جرّب قراءة ملف واحد</h3>
               <p><strong className="text-[var(--text-main)]">حضّر تجربة صغيرة:</strong> استخدم مجلدًا تدريبيًا منفصلًا فيه ملف اصطناعي واحد، من غير ربط حسابات المشروع. استخدم وضع القراءة فقط إذا أداتك بتدعمه، وتحقّق من الإعداد نفسه؛ كتابة «لا تعدّل» مش قفل للكتابة.</p>
+              <details className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+                <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">حضّر ملف التدريب الاصطناعي</summary>
+                <p id="first-agent-file-help" className="text-xs leading-6">نزّل الملف وحطّه وحده في مجلّد التدريب. محتوى الملف للمقارنة بعد التجربة؛ لا تلصقه في الطلب حتى تقدر تفرّق بين قراءة الملف وتكرار الجواب اللي أعطيته.</p>
+                <pre aria-label="محتوى ملف التدريب الاصطناعي" className="my-2 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-2 font-mono text-xs leading-6">{FIRST_AGENT_SAMPLE}</pre>
+                <a href={`data:text/markdown;charset=utf-8,${encodeURIComponent(FIRST_AGENT_SAMPLE)}`} download={FIRST_AGENT_SAMPLE_NAME}
+                  aria-describedby="first-agent-file-help" className="mb-2 inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-1 rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  نزّل ملف التدريب: <bdi dir="ltr">{FIRST_AGENT_SAMPLE_NAME}</bdi>
+                </a>
+              </details>
               <p><strong className="text-[var(--text-main)]">الطلب:</strong> «اقرأ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>sample-scope.md</code></bdi> فقط. انقل حالة قرار تمديد الإعارة والسطر اللي استندت إله. إذا الملف ما فتح، احكِ إنه ما انقرأ بدل ما تخمّن.» لا تكتب الحالة المتوقّعة في نص الطلب.</p>
               <dl className="space-y-1">
                 <div><dt className="inline font-bold text-[var(--text-main)]">إذا قرأ الملف:</dt>{' '}<dd className="inline">قارن السطر بجملتك الأصلية «التمديد غير محسوم». تطابقه دليل على هذه القراءة فقط، مش على قدرة الوكيل يعدّل بأمان أو على جاهزية مشروعك.</dd></div>

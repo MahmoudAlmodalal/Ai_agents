@@ -1623,3 +1623,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the first agent exercise offers exact synthetic file bytes without including the answer in the prompt', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/tools#first-agent-trial';
+    let downloads = 0;
+    page.on('download', () => { downloads++; });
+    await page.goto(route);
+    const trial = page.getByRole('region', { name: 'قبل الشغل الحقيقي: جرّب قراءة ملف واحد', exact: true });
+    const summary = trial.locator('summary');
+    await expect(summary).toHaveText('حضّر ملف التدريب الاصطناعي');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const preview = trial.getByLabel('محتوى ملف التدريب الاصطناعي');
+    await expect(preview).toBeHidden();
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(preview).toBeVisible();
+    const expected = '# سجل قرارات تدريبي\n\n- حالة قرار تمديد الإعارة: التمديد غير محسوم.\n';
+    expect(await preview.textContent()).toBe(expected);
+    const prompt = trial.getByText('الطلب:', { exact: true }).locator('..');
+    await expect(prompt).toContainText('sample-scope.md');
+    await expect(prompt).not.toContainText('التمديد غير محسوم');
+    const downloadLink = trial.getByRole('link', { name: 'نزّل ملف التدريب: sample-scope.md', exact: true });
+    await expect(downloadLink).toHaveAccessibleDescription(/لا تلصقه في الطلب/);
+    expect((await downloadLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(downloads).toBe(0);
+    await context.setOffline(true);
+    const [file] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    expect(file.suggestedFilename()).toBe('sample-scope.md');
+    expect(readFileSync(await file.path(), 'utf8')).toBe(expected);
+    await expect(page).toHaveURL(route);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
