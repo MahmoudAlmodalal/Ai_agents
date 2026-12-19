@@ -443,14 +443,17 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-5xl">لوحة تعلّمي</h1>
           <p className="mt-4 text-sm leading-8 text-[var(--text-muted)] sm:text-base">فتح الدرس يسجّل زيارة فقط. إرسال فحص المفاهيم يسجّل محاولة، واختيار حكم على تمرين يسجّل تقييمك أنت. هذه سجلات منفصلة على هذا المتصفح، وليست نسبة إكمال للمقرر أو تقييمًا مستقلًا لمشروعك.</p>
           {latestVisitedTopic && <div data-dashboard-reading-entry="" className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-            <Link href={`/learn/${latestVisitedTopic.slug}`} prefetch={false} aria-describedby="dashboard-last-visit-help"
-              className="inline-flex min-h-[44px] max-w-full items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <Link id="dashboard-latest-visit-shortcut" href={`/learn/${latestVisitedTopic.slug}`} prefetch={false} aria-describedby="dashboard-last-visit-help"
+              className="inline-flex min-h-[44px] max-w-full scroll-mt-28 items-center rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               <span>افتح آخر موضوع زرته: {latestVisitedTopic.title}</span>
             </Link>
             <p id="dashboard-last-visit-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
               الرابط بيفتح بداية الموضوع. رابط المتابعة بيظهر هون بس إذا حفظت قسمًا من هذه النسخة بنفسك.
             </p>
             {latestVisitedTopic.readingPlace && <RecentReaderPlace topic={latestVisitedTopic} placeInfo={latestVisitedTopic.readingPlace} latest />}
+            {validRecent.length > 1 && <div className="mt-1">
+              <a href="#dashboard-recent-lesson-list" className={storageStatusLinkClass}>شوف باقي الدروس اللي زرتها</a>
+            </div>}
           </div>}
           {hasUnlinkedLatestVisit && <div className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <p id="dashboard-unlinked-visit-help" className="text-sm leading-7 text-[var(--text-muted)]">آخر زيارة محفوظة، بس ما قدرنا نربطها بدرس في الفهرس الحالي. إذا في درس أقدم بالقائمة، بتقدر تفتحه منها؛ مش هو آخر زيارة.</p>
@@ -559,7 +562,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
 
     <div className="mt-6 grid gap-5 lg:grid-cols-2">
       <ActivitySection testId="section-recent-views" title="زيارات المواضيع الأخيرة" icon={Clock3} description="وفق قرار صاحب المقرر، فتح الموضوع يسجل زيارة حديثة فقط ولا يسجل إكماله. يعرض آخر خمسة موضوعات دون مؤشر إنجاز. يظهر رابط متابعة فقط للقسم اللي حفظته بنفسك في هذا المتصفح.">
-        {validRecent.length ? <ol className="space-y-2">{validRecent.map((topic, index) => {
+        {validRecent.length ? <div id="dashboard-recent-lesson-list" tabIndex={-1} role="region" aria-label="قائمة الدروس التي زرتها"
+          className="scroll-mt-28 rounded-md [&:not(:target)>a[data-latest-return]]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {latestVisitedTopic && validRecent.length > 1 && <a data-latest-return href="#dashboard-latest-visit-shortcut" className={`mb-2 ${storageStatusLinkClass}`}>ارجع لاختصار آخر موضوع زرته</a>}
+          <ol className="space-y-2">{validRecent.map((topic, index) => {
           return <li key={topic.slug} data-dashboard-reading-entry="" className="rounded-xl bg-[var(--bg-card-subtle)] p-3">
             <div className="flex items-center justify-between gap-3">
               <span className="shrink-0 text-xs text-[var(--text-muted)]">{index + 1}</span>
@@ -579,7 +585,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             )}
             {topic.assessment && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.rubric} label="افتح معايير مراجعة التمرين" />}
           </li>;
-        })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        })}</ol></div> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.recentStatus, unresolvedRecent.length ? 'في زيارات محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد زيارات حديثة محفوظة.', 'تعذرت قراءة قائمة الزيارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         {validRecent.some(topic => topic.assessment) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">فتح معايير المراجعة بيوصلك للتمرين. ما بيسجّل تقييمًا؛ الحكم ينحفظ بس لما تختاره أنت.</p>}
         <details className="mt-3 rounded-xl border border-[var(--border-color)] px-3 text-sm leading-6 text-[var(--text-muted)]">
           <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الزيارة وموضع القراءة والمحاولة؟</summary>
