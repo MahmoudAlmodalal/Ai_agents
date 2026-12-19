@@ -9,8 +9,21 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+      const groups = [
+        ['هل الاقتراح مستند للمصدر؟', 6, 'draft-case-source-access'],
+        ['شو تغيّر قبل التأكيد؟', 6, 'draft-case-cancelled'],
+        ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
+        ['كيف نقارن جودة الردود؟', 5, 'draft-case-review-disagreement'],
+      ] as const;
+      await expect(index.getByRole('region')).toHaveCount(groups.length);
+      for (const [name, count, sample] of groups) {
+        const group = index.getByRole('region', { name, exact: true });
+        await expect(group.getByRole('link')).toHaveCount(count);
+        await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
+      }
       const links = index.getByRole('link');
       await expect(links).toHaveCount(21);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(21);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -26,7 +39,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(back).toBeFocused();
         await back.press('Enter');
         await expect(page).toHaveURL('/learn/production/16#draft-case-index');
-        await expect(index.getByRole('heading')).toBeFocused();
+        await expect(index.getByRole('heading', { name: 'أمثلة مراجعة اقتراح الذكاء', exact: true })).toBeFocused();
         await expect(details).toHaveAttribute('open', '');
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

@@ -23,28 +23,52 @@ const reviewCases = [
   },
 ] as const;
 
-const draftCases = [
-  ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
-  ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
-  ['draft-case-source-access', 'المصدر لا يذكر الموعد، ولا تعذّر فتحه؟'],
-  ['draft-case-source-version', 'اقتباس صحيح من نسخة قديمة'],
-  ['draft-case-confidence', 'نسبة ثقة عالية بلا دليل في النص'],
-  ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
-  ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
-  ['draft-case-omission', 'شرط مفقود من الاقتراح'],
-  ['draft-case-ambiguous', 'موعد لسه مش محسوم'],
-  ['draft-case-relative-date', '«بكرا» وتاريخ كتابة الملاحظة'],
-  ['draft-case-selection', 'حفظ المسودات المحدّدة فقط'],
-  ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
-  ['draft-case-edited', 'موعد أضافه الطالب'],
-  ['draft-case-saved-value', 'الاقتراح صحيح والقيمة المحفوظة مختلفة'],
-  ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
-  ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
-  ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
-  ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
-  ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
-  ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
-  ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
+const draftCaseGroups = [
+  {
+    id: 'source',
+    title: 'هل الاقتراح مستند للمصدر؟',
+    cases: [
+      ['draft-case-format', 'صيغة صحيحة ومعلومة غير مدعومة'],
+      ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
+      ['draft-case-source-access', 'المصدر لا يذكر الموعد، ولا تعذّر فتحه؟'],
+      ['draft-case-source-version', 'اقتباس صحيح من نسخة قديمة'],
+      ['draft-case-confidence', 'نسبة ثقة عالية بلا دليل في النص'],
+      ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
+    ],
+  },
+  {
+    id: 'before-save',
+    title: 'شو تغيّر قبل التأكيد؟',
+    cases: [
+      ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
+      ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
+      ['draft-case-omission', 'شرط مفقود من الاقتراح'],
+      ['draft-case-ambiguous', 'موعد لسه مش محسوم'],
+      ['draft-case-relative-date', '«بكرا» وتاريخ كتابة الملاحظة'],
+      ['draft-case-paraphrase', 'صياغة مختلفة بنفس المعنى'],
+    ],
+  },
+  {
+    id: 'saved',
+    title: 'شو أكّد الطالب وشو انحفظ؟',
+    cases: [
+      ['draft-case-selection', 'حفظ المسودات المحدّدة فقط'],
+      ['draft-case-edited', 'موعد أضافه الطالب'],
+      ['draft-case-saved-value', 'الاقتراح صحيح والقيمة المحفوظة مختلفة'],
+      ['draft-case-duplicates', 'تكرار المَهمّة أو تشابه العناوين'],
+    ],
+  },
+  {
+    id: 'quality',
+    title: 'كيف نقارن جودة الردود؟',
+    cases: [
+      ['draft-case-repeatability', 'نتائج مختلفة لنفس المدخل'],
+      ['draft-case-comparison', 'النموذج والبرومبت تغيّروا مع بعض'],
+      ['draft-case-missing-output', 'تقييم الجودة عند غياب الرد'],
+      ['draft-case-partial-review', 'وصلت الردود، بس المراجعة جزئية'],
+      ['draft-case-review-disagreement', 'نفس الرد ومراجعان اختلفوا بالحكم'],
+    ],
+  },
 ] as const;
 
 export function DraftReviewExample() {
@@ -71,7 +95,14 @@ export function DraftReviewExample() {
       <OpenDetailsFragment prefix="draft-case-" />
       <nav className={styles.lessonContents} aria-labelledby={draftCaseIndex}>
         <h3 id={draftCaseIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة مراجعة اقتراح الذكاء</h3>
-        <ul>{draftCases.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">
+          {draftCaseGroups.map(({ id, title, cases }) => (
+            <section key={id} aria-labelledby={`draft-example-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
+              <h4 id={`draft-example-group-${id}`} className="mb-1 text-sm font-bold">{title}</h4>
+              <ul>{cases.map(([target, label]) => <li key={target}><a href={`#${target}`}>{label}</a></li>)}</ul>
+            </section>
+          ))}
+        </div>
       </nav>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-format" className={styles.jumpTarget}>JSON صحيح، بس هل الموعد صحيح؟</summary>
