@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ReaderGlossaryTerms } from '@/src/components/ReaderGlossaryTerms';
+import { ReaderPromptIndexJump, ReaderPromptReferences } from '@/src/components/ReaderPromptReferences';
 import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
@@ -298,11 +299,11 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 {learningContent && <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع ناتج الخطوات</a>}
                 {hasContents && <BackToReaderContents />}
                 {diagramSources && <a href={`#${READER_ANCHORS.diagram}`} className={projectActionClass}>ارجع لمعاينة المخطط</a>}
-                {linkedPrompts.length > 0 && <a
-                  href={linkedPrompts.length === 1 ? `/prompts/${linkedPrompts[0].slug}` : '#reader-related-prompts'}
-                  className={projectActionClass}>
-                  {linkedPrompts.length === 1 ? <>افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} /></> : 'اختَر من برومبتات التطبيق'}
-                </a>}
+                {linkedPrompts.length === 1 ? (
+                  <a href={`/prompts/${linkedPrompts[0].slug}`} className={projectActionClass}>
+                    افتح برومبت التطبيق: <BidiText text={linkedPrompts[0].titleAr} />
+                  </a>
+                ) : linkedPrompts.length > 1 ? <ReaderPromptIndexJump className={projectActionClass} /> : null}
                 {!!topic.outputs?.length && (
                   <a href={`#${READER_ANCHORS.outputs}`} className={projectActionClass}>شوف شو لازم تطلّع من الخطوات</a>
                 )}
@@ -443,7 +444,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
             <h2 className="mb-3 text-base font-black text-[var(--text-main)]">روابط عملية</h2>
             {linkedPrompts.length > 0 && (
-              <nav aria-label="برومبتات مرتبطة بالدرس" className="no-print mb-4 border-b border-[var(--border-color)] pb-4">
+              <ReaderPromptReferences className="no-print mb-4 border-b border-[var(--border-color)] pb-4">
                 <h3 id="reader-related-prompts" tabIndex={-1} className={`text-sm font-black text-[var(--text-main)] ${jumpTarget}`}>برومبتات مرتبطة بالدرس</h3>
                 <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">الشرح والأمثلة بيوضّحوا الفكرة. البرومبت مسودة تعليمات بتكيّفها مع مشروعك: اختَر حسب المخرج اللي بدك تعمله وراجع النتيجة قبل اعتمادها.</p>
                 <ul className="mt-2 space-y-2">
@@ -451,6 +452,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                     <li key={prompt.slug} className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5">
                       <Link
                         href={`/prompts/${prompt.slug}`}
+                        data-reader-prompt-reference=""
                         prefetch={false}
                         className="flex min-h-[44px] items-center gap-2 rounded-lg py-1 text-sm font-bold leading-6 text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
@@ -461,8 +463,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت.</p>
-              </nav>
+                <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.</p>
+              </ReaderPromptReferences>
             )}
             {linkedPrompts.length > 1 && !!topic.steps?.length && (
               <a href={`#${READER_ANCHORS.steps}`} className={`no-print mb-3 ${projectActionClass}`}>ارجع من البرومبتات لخطوات التطبيق</a>
