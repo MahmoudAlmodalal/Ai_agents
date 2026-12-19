@@ -54,7 +54,9 @@ export default function ToolsPage() {
       const link = Array.from(links ?? []).find(item => item.href === returnLink.destination
         && item.dataset.courseToolTopic === returnLink.toolName);
       const active = document.activeElement;
-      if (!link || (active !== document.body && active !== document.documentElement && active !== link && active?.id !== 'main-content')) {
+      const restoredFragment = document.getElementById(window.location.hash.slice(1));
+      if (!link || (active !== document.body && active !== document.documentElement && active !== link
+          && active !== restoredFragment && active?.id !== 'main-content')) {
         finish();
         return;
       }
@@ -171,6 +173,17 @@ export default function ToolsPage() {
               <Link prefetch={false} href="/models#model-trial-template" aria-describedby="agent-or-model-comparison" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب مقارنة الجواب على نفس المهمة</Link>
               <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول اختيار الأداة حسب المرحلة</a>
             </nav>
+            <section aria-labelledby="first-agent-trial" className="mt-4 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)] sm:p-4">
+              <h3 id="first-agent-trial" className="scroll-mt-28 text-base font-black text-[var(--text-main)]">قبل الشغل الحقيقي: جرّب قراءة ملف واحد</h3>
+              <p><strong className="text-[var(--text-main)]">حضّر تجربة صغيرة:</strong> استخدم مجلدًا تدريبيًا منفصلًا فيه ملف اصطناعي واحد، من غير ربط حسابات المشروع. استخدم وضع القراءة فقط إذا أداتك بتدعمه، وتحقّق من الإعداد نفسه؛ كتابة «لا تعدّل» مش قفل للكتابة.</p>
+              <p><strong className="text-[var(--text-main)]">الطلب:</strong> «اقرأ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>sample-scope.md</code></bdi> فقط. انقل حالة قرار تمديد الإعارة والسطر اللي استندت إله. إذا الملف ما فتح، احكِ إنه ما انقرأ بدل ما تخمّن.» لا تكتب الحالة المتوقّعة في نص الطلب.</p>
+              <dl className="space-y-1">
+                <div><dt className="inline font-bold text-[var(--text-main)]">إذا قرأ الملف:</dt>{' '}<dd className="inline">قارن السطر بجملتك الأصلية «التمديد غير محسوم». تطابقه دليل على هذه القراءة فقط، مش على قدرة الوكيل يعدّل بأمان أو على جاهزية مشروعك.</dd></div>
+                <div><dt className="inline font-bold text-[var(--text-main)]">إذا الوصول تعذّر:</dt>{' '}<dd className="inline">سجّل «القراءة تعذّرت؛ نتيجة المقارنة غير مؤكّدة». لا توسّع الوصول لمجلدات المشروع ولا تحتسب تخمينًا صحيحًا كقراءة.</dd></div>
+              </dl>
+              <p id="first-agent-trial-scope" className="text-xs leading-6">هاي خطة تدريب ببيانات اصطناعية. ما شغّلنا وكيلًا ولا فحصنا صلاحيات أداة بعينها.</p>
+              <Link href="/learn/ai-coding-agent#agent-scope-exercise" prefetch={false} aria-describedby="first-agent-trial-scope" className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع تمرين تحديد صلاحيات الوكيل</Link>
+            </section>
           </header>
 
           {ready && <div role="group" aria-label="تصفية حسب نوع الوكيل" className="mt-6 flex flex-wrap gap-2">

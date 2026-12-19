@@ -1594,3 +1594,32 @@ test('a stage practice link returns to the selected decision without clearing th
   await expect(link).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a first agent trial uses a known fictional input rather than real project accounts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools#coding-agent-guide-title');
+      if (javaScriptEnabled) await expect(page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' })).toBeVisible();
+      const trial = page.getByRole('region', { name: 'قبل الشغل الحقيقي: جرّب قراءة ملف واحد', exact: true });
+      await expect(trial.locator('bdi[dir="ltr"] code')).toHaveText('sample-scope.md');
+      await expect(trial).toContainText('لا تكتب الحالة المتوقّعة في نص الطلب');
+      await expect(trial).toContainText('تطابقه دليل على هذه القراءة فقط');
+      await expect(trial).toContainText('القراءة تعذّرت؛ نتيجة المقارنة غير مؤكّدة');
+      await expect(trial).toContainText('كتابة «لا تعدّل» مش قفل للكتابة');
+      const link = trial.getByRole('link', { name: 'راجع تمرين تحديد صلاحيات الوكيل', exact: true });
+      await expect(link).toHaveAccessibleDescription(/ما شغّلنا وكيلًا ولا فحصنا صلاحيات أداة بعينها/);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/ai-coding-agent#agent-scope-exercise');
+      await expect(page.locator('#agent-scope-exercise')).toBeFocused();
+      await page.goBack();
+      await expect(page).toHaveURL('/tools#coding-agent-guide-title');
+      if (javaScriptEnabled) await expect(link).toBeFocused();
+    } finally {
+      await context.close();
+    }
+  });
+}
