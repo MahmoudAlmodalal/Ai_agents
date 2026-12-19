@@ -27,7 +27,7 @@ test('a public section link includes its heading only, not the lesson query or a
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(current.origin + route + '#reader-explanation');
   await page.evaluate(() => { location.hash = 'private-marker'; });
   await expect(sectionButton).toHaveCount(0);
-  await expect(tools.getByText('لرابط يبدأ من قسم معيّن، افتح القسم من فهرس الدرس أولًا.')).toBeVisible();
+  await expect(tools.getByRole('combobox', { name: 'اختَر القسم للمشاركة' })).toHaveValue('');
   await expect(tools.getByText(/رابط القسم بيفتح عند:/)).toHaveCount(0);
   await expect(tools.getByRole('button', { name: 'نسخ رابط الدرس', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
@@ -219,3 +219,55 @@ for (const denied of [false, true]) {
     }
   });
 }
+
+test('choosing a public section for sharing neither navigates nor exposes a saved reading place', async ({ page, browser, baseURL }) => {
+  const content = getTopicLearningContent('srs');
+  if (!content) throw new Error('Missing SRS learning content');
+  const key = 'ai-agents-reader-place-v1:srs';
+  const marker = JSON.stringify({ version: content.contentVersion, anchor: section });
+  await page.addInitScript(({ key, marker }) => {
+    localStorage.setItem(key, marker);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (url: string) => { Reflect.set(window, 'lastCopyForTest', url); return Promise.reject(new DOMException('Denied', 'NotAllowedError')); },
+    } });
+  }, { key, marker });
+  await page.setViewportSize({ width: 320, height: 800 });
+  const source = route + '?private=synthetic#not-an-authored-section';
+  await page.goto(source);
+  const picker = page.getByRole('combobox', { name: 'اختَر القسم للمشاركة' });
+  const group = page.getByRole('group', { name: 'مشاركة قسم من الدرس' });
+  await expect(picker).toHaveValue('');
+  await expect(picker).toHaveAccessibleDescription(/ما بينقلك إله ولا بيحفظ موضع قراءة/);
+  expect((await picker.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(picker.locator('option[value="not-an-authored-section"]')).toHaveCount(0);
+  await picker.focus();
+  await picker.selectOption('reader-outputs');
+  await expect(page).toHaveURL(source);
+  await expect(picker).toBeFocused();
+  expect(await page.evaluate(() => Reflect.get(window, 'lastCopyForTest'))).toBeUndefined();
+  const copy = group.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  await expect(copy).toHaveAccessibleDescription(/المخرجات المطلوبة/);
+  await page.keyboard.press('Tab');
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  const expected = new URL(page.url()).origin + route + '#reader-outputs';
+  const fallback = group.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
+  await expect(fallback).toHaveValue(expected);
+  await expect(page).toHaveURL(source);
+  expect(await page.evaluate(name => localStorage.getItem(name), key)).toBe(marker);
+
+  const recipient = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const other = await recipient.newPage();
+    await other.goto(await fallback.inputValue());
+    await expect(other.getByRole('region', { name: 'المخرجات المطلوبة:' })).toBeFocused();
+    await expect(other.getByRole('combobox', { name: 'اختَر القسم للمشاركة' })).toHaveCount(0);
+  } finally {
+    await recipient.close();
+  }
+
+  await page.getByRole('navigation', { name: 'داخل الموضوع' }).getByRole('link', { name: 'الشرح الكامل', exact: true }).press('Enter');
+  await expect(picker).toHaveValue('reader-explanation');
+  await expect(fallback).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
