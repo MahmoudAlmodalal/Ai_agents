@@ -26,6 +26,19 @@ const deliveryChoices = [
 const handoffApprovalId = 'handoff-receipt-vs-approval';
 const handoffRepeatId = 'handoff-rerun-starting-data';
 const handoffPackageEvidenceId = 'handoff-package-missing-attachment';
+const handoffExamples = [
+  [handoffApprovalId, 'الحزمة وصلت بس القبول لسه معلّق'],
+  [HANDOFF_ACCESS_EXAMPLE_ID, 'دليل الاختبار ما فتح للمستلم'],
+  [handoffPackageEvidenceId, 'مرفق ناقص بعد فك الضغط'],
+  [handoffRepeatId, 'المستلم شاف نفس النتيجة بس بدأ من بيانات ثانية'],
+] as const;
+const handoffIndexRowId = (id: string) => `handoff-row-${id}`;
+const handoffJump = `inline-flex min-h-[44px] scroll-mt-32 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`;
+
+function HandoffExampleReturn({ id }: { id: (typeof handoffExamples)[number][0] }) {
+  return <a href={`#${handoffIndexRowId(id)}`} className={`mt-2 ${handoffJump}`}>ارجع لنفس الحالة في الفهرس</a>;
+}
+
 const qaUnchangedCountId = 'qa-unchanged-row-count';
 
 const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
@@ -278,8 +291,17 @@ export default function TemplatesPage() {
             ))}
           </ul>
         </nav>
+        <nav aria-labelledby="handoff-case-index" className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <h3 id="handoff-case-index" tabIndex={-1} className={`scroll-mt-32 rounded-md font-black ${focusRing}`}>أمثلة بحسب عائق التسليم</h3>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">اختَر اللي صار مع المستلم. المثال يوضّح شو تسجّل، وما بيغيّر المسودة الفارغة.</p>
+          <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+            {handoffExamples.map(([id, label]) => <li key={id}>
+              <a id={handoffIndexRowId(id)} href={`#${id}`} className={handoffJump}>{label}</a>
+            </li>)}
+          </ul>
+        </nav>
         <ProjectDraftDetails draft={PROJECT_HANDOFF_DRAFT} />
-        <OpenDetailsFragment prefix={handoffApprovalId} />
+        <OpenDetailsFragment prefix="handoff-" openBeforeNavigation />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={handoffApprovalId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم قال «وصلتني الحزمة». هل اعتمد النسخة؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> الفريق سلّم النسخة «ب» من تطبيق واجبات. المستلم أكّد إنه فتح الحزمة، لكنه ما جرّب رحلة حفظ واجب. الاتفاق يشترط إن صاحب قرار القبول يراجع الحفظ وظهور الواجب بعد تحديث الصفحة.</p>
@@ -290,6 +312,7 @@ export default function TemplatesPage() {
           </dl>
           <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">لو وصل تعليق عن نسخة ثانية، لا تنقله تلقائيًا إلى «ب». ما صار فحص أو اعتماد فعلي في هذا المثال.</p>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل قرار القبول منفصلًا</a>
+          <HandoffExampleReturn id={handoffApprovalId} />
         </details>
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={HANDOFF_ACCESS_EXAMPLE_ID} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>المستلم فتح الكود بس ما قدر يفتح دليل الاختبار. شو نسجّل؟</summary>
@@ -302,8 +325,8 @@ export default function TemplatesPage() {
             <p className="mt-1"><strong>حتى لو النسخة مطابقة:</strong> إذا التقرير فيه محاولة لحفظ واجب ومحاولة لفتح القائمة، حدّد معرّف محاولة الحفظ عند ربط دليل معيار الحفظ. نجاح فتح القائمة لنفس النسخة مش دليل إن الحفظ نجح. إذا ما في محاولة حفظ، اكتب «لم يُفحص».</p>
           </div>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>
+          <HandoffExampleReturn id={HANDOFF_ACCESS_EXAMPLE_ID} />
         </details>
-        <OpenDetailsFragment prefix={handoffPackageEvidenceId} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={handoffPackageEvidenceId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>فتح التقرير بعد فك الضغط، بس اللقطة المرتبطة ناقصة. هل الحزمة كاملة؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> اتّفق الفريق على حزمة تسليم بتشتغل لحالها بدون حساب صاحب المشروع. المستلم فكّ الضغط وفتح التقرير من الحزمة. رابط اللقطة التجريبية <bdi dir="ltr"><code>evidence/save-flow.png</code></bdi> ما فتح، وتبيّن إن الملف مش موجود في النسخة اللي استلمها، رغم إنه موجود عند المرسل.</p>
@@ -311,14 +334,15 @@ export default function TemplatesPage() {
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">أعد فحص الحزمة نفسها بعد فكّها بمجلّد اختبار منفصل. افتح مسار اللقطة من التقرير وتحقّق إن الملف نسخة مصرح بمشاركتها ومرتبطة بمحاولة الاختبار الصحيحة. إذا الاتفاق يسمح بدليل على الإنترنت بدل مرفق، اختبر الرابط بصلاحية المستلم؛ ما تعرضه للكل، ولا توصف الحزمة إنها تعمل بدون نت.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا مثال تعليمي. ما أرسلنا حزمة فعلية، وإعادة الفحص لم تُنفّذ.</p>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل اكتمال المرفقات</a>
+          <HandoffExampleReturn id={handoffPackageEvidenceId} />
         </details>
-        <OpenDetailsFragment prefix={handoffRepeatId} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={handoffRepeatId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>نفس النسخة ونفس النتيجة بالشاشة. هل تكرّر فحص الحفظ؟</summary>
           <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> تقرير الفريق أثبت إنشاء واجب جديد بعد الحفظ وإعادة التحميل. المستلِم شغّل نفس النسخة وشاف واجبًا بالعنوان نفسه، بس بيانات البداية عنده كانت فيها نسخة من الواجب أصلًا. ما قارن السجل قبل وبعد.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل «الواجب ظهر للمستلِم» و«إنشاء سجل جديد في إعادة الفحص: لم يُتحقّق منه». ما تلغي نتيجة الفريق، وما تعتبر تطابق العنوان تأكيدًا مستقلًا. إذا إعادة الفحص شرط القبول، خليه معلّق لحد ما ينفّذ المستلِم الحالة المطلوبة.</p>
           <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">للمحاولة الجاية، جهّز بيانات اصطناعية معزولة بخط بداية معروف. سجّل حالة الواجب قبل الحفظ، وشو قرأت من سجل التجربة نفسه بعد التحديث. لا تمسح قاعدة مشتركة عشان تعيد الفحص. هذا مثال تعليمي، ما صار فيه قبول فعلي.</p>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل حدود إعادة الفحص</a>
+          <HandoffExampleReturn id={handoffRepeatId} />
         </details>
       </section>
 

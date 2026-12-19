@@ -1009,3 +1009,44 @@ test('the handoff records a missing packed attachment separately from the test v
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the handoff issue index goes to each example and returns to the same row (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', file => downloads.push(file.suggestedFilename()));
+      await page.goto('/templates#handoff-case-index');
+      const index = page.getByRole('navigation', { name: 'أمثلة بحسب عائق التسليم' });
+      const rows = index.getByRole('link');
+      const blank = page.locator('#starter-handoff').locator('..');
+      await expect(rows).toHaveCount(4);
+      for (const row of await rows.all()) {
+        const hash = (await row.getAttribute('href'))!;
+        const rowHash = '#' + await row.getAttribute('id');
+        expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await row.press('Enter');
+        await expect(page).toHaveURL('/templates' + hash);
+        const summary = page.locator(hash);
+        const example = summary.locator('..');
+        await expect(summary).toBeFocused();
+        if (!javaScriptEnabled && await example.getAttribute('open') === null) await summary.press('Enter');
+        await expect(example).toHaveAttribute('open', '');
+        const back = example.getByRole('link', { name: 'ارجع لنفس الحالة في الفهرس' });
+        await expect(back).toHaveAttribute('href', rowHash);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/templates' + rowHash);
+        await expect(row).toBeFocused();
+        await expect.poll(() => row.evaluate(el => el.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      }
+      await expect(blank).not.toHaveAttribute('open', '');
+      expect(downloads).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
