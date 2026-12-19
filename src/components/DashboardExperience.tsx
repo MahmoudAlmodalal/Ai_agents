@@ -493,11 +493,15 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       </details>
       <nav aria-labelledby="dashboard-project-evidence" className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
         <h2 id="dashboard-project-evidence" className="text-base font-black text-[var(--text-main)]">بدك توثّق شغل مشروعك؟</h2>
-        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">زيارة الدرس أو التقييم الذاتي مش دليل على نتيجة في مشروعك. الرابطان بيفتحوا قوالب فارغة، من غير ما ينقلوا سجلات المتصفح أو يبدؤوا تنزيلًا.</p>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">زيارة الدرس أو التقييم الذاتي مش دليل على نتيجة في مشروعك. الروابط بتوصلك لقوالب فارغة، من غير ما ينقلوا سجلات المتصفح أو يبدؤوا تنزيلًا.</p>
+        <ul className="mt-2 grid gap-2 lg:grid-cols-3">
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
             <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} aria-describedby="dashboard-project-test-scope" className={storageStatusLinkClass}>افتح قالب توثيق اختبار واحد</a>
             <p id="dashboard-project-test-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">ابدأ هون إذا بدك تكتب المتوقع والمشاهَد. إذا لسه ما شغّلت الفحص، خلّي حالته «لم يُنفّذ».</p>
+          </li>
+          <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
+            <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="dashboard-project-directory-scope" className={storageStatusLinkClass}>اختَر قالب تشغيل أو نشر أو عرض</a>
+            <p id="dashboard-project-directory-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">إذا بدك توثّق شغلة غير فحص واحد، افتح قائمة قوالب المحاضرات واختَر الملف حسب الإجراء.</p>
           </li>
           <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 pb-2">
             <a href={PORTFOLIO_SHEET_PATH} aria-describedby="dashboard-project-index-scope" className={storageStatusLinkClass}>افتح فهرس أدلة مشروعك</a>

@@ -216,6 +216,26 @@ for (const javaScriptEnabled of [true, false]) {
         expect(downloads).toEqual([]);
         expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify([privateMarker]));
       }
+      await page.goto('/dashboard');
+      const paths = page.getByRole('navigation', { name: 'بدك توثّق شغل مشروعك؟' });
+      const directory = paths.getByRole('link', { name: 'اختَر قالب تشغيل أو نشر أو عرض' });
+      await expect(directory).toHaveAccessibleDescription(/اختَر الملف حسب الإجراء/);
+      expect((await directory.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await directory.press('Enter');
+      await expect(page).toHaveURL('/templates#production-worksheets');
+      const list = page.locator('#production-worksheets');
+      await expect(list).toBeFocused();
+      const run = list.getByRole('link', { name: /تجربة التشغيل من نسخة نظيفة.*local-deployment.md/ });
+      await run.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-worksheet');
+      const summary = page.locator('#clean-start-worksheet');
+      const draft = summary.locator('..');
+      if (!javaScriptEnabled && await draft.getAttribute('open') === null) await summary.press('Enter');
+      const source = draft.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeVisible();
+      await expect(source).not.toHaveValue(new RegExp(privateMarker));
+      expect(downloads).toEqual([]);
+      expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify([privateMarker]));
     } finally {
       await context.close();
     }
