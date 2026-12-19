@@ -228,3 +228,28 @@ test('a matching model reply does not certify the feature workflow without scrip
     await context.close();
   }
 });
+
+test('equal scores on disjoint inputs do not establish a head-to-head tie', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models#model-trial-template');
+    await page.locator('#model-trial-template').press('Enter');
+    await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+    await page.getByText('إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟', { exact: true }).press('Enter');
+    const example = page.getByRole('region', { name: 'نفس العدد، بس هل جرّبوا نفس الحالات؟' });
+    await expect(example).toContainText('٣ من ٣، بس ولا مدخل مشترك');
+    await expect(example).toContainText('لا تعتبرهما تعادلًا');
+    const link = example.getByRole('link', { name: 'ارجع للقالب وسجّل المدخلات المشتركة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/models#model-trial-blank-text');
+    const blank = page.locator('#model-trial-blank-text');
+    await expect(blank).toBeFocused();
+    await expect(blank).toContainText('معرّفات المدخلات التي جرّبها الخياران بالشروط نفسها: [اذكرها أو اكتب لا توجد مدخلات مشتركة]');
+    await expect(blank).not.toContainText('ثلاث صور');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
