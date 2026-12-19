@@ -82,6 +82,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [practicalRecord, setPracticalRecord] = React.useState<PracticalAssessmentRecord | null>(null);
   const [practicalStorageStatus, setPracticalStorageStatus] = React.useState<'loading' | 'available' | 'read-error' | 'write-error' | 'invalid'>('loading');
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
+  const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
+  const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
   const [submittedAttemptId, setSubmittedAttemptId] = React.useState<string | null>(null);
   const quizResultRef = React.useRef<HTMLDivElement>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
@@ -156,6 +158,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   function submitQuiz(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!ready || content.quiz.questions.length === 0) return;
+    setPreSubmitQuestion(null);
     const attemptAnswers = content.quiz.questions.map((question) => {
       const selectedOptionId = answers[question.id] ?? null;
       const correctness = selectedOptionId === null
@@ -414,6 +417,16 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                   }}
                 >مسح إجابة هذا السؤال</button>
               )}
+              {!displayedAttempt && preSubmitQuestion === questionIndex + 1 && (
+                <button type="button" onClick={() => {
+                  const progress = quizProgressRef.current;
+                  progress?.focus({ preventScroll: true });
+                  progress?.scrollIntoView({ block: 'center', behavior: 'instant' });
+                  setPreSubmitQuestion(null);
+                }} className="no-print min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  ارجع لملخّص الإجابات قبل الإرسال
+                </button>
+              )}
               {feedback && <div className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
                 <div role="status" aria-live="polite">
                   <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
@@ -431,7 +444,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               </div>}
             </fieldset>;
           })}
-          <p aria-live="polite" className="no-print text-sm leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-progress`}>
+          <p ref={quizProgressRef} tabIndex={-1} aria-live="polite" className="no-print rounded-sm text-sm leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" id={`${instanceId}-quiz-progress`}>
             اخترت إجابة لـ {responseCount} من {content.quiz.questions.length}. الأسئلة المتروكة تُسجّل بلا إجابة.
             {!displayedAttempt && unansweredNumbers.length > 0 && <span className="block font-bold text-[var(--text-main)]">
               {responseCount === 0
@@ -448,6 +461,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             {responseCount > 0 && firstUnansweredNumber !== undefined && !displayedAttempt && (
               <button type="button" onClick={() => {
                 const question = document.getElementById(quizQuestionId(firstUnansweredNumber - 1));
+                setPreSubmitQuestion(firstUnansweredNumber);
                 question?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
                 question?.scrollIntoView({ block: 'start', behavior: 'instant' });
               }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
