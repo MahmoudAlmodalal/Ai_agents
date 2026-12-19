@@ -327,6 +327,8 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await page.keyboard.press('Tab');
       await expect(panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'افتح خطوات تطبيق المسودة في الدرس', exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       const guideToggle = panel.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true });
       await expect(guideToggle).toBeFocused();
       await guideToggle.press('Enter');
@@ -940,3 +942,35 @@ test('a pre-existing item does not make a handoff save check an independent pass
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each project draft jumps to the right lesson instructions, not to the top (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      for (const draft of AUTHORED_PROJECT_DRAFTS) {
+        await page.goto('/templates#' + draft.id);
+        const summary = page.locator('summary#' + draft.id);
+        await expect(summary).toBeFocused();
+        const panel = summary.locator('..');
+        if (!javaScriptEnabled && await panel.getAttribute('open') === null) await summary.press('Enter');
+        const stepsLink = panel.getByRole('link', { name: 'افتح خطوات تطبيق المسودة في الدرس', exact: true });
+        expect((await stepsLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(stepsLink).not.toHaveAttribute('download');
+        await expect(stepsLink).toHaveAttribute('href', '/learn/' + draft.topic + '#reader-steps');
+        await stepsLink.press('Enter');
+        await expect(page).toHaveURL('/learn/' + draft.topic + '#reader-steps');
+        const heading = page.getByRole('heading', { name: 'خطوات التطبيق على مشروعك', exact: true });
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        expect(await page.evaluate(slug => localStorage.getItem('ai-agents-reader-place-v1:' + slug), draft.topic)).toBeNull();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(downloads).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}

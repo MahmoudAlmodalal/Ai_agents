@@ -6,6 +6,7 @@ import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { REFERENCE_TEMPLATE_GROUPS, referenceCardId } from '@/src/lib/templateStages';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { COURSE_MATERIALS_DOWNLOAD_PATH, HANDOFF_ACCESS_EXAMPLE_ID, PORTFOLIO_SHEET_PATH, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_RETEST_EXAMPLE_ID, PRODUCTION_WORKSHEETS, PRODUCTION_WORKSHEET_DIRECTORY_ID, RELEASE_WORKSHEET_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetCardId, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { ReferenceTemplateFinder } from './ReferenceTemplateFinder';
 
@@ -426,8 +427,12 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           <CopyTextWithFallback text={draft.markdown} kind="draft" />
           <a href={`#${previewId}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اقرأ نص المسودة قبل التنزيل</a>
         </div>
-        <div className="no-print" aria-label="الرجوع من المسودة">
+        <div className="no-print flex flex-wrap gap-x-2" aria-label="الرجوع من المسودة">
           <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>
+          <a href={`/learn/${draft.topic}#${READER_ANCHORS.steps}`}
+            className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+            افتح خطوات تطبيق المسودة في الدرس
+          </a>
         </div>
         <details className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
           <summary className={`min-h-[44px] cursor-pointer rounded-xl px-3 py-2.5 text-sm font-bold leading-6 ${focusRing}`}>
