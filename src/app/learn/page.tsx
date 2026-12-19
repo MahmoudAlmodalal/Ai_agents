@@ -120,6 +120,8 @@ export default function LearnOverviewPage() {
             <summary id="learn-topic-number-index" className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md px-1 py-2.5 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الموضوع</summary>
             <nav aria-labelledby="learn-topic-number-index" className="border-t border-[var(--border-color)] py-3">
               <p className="px-1 text-sm leading-6 text-[var(--text-muted)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
+              <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} aria-describedby="learn-numbered-lecture-scope" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
+              <p id="learn-numbered-lecture-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">مثال: الموضوع ٢٠ عن جرد الشاشات، والمحاضرة ٢٠ عن يوم العرض. اختَر الفهرس حسب نوع الرقم.</p>
               <ol className="mt-2 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
                 {topics.map(topic => <li key={topic.slug} className="min-w-0">
                   <a href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -128,7 +130,6 @@ export default function LearnOverviewPage() {
                   </a>
                 </li>)}
               </ol>
-              <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
             </nav>
           </details>
 

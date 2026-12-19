@@ -409,6 +409,11 @@ for (const javaScriptEnabled of [true, false]) {
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
       await expect(links).toHaveCount(58);
+      const production = index.getByRole('link', { name: 'افتح فهرس محاضرات الإنتاج بدلًا منه' });
+      await expect(production).toHaveAccessibleDescription(/الموضوع ٢٠ عن جرد الشاشات.*المحاضرة ٢٠ عن يوم العرض/);
+      await page.keyboard.press('Tab');
+      await expect(production).toBeFocused();
+      await expect(production).toBeInViewport();
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       await expect(links.first()).toHaveAccessibleName(/^الموضوع 01\s*: .+/);
@@ -424,7 +429,6 @@ for (const javaScriptEnabled of [true, false]) {
       expect(numbered.map(item => item.label)).toEqual(Array.from({ length: 58 }, (_, i) => String(i + 1).padStart(2, '0')));
       expect(numbered.every(item => item.direction === 'ltr' && item.height >= 44 && item.width >= 44)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-      const production = index.getByRole('link', { name: 'افتح فهرس محاضرات الإنتاج بدلًا منه' });
       await production.press('Enter');
       const lectures = page.getByRole('region', { name: 'سبع خطوات لتسليم منتج' });
       await expect(lectures).toBeFocused();
