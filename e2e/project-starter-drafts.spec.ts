@@ -360,6 +360,12 @@ test('a change to the acceptance criterion does not inherit the old passing resu
     if (!(await example.evaluate((node: HTMLDetailsElement) => node.open))) await summary.press('Enter');
     await expect(example.getByText(/نجاح المعيار الأول بضل في سجله/)).toContainText('لم تُنفّذ');
     await expect(example.getByText(/وثّق صيغة معيار القبول القديمة والجديدة/)).toBeVisible();
+    const effective = example.getByRole('region', { name: 'الشرط الجديد للحجوزات الجديدة فقط. شو بنفحص بالقديمة؟', exact: true });
+    await expect(effective.getByRole('definition').nth(0)).toHaveText('بعد ٢٠ دقيقة من إنشائه: متوقّع يظل التعديل متاحًا.');
+    await expect(effective.getByRole('definition').nth(1)).toHaveText('بعد ٢٠ دقيقة من إنشائه: متوقّع يرفض التعديل حسب شرط المثال الجديد.');
+    await expect(effective).toContainText('نجاح فحص الحجز الجديد ما بيثبت إن التطبيق حافظ على حق تعديل القديم');
+    await expect(effective).toContainText('سجّلها سؤالًا مفتوحًا');
+    await expect(effective).toContainText('الحالتان لم تُختبرا');
 
     await example.getByRole('link', { name: 'ارجع للمسودة وسجّل نسخة المعيار' }).press('Enter');
     const draft = page.locator('#starter-test-results');
@@ -369,6 +375,8 @@ test('a change to the acceptance criterion does not inherit the old passing resu
     const source = panel.getByLabel('نص مسودة نتائج الاختبارات', { exact: true });
     await expect(source).toContainText('مرجع الصيغة السابقة والجديدة، وما يتطلب فحصًا جديدًا');
     await expect(source).not.toContainText('الفحص السابق ما حدّث الصفحة');
+    await expect(source).toContainText('وقت السريان ومرجعه، وقت إنشاء كل سجل اصطناعي');
+    await expect(source).not.toContainText('بعد ٢٠ دقيقة من إنشائه');
     await expect(example).toHaveAttribute('open', '');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
