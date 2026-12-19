@@ -248,3 +248,38 @@ for (const [path, label, phrase] of [
     }
   });
 }
+
+test('a matching favorite does not hide the exact lesson outside favorites', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['ux-blueprint'])));
+  await page.goto('/');
+  const open = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  const category = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: /^الواجهات والفرونت إند/ });
+  await category.press('Enter');
+  await favorites.press('Enter');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
+  await open.press('Enter');
+  const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+  await input.fill('screen-inventory');
+  const grid = page.getByRole('group', { name: 'المواضيع', exact: true });
+  await expect(grid.locator('[data-catalog-result="ux-blueprint:title"]')).toBeVisible();
+  await expect(grid.locator('[data-catalog-result="screen-inventory:title"]')).toHaveCount(0);
+  const notice = page.getByRole('complementary', { name: 'الدرس المطابق مخفي بفلتر' });
+  await expect(notice).toContainText('مخبّيه عرض المفضلة فقط');
+  await expect(notice).toContainText('ما بيمسح أي درس حفظته');
+  const reveal = notice.getByRole('button', { name: 'اعرض الدرس المطابق مع إبقاء البحث', exact: true });
+  expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reveal.press('Enter');
+  await expect(grid).toBeFocused();
+  await expect(grid.locator('article.topic-card h3 a').first()).toHaveAttribute('href', '/learn/screen-inventory');
+  await expect(notice).toHaveCount(0);
+  await expect(input).toHaveValue('screen-inventory');
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["ux-blueprint"]');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
