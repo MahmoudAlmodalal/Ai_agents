@@ -434,8 +434,13 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(lectures).toBeFocused();
       await expect(lectures.locator('#production-lecture-20')).toHaveAttribute('href', '/learn/production/20');
 
-      await page.goto('/learn');
-      if (!await toggle.locator('..').evaluate((details: HTMLDetailsElement) => details.open)) await toggle.press('Enter');
+      const backToTopics = lectures.getByRole('link', { name: 'قصدي رقم موضوع أساسي: افتح فهرس المواضيع' });
+      expect((await backToTopics.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await backToTopics.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-topic-number-index');
+      await expect(toggle).toBeFocused();
+      if (!javaScriptEnabled && !await toggle.locator('..').evaluate((details: HTMLDetailsElement) => details.open)) await toggle.press('Enter');
+      await expect(index).toBeVisible();
       const topic20 = index.getByRole('link', { name: /^الموضوع 20\s*:/ });
       await expect(topic20).toHaveAccessibleName(/20\s*:.*جرد الشاشات/);
       await topic20.press('Enter');

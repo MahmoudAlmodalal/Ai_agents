@@ -13,9 +13,10 @@ import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
 import { BidiText } from '@/src/components/BidiText';
+import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
 
 export const metadata = coursePageMetadata(
@@ -116,9 +117,10 @@ export default function LearnOverviewPage() {
             </div>
           </div>
 
+          <OpenDetailsFragment prefix={CORE_TOPIC_NUMBER_INDEX_ID} />
           <details className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
-            <summary id="learn-topic-number-index" className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md px-1 py-2.5 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الموضوع</summary>
-            <nav aria-labelledby="learn-topic-number-index" className="border-t border-[var(--border-color)] py-3">
+            <summary id={CORE_TOPIC_NUMBER_INDEX_ID} className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md px-1 py-2.5 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الموضوع</summary>
+            <nav aria-labelledby={CORE_TOPIC_NUMBER_INDEX_ID} className="border-t border-[var(--border-color)] py-3">
               <p className="px-1 text-sm leading-6 text-[var(--text-muted)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
               <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} aria-describedby="learn-numbered-lecture-scope" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
               <p id="learn-numbered-lecture-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">مثال: الموضوع ٢٠ عن جرد الشاشات، والمحاضرة ٢٠ عن يوم العرض. اختَر الفهرس حسب نوع الرقم.</p>

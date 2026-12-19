@@ -4,7 +4,7 @@ import { PRODUCTION_AGENDA, PRODUCTION_LESSONS, PRODUCTION_LAYERS, formatPortfol
 import styles from './production.module.css';
 import { PortfolioEvidenceSheet } from './PortfolioEvidenceSheet';
 import { coursePageMetadata } from '@/src/app/metadata';
-import { DEMO_REHEARSAL_PATH, PRODUCTION_LAB_ID, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { CORE_TOPIC_NUMBER_INDEX_PATH, DEMO_REHEARSAL_PATH, PRODUCTION_LAB_ID, PRODUCTION_LECTURE_INDEX_ID, PRODUCTION_NUMBERING_ID, PRODUCTION_WORKSHEET_DIRECTORY_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 
 export const metadata = coursePageMetadata(
   'سلاح العصر: من الكود إلى الإنتاج',
@@ -81,6 +81,7 @@ export default function ProductionTrackPage() {
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
           <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك. للمراجعة السريعة، رابط «طبّق المحاضرة» بيفتح خطوات التطبيق مباشرة.</p>
         </div>
+        <a className={`${styles.secondary} mb-3`} href={CORE_TOPIC_NUMBER_INDEX_PATH}>قصدي رقم موضوع أساسي: افتح فهرس المواضيع</a>
         <ol className={styles.lessonList}>
           {PRODUCTION_LESSONS.map((lesson, index) => {
             const Icon = icons[index];

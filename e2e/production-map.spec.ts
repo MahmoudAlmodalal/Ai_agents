@@ -61,9 +61,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeInViewport();
       await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
-      await expect(index.getByRole('link')).toHaveCount(21);
+      const returnToTopics = index.getByRole('link', { name: 'قصدي رقم موضوع أساسي: افتح فهرس المواضيع' });
+      await expect(index.getByRole('link')).toHaveCount(22);
       await page.keyboard.press('Tab');
-      const first = index.getByRole('link').first();
+      await expect(returnToTopics).toBeFocused();
+      await page.keyboard.press('Tab');
+      const first = index.locator('ol').getByRole('link').first();
       await expect(first).toBeFocused();
       await expect(first).toHaveAttribute('href', '/learn/production/14');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

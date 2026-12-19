@@ -37,6 +37,8 @@ export const PORTFOLIO_EVIDENCE_ID = 'portfolio-evidence';
 export const PORTFOLIO_EVIDENCE_PATH = `/learn/production#${PORTFOLIO_EVIDENCE_ID}`;
 export const productionLessonCardId = (number: number) => `production-lecture-${number}`;
 export const productionLessonCardPath = (number: number) => `/learn/production#${productionLessonCardId(number)}`;
+export const CORE_TOPIC_NUMBER_INDEX_ID = 'learn-topic-number-index';
+export const CORE_TOPIC_NUMBER_INDEX_PATH = `/learn#${CORE_TOPIC_NUMBER_INDEX_ID}`;
 export const PRODUCTION_LECTURE_INDEX_ID = 'lectures';
 export const PRODUCTION_LAB_ID = 'lab-title';
 export const PRODUCTION_GATE_ID = 'gate-title';
