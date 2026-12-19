@@ -152,7 +152,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeInViewport();
       await expect(toc.getByRole('list').getByRole('link')).toHaveCount(14);
       const examples = toc.getByRole('group', { name: 'أمثلة حسب سؤالك' });
-      await expect(examples.getByRole('link')).toHaveCount(2);
+      await expect(examples.getByRole('link')).toHaveCount(3);
       const plan = examples.getByRole('link', { name: 'شو بنفّذ إذا مش كل الحالات معتمدة؟' });
       expect((await plan.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await plan.press('Enter');
@@ -343,6 +343,40 @@ test('Start takes a partial design to an independent first task without scripts'
     if (await panel.getAttribute('open') === null) await draft.press('Enter');
     await expect(panel.locator('pre')).toContainText('الحالة المحددة: [اسم الشاشة + حالتها + نسخة التصميم]');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a narrow card check preserves the distinguishing identifier without assuming design approval', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const path = '/learn/stitch-to-frontend';
+    await page.goto(path);
+    const shortcuts = page.getByRole('group', { name: 'أمثلة حسب سؤالك' });
+    const link = shortcuts.getByRole('link', { name: 'شو لازم يضل مقروء على الجوال؟', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL(path + '#stitch-narrow-identifier');
+    const example = page.getByRole('region', { name: 'شو بضل ظاهر من رقم المعدّة على الجوال؟' });
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example.getByRole('heading')).toBeInViewport();
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['CAMERA-KIT-017', 'CAMERA-KIT-018']);
+    await expect(example).toContainText('من الرقم الكامل من غير تمرير الصفحة أفقيًا');
+    await expect(example).toContainText('بنفس الاسم والحالة');
+    await expect(example).toContainText('مش قرار وافق عليه');
+    await expect(example).toContainText('مش نتيجة تشغيل');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await example.getByRole('link', { name: 'ارجع لاختصارات الأمثلة' }).press('Enter');
+    await expect(shortcuts.getByRole('heading')).toBeFocused();
+    await link.press('Enter');
+    await example.getByRole('link', { name: 'سجّل القرار المفتوح لفحص بطاقة الجوال' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-design-evidence');
+    const summary = page.locator('#starter-design-evidence');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await expect(summary.locator('..').locator('pre')).not.toContainText('CAMERA-KIT-017');
   } finally {
     await context.close();
   }

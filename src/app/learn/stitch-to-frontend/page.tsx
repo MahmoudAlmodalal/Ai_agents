@@ -151,6 +151,7 @@ export default function StitchToFrontendSessionPage() {
           <div role="group" aria-labelledby="stitch-example-index" className="mb-4 rounded-xl border border-[var(--border-color)] p-2">
             <h3 id="stitch-example-index" tabIndex={-1} className="scroll-mt-32 rounded-md px-2 text-xs font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">أمثلة حسب سؤالك</h3>
             <a href="#plan-partial-design" className={promptJumpClass}>شو بنفّذ إذا مش كل الحالات معتمدة؟</a>
+            <a href="#stitch-narrow-identifier" className={promptJumpClass}>شو لازم يضل مقروء على الجوال؟</a>
             <a href="#stitch-mobile-tab-order" className={promptJumpClass}>كيف بفحص ترتيب التنقّل بالكيبورد؟</a>
           </div>
           <ol className="space-y-1.5 text-xs leading-6">

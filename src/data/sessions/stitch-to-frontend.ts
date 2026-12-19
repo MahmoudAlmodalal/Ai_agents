@@ -683,6 +683,15 @@ export const sessionPlanHtml = `
     <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
   </section>
 
+  <section aria-labelledby="stitch-narrow-identifier" class="step-card mt-6">
+    <h3 id="stitch-narrow-identifier" tabindex="-1" class="scroll-mt-28 text-lg font-black text-[var(--text-main)]">شو بضل ظاهر من رقم المعدّة على الجوال؟</h3>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> بلقطة الشاشة العريضة ظاهر اسما معدّتين متشابهتين ورقماهما: <bdi dir="ltr"><code>CAMERA-KIT-017</code></bdi> و<bdi dir="ltr"><code>CAMERA-KIT-018</code></bdi>. لو عرض الجوال قصّ الرقمين لنفس البداية، الطالب ما بقدر يميّز أي واحدة قدّامه رغم تطابق شكل البطاقة مع التصميم العريض.</p>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>اكتب شرط قبول قابل للفحص:</strong> على عرض متَّفق عليه، يستطيع الطالب تمييز المعدّتين من الرقم الكامل من غير تمرير الصفحة أفقيًا. جرّب القيمتين بنفس الاسم والحالة حتى ما يصير الاسم أو اللون دليلًا بديلًا. كسر الرقم على سطرين خيار تقترحه على الفريق، مش قرار وافق عليه لمجرّد إن اللقطة العريضة معتمدة.</p>
+    <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا عرض الجوال أو طريقة إظهار الرقم لسه مش محسومين، سجّلهم في أدلة التصميم. لا تكتب «اتْفحص على الجوال» اعتمادًا على اللقطة. هاد مثال وخطّة فحص، مش نتيجة تشغيل.</p>
+    <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">سجّل القرار المفتوح لفحص بطاقة الجوال</a>
+    <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
+  </section>
+
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">مراحل تنفيذ مقترحة — عدّلها حسب مشروعك</h3>
   <div class="table-container">
     <table class="data-table">
