@@ -425,3 +425,30 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('passing checks on a new candidate do not carry over an older release approval', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-observed-build');
+    const summary = page.locator('#release-observed-build');
+    await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'النسخة الجديدة نجحت بالفحص. هل موافقة النسخة القديمة بتكفي؟' });
+    await expect(example).toContainText('فحص الحفظ على B نجح');
+    await expect(example).toContainText('موافقة نشر B لم تُعطَ');
+    await expect(example).toContainText('ما صار نشر فعلي في المثال');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق صلاحية قرار النشر' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+    const target = page.locator('#release-decision-worksheet');
+    await expect(target).toBeFocused();
+    if (await target.locator('..').getAttribute('open') === null) await target.press('Enter');
+    const source = target.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا النشر يحتاج موافقة: \[النسخة التي تشملها، دور صاحب القرار/);
+    await expect(source).not.toHaveValue(/فحص الحفظ على B نجح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
