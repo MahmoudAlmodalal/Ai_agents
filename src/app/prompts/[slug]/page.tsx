@@ -45,6 +45,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const prompt = getPromptLibraryRecord(slug);
   if (!prompt) notFound();
+  const isFirstInterview = prompt.slug === 'prompt-01-grill-me-product-discovery';
   const index = PROMPT_LIBRARY.findIndex((item) => item.slug === prompt.slug);
   const buildIndex = PROMPT_BUILD_STEPS.findIndex((item) => item.slug === prompt.slug);
   const previous = buildIndex > 0 ? PROMPT_BUILD_STEPS[buildIndex - 1] : undefined;
@@ -72,6 +73,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         </div>
         <p className="mt-4 text-xs leading-6 text-[var(--text-muted)]">المصدر: {prompt.sourceLabel}</p>
         <nav aria-label="داخل صفحة البرومبت" className="mt-3 flex flex-wrap gap-2">
+          {isFirstInterview && <a href="#prompt-first-interview" className={jumpLinkClass}>جرّب أول سؤال قبل النسخ</a>}
           <a href="#prompt-text-tools" className={jumpLinkClass}>انتقل إلى نص البرومبت</a>
           <a href="#prompt-use-details" className={jumpLinkClass}>راجع المدخلات والمخرجات</a>
           {prompt.topicRefs.length > 0 && <PromptRelatedJump href={`/prompts/${prompt.slug}#prompt-related-topics`} className={jumpLinkClass} />}
@@ -90,6 +92,21 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <p id="prompt-public-link-scope" className="basis-full text-xs leading-6 text-[var(--text-muted)]">رابط المشاركة بيفتح صفحة البرومبت، بدون تخصيصك أو مدخلات مشروعك.</p>
         </div>
       </header>
+
+      {isFirstInterview && <section aria-labelledby="prompt-first-interview" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+        <h2 id="prompt-first-interview" tabIndex={-1} className="scroll-mt-28 rounded font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">كيف تجرّب أول سؤال على مشروعك؟</h2>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">ابدأ بوصف صغير غير حسّاس: «نادي طلابي بده ينظّم حجز غرفة». ما بتحتاج تربط مستودع أو تعطي الوكيل صلاحية كتابة عشان تعمل المقابلة.</p>
+        <ol className="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7 text-[var(--text-muted)]">
+          <li><strong className="text-[var(--text-main)]">أول سؤال:</strong> مين بقدر يلغي الحجز؟</li>
+          <li><strong className="text-[var(--text-main)]">جواب افتراضي:</strong> «ممكن العضو اللي حجز، بس المنسّق لسه ما قرّر».</li>
+          <li><strong className="text-[var(--text-main)]">اسأل متابعة واحدة:</strong> «أي حالة لازم المنسّق يراجعها قبل ما يحسم الإلغاء؟». إذا القرار لسه ما انحسم، سجّل «مين بقدر يلغي الحجز؟» تحت الأسئلة المفتوحة ودوّن إن المتابعة مع المنسّق. لا تحوّل احتمالًا إلى قرار أو تطلب تنفيذه.</li>
+        </ol>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">بدّل وصف النادي بجملة من مشروعك، ودوّن سؤالًا واحدًا وجواب صاحبه. هاد مثال مكتوب للتدريب؛ ما شغّلنا نموذجًا ولا كتبنا في مشروعك.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <a href="#prompt-text-tools" className={jumpLinkClass}>ارجع لنص برومبت المقابلة</a>
+          <a href="/templates#starter-decisions-log" className={jumpLinkClass}>افتح سجل القرارات الفارغ للتجربة</a>
+        </div>
+      </section>}
 
       <PromptCopyPanel promptSlug={prompt.slug} body={prompt.body} titleAr={prompt.titleAr} />
 

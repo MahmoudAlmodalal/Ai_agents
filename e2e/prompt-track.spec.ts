@@ -562,3 +562,40 @@ test('Back restores the exact related lesson shortcut, then the filtered prompt 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain(query);
 });
+
+test('the first interview prompt teaches one follow-up without filling the decision log', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const route = '/prompts/prompt-01-grill-me-product-discovery';
+    await page.goto(route);
+    const shortcut = page.getByRole('link', { name: 'جرّب أول سؤال قبل النسخ', exact: true });
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    await expect(page).toHaveURL(route + '#prompt-first-interview');
+    const practice = page.getByRole('region', { name: 'كيف تجرّب أول سؤال على مشروعك؟' });
+    await expect(practice.getByRole('heading')).toBeFocused();
+    await expect(practice.getByRole('listitem')).toHaveCount(3);
+    await expect(practice).toContainText('المنسّق لسه ما قرّر');
+    await expect(practice).toContainText('أي حالة لازم المنسّق يراجعها قبل ما يحسم الإلغاء؟');
+    await expect(practice).toContainText('تحت الأسئلة المفتوحة');
+    await expect(practice).toContainText('ما شغّلنا نموذجًا');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await practice.getByRole('link', { name: 'ارجع لنص برومبت المقابلة' }).press('Enter');
+    await expect(page.locator('#prompt-text-tools')).toBeFocused();
+    const blankLink = practice.getByRole('link', { name: 'افتح سجل القرارات الفارغ للتجربة' });
+    expect((await blankLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(blankLink).not.toHaveAttribute('download');
+    await blankLink.press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    const summary = page.locator('#starter-decisions-log');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const original = PROJECT_STARTER_DRAFTS.find(item => item.id === 'starter-decisions-log')!;
+    await expect(summary.locator('..').locator('pre')).toHaveText(original.markdown, { useInnerText: true });
+    await expect(summary.locator('..').locator('pre')).not.toContainText('مين بقدر يلغي الحجز؟');
+  } finally {
+    await context.close();
+  }
+});
