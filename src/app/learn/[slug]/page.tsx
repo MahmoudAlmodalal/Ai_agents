@@ -172,7 +172,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
             <div id={READER_ANCHORS.print} tabIndex={-1} role="group" aria-label="طباعة هذا الدرس"
               className={`${jumpTarget} no-print mt-3 rounded-lg`}>
-              <PrintLessonControl />
+              <PrintLessonControl hasChecklist={hasChecklist} />
             </div>
           </div>
         </div>

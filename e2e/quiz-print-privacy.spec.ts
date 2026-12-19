@@ -57,3 +57,25 @@ test('printed lessons keep authored quiz material without learner results or ope
   await page.emulateMedia({ media: 'screen' });
   await expect(explanation).toBeVisible();
 });
+
+
+test('print guidance opens the selected checklist before sharing a PDF without altering it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp#reader-print');
+  const guidance = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
+  await expect(guidance).toContainText('مش نسخة بتسترجع منها محاولاتك أو موضع القراءة');
+  const link = guidance.getByRole('link', { name: 'راجع علامات القائمة قبل الطباعة', exact: true });
+  await expect(link).toHaveAccessibleDescription(/بتظل ظاهرة في الطباعة/);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
+  await expect(checklist.getByRole('heading')).toBeFocused();
+  const first = checklist.getByRole('checkbox').first();
+  await expect(first).toBeEnabled();
+  await first.check();
+  await link.press('Enter');
+  await expect(first).toBeChecked();
+  await page.emulateMedia({ media: 'print' });
+  await expect(link).toBeHidden();
+  await expect(checklist.locator('.print-checklist-mark').first()).toBeVisible();
+});
