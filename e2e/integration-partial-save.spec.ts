@@ -283,3 +283,26 @@ test('a lost save reply does not make a later unsubmitted draft part of the firs
     await context.close();
   }
 });
+
+test('not visible to a different test group does not mean the write failed', async ({ page }) => {
+  await page.goto('/learn/production/14#integration-review-worksheet');
+  const summary = page.locator('#integration-review-worksheet');
+  await expect(summary).toBeFocused();
+  if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+  const panel = summary.locator('..');
+  const question = panel.getByText('الواجب مش ظاهر لحساب الطالب. هل الحفظ فشل؟', { exact: true });
+  expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await question.press('Enter');
+  await expect(question).toBeFocused();
+  const example = question.locator('..');
+  await expect(example).toContainText('ملاحظة عن العرض بهذا الدور، مش دليل إن الحفظ فشل');
+  await expect(example).toContainText('اربط نتيجتها بمعرّف محاولة الحفظ الأصلية');
+  await expect(example).toContainText('الحفظ غير مؤكّد');
+  await expect(example).toContainText('ولا تغيّر صلاحيات حساب الطالب');
+  await expect(example).toContainText('القراءة المستقلة لم تُنفّذ');
+  const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(blank).toHaveValue(/عرض السجل مرتبطًا بالدور أو المجموعة:.*مصدر القراءة المستقلة المصرح بها/);
+  await expect(blank).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+  await expect(blank).not.toHaveValue(/مجموعة «أ»|مجموعة «ب»/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

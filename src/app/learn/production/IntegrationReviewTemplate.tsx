@@ -56,6 +56,15 @@ export function IntegrationReviewTemplate() {
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
       </div>
     </section>
+    <details className={styles.releaseAnswer}>
+      <summary>الواجب مش ظاهر لحساب الطالب. هل الحفظ فشل؟</summary>
+      <p><strong>مثال افتراضي:</strong> في بيئة اختبار معزولة، أرسل المعلّم واجبًا اصطناعيًا لمجموعة «أ». ردّ الحفظ ما وصل، وبحساب طالب من مجموعة «ب» الواجب مش ظاهر. قاعدة التمرين بتقول إن عرض الطالب محدود بمجموعته.</p>
+      <dl className={styles.concepts}>
+        <div><dt>شو بتثبت شاشة الطالب؟</dt><dd>الواجب ما ظهر لحساب مجموعة «ب». هاي ملاحظة عن العرض بهذا الدور، مش دليل إن الحفظ فشل أو إن التخزين فاضي.</dd></div>
+        <div><dt>وين تتأكّد من الحفظ؟</dt><dd>اطلب قراءة مستقلة مصرح بها من بيئة الاختبار واربط نتيجتها بمعرّف محاولة الحفظ الأصلية. إذا تأكّد وجود نفس الواجب للمجموعة «أ»، سجّل نتيجة التخزين ونتيجة العرض كتحقّقين منفصلين. إذا ما قدرت تقرأ أو تربط النتيجة، اكتب «الحفظ غير مؤكّد».</dd></div>
+      </dl>
+      <p>لا تعِد إرسال الحفظ بسبب القائمة الفاضية، ولا تغيّر صلاحيات حساب الطالب عشان تمرّر الفحص. هاي خطة تحقق؛ القراءة المستقلة لم تُنفّذ في المثال.</p>
+    </details>
     <a href={`#${SAVE_VALUE_WITHOUT_REQUEST_ID}`} className={`${styles.secondary} no-print`}>راجع مثال قيمة مطابقة وطلب غير مؤكّد</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
   </details>;
