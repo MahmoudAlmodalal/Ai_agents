@@ -43,6 +43,15 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
       const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-test-not-run', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-test-order'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
+      const groups = [
+        ['حدود السيناريو قبل الفحص', targets.slice(0, 4)],
+        ['تفسير النتيجة أو الدليل الناقص', targets.slice(4, 12)],
+        ['مراجعة طريقة الاختبار نفسها', targets.slice(12)],
+      ] as const;
+      for (const [label, ids] of groups) {
+        const group = navigation.getByRole('region', { name: label, exact: true });
+        expect(await group.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(ids.map(id => '#' + id));
+      }
       for (const target of targets) {
         const jump = navigation.locator(`a[href="#${target}"]`);
         expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);

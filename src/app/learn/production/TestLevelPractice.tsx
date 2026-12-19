@@ -14,24 +14,30 @@ const choices = {
 
 type Level = keyof typeof choices;
 
-const qaExamples = [
-  [QA_STUB_EXAMPLE_ID, 'ردّ تمثيلي'],
-  ['qa-proof-retry', 'فشل ثم نجاح عند الإعادة'],
-  ['qa-proof-deadline', 'قبل الموعد أو عنده'],
-  ['qa-proof-account-locale', 'نفس الدور بإعداد لغة مختلف'],
-  ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
-  [QA_BLOCKED_SETUP_EXAMPLE_ID, 'عائق قبل بدء الفحص'],
-  ['qa-proof-partial-journey', 'رحلة توقّفت بعد فشل خطوة'],
-  ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
-  ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
-  ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
-  [QA_ASSERTION_EXAMPLE_ID, 'تحقّق مطلوب ما اشتغل داخل حالة خضراء'],
-  ['qa-proof-missing-capture', 'نتيجة مسجّلة ولقطة ناقصة'],
-  ['qa-proof-keyboard-path', 'تفعيل الزر مش فحص الوصول إله'],
-  ['qa-proof-touch-input', 'عرض الموبايل مش فحص اللمس'],
-  ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
-  ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
-  ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
+const qaExampleGroups = [
+  { title: 'حدود السيناريو قبل الفحص', examples: [
+    [QA_STUB_EXAMPLE_ID, 'ردّ تمثيلي'],
+    ['qa-proof-retry', 'فشل ثم نجاح عند الإعادة'],
+    ['qa-proof-deadline', 'قبل الموعد أو عنده'],
+    ['qa-proof-account-locale', 'نفس الدور بإعداد لغة مختلف'],
+  ] },
+  { title: 'تفسير النتيجة أو الدليل الناقص', examples: [
+    ['qa-proof-expected-rejection', 'رفض متوقّع دون حفظ'],
+    [QA_BLOCKED_SETUP_EXAMPLE_ID, 'عائق قبل بدء الفحص'],
+    ['qa-proof-partial-journey', 'رحلة توقّفت بعد فشل خطوة'],
+    ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
+    ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
+    ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
+    [QA_ASSERTION_EXAMPLE_ID, 'تحقّق مطلوب ما اشتغل داخل حالة خضراء'],
+    ['qa-proof-missing-capture', 'نتيجة مسجّلة ولقطة ناقصة'],
+  ] },
+  { title: 'مراجعة طريقة الاختبار نفسها', examples: [
+    ['qa-proof-keyboard-path', 'تفعيل الزر مش فحص الوصول إله'],
+    ['qa-proof-touch-input', 'عرض الموبايل مش فحص اللمس'],
+    ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
+    ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
+    ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
+  ] },
 ] as const;
 
 function BackToQaExamples() {
@@ -130,7 +136,14 @@ export function TestLevelPractice() {
       </div>
       <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
         <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>
-        <ul>{qaExamples.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        <div className="grid w-full min-w-0 gap-3">
+          {qaExampleGroups.map(({ title, examples }, index) => (
+            <section key={title} aria-labelledby={`qa-example-group-${index + 1}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
+              <h4 id={`qa-example-group-${index + 1}`} className="mb-1 text-sm font-bold">{title}</h4>
+              <ul>{examples.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+            </section>
+          ))}
+        </div>
       </nav>
       {/* The cards change the disclosure's offset as the exercise becomes ready. */}
       {ready && <OpenDetailsFragment prefix="qa-proof-" />}
