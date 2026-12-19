@@ -148,13 +148,13 @@ export default function ToolsPage() {
         </Link>
         <CourseToolsGuide interactive={ready} searchQuery={searchQuery} onSearchChange={setSearchQuery} searchRef={directorySearch} selectedStage={stage} onStageChange={setStage} onTopicClick={rememberReference} />
         <section aria-label="دليل وكلاء البرمجة التكميلي">
-          <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
+          <header ref={references} onClickCapture={rememberReference} className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
             <h2 id="coding-agent-guide-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-2xl font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دليل وكلاء البرمجة التكميلي</h2>
             <p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">
               قارن الخيارات عند بدء كود الفرونت واختر أداة واحدة. تاريخ المراجعة العامة أدناه، وتظهر التصحيحات الموثقة على بطاقاتها. راجع المصدر الرسمي للميزات والتوافق والسعر وحدود المجاني والتثبيت. لا تتطلب الدورة كل هذه الأدوات.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-              <Link href="/models" className="rounded-full bg-emerald-600 px-4 py-2 font-bold text-white">
+              <Link href="/models" className="inline-flex min-h-[44px] items-center rounded-full bg-emerald-600 px-4 py-2 font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 دليل الموديلات التكميلي ←
               </Link>
               <span className="rounded-full bg-[var(--bg-card-subtle)] px-3 py-2 text-[var(--text-muted)]">
@@ -165,7 +165,7 @@ export default function ToolsPage() {
               </span>
             </div>
             <p id="agent-or-model-comparison" className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا بدك تعرف مين بقرأ الملفات أو بطلب إذن قبل تعديلها، قارن إعدادات الوكيل نفسه. إذا بدك تقارن جودة الجواب، جرّب الموديلين على نفس المهمة والمدخلات؛ مقارنة وكيلين بإعدادات مختلفة ما بتعزل أثر الموديل.</p>
-            <nav ref={references} onClickCapture={rememberReference} aria-label="مراجعة قبل توصيل الأدوات" className="mt-4 flex flex-wrap gap-2">
+            <nav aria-label="مراجعة قبل توصيل الأدوات" className="mt-4 flex flex-wrap gap-2">
               <Link href="/learn/agent-skills#skill-prompt-rule-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ميّز بين البرومبت والقاعدة والمهارة</Link>
               <Link href="/learn/mcp-protocol#mcp-folder-scope-title" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع صلاحية القراءة قبل توصيل MCP</Link>
               <Link prefetch={false} href="/models#model-trial-template" aria-describedby="agent-or-model-comparison" className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب مقارنة الجواب على نفس المهمة</Link>

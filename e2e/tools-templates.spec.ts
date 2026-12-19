@@ -640,15 +640,21 @@ test('returning from a tool reference restores the search and agent category wit
   await design.press('Enter');
   await expect(cli).toHaveAttribute('aria-pressed', 'true');
   await expect(design).toHaveAttribute('aria-pressed', 'true');
-  const reference = page.getByRole('link', { name: 'راجع صلاحية القراءة قبل توصيل MCP' });
-  await reference.press('Enter');
-  await expect(page).toHaveURL(/\/learn\/mcp-protocol#mcp-folder-scope-title$/);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/tools$/);
-  await expect(search).toHaveValue('Stitch');
-  await expect(cli).toHaveAttribute('aria-pressed', 'true');
-  await expect(design).toHaveAttribute('aria-pressed', 'true');
-  await expect(reference).toBeFocused();
+  for (const [label, href] of [
+    ['راجع صلاحية القراءة قبل توصيل MCP', '/learn/mcp-protocol#mcp-folder-scope-title'],
+    ['دليل الموديلات التكميلي', '/models'],
+  ]) {
+    const reference = page.getByRole('link', { name: new RegExp(label) });
+    expect((await reference.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await reference.press('Enter');
+    await expect(page).toHaveURL(href);
+    await page.goBack();
+    await expect(page).toHaveURL('/tools');
+    await expect(search).toHaveValue('Stitch');
+    await expect(cli).toHaveAttribute('aria-pressed', 'true');
+    await expect(design).toHaveAttribute('aria-pressed', 'true');
+    await expect(reference).toBeFocused();
+  }
   const serialized = await page.evaluate(() => JSON.stringify({ history: window.history.state, local: { ...localStorage }, session: { ...sessionStorage } }));
   expect(serialized).not.toContain('Stitch');
   await page.reload();
