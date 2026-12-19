@@ -10,6 +10,11 @@ import styles from './production.module.css';
 const beginnerIds = BEGINNER_PROMPTS.map(item => item.id);
 const arabicNumber = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
 
+function linkedBeginnerStep() {
+  const fragment = window.location.hash;
+  return beginnerIds.find(id => fragment === `#step-${id}`);
+}
+
 type GuidedStep = {
   open: boolean;
   completed: boolean;
@@ -167,9 +172,36 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
     } catch {
       setStorageIssue('read');
     }
-    if (visited) setActive(visited.open ? visited.dataset.promptStep ?? null : null);
+    const linked = linkedBeginnerStep();
+    if (visited?.open) setActive(visited.dataset.promptStep ?? null);
+    else if (linked) setActive(linked);
+    else if (visited) setActive(null);
     else if (recommended !== undefined) setActive(recommended);
     setReady(true);
+  }, [guided]);
+
+  useEffect(() => {
+    if (!guided) return;
+    let frame = 0;
+    const followStepLink = () => {
+      window.cancelAnimationFrame(frame);
+      const id = linkedBeginnerStep();
+      if (!id) return;
+      setActive(id);
+      frame = window.requestAnimationFrame(() => {
+        if (linkedBeginnerStep() !== id) return;
+        const summary = document.getElementById(`step-${id}`);
+        if (summary && (document.activeElement === summary || document.activeElement === document.body)) {
+          summary.focus({ preventScroll: true });
+          summary.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      });
+    };
+    window.addEventListener('hashchange', followStepLink);
+    return () => {
+      window.removeEventListener('hashchange', followStepLink);
+      window.cancelAnimationFrame(frame);
+    };
   }, [guided]);
 
   useEffect(() => {
@@ -314,10 +346,12 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         : <p>املأ ما تعرفه، واترك الباقي فارغًا. انسخ برومبتًا واحدًا والصقه في مساعدك، أو نزّل النص المخصّص كملف. إذا بدك تشارك التمرين بدون تفاصيل مشروعك، نزّل النص الأصلي. أي تنزيل لا يشغّل حفظ التقدّم. قبل ما تكمل، جرّب النتيجة واكتب ملخصها في «آخر خطوة أنجزتها». لا تضع كلمات مرور أو مفاتيح أو بيانات أشخاص.</p>}
       {guided && <details className={`${styles.workshopHelp} no-print`}>
         <summary>افتح فهرس خطوات الورشة</summary>
+        <p className="pb-2 text-sm leading-6">اختَر خطوة لترجع لها من رابط الصفحة. فتح البرومبت ما بيضيف علامة تحقق.</p>
         <nav aria-label="أسماء خطوات الورشة" className="grid gap-1 pb-3 sm:grid-cols-2">
           {prompts.map((item, index) => (
             <a key={item.id} href={'#step-' + item.id} onClick={event => {
-              if (!ready || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              if (!ready || window.location.hash !== `#step-${item.id}`
+                || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               event.preventDefault();
               openAndFocus(item.id);
             }} className="inline-flex min-h-[44px] min-w-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

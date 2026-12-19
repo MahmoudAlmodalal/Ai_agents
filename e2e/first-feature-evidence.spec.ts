@@ -7,7 +7,7 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn/production/start');
       const example = page.getByRole('region', { name: 'كيف تحوّل فكرة عامة لأول ميزة؟' });
-      const check = example.getByRole('listitem').last();
+      const check = example.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '٣. حدّد كيف تتأكّد', exact: true }) });
       await expect(check).toContainText('ظاهر مرة واحدة وبالموعد نفسه');
       await expect(check).toContainText('تضلّ القائمة مثل ما كانت، حتى بعد تحديث الصفحة');
       await expect(example).toContainText('هاي نتائج متوقّعة، مش نتائج اختبار مشروعك');

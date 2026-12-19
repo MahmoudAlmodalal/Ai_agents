@@ -246,11 +246,39 @@ test('the ready workshop index opens a chosen prompt without marking it verified
   await workshop.getByText('افتح فهرس خطوات الورشة', { exact: true }).press('Enter');
   const index = workshop.getByRole('navigation', { name: 'أسماء خطوات الورشة' });
   const scope = workshop.locator('#step-scope');
-  await index.locator('a[href="#step-scope"]').press('Enter');
+  const stepLink = index.locator('a[href="#step-scope"]');
+  await stepLink.press('Enter');
+  await expect(page).toHaveURL('/learn/production/start#step-scope');
   await expect(scope).toBeFocused();
   await expect(scope).toBeInViewport();
   await expect(scope.locator('..').getByRole('textbox', { name: 'نص البرومبت' })).toBeVisible();
   await expect(progress).toHaveAttribute('value', '0');
   expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('a direct step link opens the linked prompt without disclosing or changing saved marks', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const key = 'ai-agents:beginner-workshop:v1';
+  const saved = JSON.stringify({ context: { idea: 'فكرة اصطناعية خاصة', stack: '', status: '' }, completed: ['idea'] });
+  await page.addInitScript(({ key, saved }) => {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, saved);
+  }, { key, saved });
+  await page.goto('/learn/production/start#step-verify');
+  const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
+  const progress = workshop.getByRole('progressbar');
+  const verify = workshop.locator('#step-verify').locator('..');
+  const scope = workshop.locator('#step-scope').locator('..');
+  await expect(progress).toHaveAttribute('value', '1');
+  await expect(verify.getByRole('textbox', { name: 'نص البرومبت' })).toBeVisible();
+  await expect(scope).not.toHaveAttribute('open', '');
+  const previous = page.url();
+  expect(previous).not.toContain('?');
+  await page.reload();
+  await expect(verify.getByRole('textbox', { name: 'نص البرومبت' })).toBeVisible();
+  await expect(progress).toHaveAttribute('value', '1');
+  await expect(page).toHaveURL(previous);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(saved);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
