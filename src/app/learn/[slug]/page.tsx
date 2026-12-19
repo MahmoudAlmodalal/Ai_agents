@@ -395,6 +395,14 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <span>قائمة تحقق التطبيق</span>
             </h2>
             <ApplicationChecklist topic={topic} items={topic.checklist} />
+            {learningContent && (
+              <div className="no-print mt-3 space-y-1 rounded-xl border border-[var(--border-color)] p-3">
+                <p id="reader-checklist-review-help" className="text-xs leading-6 text-[var(--text-muted)]">
+                  إذا عندك مخرج من مشروعك، اختَر ملفًا أو نتيجة شفتها وقارنها بالمعايير. مش لازم تحدّد كل البنود لتفتح المراجعة؛ علامات القائمة مش دليل.
+                </p>
+                <a href={`#${READER_ANCHORS.rubric}`} aria-describedby="reader-checklist-review-help" className={projectActionClass}>افتح معايير مراجعة مخرجك</a>
+              </div>
+            )}
             <div className="no-print mt-3 flex flex-wrap gap-2">
               {!!topic.steps?.length && <a href={`#${READER_ANCHORS.steps}`} className={projectActionClass}>ارجع من القائمة لخطوات التطبيق</a>}
               {hasContents && <BackToReaderContents />}

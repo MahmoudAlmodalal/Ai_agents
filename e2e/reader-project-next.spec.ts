@@ -262,3 +262,49 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the project checklist leads to the same lesson rubric without marking or requiring any item (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const slug of ['project-idea-mvp', 'srs']) {
+        const route = '/learn/' + slug;
+        await page.goto(route + '#reader-steps');
+        const steps = page.getByRole('navigation', { name: 'بعد خطوات التطبيق' });
+        await steps.getByRole('link', { name: 'افتح قائمة تحقق التطبيق', exact: true }).press('Enter');
+        await expect(page).toHaveURL(route + '#reader-checklist');
+        const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
+        await expect(checklist.getByRole('heading', { name: 'قائمة تحقق التطبيق', exact: true })).toBeFocused();
+        const marks = checklist.getByRole('checkbox');
+        const count = await marks.count();
+        expect(count).toBeGreaterThan(0);
+        if (javaScriptEnabled) {
+          await expect(marks.first()).toBeEnabled();
+          await marks.first().press('Space');
+          await expect(marks.first()).toBeChecked();
+        } else await expect(marks.first()).toBeDisabled();
+        const snapshot = () => page.evaluate(() => Object.keys(localStorage).filter(key => /checklist|assessment|reader-place/i.test(key))
+          .sort().map(key => [key, localStorage.getItem(key)]));
+        const before = await snapshot();
+        const review = checklist.getByRole('link', { name: 'افتح معايير مراجعة مخرجك', exact: true });
+        expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(review).toHaveAccessibleDescription(/مش لازم تحدّد كل البنود.*علامات القائمة مش دليل/);
+        await review.press('Enter');
+        await expect(page).toHaveURL(route + '#reader-rubric');
+        const target = page.getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين', exact: true });
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        expect(await snapshot()).toEqual(before);
+        await expect(checklist.locator('input:checked')).toHaveCount(javaScriptEnabled ? 1 : 0);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.emulateMedia({ media: 'print' });
+        await expect(review).toBeHidden();
+        await expect(checklist.getByRole('heading', { name: 'قائمة تحقق التطبيق', exact: true })).toBeVisible();
+        await page.emulateMedia({ media: 'screen' });
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
