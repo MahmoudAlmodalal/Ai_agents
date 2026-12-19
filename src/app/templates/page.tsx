@@ -25,6 +25,7 @@ const deliveryChoices = [
 
 const handoffApprovalId = 'handoff-receipt-vs-approval';
 const handoffRepeatId = 'handoff-rerun-starting-data';
+const handoffPackageEvidenceId = 'handoff-package-missing-attachment';
 const qaUnchangedCountId = 'qa-unchanged-row-count';
 
 const relatedReferenceDrafts: Partial<Record<Parameters<typeof referenceCardId>[0], {
@@ -302,6 +303,15 @@ export default function TemplatesPage() {
           </div>
           <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمسودة التسليم وسجّل شو تأكّد</a>
         </details>
+        <OpenDetailsFragment prefix={handoffPackageEvidenceId} />
+        <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
+          <summary id={handoffPackageEvidenceId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>فتح التقرير بعد فك الضغط، بس اللقطة المرتبطة ناقصة. هل الحزمة كاملة؟</summary>
+          <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> اتّفق الفريق على حزمة تسليم بتشتغل لحالها بدون حساب صاحب المشروع. المستلم فكّ الضغط وفتح التقرير من الحزمة. رابط اللقطة التجريبية <bdi dir="ltr"><code>evidence/save-flow.png</code></bdi> ما فتح، وتبيّن إن الملف مش موجود في النسخة اللي استلمها، رغم إنه موجود عند المرسل.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">سجّل «التقرير يفتح؛ المرفق المطلوب غير موجود في الحزمة المستلَمة». هاد نقص في دليل التسليم، مش نتيجة فشل لرحلة الحفظ. إذا اللقطة ضمن شروط التسليم، خلّي اكتمال الحزمة معلّقًا لحد ما تعيد الفحص.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">أعد فحص الحزمة نفسها بعد فكّها بمجلّد اختبار منفصل. افتح مسار اللقطة من التقرير وتحقّق إن الملف نسخة مصرح بمشاركتها ومرتبطة بمحاولة الاختبار الصحيحة. إذا الاتفاق يسمح بدليل على الإنترنت بدل مرفق، اختبر الرابط بصلاحية المستلم؛ ما تعرضه للكل، ولا توصف الحزمة إنها تعمل بدون نت.</p>
+          <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا مثال تعليمي. ما أرسلنا حزمة فعلية، وإعادة الفحص لم تُنفّذ.</p>
+          <a href={`#${PROJECT_HANDOFF_DRAFT.id}`} className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع للمسودة وسجّل اكتمال المرفقات</a>
+        </details>
         <OpenDetailsFragment prefix={handoffRepeatId} />
         <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 sm:p-4">
           <summary id={handoffRepeatId} className={`min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold ${focusRing}`}>نفس النسخة ونفس النتيجة بالشاشة. هل تكرّر فحص الحفظ؟</summary>
@@ -470,6 +480,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           </div>
         </section>}
         <div className="flex flex-wrap items-center gap-3">
+          {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffPackageEvidenceId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال المرفق الناقص بعد فك الحزمة</a>}
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffRepeatId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال بيانات البداية عند إعادة الفحص</a>}
           {draft.id === PROJECT_HANDOFF_DRAFT.id && <a href={`#${handoffApprovalId}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال فرق الاستلام والقبول</a>}
           {draft.id === PROJECT_STARTER_DRAFTS[0].id && <a href={`#${PROJECT_CONTEXT_EXAMPLE_ID}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال تعبئة مسودة السياق</a>}

@@ -974,3 +974,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the handoff records a missing packed attachment separately from the test verdict', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#starter-handoff');
+    const blank = page.locator('summary#starter-handoff');
+    const panel = blank.locator('..');
+    if (await panel.getAttribute('open') === null) await blank.press('Enter');
+    await panel.getByRole('link', { name: 'شوف مثال المرفق الناقص بعد فك الحزمة', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/templates#handoff-package-missing-attachment');
+    const summary = page.locator('#handoff-package-missing-attachment');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText('evidence/save-flow.png');
+    await expect(example).toContainText('المرفق المطلوب غير موجود في الحزمة المستلَمة');
+    await expect(example).toContainText('مش نتيجة فشل لرحلة الحفظ');
+    await expect(example).toContainText('اختبر الرابط بصلاحية المستلم');
+    await expect(example).toContainText('إعادة الفحص لم تُنفّذ');
+    await example.getByRole('link', { name: 'ارجع للمسودة وسجّل اكتمال المرفقات' }).press('Enter');
+    await expect(blank).toBeFocused();
+    const source = panel.locator('pre');
+    await expect(source).toContainText('اكتمال مرفقات الحزمة (إن كان شرطًا)');
+    await expect(source).not.toContainText('evidence/save-flow.png');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل المسودة: HANDOFF.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await source.textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
