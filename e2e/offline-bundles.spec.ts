@@ -3408,3 +3408,47 @@ test('an offline saved card jumps to its verified diagram and Back restores that
   expect(await page.evaluate(key => localStorage.getItem(key), 'ai-agents-reader-place-v1:' + TOPIC_SLUG)).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('saved practice steps open from verified offline HTML and Back preserves search and focus', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = await activeBundle(page);
+  await page.goto('/saved');
+  const name = /^افتح خطوات التطبيق المحفوظة/;
+  const shortcut = page.getByRole('link', { name });
+  await expect(shortcut).toHaveCount(0);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  await search.fill(TOPIC_SLUG);
+  await expect(shortcut).toHaveAttribute('href', TOPIC + '#reader-steps');
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [response] = await Promise.all([
+    page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === TOPIC),
+    shortcut.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(TOPIC + '#reader-steps');
+  const steps = page.locator('#reader-steps');
+  await expect(steps).toBeFocused();
+  await expect(steps).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue(TOPIC_SLUG);
+  await expect(shortcut).toBeFocused();
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(shortcut).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /^قراءة الدرس/ })).toBeFocused();
+  expect(await activeBundle(page)).toEqual(original);
+  expect(await page.evaluate(key => localStorage.getItem(key), 'ai-agents-reader-place-v1:' + TOPIC_SLUG)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
