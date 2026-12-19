@@ -408,6 +408,9 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           </a>
           <CopyTextWithFallback text={draft.markdown} kind="draft" />
         </div>
+        <div className="no-print" aria-label="الرجوع من المسودة">
+          <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>
+        </div>
         <details className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
           <summary className={`min-h-[44px] cursor-pointer rounded-xl px-3 py-2.5 text-sm font-bold leading-6 ${focusRing}`}>
             كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟
@@ -451,7 +454,6 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
           {draft.id === PROJECT_TEST_RESULTS_DRAFT.id && <a href={`#${qaUnchangedCountId}`} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>شوف مثال مقارنة نفس السجل قبل وبعد</a>}
           {draft.relatedExample && <Link href={draft.relatedExample.href} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.relatedExample.label} ←</Link>}
           {draft.nextDraft && <a href={`#${draft.nextDraft.id}`} className={`inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>{draft.nextDraft.label} ←</a>}
-          <a href={`#${draftIndexLinkId(draft.id)}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس الملف في فهرس المسودات</a>
         </div>
       </div>
     </details>

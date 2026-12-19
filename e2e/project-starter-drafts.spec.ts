@@ -303,6 +303,8 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await expect(link).toBeFocused();
       const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
       await page.keyboard.press('Tab');
+      await expect(panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       const guideToggle = panel.getByText('كيف أضيف المسودة لمشروعي بدون ما أضيّع شغلي؟', { exact: true });
       await expect(guideToggle).toBeFocused();
       await guideToggle.press('Enter');
@@ -441,6 +443,8 @@ test('all six project filenames have direct native bookmarks when template searc
       const panel = summary.locator('..');
       await expect(panel.getByLabel(`نص مسودة ${title}`, { exact: true })).toBeVisible();
       const back = panel.getByRole('link', { name: 'ارجع لنفس الملف في فهرس المسودات', exact: true });
+      // Keep the exact-index return above the long copyable Markdown, not under it.
+      expect(await back.evaluate(node => Boolean(node.compareDocumentPosition(node.closest('details')!.querySelector('pre')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
       await expect(page).toHaveURL('/templates#project-draft-index-' + id);
