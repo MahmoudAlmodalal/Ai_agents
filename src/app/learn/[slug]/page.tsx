@@ -144,11 +144,17 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           </span>
         </p>
 
-        <a href={`#${READER_ANCHORS.explanation}`} className="no-print mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-          <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ابدأ قراءة الشرح
-        </a>
-        {exampleSections.length > 0 && <a href={`#${READER_ANCHORS.exampleIndex}`} className={`no-print ms-2 mt-2 ${projectActionClass}`}>انتقل لفهرس أمثلة الدرس</a>}
+        <nav aria-label="اختصارات قراءة الدرس" className="no-print mt-2 flex flex-wrap gap-2">
+          <a href={`#${READER_ANCHORS.explanation}`} className={`${projectActionClass} gap-2`}>
+            <ArrowDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ابدأ قراءة الشرح
+          </a>
+          {hasContents && <a href={`#${READER_ANCHORS.contents}`} className={`${projectActionClass} gap-2`}>
+            <ListOrdered className="h-4 w-4 shrink-0" aria-hidden="true" />
+            افتح فهرس الدرس
+          </a>}
+          {exampleSections.length > 0 && <a href={`#${READER_ANCHORS.exampleIndex}`} className={projectActionClass}>انتقل لفهرس أمثلة الدرس</a>}
+        </nav>
 
         {topic.goal && (
           <div className="mt-6 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-4 text-sm leading-7 text-emerald-950 dark:border-emerald-900/80 dark:bg-emerald-950/20 dark:text-emerald-200">

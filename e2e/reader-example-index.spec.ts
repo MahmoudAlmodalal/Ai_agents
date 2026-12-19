@@ -141,3 +141,44 @@ test('a shared example deep link and the return to the example index work while 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`header shortcuts reach the sections and examples independently at 320px (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 820 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/srs');
+      const header = page.getByRole('navigation', { name: 'اختصارات قراءة الدرس' });
+      const shortcut = header.getByRole('link', { name: 'افتح فهرس الدرس', exact: true });
+      const sections = page.getByRole('navigation', { name: 'داخل الموضوع', exact: true });
+      for (const link of await header.getByRole('link').all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(320);
+      }
+
+      await header.getByRole('link', { name: 'ابدأ قراءة الشرح' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(shortcut).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL('/learn/srs#reader-contents');
+      await expect(sections).toBeFocused();
+      await expect.poll(() => sections.evaluate(node => node.getBoundingClientRect().top -
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
+      const example = sections.locator('#reader-example-index');
+      await expect(example.locator('..')).not.toHaveAttribute('open', '');
+      await expect(sections.getByRole('link', { name: 'خطوات التطبيق', exact: false }).first()).toBeVisible();
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+      await header.getByRole('link', { name: 'انتقل لفهرس أمثلة الدرس' }).press('Enter');
+      await expect(page).toHaveURL('/learn/srs#reader-example-index');
+      await expect(example).toBeFocused();
+      await page.emulateMedia({ media: 'print' });
+      await expect(header).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
