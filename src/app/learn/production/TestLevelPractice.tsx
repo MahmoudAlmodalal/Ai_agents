@@ -28,6 +28,7 @@ const qaExampleGroups = [
     ['qa-proof-existing-record', 'سجل من تشغيل سابق'],
     ['qa-proof-filtered-record', 'سجل محفوظ خارج فلتر القائمة'],
     ['qa-proof-test-not-run', 'حالة مطلوبة غابت عن التقرير'],
+    ['qa-proof-expected-failure', 'فشل معروف انشغّل، مش تخطّي'],
     [QA_ASSERTION_EXAMPLE_ID, 'تحقّق مطلوب ما اشتغل داخل حالة خضراء'],
     ['qa-proof-missing-capture', 'نتيجة مسجّلة ولقطة ناقصة'],
   ] },
@@ -270,6 +271,18 @@ export function TestLevelPractice() {
           <p>احتفظ بالتقرير الأول، وشغّل الحالات المتبقية بتجهيز مستقل إذا ممكن. سجّل النتائج الجديدة تحت تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول. إعادة الحالات لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-expected-failure" className={styles.jumpTarget}>«فشل متوقّع». يعني الحالة ما انشغّلت؟</summary>
+        <p><strong>مثال افتراضي:</strong> في نفس النسخة وبيئة الاختبار، التقرير بيعرض ثلاث حالات مستقلة ببيانات اصطناعية. الميزة المفروض تقبل عنوانًا صالحًا وترفض العنوان الفارغ.</p>
+        <dl className={styles.concepts}>
+          <div><dt><bdi dir="ltr"><code>SAVE-VALID</code></bdi> · فشل متوقّع</dt><dd>الحالة انشغّلت. المدخل صالح، بس التطبيق رفضه بسبب عيب معروف وموثّق. المتوقّع في المنتج هو القبول؛ علامة التقرير ما بتحوّل النتيجة المرصودة لنجاح.</dd></div>
+          <div><dt><bdi dir="ltr"><code>SAVE-TOUCH</code></bdi> · متخطّاة</dt><dd>الحالة ما انشغّلت لأن جهاز اللمس المطلوب مش متاح. ما في نتيجة عن مسار اللمس من هالتشغيل.</dd></div>
+          <div><dt><bdi dir="ltr"><code>SAVE-EMPTY</code></bdi> · نجحت</dt><dd>الحالة أرسلت عنوانًا فارغًا. التطبيق رفضه للسبب المطلوب، وفحص مستقل أكد إنه ما انكتب سجل للمحاولة. هون الرفض المتوقع جزء من معيار القبول، مش علامة فشل.</dd></div>
+        </dl>
+        <p>لو الحالة الأولى مرّت لاحقًا بشكل غير متوقّع، راجع دليل التنفيذ والشرط والنسخة قبل ما تقول إن العيب انحل. وإذا قبول العنوان الصالح شرط للإصدار، علامة «فشل متوقّع» ما بتستوفي الشرط. ما في إعادة منفّذة في المثال.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حالة الفشل المعروف</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>

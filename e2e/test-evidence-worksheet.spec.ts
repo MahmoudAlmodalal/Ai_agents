@@ -577,3 +577,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a known expected failure was executed and is not a skip or successful validation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-expected-failure');
+    const summary = page.locator('#qa-proof-expected-failure');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    for (const [id, outcome] of [
+      ['SAVE-VALID', 'الحالة انشغّلت. المدخل صالح'],
+      ['SAVE-TOUCH', 'الحالة ما انشغّلت'],
+      ['SAVE-EMPTY', 'ما انكتب سجل للمحاولة'],
+    ] as const) {
+      const code = example.getByText(id, { exact: true });
+      await expect(code.locator('..')).toHaveAttribute('dir', 'ltr');
+      await expect(code.locator('xpath=ancestor::div[1]')).toContainText(outcome);
+    }
+    await expect(example).toContainText('علامة «فشل متوقّع» ما بتستوفي الشرط');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق حالة الفشل المعروف', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا سمّى التقرير الحالة فشلًا متوقّعًا:.*مرجع العيب المعروف/);
+    await expect(source).not.toHaveValue(/SAVE-VALID|SAVE-TOUCH|SAVE-EMPTY/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
