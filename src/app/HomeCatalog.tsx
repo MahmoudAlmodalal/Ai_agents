@@ -304,8 +304,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const hasSearchQuery = searchQuery.trim().length > 0;
   const requestedLesson = parseTopicNumberQuery(searchQuery);
   const lectureNumber = parseProductionLectureNumber(searchQuery);
-  const productionLecture = showFavoritesOnly ? undefined : productionLectures.find(item => item.number === lectureNumber);
-  const hasTextSearch = hasSearchQuery && requestedLesson === null && !productionLecture;
+  const requestedProductionLecture = productionLectures.find(item => item.number === lectureNumber);
+  const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
+  const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && !requestedProductionLecture;
   // Prepare search fields only when the learner searches, not on the initial home page.
   const searchableTopics = React.useMemo(() => {
     if (!hasTextSearch) return null;
@@ -332,7 +334,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
 
   const searchMatches = React.useMemo(() => {
     const matches = TOPICS.filter((topic) => {
-      if (productionLecture) return false;
+      if (requestedProductionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || topicMatches(searchQuery, searchFields);
@@ -340,7 +342,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, productionLecture, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchQuery, searchableTopics, requestedLesson, requestedProductionLecture, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -393,7 +395,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   ];
 
   const canSearchOutsideFavorites = showFavoritesOnly && hasSearchQuery && !filteredTopics.length
-    && !productionLectures.some(lecture => lecture.number === lectureNumber)
+    && !requestedProductionLecture
     && searchMatches.some(topic => (selectedCategory === 'all' || topic.category === selectedCategory)
       && (selectedContentType === 'all' || topic.contentTypes.includes(selectedContentType)));
 
@@ -485,7 +487,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics, productionLecture, showFavoritesOnly, storageStatus]);
+  }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     const target = internalSameTabLink(event)?.dataset.catalogResult;
@@ -1004,7 +1006,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {productionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1050,6 +1052,16 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               focusTopicGrid();
             }}
               className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض الدرس المطابق مع إبقاء البحث</button>
+          </aside>
+        )}
+        {outsideFavoritesLecture && (
+          <aside aria-labelledby="outside-favorites-lecture-title" className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <h3 id="outside-favorites-lecture-title" className="text-sm font-bold text-[var(--text-main)]">محاضرة مطابقة خارج قائمة المفضلة</h3>
+            <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">المفضلة بتعرض مواضيع المسار الأساسي، وترقيم محاضرات الإنتاج منفصل. افتح المحاضرة من هون بدون ما تغيّر المفضلة أو تمسح البحث.</p>
+            <Link ref={lectureResult} id="production-lecture-search-result" href={outsideFavoritesLecture.href} prefetch={false} data-catalog-result={`production:${outsideFavoritesLecture.number}`} onClickCapture={rememberCatalogResult}
+              className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
+              <span>محاضرة <bdi dir="ltr">{outsideFavoritesLecture.number}</bdi> · {outsideFavoritesLecture.title}</span>
+            </Link>
           </aside>
         )}
         {productionLecture ? (

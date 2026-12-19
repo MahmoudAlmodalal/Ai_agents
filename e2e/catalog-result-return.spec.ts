@@ -283,3 +283,44 @@ test('a matching favorite does not hide the exact lesson outside favorites', asy
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const saved of [[], ['react-components-state']]) {
+  test(`an exact production lecture stays reachable from favorites (${saved.length} saved)`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 820 });
+    await page.addInitScript(initial => {
+      if (localStorage.getItem('engineering_guide_bookmarks') === null) {
+        localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(initial));
+      }
+    }, saved);
+    await page.goto('/');
+    const searchButton = page.getByRole('button', { name: 'البحث', exact: true });
+    await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+    await favorites.press('Enter');
+    await searchButton.press('Enter');
+    const query = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+    await query.fill('محاضرة ٢٠');
+    await query.press('Enter');
+    const outside = page.getByRole('complementary', { name: 'محاضرة مطابقة خارج قائمة المفضلة' });
+    const lecture = outside.getByRole('link', { name: /^محاضرة 20/ });
+    await expect(lecture).toBeFocused();
+    await expect(lecture).toHaveAttribute('href', '/learn/production/20');
+    expect((await lecture.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('#topics article.topic-card')).toHaveCount(0);
+    await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+    await lecture.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20');
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(lecture).toBeFocused();
+    await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_bookmarks')!))).toEqual(saved);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    await searchButton.press('Enter');
+    await expect(query).toHaveValue('محاضرة ٢٠');
+    await query.fill('درس ٢٠');
+    await expect(outside).toHaveCount(0);
+    await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+  });
+}
