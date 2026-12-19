@@ -190,41 +190,54 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
-test('each inline Stitch prompt is reachable and returns to its index with no JavaScript', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
-  try {
-    const page = await context.newPage();
-    const path = '/learn/stitch-to-frontend';
-    await page.goto(path);
-    await page.getByRole('link', { name: 'انتقل لفهرس برومبتات الجلسة' }).press('Enter');
-    const index = page.getByRole('navigation', { name: 'فهرس البرومبتات' });
-    const heading = index.getByRole('heading');
-    await expect(heading).toBeFocused();
-    await expect(heading).toBeInViewport();
-    for (const link of await index.getByRole('link').all()) {
-      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    }
-    const internal = index.locator('a[href^="#prompt-"]');
-    await expect(internal).toHaveCount(5);
-    for (const link of await internal.all()) {
-      const hash = (await link.getAttribute('href'))!;
-      await link.press('Enter');
-      await expect(page).toHaveURL(path + hash);
-      const target = page.locator(hash);
-      await expect(target).toBeFocused();
-      await expect(target.locator('pre')).toBeVisible();
-      await expect.poll(() => target.evaluate(el => el.getBoundingClientRect().top >=
-        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
-      const back = target.locator('xpath=following-sibling::a[1]');
-      await expect(back).toHaveText('ارجع لفهرس برومبتات الجلسة');
-      await back.press('Enter');
+for (const javaScriptEnabled of [true, false]) {
+  test(`each inline Stitch prompt returns to its exact index row (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const path = '/learn/stitch-to-frontend';
+      await page.goto(path);
+      await page.getByRole('link', { name: 'انتقل لفهرس برومبتات الجلسة' }).press('Enter');
+      const index = page.getByRole('navigation', { name: 'فهرس البرومبتات' });
+      const heading = index.getByRole('heading');
       await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      for (const link of await index.getByRole('link').all()) {
+        expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
+      const internal = index.locator('a[href^="#prompt-"]');
+      await expect(internal).toHaveCount(5);
+      const rows = await internal.all();
+      for (const [position, link] of rows.entries()) {
+        const hash = (await link.getAttribute('href'))!;
+        const returnHash = '#stitch-index-' + hash.slice(1);
+        await link.press('Enter');
+        await expect(page).toHaveURL(path + hash);
+        const target = page.locator(hash);
+        await expect(target).toBeFocused();
+        await expect(target.locator('pre')).toBeVisible();
+        await expect.poll(() => target.evaluate(el => el.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+        const back = target.locator('xpath=following-sibling::a[1]');
+        await expect(back).toHaveText('ارجع لمكان هذا البرومبت في الفهرس');
+        await expect(back).toHaveAttribute('href', returnHash);
+        expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(path + returnHash);
+        await expect(link).toBeFocused();
+        await expect.poll(() => link.evaluate(el => el.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+        if (rows[position + 1]) {
+          await page.keyboard.press('Tab');
+          await expect(rows[position + 1]).toBeFocused();
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  } finally {
-    await context.close();
-  }
-});
+  });
+}
 
 test('the first Stitch assignment task separates empty and failed mock results before opening a blank test sheet', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });

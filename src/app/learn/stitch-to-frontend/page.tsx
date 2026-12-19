@@ -14,6 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
+import { stitchInlinePromptIndexId } from '@/src/data/sessions/stitch-to-frontend';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
 import { coursePageMetadata } from '@/src/app/metadata';
@@ -236,8 +237,9 @@ export default function StitchToFrontendSessionPage() {
               {inlinePrompts.map((prompt) => (
                 <a
                   key={prompt.id}
+                  id={stitchInlinePromptIndexId(prompt.id)}
                   href={`#${prompt.id}`}
-                  className={promptJumpClass}
+                  className={`scroll-mt-32 ${promptJumpClass}`}
                 >
                   <span className="font-mono font-bold text-[var(--text-faint)]"><bdi dir="ltr">{prompt.number}</bdi></span>
                   <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{prompt.title}</span>

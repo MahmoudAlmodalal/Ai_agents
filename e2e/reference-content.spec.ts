@@ -104,7 +104,9 @@ test('BorrowHub explains source rules, staff handover, diagrams and honest case 
   const caseFiles = page.getByRole('region', { name: 'ملفات دراسة الحالة' });
   await expect(caseFiles.locator('[download]')).toHaveCount(0);
   await expect(caseFiles).toContainText('غير متاح');
-  await page.getByRole('link', { name: 'تصميم الجداول و ERD', exact: true }).click();
+  const erdLesson = page.getByRole('link', { name: 'الدرس من البداية: تصميم الجداول و ERD', exact: true });
+  await expect(erdLesson).toHaveAttribute('href', '/learn/relational-erd-design');
+  await erdLesson.click();
   await expect(page).toHaveURL('/learn/relational-erd-design');
   await expect(page.locator('h1')).toContainText('ERD');
 });
@@ -812,7 +814,7 @@ test('diagram worked examples are keyboard destinations on a narrow screen witho
     await page.goto('/diagrams');
     const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(6);
+    await expect(links).toHaveCount(8);
     for (const link of await links.all()) {
       const hash = (await link.getAttribute('href'))!;
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

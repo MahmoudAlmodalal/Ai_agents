@@ -6,6 +6,8 @@ import type { LearningSession } from '@/src/types/session';
  * It is intentionally NOT a topic and has no sequencePosition.
  * ========================================================================= */
 
+export const stitchInlinePromptIndexId = (promptId: string) => `stitch-index-${promptId}`;
+
 export const sessionOverviewHtml = `
 <section id="overview" class="topic-section" style="scroll-margin-top:5.5rem">
   <div class="step-badge-group">
@@ -410,7 +412,7 @@ Finish with:
 
 Do not implement fixes yet.</code></pre>
     </div>
-    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
+    <a href="#${stitchInlinePromptIndexId('prompt-repo-audit')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">ماذا نراجع في النتيجة؟</h3>
@@ -460,7 +462,7 @@ Report every command and its actual exit status. Separate passed, failed, skippe
 
 Recommend the minimum safe verification sequence for this repository. Do not implement fixes.</code></pre>
     </div>
-    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
+    <a href="#${stitchInlinePromptIndexId('prompt-project-health')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <div class="callout note">
@@ -550,7 +552,7 @@ Save the result as docs/PROJECT_CONTEXT.md if that file does not already exist. 
 
 Include a section named &quot;Open Questions&quot; for unresolved decisions. Do not design screens or modify application code yet.</code></pre>
     </div>
-    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
+    <a href="#${stitchInlinePromptIndexId('prompt-design-brief')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <h3 class="text-xl font-black text-[var(--text-main)] mt-8 mb-3">البرومبتات 4–11: من الرحلات إلى DESIGN.md</h3>
@@ -897,7 +899,7 @@ Produce:
 
 Do not expand scope. If acceptance criteria fail, identify the smallest corrective task rather than rewriting the feature.</code></pre>
     </div>
-    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
+    <a href="#${stitchInlinePromptIndexId('prompt-converge')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <p class="leading-8 text-[var(--text-muted)]">
@@ -1089,7 +1091,7 @@ Do not stage, commit, discard, reset, or clean anything automatically.
 
 Report the relevant changed files, suspicious changes, and recommended next action. Preserve all existing user work.</code></pre>
     </div>
-    <a href="#stitch-session-prompts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس برومبتات الجلسة</a>
+    <a href="#${stitchInlinePromptIndexId('prompt-diff-review')}" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لمكان هذا البرومبت في الفهرس</a>
   </div>
 
   <div class="step-card mt-4">
