@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import Link from 'next/link';
+import { diagramSourceExtensions } from './diagramSourceExtensions';
 import {
   DiagramLabItem,
   resolveDiagramTopicLink,
@@ -102,6 +103,15 @@ const resultTitleClass = 'scroll-mt-32 rounded-md text-xl font-black text-[var(-
 function focusComparisonPart(target: HTMLElement | null) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: 'center', behavior: 'instant' });
+}
+
+function ComparisonSourceDownload({ item, position }: { item: DiagramLabItem; position: 'الأول' | 'الثاني' }) {
+  const filename = `${item.id}.${diagramSourceExtensions[item.family]}`;
+  return <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(item.sourceCode)}`} download={filename}
+    className={`${resultJumpClass} max-w-full flex-wrap gap-x-1`}
+    aria-label={`تنزيل مصدر المخطط ${position}: ${item.name}`}>
+    نزّل المصدر المعروض <bdi dir="ltr" className="[overflow-wrap:anywhere]">{filename}</bdi>
+  </a>;
 }
 
 export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset }) => {
@@ -330,6 +340,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
                 <code>{diagramA.sourceCode}</code>
               </pre>
             </div>
+            <ComparisonSourceDownload item={diagramA} position="الأول" />
           </div>
 
           {/* Links Footer */}
@@ -438,6 +449,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
                 <code>{diagramB.sourceCode}</code>
               </pre>
             </div>
+            <ComparisonSourceDownload item={diagramB} position="الثاني" />
           </div>
 
           {/* Links Footer */}

@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import React, { useEffect, useRef, useState } from 'react';
 import { useManualTabs } from './useManualTabs';
-import type { DiagramFamily, DiagramLabItem } from '@/src/data/diagram-lab.ts';
+import type { DiagramLabItem } from '@/src/data/diagram-lab.ts';
+import { diagramSourceExtensions } from './diagramSourceExtensions';
 import {
   ExternalLink,
   AlertTriangle,
@@ -22,12 +23,6 @@ import {
 // distinct cards (or a theme change) together in one queued operation.
 let renderQueue: Promise<void> = Promise.resolve();
 let renderSerial = 0;
-
-const sourceExtensions: Record<DiagramFamily, string> = {
-  Mermaid: 'mmd',
-  PlantUML: 'puml',
-  DBML: 'dbml',
-};
 
 type RenderResult = { key: string; svg: string } | { key: string; error: string };
 
@@ -72,7 +67,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
     : item;
   const activeCode = activeSource.sourceCode;
   const activeEditor = activeSource.editor;
-  const extension = sourceExtensions[activeSource.family];
+  const extension = diagramSourceExtensions[activeSource.family];
   const filename = `${item.id}.${extension}`;
   const downloadHref = download?.name === filename && download.source === activeCode ? download.href : null;
   const isCurrentMermaid = activeSource.family === 'Mermaid';

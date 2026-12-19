@@ -1097,3 +1097,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the comparison downloads exactly each displayed source offline and updates it when swapped', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab#compare-state-erd');
+  const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+  const first = panel.getByRole('combobox', { name: 'المخطط الأول:', exact: true });
+  const second = panel.getByRole('combobox', { name: 'المخطط الثاني:', exact: true });
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('erd');
+  const downloads: string[] = [];
+  page.on('download', download => downloads.push(download.suggestedFilename()));
+  const grab = async (side: 'first' | 'second', label: string, filename: string) => {
+    const card = panel.locator('#diagram-comparison-result-' + side).locator('../..');
+    const source = await card.locator('pre code').textContent();
+    expect(source?.length).toBeGreaterThan(0);
+    const link = card.getByRole('link', { name: label, exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(filename);
+    expect(await readFile(await download.path(), 'utf8')).toBe(source);
+  };
+  await context.setOffline(true);
+  await grab('first', 'تنزيل مصدر المخطط الأول: State', 'state.mmd');
+  await grab('second', 'تنزيل مصدر المخطط الثاني: ERD', 'erd.dbml');
+  await panel.getByRole('button', { name: 'بدّل ترتيب المخططين', exact: true }).press('Enter');
+  expect(downloads).toEqual(['state.mmd', 'erd.dbml']);
+  await grab('first', 'تنزيل مصدر المخطط الأول: ERD', 'erd.dbml');
+  await grab('second', 'تنزيل مصدر المخطط الثاني: State', 'state.mmd');
+  await second.selectOption('use-case');
+  await grab('second', 'تنزيل مصدر المخطط الثاني: Use Case', 'use-case.puml');
+  expect(downloads).toEqual(['state.mmd', 'erd.dbml', 'erd.dbml', 'state.mmd', 'use-case.puml']);
+  await expect(page).toHaveURL('/learn/diagram-lab#compare-state-erd');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
