@@ -44,6 +44,17 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(access).toContainText('غيابها بهالعرض ما بيعني إن الاختبار فشل');
       expect(template.match(/ما ظهر من الحالة والنسخة والنتيجة أو لم يُفحص الموضع/g)).toHaveLength(7);
       expect(template).not.toContain('QA-21');
+      const redacted = access.getByText('الملخّص المنقّح فتح. هل فيه الدليل المطلوب؟', { exact: true });
+      expect((await redacted.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await redacted.press('Enter');
+      await expect(redacted).toBeFocused();
+      const limitations = redacted.locator('..');
+      await expect(limitations).toContainText('عدم إنشاء سجل لا يمكن مراجعته من هذا الملخّص');
+      await expect(limitations).toContainText('نتيجة قراءة منقّحة من نفس الحالة والمحاولة');
+      await expect(limitations).toContainText('سمِّها محاولة جديدة ووثّقها لحالها');
+      expect(template.match(/إذا شاركت دليلًا منقّحًا/g)).toHaveLength(7);
+      expect(template).toContain('ما لا يظهر، وهل الدليل من نفس المحاولة أو من إعادة منفصلة');
+      expect(template).not.toContain('العنوان مطلوب');
       const check = access.getByRole('link', { name: 'شوف مثال فحص الرابط بصلاحيات المشاهد' });
       await expect(check).toHaveAttribute('href', '/learn/production/20#demo-sharing-check');
       expect((await check.boundingBox())?.height).toBeGreaterThanOrEqual(44);
