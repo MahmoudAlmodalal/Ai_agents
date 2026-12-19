@@ -60,6 +60,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const manualPreview = useRef<HTMLButtonElement>(null);
   const manualSource = useRef<HTMLTextAreaElement>(null);
+  const codePanel = useRef<HTMLDivElement>(null);
+  const sourceJumpFrom = useRef<HTMLButtonElement | null>(null);
   const latestCopy = useRef(0);
   const codePanelId = useId();
   const downloadHintId = useId();
@@ -227,6 +229,28 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     });
   };
 
+  const focusCodeSource = useCallback(() => {
+    const source = codePanel.current?.querySelector<HTMLElement>('pre, textarea');
+    if (!source) return;
+    source.focus({ preventScroll: true });
+    source.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, []);
+
+  useEffect(() => {
+    const trigger = sourceJumpFrom.current;
+    sourceJumpFrom.current = null;
+    if (codePanelOpen && trigger && document.activeElement === trigger) focusCodeSource();
+  }, [codePanelOpen, focusCodeSource]);
+
+  const openCodeFromError = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (codePanelOpen) {
+      focusCodeSource();
+      return;
+    }
+    sourceJumpFrom.current = event.currentTarget;
+    setShowRawSyntax(true);
+  };
+
   const toggleCodePanel = () => {
     latestCopy.current += 1;
     setShowRawSyntax(!codePanelOpen);
@@ -378,7 +402,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           : manualCopy ? 'تعذّر النسخ التلقائي. حدّد كود المخطط وانسخه يدويًا.' : ''}
       </p>
 
-      <div id={codePanelId} hidden={!codePanelOpen}>
+      <div ref={codePanel} id={codePanelId} hidden={!codePanelOpen}>
         {codePanelOpen && (
           <div className="p-3 bg-slate-900 border-b border-slate-800">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-700 text-xs text-slate-300">
@@ -448,11 +472,17 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         ) : renderError ? (
           <div dir="rtl" className="w-full min-w-0 max-w-md rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm leading-7 text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
             <p className="font-bold" role="status">تعذّر عرض الصورة. كود المنظور المختار لسه متاح.</p>
-            <a href={sourceDownload}
-              download={sourceFilename}
-              className={`${toolButton} mt-2 inline-flex items-center rounded-lg border border-current px-3 font-bold underline underline-offset-4`}>
-              نزّل مصدر Mermaid بدل الصورة
-            </a>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={openCodeFromError} aria-controls={codePanelId}
+                className={`${toolButton} rounded-lg border border-current px-3 font-bold underline underline-offset-4`}>
+                اقرأ كود المنظور هنا
+              </button>
+              <a href={sourceDownload}
+                download={sourceFilename}
+                className={`${toolButton} inline-flex items-center rounded-lg border border-current px-3 font-bold underline underline-offset-4`}>
+                نزّل مصدر Mermaid بدل الصورة
+              </a>
+            </div>
             <details className="mt-2 text-xs">
               <summary className={`${toolButton} cursor-pointer py-2 font-bold`}>تفاصيل خطأ المعاينة</summary>
               <p dir="ltr" className="font-mono [overflow-wrap:anywhere]">{renderError}</p>

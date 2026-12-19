@@ -191,12 +191,28 @@ test('a failed diagram renderer leaves the exact selected source downloadable', 
   const source = diagram.locator('pre');
   await expect(source).toContainText('sequenceDiagram');
   const expected = await source.textContent();
+  await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+  await expect(source).toHaveCount(0);
+  let downloads = 0;
+  page.on('download', () => downloads++);
 
   // No preview was requested yet. Block its lazy-loaded scripts, not the page.
   await page.route(url => /\/_next\/static\/chunks\/.*\.js$/.test(url.pathname), route => route.abort());
   await diagram.getByRole('button', { name: 'اعرض المخطط الآن' }).press('Enter');
   await expect(diagram.getByRole('status', { name: '' }).filter({ hasText: 'تعذّر عرض الصورة' })).toBeVisible({ timeout: 20_000 });
-  await expect(diagram.getByRole('button', { name: 'تنزيل كصورة SVG' })).toBeDisabled();
+  const svg = diagram.getByRole('button', { name: 'تنزيل كصورة SVG' });
+  await expect(svg).toBeDisabled();
+  const read = diagram.getByRole('button', { name: 'اقرأ كود المنظور هنا', exact: true });
+  expect((await read.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await read.press('Enter');
+  await expect(source).toBeFocused();
+  await expect(source).toBeInViewport();
+  expect(await source.textContent()).toBe(expected);
+  // A repeat visit to the action moves back to the source without toggling it closed.
+  await read.press('Enter');
+  await expect(source).toBeFocused();
+  await expect(svg).toBeDisabled();
+  expect(downloads).toBe(0);
   const link = diagram.getByRole('link', { name: 'نزّل مصدر Mermaid بدل الصورة' });
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
@@ -296,7 +312,7 @@ test('both ends of a zoomed diagram remain reachable inside the canvas at 320px'
   const zoom = diagram.getByRole('button', { name: 'تكبير المخطط' });
   for (let i = 0; i < 5; i++) await zoom.press('Enter');
   await expect(diagram.getByRole('button', { name: 'إعادة ضبط المقياس' })).toHaveText('200%');
-  expect((await svg.boundingBox())!.width).toBeGreaterThan(initialWidth * 1.9);
+  await expect.poll(async () => (await svg.boundingBox())?.width ?? 0).toBeGreaterThan(initialWidth * 1.9);
   await expect(canvas).toHaveAttribute('tabindex', '0');
   await expect(canvas).toHaveAccessibleDescription(/استخدم الأسهم/);
   await canvas.focus();
@@ -317,7 +333,7 @@ test('both ends of a zoomed diagram remain reachable inside the canvas at 320px'
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await diagram.getByRole('button', { name: 'إعادة ضبط المقياس' }).press('Enter');
   await expect(diagram.getByRole('button', { name: 'إعادة ضبط المقياس' })).toHaveText('100%');
-  expect((await svg.boundingBox())!.width).toBeCloseTo(initialWidth, 0);
+  await expect.poll(async () => (await svg.boundingBox())?.width ?? 0).toBeCloseTo(initialWidth, 0);
 });
 
 test('scrolling a diagram with arrow keys does not switch the preview to another lesson', async ({ page }) => {
