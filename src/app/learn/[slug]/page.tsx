@@ -88,6 +88,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
   const jumpTarget = 'scroll-mt-24 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
   const sections = readerSectionsForTopic(topic, Boolean(learningContent));
   const publicSections = readerPlacesForTopic(topic, Boolean(learningContent));
+  // A share destination need not be a saved/offline reading-place destination.
+  const shareableSections = topic.outputs?.length
+    ? [...publicSections, [READER_ANCHORS.outputs, 'المخرجات المطلوبة'] as const]
+    : publicSections;
   const exampleSections = publicSections.slice(sections.length);
   const localExampleIds = new Set(exampleSections.map(([id]) => id));
   const lessonExamplePath = `/learn/${topic.slug}#`;
@@ -179,7 +183,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">
           <div role="group" aria-label="أدوات قراءة الموضوع">
-            <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={publicSections} />
+            <TopicReaderTools key={topic.slug} topic={topic} learningContent={learningContent ?? null} diagramSources={diagramSources} publicSections={shareableSections} />
             <div id={READER_ANCHORS.print} tabIndex={-1} role="group" aria-label="طباعة هذا الدرس"
               className={`${jumpTarget} no-print mt-3 rounded-lg`}>
               <PrintLessonControl key={topic.slug} hasChecklist={hasChecklist} />

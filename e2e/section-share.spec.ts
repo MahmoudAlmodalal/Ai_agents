@@ -162,3 +162,60 @@ test('each manual link panel closes independently and returns keyboard focus to 
   await expect(page).toHaveURL(`${route}?learner=private-marker#${section}`);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const denied of [false, true]) {
+  test(`the output section has a public link without sharing a private bookmark (clipboard denied: ${denied})`, async ({ page, browser, context, baseURL }) => {
+    if (denied) {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+          writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+        } });
+      });
+    } else await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+    const lesson = getTopicLearningContent('srs');
+    if (!lesson) throw new Error('Missing lesson');
+    const bookmark = JSON.stringify({ version: lesson.contentVersion, anchor: section });
+    const bookmarkKey = 'ai-agents-reader-place-v1:srs';
+    await page.addInitScript(({ key, value }) => localStorage.setItem(key, value), { key: bookmarkKey, value: bookmark });
+    await page.setViewportSize({ width: 320, height: 800 });
+    const publicOutput = route + '#reader-outputs';
+    await page.goto(route + '?temporary=private-synthetic-marker#reader-outputs');
+    const output = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
+    await expect(output).toBeFocused();
+    const tools = page.getByLabel('أدوات قراءة الموضوع');
+    const link = tools.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+    await expect(link).toHaveAccessibleDescription(/المخرجات المطلوبة.*نتائج الفحص وعلامات القائمة بتضلّ في متصفحك/);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const expected = new URL(page.url()).origin + publicOutput;
+    let shared: string;
+    if (denied) {
+      const field = tools.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
+      await expect(field).toHaveValue(expected);
+      shared = await field.inputValue();
+      await expect(tools.getByText('تم نسخ رابط القسم.')).toHaveCount(0);
+    } else {
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
+      shared = await page.evaluate(() => navigator.clipboard.readText());
+    }
+
+    const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await expect(picker.getByRole('link', { name: /^تابع من:/ })).toHaveAttribute('href', '#' + section);
+    await picker.locator('summary').press('Enter');
+    await expect(picker.locator('option[value="reader-outputs"]')).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), bookmarkKey)).toBe(bookmark);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+    const recipient = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+    try {
+      const other = await recipient.newPage();
+      await other.goto(shared);
+      await expect(other).toHaveURL(publicOutput);
+      await expect(other.getByRole('region', { name: 'المخرجات المطلوبة:' })).toBeFocused();
+      expect(await other.evaluate(key => localStorage.getItem(key), bookmarkKey)).toBeNull();
+    } finally {
+      await recipient.close();
+    }
+  });
+}
