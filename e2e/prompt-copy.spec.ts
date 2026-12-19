@@ -1098,3 +1098,61 @@ test('the prompt editor links to a public URL without copying or saving the unsa
   expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('trying a generator example cannot replace custom project fields without confirmation', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts#backend-generator');
+  const key = 'ai-agents-student-backend-customizer-v1';
+  const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+  const domain = page.getByRole('textbox', { name: 'فكرة المشروع والمجال', exact: true });
+  const candy = page.getByRole('button', { name: 'مثال متجر Candy Loz', exact: true });
+  const borrow = page.getByRole('button', { name: 'مثال منصة BorrowHub', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'تستبدل حقول مشروعك بالمثال؟' });
+  const cancel = dialog.getByRole('button', { name: 'خلّي حقولي', exact: true });
+  const replace = dialog.getByRole('button', { name: 'استبدل الحقول بالمثال', exact: true });
+  const readSaved = () => page.evaluate(key => localStorage.getItem(key), key);
+
+  await expect(candy).toBeEnabled();
+  await expect(candy).toHaveAccessibleDescription(/اختيار مثال بغيّر الحقول.*نسخ البرومبت فما بغيّرها/);
+  for (const button of [candy, borrow]) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await candy.press('Enter');
+  await expect(name).toHaveValue('Candy Loz');
+  await expect(dialog).toHaveCount(0);
+  await name.fill('Synthetic student project');
+  await domain.fill('');
+  const before = await readSaved();
+  expect(JSON.parse(before!)).toMatchObject({ projectName: 'Synthetic student project', domainSummary: '' });
+
+  await borrow.press('Enter');
+  await expect(dialog).toHaveAccessibleDescription(/مثال منصة BorrowHub.*الإلغاء بيترك حقولك/);
+  await expect(cancel).toBeFocused();
+  for (const button of [cancel, replace]) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const box = (await dialog.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(await readSaved()).toBe(before);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(borrow).toBeFocused();
+  await expect(name).toHaveValue('Synthetic student project');
+  await expect(domain).toHaveValue('');
+  expect(await readSaved()).toBe(before);
+
+  await page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true }).press('Enter');
+  await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toContainText('تم نسخ');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Synthetic student project');
+  expect(await readSaved()).toBe(before);
+
+  await borrow.press('Enter');
+  await expect(cancel).toBeFocused();
+  await replace.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(borrow).toBeFocused();
+  await expect(name).toHaveValue('BorrowHub');
+  expect(JSON.parse((await readSaved())!)).toMatchObject({ projectName: 'BorrowHub' });
+  await page.reload();
+  await expect(name).toHaveValue('BorrowHub');
+  await expect(domain).not.toHaveValue('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

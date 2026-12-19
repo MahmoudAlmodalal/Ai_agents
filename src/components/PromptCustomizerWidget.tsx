@@ -33,6 +33,13 @@ const storageMessages = {
   cleared: 'مُسحت بيانات هذا المولّد من المتصفح وعادت حقول المثال.',
 };
 type StorageStatus = keyof typeof storageMessages | 'normal';
+const projectFields = Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[];
+const sameProjectFields = (first: ProjectVariables, second: ProjectVariables) =>
+  projectFields.every(key => first[key] === second[key]);
+const presetActions = [
+  { label: 'مثال منصة BorrowHub', values: BORROWHUB_PRESET },
+  { label: 'مثال متجر Candy Loz', values: CANDYLOZ_PRESET },
+] as const;
 
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
@@ -45,6 +52,22 @@ export function PromptCustomizerWidget() {
     'backend-01-phased-plan': true,
   });
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('normal');
+  const [projectReady, setProjectReady] = useState(false);
+  const [pendingPreset, setPendingPreset] = useState<typeof presetActions[number] | null>(null);
+  const presetDialog = useRef<HTMLDialogElement>(null);
+  const presetCancel = useRef<HTMLButtonElement>(null);
+  const presetOpener = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!pendingPreset || !presetDialog.current) return;
+    try {
+      presetDialog.current.showModal();
+      presetCancel.current?.focus();
+    } catch {
+      // Do not replace the learner's inputs if confirmation cannot be shown.
+      setPendingPreset(null);
+    }
+  }, [pendingPreset]);
 
   useEffect(() => () => { copyAttempt.current += 1; }, []);
 
@@ -82,6 +105,7 @@ export function PromptCustomizerWidget() {
       setVariables(EMPTY_BACKEND_PROMPT_PROJECT);
       setStorageStatus(saved.status);
     }
+    setProjectReady(true);
   }, []);
 
   const updateProject = (updated: ProjectVariables) => {
@@ -95,8 +119,20 @@ export function PromptCustomizerWidget() {
     updateProject({ ...variables, [key]: value });
   };
 
-  const applyPreset = (preset: ProjectVariables) => {
-    updateProject(preset);
+  const choosePreset = (preset: typeof presetActions[number], opener: HTMLButtonElement) => {
+    if (sameProjectFields(variables, preset.values)) return;
+    if (presetActions.some(example => sameProjectFields(variables, example.values))) {
+      updateProject(preset.values);
+      return;
+    }
+    presetOpener.current = opener;
+    setPendingPreset(preset);
+  };
+
+  const closePreset = () => {
+    setPendingPreset(null);
+    presetOpener.current?.focus();
+    presetOpener.current = null;
   };
 
   const handleReset = () => {
@@ -152,17 +188,21 @@ export function PromptCustomizerWidget() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => applyPreset(BORROWHUB_PRESET)}
-            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition"
+            disabled={!projectReady}
+            aria-describedby={`${fieldPrefix}-project-storage-scope`}
+            onClick={event => choosePreset(presetActions[0], event.currentTarget)}
+            className="min-h-[44px] px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            مثال منصة BorrowHub
+            {presetActions[0].label}
           </button>
           <button
             type="button"
-            onClick={() => applyPreset(CANDYLOZ_PRESET)}
-            className="px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/20 transition"
+            disabled={!projectReady}
+            aria-describedby={`${fieldPrefix}-project-storage-scope`}
+            onClick={event => choosePreset(presetActions[1], event.currentTarget)}
+            className="min-h-[44px] px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/20 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            مثال متجر Candy Loz
+            {presetActions[1].label}
           </button>
           <button
             type="button"
@@ -176,9 +216,22 @@ export function PromptCustomizerWidget() {
         </div>
       </div>
 
-      <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-        تُحفظ تعديلات الحقول تلقائيًا على هذا المتصفح فقط. زر «إعادة تعيين» يمسح النسخة المحلية لهذا المولّد ويعيد مثال BorrowHub.
+      <p id={`${fieldPrefix}-project-storage-scope`} className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
+        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. زر «إعادة تعيين» يمسح نسخة المولّد المحلية ويعيد مثال BorrowHub.
       </p>
+      <dialog ref={presetDialog} onClose={closePreset} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
+        className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-start text-[var(--text-main)] backdrop:bg-black/60">
+        <h3 id={`${fieldPrefix}-preset-title`} className="font-black">تستبدل حقول مشروعك بالمثال؟</h3>
+        <p id={`${fieldPrefix}-preset-description`} className="mt-2 text-sm leading-7 text-[var(--text-muted)]">
+          التأكيد بيستبدل الحقول الحالية بـ «{pendingPreset?.label}» وبيحاول يحفظها بهالمتصفح. الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button ref={presetCancel} type="button" onClick={() => presetDialog.current?.close()}
+            className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">خلّي حقولي</button>
+          <button type="button" onClick={() => { if (pendingPreset) updateProject(pendingPreset.values); presetDialog.current?.close(); }}
+            className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 text-sm font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استبدل الحقول بالمثال</button>
+        </div>
+      </dialog>
       <p role="status" aria-label="حالة حفظ بيانات المشروع" className={storageStatus === 'normal' ? 'sr-only' : 'mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6'}>
         {storageStatus === 'normal' ? '' : storageMessages[storageStatus]}
       </p>
