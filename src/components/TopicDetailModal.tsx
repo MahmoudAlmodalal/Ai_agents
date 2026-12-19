@@ -105,9 +105,9 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         return;
       }
 
-      // Keep native arrow-key behavior on controls and scrolling code or diagrams.
+      // Keep native arrow-key behavior on controls and inside scrollable lesson content.
       const target = e.target;
-      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow], [data-diagram-scroll]') || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (!(target instanceof HTMLElement) || target.closest('input, textarea, select, button, a, summary, [role="slider"], [contenteditable="true"], [data-code-overflow], [data-diagram-scroll], [data-overflow-x]') || e.altKey || e.ctrlKey || e.metaKey) return;
 
       if (e.key === 'ArrowLeft') {
         if (keyActionRef.current.hasNext) {
@@ -553,7 +553,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             <span>موضوع {topic.number} · {totalTopics} موضوعًا متاحًا</span>
             <span className="mx-1 opacity-40">·</span>
             <span className="font-bold text-[var(--brand-primary)]">{Math.round(readingProgress)}%</span>
-            <span className="hidden md:inline"> · الأسهم <bdi dir="ltr">← →</bdi> للتنقّل</span>
+            <span className="hidden md:inline"> · الأسهم <bdi dir="ltr">← →</bdi> للتنقّل خارج المقاطع القابلة للتمرير</span>
             {catalogIsFiltered && (
               <p id="preview-course-order" className="mt-0.5">التنقّل حسب ترتيب المسار، مش حسب الفلتر الحالي.</p>
             )}

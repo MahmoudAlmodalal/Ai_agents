@@ -456,3 +456,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('arrow keys scroll the wide preview table instead of changing lessons', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('interactive-prototype');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="interactive-prototype:read"]') });
+  const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  await expect(next).toBeEnabled();
+  await expect(previous).toBeEnabled();
+  const matrix = dialog.getByRole('region', { name: /^جدول: .*مصفوفة فحص الرحلات/ });
+  await expect(matrix).toHaveAccessibleDescription(/استخدم سهمَي اليمين واليسار/);
+  await expect(matrix).toHaveAttribute('data-overflow-x', '');
+  await matrix.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(matrix).toBeFocused();
+  await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeLessThan(0);
+  const left = await matrix.evaluate(el => el.scrollLeft);
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => matrix.evaluate(el => el.scrollLeft)).toBeGreaterThan(left);
+  await expect(matrix).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await dialog.focus();
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(matrix).toHaveCount(0);
+  await expect(dialog).toHaveAccessibleName(/AI Coding Agent/);
+});
