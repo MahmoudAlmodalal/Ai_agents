@@ -40,6 +40,9 @@ export default function DiagramsPage() {
             لا تولد كل المخططات معاً. ابدأ من وثيقة المتطلبات PRD، واختر المخطط المناسب للسؤال الهندسي، وتحقق من مدخلاته، ثم ارسمه في محرره المعتمد قبل الانتقال للمرحلة التالية.
           </p>
           <p className="mt-2 max-w-4xl text-sm leading-7 text-[var(--text-muted)]">هون تختار المخطط حسب السؤال والمدخلات. بعد ما تحدد اختيارك، افتح المختبر التفاعلي لتجربة المصدر ومقارنة زوايا العرض.</p>
+          <p id="diagram-guide-editor-scope" className="mt-3 max-w-4xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+            محرّرات الرسم بتفتح خارج الموقع وبتحتاج اتصال. الرابط ما بيبعث نص مشروعك للمحرّر. للتجربة استخدم أسماء وبيانات اصطناعية بدل تفاصيل عميل أو بيانات أشخاص، أو افتح المثال الجاهز داخل المختبر.
+          </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/learn/diagram-lab"
@@ -314,6 +317,7 @@ export default function DiagramsPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`${item.editor.name} — محرر ${item.title}`}
+                      aria-describedby="diagram-guide-editor-scope"
                       className="mt-1 inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                     >
                       <span>{item.editor.name}</span> <span aria-hidden="true">↗</span>

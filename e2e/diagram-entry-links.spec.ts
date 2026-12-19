@@ -395,3 +395,25 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the guide distinguishes external editors from its built-in practice without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 820 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams');
+    const editors = page.getByRole('link', { name: / — محرر / });
+    await expect(editors).toHaveCount(8);
+    for (const editor of await editors.all()) {
+      await expect(editor).toHaveAttribute('target', '_blank');
+      await expect(editor).toHaveAccessibleDescription(/خارج الموقع.*ما بيبعث نص مشروعك.*بيانات اصطناعية/);
+    }
+    const practice = page.getByRole('link', { name: 'جرّب اختيار مخطط لطلب استعارة', exact: true });
+    expect((await practice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await practice.press('Enter');
+    await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
+    await expect(page.locator('#diagram-choice-title')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
