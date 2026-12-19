@@ -48,7 +48,7 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
       <p id={helpId} className="text-xs leading-6 text-[var(--text-muted)]">
         هذه قائمة تقييم ذاتي لتطبيقك، مستقلة عن قراءة المواضيع أو تقدم التصفح. علامة الاختيار تذكير إلك، مش دليل إنك نفّذت البند. تُحفظ الاختيارات محلياً في هذا المتصفح على هذا الجهاز فقط، وتُفقد عند مسح بيانات المتصفح ولا تنتقل إلى متصفح آخر.
       </p>
-      <p ref={progressRef} tabIndex={-1} hidden={storageStatus === 'loading'} className="rounded-sm text-xs font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2">
+      <p ref={progressRef} data-application-checklist-selection-count="" tabIndex={-1} hidden={storageStatus === 'loading'} className="rounded-sm text-xs font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2">
         البنود المحدّدة: {checklistNumber.format(selectedCount)} من {checklistNumber.format(items.length)}
       </p>
       {!ready && <p className="text-xs leading-6 text-[var(--text-muted)] print:hidden">يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.</p>}

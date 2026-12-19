@@ -1030,6 +1030,11 @@ details.example-accordion > .example-body {
     content: none;
   }
 
+  /* A blank handout also omits the learner’s saved selection count. */
+  body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-selection-count] {
+    visibility: hidden;
+  }
+
   /* Authored session checklists (and HTML without hydration) keep native boxes. */
   .checklist-card .checklist-item input[type="checkbox"]:not(:has(+ .print-checklist-mark)) {
     display: inline-block !important;

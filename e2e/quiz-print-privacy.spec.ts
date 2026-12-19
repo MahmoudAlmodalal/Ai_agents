@@ -96,11 +96,17 @@ test('a blank print checklist leaves selected items and browser storage unchange
   const before = await stored();
   expect(before.length).toBeGreaterThan(0);
   const mark = checklist.locator('.print-checklist-mark').first();
+  const count = checklist.getByText(/البنود المحدّدة: ١ من ٥/);
+  const rowLabels = checklist.locator('.application-checklist-row span:last-child');
   const markContent = () => mark.evaluate(el => getComputedStyle(el, '::after').content);
 
   await page.emulateMedia({ media: 'print' });
   await expect(mark).toBeVisible();
   expect(await markContent()).not.toBe('none');
+  await expect(count).toBeVisible();
+  await expect(rowLabels.filter({ visible: true })).toHaveCount(5);
+  const markedPdf = await page.pdf({ path: testInfo.outputPath('lesson-marked-print-checklist.pdf'), preferCSSPageSize: true });
+  expect(markedPdf.subarray(0, 5).toString()).toBe('%PDF-');
   await page.emulateMedia({ media: 'screen' });
   await choice.press('Space');
   await expect(choice).toBeChecked();
@@ -111,6 +117,8 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await page.emulateMedia({ media: 'print' });
   await expect(mark).toBeVisible();
   expect(await markContent()).toBe('none');
+  await expect(count).toBeHidden();
+  await expect(rowLabels.filter({ visible: true })).toHaveCount(5);
   await expect(choice).toBeHidden();
   const firstPrintInput = checklist.getByRole('checkbox', { includeHidden: true }).first();
   await expect(firstPrintInput).toBeHidden();
@@ -118,6 +126,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   const pdf = await page.pdf({ path: testInfo.outputPath('lesson-blank-print-checklist.pdf'), preferCSSPageSize: true });
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   await page.emulateMedia({ media: 'screen' });
+  await expect(count).toBeVisible();
   await expect(first).toBeChecked();
   expect(await stored()).toEqual(before);
 
@@ -125,6 +134,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await page.emulateMedia({ media: 'print' });
   await expect(mark).toBeVisible();
   expect(await markContent()).not.toBe('none');
+  await expect(count).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

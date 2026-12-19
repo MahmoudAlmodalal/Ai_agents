@@ -18,7 +18,7 @@ export function PrintLessonControl({ hasChecklist }: { hasChecklist: boolean }) 
     <p className="mt-1 px-1 text-xs leading-6 text-[var(--text-muted)]">إذا في أسئلة فحص، بتظهر بالطباعة بدون الإجابات اللي اخترتها أو النتائج وسجل المحاولات. ملف PDF للقراءة، مش نسخة بتسترجع منها محاولاتك أو موضع القراءة.</p>
     {hasChecklist && <div className="mt-2 px-1">
       <p id="reader-print-checklist-help" className="text-xs leading-6 text-[var(--text-muted)]">
-        {printBlankChecklist ? 'قائمة التطبيق رح تطلع بخانات فارغة في الطباعة، بس علاماتك الحالية رح تضلّ في المتصفح.' : 'علامات قائمة التطبيق الحالية بتظل ظاهرة في الطباعة. راجعها قبل مشاركة الملف؛ هي تقييم ذاتي، مش دليل إنك نفّذت البنود.'}
+        {printBlankChecklist ? 'قائمة التطبيق رح تطلع بخانات فارغة في الطباعة، من غير عدد اختياراتك. علاماتك رح تضلّ في المتصفح.' : 'علامات قائمة التطبيق الحالية بتظل ظاهرة في الطباعة. راجعها قبل مشاركة الملف؛ هي تقييم ذاتي، مش دليل إنك نفّذت البنود.'}
       </p>
       {ready && <>
         <label className="mt-1 flex min-h-[44px] w-fit max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-bold text-[var(--text-main)]">
