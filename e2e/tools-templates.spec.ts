@@ -1542,3 +1542,55 @@ test('searching DESIGN.md separates its reference card from the blank design evi
   await expect(search.getByRole('link', { name: /افتح مسودة المشروع.*DESIGN_TOKENS.md/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the seven tool decisions link to exact application steps without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const destinations = [
+      '/prompts/prompt-01-grill-me-product-discovery#prompt-first-interview',
+      '/learn/git-project-docs#git-staged-snapshot-example',
+      '/diagrams#diagram-guide-index',
+      '/learn/screen-inventory#screen-reference-scope',
+      '/templates#starter-design-evidence',
+      '/learn/stitch-to-frontend#plan-partial-design',
+      '/learn/production/start#starter-first-task',
+    ];
+    for (const [i, path] of destinations.entries()) {
+      await page.goto('/tools');
+      const table = page.getByRole('table', { name: 'جدول قرار الأداة — أي أداة في أي مرحلة' });
+      const links = table.getByRole('link');
+      await expect(links).toHaveCount(7);
+      const link = links.nth(i);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(link).toHaveAttribute('href', path);
+      await link.press('Enter');
+      await expect(page).toHaveURL(path);
+      await expect(page.locator(path.slice(path.indexOf('#')))).toBeInViewport();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test('a stage practice link returns to the selected decision without clearing the search', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const stage = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^نقل التصميم إلى الكود \(/ });
+  await stage.press('Enter');
+  await search.fill('تدريب تجريبي بلا مطابقة');
+  const decision = page.getByRole('region', { name: 'قرار المرحلة: نقل التصميم إلى الكود', exact: true });
+  const link = decision.getByRole('link', { name: 'وثّق قيمة تصميم واحدة ومصدرها', exact: true });
+  await expect(decision).toContainText('فتح التدريب ما بثبّت أي أداة');
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  await expect(page).toHaveURL('/templates#starter-design-evidence');
+  await page.goBack();
+  await expect(page).toHaveURL('/tools');
+  await expect(search).toHaveValue('تدريب تجريبي بلا مطابقة');
+  await expect(stage).toHaveAttribute('aria-pressed', 'true');
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

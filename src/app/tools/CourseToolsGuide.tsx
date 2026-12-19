@@ -14,6 +14,8 @@ import { ToolSearchPhrase } from './ToolSearchPhrase';
 
 const pinnedStageColumn = 'sticky start-0 z-10 w-28 min-w-28 border-e border-[var(--border-color)] text-right [overflow-wrap:anywhere]';
 
+const practiceLinkClass = 'mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
 function getStatusBadge(status: ToolVerificationStatus) {
   switch (status) {
     case 'موثّق من مصدر رسمي':
@@ -240,7 +242,12 @@ export default function CourseToolsGuide({
                         {row.stage}
                       </button> : row.stage}
                     </th>
-                    <td className="p-3 text-[var(--text-main)]">{row.whenNeeded}</td>
+                    <td className="p-3 text-[var(--text-main)]">
+                      <p>{row.whenNeeded}</p>
+                      <Link href={row.practice.href} prefetch={false} className={practiceLinkClass}
+                        data-course-tool-topic={`stage-table:${row.stage}`} onClickCapture={onTopicClick}
+                        onClick={event => event.stopPropagation()}>{row.practice.label}</Link>
+                    </td>
                     <td className="p-3">
                       <div className="flex flex-wrap gap-1">
                         {row.tools.map((t) => (
@@ -348,6 +355,9 @@ export default function CourseToolsGuide({
           <div><dt className="font-bold text-[var(--text-main)]">متى تحتاج الأدوات؟</dt><dd>{decision.whenNeeded}</dd></div>
           <div><dt className="font-bold text-[var(--text-main)]">متى ممكن تتخطّاها؟</dt><dd>{decision.skipCondition}</dd></div>
         </dl>
+        <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">ابدأ بمخرج صغير من المرحلة. فتح التدريب ما بثبّت أي أداة.</p>
+        <Link href={decision.practice.href} prefetch={false} className={practiceLinkClass}
+          data-course-tool-topic={`stage-decision:${decision.stage}`} onClickCapture={onTopicClick}>{decision.practice.label}</Link>
       </section>}
 
       {/* قائمة بطاقات الأدوات أو رسالة الفراغ */}
