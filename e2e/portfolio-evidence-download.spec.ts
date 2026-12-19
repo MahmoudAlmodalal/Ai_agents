@@ -252,3 +252,49 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`portfolio shortcuts reach the blank template or exact guidance (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', file => downloads.push(file.suggestedFilename()));
+      await page.goto('/learn/production#portfolio-evidence');
+      const summary = page.locator('#portfolio-sheet-source');
+      await summary.press('Enter');
+      const panel = summary.locator('..');
+      await expect(panel).toHaveAttribute('open', '');
+      const index = panel.getByRole('navigation', { name: 'اختصارات فهرس الأدلة' });
+      const links = index.getByRole('link');
+      await expect(links).toHaveCount(4);
+      await page.keyboard.press('Tab');
+      await expect(links.first()).toBeFocused();
+      for (const link of await links.all()) {
+        const hash = (await link.getAttribute('href'))!;
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/learn/production' + hash);
+        const heading = page.locator(hash);
+        await expect(heading).toBeFocused();
+        await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      }
+      expect(downloads).toEqual([]);
+      await links.first().press('Enter');
+      await page.keyboard.press('Tab');
+      const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(template).toBeFocused();
+      const downloadLink = panel.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md', exact: true });
+      await context.setOffline(true);
+      const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+      expect(await readFile(await download.path(), 'utf8')).toBe(await template.inputValue());
+      await panel.getByRole('link', { name: 'ارجع لاختصارات فهرس الأدلة' }).press('Enter');
+      await expect(index.getByRole('heading')).toBeFocused();
+      expect(downloads).toEqual(['portfolio-evidence.md']);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

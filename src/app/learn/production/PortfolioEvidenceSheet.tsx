@@ -16,6 +16,15 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
       <OpenDetailsFragment prefix={PORTFOLIO_SHEET_ID} />
       <details className={styles.workshopHelp}>
         <summary id={PORTFOLIO_SHEET_ID} className={styles.jumpTarget}>افتح قالب أدلة ملف الإنجاز</summary>
+        <nav aria-labelledby="portfolio-section-index" className={styles.lessonContents}>
+          <h3 id="portfolio-section-index" tabIndex={-1} className={styles.jumpTarget}>اختصارات فهرس الأدلة</h3>
+          <ul>
+            <li><a href="#portfolio-blank-template">انتقل للقالب الفارغ</a></li>
+            <li><a href="#portfolio-exact-evidence">حدّد مكان الدليل داخل التقرير</a></li>
+            <li><a href="#portfolio-claim-scope">اضبط الجملة حسب اللي فُحص</a></li>
+            <li><a href="#portfolio-reviewer-access">تأكّد شو بيقدر المراجع يفتح</a></li>
+          </ul>
+        </nav>
         <div className={styles.traceTakeaways}>
           <p><strong>مثال افتراضي لسطر واحد في الفهرس:</strong> هاي صياغة للتدريب، مش فحص نفّذناه على مشروعك.</p>
           <dl className={styles.concepts}>
@@ -26,7 +35,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق الاختبار نفسه</a>
         </div>
         <section className={styles.traceTakeaways} aria-labelledby="portfolio-exact-evidence">
-          <h3 id="portfolio-exact-evidence">تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟</h3>
+          <h3 id="portfolio-exact-evidence" tabIndex={-1} className={styles.jumpTarget}>تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟</h3>
           <p><strong>مثال افتراضي:</strong> في تقرير النسخة «أ»، الحالة <bdi dir="ltr"><code>QA-11</code></bdi> نجحت في إظهار الواجب بعد الحفظ. فحص ظهور الواجب بعد تحديث الصفحة مسجّل تحت <bdi dir="ltr"><code>QA-12</code></bdi>، وحالته «لم يُشغّل».</p>
           <p>اكتب <bdi dir="ltr"><code>QA-11</code></bdi> وروابط القسم أو اسم عنوانه ورقم النسخة بجانب النتيجة اللي يدعمها. فتح التقرير لحاله ما بيثبت كل الحالات؛ لا تنقل نجاح الأولى إلى الثانية. إذا الرابط ما بيوصل لعنوان محدّد، اذكر رقم الصفحة أو معرّف الحالة حتى يلاقيها المراجع.</p>
           <p>إذا ما عندك دليل مناسب، خلّي النتيجة غير مؤكّدة أو «لم يُشغّل» حسب اللي صار. الأرقام في المثال معرّفات تدريبية، مش نتائج مشروعك.</p>
@@ -40,7 +49,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={styles.secondary}>افتح مسودة لتوثيق كل حالة في تقرير الاختبار</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="portfolio-claim-scope">
-          <h3 id="portfolio-claim-scope">شو الجملة اللي بيدعمها الدليل فعلًا؟</h3>
+          <h3 id="portfolio-claim-scope" tabIndex={-1} className={styles.jumpTarget}>شو الجملة اللي بيدعمها الدليل فعلًا؟</h3>
           <p><strong>مثال افتراضي مستقل:</strong> الفريق جرّب حفظ واجب بحساب طالب تجريبي على شاشة كبيرة. الواجب ظهر بالقائمة. ما جرّب الحفظ على الجوال، وما فحص ظهور الواجب بعد إعادة التحميل.</p>
           <p><strong>بدل:</strong> «الحفظ شغّال على كل الأجهزة».</p>
           <p><strong>اكتب:</strong> «على النسخة أ وفي بيئة الاختبار، ظهر الواجب في قائمة الطالب على شاشة كبيرة بعد الحفظ. الجوال وإعادة التحميل لم يُفحصا».</p>
@@ -67,7 +76,8 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           </details>
           <a href={productionWorksheetPath(15, 'qa-proof-partial-journey')} className={styles.secondary}>راجع مثال خطوة نجحت وخطوة لم تُفحص</a>
         </section>
-        <aside className={styles.traceTakeaways} aria-label="إتاحة الدليل للمراجع">
+        <aside className={styles.traceTakeaways} aria-labelledby="portfolio-reviewer-access">
+          <h3 id="portfolio-reviewer-access" tabIndex={-1} className={styles.jumpTarget}>إتاحة الدليل للمراجع</h3>
           <p><strong>الرابط بيفتح عندك بس؟</strong> في المثال، الاختبار انشغّل، لكن تقريره الخاص ما فتح للمراجع. خَلّي نتيجة الفحص كما هي، وسجّل إتاحة الدليل «غير متاح للمراجع». وإذا ما جرّبت صلاحياته، اكتب «لم تُتحقّق الإتاحة» بدل ما تفترض إنه فتح.</p>
           <p>لا تغيّر صلاحيات الملف عشان تمرّر التسليم. لو مسموح تشارك ملخّصًا منقّحًا، اربطه بنفس النسخة والنتيجة واختبر وصول الشخص المقصود. لا تضع رابطًا خاصًا في ملف إنجاز للنشر، ولا تشارك رموز وصول أو بيانات أشخاص.</p>
           <details className={styles.workshopHelp}>
@@ -85,7 +95,11 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           </details>
           <a href={productionWorksheetPath(20, 'demo-sharing-check')} className={styles.secondary}>شوف مثال فحص الرابط بصلاحيات المشاهد</a>
         </aside>
-        <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
+        <section aria-labelledby="portfolio-blank-template" className={styles.traceTakeaways}>
+          <h3 id="portfolio-blank-template" tabIndex={-1} className={styles.jumpTarget}>القالب الفارغ لأدلة ملف الإنجاز</h3>
+          <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
+        </section>
+        <a href="#portfolio-section-index" className={`${styles.secondary} mt-2`}>ارجع لاختصارات فهرس الأدلة</a>
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
         <p className="mb-2 text-sm font-bold">محتار شو تحط بالفهرس؟ راجع المخرج لتعرف شو مطلوب، أو افتح القالب الفارغ لتوثّق تجربة مشروعك. فتح القالب ما بيبدأ تنزيل.</p>
