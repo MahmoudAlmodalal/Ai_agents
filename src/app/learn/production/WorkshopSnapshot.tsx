@@ -3,6 +3,7 @@
 import { useId, useRef, useState, type Ref } from 'react';
 import type { ProjectContext, ProjectPrompt } from '@/src/data/projectPrompts';
 import { WORKSHOP_MARK_SCOPE } from '@/src/lib/beginnerWorkshop';
+import { productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const fields = [['idea', 'فكرة المشروع'], ['stack', 'التقنيات'], ['status', 'آخر خطوة أنجزتها']] as const;
@@ -52,5 +53,10 @@ export function WorkshopSnapshot({ context, completed, prompts, summaryRef }: { 
       <button type="button" className={snapshotButton} disabled={!hasContent} onClick={download}>تنزيل الملخّص النصي</button>
     </div>
     {downloadFailed && <p role="status">تعذّر تجهيز التنزيل. استخدم زر تحديد الملخّص للنسخ اليدوي.</p>}
+    <div className="mt-3 border-t border-[var(--border-color)] pt-2">
+      <p id={`${sourceId}-evidence-scope`}><strong>بدك تسلّم دليل اختبار؟</strong> علامة الخطوة أو الملخّص مش نتيجة فحص. في القالب، اكتب أي نسخة جرّبت، شو توقّعت، وشو شفت. إذا لسه ما جرّبت، اكتب «لم يُنفّذ» والسبب. القالب فارغ وبيفتح بتبويب ثاني من غير نقل تفاصيل مشروعك.</p>
+      <a className={styles.secondary} aria-describedby={`${sourceId}-evidence-scope`}
+        href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} target="_blank" rel="noopener noreferrer">افتح قالب دليل الاختبار في تبويب جديد</a>
+    </div>
   </details>;
 }

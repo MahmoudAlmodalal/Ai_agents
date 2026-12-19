@@ -147,3 +147,29 @@ for (const conflict of [false, true]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+test('a workshop mark does not fill or replace the evidence sheet opened in a separate tab', async ({ page }) => {
+  const { workshop, summary, panel } = await openWorkshop(page);
+  const key = 'ai-agents:beginner-workshop:v1';
+  const marker = 'فكرة خاصة غير محفوظة';
+  const idea = workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+  await idea.fill(marker);
+  await workshop.getByRole('button', { name: 'تحققت من النتيجة، كمّل', exact: true }).press('Enter');
+  await summary.press('Enter');
+  const preview = panel.getByRole('textbox', { name: 'نص ملخّص الورشة' });
+  await expect(preview).toHaveValue(new RegExp(marker));
+  const link = panel.getByRole('link', { name: 'افتح قالب دليل الاختبار في تبويب جديد', exact: true });
+  await expect(link).toHaveAccessibleDescription(/علامة الخطوة أو الملخّص مش نتيجة فحص.*لم يُنفّذ/);
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [target] = await Promise.all([page.waitForEvent('popup'), link.press('Enter')]);
+  await expect(target).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+  const worksheet = target.locator('#qa-evidence-worksheet').locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(worksheet).toBeVisible();
+  await expect(worksheet).not.toHaveValue(new RegExp(marker));
+  await expect(page).toHaveURL('/learn/production/start');
+  await expect(idea).toHaveValue(marker);
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '1');
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await target.close();
+});
