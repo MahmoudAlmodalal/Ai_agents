@@ -437,3 +437,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('related Stitch session lessons can open the explanation or exact practice steps without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/stitch-to-frontend');
+    const related = page.getByRole('region', { name: 'المواضيع المرتبطة' });
+    const groups = related.locator('details');
+    await expect(groups).toHaveCount(5);
+    for (const group of await groups.all()) {
+      const summary = group.locator('summary');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (await group.getAttribute('open') === null) await summary.press('Enter');
+      for (const link of await group.getByRole('link').all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+    const core = groups.filter({ hasText: 'الأساس التقني' });
+    const row = core.getByRole('listitem').filter({ has: page.locator('a[href="/learn/nextjs-app-router"]') });
+    const full = row.locator('a[href="/learn/nextjs-app-router"]');
+    const practice = row.getByRole('link', { name: /^خطوات التطبيق:/ });
+    await full.focus();
+    await page.keyboard.press('Tab');
+    await expect(practice).toBeFocused();
+    await practice.press('Enter');
+    await expect(page).toHaveURL('/learn/nextjs-app-router#reader-steps');
+    await expect(page.locator('#reader-steps')).toBeFocused();
+    await expect(page.locator('#reader-steps')).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

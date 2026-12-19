@@ -17,6 +17,7 @@ import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { stitchInlinePromptIndexId } from '@/src/data/sessions/stitch-to-frontend';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getTopicBySlug } from '@/src/lib/topicRegistry';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 
 const SESSION_SLUG = 'stitch-to-frontend';
@@ -180,30 +181,30 @@ export default function StitchToFrontendSessionPage() {
 
         <aside className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-2">
 
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
+          <section aria-labelledby="stitch-related-topics" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
+            <h2 id="stitch-related-topics" className="mb-3 flex items-center gap-2 text-base font-black text-[var(--text-main)]">
               <BookOpen className="h-4 w-4 text-emerald-600" aria-hidden="true" />
               المواضيع المرتبطة
             </h2>
             <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-              الجلسة تجمع هذه المواضيع في قراءة واحدة؛ وكل موضوع يبقى المرجع التفصيلي له.
+              افتح اسم الدرس إذا بدك الشرح من البداية. وإذا بدك تطبّق مباشرة، اختَر «خطوات التطبيق» لما تكون منشورة في الدرس.
             </p>
             <div className="space-y-2">
               {relatedGroups.map((group, index) => (
                 <details key={group.title} className="rounded-xl border border-[var(--border-color)]" open={index === 0}>
-                  <summary className="cursor-pointer px-3 py-2 text-xs font-black text-[var(--text-main)]">
+                  <summary className="min-h-[44px] cursor-pointer rounded-lg px-3 py-2 text-sm font-black leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     {group.title}
                   </summary>
-                  <ul className="space-y-1 px-3 pb-3">
+                  <ul className="divide-y divide-[var(--border-color)] px-2 pb-2">
                     {group.topics.map((topic) => (
-                      <li key={topic.slug}>
-                        <Link
-                          href={`/learn/${topic.slug}`}
-                          className="flex items-start gap-1.5 text-[11px] leading-5 text-[var(--text-muted)] hover:text-[var(--primary)]"
-                        >
-                          <span className="font-mono text-[var(--text-faint)]">{topic.number}</span>
-                          <span>{topic.title}</span>
+                      <li key={topic.slug} className="min-w-0 py-1">
+                        <Link href={`/learn/${topic.slug}`} className={promptJumpClass}>
+                          <bdi dir="ltr" className="shrink-0 font-mono text-[var(--text-faint)]">{topic.number}</bdi>
+                          <span dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{topic.title}</span>
                         </Link>
+                        {!!topic.steps?.length && <Link href={`/learn/${topic.slug}#${READER_ANCHORS.steps}`} prefetch={false}
+                          aria-label={`خطوات التطبيق: ${topic.title}`}
+                          className={`${promptJumpClass} font-bold text-[var(--primary)] underline underline-offset-4`}>خطوات التطبيق</Link>}
                       </li>
                     ))}
                   </ul>
