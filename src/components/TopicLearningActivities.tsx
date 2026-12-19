@@ -85,6 +85,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const [preSubmitQuestion, setPreSubmitQuestion] = React.useState<number | null>(null);
   const quizProgressRef = React.useRef<HTMLParagraphElement>(null);
   const [submittedAttemptId, setSubmittedAttemptId] = React.useState<string | null>(null);
+  // Guard synchronous repeat submits before React commits the updated button.
+  const submittedAnswers = React.useRef(false);
   const quizResultRef = React.useRef<HTMLDivElement>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
@@ -140,6 +142,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   React.useEffect(() => {
     setAnswers({});
+    submittedAnswers.current = false;
     setSubmittedAttemptId(null);
     setShowSavedFeedback(true);
   }, [topic.slug, content.quiz.id, content.quiz.version]);
@@ -157,7 +160,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
   function submitQuiz(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!ready || content.quiz.questions.length === 0) return;
+    if (!ready || readingQuiz || submittedAnswers.current || content.quiz.questions.length === 0) return;
+    submittedAnswers.current = true;
     setPreSubmitQuestion(null);
     const attemptAnswers = content.quiz.questions.map((question) => {
       const selectedOptionId = answers[question.id] ?? null;
@@ -352,7 +356,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             مراجعة بدون تسجيل نتيجة
           </button>
           <p id={`${instanceId}-quiz-mode-help`} className="text-xs leading-6 text-[var(--text-muted)]">
-            {readingQuiz ? 'اضغط مرة ثانية للرجوع للفحص وإجاباتك غير المرسلة.' : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
+            {readingQuiz
+              ? submittedAttemptId ? 'اضغط مرة ثانية للرجوع للفحص ونتيجتك. المراجعة ما بتسجّل محاولة جديدة.' : 'اضغط مرة ثانية للرجوع للفحص وإجاباتك غير المرسلة.'
+              : 'افتح شرح الأسئلة من غير إرسال إجاباتك.'}
           </p>
         </div>}
         {content.quiz.questions.length === 0 ? <p className="text-sm text-[var(--text-muted)]">لا توجد أسئلة متاحة لهذا الموضوع حاليًا.</p> : readingQuiz ? (
@@ -388,6 +394,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                       checked={answers[question.id] === option.id}
                       onChange={() => {
                         setAnswers((current) => ({ ...current, [question.id]: option.id }));
+                        submittedAnswers.current = false;
                         setSubmittedAttemptId(null);
                         setShowSavedFeedback(false);
                       }}
@@ -412,6 +419,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                       delete updated[question.id];
                       return updated;
                     });
+                    submittedAnswers.current = false;
                     setSubmittedAttemptId(null);
                     setShowSavedFeedback(false);
                   }}
@@ -455,9 +463,12 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             </span>}
           </p>
           <div className="no-print flex flex-wrap items-center gap-3">
-            <button type="submit" aria-describedby={`${instanceId}-quiz-progress`} disabled={!ready} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
-              إرسال الإجابات
+            <button type="submit" aria-describedby={submittedAttemptId ? `${instanceId}-quiz-submitted-help` : `${instanceId}-quiz-progress`} disabled={!ready || Boolean(submittedAttemptId)} className="min-h-11 rounded-xl bg-[var(--action-bg)] px-5 py-2 font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50">
+              {submittedAttemptId ? 'تم تصحيح الإجابات' : 'إرسال الإجابات'}
             </button>
+            {submittedAttemptId && <p className="basis-full text-xs leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-submitted-help`}>
+              هاي الإجابات اتصحّحت. عدّل إجابة أو اختر «إعادة المحاولة» لإرسال محاولة جديدة.
+            </p>}
             {responseCount > 0 && firstUnansweredNumber !== undefined && !displayedAttempt && (
               <button type="button" onClick={() => {
                 const question = document.getElementById(quizQuestionId(firstUnansweredNumber - 1));
@@ -468,12 +479,13 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                 انتقل للسؤال {firstUnansweredNumber} بلا إجابة
               </button>
             )}
-            {displayedAttempt && <>
+            {(displayedAttempt || submittedAttemptId) && <>
               <button type="button" aria-describedby={`${instanceId}-retry-help`} onClick={(event) => {
                 const firstQuestion = event.currentTarget.form?.querySelector('fieldset');
                 firstQuestion?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
                 firstQuestion?.scrollIntoView({ block: 'start', behavior: 'instant' });
                 setAnswers({});
+                submittedAnswers.current = false;
                 setSubmittedAttemptId(null);
                 setShowSavedFeedback(false);
               }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] px-4 py-2 text-sm font-semibold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

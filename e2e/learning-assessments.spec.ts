@@ -917,3 +917,49 @@ test('before submitting, the learner can reach the first unanswered question wit
   await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('repeated quiz submit events produce one record, while editing starts a distinct attempt', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const quiz = quizSection(page);
+  const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+  const right = first.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true });
+  await right.check();
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await submit.evaluate((button: HTMLButtonElement) => {
+    button.form!.requestSubmit();
+    button.form!.requestSubmit();
+  });
+  const result = quiz.getByRole('status', { name: /نتيجة .*فحص ذاتي|نتيجة الفحص الذاتي/ });
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1');
+  const submitted = quiz.getByRole('button', { name: 'تم تصحيح الإجابات', exact: true });
+  await expect(submitted).toBeDisabled();
+  await expect(submitted).toHaveAccessibleDescription(/عدّل إجابة أو اختر «إعادة المحاولة»/);
+  const records = () => page.evaluate(({ key, slug }) =>
+    JSON.parse(localStorage.getItem(key) ?? '{}').byTopic?.[slug] ?? [], { key: quizStorageKey, slug: topicSlug });
+  const initial = await records();
+  expect(initial).toHaveLength(1);
+  // The submit handler also guards direct form submission after the render.
+  await submitted.evaluate((button: HTMLButtonElement) => button.form!.requestSubmit());
+  expect(await records()).toEqual(initial);
+  await expect(quiz.getByText('عرض سجل المحاولات (1)', { exact: true })).toBeVisible();
+
+  const rightId = await right.getAttribute('id');
+  const alternatives = await first.getByRole('radio').all();
+  for (const option of alternatives) {
+    if (await option.getAttribute('id') !== rightId) {
+      await option.check();
+      break;
+    }
+  }
+  await expect(submit).toBeEnabled();
+  await submit.press('Enter');
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('صحيح: 0 · غير صحيح: 1 · بلا إجابة: 1');
+  const both = await records();
+  expect(both).toHaveLength(2);
+  expect(both[0]).toEqual(initial[0]);
+  expect(both[1].attemptId).not.toBe(initial[0].attemptId);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
