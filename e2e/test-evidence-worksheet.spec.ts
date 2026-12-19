@@ -616,3 +616,39 @@ test('a known expected failure was executed and is not a skip or successful vali
     await context.close();
   }
 });
+
+test('a provisional row is not evidence that a rejected save was persisted', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    await page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' })
+      .getByRole('link', { name: 'ظهور صف مؤقّت قبل تأكيد الحفظ' }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-proof-pending-save');
+    const summary = page.locator('#qa-proof-pending-save');
+    const example = summary.locator('..');
+    await expect(summary).toBeFocused();
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('من غير رسالة نجاح نهائي');
+    await expect(example).toContainText('يختفي الصف المؤقّت من قائمة الواجبات المحفوظة');
+    await expect(example).toContainText('يظل نص الواجب في النموذج للتصحيح');
+    await expect(example).toContainText('ما بيثبت إن خدمة حقيقية رفضت الكتابة');
+    await expect(example).toContainText('مش نتيجة تشغيل');
+    await example.getByRole('link', { name: 'افتح قالب توثيق انتظار الحفظ والرفض' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا عرضت الواجهة صفًا مؤقتًا:.*قبل الرد وبعده.*مصدر القراءة المستقلة/);
+    await expect(field).not.toHaveValue(/يختفي الصف المؤقّت من قائمة الواجبات/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
