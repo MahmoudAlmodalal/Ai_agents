@@ -97,6 +97,8 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const audioToggleRef = React.useRef<HTMLButtonElement>(null);
   const audioStopRef = React.useRef<HTMLButtonElement>(null);
   const { showToast } = useToast();
+  const versionComparison = compareSavedContentVersion(offlineContentVersion, learningContent?.contentVersion);
+  const openedVersionIsOlder = versionComparison === 'opened-older';
 
   React.useEffect(() => {
     let active = true;
@@ -211,6 +213,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   };
 
   async function saveOffline(updating: boolean, event: React.MouseEvent<HTMLButtonElement>) {
+    if (updating && openedVersionIsOlder) return;
     if (!navigator.onLine) {
       setDisconnected(true);
       return;
@@ -268,7 +271,6 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     localSaveAction && offlineStatus === 'saved' ?
       (localSaveAction === 'update' ? 'اكتمل تحديث النسخة المحفوظة في هذا المتصفح.' : 'اكتمل حفظ نسخة الدرس في هذا المتصفح.') :
     localSaveAction && offlineStatus === 'failed' ? 'الحفظ ما اكتمل. راجع رسالة الخطأ وخيارات المتابعة أدناه.' : '';
-  const versionComparison = compareSavedContentVersion(offlineContentVersion, learningContent?.contentVersion);
   const networkAction = {
     'aria-disabled': disconnected || undefined,
     'aria-describedby': disconnected ? connectionNoticeId : undefined,
@@ -320,6 +322,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             type="button"
             onClick={handleUpdateOffline}
             {...networkAction}
+            aria-disabled={openedVersionIsOlder || disconnected || undefined}
             className={buttonClass}
             aria-label="تحديث النسخة المحفوظة"
             aria-describedby={[versionComparison !== 'unknown' && versionPairId, updateScopeId, disconnected && connectionNoticeId].filter(Boolean).join(' ')}
@@ -333,7 +336,11 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
               الإصدار المفتوح: <bdi dir="ltr">{learningContent?.contentVersion}</bdi> · الإصدار المحفوظ في هذا المتصفح: <bdi dir="ltr">{offlineContentVersion}</bdi>.
             </p>
           )}
-          <p id={updateScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.</p>
+          <p id={updateScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
+            {openedVersionIsOlder
+              ? 'ما بنطلب تحديث من هاي الصفحة لأنها أقدم من نسختك المحفوظة. خَلّي النسخة الموجودة زي ما هي. لما تكون متصل، أعد فتح الدرس من الموقع وقارن الرقمين من جديد.'
+              : 'فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.'}
+          </p>
         </>
       )}
 

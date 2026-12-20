@@ -3648,3 +3648,60 @@ test('Back from a saved reading place restores the same link only if its target 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
 });
+
+test('a known newer saved lesson cannot be updated from the older open reader', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const saved = await activeBundle(page);
+  expect(saved?.manifest.complete).toBe(true);
+  const currentVersion = saved!.payload.contentVersion;
+  const newerVersion = currentVersion + 1;
+
+  // Controlled fixture: the old reader still comes from the real local build,
+  // while the coherent browser copy advertises a newer content edition.
+  await page.evaluate(async ({ pointer, path, newerVersion }) => {
+    const cache = await caches.open(pointer.cacheName);
+    const htmlUrl = new URL(path, location.origin).href;
+    const payloadUrl = new URL('/__ai_agents_offline_v2__/bundle/' + encodeURIComponent(pointer.bundleId) + '/payload.json', location.origin).href;
+    const html = await cache.match(htmlUrl);
+    const payloadResponse = await cache.match(payloadUrl);
+    if (!html || !payloadResponse) throw new Error('Missing saved fixture');
+    const source = await html.text();
+    const marked = source.replace(/data-offline-content-version="[0-9]+"/, `data-offline-content-version="${newerVersion}"`);
+    if (marked === source) throw new Error('Missing saved content marker');
+    const payload = await payloadResponse.json();
+    payload.contentVersion = newerVersion;
+    payload.metadata.contentVersion = newerVersion;
+    payload.metadata.version = String(newerVersion);
+    payload.learningContent.contentVersion = newerVersion;
+    await cache.put(htmlUrl, new Response(marked, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    await cache.put(payloadUrl, new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } }));
+  }, { pointer: saved!.pointer, path: TOPIC, newerVersion });
+  const fixture = await activeBundle(page);
+  expect(fixture?.payload.contentVersion).toBe(newerVersion);
+  await openTopic(page);
+  const tools = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  const update = tools.getByRole('button', { name: 'تحديث النسخة المحفوظة', exact: true });
+  await expect(tools.getByText(/الصفحة المفتوحة تعرض إصدارًا أقدم من نسختك المحفوظة/)).toBeVisible();
+  await expect(update).toBeDisabled();
+  await expect(update).toHaveAccessibleDescription(new RegExp('الإصدار المفتوح: ' + currentVersion + '.*المحفوظ.*' + newerVersion + '.*ما بنطلب تحديث'));
+  await page.evaluate(() => {
+    const post = ServiceWorker.prototype.postMessage;
+    Reflect.set(window, 'testOldReaderWrites', 0);
+    ServiceWorker.prototype.postMessage = function (message: unknown, ...rest: unknown[]) {
+      if (message && typeof message === 'object' && 'type' in message && message.type === 'CACHE_TOPIC_UNIT') Reflect.set(window, 'testOldReaderWrites', Number(Reflect.get(window, 'testOldReaderWrites')) + 1);
+      return Reflect.apply(post, this, [message, ...rest]);
+    };
+  });
+  await update.focus();
+  await page.keyboard.press('Enter');
+  await update.dispatchEvent('click');
+  await expect(update).toBeFocused();
+  expect(await page.evaluate(() => Reflect.get(window, 'testOldReaderWrites'))).toBe(0);
+  expect(await activeBundle(page)).toEqual(fixture);
+  await expect(tools.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات', exact: true })).toHaveAttribute('href', '/saved#saved-lesson-' + TOPIC_SLUG);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
