@@ -21,6 +21,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const statusRef = useRef<HTMLParagraphElement>(null);
   const resumeRef = useRef<HTMLAnchorElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
+  const saveRef = useRef<HTMLButtonElement>(null);
   const pendingLinkRef = useRef<HTMLAnchorElement>(null);
   const resetDraftRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<'summary' | 'select' | null>(null);
@@ -29,7 +30,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   useLayoutEffect(() => {
     const destination = restoreFocus.current;
     restoreFocus.current = null;
-    if (!destination || document.activeElement !== document.body) return;
+    const active = document.activeElement;
+    const disabledSaveHasFocus = active === saveRef.current && saveRef.current?.disabled;
+    if (!destination || (active !== document.body && !disabledSaveHasFocus)) return;
     const field = destination === 'select' ? selectRef.current : null;
     (field ?? summaryRef.current ?? statusRef.current)?.focus();
   }, [stored]);
@@ -65,7 +68,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
           || (active === resetDraftRef.current && next.state !== 'saved'));
         const savedControlDisappears = (resumeRef.current !== null && active === resumeRef.current && next.state !== 'saved')
           || (clearRef.current !== null && active === clearRef.current && ['empty', 'newer', 'unavailable'].includes(next.state));
-        restoreFocus.current = draftControlDisappears ? 'select' : savedControlDisappears ? 'summary' : null;
+        const focusedSaveBecomesDisabled = saveRef.current !== null && active === saveRef.current && next.state === 'newer';
+        restoreFocus.current = draftControlDisappears || focusedSaveBecomesDisabled ? 'select'
+          : savedControlDisappears ? 'summary' : null;
         setStored(next);
         setMessage(draftWasSaved ? 'انحفظ هالقسم من تبويب تاني.' : '');
       }
@@ -176,7 +181,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
                   {authoredPlaces.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </optgroup>}
               </select>
-              <button type="submit" disabled={stored.state === 'newer'} className={`${controlClass} disabled:opacity-60`}>احفظ الموضع</button>
+              <button ref={saveRef} type="submit" disabled={stored.state === 'newer'} className={`${controlClass} disabled:opacity-60`}>احفظ الموضع</button>
               {saved && pending && <button ref={resetDraftRef} data-reader-pending-anchor={pending[0]} type="button" className={controlClass} onClick={() => {
                 choseDraft.current = false;
                 setDraft(null);

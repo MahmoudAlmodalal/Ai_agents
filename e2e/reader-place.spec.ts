@@ -453,3 +453,34 @@ test('clearing recent visits keeps an explicitly saved reading place available i
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(original);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a newer reading marker from another tab moves focus off the newly disabled save button', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  const field = picker.getByRole('combobox');
+  const save = picker.getByRole('button', { name: 'احفظ الموضع' });
+  await field.selectOption('reader-checklist');
+  await save.press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  const version = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key);
+  await field.selectOption('reader-quiz');
+  await save.focus();
+  await expect(save).toBeFocused();
+
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const newer = JSON.stringify({ anchor: 'reader-explanation', version: version + 1 });
+    await other.evaluate(({ key, newer }) => localStorage.setItem(key, newer), { key, newer });
+    await expect(save).toBeDisabled();
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('reader-quiz');
+    await expect(picker).toContainText('في موضع محفوظ لنسخة أحدث');
+    await expect(page).toHaveURL(route);
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(newer);
+  } finally {
+    await other.close();
+  }
+});
