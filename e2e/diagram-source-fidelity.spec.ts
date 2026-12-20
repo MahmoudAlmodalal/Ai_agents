@@ -26,3 +26,45 @@ test('the PlantUML source preserves include and extend in both comments and asso
   expect(copied).toMatch(/الإلزامي <<include>>\n  UC_Apply \.\.> UC_Eligibility : <<include>>/);
   expect(copied).toMatch(/الشرطي <<extend>>\n  UC_DamageReport \.\.> UC_Return : <<extend>>/);
 });
+
+test('late clipboard denial keeps keyboard focus where the learner moved it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (source: string) => new Promise<void>((_, reject) => {
+        Reflect.set(window, 'testDiagramAttempt', source);
+        Reflect.set(window, 'rejectDiagramAttempt', () => reject(new DOMException('Denied', 'NotAllowedError')));
+      }),
+    } });
+  });
+  await page.goto('/learn/diagram-lab#diagram-erd');
+  const card = page.locator('article#diagram-erd');
+  const copy = card.getByRole('button', { name: /^نسخ كود/ });
+  const codeTab = card.getByRole('tab', { name: /كود المصدر/ });
+  const status = card.getByRole('status', { name: 'حالة النسخ', exact: true });
+  const field = card.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي', exact: true });
+  await copy.press('Enter');
+  await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, 'rejectDiagramAttempt'))).toBe('function');
+  await codeTab.press('Enter');
+  await expect(codeTab).toBeFocused();
+  await page.evaluate(() => Reflect.get(window, 'rejectDiagramAttempt')());
+  await expect(status).toContainText('الكود ظاهر بالأسفل');
+  await expect(codeTab).toBeFocused();
+  await expect(field).toHaveValue(await page.evaluate(() => Reflect.get(window, 'testDiagramAttempt')));
+  const select = card.getByRole('button', { name: 'حدّد كود المخطط', exact: true });
+  expect((await select.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await select.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(status).toContainText('تم تحديد الكود');
+  expect(await field.evaluate(element => {
+    const input = element as HTMLTextAreaElement;
+    return input.selectionStart === 0 && input.selectionEnd === input.value.length;
+  })).toBe(true);
+  await codeTab.focus();
+  await expect(status).not.toContainText('تم تحديد الكود');
+  await expect(status).not.toContainText('تم نسخ');
+  await field.press('Escape');
+  await expect(copy).toBeFocused();
+  await expect(field).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

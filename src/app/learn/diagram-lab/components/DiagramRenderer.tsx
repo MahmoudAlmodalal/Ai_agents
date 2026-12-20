@@ -26,12 +26,17 @@ let renderSerial = 0;
 
 type RenderResult = { key: string; svg: string } | { key: string; error: string };
 
+function hasFullSourceSelection(source: HTMLTextAreaElement) {
+  return document.activeElement === source && source.value.length > 0 &&
+    source.selectionStart === 0 && source.selectionEnd === source.value.length;
+}
+
 function trySelectDiagramSource(source: HTMLTextAreaElement | null) {
   if (!source) return false;
   try {
     source.focus();
     source.select();
-    return source.value.length > 0 && source.selectionStart === 0 && source.selectionEnd === source.value.length;
+    return hasFullSourceSelection(source);
   } catch {
     return false;
   }
@@ -93,6 +98,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
   useEffect(() => {
     if (copyStatus?.outcome !== 'manual') return;
+    // Keep the fallback visible, but leave focus where the learner moved it.
+    if (document.activeElement !== sourceCopyButton.current) return;
     setManualSelected(trySelectDiagramSource(manualSource.current));
   }, [copyStatus]);
 
@@ -330,6 +337,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           <textarea
             ref={manualSource}
             value={activeCode}
+            onSelect={event => setManualSelected(hasFullSourceSelection(event.currentTarget))}
+            onBlur={() => setManualSelected(false)}
             dir="ltr"
             readOnly
             rows={6}
