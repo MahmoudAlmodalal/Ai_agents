@@ -825,3 +825,35 @@ test('each startup example returns the keyboard to its own index link without cl
     await context.close();
   }
 });
+
+test('successful dependency installation does not prove generation or successful startup', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-fresh-install');
+    const summary = page.locator('#clean-start-fresh-install');
+    const details = summary.locator('..');
+    if (await details.getAttribute('open') === null) await summary.press('Enter');
+    const generation = details.getByRole('region', { name: 'الحزم نزلت. ليش ملفّ مولَّد لسه ناقص؟' });
+    await expect(generation).toContainText('التثبيت نجح، التوليد لم يُنفّذ، محاولة بدء التطبيق فشلت، وحفظ الواجب لم يُنفّذ');
+    await expect(generation).toContainText('ما شغّلنا التوليد أو الإعادة في المثال');
+    const link = generation.getByRole('link', { name: 'افتح قالب توثيق الملف المولَّد' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/الخطوة المعتمدة ومجلّدها ومخرجها المتوقع، دليل أنه نتج في هذه المحاولة أو لم يُفحص/);
+    await expect(template).not.toHaveValue(/محاولة بدء التطبيق فشلت/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
