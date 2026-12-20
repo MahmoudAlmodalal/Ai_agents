@@ -25,6 +25,7 @@ const caseLinks = [
   ['clean-start-empty-database', 'قاعدة جديدة أو موجودة'],
   ['clean-start-image-digest', 'وسم الصورة وبصمتها'],
   ['clean-start-assisted', 'تشغيل بمساعدة'],
+  ['clean-start-delivered-archive', 'تشغيل نسخة Git مش فحص حزمة التسليم'],
   ['clean-start-readiness', 'جاهزية الحفظ'],
   ['clean-start-port-conflict', 'المنفذ مستخدم والصفحة تفتح'],
   ['clean-start-fresh-install', 'تثبيت الاعتماديات'],
@@ -120,6 +121,19 @@ export function CleanStartExample() {
         <div className={`${styles.evidenceSheetActions} no-print`}>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
           <a href="/start#start-local-handoff" className={styles.secondary}>ارجع لخيار تجربة التسليم في صفحة البداية</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-delivered-archive" className={styles.jumpTarget}>التطبيق اشتغل من Git. هل فحصنا ملف التسليم؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> الزميل استلم <bdi dir="ltr"><code>handoff.zip</code></bdi> وفكّه. دليل الحزمة يطلب ملف تجهيز اصطناعي، لكنه مش موجود جوّاها؛ التجهيز توقف. بعدين الزميل أخذ نسخة من المستودع المصرّح له، على نفس معرّف الكود، وكان الملف موجودًا هناك. فتح التطبيق وحفظ وقرأ واجبًا تجريبيًا من مسار المستودع.</p>
+        <dl className={styles.concepts}>
+          <div><dt>نتيجة الحزمة المسلّمة</dt><dd>الوصول وفك الضغط نجحا، والتجهيز تعطّل بسبب الملف الناقص. «الحفظ من الحزمة: لم يُنفّذ». هذا مش دليل إن زر الحفظ معطّل.</dd></div>
+          <div><dt>نتيجة المسار البديل</dt><dd>سجّل «التشغيل والحفظ والقراءة من المستودع نجحت في المثال». نفس معرّف الكود ما بيثبت إن المرفقات نفسها دخلت الحزمة. ما تنقل نتيجة المستودع إلى تقرير الحزمة.</dd></div>
+          <div><dt>كيف تتأكد قبل التسليم؟</dt><dd>إذا الحزمة هي طريقة التسليم، جهّز نسخة جديدة فيها ملفات التجربة المصرّح بها فقط. افتح الحزمة الجديدة في مجلد مستقل، واتّبع دليلها من دون نسخ ملفات من مجلدك أو إدخال أسرار. سجّل أول عائق أو آخر خطوة فُحصت ونتيجتها. إعادة فحص الحزمة الجديدة لم تُنفّذ هنا.</dd></div>
+        </dl>
+        <div className={styles.actions}>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الحزمة المسلّمة</a>
+          <a href="#clean-start-missing-fixture" className={styles.secondary}>راجع كيف تتحقّق من ملف بيانات التجربة</a>
         </div>
       </details>
       <details className={styles.releaseAnswer}>

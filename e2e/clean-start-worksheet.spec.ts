@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(14);
+      await expect(links).toHaveCount(15);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -32,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(14);
+      expect(seen.size).toBe(15);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -753,6 +753,37 @@ test('a clean source checkout in a prepared browser does not demonstrate a first
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
     ]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('opening a delivery archive and running from Git are separate handoff checks', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-cases');
+    await page.getByRole('link', { name: 'تشغيل نسخة Git مش فحص حزمة التسليم', exact: true }).press('Enter');
+    const summary = page.locator('#clean-start-delivered-archive');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('handoff.zip');
+    await expect(example).toContainText('الوصول وفك الضغط نجحا');
+    await expect(example).toContainText('الحفظ من الحزمة: لم يُنفّذ');
+    await expect(example).toContainText('ما تنقل نتيجة المستودع إلى تقرير الحزمة');
+    await expect(example).toContainText('إعادة فحص الحزمة الجديدة لم تُنفّذ هنا');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق فحص الحزمة المسلّمة' });
+    expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await worksheetLink.press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const details = worksheet.locator('..');
+    if (await details.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = details.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/نتيجة الوصول وفك الضغط، أول عائق أو آخر خطوة تحققت منها، ودليل أي مسار بديل منفصل/);
+    await expect(field).not.toHaveValue(/handoff\.zip/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
