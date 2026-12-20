@@ -409,7 +409,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <CheckSquare className="w-4 h-4 text-emerald-600" />
               <span>قائمة تحقق التطبيق</span>
             </h2>
-            <ApplicationChecklist topic={topic} items={topic.checklist} />
+            <ApplicationChecklist topic={topic} items={topic.checklist}
+              evidenceHref={learningContent?.practicalAssessment ? `#${READER_ANCHORS.rubric}` : undefined} />
             {learningContent && (
               <div className="no-print mt-3 space-y-1 rounded-xl border border-[var(--border-color)] p-3">
                 <p id="reader-checklist-review-help" className="text-xs leading-6 text-[var(--text-muted)]">

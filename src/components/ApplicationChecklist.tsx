@@ -19,8 +19,9 @@ const storageMessages = {
 
 const checklistNumber = new Intl.NumberFormat('ar-PS');
 
-export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items: string[] }) {
+export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: TopicItem; items: string[]; evidenceHref?: string }) {
   const helpId = React.useId();
+  const evidenceHelpId = React.useId();
   const progressRef = React.useRef<HTMLParagraphElement>(null);
   const checklistRef = React.useRef<HTMLDivElement>(null);
   const retryRef = React.useRef<HTMLButtonElement>(null);
@@ -80,6 +81,13 @@ export function ApplicationChecklist({ topic, items }: { topic: TopicItem; items
       <div aria-live="polite" className={allSelected ? 'no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-xs leading-6 text-[var(--text-muted)]' : 'no-print sr-only'}>
         {allSelected && <p><strong className="text-[var(--text-main)]">حدّدت كل البنود.</strong> قبل التسليم، اختَر بندًا واحدًا واربطه بملف أو نتيجة شفتها فعلاً. لو ما عندك دليل، اكتب شو لسه بدّه فحص.</p>}
       </div>
+      {allSelected && evidenceHref && <div className="no-print">
+        <a href={evidenceHref} aria-describedby={evidenceHelpId}
+          className="inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          افتح معايير مراجعة دليلك
+        </a>
+        <p id={evidenceHelpId} className="text-xs leading-6 text-[var(--text-muted)]">الرابط بيفتح معايير نفس الدرس. ما بيسجّل حكمًا وما بيغيّر علاماتك.</p>
+      </div>}
       {message && <p role="status" className="text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
       {sessionCopy && (
         <div className="print:hidden">
