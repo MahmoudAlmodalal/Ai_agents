@@ -97,6 +97,7 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
     const status = statuses[neighbor.slug];
     return (
       <Link
+        id={isNext ? READER_ANCHORS.nextNeighbor : undefined}
         href={href}
         prefetch={offline ? false : null}
         onNavigate={(event) => {
@@ -106,7 +107,7 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
             window.location.assign(href);
           }
         }}
-        className={`group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-xs transition-colors hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] min-w-0 text-start`}
+        className={`group scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-xs transition-colors hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] min-w-0 text-start`}
       >
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--text-muted)]">
           <Arrow className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />

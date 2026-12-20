@@ -371,7 +371,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                 <a href={`#${READER_ANCHORS.steps}`} className={projectActionClass}>ارجع لخطوات تطبيق الدرس</a>
                 <a href={`#${READER_ANCHORS.quiz}`} className={projectActionClass}>افتح فحص المفاهيم</a>
                 <a href={`#${READER_ANCHORS.rubric}`} className={projectActionClass}>راجع مخرجات تمرينك</a>
-                <a href={`#${READER_ANCHORS.neighbors}`} className={projectActionClass}>{next ? 'شوف خيارات متابعة المسار' : 'شوف خيارات متابعة مشروعك'}</a>
+                <a href={`#${next ? READER_ANCHORS.nextNeighbor : READER_ANCHORS.neighbors}`} className={projectActionClass}>{next ? 'شوف بطاقة الموضوع التالي' : 'شوف خيارات متابعة مشروعك'}</a>
               </div>
             </nav>
           )}

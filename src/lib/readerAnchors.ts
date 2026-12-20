@@ -5,6 +5,7 @@ export const READER_ANCHORS = {
   outputs: 'reader-outputs',
   exampleIndex: 'reader-example-index',
   neighbors: 'reader-neighbors',
+  nextNeighbor: 'reader-next-neighbor',
   projectNext: 'reader-project-next-title',
   glossary: 'reader-glossary-title',
   explanation: 'reader-explanation',

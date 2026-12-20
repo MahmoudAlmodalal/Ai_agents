@@ -140,10 +140,11 @@ for (const javaScriptEnabled of [true, false]) {
     try {
       const page = await context.newPage();
       const cases = [
-        ['project-idea-mvp', 'شوف خيارات متابعة المسار'],
-        ['project-portfolio-entry', 'شوف خيارات متابعة مشروعك'],
+        ['project-idea-mvp', 'شوف بطاقة الموضوع التالي', '/learn/discovery-grill-me'],
+        ['discovery-grill-me', 'شوف بطاقة الموضوع التالي', '/learn/prd-specification'],
+        ['project-portfolio-entry', 'شوف خيارات متابعة مشروعك', null],
       ] as const;
-      for (const [slug, label] of cases) {
+      for (const [slug, label, nextPath] of cases) {
         const route = `/learn/${slug}`;
         await page.goto(route);
         const choice = page.getByRole('navigation', { name: 'بعد الشرح: طبّق وراجع' });
@@ -157,20 +158,31 @@ for (const javaScriptEnabled of [true, false]) {
         }));
         const before = await snapshot();
         await jump.press('Enter');
-        await expect(page).toHaveURL(route + '#reader-neighbors');
-        await expect(footer).toBeFocused();
-        await expect(footer).toBeInViewport();
-        if (slug === 'project-portfolio-entry') {
-          await expect(footer.getByRole('link', { name: /الموضوع التالي/ })).toHaveCount(0);
-          await expect(footer.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' })).toHaveAttribute('href', '/learn/production#portfolio-evidence');
+        const next = footer.getByRole('link', { name: /الموضوع التالي/ });
+        if (nextPath) {
+          await expect(page).toHaveURL(route + '#reader-next-neighbor');
+          await expect(next).toBeFocused();
+          await expect(next).toBeInViewport();
+          await expect(next).toHaveAttribute('href', nextPath);
+          expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         } else {
-          await expect(footer.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', /^\/learn\//);
+          await expect(page).toHaveURL(route + '#reader-neighbors');
+          await expect(footer).toBeFocused();
+          await expect(footer).toBeInViewport();
+          await expect(next).toHaveCount(0);
+          await expect(footer.getByRole('link', { name: 'قالب أدلة ملف الإنجاز' })).toHaveAttribute('href', '/learn/production#portfolio-evidence');
         }
         await back.press('Enter');
         await expect(page).toHaveURL(route + '#reader-project-next-title');
         await expect(choice.getByRole('heading')).toBeFocused();
         expect(await snapshot()).toEqual(before);
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        if (nextPath) {
+          await jump.press('Enter');
+          await expect(next).toBeFocused();
+          await page.keyboard.press('Enter');
+          await expect(page).toHaveURL(nextPath);
+        }
       }
     } finally {
       await context.close();
