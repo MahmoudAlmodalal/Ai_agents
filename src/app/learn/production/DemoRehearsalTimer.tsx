@@ -86,6 +86,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     <h3 id={DEMO_REHEARSAL_ID} tabIndex={-1} className={`${styles.jumpTarget} font-bold`}>مؤقّت التدريب على العرض</h3>
     <p>شغّله لما تكون جاهز تجرّب العرض. ما بيسجّل صوتك أو بيحفظ نتيجة التدريب.</p>
     <p className="text-sm">التنقّل لتبويب ثاني ما بوقّف التدريب. إذا بدك توقف العدّ، اضغط «وقّف مؤقتًا» قبل ما تطلع.</p>
+    <p className="text-sm">الوقت بيضلّ في الصفحة المفتوحة بس. لو فتحت نفس الرابط بتبويب جديد، بتلاقي مؤقّت جديد مش شغّال. ولو حدّثت الصفحة الأصلية، وقت المحاولة الحالية ما برجع. دوّن الوقت اللي بدك تحتفظ فيه قبل التحديث.</p>
     <details className={styles.releaseAnswer}>
       <summary className={styles.jumpTarget}>شو أجهّز قبل ما أشغّل المؤقّت؟</summary>
       <ol className="list-decimal space-y-2 ps-5">

@@ -1135,3 +1135,42 @@ test('dismissing reset preserves both a running and a paused rehearsal clock', a
   await expect(status).toHaveText('متوقف مؤقتًا عند: اعرض رحلة واحدة');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('opening a second rehearsal tab is independent and reloading the original does not restore elapsed time', async ({ page, context }) => {
+  const path = '/learn/production/20#demo-rehearsal-title';
+  const rehearsal = (tab: typeof page) => tab.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto(path);
+  const first = rehearsal(page);
+  await expect(first).toContainText('بتلاقي مؤقّت جديد مش شغّال');
+  await expect(first).toContainText('وقت المحاولة الحالية ما برجع');
+  await first.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
+  await expect(first.getByRole('status')).toHaveText('الآن: احكِ المشكلة');
+
+  const secondPage = await context.newPage();
+  try {
+    await secondPage.setViewportSize({ width: 320, height: 800 });
+    await secondPage.goto(path);
+    const second = rehearsal(secondPage);
+    await expect(second.getByRole('timer')).toContainText('3:00');
+    await expect(second.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
+    await page.clock.fastForward(27_000);
+    await page.bringToFront();
+    await expect(first.getByRole('status')).toHaveText('الآن: اعرض رحلة واحدة');
+    await expect(second.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
+
+    await first.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
+    await expect(first.getByRole('status')).toHaveText('متوقف مؤقتًا عند: اعرض رحلة واحدة');
+    await expect(first.getByRole('timer')).not.toContainText('3:00');
+    await page.reload();
+    await expect(page).toHaveURL(path);
+    await expect(first.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
+    await expect(first.getByRole('timer')).toContainText('3:00');
+    await expect(first.getByRole('button', { name: 'ابدأ التدريب' })).toBeEnabled();
+    await expect(first.getByRole('button', { name: 'كمّل التدريب' })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await secondPage.close();
+  }
+});
