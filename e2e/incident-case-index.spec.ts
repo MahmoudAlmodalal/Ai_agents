@@ -377,6 +377,10 @@ test('an incident alert has separate trigger, delivery deadline and acknowledgem
     await expect(answer).toContainText('الوصول غير مؤكّد');
     await expect(answer).toContainText('تأكيد الاطّلاع لم يُفحص في المثال');
     await expect(answer).toContainText('ما انبعت أي تنبيه فعلي');
+    const ack = answer.getByRole('region', { name: 'تنبيهان بنفس العنوان. لأي واحد وصل التأكيد؟' });
+    await expect(ack.locator('bdi code')).toHaveText(['ALERT-A', 'ALERT-B', 'ALERT-A', 'ALERT-A', 'ALERT-B']);
+    await expect(ack).toContainText('الاطّلاع على ALERT-B غير مؤكّد');
+    await expect(ack).toContainText('حتى تأكيد الأول ما بيثبت إن العطل انحل');
     await answer.getByRole('link', { name: 'افتح قالب توثيق وصول التنبيه' }).press('Enter');
     const sheet = page.locator('#incident-runbook-worksheet');
     const panel = sheet.locator('..');
@@ -384,7 +388,8 @@ test('an incident alert has separate trigger, delivery deadline and acknowledgem
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     const text = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(text).toHaveValue(/وقت تحقق الشرط وإنشاء التنبيه، مهلة الوصول، وقت ودليل الاستلام.*تأكيد الاطّلاع/);
-    await expect(text).not.toHaveValue(/ALERT-T7|١٠:٠٧/);
+    await expect(text).toHaveValue(/وقت التأكيد ومرجع الرد المرتبط به، أو الارتباط غير مؤكّد/);
+    await expect(text).not.toHaveValue(/ALERT-(T7|A|B)|١٠:٠٧|10:05/);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
