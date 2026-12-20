@@ -599,9 +599,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
 
   const focusTopicGrid = () => {
     requestAnimationFrame(() => {
-      const grid = topicGrid.current;
-      grid?.focus({ preventScroll: true });
-      if (grid) revealTopicResults(grid);
+      const destination = topicGrid.current ?? lectureResult.current ?? document.getElementById('catalog-empty-results-title');
+      if (!destination) return;
+      destination.focus({ preventScroll: true });
+      revealTopicResults(destination);
     });
   };
 
@@ -922,20 +923,26 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       <div className={`page-shell flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6 ${isTTSActive ? 'pb-32 sm:pb-28' : 'pb-10'}`} style={isTTSActive && activeTopic ? { paddingBottom: '9rem' } : undefined}>
         {/* Favorites Active Banner */}
         {showFavoritesOnly && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-base">❤️</span>
-              <span className="font-bold text-rose-800 dark:text-rose-200">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs dark:border-rose-900/50 dark:bg-rose-950/40">
+            <div className="min-w-0">
+              <p className="font-bold text-rose-800 dark:text-rose-200">
+                <span aria-hidden="true">❤️ </span>
                 {verifiedBookmarksCount === null
                   ? 'المفضلة: العدد غير مؤكّد'
                   : `المفضلة: ${verifiedBookmarksCount} محفوظة · ${filteredTopics.length} ظاهرة`}
-              </span>
+              </p>
+              <p id="catalog-favorites-exit-hint" className="mt-1 leading-5 text-[var(--text-muted)]">الخروج من المفضلة ما بيمسح المحفوظات، وبخلّي البحث وفلاتر القسم والنوع زي ما هي.</p>
             </div>
             <button
-              onClick={() => setShowFavoritesOnly(false)}
-              className="px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-lg transition-colors cursor-pointer shrink-0"
+              type="button"
+              aria-describedby="catalog-favorites-exit-hint"
+              onClick={() => {
+                setShowFavoritesOnly(false);
+                focusTopicGrid();
+              }}
+              className="min-h-[44px] max-w-full cursor-pointer rounded-lg px-2.5 py-1 text-start text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] dark:text-rose-300 dark:hover:bg-rose-900/50"
             >
-              عرض كافة المواضيع ←
+              اطلع من عرض المفضلة <span aria-hidden="true">←</span>
             </button>
           </div>
         )}

@@ -131,7 +131,7 @@ test('delayed clipboard feedback never interrupts typing or reports a stale sear
 test('favorites do not look empty when a search or filter merely hides saved topics', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  const toggle = page.getByRole('button', { name: 'عرض المفضلة' });
+  const toggle = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
   const empty = page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' });
   const filtered = page.getByRole('heading', { name: 'لا توجد مواضيع مفضلة مطابقة' });
   const categoryFavorite = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: 'المفضلة', exact: true });
@@ -188,7 +188,7 @@ test('a blocked favorites read reports uncertainty in the list, both badges and 
   await favorite.press('Enter');
   await expect(page.getByRole('heading', { name: 'تعذّر التحقق من المفضلة' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' })).toHaveCount(0);
-  await expect(page.getByText('المفضلة: العدد غير مؤكّد', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'اطلع من عرض المفضلة', exact: true }).locator('..').getByText('المفضلة: العدد غير مؤكّد')).toBeVisible();
   await expect(page.getByText('عدد نتائج المفضلة غير مؤكّد', { exact: true })).toHaveCount(1);
   await expect(page.getByText(/المفضلة: 0 محفوظة/)).toHaveCount(0);
   await expect(favorite).toBeFocused();
@@ -513,3 +513,42 @@ test('a blocked search link selection can be retried or dismissed without resett
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const [query, result] of [
+  ['user-flow-modeling', 'topics'],
+  ['no-matching-topic-xyz', 'catalog-empty-results-title'],
+  ['محاضرة ٢٠', 'production-lecture-search-result'],
+] as const) {
+  test(`the favorites banner exits to the current result without clearing "${query}"`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('engineering_guide_bookmarks', '["project-idea-mvp"]'));
+    await page.goto('/');
+    const open = page.getByRole('button', { name: 'البحث', exact: true });
+    await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+    await favorites.press('Enter');
+    await open.press('Enter');
+    const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+    await diagrams.press('Enter');
+    await search.fill(query);
+    const exit = page.getByRole('button', { name: 'اطلع من عرض المفضلة', exact: true });
+    await expect(exit).toHaveAccessibleDescription(/ما بيمسح المحفوظات.*البحث وفلاتر القسم والنوع/);
+    const box = (await exit.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    await exit.press('Enter');
+    await expect(exit).toHaveCount(0);
+    const target = page.locator(`#${result}`);
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    if (result === 'topics') await expect(target.locator('h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
+    if (result === 'production-lecture-search-result') await expect(target).toHaveAttribute('href', '/learn/production/20');
+    await expect(search).toHaveValue(query);
+    await expect(diagrams).toHaveAttribute('aria-pressed', 'true');
+    await expect(favorites).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}
