@@ -915,7 +915,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         filteredCount={filteredTopics.length}
         hasProductionLecture={Boolean(productionLecture)}
         searchQuery={searchQuery}
-        onResetFilters={handleResetFilters}
+        onResetFilters={() => resetFiltersAndFocusResults(false)}
         bookmarksCount={verifiedBookmarksCount}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={handleToggleFavoritesOnly}

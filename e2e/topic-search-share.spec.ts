@@ -557,3 +557,28 @@ for (const [query, result] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+test('toolbar reset clears a shared search and focuses the full results without altering favorites', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const fixture = JSON.stringify(['user-flow-modeling']);
+  await page.addInitScript(value => localStorage.setItem('engineering_guide_bookmarks', value), fixture);
+  await page.goto('/#topic-search=user-flow&category=architecture&type=diagram');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  await expect(bar).toContainText('نوع: مخططات');
+  await expect(bar).toContainText('user-flow');
+  await expect(bar).toContainText('المعمارية والنمذجة');
+  const reset = page.getByRole('button', { name: 'مسح فلاتر المواضيع', exact: true });
+  await reset.press('Enter');
+  await expect(page).toHaveURL('/');
+  await expect(bar).toHaveCount(0);
+  await expect(reset).toHaveCount(0);
+  const results = page.getByRole('group', { name: 'المواضيع', exact: true });
+  await expect(results).toBeFocused();
+  await expect(results).toBeInViewport();
+  await expect(results.locator('article.topic-card h3 a').first()).toHaveAttribute('href', '/learn/project-idea-mvp');
+  const before = await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'));
+  expect(before).toBe(fixture);
+  await page.keyboard.press('Tab');
+  expect(await results.evaluate(el => el.contains(document.activeElement))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
