@@ -789,3 +789,39 @@ test('opening a delivery archive and running from Git are separate handoff check
     await context.close();
   }
 });
+
+test('each startup example returns the keyboard to its own index link without closing it', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-cases');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+    const links = index.getByRole('link');
+    await expect(links).toHaveCount(15);
+    for (const [i, link] of (await links.all()).entries()) {
+      const hash = (await link.getAttribute('href'))!;
+      const linkId = (await link.getAttribute('id'))!;
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17' + hash);
+      const target = page.locator(hash);
+      await expect(target).toBeFocused();
+      const example = target.locator('..');
+      if (await target.evaluate(el => el.tagName) === 'SUMMARY' && await example.getAttribute('open') === null) await target.press('Enter');
+      const back = example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس التشغيل', exact: true }).last();
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(back).toHaveAttribute('href', '#' + linkId);
+      await back.press('Enter');
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
+      if (await target.evaluate(el => el.tagName) === 'SUMMARY') await expect(example).toHaveAttribute('open', '');
+      if (i + 1 < 15) {
+        await page.keyboard.press('Tab');
+        await expect(links.nth(i + 1)).toBeFocused();
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -38,6 +38,13 @@ const caseLinks = [
   ['clean-start-restart-value', 'بقاء التعديل بعد إعادة التشغيل'],
 ] as const;
 
+type CleanStartCaseId = (typeof caseLinks)[number][0];
+const caseIndexLinkId = (id: CleanStartCaseId) => `startup-index-entry-${id}`;
+
+function ReturnToCleanStartCase({ id }: { id: CleanStartCaseId }) {
+  return <a href={`#${caseIndexLinkId(id)}`} className={`${styles.secondary} no-print mt-2`}>ارجع لنفس المثال في فهرس التشغيل</a>;
+}
+
 export function CleanStartExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="clean-start-title">
@@ -64,7 +71,7 @@ export function CleanStartExample() {
       <nav className={styles.lessonContents} aria-labelledby={CLEAN_START_CASE_INDEX_ID}>
         <h3 id={CLEAN_START_CASE_INDEX_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة التشغيل</h3>
         <ul>
-          {caseLinks.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
+          {caseLinks.map(([id, label]) => <li key={id}><a id={caseIndexLinkId(id)} className={styles.jumpTarget} href={`#${id}`}>{label}</a></li>)}
         </ul>
       </nav>
       <p><strong>سؤال عن الدليل:</strong> أضفت الواجب «تمرين تجريبي ١٧»، وأعدت تشغيل الخادم، ولسّه ظاهر في نفس المتصفح. هل هيك تأكّدت إنه محفوظ عند الخادم؟</p>
@@ -83,6 +90,7 @@ export function CleanStartExample() {
           <p>الفحص من ملف منفصل مقترح، مش تجربة نفّذناها على مشروع حقيقي.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق أول زيارة للمتصفح</a>
         </section>
+        <ReturnToCleanStartCase id="clean-start-browser-storage" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-empty-database" className={styles.jumpTarget}>هل نسخة كود جديدة تعني إن قاعدة البيانات جديدة؟</summary>
@@ -92,6 +100,7 @@ export function CleanStartExample() {
           <div><dt>المجلد والقاعدة كلاهما جديد</dt><dd>في بيئة اختبار معزولة وفارغة، اتّبع توثيق التهيئة من غير نسخ قاعدة قديمة. بعدها أضف واجبًا تجريبيًا وتحقّق إنه ظهر. سجّل نتيجة إنشاء الجداول ونتيجة الحفظ كل وحدة لحالها.</dd></div>
         </dl>
         <p><strong>الحدّ الآمن:</strong> لا تمسح قاعدة موجودة عشان تعمل التجربة. جهّز قاعدة اختبار منفصلة، وإذا ما كانت متاحة سجّل «تهيئة القاعدة من الصفر: لم يُفحص». إذا مشروعك ما عنده قاعدة بيانات، سجّل «لا ينطبق» مع السبب.</p>
+        <ReturnToCleanStartCase id="clean-start-empty-database" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-image-digest" className={styles.jumpTarget}>نفس وسم الصورة، يعني شغّلنا نفس النسخة؟</summary>
@@ -102,6 +111,7 @@ export function CleanStartExample() {
           <div><dt>حد الدليل</dt><dd>حتى لو تطابقت الصورة، الإعدادات والتخزين ممكن يختلفوا. افحص رحلة الحفظ ببيانات تجريبية في بيئة معزولة. إذا ما قدرت تحدد الصورة التي اشتغلت، اكتب «غير متحقق».</dd></div>
         </dl>
         <p><a className="underline" href="https://docs.docker.com/dhi/explore/security-concepts/digests/">مرجع Docker لوسوم الصور وبصماتها</a></p>
+        <ReturnToCleanStartCase id="clean-start-image-digest" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-assisted" className={styles.jumpTarget}>اشتغل بعد رسالة منك. هل التعليمات لحالها كفَت؟</summary>
@@ -122,6 +132,7 @@ export function CleanStartExample() {
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المساعدة وإعادة التشغيل</a>
           <a href="/start#start-local-handoff" className={styles.secondary}>ارجع لخيار تجربة التسليم في صفحة البداية</a>
         </div>
+        <ReturnToCleanStartCase id="clean-start-assisted" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-delivered-archive" className={styles.jumpTarget}>التطبيق اشتغل من Git. هل فحصنا ملف التسليم؟</summary>
@@ -135,6 +146,7 @@ export function CleanStartExample() {
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الحزمة المسلّمة</a>
           <a href="#clean-start-missing-fixture" className={styles.secondary}>راجع كيف تتحقّق من ملف بيانات التجربة</a>
         </div>
+        <ReturnToCleanStartCase id="clean-start-delivered-archive" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-readiness" className={styles.jumpTarget}>الحاوية اشتغلت. هل صار حفظ الواجب جاهز؟</summary>
@@ -151,6 +163,7 @@ export function CleanStartExample() {
           <p>إذا عدّلت التطبيق حتى يوضّح سبب الانتظار ويمنع الإرسال قبل الجاهزية، جرّبه من تشغيل جديد في بيئة معزولة. افحص الحالتين: المسودة تظل من غير إرسال قبل الجاهزية، وبعدها يحفظ المستخدم بإرادته ويقرأ نفس السجل. فحص التعديل من تشغيل جديد لم يُنفّذ في المثال.</p>
         </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق أول حفظ وإعادته</a>
+        <ReturnToCleanStartCase id="clean-start-readiness" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-port-conflict" className={styles.jumpTarget}>الصفحة فتحت رغم إن أمر التشغيل فشل. أي نسخة فتحنا؟</summary>
@@ -167,6 +180,7 @@ export function CleanStartExample() {
           <p>في بيئة اختبارك، راجع وقت استجابة العنوان ومصدرها ومعرّف النسخة قبل فحص الحفظ. لا تمسح بيانات المتصفح ولا توقف عملية ثانية لمجرّد إنك شفت تبويبًا قديمًا. فحص الحفظ في المثال لم يُنفّذ.</p>
         </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عنوان التشغيل</a>
+        <ReturnToCleanStartCase id="clean-start-port-conflict" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-fresh-install" className={styles.jumpTarget}>اشتغل بمجلد جديد، بس مع اعتماديات قديمة. شو ثبت؟</summary>
@@ -193,6 +207,7 @@ export function CleanStartExample() {
           <p>ما تحتاج تحذف ملف الإصدارات، أو تغيّر النسخة المسلّمة بصمت عشان يمرّ التثبيت. هاي بيانات تعليمية وليست نتيجة فحص مشروعك.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل نتيجة التثبيت قبل التعديل وبعده</a>
         </section>
+        <ReturnToCleanStartCase id="clean-start-fresh-install" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-runtime-version" className={styles.jumpTarget}>الإصدار المطلوب مثبّت. هل هو اللي استخدمته نافذة التشغيل؟</summary>
@@ -204,6 +219,7 @@ export function CleanStartExample() {
         </dl>
         <p>الأرقام لتوضيح الحالة، مش توصية بإصدار لكل المشاريع. إعادة التشغيل لم تُنفّذ هنا.</p>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق إصدار التشغيل الفعلي</a>
+        <ReturnToCleanStartCase id="clean-start-runtime-version" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-missing-fixture" className={styles.jumpTarget}>ملف بيانات التجربة عندك، بس زميلك ما لقاه. وين المشكلة؟</summary>
@@ -220,6 +236,7 @@ export function CleanStartExample() {
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مصدر بيانات التجربة</a>
           <a href="#clean-start-effective-config" className={`${styles.secondary} mt-2`}>شوف كيف تتحقّق من إعداد التشغيل الفعلي</a>
         </div>
+        <ReturnToCleanStartCase id="clean-start-missing-fixture" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-path-case" className={styles.jumpTarget}>الملف موجود في النسخة. ليش مسار التجهيز ما لاقاه؟</summary>
@@ -239,6 +256,7 @@ export function CleanStartExample() {
           <p>إذا الانتقال فشل، وقف عند هالخطوة بدل ما تشغّل الأوامر التالية بمجلّد غلط. نجاح الانتقال ما بيثبت تشغيل التطبيق أو حفظ الواجب؛ هالخطوتين لم تُنفّذا في هذا المثال. عند توثيق الدليل استخدم مسارًا نسبيًا غير حسّاس.</p>
         </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار المستخدم</a>
+        <ReturnToCleanStartCase id="clean-start-path-case" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-effective-config" className={styles.jumpTarget}>نفس النسخة ونفس الدليل، ليش القائمة مختلفة؟</summary>
@@ -276,8 +294,10 @@ export function CleanStartExample() {
           </details>
           <p><strong>طبّقها على مشروعك:</strong> في بيئة اختبار، خلّي أول تحميل لفلتر محدّد يتعذّر، وبعدين أعد المحاولة بنفس الفلتر. سجّل الرسالة الأولى، وبشكل منفصل شو ظهر فعلًا بعد الإعادة. إذا الإعادة ما انعملت، اكتب «لم تُنفّذ» بدل ما تتوقّع نتيجتها.</p>
           <a href="/learn/production/15#qa-evidence-worksheet" className={`${styles.secondary} mt-2`}>افتح قالب توثيق المحاولة وإعادتها</a>
+          <ReturnToCleanStartCase id="clean-start-filter-practice" />
         </div>
         <p>هاي طريقة لتصميم الفحص، مش تجربة منفّذة.</p>
+        <ReturnToCleanStartCase id="clean-start-effective-config" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-reset-scope" className={styles.jumpTarget}>زميلك شغّل المشروع. هل يقدر يجهّزه للتجربة التالية؟</summary>
@@ -288,6 +308,7 @@ export function CleanStartExample() {
           <div><dt>شو يسجّل في التسليم؟</dt><dd>افصل «التشغيل والحفظ نجحا في المثال» عن «إعادة التهيئة لم تُجرّب». لما يُسمح بالتجربة المعزولة، حدّد بيانات البداية المتوقّعة واقرأ النتيجة بعد الإجراء وقارنها. اكتب مين مسؤول عن الخطوة بدل افتراض إن أي زميل يقدر يعملها.</dd></div>
         </dl>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حدود إعادة التهيئة</a>
+        <ReturnToCleanStartCase id="clean-start-reset-scope" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-restart-value" className={styles.jumpTarget}>بقي نفس عدد الواجبات. هل بقي آخر تعديل؟</summary>
@@ -298,6 +319,7 @@ export function CleanStartExample() {
           <div><dt>شو لسه مجهول؟</dt><dd>سبب رجوع القيمة غير مؤكد. راجع مصدر القراءة وإجراءات بدء التشغيل في بيئة الاختبار قبل تسمية السبب. لا تمسح بيانات أو تعِد التهيئة لمجرد إن العنوان رجع.</dd></div>
         </dl>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بقاء التعديل</a>
+        <ReturnToCleanStartCase id="clean-start-restart-value" />
       </details>
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
