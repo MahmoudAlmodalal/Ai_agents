@@ -286,3 +286,38 @@ test('successful synthetic monitoring alone does not close a user-journey incide
     await context.close();
   }
 });
+
+test('equal total traffic does not prove recovery during the required peak', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-close');
+    const summary = page.locator('#incident-example-close');
+    await expect(summary).toBeFocused();
+    const details = summary.locator('..');
+    if (await details.getAttribute('open') === null) await summary.press('Enter');
+    const example = details.getByRole('region', { name: 'نفس إجمالي المحاولات. هل رجع الحفظ وقت الذروة؟' });
+    await expect(example).toContainText('١٠٠ في الأولى و٢٠ في الثانية');
+    await expect(example).toContainText('٠ فشل من ١٢٠ محاولة موزّعة ٦٠ + ٦٠');
+    await expect(example).toContainText('التعافي عند ١٠٠ محاولة في الدقيقة لم يُفحص');
+    await expect(example).toContainText('ما صار فحص أداء حقيقي');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق التوزيع وقت الذروة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator(anchor);
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا اشترط التعافي حجمًا في وقت الذروة: .*إجمالي كل فترة وتوزيع المحاولات داخلها/);
+    await expect(source).not.toHaveValue(/١٢٠|٦٠ \+ ٦٠/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await file.path(), 'utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
