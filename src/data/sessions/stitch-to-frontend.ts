@@ -681,6 +681,16 @@ export const sessionPlanHtml = `
     </ul>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>ولو زر «اطلب استعارة» ظاهر بالتصميم؟</strong> اعتماد شكل البطاقة مش قرار عن سلوك الزر. إذا لسه ما اتّفقوا هل يفتح مراجعة الطلب أو يرسله مباشرة، اكتب السؤال بالخطة. نفّذ عرض الاسم والحالة كمهمة مستقلة إذا أمكن، ولا تربط الزر بإرسال طلب لحد ما ينحسم سلوكه.</p>
     <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]">إذا البطاقة نفسها تعتمد على قرار مفتوح، اتركها تنتظر كمان. المثال خطة عمل، مش تنفيذ أو نتيجة فحص.</p>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+      <summary class="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شكل شارة «متاحة» معتمد. مين بقرّر متى تظهر؟</summary>
+      <p class="mt-2 text-sm leading-7 text-[var(--text-muted)]"><strong>مثال افتراضي:</strong> التصميم معتمد وهو يعرض شارة «متاحة»، لكن في نموذج البيانات معدّة موجودة على الرف ومحجوزة لطالب آخر. اللقطة بتوضّح شكل الشارة؛ ما بتقرّر إذا «موجودة على الرف» يعني «متاحة لطلب جديد».</p>
+      <dl class="my-3 grid gap-2 text-sm leading-7 text-[var(--text-muted)]">
+        <div><dt class="font-bold">مهمة مستقلة الآن</dt><dd>جرّب رسم الشارة بمثال اصطناعي أعطيته صراحةً نتيجة «متاحة»، وتأكد إن النص ظاهر ومقروء. هاي المهمة بتفحص العرض فقط. لا تستنتج الحالة من وجود المعدّة على الرف.</dd></div>
+        <div><dt class="font-bold">مهمة تنتظر اتفاقًا</dt><dd>اسأل صاحب القاعدة: شو الحالة المعتمدة لمعدّة موجودة لكن محجوزة؟ ومن وين بتوصل النتيجة للواجهة؟ إلى أن ينحسم السؤال، سجّل قرار الربط «لم يُحسم» وما تعرض «متاحة» للحالات المجهولة.</dd></div>
+        <div><dt class="font-bold">بعد الاتفاق</dt><dd>اكتب حالتين منفصلتين بمعدّتين موجودتين: واحدة بلا حجز والثانية محجوزة. ثبّت باقي الشروط، واكتب النتيجة المتوقعة من القاعدة المعتمدة لكل وحدة. فحص عرض شارة ببيانات اصطناعية ما يثبت إن النظام حسب التوفّر. لم يُشغّل فحص في المثال.</dd></div>
+      </dl>
+      <a href="/learn/frontend-architecture-planning#reader-steps" class="my-1 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكتب مهمة العرض ومهمة الربط في خطة الواجهة</a>
+    </details>
     <a href="/templates#starter-design-evidence" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق ما شملته الموافقة في مسودة أدلة التصميم</a>
     <a href="#stitch-example-index" class="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأمثلة</a>
   </section>

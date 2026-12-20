@@ -507,3 +507,36 @@ test('Stitch example preserves different status meanings in forced colors withou
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first UI task separates a visual badge from an unresolved business rule (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/stitch-to-frontend#plan-partial-design');
+      const example = page.getByRole('region', { name: 'كيف تختار مهمة إذا جزء من التصميم معتمد؟' });
+      const summary = example.getByText('شكل شارة «متاحة» معتمد. مين بقرّر متى تظهر؟', { exact: true });
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      const details = summary.locator('..');
+      await expect(details).toHaveAttribute('open', '');
+      await expect(details).toContainText('معدّة موجودة على الرف ومحجوزة لطالب آخر');
+      await expect(details).toContainText('لا تستنتج الحالة من وجود المعدّة على الرف');
+      await expect(details).toContainText('سجّل قرار الربط «لم يُحسم»');
+      await expect(details).toContainText('فحص عرض شارة ببيانات اصطناعية ما يثبت إن النظام حسب التوفّر');
+      await expect(details).toContainText('لم يُشغّل فحص في المثال');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const plan = details.getByRole('link', { name: 'اكتب مهمة العرض ومهمة الربط في خطة الواجهة' });
+      expect((await plan.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Tab');
+      await expect(plan).toBeFocused();
+      await plan.press('Enter');
+      await expect(page).toHaveURL('/learn/frontend-architecture-planning#reader-steps');
+      const target = page.getByRole('heading', { name: 'خطوات التطبيق على مشروعك', exact: true });
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+    } finally {
+      await context.close();
+    }
+  });
+}
