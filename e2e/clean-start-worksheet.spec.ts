@@ -857,3 +857,37 @@ test('successful dependency installation does not prove generation or successful
     await context.close();
   }
 });
+
+test('running an archive successfully does not clear its sharing scope', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-delivered-archive');
+    const summary = page.locator('#clean-start-delivered-archive');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الحزمة اشتغلت، بس فيها ملف زيادة. هل نشاركها؟' });
+    await expect(example).toContainText('التشغيل والحفظ من الحزمة نجحا');
+    await expect(example).toContainText('مراجعة محتوى المشاركة فشلت');
+    await expect(example).toContainText('أوقف إرسال الحزمة');
+    await expect(example).toContainText('إعادة فحص الحزمة لم تُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب مراجعة ملفات الحزمة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/نطاق الملفات المسموح للمستلم.*نتيجة مراجعة الأسماء دون نسخ المحتوى الداخلي.*نتيجة تشغيل الحزمة نفسها/);
+    await expect(field).not.toHaveValue(/ملف ملاحظات داخلية|مراجعة محتوى المشاركة فشلت/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
