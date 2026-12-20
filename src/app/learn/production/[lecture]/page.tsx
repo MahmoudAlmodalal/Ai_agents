@@ -16,7 +16,7 @@ import { IncidentRateExample } from '../IncidentRateExample';
 import { IncidentRunbookTemplate } from '../IncidentRunbookTemplate';
 import { ThreeMinuteDemo } from '../ThreeMinuteDemo';
 import { DemoCaseStudyTemplate } from '../DemoCaseStudyTemplate';
-import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_EVALUATION_WORKSHEET_ID, CLEAN_START_WORKSHEET_ID, DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, INCIDENT_WORKSHEET_ID, INTEGRATION_WORKSHEET_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_LAB_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, productionWorksheetContentsId, RELEASE_WORKSHEET_ID, SAVE_PREVIEW_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { SavePreviewPractice } from '../SavePreviewPractice';
 import { IntegrationReviewTemplate } from '../IntegrationReviewTemplate';
@@ -74,7 +74,7 @@ export default async function ProductionLessonPage({ params }: Props) {
         <ul>
           {lessonSections.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}
           {worksheet && <li className="min-w-0">
-            <a href={`#${worksheet.id}`} className="flex-wrap gap-x-1.5">
+            <a id={productionWorksheetContentsId(lesson.number)} href={`#${worksheet.id}`} className={`${styles.jumpTarget} flex-wrap gap-x-1.5`}>
               <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
             </a>
           </li>}

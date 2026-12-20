@@ -50,6 +50,7 @@ export const PRODUCTION_WORKSHEET_DIRECTORY_ID = 'production-worksheets';
 export const PRODUCTION_WORKSHEET_DIRECTORY_PATH = `/templates#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`;
 export const productionWorksheetCardId = (lesson: number) => `production-worksheet-card-${lesson}`;
 export const productionWorksheetCardPath = (lesson: number) => `/templates#${productionWorksheetCardId(lesson)}`;
+export const productionWorksheetContentsId = (lesson: number) => `production-contents-worksheet-${lesson}`;
 export const PORTFOLIO_SHEET_ID = 'portfolio-sheet-source';
 export const PORTFOLIO_SHEET_PATH = `/learn/production#${PORTFOLIO_SHEET_ID}`;
 export const COURSE_MATERIALS_DOWNLOAD_ID = 'course-materials-download';

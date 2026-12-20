@@ -66,6 +66,18 @@ for (const javaScriptEnabled of [true, false]) {
         if (!javaScriptEnabled && !(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
         await expect(details.getByRole('textbox', { name: 'قالب Markdown' })).toBeVisible();
 
+        const localReturn = details.getByRole('link', { name: 'ارجع لموضع القالب داخل المحاضرة', exact: true });
+        expect((await localReturn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        let downloads = 0;
+        const countDownload = () => downloads++;
+        page.on('download', countDownload);
+        await localReturn.press('Enter');
+        await expect(page).toHaveURL(path + '#production-contents-worksheet-' + number);
+        await expect(sheet).toBeFocused();
+        await expect(details).toHaveAttribute('open', '');
+        expect(downloads).toBe(0);
+        page.off('download', countDownload);
+
         const jump = page.getByRole('link', { name: 'ارجع لفهرس المحاضرة الحالية', exact: true });
         expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await jump.press('Enter');
