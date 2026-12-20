@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(17);
+      await expect(links).toHaveCount(18);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -390,6 +390,34 @@ test('an incident alert has separate trigger, delivery deadline and acknowledgem
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
     ]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(await text.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a smaller failure rate can coexist with more failed attempts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    await page.getByRole('link', { name: 'النسبة نزلت وعدد الفشل زاد', exact: true }).press('Enter');
+    const summary = page.locator('#incident-example-volume');
+    await expect(summary).toBeFocused();
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    await expect(panel.locator('dd').first()).toContainText(/٥ محاولات فاشلة من ١٠٠.*٥٪/);
+    await expect(panel.locator('dd').last()).toContainText(/١٠ محاولات فاشلة من ٥٠٠.*٢٪/);
+    await expect(panel).toContainText('ما منعرف كم طالبًا مختلفًا تأثر');
+    const link = panel.getByRole('link', { name: 'افتح قالب تسجيل العدد والنسبة معًا' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator(new URL(page.url()).hash);
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const template = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/عدد الفشل والإجمالي والنسبة في كل فترة/);
+    await expect(template).not.toHaveValue(/٥٪ إلى ٢٪|١٠ محاولات فاشلة/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

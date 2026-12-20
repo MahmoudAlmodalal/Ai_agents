@@ -25,6 +25,7 @@ const incidentExamples = [
   ['incident-example-before-request', 'تعطّل قبل وصول طلب الحفظ'],
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
+  ['incident-example-volume', 'النسبة نزلت وعدد الفشل زاد'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
   ['incident-example-two-changes', 'تخفيف بعد تغييرين معًا'],
   ['incident-example-new-session', 'الصفحة متاحة والدخول الجديد غير مفحوص'],
@@ -133,6 +134,22 @@ export function IncidentRateExample() {
         <p>حصة محاولات الهاتف ارتفعت من ١٠٪ إلى ٥٠٪. ونسبة فشل الهاتف أصلًا أعلى في المثال، فارتفعت النسبة الكلّية من ١٪ إلى ٣٪ رغم ثباتها داخل كل نوع جهاز.</p>
         <p><strong>شو تعمل؟</strong> سجّل المعدّل العام ومعدّل كل مجموعة، وابدأ بمقارنة نفس نوع الجهاز ونفس العملية. اختلاف طريقة توزيع الطلبات تفسير ممكن، مش إثبات لسبب المشكلة.</p>
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-volume" className={styles.jumpTarget}>نسبة الفشل نزلت، بس عدد المحاولات الفاشلة زاد. شو نكتب؟</summary>
+        <p><strong>مثال افتراضي:</strong> قارنّا ساعتين منفصلتين، وبنفس تعريف محاولة الحفظ والفشل. كل محاولة إلها نتيجة مقاسة في هالمثال.</p>
+        <dl className={styles.concepts}>
+          {[[5, 100], [10, 500]].map(([failed, total], index) => <div key={total}>
+            <dt>{index === 0 ? 'الساعة الأولى' : 'الساعة الثانية'}</dt>
+            <dd>{count.format(failed)} محاولات فاشلة من {count.format(total)} ({percent.format(failed / total)}).</dd>
+          </div>)}
+        </dl>
+        <p>اكتب «نسبة الفشل نزلت من ٥٪ إلى ٢٪، وعدد المحاولات الفاشلة زاد من ٥ إلى ١٠». ما منعرف كم طالبًا مختلفًا تأثر؛ ممكن طالب واحد يعيد الحفظ أكثر من مرة. الأرقام ما بتثبت إن زيادة حجم الطلبات سبّبت الفشل.</p>
+        <p>راجع شرط الإغلاق المكتوب مسبقًا. إذا كان الحدّ للنسبة، قارن النسبة به. وإذا في حد منفصل للعدد في الساعة، افحصه لحاله. ما تستبدل واحد بالثاني ولا تغلق الحادث بمجرد نزول النسبة. ما في حادث حقيقي أو قياس حي بهالمثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل العدد والنسبة معًا</a>
+          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-close" className={styles.jumpTarget}>خفّت الأخطاء بعد إجراء مؤقت. هل نغلق الحادث؟</summary>
