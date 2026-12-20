@@ -12,6 +12,7 @@ export const QA_ASSERTION_EXAMPLE_ID = 'qa-proof-unreached-assertion';
 export const QA_ASSERTION_GLOSSARY_ID = 'term-test-assertion';
 export const QA_LOCALE_SWITCH_ID = 'qa-proof-switch-locale-draft';
 export const RELEASE_EXPORT_DAY_ID = 'release-export-day-boundary';
+export const RELEASE_MISSING_INTERVAL_ID = 'release-report-missing-interval';
 export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
 export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;
 export const DRAFT_CASE_INDEX_ID = 'draft-case-index';
@@ -63,6 +64,8 @@ export const productionWorksheetPath = (lesson: number, id: string) => `/learn/p
 export const NO_MODEL_DECISION_PATH = productionWorksheetPath(16, NO_MODEL_DECISION_ID);
 export const QA_LOCALE_SWITCH_PATH = productionWorksheetPath(15, QA_LOCALE_SWITCH_ID);
 export const RELEASE_EXPORT_DAY_PATH = productionWorksheetPath(18, RELEASE_EXPORT_DAY_ID);
+export const RELEASE_MISSING_INTERVAL_PATH = productionWorksheetPath(18, RELEASE_MISSING_INTERVAL_ID);
+export const INCIDENT_COVERAGE_EXAMPLE_PATH = productionWorksheetPath(19, INCIDENT_COVERAGE_EXAMPLE_ID);
 export const DEMO_REHEARSAL_PATH = productionWorksheetPath(20, DEMO_REHEARSAL_ID);
 export const DEMO_CASE_STUDY_PATH = productionWorksheetPath(20, DEMO_CASE_STUDY_ID);
 

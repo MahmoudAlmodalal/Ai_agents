@@ -730,3 +730,39 @@ test('an export must preserve a report gap rather than replacing it with a measu
   expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`release report gap and incident coverage cross-link to the exact case (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const releasePath = '/learn/production/18#release-report-missing-interval';
+      const incidentPath = '/learn/production/19#incident-coverage-example';
+      const release = page.locator('#release-report-missing-interval');
+      const incident = page.locator('#incident-coverage-example');
+      await page.goto(releasePath);
+      await expect(release).toBeFocused();
+      if (!javaScriptEnabled && await release.locator('..').getAttribute('open') === null) await release.press('Enter');
+      const link = release.locator('..').getByRole('link', { name: 'راجع مثال نتائج الحادث الناقصة' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL(incidentPath);
+      await expect(incident).toBeFocused();
+      if (!javaScriptEnabled && await incident.locator('..').getAttribute('open') === null) await incident.press('Enter');
+      const coverage = incident.locator('..');
+      await expect(coverage).toContainText('٠ فشل من ٦٠ محاولة وصلت نتيجتها');
+      await expect(coverage).toContainText('نتيجة ٤٠ محاولة غير معروفة');
+      const back = coverage.getByRole('link', { name: 'ارجع لمثال فجوة القياس في ملف التصدير' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(releasePath);
+      await expect(release).toBeFocused();
+      if (!javaScriptEnabled && await release.locator('..').getAttribute('open') === null) await release.press('Enter');
+      await expect(release.locator('..')).toContainText('العرض اجتاز هالحالة، والتصدير خالف الشرط');
+      await expect(page.locator('#release-decision-worksheet').locator('..')).not.toHaveAttribute('open', '');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

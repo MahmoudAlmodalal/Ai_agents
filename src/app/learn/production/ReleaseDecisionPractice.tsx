@@ -1,7 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH } from '@/src/lib/productionAnchors';
+import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH, RELEASE_MISSING_INTERVAL_ID, INCIDENT_COVERAGE_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -62,7 +62,7 @@ const decisionCaseGroups = [
     cases: [
       ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
       ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
-      ['release-report-missing-interval', 'فترة بلا قراءة مش فترة بصفر'],
+      [RELEASE_MISSING_INTERVAL_ID, 'فترة بلا قراءة مش فترة بصفر'],
       ['release-pdf-locale', 'لغة ملف PDF'],
       ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
       ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
@@ -246,7 +246,7 @@ export function ReleaseDecisionPractice() {
         </div>
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="release-report-missing-interval" className={styles.jumpTarget}>الشاشة بتقول «لا توجد قراءة»، والملف فيه ٠. هل هاد نفس التقرير؟</summary>
+        <summary id={RELEASE_MISSING_INTERVAL_ID} className={styles.jumpTarget}>الشاشة بتقول «لا توجد قراءة»، والملف فيه ٠. هل هاد نفس التقرير؟</summary>
         <p><strong>مثال افتراضي:</strong> تقرير يقارن عدد المواقف المشغولة في فترتين. الشرط المتفق عليه: اعرض كل فترة، وميّز غياب القراءة الصالحة عن الصفر المقاس في الشاشة والملف. الفترتان بتوقيت ثابت <bdi dir="ltr">UTC+02:00</bdi>.</p>
         <dl className={styles.concepts}>
           <div><dt><bdi dir="ltr">09:00–09:15</bdi></dt><dd>وصلت قراءة صالحة: ٠ مواقف مشغولة. الصفر صحيح في الشاشة والملف.</dd></div>
@@ -254,9 +254,11 @@ export function ReleaseDecisionPractice() {
           <div><dt>قرار الإصدار</dt><dd>العرض اجتاز هالحالة، والتصدير خالف الشرط. أجّل نشر التصدير إذا كان إظهار الفجوات شرطًا للإصدار. لا تعتبر الفترة الثانية خالية ولا تستنتج سبب غياب القراءة.</dd></div>
         </dl>
         <p>في مشروعك جهّز فترة بصفر مقاس وفترة بلا قراءة صالحة. افحص نفس الفترتين في العرض وفي الملف اللي نزّلته، وسجّل نتيجة كل واحدة لحالها. إذا ما فتحت الملف، نتيجة التصدير «لم تُفحص». المثال مش قياسًا حقيقيًا ولا شغّل جهاز استشعار.</p>
+        <p>هون شفنا مخالفة في الملف نفسه. لو اللي ناقص هو نتائج المحاولات بعد عطل، ما بتقدر تحكم إنها فشلت أو نجحت. هناك بتوثّق حدود القياس قبل ما تقرّر إغلاق الحادث.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فجوات التقرير</a>
-          <ReleaseExampleReturn caseId="release-report-missing-interval" />
+          <a href={INCIDENT_COVERAGE_EXAMPLE_PATH} className={styles.secondary}>راجع مثال نتائج الحادث الناقصة</a>
+          <ReleaseExampleReturn caseId={RELEASE_MISSING_INTERVAL_ID} />
         </div>
       </details>
       <details className={styles.releaseAnswer}>

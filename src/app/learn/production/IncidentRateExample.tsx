@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, RELEASE_MISSING_INTERVAL_PATH } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const deviceMix = [
@@ -124,6 +124,8 @@ export function IncidentRateExample() {
           <a className={styles.secondary} download="incident-coverage-example.md" href={coverageDownload}>نزّل مثال التقرير (Markdown)</a>
           <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>افتح قالب سجل الحادث الفارغ</a>
         </div>
+        <p>المحاولات اللي ما وصلت نتائجها بتضلّ مجهولة. أما لو التقرير كتب صفر مكان فجوة معروفة، عندك مخالفة قابلة للفحص في التقرير، حتى لو السبب لسه مش معروف.</p>
+        <a className={styles.secondary} href={RELEASE_MISSING_INTERVAL_PATH}>ارجع لمثال فجوة القياس في ملف التصدير</a>
         <IncidentExampleReturn id={INCIDENT_COVERAGE_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
