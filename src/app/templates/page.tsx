@@ -481,7 +481,8 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
             {draft.id === PROJECT_STARTER_DRAFTS[1].id && <p className="mt-2">مثلًا: إذا سجلّك فيه قرار معتمد عن عدد المختبرات، وخيار موعد الإرجاع لسه معلّق، ضيف السؤال تحت «سؤال مفتوح». خلي القرار المعتمد ورقمه زي ما هم.</p>}
           </div>
         </details>
-        <pre id={previewId} tabIndex={0} aria-label={`نص مسودة ${draft.title}`} dir="auto" className={`max-h-72 scroll-mt-28 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
+        <p id={`${previewId}-read-help`} className="no-print text-xs leading-6 text-[var(--text-muted)]">معاينة للقراءة فقط. استخدم الأسهم داخل مربع النص للتمرير، أو اطبع الصفحة إذا بدك تقرأ نص المسودة كاملًا بدون مربع تمرير.</p>
+        <pre id={previewId} tabIndex={0} role="region" aria-label={`نص مسودة ${draft.title}`} aria-describedby={`${previewId}-read-help`} dir="auto" className={`max-h-72 scroll-mt-28 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-[var(--bg-surface)] p-3 text-sm leading-7 ${focusRing}`}>{draft.markdown}</pre>
         <a href={`#${downloadId}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لخيار تنزيل نفس المسودة</a>
         {draft.id === PROJECT_STARTER_DRAFTS[1].id && <section aria-labelledby="decisions-replaced-example" className="rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7 text-[var(--text-muted)]">
           <h3 id="decisions-replaced-example" tabIndex={-1} className={`scroll-mt-28 rounded-md font-bold text-[var(--text-main)] ${focusRing}`}>مثال: قرار تغيّر بعد موافقة جديدة</h3>

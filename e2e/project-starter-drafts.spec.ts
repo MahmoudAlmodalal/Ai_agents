@@ -1050,3 +1050,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('long draft previews keep exact text and lose the scroll limit in print', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates');
+    const draft = AUTHORED_PROJECT_DRAFTS.reduce((longest, candidate) => candidate.markdown.length > longest.markdown.length ? candidate : longest);
+    const summary = page.locator('#' + draft.id);
+    await summary.press('Enter');
+    const panel = summary.locator('..');
+    await panel.getByRole('link', { name: 'اقرأ نص المسودة قبل التنزيل' }).press('Enter');
+    const preview = panel.getByRole('region', { name: 'نص مسودة ' + draft.title });
+    await expect(preview).toBeFocused();
+    await expect(preview).toHaveAccessibleDescription(/استخدم الأسهم داخل مربع النص/);
+    const height = () => preview.evaluate(el => ({ client: el.clientHeight, total: el.scrollHeight }));
+    const screen = await height();
+    expect(screen.total).toBeGreaterThan(screen.client);
+    await page.keyboard.press('End');
+    await expect.poll(() => preview.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    expect(await preview.textContent()).toBe(draft.markdown);
+    await page.emulateMedia({ media: 'print' });
+    await expect(preview).toHaveCSS('max-height', 'none');
+    await expect(preview).toHaveCSS('overflow-y', 'visible');
+    const printed = await height();
+    expect(printed.client).toBeGreaterThan(screen.client);
+    expect(printed.total - printed.client).toBeLessThanOrEqual(1);
+    expect(await preview.textContent()).toBe(draft.markdown);
+  } finally {
+    await context.close();
+  }
+});
