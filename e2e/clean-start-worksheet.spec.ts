@@ -722,3 +722,39 @@ test('a successful install after a lockfile update is evidence for the new revis
     await context.close();
   }
 });
+
+test('a clean source checkout in a prepared browser does not demonstrate a first visit', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل', exact: true });
+    await index.getByRole('link', { name: 'حفظ المتصفح والخادم', exact: true }).press('Enter');
+    const start = page.locator('#clean-start-browser-storage');
+    await expect(start).toBeFocused();
+    if (await start.locator('..').getAttribute('open') === null) await start.press('Enter');
+    const example = page.getByRole('region', { name: 'الكود جديد، بس المتصفح متذكّر الإعداد الأول' });
+    await expect(example).toContainText('القائمة فتحت في ملف متصفح مهيّأ مسبقًا؛ مسار أول زيارة لم يُفحص');
+    await expect(example).toContainText('ملف متصفح منفصل للاختبار ما فيه حالة محفوظة للموقع');
+    await expect(example).toContainText('بدون مسح ملفك الأساسي');
+    await expect(example).toContainText('مش تجربة نفّذناها');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق أول زيارة للمتصفح' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('#clean-start-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/أول زيارة للمتصفح .*ملف اختبار جديد أو مهيّأ أو غير مؤكّد.*ظهور شاشة الإعداد.*إعادة التحميل/);
+    await expect(template).not.toHaveValue(/عرض أسبوعي|القائمة فتحت في ملف متصفح/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
