@@ -253,3 +253,47 @@ test('confirming the open history snapshot still keeps a different visit added l
   await expect(newVisit).toBeVisible();
   await expect(initial).toHaveCount(0);
 });
+
+for (const action of ['confirm', 'escape']) {
+  test(`open history confirmation keeps focus after a different tab empties the visible list (${action})`, async ({ page, context }) => {
+    const key = 'engineering_guide_recently_viewed';
+    const favorites = 'engineering_guide_bookmarks';
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/');
+    await page.evaluate(([key, favorites]) => {
+      localStorage.setItem(key, '["project-idea-mvp","topic-04"]');
+      localStorage.setItem(favorites, '["project-idea-mvp"]');
+    }, [key, favorites]);
+    await page.reload();
+    const history = (tab: typeof page) => tab.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+    const open = (tab: typeof page) => history(tab).getByRole('button', { name: 'مسح السجل', exact: true }).press('Enter');
+    const confirm = (tab: typeof page) => history(tab).getByRole('button', { name: 'تأكيد المسح', exact: true }).press('Enter');
+    const openLesson = history(page).getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true });
+    await open(page);
+    const cancel = history(page).getByRole('button', { name: 'إلغاء', exact: true });
+    await expect(cancel).toBeFocused();
+
+    const other = await context.newPage();
+    await other.goto('/');
+    await open(other);
+    await confirm(other);
+    await expect(other.getByText(/تم مسح القراءات الأخيرة التي اخترتها/)).toBeFocused();
+    await other.close();
+
+    await expect(openLesson).toHaveCount(0);
+    await expect(cancel).toBeFocused();
+    await expect(history(page).getByRole('list', { name: 'الدروس المحددة للمسح' })).toContainText('اختيار فكرة المشروع وتحديد MVP');
+    if (action === 'escape') {
+      await page.keyboard.press('Escape');
+    } else {
+      await confirm(page);
+    }
+    const notice = page.getByText(action === 'escape' ? /ألغيت المسح/ : /ما انمسح إشي من هالتبويب/);
+    await expect(notice).toBeFocused();
+    await expect(notice).toBeInViewport();
+    await expect(history(page)).toHaveCount(0);
+    expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [key, favorites]))
+      .toEqual(['["topic-04"]', '["project-idea-mvp"]']);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

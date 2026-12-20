@@ -399,3 +399,26 @@ test('failed visible-history clear leaves history intact and does not schedule d
   assert.equal(store.clearKnownRecentlyViewed(['project-idea-mvp']).status, 'invalid');
   assert.equal(storage.getItem(history), '{not valid');
 });
+
+test('confirming an already absent visit leaves raw history from another tab untouched', () => {
+  const history = 'engineering_guide_recently_viewed';
+  const storage = mockStorage({ [history]: '["project-idea-mvp"]' });
+  let writes = 0;
+  const store = createTopicStorage(() => ({
+    getItem: storage.getItem,
+    setItem(key, value) {
+      writes++;
+      storage.setItem(key, value);
+    },
+  }));
+  assert.deepEqual(store.readRecentlyViewed(), ['project-idea-mvp']);
+  const newer = '[ "topic-03", "topic-04" ]';
+  storage.setItem(history, newer);
+  assert.deepEqual(store.clearKnownRecentlyViewed(['project-idea-mvp']), {
+    list: ['user-flow-modeling', 'topic-04'],
+    status: 'available',
+    outcome: 'absent',
+  });
+  assert.equal(writes, 0);
+  assert.equal(storage.getItem(history), newer);
+});

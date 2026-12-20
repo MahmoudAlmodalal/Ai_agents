@@ -252,7 +252,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const handleClearRecentlyViewed = React.useCallback((confirmedSlugs: readonly string[]) => {
     const result = clearKnownRecentlyViewed(confirmedSlugs);
     setRecentlyViewed(result.list);
-    return result.status === 'available';
+    return result.outcome ?? 'failed';
   }, []);
 
   // State: Dark Mode (defaults to user preference or localStorage)

@@ -9,7 +9,7 @@ type RecentTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'number' | 'stageTa
 
 interface RecentlyViewedSectionProps {
   topics: readonly RecentTopic[];
-  onClear: (confirmedSlugs: readonly string[]) => boolean;
+  onClear: (confirmedSlugs: readonly string[]) => 'cleared' | 'absent' | 'failed';
   bookmarks: string[];
   onToggleBookmark: (topicId: string) => void;
 }
@@ -20,7 +20,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   bookmarks,
   onToggleBookmark,
 }) => {
-  const [clearState, setClearState] = React.useState<'idle' | 'confirm' | 'failed' | 'cleared'>('idle');
+  const [clearState, setClearState] = React.useState<'idle' | 'confirm' | 'failed' | 'cleared' | 'absent' | 'cancelled-empty'>('idle');
   const [confirmedTopics, setConfirmedTopics] = React.useState<readonly RecentTopic[]>([]);
   const clearButton = React.useRef<HTMLButtonElement>(null);
   const cancelButton = React.useRef<HTMLButtonElement>(null);
@@ -30,23 +30,28 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   const scopeId = React.useId();
   const confirming = clearState === 'confirm' || clearState === 'failed';
 
+  const showsResult = clearState === 'cleared' || clearState === 'absent' || clearState === 'cancelled-empty';
   React.useEffect(() => {
     if (clearState === 'confirm') cancelButton.current?.focus();
-    if (clearState === 'cleared') result.current?.focus();
+    if (showsResult) result.current?.focus();
     if (clearState === 'idle' && restoreFocus.current) {
       restoreFocus.current = false;
       clearButton.current?.focus();
     }
-  }, [clearState]);
+  }, [clearState, showsResult]);
 
   const cancelClear = () => {
-    restoreFocus.current = true;
-    setClearState('idle');
+    restoreFocus.current = topics.length > 0;
+    setClearState(topics.length > 0 ? 'idle' : 'cancelled-empty');
   };
 
-  const notice = clearState === 'cleared' ? (
+  const notice = showsResult ? (
       <p ref={result} tabIndex={-1} className="no-print mb-5 rounded-xl border border-[var(--border-color)] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
-        تم مسح القراءات الأخيرة التي اخترتها. القراءات الجديدة والمفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.
+        {clearState === 'cleared'
+          ? 'تم مسح القراءات الأخيرة التي اخترتها. القراءات الجديدة والمفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.'
+          : clearState === 'absent'
+            ? 'القراءات اللي اخترتها مش موجودة بالسجل الآن. ما انمسح إشي من هالتبويب.'
+            : 'ألغيت المسح. ما في قراءات حديثة ظاهرة الآن.'}
       </p>
     ) : null;
 
@@ -135,7 +140,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
             <button ref={cancelButton} type="button" onClick={cancelClear} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               إلغاء
             </button>
-            <button type="button" onClick={() => setClearState(onClear(confirmedTopics.map(({ slug }) => slug)) ? 'cleared' : 'failed')} className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            <button type="button" onClick={() => setClearState(onClear(confirmedTopics.map(({ slug }) => slug)))} className="min-h-[44px] rounded-lg bg-rose-700 px-3 text-sm font-bold text-white hover:bg-rose-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               تأكيد المسح
             </button>
           </div>

@@ -10,6 +10,8 @@ export interface StorageResult {
   status: TopicStorageStatus;
 }
 
+type ClearHistoryResult = StorageResult & { outcome?: 'cleared' | 'absent' };
+
 export type StorageAdapter = Pick<Storage, 'getItem' | 'setItem'>;
 
 function parseStoredList(raw: string | null): { list: string[] } | { error: 'invalid' } {
@@ -293,7 +295,7 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       ];
       return writeRecentlyViewedInternal(canonicalSlugs);
     },
-    clearKnownRecentlyViewed(confirmedSlugs: readonly string[]): StorageResult {
+    clearKnownRecentlyViewed(confirmedSlugs: readonly string[]): ClearHistoryResult {
       ensureRecentlyViewedRead();
       const result = readRaw(RECENTLY_VIEWED_KEY);
       if ('error' in result) {
@@ -314,6 +316,14 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
       const current = hasPendingRecentlyViewed && !historyCleared
         ? [...sessionViewedOrder, ...parsed.list]
         : parsed.list;
+      if (!current.some(slug => confirmed.has(slug))) {
+        // A different tab may have cleared the selection while confirmation was open.
+        // Don't rewrite the other tab's records or flush unrelated pending visits.
+        recentlyViewedSnapshot = Array.from(new Set(current));
+        if (!hasPendingRecentlyViewed) recentlyViewedStatus = 'available';
+        notify();
+        return { list: recentlyViewedSnapshot, status: recentlyViewedStatus, outcome: 'absent' };
+      }
       const remaining = Array.from(new Set(current.filter((slug) => !confirmed.has(slug))));
       try {
         result.storage.setItem(RECENTLY_VIEWED_KEY, JSON.stringify(remaining));
@@ -327,7 +337,9 @@ export function createTopicStorage(getStorage: () => StorageAdapter) {
         recentlyViewedStatus = 'write-error';
       }
       notify();
-      return { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
+      return recentlyViewedStatus === 'available'
+        ? { list: recentlyViewedSnapshot, status: recentlyViewedStatus, outcome: 'cleared' }
+        : { list: recentlyViewedSnapshot, status: recentlyViewedStatus };
     },
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -389,7 +401,7 @@ export function writeSavedRecentlyViewed(slugs: string[]): string[] {
   return getBrowserTopicStorage().writeRecentlyViewed(slugs);
 }
 
-export function clearKnownRecentlyViewed(confirmedSlugs: readonly string[]) {
+export function clearKnownRecentlyViewed(confirmedSlugs: readonly string[]): ClearHistoryResult {
   if (typeof window === 'undefined') return { list: [], status: 'read-error' as const };
   return getBrowserTopicStorage().clearKnownRecentlyViewed(confirmedSlugs);
 }
