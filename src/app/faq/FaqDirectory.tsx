@@ -15,7 +15,8 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 export function FaqDirectory() {
   const [ready, setReady] = useState(false);
-  const [query, setQuery] = useState('');
+  const [{ query, displacedQuery }, setSearch] = useState<{ query: string; displacedQuery: string | null }>({ query: '', displacedQuery: null });
+  const setQuery = useCallback((value: string) => setSearch({ query: value, displacedQuery: null }), []);
   const [returnSource, setReturnSource] = useState<string | null>(null);
   const matches = useMemo(() => faqMatches(query), [query]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -39,9 +40,12 @@ export function FaqDirectory() {
     if (!group) return;
     const isQuestion = id.startsWith('faq-question-');
     const matchingIds = isQuestion ? [id.slice('faq-question-'.length)] : group.questions.map(faq => faq.id);
-    setQuery(previous => {
-      const previousMatches = faqMatches(previous);
-      return matchingIds.some(question => previousMatches.has(question)) ? previous : '';
+    setSearch(previous => {
+      if (!previous.query.trim()) return previous;
+      const previousMatches = faqMatches(previous.query);
+      return matchingIds.some(question => previousMatches.has(question))
+        ? previous
+        : { query: '', displacedQuery: previous.query };
     });
 
     // Filtering may have hidden the shared destination. Let React reveal it
@@ -76,7 +80,7 @@ export function FaqDirectory() {
       window.cancelAnimationFrame(frame.current);
       window.removeEventListener('hashchange', onHash);
     };
-  }, [visitFragment]);
+  }, [visitFragment, setQuery]);
 
   useEffect(() => {
     if (!returnSource) return;
@@ -134,6 +138,15 @@ export function FaqDirectory() {
             className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-sm ${focusRing}`} />
           {query && <button type="button" onClick={clearSearch} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
         </div>
+        {displacedQuery !== null && <div className="mt-2 flex flex-wrap items-center gap-x-2 text-xs leading-6 text-[var(--text-muted)]">
+          <p id="faq-restore-search-help">انشالت عبارة البحث مؤقتًا عشان تفتح الوجهة اللي اخترتها.</p>
+          <button type="button" aria-describedby="faq-restore-search-help" onClick={() => {
+            setQuery(displacedQuery);
+            focusSearch();
+          }} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] ${focusRing}`}>
+            استرجع البحث السابق
+          </button>
+        </div>}
         <p id="faq-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول سؤال مطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
         <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
           {query.trim() ? (matches.size ? `${matches.size} من ${totalQuestions} سؤالًا` : 'ما لقينا سؤال مطابق.') : `${totalQuestions} سؤالًا في أربع مجموعات.`}
@@ -150,7 +163,7 @@ export function FaqDirectory() {
                 <span className="flex items-start justify-between gap-2 text-sm font-black"><span>{group.title}</span><ArrowDownLeft className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" /></span>
                 <span className="text-xs leading-6 text-[var(--text-muted)]">{group.cue}</span>
                 {ready && query.trim() && <span className="mt-auto text-xs font-semibold leading-6 text-[var(--text-main)]">
-                  {count > 0 ? <>الأسئلة المطابقة: <bdi>{count}</bdi> من <bdi>{group.questions.length}</bdi></> : 'ما في نتائج هون. فتح المرحلة يمسح عبارة البحث.'}
+                  {count > 0 ? <>الأسئلة المطابقة: <bdi>{count}</bdi> من <bdi>{group.questions.length}</bdi></> : 'ما في نتائج هون. فتح المرحلة يشيل عبارة البحث مؤقتًا.'}
                 </span>}
               </a>
             </li>;

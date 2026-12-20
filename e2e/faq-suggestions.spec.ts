@@ -366,7 +366,7 @@ for (const mode of ['normal', 'disabled', 'blocked'] as const) {
         await expect(answer.getByRole('button', { name: 'ارجع للبحث' })).toBeVisible();
       } else {
         await expect(search).toHaveCount(0);
-        await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' })).not.toContainText(/الأسئلة المطابقة|فتح المرحلة يمسح عبارة البحث/);
+        await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' })).not.toContainText(/الأسئلة المطابقة|فتح المرحلة يشيل عبارة البحث مؤقتًا/);
       }
       await page.keyboard.press('Tab');
       await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' }).getByRole('link').first()).toBeFocused();
@@ -387,7 +387,7 @@ test('stage shortcuts preview matching counts and disclose when opening will cle
   await expect(verify).not.toContainText('الأسئلة المطابقة');
   await search.fill('كيف أرجع للمثال؟');
   await expect(verify).toContainText(/الأسئلة المطابقة:\s*1 من \d+/);
-  await expect(start).toContainText('ما في نتائج هون. فتح المرحلة يمسح عبارة البحث.');
+  await expect(start).toContainText('ما في نتائج هون. فتح المرحلة يشيل عبارة البحث مؤقتًا.');
   expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await verify.press('Enter');
   await expect(page).toHaveURL('/faq#faq-stage-verify');
@@ -401,7 +401,7 @@ test('stage shortcuts preview matching counts and disclose when opening will cle
   await expect(page.locator('#faq-stage-start')).toBeFocused();
   await expect(search).toHaveValue('');
   await expect(page.locator('#faq-question-grill-me')).toBeVisible();
-  await expect(index.getByText(/فتح المرحلة يمسح عبارة البحث/)).toHaveCount(0);
+  await expect(index.getByText(/فتح المرحلة يشيل عبارة البحث مؤقتًا/)).toHaveCount(0);
 
   await search.fill('كيف أرجع للمثال؟');
   const historyLength = await page.evaluate(() => history.length);
@@ -676,3 +676,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a practical shortcut can temporarily clear the FAQ search without losing its private phrase', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  const shortcut = page.getByRole('navigation', { name: 'اختصارات لأسئلة عملية' }).getByRole('link', { name: 'كيف أفحص الدرس قبل ما أفصل النت؟', exact: true });
+  const restore = page.getByRole('button', { name: 'استرجع البحث السابق', exact: true });
+  const oldQuery = '  zz-private-synthetic-query  ';
+  await search.fill(oldQuery);
+  await expect(restore).toHaveCount(0);
+  await shortcut.press('Enter');
+  const destination = page.locator('#faq-question-offline-preflight');
+  await expect(destination).toBeFocused();
+  await expect(destination.locator('..')).toHaveAttribute('open', '');
+  await expect(search).toHaveValue('');
+  await expect(restore).toHaveAccessibleDescription(/مؤقتًا/);
+  expect((await restore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(page.url()).not.toContain(oldQuery.trim());
+  expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain(oldQuery.trim());
+  await restore.press('Enter');
+  await expect(search).toHaveValue(oldQuery);
+  await expect(search).toBeFocused();
+  await expect(destination).toBeHidden();
+  await expect(restore).toHaveCount(0);
+
+  // Same-fragment selection reveals the answer again without duplicating history.
+  const historyLength = await page.evaluate(() => history.length);
+  await shortcut.press('Enter');
+  await expect(destination).toBeFocused();
+  await expect(restore).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(historyLength);
+
+  await search.fill('نافذة خاصة');
+  await expect(restore).toHaveCount(0);
+  await expect(page.locator('#faq-question-offline')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
