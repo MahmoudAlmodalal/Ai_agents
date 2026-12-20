@@ -642,3 +642,34 @@ test('a failed screen load and the request state lead to different diagram cards
     await context.close();
   }
 });
+
+test('a card deep link does not pull focus back after a reader reaches its lesson link before hydration', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let resume = () => {};
+  const pause = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(url => url.pathname.includes('/_next/static/chunks/') && url.pathname.endsWith('.js'), async route => {
+    await pause;
+    await route.continue();
+  });
+  await page.goto('/learn/diagram-lab#diagram-erd', { waitUntil: 'commit' });
+  const card = page.locator('article#diagram-erd');
+  const link = card.getByRole('link', { name: /موضوع .* في المسار/ });
+  const destination = await link.getAttribute('href');
+  expect(destination).toMatch(/^\/learn\//);
+  try {
+    await expect(card).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+    await expect(page.getByRole('tab', { name: /بطاقات المخططات التفصيلية/ })).toBeDisabled();
+  } finally {
+    resume();
+  }
+
+  await expect(page.getByRole('tab', { name: /بطاقات المخططات التفصيلية/ })).toBeEnabled();
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(destination!);
+});

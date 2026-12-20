@@ -33,14 +33,14 @@ export default function DiagramLabPage() {
   const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
   const [familyFilter, setFamilyFilter] = useState<'ALL' | DiagramFamily>('ALL');
   const [matrixFamily, setMatrixFamily] = useState<'ALL' | DiagramFamily>('ALL');
-  const [requestedCard, setRequestedCard] = useState<{ id: string } | null>(null);
+  const [requestedCard, setRequestedCard] = useState<{ id: string; initial?: boolean } | null>(null);
   const [linkedComparison, setLinkedComparison] = useState<{ preset: LinkedDiagramComparison; request: number } | null>(null);
   const [comparisonReady, setComparisonReady] = useState(false);
   const comparisonTarget = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setComparisonReady(true);
-    function openLinkedTarget() {
+    function openLinkedTarget(initial = false) {
       const hash = window.location.hash;
       const preset = hash === `#${STATE_ERD_COMPARISON_ANCHOR}` ? 'state-vs-erd'
         : hash === `#${ACTIVITY_SEQUENCE_COMPARISON_ANCHOR}` ? 'activity-vs-sequence'
@@ -59,11 +59,12 @@ export default function DiagramLabPage() {
       }
       setActiveTab('cards');
       setFamilyFilter(previous => previous === item.family ? previous : 'ALL');
-      setRequestedCard({ id: `diagram-${item.id}` });
+      setRequestedCard({ id: `diagram-${item.id}`, initial });
     }
-    openLinkedTarget();
-    window.addEventListener('hashchange', openLinkedTarget);
-    return () => window.removeEventListener('hashchange', openLinkedTarget);
+    openLinkedTarget(true);
+    const onHashChange = () => openLinkedTarget();
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   useEffect(() => {
@@ -80,8 +81,14 @@ export default function DiagramLabPage() {
     if (!card) return;
     const hash = `#${requestedCard.id}`;
     if (window.location.hash !== hash) window.history.pushState(null, '', hash);
-    card.focus({ preventScroll: true });
-    card.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const active = document.activeElement;
+    // Native navigation can reach the card before hydration. Don't send a
+    // keyboard reader back to its start once they have picked a real control.
+    if (!requestedCard.initial || !active || active === card ||
+        active === document.body || active === document.documentElement || active.id === 'main-content') {
+      card.focus({ preventScroll: true });
+      card.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
     setRequestedCard(null);
   }, [activeTab, familyFilter, requestedCard]);
 
