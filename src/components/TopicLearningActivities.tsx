@@ -331,6 +331,13 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
 
       <section aria-labelledby={`${instanceId}-videos`} className="space-y-3">
         <h3 id={`${instanceId}-videos`} className="font-black text-[var(--text-main)]">موارد فيديو خارجية</h3>
+        {readerAnchors && <nav aria-label="بدائل الفيديو في هذا الدرس" className="no-print min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+          <p className="text-sm leading-6 text-[var(--text-muted)]">الفيديو اختياري. بتقدر تكمل نص الدرس أو تراجع فهمك من هون، بدون فتح مصدر خارجي.</p>
+          <div className="mt-1 flex flex-wrap gap-x-2">
+            <a href={`#${READER_ANCHORS.explanation}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للشرح المكتوب</a>
+            {content.quiz.questions.length > 0 && <a href={`#${quizHeadingId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للفحص الذاتي</a>}
+          </div>
+        </nav>}
         {content.candidateVideos.length > 0 ? <>
           <p className="text-xs leading-6 text-[var(--text-muted)]">مصادر الفيديو الخارجية تتطلب اتصالاً بالإنترنت ولا تتوفر دون اتصال.</p>
           {content.candidateVideos.map((video) => <ExternalVideoResource

@@ -121,3 +121,42 @@ test.describe('External video resources on Topic reading surfaces', () => {
   });
 
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`video alternatives use native lesson sections (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(topicPath);
+      const alternatives = page.getByRole('navigation', { name: 'بدائل الفيديو في هذا الدرس', exact: true });
+      const candidate = page.getByRole('region', { name: 'مورد فيديو خارجي لموضوع ' + topicTitle, exact: true });
+      await expect(candidate).toHaveAttribute('data-video-state', 'candidate');
+      await expect(candidate.getByRole('link')).toHaveCount(0);
+      await expect(alternatives).toContainText('الفيديو اختياري');
+      const targets = [
+        ['ارجع للشرح المكتوب', 'reader-explanation'],
+        ['انتقل للفحص الذاتي', 'reader-quiz'],
+      ] as const;
+      const documents: string[] = [];
+      page.on('request', request => {
+        if (request.isNavigationRequest()) documents.push(request.url());
+      });
+      for (const [label, id] of targets) {
+        const link = alternatives.getByRole('link', { name: label, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(link).toHaveAttribute('href', '#' + id);
+        await link.press('Enter');
+        await expect(page).toHaveURL(topicPath + '#' + id);
+        await expect(page.locator('#' + id)).toBeFocused();
+        await expect(page.locator('#' + id)).toBeInViewport();
+      }
+      expect(documents).toEqual([]);
+      expect(context.pages()).toHaveLength(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(alternatives).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
