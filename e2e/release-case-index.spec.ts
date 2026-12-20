@@ -548,3 +548,31 @@ test('the CSV practice preserves both textual identifiers in the downloaded fixt
     await context.close();
   }
 });
+
+test('mixed release samples do not turn three saves into three confirmed candidate runs', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const jump = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' }).getByRole('link', { name: 'النسخة التي خدمت الاختبار', exact: true });
+    const anchor = (await jump.getAttribute('href'))!;
+    await jump.press('Enter');
+    const summary = page.locator(anchor);
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.locator('#release-instances-mixed').locator('..');
+    await expect(example.locator('dt code')).toHaveText(['TRY-01','TRY-02','TRY-03']);
+    await expect(example).toContainText('ثلاث عمليات حفظ نجحت، واحدة مؤكّدة على B');
+    await expect(example).toContainText('ظهور A على المسار المقصود يمنع اعتبار الانتقال كاملًا');
+    await expect(example).toContainText('قرار التوسيع معلّق');
+    await summary.locator('..').getByRole('link', { name: 'افتح قالب توثيق النسخة المشاهَدة' }).press('Enter');
+    const sheet = page.locator('#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const source = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا خدم الرابط أكثر من إصدار:.*نسخة المرتبط بها أو غير مؤكّدة/);
+    await expect(source).not.toHaveValue(/TRY-01|واحدة مؤكّدة على B/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

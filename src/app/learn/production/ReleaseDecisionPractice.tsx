@@ -329,6 +329,17 @@ export function ReleaseDecisionPractice() {
           </dl>
           <p>استخدم مراجع اختبار غير حسّاسة؛ مش مطلوب تنسخ سجلّ الخدمة الكامل. ما صار فحص نشر حقيقي في المثال.</p>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="release-instances-mixed">
+          <h3 id="release-instances-mixed">مرّة ردّت A ومرّة ردّت B من نفس الرابط. هل اكتمل النشر؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> على رابط Staging واحد، اختبر الفريق ثلاث محاولات حفظ بواجبات اصطناعية منفصلة. النسخة المرشّحة هي <bdi dir="ltr">B</bdi>، وشرط التوسيع إن مسار الحفظ المقصود يكون انتقل إلها بالكامل.</p>
+          <dl className={styles.concepts}>
+            <div><dt><bdi dir="ltr"><code>TRY-01</code></bdi></dt><dd>الحفظ نجح وردّت A.</dd></div>
+            <div><dt><bdi dir="ltr"><code>TRY-02</code></bdi></dt><dd>الحفظ نجح وردّت B.</dd></div>
+            <div><dt><bdi dir="ltr"><code>TRY-03</code></bdi></dt><dd>الحفظ نجح، والنسخة التي ردّت غير مؤكّدة.</dd></div>
+          </dl>
+          <p>اكتب «ثلاث عمليات حفظ نجحت، واحدة مؤكّدة على B». العينة فيها خلط: ظهور A على المسار المقصود يمنع اعتبار الانتقال كاملًا، ونتيجة B الواحدة ما بتبيّن حصة الطلبات اللي بتروح إلها. المحاولة بلا معرّف ما بننسبها لأي نسخة بالتخمين.</p>
+          <p>خلّي قرار التوسيع معلّق لحد ما يوجَد دليل من حالة النشر ورحلة جديدة على المسار المقصود بعد الانتقال. سجّل كل نتيجة ومعرّف نسختها المثبت. ما صار نشر أو فحص خدمة حقيقي في المثال.</p>
+        </section>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
         <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
       </details>
