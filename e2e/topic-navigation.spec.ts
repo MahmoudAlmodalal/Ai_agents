@@ -570,3 +570,43 @@ test('the offline navigation returns focus to the final lesson’s exact continu
   await expect(lectures).toBeFocused();
   await expect(lectures).toHaveAttribute('href', '/learn/production#lectures');
 });
+
+test('keyboard preview stays on course navigation at both boundaries', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const firstOpener = page.locator('article.topic-card').first().getByRole('button', { name: 'معاينة سريعة' });
+  const dialog = page.getByRole('dialog');
+  const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  await firstOpener.press('Enter');
+  await expect(previous).toBeDisabled();
+  await next.press('Enter');
+  await expect(dialog).toHaveAccessibleName(/Grill Me/);
+  await expect(next).toBeFocused();
+  await previous.press('Enter');
+  await expect(dialog).toHaveAccessibleName('اختيار فكرة المشروع وتحديد MVP');
+  await expect(previous).toBeDisabled();
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(firstOpener).toBeFocused();
+
+  const searchHeader = page.locator('.site-header-sub');
+  await searchHeader.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  await searchHeader.getByRole('searchbox', { name: 'ابحث في المواضيع' }).fill('project-demo-day');
+  const penultimate = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-demo-day"]') });
+  const tailOpener = penultimate.getByRole('button', { name: 'معاينة سريعة' });
+  await tailOpener.press('Enter');
+  await expect(next).toHaveAccessibleDescription(/موضوع 58/);
+  await next.press('Enter');
+  await expect(next).toBeDisabled();
+  await expect(previous).toHaveAccessibleDescription(/موضوع 57/);
+  await expect(previous).toBeFocused();
+  await expect(previous).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(next).toBeEnabled();
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(tailOpener).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

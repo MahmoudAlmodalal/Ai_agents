@@ -61,6 +61,9 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   const diagramSectionRef = React.useRef<HTMLDivElement>(null);
   const dialogRef = React.useRef<HTMLDivElement>(null);
   const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const prevButtonRef = React.useRef<HTMLButtonElement>(null);
+  const nextButtonRef = React.useRef<HTMLButtonElement>(null);
+  const activatedNeighbor = React.useRef<'prev' | 'next' | null>(null);
   const [readingProgress, setReadingProgress] = React.useState<number>(0);
   const [showDiagram, setShowDiagram] = React.useState<boolean>(topic.diagramCount > 0);
   const status = getTopicImprovementStatus(topic.slug);
@@ -165,10 +168,18 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
     };
   }, []);
 
-  // Reaching the beginning or end can disable the navigation button that had focus.
+  // Reaching a boundary can disable the focused navigation button. Keep
+  // the learner in the navigation unless they have already moved on.
   React.useEffect(() => {
     const active = document.activeElement;
+    const direction = activatedNeighbor.current;
+    activatedNeighbor.current = null;
     if (!dialogRef.current?.contains(active) || active?.matches(':disabled')) {
+      const neighbor = direction === 'prev' ? nextButtonRef.current : direction === 'next' ? prevButtonRef.current : null;
+      if (neighbor && !neighbor.disabled) {
+        neighbor.focus({ preventScroll: true });
+        return;
+      }
       closeButtonRef.current?.focus({ preventScroll: true });
     }
   }, [topic.slug]);
@@ -575,7 +586,11 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               destination && `preview-${direction}-destination`,
               catalogIsFiltered && 'preview-course-order',
             ].filter(Boolean).join(' ');
-            return <button key={direction} type="button" onClick={() => onNavigateTopic(direction)}
+            return <button key={direction} ref={direction === 'prev' ? prevButtonRef : nextButtonRef}
+              type="button" onClick={event => {
+                activatedNeighbor.current = document.activeElement === event.currentTarget ? direction : null;
+                onNavigateTopic(direction);
+              }}
               disabled={!destination}
               aria-label={label}
               aria-describedby={description || undefined}
