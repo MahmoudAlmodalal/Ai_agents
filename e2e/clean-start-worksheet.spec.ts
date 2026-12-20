@@ -693,3 +693,32 @@ test('an installed runtime does not prove the terminal used the version required
     await context.close();
   }
 });
+
+test('a successful install after a lockfile update is evidence for the new revision only', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-fresh-install');
+    const summary = page.locator('#clean-start-fresh-install');
+    const details = summary.locator('..');
+    if (await details.getAttribute('open') === null) await summary.press('Enter');
+    const example = details.getByRole('region', { name: 'اشتغل بعد تحديث ملف إصدارات الحزم. هل النسخة الأولى قابلة للتشغيل؟' });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('package-lock.json');
+    await expect(example).toContainText('التثبيت وفتح الصفحة نجحا على «ب»؛ حفظ الواجب ما انجرّب');
+    await expect(example).toContainText('ولا تستبدل النتيجة بنجاح «ب»');
+    await expect(example).toContainText('فتح الصفحة لا يثبت حفظ الواجب');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب تسجيل نتيجة التثبيت قبل التعديل وبعده' });
+    expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await worksheetLink.press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا تغيّر ملف إصدارات الحزم:.*نسخة التسليم ونتيجة التثبيت عليها.*نسخة الإعادة والنتيجة عليها/);
+    await expect(source).not.toHaveValue(/التثبيت وفتح الصفحة نجحا على «ب»/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
