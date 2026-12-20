@@ -1802,12 +1802,18 @@ test('both dashboard ZIP actions ask the browser but do not confirm a suppressed
     await expect(status).toContainText('تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.');
     const filename = await page.locator('body').getAttribute('data-suppressed-zip');
     await expect(status).toContainText(filename!);
+    await expect(status.locator('bdi[dir="ltr"] code').first()).toHaveText(filename!);
+    await expect(status).toContainText('إذا اكتمل التنزيل، فكّ الضغط');
     if (id === 'learning-export') {
+      await expect(status.locator('bdi[dir="ltr"] code').last()).toHaveText('README.md');
+      await expect(status).not.toContainText('index.html');
       await expect(status).toContainText('راجع محتواها قبل مشاركتها');
       await expect(status).not.toContainText('مواد المسار فقط');
     } else {
       await expect(status).toContainText('بدون سجلاتك أو تخصيصات البرومبت');
       await expect(status).not.toContainText('حزمة سجلاتك الخاصة');
+      await expect(status.locator('bdi[dir="ltr"] code').last()).toHaveText('index.html');
+      await expect(status).not.toContainText('README.md');
     }
     await expect(button).toBeFocused();
     await expect(button).toBeEnabled();

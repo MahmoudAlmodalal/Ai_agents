@@ -207,6 +207,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'requested' | 'error'>('idle');
   const [exportMessage, setExportMessage] = useState('');
+  const [requestedFile, setRequestedFile] = useState<{ filename: string; mode: 'materials' | 'personal'; partial?: boolean } | null>(null);
   const [archiveReadiness, setArchiveReadiness] = useState<'script-required' | 'loading' | 'ready' | 'unavailable'>('script-required');
   const downloadInProgress = useRef(false);
 
@@ -338,6 +339,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     if (downloadInProgress.current) return;
     downloadInProgress.current = true;
     setExportState('working');
+    setRequestedFile(null);
     setExportMessage('جارٍ تجهيز الحزمة…');
     try {
       let builder: DashboardArchiveModule;
@@ -358,7 +360,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         const filename = `ai-agents-course-materials-${datePart}.zip`;
         startArchiveDownload(archive, filename);
         setExportState('requested');
-        setExportMessage(`طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت. اسم الملف: \u2066${filename}\u2069. ${CHECK_BROWSER_DOWNLOADS}`);
+        setRequestedFile({ filename, mode });
         return;
       }
       const customizationStore = getBrowserPromptCustomizationStore();
@@ -407,11 +409,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       const filename = `ai-agents-learning-${datePart}.zip`;
       startArchiveDownload(archive, filename);
       setExportState('requested');
-      const personalNotice = `طلبت تنزيل حزمة سجلاتك الخاصة. اسم الملف: \u2066${filename}\u2069. راجع محتواها قبل مشاركتها. ${CHECK_BROWSER_DOWNLOADS}`;
       const hasUnavailable = Object.values(currentExportSnapshot.storageStatus).some((status) => status !== 'available');
-      setExportMessage(personalNotice + (hasUnavailable
-        ? ' ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة.'
-        : ' بعدها افتح README.md وقائمة توفر الموارد داخل الحزمة.'));
+      setRequestedFile({ filename, mode, partial: hasUnavailable });
     } catch {
       setExportState('error');
       setExportMessage('تعذر إنشاء الحزمة أو بدء تنزيلها. لم يتم تأكيد نجاح التصدير.');
@@ -497,7 +496,20 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           </p>
         </section>
       </div>
-      <p role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>{exportMessage}</p>
+      <div role="status" aria-live="polite" className={`mt-3 min-h-6 text-sm leading-6 ${exportState === 'error' ? 'text-red-700 dark:text-red-300' : 'text-[var(--text-muted)]'}`}>
+        {requestedFile ? <>
+          <p>
+            {requestedFile.mode === 'materials' ? 'طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت.' : 'طلبت تنزيل حزمة سجلاتك الخاصة.'}
+            {' '}اسم الملف: <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{requestedFile.filename}</code></bdi>.
+            {requestedFile.mode === 'personal' && ' راجع محتواها قبل مشاركتها.'}
+            {' '}{CHECK_BROWSER_DOWNLOADS}
+          </p>
+          {requestedFile.mode === 'personal' && requestedFile.partial
+            ? <p>ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة.</p>
+            : <p>إذا اكتمل التنزيل، فكّ الضغط وافتح <bdi dir="ltr"><code>{requestedFile.mode === 'materials' ? 'index.html' : 'README.md'}</code></bdi>
+                {requestedFile.mode === 'materials' ? ' لفهرس مواد المسار.' : ' وقائمة توفر الموارد داخل الحزمة.'}</p>}
+        </> : exportMessage}
+      </div>
       <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
         <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
         <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، بدون سجلاتك أو تخصيصاتك.</p>
