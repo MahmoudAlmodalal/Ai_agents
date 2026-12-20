@@ -403,3 +403,31 @@ test('a recent visit opens its exact saved self-assessment and returns without r
   expect(await stored()).toBe(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the dashboard orders practical self-assessments by instant and keeps original timestamps', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const key = 'ai-agents-practical-assessments-v1';
+  const earlier = { slug: 'project-idea-mvp', updatedAt: '2026-12-21T00:04:00+02:00' }; // 22:04 UTC
+  const later = { slug: 'discovery-grill-me', updatedAt: '2026-12-20T22:05:00Z' };
+  await page.addInitScript(({ key, records }) => {
+    const byTopic = Object.fromEntries(records.map(({ slug, updatedAt }) => [slug, {
+      topicSlug: slug, assessmentId: 'historical-test-rubric', assessmentVersion: 1,
+      scaleId: 'historical-test-scale', scaleVersion: 1, criteria: [], ratings: [], history: [],
+      updatedAt, selfAssessment: true, previewOnly: true,
+    }]));
+    const original = JSON.stringify({ schemaVersion: 1, byTopic });
+    localStorage.setItem(key, original);
+    Reflect.set(window, 'expectedAssessmentFixture', original);
+  }, { key, records: [earlier, later] });
+  await page.goto('/dashboard');
+  const section = page.getByTestId('section-assessments');
+  const rows = section.getByTestId('practical-assessment-row');
+  await expect(rows).toHaveCount(2);
+  await expect(section).toContainText('من الأحدث للأقدم');
+  await expect(section).toContainText('الوقت المعروض حسب توقيت هذا المتصفح');
+  await expect(rows.first().getByRole('link', { name: 'استجواب الفكرة واستكشاف المتطلبات (Grill Me)', exact: true })).toHaveAttribute('href', '/learn/' + later.slug);
+  await expect(rows.first().locator('time')).toHaveAttribute('datetime', later.updatedAt);
+  await expect(rows.last().locator('time')).toHaveAttribute('datetime', earlier.updatedAt);
+  expect(await page.evaluate(key => localStorage.getItem(key) === Reflect.get(window, 'expectedAssessmentFixture'), key)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

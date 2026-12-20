@@ -304,7 +304,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
   for (const attempt of sortedAttempts) {
     if (!latestAttemptByTopic.has(attempt.topicSlug)) latestAttemptByTopic.set(attempt.topicSlug, attempt);
   }
-  const sortedAssessments = [...snapshot.practicalAssessments].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const sortedAssessments = [...snapshot.practicalAssessments].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const recentAssessmentSlugs = new Set(snapshot.practicalStatus === 'available'
     ? sortedAssessments.filter(record => (record.ratings.length > 0 || record.history.length > 0)
       && validRecent.some(visit => visit.slug === record.topicSlug)).map(record => record.topicSlug)
@@ -677,6 +677,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       </ActivitySection>
 
       <ActivitySection testId="section-assessments" title="التقييم العملي الذاتي" icon={ShieldCheck} description="يعرض أحكامك على المعايير وفق سلم التقييم المعتمد مع تواريخها وإصداراتها. يحسب الملخص كل موضوع مرة واحدة إذا كان له حكم، ولا يحسب السجلات التي مسحتَ أحكامها أو بقي فيها سجل قديم فقط. التقييم الذاتي هو تقدير المتعلم الخاص وليس تقييمًا مستقلاً؛ لا يقيّم التطبيق مشروعك بصورة مستقلة، ولا يُستنتج الإكمال أو الإتقان من الزيارات أو التمرير أو إجابات الاختبارات أو اختيارات قوائم التحقق.">
+        {sortedAssessments.length > 0 && <p className="mb-3 text-xs leading-6 text-[var(--text-muted)]">التقييمات مرتّبة حسب آخر تعديل، من الأحدث للأقدم. الوقت المعروض حسب توقيت هذا المتصفح.</p>}
         {sortedAssessments.length ? <ol className="space-y-3">{sortedAssessments.map((record) => {
           const topic = topicBySlug.get(record.topicSlug);
           const currentAssessment = topic?.assessment;
@@ -695,7 +696,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           return <li key={`${record.topicSlug}-${record.assessmentId}`} data-testid="practical-assessment-row"
             id={hasRecentShortcut ? `dashboard-saved-assessment-${record.topicSlug}` : undefined} tabIndex={hasRecentShortcut ? -1 : undefined}
             className="scroll-mt-28 rounded-2xl bg-[var(--bg-card-subtle)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : record.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{assessmentTitle}{assessmentMatchesCurrent ? null : <> · <span dir="ltr">{record.assessmentId}</span></>} · نسخة التقييم {record.assessmentVersion} · نسخة سلم التقدير {record.scaleVersion}</p></div><span className="text-xs text-[var(--text-muted)]">{formatDate(record.updatedAt)}</span></div>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><TopicLink topic={topic} prefix={topic ? '' : record.topicSlug} /><p className="mt-1 text-xs text-[var(--text-muted)]">{assessmentTitle}{assessmentMatchesCurrent ? null : <> · <span dir="ltr">{record.assessmentId}</span></>} · نسخة التقييم {record.assessmentVersion} · نسخة سلم التقدير {record.scaleVersion}</p></div><time dateTime={record.updatedAt} className="text-xs text-[var(--text-muted)]">{formatDate(record.updatedAt)}</time></div>
             {record.ratings.length ? <ul className="mt-3 space-y-2">{record.ratings.map((rating) => <li key={`${rating.criterionId}-${rating.criterionVersion}-${rating.scaleId}-${rating.scaleVersion}`} className="rounded-lg border border-[var(--border-color)] p-3"><strong className="text-sm">{criteriaMatchCurrent.get(`${rating.criterionId}:${rating.criterionVersion}`) ?? 'معيار محفوظ لإصدار سابق'}</strong><span className="ms-2 text-xs text-[var(--text-muted)]">{ratingLabel(rating)}</span><p className="mt-1 text-[10px] text-[var(--text-faint)]">إصدار المعيار {rating.criterionVersion} · إصدار سلم التقدير {rating.scaleVersion} · {formatDate(rating.ratedAt)}</p></li>)}</ul> : <p className="mt-3 text-sm text-[var(--text-muted)]">لا توجد أحكام حالية على المعايير؛ لا يُضاف هذا السجل إلى عدد المواضيع التي قيّمتها ذاتيًا.</p>}
             {record.history.length > 0 && <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3"><summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أحكام محفوظة لإصدارات أقدم ({record.history.length})</summary><ul className="mt-2 space-y-1 text-xs">{record.history.map((rating, index) => {
               const sourceAssessmentId = 'assessmentId' in rating && typeof rating.assessmentId === 'string' ? rating.assessmentId : null;
