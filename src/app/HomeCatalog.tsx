@@ -1270,14 +1270,13 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           topic={activeTopic}
           onClose={() => setActiveTopicId(null)}
           onNavigateTopic={handleNavigateTopic}
-          hasNext={activeIndex < TOPICS.length - 1}
-          hasPrev={activeIndex > 0}
+          nextTopic={activeIndex >= 0 ? TOPICS[activeIndex + 1] : undefined}
+          previousTopic={activeIndex > 0 ? TOPICS[activeIndex - 1] : undefined}
           totalTopics={TOPICS.length}
           catalogIsFiltered={isFiltered}
           openDiagramInitially={previewDiagramRequested}
           opener={previewOpener.current}
           getFallbackReturnTarget={getPreviewFallback}
-          nextTopicPending={TOPICS[activeIndex + 1]?.publicationStatus === 'legacy-pending-migration'}
           onListen={(t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); }}
           isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id}
           isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}

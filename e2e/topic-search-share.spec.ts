@@ -438,11 +438,16 @@ test('preview neighbors follow course order without changing the favorites list'
   const prev = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
   const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
   await expect(prev).toBeDisabled();
-  await expect(next).toHaveAccessibleDescription('التنقّل حسب ترتيب المسار، مش حسب الفلتر الحالي.');
+  await expect(prev.locator('#preview-prev-destination')).toHaveCount(0);
+  await expect(next).toHaveAccessibleDescription(/موضوع 02: .*Grill Me.*مش حسب الفلتر الحالي/);
+  await expect(next.locator('#preview-next-destination')).toBeInViewport();
+  await expect(next.locator('#preview-next-destination bdi').first()).toHaveText('02');
   await expect(dialog.locator('#preview-course-order')).toBeInViewport();
   await next.press('Enter');
   await expect(dialog).toHaveAccessibleName(/Grill Me/);
   await expect(next).toBeFocused();
+  await expect(prev).toHaveAccessibleDescription(/موضوع 01: اختيار فكرة المشروع/);
+  await expect(next).toHaveAccessibleDescription(/موضوع 03: .*PRD/);
   await expect(dialog.getByRole('button', { name: 'حفظ في المفضلة', exact: true })).toBeVisible();
   for (const control of [prev, next]) {
     await expect(control).toBeInViewport();

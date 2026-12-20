@@ -16,18 +16,19 @@ import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 
+type PreviewNeighbor = Pick<TopicItem, 'number' | 'title' | 'publicationStatus'>;
+
 interface TopicDetailModalProps {
   topic: TopicItem;
   onClose: () => void;
   onNavigateTopic: (direction: 'next' | 'prev') => void;
-  hasNext: boolean;
-  hasPrev: boolean;
+  nextTopic?: PreviewNeighbor;
+  previousTopic?: PreviewNeighbor;
   totalTopics: number;
   catalogIsFiltered?: boolean;
   openDiagramInitially?: boolean;
   opener?: HTMLElement | null;
   getFallbackReturnTarget?: () => HTMLElement | null;
-  nextTopicPending?: boolean;
   onListen: (topic: TopicItem, opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
   isBookmarked: boolean;
@@ -38,19 +39,20 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   topic,
   onClose,
   onNavigateTopic,
-  hasNext,
-  hasPrev,
+  nextTopic,
+  previousTopic,
   totalTopics,
   catalogIsFiltered = false,
   openDiagramInitially = false,
   opener,
   getFallbackReturnTarget,
-  nextTopicPending = false,
   onListen,
   isCurrentlySpeaking,
   isBookmarked,
   onToggleBookmark,
 }) => {
+  const hasNext = Boolean(nextTopic);
+  const hasPrev = Boolean(previousTopic);
   const reduceMotion = useReducedMotion();
   const openerRef = React.useRef(opener);
   const contentContainerRef = React.useRef<HTMLDivElement>(null);
@@ -549,7 +551,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
         </div>
 
         {/* Preview neighbors use the course order, not the filtered cards beneath the dialog. */}
-        <div className="grid shrink-0 grid-cols-2 items-center gap-x-2 gap-y-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:px-6 no-print">
+        <div className="grid shrink-0 grid-cols-2 items-center gap-x-2 gap-y-1.5 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2.5 sm:grid-cols-3 sm:px-6 no-print">
           <div className="col-span-2 text-center text-[11px] text-[var(--text-muted)] sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:text-xs">
             <span>موضوع {topic.number} · {totalTopics} موضوعًا متاحًا</span>
             <span className="mx-1 opacity-40">·</span>
@@ -559,27 +561,31 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               <p id="preview-course-order" className="mt-0.5">التنقّل حسب ترتيب المسار، مش حسب الفلتر الحالي.</p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTopic('prev')}
-            disabled={!hasPrev}
-            aria-describedby={catalogIsFiltered ? 'preview-course-order' : undefined}
-            className="col-start-1 flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-xs font-bold text-[var(--text-main)] transition-colors hover:bg-[var(--border-color)] disabled:cursor-not-allowed disabled:opacity-40 sm:row-start-1 sm:px-4"
-          >
-            <span aria-hidden="true" dir="ltr">→</span>
-            <span>السابق في المسار</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateTopic('next')}
-            disabled={!hasNext}
-            aria-describedby={catalogIsFiltered ? 'preview-course-order' : undefined}
-            className="col-start-2 flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-xs font-bold text-[var(--text-main)] transition-colors hover:bg-[var(--border-color)] disabled:cursor-not-allowed disabled:opacity-40 sm:col-start-3 sm:row-start-1 sm:px-4"
-            title={nextTopicPending ? 'الموضوع التالي متاح للقراءة؛ خطوات التطبيق والمخرجات قيد الاستكمال' : undefined}
-          >
-            <span>التالي في المسار</span>
-            <span aria-hidden="true" dir="ltr">←</span>
-          </button>
+          {([
+            ['prev', previousTopic, 'السابق في المسار', '→', 'col-start-1 sm:row-start-1'],
+            ['next', nextTopic, 'التالي في المسار', '←', 'col-start-2 sm:col-start-3 sm:row-start-1'],
+          ] as const).map(([direction, destination, label, arrow, column]) => {
+            const description = [
+              destination && `preview-${direction}-destination`,
+              catalogIsFiltered && 'preview-course-order',
+            ].filter(Boolean).join(' ');
+            return <button key={direction} type="button" onClick={() => onNavigateTopic(direction)}
+              disabled={!destination}
+              aria-label={label}
+              aria-describedby={description || undefined}
+              title={destination?.publicationStatus === 'legacy-pending-migration' && direction === 'next'
+                ? 'الموضوع التالي متاح للقراءة؛ خطوات التطبيق والمخرجات قيد الاستكمال' : destination?.title}
+              className={`${column} min-h-[44px] min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 py-1 text-xs font-bold text-[var(--text-main)] transition-colors hover:bg-[var(--border-color)] disabled:cursor-not-allowed disabled:opacity-40 sm:px-4`}>
+              <span className="flex flex-wrap items-center justify-center gap-1.5">
+                {direction === 'prev' && <span aria-hidden="true" dir="ltr">{arrow}</span>}
+                <span>{label}</span>
+                {direction === 'next' && <span aria-hidden="true" dir="ltr">{arrow}</span>}
+              </span>
+              {destination && <span id={`preview-${direction}-destination`} className="mt-0.5 line-clamp-2 break-words text-[10px] font-medium leading-4 text-[var(--text-muted)]">
+                موضوع <bdi dir="ltr">{destination.number}</bdi>: <BidiText text={destination.title} />
+              </span>}
+            </button>;
+          })}
         </div>
       </motion.div>
 
