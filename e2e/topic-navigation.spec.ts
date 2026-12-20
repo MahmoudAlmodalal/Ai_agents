@@ -20,6 +20,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(navigation.getByRole('link', { name: /الموضوع السابق/ })).toHaveCount(0);
     const nextLink = navigation.getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/discovery-grill-me');
+    await expect(nextLink).toHaveAccessibleName(/الموضوع التالي رقم 02/);
     // Navigation remains available with every self-assessment box unchecked.
     await expect(page.getByRole('complementary').getByRole('checkbox').first()).not.toBeChecked();
     await nextLink.click();
@@ -80,7 +81,9 @@ test.describe('Topic Navigation Journey', () => {
   test('last available topic has a previous link and no invented next topic', async ({ page }) => {
     await page.goto('/learn/project-portfolio-entry');
     const navigation = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
-    await expect(navigation.getByRole('link', { name: /الموضوع السابق/ })).toHaveAttribute('href', '/learn/project-demo-day');
+    const previous = navigation.getByRole('link', { name: /الموضوع السابق/ });
+    await expect(previous).toHaveAttribute('href', '/learn/project-demo-day');
+    await expect(previous).toHaveAccessibleName(/الموضوع السابق رقم 57/);
     await expect(navigation.getByRole('link', { name: /الموضوع التالي/ })).toHaveCount(0);
     await expect(navigation).toContainText('آخر موضوع متاح');
   });
@@ -493,14 +496,16 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/github-docs-collaboration');
       const nav = page.getByRole('navigation', { name: 'التنقل بين المواضيع' });
       const next = nav.getByRole('link', { name: /الموضوع التالي/ });
-      await expect(next).toHaveAccessibleName(/بداية مرحلة «مسارات المستخدم»/);
+      await expect(next).toHaveAccessibleName(/الموضوع التالي رقم 07.*بداية مرحلة «مسارات المستخدم»/);
+      await expect(next.locator('bdi[dir=ltr]')).toHaveText('07');
       await expect(next).toHaveAttribute('href', '/learn/mermaid-syntax');
       expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(nav.getByRole('link', { name: /الموضوع السابق/ })).not.toContainText('آخر موضوع من مرحلة');
       await next.press('Enter');
       await expect(page).toHaveURL('/learn/mermaid-syntax');
       const previous = nav.getByRole('link', { name: /الموضوع السابق/ });
-      await expect(previous).toHaveAccessibleName(/آخر موضوع من مرحلة «الفكرة والتوثيق»/);
+      await expect(previous).toHaveAccessibleName(/الموضوع السابق رقم 06.*آخر موضوع من مرحلة «الفكرة والتوثيق»/);
+      await expect(previous.locator('bdi[dir=ltr]')).toHaveText('06');
       await expect(nav.getByRole('link', { name: /الموضوع التالي/ })).not.toContainText('بداية مرحلة');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
       await page.emulateMedia({ media: 'print' });

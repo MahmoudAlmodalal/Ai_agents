@@ -7,7 +7,7 @@ import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { PORTFOLIO_EVIDENCE_PATH, PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { getTopicOfflineStatus, OFFLINE_STORAGE_CHANGE_EVENT, subscribeOfflineChangesFromOtherTabs, type TopicOfflineStatus } from '@/src/lib/offlineStorage';
 
-type Neighbor = { slug: string; title: string; stageChange?: string; legacyPending?: boolean };
+type Neighbor = { slug: string; title: string; number: string; stageChange?: string; legacyPending?: boolean };
 
 function statusLabel(status?: TopicOfflineStatus) {
   if (!status) return 'جارٍ التحقّق من النسخة المحلية';
@@ -108,9 +108,10 @@ export function LessonNeighbors({ previous, next, position, total, hasContents, 
         }}
         className={`group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 shadow-xs transition-colors hover:border-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] min-w-0 text-start`}
       >
-        <span className="flex items-center gap-1 text-xs text-[var(--text-muted)]">
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--text-muted)]">
           <Arrow className="h-3.5 w-3.5 text-emerald-600" aria-hidden="true" />
           <span>{isNext ? 'الموضوع التالي' : 'الموضوع السابق'}</span>
+          <span className="whitespace-nowrap rounded border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-1.5 py-0.5">رقم <bdi dir="ltr" className="font-mono tabular-nums">{neighbor.number}</bdi></span>
         </span>
         <strong className="mt-1 block [overflow-wrap:anywhere] text-[var(--text-main)] transition-colors group-hover:text-emerald-600">{neighbor.title}</strong>
         {neighbor.stageChange && (

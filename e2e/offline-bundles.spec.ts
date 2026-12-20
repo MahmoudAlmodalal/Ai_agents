@@ -2318,6 +2318,7 @@ test.describe('production offline bundles', () => {
     const next = offlineNav.getByRole('link', { name: /الموضوع التالي/ });
     await expect(prev).toHaveAttribute('href', previous);
     await expect(prev).toContainText('محفوظ بدون إنترنت');
+    await expect(prev.locator('bdi[dir=ltr]')).toHaveText('07');
     await expect(next).toHaveAttribute('href', '/learn/conceptual-domain-model');
     await expect(next).toContainText('لا توجد نسخة محلية متاحة');
     await expect(offlineNav.getByRole('link', { name: 'عرض الدروس المحفوظة' })).toHaveAttribute('href', '/saved');
