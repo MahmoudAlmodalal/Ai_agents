@@ -685,8 +685,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         {clearing && <p role="status" className="mt-2 text-sm">جاري إفراغ النسخ من هذا المتصفح…</p>}
         {clearFailed && <p role="alert" className="mt-2 rounded-lg border border-rose-400 p-2 text-sm">تعذّر إكمال الإفراغ. راجع المحفوظات لمعرفة النسخ المتبقية.</p>}
         <div className="mt-4 flex flex-wrap gap-2">
-          <button ref={clearCancel} type="button" disabled={clearing} onClick={() => clearDialog.current?.close()} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إلغاء</button>
-          <button type="button" disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60">إفراغ النسخ فقط</button>
+          <button ref={clearCancel} type="button" aria-disabled={clearing} onClick={() => { if (!clearInFlight.current) clearDialog.current?.close(); }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إلغاء</button>
+          <button type="button" aria-disabled={clearing || loading || readStatus !== 'ready' || savedTopics.length === 0} onClick={handleClearAll} className="min-h-[44px] rounded-lg bg-rose-700 px-4 text-sm font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:opacity-60">إفراغ النسخ فقط</button>
         </div>
       </dialog>
 

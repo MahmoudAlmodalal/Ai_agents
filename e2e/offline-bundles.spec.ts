@@ -3073,6 +3073,7 @@ test.describe('production offline bundles', () => {
     const trigger = page.getByRole('button', { name: 'إفراغ كل المحفوظات' });
     await trigger.click();
     const dialog = page.getByRole('dialog', { name: 'إفراغ كل الدروس المحفوظة بدون إنترنت؟' });
+    type CleanupFixture = Window & { unblockOfflineCleanup?: () => void };
     await page.evaluate(() => {
       // Stop the synthetic worker purge and make the window Cache Storage cleanup reject.
       const originalPost = ServiceWorker.prototype.postMessage;
@@ -3082,16 +3083,31 @@ test.describe('production offline bundles', () => {
         // during preflight or the asynchronous saved-list load.
         ServiceWorker.prototype.postMessage = originalPost;
         caches.keys = async () => {
+          await new Promise<void>(resolve => { (window as unknown as CleanupFixture).unblockOfflineCleanup = resolve; });
           Reflect.deleteProperty(caches, 'keys');
           throw new Error('injected cache enumeration failure');
         };
         throw new Error('injected purge failure');
       };
     });
-    await dialog.getByRole('button', { name: 'إفراغ النسخ فقط' }).click();
+    const confirm = dialog.getByRole('button', { name: 'إفراغ النسخ فقط' });
+    const cancel = dialog.getByRole('button', { name: 'إلغاء' });
+    await confirm.press('Enter');
+    await expect(dialog.getByRole('status')).toContainText('جاري إفراغ النسخ');
+    await expect(confirm).toBeFocused();
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+    await expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await page.waitForFunction(() => Boolean((window as unknown as CleanupFixture).unblockOfflineCleanup));
+    await page.evaluate(() => (window as unknown as CleanupFixture).unblockOfflineCleanup?.());
     await expect(dialog.getByRole('alert')).toContainText('تعذّر إكمال الإفراغ');
     await expect(page.getByText(/تم إفراغ .*موضوعاً/)).toHaveCount(0);
-    const cancel = dialog.getByRole('button', { name: 'إلغاء' });
     await expect(cancel).toBeFocused();
     await cancel.press('Enter');
     await expect(dialog).toBeHidden();
