@@ -446,3 +446,39 @@ test('a copied relative deadline keeps the supported title and waits before date
     await context.close();
   }
 });
+
+test('an incomplete response stays unresolved while a completed omitted condition fails its criterion', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-omission');
+    const summary = page.locator('#draft-case-omission');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const evidence = example.getByRole('region', { name: 'هل الشرط سقط من ردّ مكتمل، ولا الردّ ما كمل؟' });
+    await expect(evidence).toContainText('ظهر نفس أول سطر');
+    await expect(evidence).toContainText('محتوى الردّ النهائي غير مؤكّد');
+    await expect(evidence).toContainText('الردّ اكتمل، لكنه خالف شرط الحفاظ على القيود');
+    await expect(evidence).toContainText('خلي الاقتراح غير المكتمل غير قابل للتأكيد');
+    await expect(evidence).toContainText('ما شغّلنا نموذجًا أو حفظًا');
+    const toSheet = example.getByRole('link', { name: 'افتح قالب توثيق بقاء الشرط' });
+    expect((await toSheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await toSheet.press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا وصل الردّ على دفعات: \[معرّف المحاولة، دليل اكتمال الردّ.*حكم الشرط/);
+    await expect(blank).not.toHaveValue(/لخّص واجب الشبكات|بدون صور/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
+    ]);
+    expect(await readFile(await file.path(), 'utf8')).toBe(await blank.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
