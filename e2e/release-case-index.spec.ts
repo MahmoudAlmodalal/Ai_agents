@@ -12,7 +12,7 @@ for (const javaScriptEnabled of [true, false]) {
       const groups = [
         ['أي نسخة أو إعداد فحصت؟', 5, 'release-changed-config'],
         ['مين جرّب رحلة الحفظ، وكيف؟', 4, 'release-keyboard-save'],
-        ['شو ثبت عن التقرير أو التصدير؟', 5, 'release-csv-id-preview'],
+        ['شو ثبت عن التقرير أو التصدير؟', 6, 'release-report-missing-interval'],
         ['لو وقفنا الإصدار، شو بضل وشو برجع؟', 6, 'release-restore-missing-write'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(20);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(20);
+      await expect(links).toHaveCount(21);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(21);
       const entries = await links.all();
       for (const [position, link] of entries.entries()) {
         const fragment = (await link.getAttribute('href'))!;
@@ -701,4 +701,32 @@ test('web rollback does not prove the background report service rolled back', as
   } finally {
     await context.close();
   }
+});
+
+test('an export must preserve a report gap rather than replacing it with a measured zero', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/18');
+  const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+  await index.getByRole('link', { name: 'فترة بلا قراءة مش فترة بصفر' }).press('Enter');
+  const target = page.locator('#release-report-missing-interval');
+  const example = target.locator('..');
+  await expect(target).toBeFocused();
+  await expect(example).toHaveAttribute('open', '');
+  await expect(example).toContainText('الصفر صحيح في الشاشة والملف');
+  await expect(example).toContainText('الملف في المثال سجّل ٠ بدل إظهار إن الحالة مجهولة');
+  await expect(example).toContainText('العرض اجتاز هالحالة، والتصدير خالف الشرط');
+  await expect(example).toContainText('نتيجة التصدير «لم تُفحص»');
+  await example.getByRole('link', { name: 'افتح قالب توثيق فجوات التقرير' }).press('Enter');
+  const worksheet = page.locator('#release-decision-worksheet');
+  await expect(worksheet).toBeFocused();
+  const controls = worksheet.locator('..');
+  const template = controls.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(template).toHaveValue(/صفر مقاس أو لا توجد قراءة صالحة.*ما ظهر في العرض وما ظهر في الملف/);
+  await expect(template).not.toHaveValue(/09:15–09:30/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    controls.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await template.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

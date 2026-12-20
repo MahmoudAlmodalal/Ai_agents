@@ -62,6 +62,7 @@ const decisionCaseGroups = [
     cases: [
       ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
       ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
+      ['release-report-missing-interval', 'فترة بلا قراءة مش فترة بصفر'],
       ['release-pdf-locale', 'لغة ملف PDF'],
       ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
       ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
@@ -242,6 +243,20 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق صفوف التصدير</a>
           <ReleaseExampleReturn caseId="release-report-row-scope" />
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-report-missing-interval" className={styles.jumpTarget}>الشاشة بتقول «لا توجد قراءة»، والملف فيه ٠. هل هاد نفس التقرير؟</summary>
+        <p><strong>مثال افتراضي:</strong> تقرير يقارن عدد المواقف المشغولة في فترتين. الشرط المتفق عليه: اعرض كل فترة، وميّز غياب القراءة الصالحة عن الصفر المقاس في الشاشة والملف. الفترتان بتوقيت ثابت <bdi dir="ltr">UTC+02:00</bdi>.</p>
+        <dl className={styles.concepts}>
+          <div><dt><bdi dir="ltr">09:00–09:15</bdi></dt><dd>وصلت قراءة صالحة: ٠ مواقف مشغولة. الصفر صحيح في الشاشة والملف.</dd></div>
+          <div><dt><bdi dir="ltr">09:15–09:30</bdi></dt><dd>ما في قراءة صالحة. الشاشة بتقول «لا توجد قراءة»، لكن الملف في المثال سجّل ٠ بدل إظهار إن الحالة مجهولة.</dd></div>
+          <div><dt>قرار الإصدار</dt><dd>العرض اجتاز هالحالة، والتصدير خالف الشرط. أجّل نشر التصدير إذا كان إظهار الفجوات شرطًا للإصدار. لا تعتبر الفترة الثانية خالية ولا تستنتج سبب غياب القراءة.</dd></div>
+        </dl>
+        <p>في مشروعك جهّز فترة بصفر مقاس وفترة بلا قراءة صالحة. افحص نفس الفترتين في العرض وفي الملف اللي نزّلته، وسجّل نتيجة كل واحدة لحالها. إذا ما فتحت الملف، نتيجة التصدير «لم تُفحص». المثال مش قياسًا حقيقيًا ولا شغّل جهاز استشعار.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فجوات التقرير</a>
+          <ReleaseExampleReturn caseId="release-report-missing-interval" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
