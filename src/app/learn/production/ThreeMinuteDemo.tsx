@@ -53,6 +53,12 @@ const demoCaseGroups: ReadonlyArray<{ id: string; title: string; cases: Readonly
   ] },
 ] as const;
 
+const demoIndexLinkId = (caseId: string) => `demo-index-link-${caseId}`;
+
+function DemoExampleReturn({ caseId }: { caseId: string }) {
+  return <a href={`#${demoIndexLinkId(caseId)}`} className={`${styles.secondary} mt-2`}>ارجع لنفس المثال في فهرس العرض</a>;
+}
+
 export function ThreeMinuteDemo() {
   return (
     <section className={styles.workedTrace} aria-labelledby="three-minute-demo">
@@ -77,7 +83,7 @@ export function ThreeMinuteDemo() {
           {demoCaseGroups.map(({ id, title, cases }) => (
             <section key={id} aria-labelledby={`demo-example-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
               <h4 id={`demo-example-group-${id}`} className="mb-1 text-sm font-bold">{title}</h4>
-              <ul>{cases.map(([target, label]) => <li key={target}><a href={`#${target}`}>{label}</a></li>)}</ul>
+              <ul>{cases.map(([target, label]) => <li key={target}><a id={demoIndexLinkId(target)} className={styles.jumpTarget} href={`#${target}`}>{label}</a></li>)}</ul>
             </section>
           ))}
         </div>
@@ -91,7 +97,7 @@ export function ThreeMinuteDemo() {
           <div><dt>شو توثّق بعد العرض؟</dt><dd>سجّل شو ظهر مباشرة على B، وشو عرضت من تسجيل A، وافصل دليل النسخة السابقة عن نتيجة المحاولة الحية. بعد رجوع الاتصال، ابحث عن نتيجة نفس المحاولة بقراءة مصرّح بها قبل أي إعادة إرسال.</dd></div>
         </dl>
         <p><strong>ولو التسجيل من نفس الإصدار؟</strong> قل: «العرض المباشر وقف قبل تأكيد الحفظ. رح أوريكم تسجيلًا سابقًا من نفس الإصدار». نفس رقم الإصدار ما بيخلّي التسجيل دليلًا على المحاولة اللي وقفَت قدّام الجمهور.</p>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-older-recording" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-planned-not-shown" className={styles.jumpTarget}>خلص وقت العرض قبل حالة الخطأ. شو بنكتب في ملف الإنجاز؟</summary>
@@ -109,7 +115,7 @@ export function ThreeMinuteDemo() {
         </section>
         <a href="#demo-viewer-scope" className={`${styles.secondary} mt-2`}>افتح مثال شاشة المشاهد</a>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما لم يُعرض</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-planned-not-shown" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-manual-fallback" className={styles.jumpTarget}>اقتراح الذكاء ما ظهر، فكمّلنا يدوي. شو بنحكي للجمهور؟</summary>
@@ -122,7 +128,7 @@ export function ThreeMinuteDemo() {
         <p>هاي حالة تعليمية؛ ما شغّلنا نموذجًا أو نفّذنا عرضًا حيًا.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار اليدوي في العرض</a>
         <a href="/learn/production/16#draft-case-missing-output" className={`${styles.secondary} mt-2`}>راجع كيف تسجّل محاولة بلا اقتراح</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-manual-fallback" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-viewer-scope" className={styles.jumpTarget}>المقدّم شاف التأكيد، بس شاشة المشاهد وقفت قبلها</summary>
@@ -132,7 +138,7 @@ export function ThreeMinuteDemo() {
           <p><strong>ولو المشاهد شاف التأكيد في التسجيل بعدين؟</strong> سجّل الملاحظتين بوقتهما: «ما ظهر عنده مباشرة» و«ظهر له لما شغّل التسجيل لاحقًا». التسجيل دليل على اللي ظهر في المقطع، مش إن المشاركة المباشرة وصلت له وقتها. إذا ما فحصت سبب الفرق، اتركه غير مؤكّد.</p>
         <a href="#demo-viewer-scope" className={`${styles.secondary} mt-2`}>رابط مثال شاشة المشاهد</a>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما شافه المشاهد</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-viewer-scope" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-edited-evidence" className={styles.jumpTarget}>قصّيت جزء من التسجيل. شو بيضل دليل؟</summary>
@@ -143,7 +149,7 @@ export function ThreeMinuteDemo() {
           <div><dt>إذا الدليل مش متاح</dt><dd>قل «عرضت الواجهة؛ الحفظ غير مؤكّد من هالمقطع». وسجّل الجزء المحذوف والدليل اللي رح تحتاجه. لا تحسب زمن الاستجابة من فيديو فيه قصّ.</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التسجيل المختصر</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-edited-evidence" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-mocked-service" className={styles.jumpTarget}>الواجب ظهر بالديمو. شو كان متّصلًا فعلًا؟</summary>
@@ -156,7 +162,7 @@ export function ThreeMinuteDemo() {
         <p>هاي طريقتان لوصف عرض افتراضي، مش نتائج تشغيل حقيقية.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
         <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-mocked-service" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-same-browser-reload" className={styles.jumpTarget}>الفيديو بيبيّن الواجب بعد التحديث. هل هيك ثبت الحفظ بالخادم؟</summary>
@@ -167,7 +173,7 @@ export function ThreeMinuteDemo() {
           <div><dt>كيف توثّقها؟</dt><dd>افصل ما ظهر بعد التحديث، وما صار بجلسة مستقلة، وما عرفته عن مصدر القراءة. لا تمسح بيانات متصفحك الأساسي عشان تعمل التجربة. هذا تمرين توثيق، والفحص المقترح لم يُنفّذ.</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التحديث ومصدر القراءة</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-same-browser-reload" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-match-run" className={styles.jumpTarget}>اسم الواجب نفسه في الفيديو والتقرير. هل التقرير دليل على نفس الحفظ؟</summary>
@@ -188,7 +194,7 @@ export function ThreeMinuteDemo() {
           <p>فتح الملف ومطابقة المحتوى لم يُنفّذا في المثال. ما تحتاج تعرض بيانات طلاب حقيقية حتى تبيّن الفرق.</p>
         </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب ربط الدليل بمحاولة العرض</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-match-run" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-pin-evidence" className={styles.jumpTarget}>عندي لقطة وتسجيل وتقرير. أي واحد يدعم جملة العرض؟</summary>
@@ -205,7 +211,7 @@ export function ThreeMinuteDemo() {
           <p>فحص النسخة المصدّرة لم يُنفّذ هون؛ الحالة للتدريب.</p>
         </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق موضع الدليل</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-pin-evidence" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-timing-comparison" className={styles.jumpTarget}>اليدوي ٤٥ ثانية وبمساعدة الوكيل ١٥. هل وفّرنا ٣٠؟</summary>
@@ -216,7 +222,7 @@ export function ThreeMinuteDemo() {
           <div><dt>شو تكتب في العرض؟</dt><dd>اذكر نطاق القياس وعدد المحاولات وشروطها. نتيجة محاولة واحدة تخص المثال، وما بتثبت توفير الوقت لكل المستخدمين. إذا لسه ما قست المسارين بنفس الشروط، اكتب «فرق الزمن غير متحقّق».</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مقارنة الزمن</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-timing-comparison" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-attempts-not-users" className={styles.jumpTarget}>نجحت ١٠ محاولات. هل بنحكي إن ١٠ مستخدمين نجحوا؟</summary>
@@ -228,7 +234,7 @@ export function ThreeMinuteDemo() {
         </dl>
         <p>في ملف إنجازك اكتب كيف عرفت كل عدد، ورقم النسخة والبيئة. المثال مش نتيجة تجربة فعلية أو قياس لاستخدام طلاب حقيقيين.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق نطاق النتيجة</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-attempts-not-users" />
       </details>
       <p><strong>قبل المشاركة:</strong> بالمثال الافتراضي، اسم الواجب تجريبي، بس تسجيل الشاشة بيبيّن بريد طالب حقيقي في قائمة الحساب. كمان رابط نتيجة الاختبار بيفتح بحسابك فقط. أي دليل فيك تشاركه؟</p>
       <details className={styles.releaseAnswer}>
@@ -242,7 +248,7 @@ export function ThreeMinuteDemo() {
         <p><strong>ولو الرابط بيفتح اليوم بس بينتهي قبل المراجعة؟</strong> في مثال افتراضي، رابط تسجيل العرض فتح بحساب المشاهد يوم الخميس، لكنه بينتهي مساء الخميس والمراجعة يوم الأحد. اكتب «فتح وقت فحص الخميس؛ الرابط بينتهي قبل المراجعة». نجاح فتحه الخميس ما بيثبت إن دليل الفيديو متاح الأحد.</p>
         <p>لو عندك ملخّص مسموح لنفس النسخة، شاركه بدل تسجيل راح تنتهي صلاحيته ووضّح شو بيغطي الملخّص. إذا ما في بديل مسموح، سجّل إن التسجيل مش متاح للمراجعة عبر هالرابط. لا توسّع الصلاحيات لمجرّد إن الرابط بينتهي.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>ارجع للقالب وسجّل شو فحصت قبل المشاركة</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-sharing-check" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-follow-up-experiment" className={styles.jumpTarget}>كيف تحوّل ملاحظة من العرض لتجربة صغيرة؟</summary>
@@ -252,7 +258,7 @@ export function ThreeMinuteDemo() {
           <div><dt>تغيير واحد للتجربة</dt><dd>جرّب نص «احفظ بقائمتي» بدل «حفظ»، بدون تغيير طريقة الحفظ أو إضافة إرسال. استخدم واجبًا وحسابًا تجريبيين.</dd></div>
           <div><dt>شو تقيس؟</dt><dd>قبل الضغط اسأل المتعلّم «وين بتتوقّع تلاقي الواجب؟» من غير تلميح. بعد الضغط، شوف إذا قدر يلاقيه في قائمته بدون مساعدة. سجّل المتوقع والملاحظ، ولا تقل إن النص الجديد أفضل إذا لسه ما جرّبته.</dd></div>
         </dl>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-follow-up-experiment" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-assisted-first-use" className={styles.jumpTarget}>طالب حفظ الواجب بعد تلميح، وبعدين أعادها لحاله. شو ثبت؟</summary>
@@ -263,7 +269,7 @@ export function ThreeMinuteDemo() {
           <div><dt>شو تفحص بعدين؟</dt><dd>على نفس إصدار الاختبار، أعطِ متطوّعًا جديدًا الهدف بدون شرح الخطوات: «احفظ واجبًا تجريبيًا واعثر عليه». حدّد مسبقًا متى تعتبره اكتمل، وسجّل المحاولة والتلميح إذا احتاجه، بدون بيانات شخصية. الفحص التالي لم يُنفّذ في هذا المثال.</dd></div>
         </dl>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المساعدة أثناء العرض</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-assisted-first-use" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="demo-without-audio" className={styles.jumpTarget}>لو المشاهد سكّر الصوت، رح يفهم شو صار بالديمو؟</summary>
@@ -275,7 +281,7 @@ export function ThreeMinuteDemo() {
         </dl>
         <p>المثال للتدريب؛ فحص التسجيل الفعلي لسه «لم يُنفّذ» لحد ما تجرّب نسختك.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب العرض وسجّل رابط البديل النصي</a>
-        <a href={`#${DEMO_EXAMPLES_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة العرض</a>
+        <DemoExampleReturn caseId="demo-without-audio" />
       </details>
     </section>
   );

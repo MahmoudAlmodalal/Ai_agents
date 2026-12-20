@@ -330,7 +330,8 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
-      for (const link of await links.all()) {
+      const entries = await links.all();
+      for (const [i, link] of entries.entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
@@ -338,11 +339,19 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(summary).toBeFocused();
         const details = summary.locator('..');
         if (!javaScriptEnabled && await details.getAttribute('open') === null) await summary.press('Enter');
-        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض' });
+        const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس العرض' });
         await expect(back).toBeVisible();
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(back).toHaveAttribute('href', '#demo-index-link-' + fragment.slice(1));
         await back.press('Enter');
-        await expect(heading).toBeFocused();
+        await expect(page).toHaveURL('/learn/production/20#demo-index-link-' + fragment.slice(1));
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
+        if (entries[i + 1]) {
+          await page.keyboard.press('Tab');
+          await expect(entries[i + 1]).toBeFocused();
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
@@ -496,14 +505,14 @@ test('a pending example jump does not steal focus from the return-to-index link'
     const details = caseHeading.locator('..');
     await expect(details).toHaveAttribute('open', '');
     await expect.poll(() => page.evaluate(() => Reflect.get(window, 'pendingDemoFrames')())).toBeGreaterThan(0);
-    const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض' });
+    const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس العرض' });
     await back.focus();
     await expect(back).toBeFocused();
     await page.evaluate(() => Reflect.get(window, 'releaseDemoFrames')());
     await expect(back).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL('/learn/production/20#demo-case-index');
-    await expect(index.getByRole('heading', { name: 'أمثلة قرارات العرض', exact: true })).toBeFocused();
+    await expect(page).toHaveURL('/learn/production/20#demo-index-link-demo-assisted-first-use');
+    await expect(link).toBeFocused();
     await expect(details).toHaveAttribute('open', '');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
@@ -698,10 +707,12 @@ test('a shared viewer example link opens the exact disclosure in a fresh tab', a
   const panel = summary.locator('..');
   await expect(panel).toHaveAttribute('open', '');
   await expect(panel).toContainText('ظهر له لما شغّل التسجيل لاحقًا');
-  await panel.getByRole('link', { name: 'ارجع لفهرس أمثلة العرض', exact: true }).press('Enter');
+  await panel.getByRole('link', { name: 'ارجع لنفس المثال في فهرس العرض', exact: true }).press('Enter');
   const index = page.getByRole('navigation', { name: 'أمثلة قرارات العرض' });
-  await expect(index.getByRole('heading', { name: 'أمثلة قرارات العرض', exact: true })).toBeFocused();
-  await expect(index.getByRole('link', { name: 'الفرق بين شاشة المقدّم وشاشة المشاهد' })).toHaveAttribute('href', '#demo-viewer-scope');
+  await expect(page).toHaveURL('/learn/production/20#demo-index-link-demo-viewer-scope');
+  const row = index.getByRole('link', { name: 'الفرق بين شاشة المقدّم وشاشة المشاهد' });
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('href', '#demo-viewer-scope');
 });
 
 test('rehearsal catches up on visibility change without trusting the device clock or counting paused time', async ({ page }) => {
