@@ -21,6 +21,7 @@ const diagramExampleLinks = [
   ['diagram-guide-domain-or-class', 'مفاهيم الاستعارة ولا مسؤوليات الكود؟'],
   ['diagram-guide-type-or-unit', 'طلب نوع الكاميرا ولا تعيين قطعة محدّدة؟'],
   ['diagram-guide-unconfirmed-save', 'الصف ظهر قبل تأكيد الحفظ'],
+  ['diagram-guide-screen-or-record', 'خطأ تحميل الشاشة ولا تغيير حالة الطلب؟'],
 ] as const;
 const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -285,6 +286,29 @@ export default function DiagramsPage() {
           <p className="mt-3">في فحص مشروعك، اربط قراءة مستقلة بمعرّف المحاولة قبل ما تسجّل إن الحفظ تأكّد. إذا ما قدرت تربطها، اكتب «غير مؤكّد». ما نفّذنا عملية حفظ في المثال.</p>
           <Link href={USERFLOW_SEQUENCE_COMPARISON_PATH} className={`mt-2 ${exampleLinkClass}`}>قارن تدفق المستخدم والتسلسل في المختبر</Link>
           <a href={`/learn/production/14#${SAVE_PREVIEW_ID}`} className={`mt-2 ${exampleLinkClass}`}>طبّق الفرق في مثال تأكيد الحفظ</a>
+          <BackToDiagramExamples />
+        </section>
+
+        <section aria-labelledby="diagram-guide-screen-or-record" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-screen-or-record" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ما انفتحت صفحة الطلب. هل تغيّرت حالة الطلب؟</h2>
+          <p className="mt-2"><strong>مثال افتراضي:</strong> آخر قراءة مؤكّدة لطلب الاستعارة <bdi dir="ltr"><code>BH-27</code></bdi> كانت «قيد المراجعة». الطالب رجع فتح نفس الطلب، لكن تحميل الصفحة تعذّر. ما أرسل تعديلًا، وما وصلته قراءة أحدث لحالة الطلب.</p>
+          <details className="mt-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أي مخطط يحكي عن حالة الطلب وأي واحد عن الشاشة؟</summary>
+            <dl className="grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
+                <dt className="font-bold"><bdi dir="ltr">State</bdi> · شو بيغيّر حالة الطلب؟</dt>
+                <dd>ارسم الانتقالات المعتمدة للطلب. «تعذّر تحميل الصفحة» مش انتقال للطلب إلى «مرفوض». «قيد المراجعة» آخر حالة معروفة، مش تأكيد للحالة الحالية.</dd>
+                <dd><a href="#diagram-guide-state" className={exampleLinkClass}>راجع مدخلات مخطط حالة الطلب</a></dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="font-bold"><bdi dir="ltr">User Flow</bdi> · شو بيعمل الطالب لما التحميل يتعذّر؟</dt>
+                <dd>ارسم رسالة تعذّر القراءة وخيار «أعد التحميل» لنفس الطلب. نجاح التحميل قد يكشف حالة أحدث؛ زر الإعادة هون يعيد القراءة، ما بيرسل طلب استعارة جديد.</dd>
+                <dd><a href="#diagram-guide-user-flow" className={exampleLinkClass}>راجع مدخلات تدفق شاشة الطلب</a></dd>
+              </div>
+            </dl>
+            <p className="mt-3"><strong>إذا بدك تفحص مشروعك:</strong> استخدم طلبًا اصطناعيًا، خلّي قراءة الصفحة تفشل ثم أعدها. تأكّد إن واجهة الخطأ ما عرضت رفضًا أو حالة حالية غير مؤكّدة، وإن الإعادة فتحت نفس المعرّف. إذا ما جرّبت الإعادة، سجّل «لم تُنفّذ». هاد مخطط للفحص، مش نتيجة تشغيل.</p>
+            <a href="/learn/diagram-lab#diagram-choice-worksheet" className={exampleLinkClass}>اكتب سؤالك في ورقة اختيار المخطط</a>
+          </details>
           <BackToDiagramExamples />
         </section>
 

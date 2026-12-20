@@ -600,3 +600,45 @@ test('each linked comparison offers only its matching written exercise without s
     await context.close();
   }
 });
+
+test('a failed screen load and the request state lead to different diagram cards without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-example-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
+    await index.getByRole('link', { name: 'خطأ تحميل الشاشة ولا تغيير حالة الطلب؟', exact: true }).press('Enter');
+    const heading = page.locator('#diagram-guide-screen-or-record');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    const question = example.getByText('أي مخطط يحكي عن حالة الطلب وأي واحد عن الشاشة؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('BH-27');
+    await expect(example).toContainText('آخر حالة معروفة، مش تأكيد للحالة الحالية');
+    await expect(example).toContainText('يعيد القراءة، ما بيرسل طلب استعارة جديد');
+    for (const [name, fragment] of [
+      ['راجع مدخلات مخطط حالة الطلب', 'diagram-guide-state'],
+      ['راجع مدخلات تدفق شاشة الطلب', 'diagram-guide-user-flow'],
+    ]) {
+      const action = example.getByRole('link', { name, exact: true });
+      expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await action.press('Enter');
+      await expect(page).toHaveURL('/diagrams#' + fragment);
+      await expect(page.locator('#' + fragment)).toBeFocused();
+      await page.goBack();
+      await expect(example.locator('details')).toHaveAttribute('open', '');
+    }
+    await example.getByRole('link', { name: 'اكتب سؤالك في ورقة اختيار المخطط' }).press('Enter');
+    await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-worksheet');
+    const blank = page.locator('#diagram-choice-worksheet');
+    if (await blank.locator('..').getAttribute('open') === null) await blank.press('Enter');
+    const worksheetText = blank.locator('..').locator('pre');
+    await expect(worksheetText).toBeVisible();
+    await expect(worksheetText).not.toContainText('BH-27');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
