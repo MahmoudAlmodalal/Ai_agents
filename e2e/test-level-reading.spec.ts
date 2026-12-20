@@ -41,7 +41,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
       const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
-      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-test-order', 'qa-proof-list-order'];
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       const groups = [
         ['حدود السيناريو قبل الفحص', targets.slice(0, 4)],

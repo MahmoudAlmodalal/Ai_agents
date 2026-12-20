@@ -38,6 +38,7 @@ const qaExampleGroups = [
     ['qa-proof-touch-input', 'عرض الموبايل مش فحص اللمس'],
     ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
     ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
+    ['qa-proof-independent-expected', 'النتيجة صارت هي المتوقَّع'],
     ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
     ['qa-proof-list-order', 'نفس السجلات بترتيب مختلف'],
   ] },
@@ -383,6 +384,18 @@ export function TestLevelPractice() {
         </dl>
         <p>هاي طريقة مراجعة مقترحة، مش نتيجة تشغيل لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب مراجعة شرط الاختبار</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-independent-expected" className={styles.jumpTarget}>الاختبار قارَن القائمة بنفسها. ليش مرّ حتى مع سجل غلط؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> الشرط يقول إن قائمة الواجبات النشطة ما بتعرض المؤرشف. من بيانات البداية الاصطناعية، الواجب <bdi dir="ltr"><code>DEMO-17</code></bdi> نشط، و<bdi dir="ltr"><code>DEMO-24</code></bdi> مؤرشف. قبل تشغيل الواجهة، المتوقَّع إذًا هو <bdi dir="ltr"><code>["DEMO-17"]</code></bdi>.</p>
+        <dl className={styles.concepts}>
+          <div><dt>المقارنة الدائرية</dt><dd>إذا أخذت القائمة الظاهرة وسمّيتها «المتوقَّع»، رح تمرّ المقارنة حتى لو ظهر الواجبان. مثل <bdi dir="ltr"><code>expect(actualIds).toEqual(actualIds)</code></bdi>؛ هي ما بتفحص الشرط.</dd></div>
+          <div><dt>مقارنة بمرجع مستقل</dt><dd>حدّد المعرّفات المتوقَّعة من الشرط وبيانات البداية قبل قراءة الواجهة. إذا كانت النتيجة <bdi dir="ltr"><code>["DEMO-17", "DEMO-24"]</code></bdi> فالمقارنة مع <bdi dir="ltr"><code>["DEMO-17"]</code></bdi> لازم تكشف الواجب المؤرشف الزائد.</dd></div>
+          <div><dt>شو توثّق؟</dt><dd>سجّل مصدر المتوقَّع وما رصدته فعليًا وكيف تأكدت إن المقارنة ترفض القائمة المخالفة. تجربة قائمة اصطناعية وحدها بتفحص المقارنة، مش الفلتر الفعلي؛ اختبر الواجهة من جديد إذا بدك دليلًا عليها.</dd></div>
+        </dl>
+        <p>هاي صياغة لتصميم اختبار؛ تشغيل الواجهة وتوثيق نتيجتها في مشروعك لسه «لم يُنفّذا».</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل مصدر النتيجة المتوقّعة</a>
         <BackToQaExamples />
       </details>
       <details className={styles.releaseAnswer}>

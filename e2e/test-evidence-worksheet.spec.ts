@@ -694,3 +694,40 @@ test('the list order practice separates membership from order and leaves its evi
     await context.close();
   }
 });
+
+test('an independently expected list rejects the deliberately wrong synthetic sample', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    await page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' }).getByRole('link', { name: 'النتيجة صارت هي المتوقَّع' }).press('Enter');
+    const summary = page.locator('#qa-proof-independent-expected');
+    await expect(summary).toBeFocused();
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const [active, archived, expected, selfComparison, observed] = await panel.locator('bdi[dir="ltr"] code').allTextContents();
+    expect(selfComparison).toBe('expect(actualIds).toEqual(actualIds)');
+    expect(JSON.parse(expected)).toEqual([active]);
+    expect(JSON.parse(observed)).toEqual([active, archived]);
+    expect(JSON.parse(observed)).not.toEqual(JSON.parse(expected));
+    await expect(panel).toContainText('بتفحص المقارنة، مش الفلتر الفعلي');
+    const link = panel.getByRole('link', { name: 'افتح قالب تسجيل مصدر النتيجة المتوقّعة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const summarySheet = page.locator('#qa-evidence-worksheet');
+    await expect(summarySheet).toBeFocused();
+    const sheet = summarySheet.locator('..');
+    if (await sheet.getAttribute('open') === null) await summarySheet.press('Enter');
+    const field = sheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/مصدر مستقل للمتوقّع، القيمة المحدّدة قبل القراءة/);
+    await expect(field).not.toHaveValue(/DEMO-17|DEMO-24/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      sheet.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
