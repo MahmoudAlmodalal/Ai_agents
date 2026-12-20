@@ -283,3 +283,42 @@ test('the written model cost example counts unacceptable attempts but never fill
     await context.close();
   }
 });
+
+test('the comparison separates a shared file from different extracted inputs without live model calls', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.locator('#model-trial-template').press('Enter');
+    await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+    const summary = page.locator('#model-trial-extracted-text');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('أ استلم السطر وب استلم نصًا من دونه');
+    await expect(example).toContainText('مش دليل إن الموديل ب ما بيفهم السطر لو وصله');
+    await expect(example).toContainText('نفس النص ونفس الطلب');
+    await expect(example).toContainText('النص الواصل غير مؤكّد');
+    await expect(example).toContainText('ما شغّلنا موديلًا');
+    const link = example.getByRole('link', { name: 'ارجع للقالب وسجّل نطاق المقارنة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/models#model-trial-blank-text');
+    const blank = page.locator('#model-trial-blank-text');
+    await expect(blank).toBeFocused();
+    await expect(blank).toContainText('قراءة الملف كاملةً أو جواب على نص موحّد');
+    await expect(blank).toContainText('نتيجة التجربة: لم يُختبر');
+    await expect(blank).not.toContainText('loan-fixture.pdf');
+    const { readFile } = await import('node:fs/promises');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: /تنزيل قالب المقارنة/ }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('model-comparison.md');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await blank.textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

@@ -27,6 +27,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - إذا راجعت الأجوبة بدون أسماء: [معرّفات الردود، ما حُجب وما بقي ظاهرًا، الحكم قبل كشف المصدر ومرجعه / لم تُفحص / لا ينطبق]
 - ما الذي أقارنه؟ [الموديل / البرومبت / إعدادان كاملان؛ وما الذي سأثبّته؟]
 - شروط المقارنة: [نفس الطلب والملفات والصلاحيات؛ اذكر أي اختلاف بقي]
+- عند استخدام مرفق: [معرّف الملف الاصطناعي، ما ثبت أنه وصل لكل خيار، ونطاق المقارنة: قراءة الملف كاملةً أو جواب على نص موحّد؛ وما بقي غير مؤكّد / لا ينطبق]
 - سياق البداية: [جلستان جديدتان بنفس التعليمات والأدوات، دون نقل جواب أحد الخيارين للآخر]
 - عدد المحاولات المخطّط لكل خيار قبل البدء: [نفس العدد ومعيار القبول؛ أو اذكر الفرق]
 
@@ -116,6 +117,16 @@ export default function ModelsPage() {
               <p>لا. سجّل «تعذّر التشغيل بنفس المدخلات» واذكر عائق الصلاحيات. هذا يوضح مشكلة وصول، لكنه ما بيقيس جودة جواب ب إذا وصله نفس الملف. إذا كان مسموحًا، أعد المقارنة بنفس المرفق والصلاحيات لكلا الخيارين؛ وإلّا خلّي القرار معلّق.</p>
             </details>
           </div>
+          <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+            <summary id="model-trial-extracted-text" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">رفعنا نفس الملف. هل وصل نفس النص للموديلين؟</summary>
+            <p><strong>مثال افتراضي:</strong> نفس ملف <bdi dir="ltr"><code>loan-fixture.pdf</code></bdi> الاصطناعي راح للخيارين. في جدول الملف، آخر سطر يقول «المدة لسه غير محدّدة». أثر الاستخراج في بيئة الاختبار بيّن إن أ استلم السطر وب استلم نصًا من دونه.</p>
+            <dl className="mt-2 space-y-2">
+              <div><dt className="font-bold">إذا بتقارن تجربة رفع الملف كاملةً</dt><dd>سجّل إن مسار ب ما نقل السطر المطلوب في هالمحاولة. هذا فرق في المسار من الملف للجواب، مش دليل إن الموديل ب ما بيفهم السطر لو وصله.</dd></div>
+              <div><dt className="font-bold">إذا بتقارن الجواب على نفس النص</dt><dd>جهّز نصًا اصطناعيًا موحّدًا، وتأكّد إن السطر موجود فيه. أعطِ نفس النص ونفس الطلب للخيارين في جلستين جديدتين؛ هاي جولة منفصلة، مش بديلًا عن نتيجة فحص رفع الملف.</dd></div>
+            </dl>
+            <p>إذا ما كان ممكن تشوف شو وصل، سجّل «النص الواصل غير مؤكّد». ظهور اسم المرفق مش دليل على محتواه الواصل. ما شغّلنا موديلًا ولا فحصنا ملفًا حقيقيًا بهذا المثال.</p>
+            <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل نطاق المقارنة</a>
+          </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟</summary>
             <p><strong>تكملة افتراضية:</strong> اتفقنا من البداية على ٣ محاولات لكل خيار، كل مرة بجلسة جديدة ونفس ملاحظة الكاميرا والمعيار. أ طابق المعيار في الأولى والثالثة. ب طابقه في الثانية والثالثة.</p>
