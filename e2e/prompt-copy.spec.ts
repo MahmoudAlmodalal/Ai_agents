@@ -885,8 +885,27 @@ test('reset only restores marked prompt-specific fields and leaves shared values
   const reset = page.getByRole('button', { name: 'إعادة ضبط مدخلات هذا البرومبت' });
   await expect(reset).toHaveAccessibleDescription(/لأمثلة القالب.*الحقول المشتركة ونص «تخصيصي» ما بيتغيّروا/);
   expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const localKey = 'ai-agents-prompt-vars-v1';
+  const localRecord = () => page.evaluate(key => localStorage.getItem(key), localKey);
+  const before = await localRecord();
+  expect(before).toContain('تركيز خاص بهذا القالب');
   await reset.press('Enter');
+  const confirmation = page.getByRole('region', { name: 'ترجّع الخانات الخاصة لأمثلة القالب؟', exact: true });
+  const cancel = confirmation.getByRole('button', { name: 'خلّي الخانات زي ما هي', exact: true });
+  const confirm = confirmation.getByRole('button', { name: 'رجّع الخانات الخاصة', exact: true });
+  await expect(cancel).toBeFocused();
+  await expect(local).toHaveValue('تركيز خاص بهذا القالب');
+  expect(await localRecord()).toBe(before);
+  for (const control of [cancel, confirm]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await cancel.press('Escape');
   await expect(reset).toBeFocused();
+  await expect(confirmation).toHaveCount(0);
+  expect(await localRecord()).toBe(before);
+
+  await reset.press('Enter');
+  await confirm.press('Enter');
+  await expect(reset).toBeFocused();
+  await expect(confirmation).toHaveCount(0);
   await expect(local).toHaveValue(localDefault);
   await expect(shared).toHaveValue('مشروع تدريبي مشترك');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

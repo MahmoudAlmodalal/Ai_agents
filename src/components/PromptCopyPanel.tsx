@@ -57,6 +57,9 @@ export function PromptCopyPanel({
   const [message, setMessage] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmTransfer, setConfirmTransfer] = useState(false);
+  const [confirmVariableReset, setConfirmVariableReset] = useState(false);
+  const variableResetTrigger = useRef<HTMLButtonElement>(null);
+  const cancelVariableResetButton = useRef<HTMLButtonElement>(null);
   const transferButton = useRef<HTMLButtonElement>(null);
   const cancelTransferButton = useRef<HTMLButtonElement>(null);
   const manualEditor = useRef<HTMLTextAreaElement>(null);
@@ -122,6 +125,10 @@ export function PromptCopyPanel({
   useLayoutEffect(() => {
     if (confirmTransfer) cancelTransferButton.current?.focus();
   }, [confirmTransfer]);
+
+  useLayoutEffect(() => {
+    if (confirmVariableReset) cancelVariableResetButton.current?.focus();
+  }, [confirmVariableReset]);
 
   useLayoutEffect(() => {
     if (mode === 'custom' && focusAfterTransfer.current) {
@@ -254,6 +261,7 @@ export function PromptCopyPanel({
   };
 
   const handleVariableChange = (key: string, value: string) => {
+    setConfirmVariableReset(false);
     if (!varsStoreRef.current) return;
     const saved = varsStoreRef.current.setVariable(promptSlug, titleAr, key, value);
     if (saved) delete unsavedVariables.current[key];
@@ -280,8 +288,14 @@ export function PromptCopyPanel({
     if (remaining === 0) document.getElementById(`prompt-var-${promptSlug}-${pending[0][0]}`)?.focus();
   };
 
+  const closeVariableReset = () => {
+    setConfirmVariableReset(false);
+    variableResetTrigger.current?.focus();
+  };
+
   const resetVariables = () => {
-    if (!varsStoreRef.current) return;
+    if (!confirmVariableReset || !varsStoreRef.current) return;
+    closeVariableReset();
     if (!varsStoreRef.current.resetPromptOverrides(promptSlug)) {
       setMessage('تعذّر إعادة ضبط المدخلات المحفوظة. بقي النص الحالي كما هو.');
       return;
@@ -419,6 +433,7 @@ export function PromptCopyPanel({
             onClick={() => {
               setConfirmReset(false);
               setConfirmTransfer(false);
+              setConfirmVariableReset(false);
               setMode('original');
               setCopyFeedback(null);
             }}
@@ -433,6 +448,7 @@ export function PromptCopyPanel({
             onClick={() => {
               setConfirmReset(false);
               setConfirmTransfer(false);
+              setConfirmVariableReset(false);
               setMode('variables');
               setCopyFeedback(null);
             }}
@@ -452,6 +468,7 @@ export function PromptCopyPanel({
             type="button"
             onClick={() => {
               setConfirmTransfer(false);
+              setConfirmVariableReset(false);
               setMode('custom');
               setCopyFeedback(null);
             }}
@@ -594,18 +611,43 @@ export function PromptCopyPanel({
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-4">
               {hasLocalVariables && <div className="min-w-0 basis-full">
-                <button type="button" onClick={resetVariables} aria-describedby={resetScopeId}
+                <button type="button" ref={variableResetTrigger} onClick={() => {
+                  setConfirmTransfer(false);
+                  setConfirmVariableReset(true);
+                }} aria-describedby={resetScopeId} aria-expanded={confirmVariableReset}
+                  aria-controls={confirmVariableReset ? `prompt-variable-reset-${promptSlug}` : undefined}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-300 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
                   <RotateCcw className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                   إعادة ضبط مدخلات هذا البرومبت
                 </button>
                 <p id={resetScopeId} className="mt-1 text-xs leading-6 text-slate-300">بيرجّع الخانات المعلّمة «خاص بهذا البرومبت» لأمثلة القالب. الحقول المشتركة ونص «تخصيصي» ما بيتغيّروا.</p>
+                {confirmVariableReset && <section id={`prompt-variable-reset-${promptSlug}`} aria-labelledby={`prompt-variable-reset-title-${promptSlug}`}
+                  className="mt-2 rounded-xl border border-amber-500/70 bg-amber-950/20 p-3 text-sm"
+                  onKeyDown={event => {
+                    if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    closeVariableReset();
+                  }}>
+                  <h3 id={`prompt-variable-reset-title-${promptSlug}`} className="font-bold text-amber-200">ترجّع الخانات الخاصة لأمثلة القالب؟</h3>
+                  <p className="mt-1 text-xs leading-6">القيم الحالية للخانات الخاصة بهذا البرومبت رح تنمسح من المعاينة ومن حفظها المحلي، إذا كانت محفوظة. القيم المشتركة ونص التخصيص اليدوي رح يضلّوا.</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button ref={cancelVariableResetButton} type="button" onClick={closeVariableReset}
+                      className="min-h-[44px] rounded-lg border border-slate-500 px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">خلّي الخانات زي ما هي</button>
+                    <button type="button" onClick={resetVariables}
+                      className="min-h-[44px] rounded-lg border border-amber-500 px-3 text-sm font-bold text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">رجّع الخانات الخاصة</button>
+                  </div>
+                </section>}
               </div>}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   ref={transferButton}
-                  onClick={() => draftChanged && draft !== generatedPrompt ? setConfirmTransfer(true) : transferToManualDraft()}
+                  onClick={() => {
+                    setConfirmVariableReset(false);
+                    if (draftChanged && draft !== generatedPrompt) setConfirmTransfer(true);
+                    else transferToManualDraft();
+                  }}
                   aria-expanded={confirmTransfer}
                   aria-controls={confirmTransfer ? `prompt-transfer-${promptSlug}` : undefined}
                   className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-slate-500 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
