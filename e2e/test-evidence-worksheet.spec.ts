@@ -543,6 +543,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(answer).toContainText('حفظه وقراءته بالعربية «لم تُفحص»');
       await expect(answer).toContainText('اختلاف كتابة، مش اختلاف موعد');
       await expect(answer).toContainText('هذا فحص مستقل إذا كانت المواصفة بتطلبه');
+      const changed = answer.getByRole('region', { name: 'غيّرت اللغة قبل الحفظ. هل تغيّر تنسيق التاريخ أو التاريخ نفسه؟' });
+      await expect(changed.locator('bdi code')).toHaveText(['06/04', '04/06', '06/04', '2026-04-06', '2026-06-04']);
+      await expect(changed).toContainText('تغيّر اليوم المحفوظ، مش بس شكل الأرقام');
+      await expect(changed).toContainText('إذا قراءة السجل ما انعملت، اكتب «الحفظ لم يُفحص»');
       const link = answer.getByRole('link', { name: 'افتح قالب توثيق الحفظ حسب اللغة' });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await link.press('Enter');
@@ -553,7 +557,8 @@ for (const javaScriptEnabled of [true, false]) {
       if (!javaScriptEnabled && await panel.getAttribute('open') === null) await worksheet.press('Enter');
       const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(draft).toHaveValue(/إذا كان الفحص مطلوبًا بأكثر من لغة:.*لغة الحساب التجريبي ودوره.*قيمة السجل في قراءة مستقلة.*ما لم يُفحص لكل لغة/);
-      await expect(draft).not.toHaveValue(/١٣ يونيو|الحفظ بالإنجليزية نجحت/);
+      await expect(draft).toHaveValue(/اليوم المختار قبل التبديل، تنسيق العرض قبله وبعده، القيمة المقروءة من نفس السجل/);
+      await expect(draft).not.toHaveValue(/١٣ يونيو|الحفظ بالإنجليزية نجحت|2026-04-06|2026-06-04/);
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
