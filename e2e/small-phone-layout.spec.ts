@@ -166,9 +166,20 @@ test('the phone navigation drawer owns keyboard focus and restores its opener on
   await expect(opener).toBeFocused();
 
   await opener.press('Enter');
-  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'إغلاق القائمة' })).toBeFocused();
+  const mobileLink = drawer.getByRole('link', { name: 'ابدأ رحلة التعلم', exact: true });
+  await mobileLink.focus();
+  await expect(mobileLink).toBeFocused();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(drawer).toBeHidden();
   await expect(page.locator('#main-content')).not.toHaveAttribute('inert');
+  const more = page.getByRole('button', { name: 'عرض المزيد من أقسام Ai_agents' });
+  await expect(more).toBeFocused();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page).toHaveURL('/');
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await more.press('Escape');
+  await expect(more).toBeFocused();
   expect(await page.evaluate(() => document.body.style.overflow)).not.toBe('hidden');
 });

@@ -212,7 +212,13 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
         first.focus();
       }
     };
-    const closeOnDesktop = () => { if (desktop.matches) setIsDrawerOpen(false); };
+    let restoreOnDesktop = false;
+    const closeOnDesktop = () => {
+      if (!desktop.matches) return;
+      const active = document.activeElement;
+      restoreOnDesktop = drawer.contains(active) || active === document.body || active === document.documentElement;
+      setIsDrawerOpen(false);
+    };
     window.addEventListener('keydown', handleKeyDown);
     desktop.addEventListener('change', closeOnDesktop);
     return () => {
@@ -222,6 +228,14 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       document.body.style.overflow = originalOverflow;
       for (const { element, wasInert } of background) element.inert = wasInert;
       if (restoreDrawerFocus.current && !desktop.matches) drawerButtonRef.current?.focus({ preventScroll: true });
+      if (restoreOnDesktop && desktop.matches) {
+        const active = document.activeElement;
+        // The mobile opener is hidden at this breakpoint, so use the
+        // desktop navigation's equivalent entry without opening its menu.
+        if (drawer.contains(active) || active === document.body || active === document.documentElement) {
+          dropdownButtonRef.current?.focus({ preventScroll: true });
+        }
+      }
       restoreDrawerFocus.current = false;
     };
   }, [dismissDrawer, isDrawerOpen]);
