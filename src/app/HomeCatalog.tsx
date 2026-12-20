@@ -261,7 +261,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // State: Audio TTS
   const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<HomeCatalogTopic | null>(null);
   const activeUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
-  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed'>('idle');
+  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended'>('idle');
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
   const audioToggle = React.useRef<HTMLButtonElement>(null);
@@ -663,7 +663,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     utterance.onend = () => {
       if (activeUtterance.current !== utterance) return;
       activeUtterance.current = null;
-      setTTSStatus('idle');
+      setTTSStatus('ended');
     };
     const fail = () => {
       if (activeUtterance.current !== utterance) return;

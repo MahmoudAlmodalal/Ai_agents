@@ -329,3 +329,58 @@ test('the reader restores keyboard focus after Stop without letting a previous e
   await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('natural audio completion offers replay and the full text without counting a manual stop as completion', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    const spoken: SpeechSynthesisUtterance[] = [];
+    Reflect.set(window, 'testExcerptEnd', (index: number) => spoken[index].dispatchEvent(new Event('end')));
+    Reflect.set(window, 'testExcerptText', () => spoken.map(item => item.text));
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speaking: true,
+      speak(item: SpeechSynthesisUtterance) {
+        spoken.push(item);
+        item.dispatchEvent(new Event('start'));
+      },
+      cancel() {},
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
+  await pause.focus();
+  const status = player.getByRole('status');
+  const end = (index: number) => page.evaluate(i => Reflect.get(window, 'testExcerptEnd')(i), index);
+  await end(0);
+  await expect(status).toHaveText('انتهى المقطع الصوتي، مش الدرس كامل. افتح النص لتكمّل الشرح.');
+  const replay = player.getByRole('button', { name: 'أعد تشغيل المقطع', exact: true });
+  await expect(replay).toBeFocused();
+  const written = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
+  await expect(written).toHaveAttribute('href', '/learn/project-idea-mvp#reader-explanation');
+  expect((await replay.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  await replay.press('Enter');
+  await expect(pause).toBeFocused();
+  await expect(status).toBeEmpty();
+  const played = await page.evaluate(() => Reflect.get(window, 'testExcerptText')() as string[]);
+  expect(played).toHaveLength(2);
+  expect(played[1]).toBe(played[0]);
+  await end(0);
+  await expect(pause).toBeFocused();
+  await expect(status).toBeEmpty();
+
+  const stop = player.getByRole('button', { name: 'إيقاف كامل', exact: true });
+  await stop.press('Enter');
+  await end(1);
+  await expect(stop).toBeFocused();
+  await expect(status).toBeEmpty();
+  await expect(replay).toHaveCount(0);
+  await expect(player.getByRole('button', { name: 'تشغيل القراءة', exact: true })).toBeVisible();
+  await written.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-explanation');
+  await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
+});

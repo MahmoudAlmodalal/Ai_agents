@@ -7,7 +7,7 @@ import { TopicItem } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
   currentTopic: Pick<TopicItem, 'slug' | 'number' | 'title'> | null;
-  status: 'idle' | 'pending' | 'playing' | 'paused' | 'failed';
+  status: 'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended';
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
@@ -39,9 +39,10 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   const playing = status === 'playing';
   const pending = status === 'pending';
   const failed = status === 'failed';
+  const ended = status === 'ended';
   if (!currentTopic && !playing) return null;
   const playbackLabel = playing ? 'إيقاف مؤقت' : status === 'paused' ? 'استئناف القراءة' :
-    pending ? 'بانتظار بدء القراءة' : failed ? 'جرّب تشغيل القراءة مرة ثانية' : 'تشغيل القراءة';
+    pending ? 'بانتظار بدء القراءة' : failed ? 'جرّب تشغيل القراءة مرة ثانية' : ended ? 'أعد تشغيل المقطع' : 'تشغيل القراءة';
   const sequenceHelp = !onPrev && !onNext ? 'ما في موضوع قبل أو بعد هذا الموضوع.' :
     !onPrev ? 'هذا أول موضوع بترتيب الدورة.' : !onNext ? 'هذا آخر موضوع بترتيب الدورة.' : 'السابق والتالي بيمشوا حسب ترتيب الدورة، مش نتائج البحث.';
 
@@ -164,8 +165,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
-      <div className={pending || failed ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
-        <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّرت القراءة الصوتية لهذا الدرس.' : ''}</p>
+      <div className={pending || failed || ended ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
+        <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّرت القراءة الصوتية لهذا الدرس.'
+          : ended ? 'انتهى المقطع الصوتي، مش الدرس كامل. افتح النص لتكمّل الشرح.' : ''}</p>
       </div>
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
       <p id={textHelpId} className="sr-only">فتح الشرح في نفس التبويب يوقف القراءة الصوتية.</p>
