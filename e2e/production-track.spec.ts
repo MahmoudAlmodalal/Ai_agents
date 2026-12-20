@@ -1769,3 +1769,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`saved date and export day examples link to the exact separate check (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18#release-export-day-boundary');
+      const exportHeading = page.locator('#release-export-day-boundary');
+      await expect(exportHeading).toBeFocused();
+      await expect(exportHeading).toBeInViewport();
+      const exportExample = exportHeading.locator('..');
+      const next = exportExample.getByRole('link', { name: 'راجع مثال تبديل اللغة قبل حفظ الموعد', exact: true });
+      expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await next.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-switch-locale-draft');
+      const savedHeading = page.locator('#qa-proof-switch-locale-draft');
+      await expect(savedHeading).toBeFocused();
+      await expect(savedHeading).toBeInViewport();
+      const savedExample = savedHeading.locator('..');
+      await expect(savedExample).toContainText('فحص أي واجب يدخل في تقرير يومي يظلّ منفصل');
+      await expect(page.locator('#qa-evidence-worksheet').locator('..')).not.toHaveAttribute('open');
+      const back = savedExample.getByRole('link', { name: 'افتح مثال توقيت يوم التقرير', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-export-day-boundary');
+      await expect(exportHeading).toBeFocused();
+      await expect(exportExample).toContainText('هداك فحص للمسودة وقراءة نفس السجل، مش لمحتوى التقرير');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

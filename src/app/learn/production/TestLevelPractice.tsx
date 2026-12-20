@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const choices = {
@@ -195,11 +195,13 @@ export function TestLevelPractice() {
           <div><dt>شو لازم تتأكّد منه؟</dt><dd>ثبّت النسخة والبيئة وشروط البداية، واستخدم حسابين وواجبين اصطناعيين. في كل لغة اختَر نفس اليوم بالتقويم، ثم اقرأ نفس السجل وتحقّق من اليوم مش من شكل أرقامه. عرض «١٣» بدل «13» اختلاف كتابة، مش اختلاف موعد.</dd></div>
           <div><dt>والتبديل أثناء كتابة المسودة؟</dt><dd>هذا فحص مستقل إذا كانت المواصفة بتطلبه. بدء الرحلة بواجهة عربية ما بيثبت إن الموعد يظل نفسه لما يغيّر الطالب اللغة قبل الحفظ. هاي فحوص مقترحة، مش نتيجة تشغيل لمشروعك.</dd></div>
         </dl>
-        <section className={styles.traceTakeaways} aria-labelledby="qa-proof-switch-locale-draft">
-          <h3 id="qa-proof-switch-locale-draft">غيّرت اللغة قبل الحفظ. هل تغيّر تنسيق التاريخ أو التاريخ نفسه؟</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={QA_LOCALE_SWITCH_ID}>
+          <h3 id={QA_LOCALE_SWITCH_ID} tabIndex={-1} className={styles.jumpTarget}>غيّرت اللغة قبل الحفظ. هل تغيّر تنسيق التاريخ أو التاريخ نفسه؟</h3>
           <p><strong>مثال افتراضي مستقل:</strong> اتفقنا إن تبديل اللغة يغيّر طريقة عرض التاريخ فقط. الطالب اختار ٤ يونيو ٢٠٢٦ من التقويم. ظهر <bdi dir="ltr"><code>06/04</code></bdi> في التنسيق الأول (الشهر/اليوم). على التنسيق الثاني (اليوم/الشهر)، المفروض يظهر <bdi dir="ltr"><code>04/06</code></bdi> لنفس اليوم.</p>
           <p>بعد التبديل ظلّ العرض <bdi dir="ltr"><code>06/04</code></bdi>. قراءة نفس الواجب بعد الحفظ رجّعت <bdi dir="ltr"><code>2026-04-06</code></bdi> بدل <bdi dir="ltr"><code>2026-06-04</code></bdi>. تغيّر اليوم المحفوظ، مش بس شكل الأرقام. أما لو فحصت النص على الشاشة فقط، ما بتقدر تحكم شو انحفظ.</p>
           <p>بفحصك، سجّل اليوم والشهر بالاسم قبل التبديل، والعرض بعده، واليوم المقروء من نفس السجل بعد الحفظ. لا تعد للحقل وتختار التاريخ مرة ثانية، عشان ما تخفي المشكلة اللي جاي تفحصها. إذا قراءة السجل ما انعملت، اكتب «الحفظ لم يُفحص». الأرقام للتدريب والفحص ما انعمل فعليًا.</p>
+          <p>هذا فحص لليوم المحفوظ بعد تبديل اللغة. حتى لو نجح، فحص أي واجب يدخل في تقرير يومي يظلّ منفصل: هناك بتراجع حدود الفترة والتوقيت وملف التصدير.</p>
+          <a href={RELEASE_EXPORT_DAY_PATH} className={styles.secondary}>افتح مثال توقيت يوم التقرير</a>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الحفظ حسب اللغة</a>
         <BackToQaExamples />

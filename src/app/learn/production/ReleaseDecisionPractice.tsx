@@ -1,7 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -227,14 +227,16 @@ export function ReleaseDecisionPractice() {
           <div><dt>اعمل فحص تقدر تعيده</dt><dd>حدّد المعرّفات المتوقّعة من بيانات اختبار معزولة قبل التنزيل، وتحقّق من اللي لازم يدخل واللي لازم يظل برّا. اطلب التقرير من الصفحة الثانية بنفس الفلتر وتحقّق من نفس المجموعة بدون تكرار. إعادة الفحص من الصفحة الثانية لم تُنفّذ في المثال.</dd></div>
           <div><dt>قرار الإصدار</dt><dd>إذا شمول كل النتائج المطابقة للفلتر شرط للإصدار، أوقفه: محتوى الملف خالف الشرط. لو عرفت العدد بس وما فتحت الصفوف، سجّل «محتوى الصفوف لم يُفحص»، مش «فشل» ولا «نجاح».</dd></div>
         </dl>
-        <section className={styles.traceTakeaways} aria-labelledby="release-export-day-boundary">
-          <h3 id="release-export-day-boundary">التقرير لليوم نفسه، بس اليوم محسوب بأي توقيت؟</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={RELEASE_EXPORT_DAY_ID}>
+          <h3 id={RELEASE_EXPORT_DAY_ID} tabIndex={-1} className={styles.jumpTarget}>التقرير لليوم نفسه، بس اليوم محسوب بأي توقيت؟</h3>
           <p><strong>مثال افتراضي منفصل:</strong> معيار التقرير هو الواجبات التي حُفظت يوم ١٢ يونيو بتوقيت ثابت <bdi dir="ltr">UTC+02:00</bdi>. نضمّ بداية اليوم ونستثني بداية اليوم التالي. لمقارنة سجلات الخدمة المكتوبة بتوقيت <bdi dir="ltr">UTC</bdi>، الفترة تبدأ عند <bdi dir="ltr">11 Jun 22:00 UTC</bdi> وتشمل هذه اللحظة، وتنتهي قبل <bdi dir="ltr">12 Jun 22:00 UTC</bdi>.</p>
           <dl className={styles.concepts}>
             <div><dt><bdi dir="ltr"><code>DAY-START</code></bdi></dt><dd>محفوظ عند بداية الفترة بالضبط، فالمتوقّع يظهر في ملف يوم ١٢.</dd></div>
             <div><dt><bdi dir="ltr"><code>DAY-END</code></bdi></dt><dd>محفوظ عند بداية يوم ١٣ بالتوقيت المتفق عليه، فالمتوقّع ما يظهر في ملف يوم ١٢.</dd></div>
           </dl>
           <p>إذا الملف طلع بصف واحد لكن فيه <bdi dir="ltr"><code>DAY-END</code></bdi> بدل <bdi dir="ltr"><code>DAY-START</code></bdi>، العدد طابق وعضوية الصفوف خالفت الشرط. هذا ما بيثبت سبب الخلل. في مشروعك سجّل أي وقت اعتمدت (وقت الحفظ هون، مش وقت آخر تعديل) وحدود الفترة بأوقاتها، وقارن المعرّفات في الملف الفعلي. إذا التوقيت أو حقل الوقت غير محسوم، وثّق السؤال قبل الحكم على الملف.</p>
+          <p>مطابقة التقرير للفترة ما بتثبت إن الطالب حفظ نفس يوم التسليم لما غيّر اللغة قبل الحفظ. هداك فحص للمسودة وقراءة نفس السجل، مش لمحتوى التقرير.</p>
+          <a href={QA_LOCALE_SWITCH_PATH} className={styles.secondary}>راجع مثال تبديل اللغة قبل حفظ الموعد</a>
         </section>
         <p>الملف والسجلات للتوضيح؛ ما شغّلنا تصديرًا حقيقيًا.</p>
         <div className={styles.evidenceSheetActions}>
