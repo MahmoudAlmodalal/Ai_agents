@@ -7,21 +7,26 @@ for (const width of [320, 1280]) {
     const input = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
     await expect(input).toBeVisible();
     await expect(input).toHaveAccessibleDescription(/الخطوة ٢٦/);
-    const spacing = await input.evaluate(element => {
-      const icon = element.closest('label')?.querySelector('svg');
-      if (!icon) throw new Error('Search icon missing');
-      const field = element.getBoundingClientRect();
-      const glyph = icon.getBoundingClientRect();
-      const css = getComputedStyle(element);
-      return {
-        direction: css.direction,
-        clearance: parseFloat(css.paddingInlineStart) - (field.right - glyph.left),
-        centerOffset: Math.abs((field.top + field.height / 2) - (glyph.top + glyph.height / 2)),
-      };
-    });
-    expect(spacing.direction).toBe('rtl');
-    expect(spacing.clearance).toBeGreaterThanOrEqual(4);
-    expect(spacing.centerOffset).toBeLessThanOrEqual(2);
+    const shell = input.locator('..');
+    const icon = shell.locator('svg');
+    await expect(input).toHaveAttribute('dir', 'auto');
+    await expect(shell).toHaveCSS('direction', 'rtl');
+    for (const [query, direction] of [
+      ['docs/SRS.md · متطلبات', 'ltr'],
+      ['متطلبات · docs/SRS.md', 'rtl'],
+    ] as const) {
+      await input.fill(query);
+      await expect(input).toHaveValue(query);
+      await expect(input).toHaveCSS('direction', direction);
+      await expect(input).toHaveCSS('text-align', 'start');
+      const field = (await input.boundingBox())!;
+      const glyph = (await icon.boundingBox())!;
+      expect(field.height).toBeGreaterThanOrEqual(44);
+      expect(glyph.x - (field.x + field.width)).toBeGreaterThanOrEqual(4);
+      expect(Math.abs((field.y + field.height / 2) - (glyph.y + glyph.height / 2))).toBeLessThanOrEqual(2);
+      await expect(input).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
     await input.fill('٢٦');
     await expect(input).toBeFocused();
     await expect(input).toHaveValue('٢٦');

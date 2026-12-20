@@ -296,11 +296,12 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <div className="min-w-0 sm:col-span-2 lg:col-span-2">
             <label className="block">
               <span className="sr-only">ابحث في البرومبتات</span>
-              <span className="relative block">
-                <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+              <span dir="rtl" className="flex min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 focus-within:ring-2 focus-within:ring-emerald-500">
+                <Search className="pointer-events-none h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
                 <input
                   ref={searchInput}
                   type="search"
+                  dir="auto"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   onKeyDown={(event) => {
@@ -318,7 +319,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                     }
                   }}
                   placeholder="ابحث بالعنوان أو رقم الخطوة أو اسم الملف…"
-                  className="block w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] py-3 ps-10 pe-3 text-sm text-[var(--text-main)] outline-none transition focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  className="min-h-[44px] min-w-0 flex-1 bg-transparent text-start text-sm text-[var(--text-main)] outline-none"
                   aria-label="ابحث في البرومبتات"
                   aria-describedby="prompt-search-hint"
                   aria-keyshortcuts="Enter Escape"
