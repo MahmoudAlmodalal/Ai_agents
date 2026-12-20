@@ -576,3 +576,42 @@ test('mixed release samples do not turn three saves into three confirmed candida
     await context.close();
   }
 });
+
+test('a passed release candidate does not inherit approval after its rollback condition changes', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'النسخة التي خدمت الاختبار', exact: true }).press('Enter');
+    const start = page.locator('#release-observed-build');
+    await expect(start).toBeFocused();
+    const details = start.locator('..');
+    if (await details.getAttribute('open') === null) await start.press('Enter');
+    const example = details.getByRole('region', { name: 'النسخة الجديدة نجحت بالفحص. هل موافقة النسخة القديمة بتكفي؟' });
+    await expect(example.getByRole('heading', { name: 'نفس النسخة ونفس الموافقة. شو لو شرط التراجع تغيّر؟', exact: true })).toBeVisible();
+    await expect(example).toContainText('النسخة نفسها ما تغيّرت');
+    await expect(example).toContainText('خلي نتيجة فحص الحفظ كما هي');
+    await expect(example).toContainText('الموافقة مشروطة، وجاهزية مسؤول التراجع لم تتأكّد');
+    await expect(example).toContainText('علّق النشر وارجع لصاحب القرار');
+    await expect(example).toContainText('ما صار نشر أو تمرين تراجع فعلي');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق صلاحية قرار النشر' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const worksheet = sheet.locator('..');
+    const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا كانت الموافقة مشروطة: \[الشرط ومرجعه، ما تغيّر قبل النشر/);
+    await expect(source).not.toHaveValue(/صار الأساسي غير متاح|جاهزية مسؤول التراجع لم تتأكّد/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await file.path())!, 'utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
