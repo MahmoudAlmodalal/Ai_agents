@@ -73,7 +73,7 @@ test.describe('External video resources on Topic reading surfaces', () => {
     });
   }
 
-  test('Saved topics counts external references rather than playable files', async ({ page }) => {
+  test('Saved topics counts external references rather than playable files', async ({ page, context }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     // Navigate to topic and wait for service worker controller if available
     await page.goto(topicPath);
@@ -107,9 +107,14 @@ test.describe('External video resources on Topic reading surfaces', () => {
     await expect(videoScope.getByRole('link')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-    // Open the saved topic reader
+    // Open a fresh offline document, not an already-open online tab.
+    await context.setOffline(true);
     const readBtn = savedEntry.getByRole('link', { name: 'قراءة الدرس' });
-    await readBtn.click();
+    const [offlinePage] = await Promise.all([
+      page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === topicPath),
+      readBtn.press('Enter'),
+    ]);
+    expect(offlinePage.fromServiceWorker()).toBe(true);
     await expect(page).toHaveURL(new RegExp(`${topicPath}$`));
 
     // Video resource still displays honest candidate warning and online requirement
@@ -118,6 +123,15 @@ test.describe('External video resources on Topic reading surfaces', () => {
     await expect(videoSection.getByRole('status')).toContainText('مرشح — بانتظار المراجعة');
     await expect(videoSection.locator('a')).toHaveCount(0);
     await expect(videoSection).toContainText('يتطلب المصدر الخارجي اتصالاً بالإنترنت، ولا يتوفر دون اتصال');
+    const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+    await contents.getByRole('link', { name: 'مراجع الفيديو وبدائلها' }).press('Enter');
+    await expect(page.locator('#reader-video-resources')).toBeFocused();
+    await page.keyboard.press('Tab');
+    const textAlternative = page.getByRole('link', { name: 'ارجع للشرح المكتوب', exact: true });
+    await expect(textAlternative).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(topicPath + '#reader-explanation');
+    await expect(page.locator('#reader-explanation')).toBeFocused();
   });
 
 });
@@ -133,9 +147,20 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(candidate).toHaveAttribute('data-video-state', 'candidate');
       await expect(candidate.getByRole('link')).toHaveCount(0);
       await expect(alternatives).toContainText('الفيديو اختياري');
+      const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
+      const goToVideos = contents.getByRole('link', { name: 'مراجع الفيديو وبدائلها', exact: true });
+      await expect(goToVideos).toHaveAccessibleDescription(/ما بيفتح فيديو ولا موقع ثاني/);
+      expect((await goToVideos.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await goToVideos.press('Enter');
+      await expect(page).toHaveURL(topicPath + '#reader-video-resources');
+      await expect(page.locator('#reader-video-resources')).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(alternatives.getByRole('link', { name: 'ارجع للشرح المكتوب' })).toBeFocused();
+
       const targets = [
         ['ارجع للشرح المكتوب', 'reader-explanation'],
         ['انتقل للفحص الذاتي', 'reader-quiz'],
+        ['ارجع لفهرس الدرس', 'reader-contents'],
       ] as const;
       const documents: string[] = [];
       page.on('request', request => {

@@ -93,6 +93,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   const instanceId = React.useId().replace(/:/gu, '');
   const quizHeadingId = readerAnchors ? READER_ANCHORS.quiz : `${instanceId}-quiz`;
   const rubricHeadingId = readerAnchors ? READER_ANCHORS.rubric : `${instanceId}-rubric`;
+  const videosHeadingId = readerAnchors ? READER_ANCHORS.videos : `${instanceId}-videos`;
   const rubricOutputId = (id: string) => `${rubricHeadingId}-output-${id}`;
   const rubricCriterionId = (id: string) => `${rubricHeadingId}-criterion-${id}`;
   const activityHeadingClass = 'text-lg font-black text-[var(--text-main)] scroll-mt-28 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
@@ -329,13 +330,14 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         </article>)}
       </section>}
 
-      <section aria-labelledby={`${instanceId}-videos`} className="space-y-3">
-        <h3 id={`${instanceId}-videos`} className="font-black text-[var(--text-main)]">موارد فيديو خارجية</h3>
+      <section aria-labelledby={videosHeadingId} className="space-y-3">
+        <h3 id={videosHeadingId} tabIndex={readerAnchors ? -1 : undefined} className={activityHeadingClass}>موارد فيديو خارجية</h3>
         {readerAnchors && <nav aria-label="بدائل الفيديو في هذا الدرس" className="no-print min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
           <p className="text-sm leading-6 text-[var(--text-muted)]">الفيديو اختياري. بتقدر تكمل نص الدرس أو تراجع فهمك من هون، بدون فتح مصدر خارجي.</p>
           <div className="mt-1 flex flex-wrap gap-x-2">
             <a href={`#${READER_ANCHORS.explanation}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للشرح المكتوب</a>
             {content.quiz.questions.length > 0 && <a href={`#${quizHeadingId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للفحص الذاتي</a>}
+            {content.candidateVideos.length > 0 && <a href={`#${READER_ANCHORS.contents}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس الدرس</a>}
           </div>
         </nav>}
         {content.candidateVideos.length > 0 ? <>

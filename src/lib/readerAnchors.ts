@@ -13,6 +13,7 @@ export const READER_ANCHORS = {
   print: 'reader-print',
   diagram: 'reader-diagram',
   practice: 'reader-practice',
+  videos: 'reader-video-resources',
   quiz: 'reader-quiz',
   rubric: 'reader-rubric',
   checklist: 'reader-checklist',

@@ -248,6 +248,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {glossary.length > 0 && <li>
               <a href={`#${READER_ANCHORS.glossary}`} className={projectActionClass}>مصطلحات هذا الدرس</a>
             </li>}
+            {Boolean(learningContent?.candidateVideos.length) && <li>
+              <a href={`#${READER_ANCHORS.videos}`} className={projectActionClass} aria-describedby="reader-video-index-scope">مراجع الفيديو وبدائلها</a>
+              <span id="reader-video-index-scope" className="sr-only">بينقلك لقسم داخل هذا الدرس. ما بيفتح فيديو ولا موقع ثاني.</span>
+            </li>}
             <li>
               <a href={`#${READER_ANCHORS.neighbors}`} className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 التنقّل بين الدروس
