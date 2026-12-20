@@ -14,9 +14,14 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
   const worksheet = practiceHref ? PRODUCTION_WORKSHEETS.find(item => item.artifact === filename) : undefined;
   const text = useRef<HTMLTextAreaElement>(null);
   const copyButton = useRef<HTMLButtonElement>(null);
+  const selectButton = useRef<HTMLButtonElement>(null);
+  const dismissButton = useRef<HTMLButtonElement>(null);
   const pending = useRef(false);
+  const revision = useRef(0);
   const [ready, setReady] = useState(false);
-  const [status, setStatus] = useState<'idle' | 'pending' | 'copied' | 'manual' | 'selected'>('idle');
+  const [copying, setCopying] = useState(false);
+  const [showManual, setShowManual] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'copied' | 'manual' | 'selected'>('idle');
   useEffect(() => setReady(true), []);
 
   function select() {
@@ -34,21 +39,31 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
   async function copy() {
     if (pending.current) return;
     pending.current = true;
-    setStatus('pending');
+    const attempt = ++revision.current;
+    setCopying(true);
+    const stillCurrent = () => attempt === revision.current && copyButton.current?.isConnected;
     try {
       await navigator.clipboard.writeText(template);
+      if (!stillCurrent()) return;
+      const active = document.activeElement;
+      // Keep existing manual controls and selection intact if the learner is using them.
+      if (active !== text.current && active !== selectButton.current && active !== dismissButton.current) setShowManual(false);
       setStatus('copied');
     } catch {
-      const selected = document.activeElement === copyButton.current && select();
+      if (!stillCurrent()) return;
+      const selected = Boolean(text.current && hasFullSelection(text.current)) ||
+        (document.activeElement === copyButton.current && select());
+      setShowManual(true);
       setStatus(selected ? 'selected' : 'manual');
     } finally {
       pending.current = false;
+      setCopying(false);
     }
   }
 
-  const showManual = status === 'selected' || status === 'manual';
-
   function dismissManual() {
+    revision.current += 1;
+    setShowManual(false);
     setStatus('idle');
     copyButton.current?.focus();
   }
@@ -61,9 +76,8 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
     dismissManual();
   }
 
-  const notice = {
+  const notice = copying ? 'جارٍ نسخ القالب…' : {
     idle: '',
-    pending: 'جارٍ نسخ القالب…',
     copied: 'تم نسخ القالب.',
     manual: 'تعذّر النسخ التلقائي. حدّد القالب وانسخه يدويًا.',
     selected: 'تعذّر النسخ التلقائي. القالب محدّد لتنسخه يدويًا.',
@@ -86,10 +100,10 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         onKeyDown={onManualEscape}
       />
       <div className={styles.evidenceSheetActions}>
-        <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
+        <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={copying || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
         {showManual && <>
-          <button type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>
-          <button type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={dismissManual}>إغلاق مساعدة النسخ اليدوي</button>
+          <button ref={selectButton} type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>
+          <button ref={dismissButton} type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={dismissManual}>إغلاق مساعدة النسخ اليدوي</button>
         </>}
         {filename && <a className={`${styles.secondary} ${styles.worksheetDownload}`}
           download={filename}

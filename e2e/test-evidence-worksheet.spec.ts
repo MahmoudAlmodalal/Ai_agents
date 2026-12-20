@@ -867,3 +867,65 @@ test('the QA pagination example checks row identity independently of the total',
     await context.close();
   }
 });
+
+test('clipboard retry does not remove manual worksheet selection or undo its dismissal', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => {
+        Reflect.set(window, 'worksheetAttempts', ++attempts);
+        if (attempts === 2 || attempts === 3) return new Promise<void>((resolve, reject) => {
+          Reflect.set(window, 'settleWorksheetCopy', (success: boolean) => success ? resolve() : reject(new DOMException('Blocked', 'NotAllowedError')));
+        });
+        return Promise.reject(new DOMException('Blocked', 'NotAllowedError'));
+      },
+    } });
+  });
+  await page.goto('/learn/production/15#qa-evidence-worksheet');
+  const panel = page.locator('#qa-evidence-worksheet').locator('..');
+  const copy = panel.getByRole('button', { name: 'نسخ القالب', exact: true });
+  const select = panel.getByRole('button', { name: 'تحديد القالب للنسخ', exact: true });
+  const close = panel.getByRole('button', { name: 'إغلاق مساعدة النسخ اليدوي', exact: true });
+  const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  const status = panel.getByRole('status');
+  const original = await field.inputValue();
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(select).toBeVisible();
+
+  await copy.press('Enter');
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toHaveText('جارٍ نسخ القالب…');
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => Reflect.get(window, 'worksheetAttempts'))).toBe(2);
+  await page.keyboard.press('Tab');
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(field).toBeFocused();
+  await expect.poll(() => field.evaluate((node: HTMLTextAreaElement) => node.selectionEnd - node.selectionStart)).toBe(original.length);
+  await page.evaluate(() => Reflect.get(window, 'settleWorksheetCopy')(true));
+  await expect(status).toHaveText('تم نسخ القالب.');
+  await expect(field).toBeFocused();
+  expect(await field.evaluate((node: HTMLTextAreaElement) => node.selectionEnd - node.selectionStart)).toBe(original.length);
+
+  await copy.press('Enter');
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await close.press('Escape');
+  await expect(copy).toBeFocused();
+  await expect(select).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => Reflect.get(window, 'worksheetAttempts'))).toBe(3);
+  await page.evaluate(() => Reflect.get(window, 'settleWorksheetCopy')(false));
+  await expect(copy).toBeEnabled();
+  await expect(select).toHaveCount(0);
+  await expect(field).toHaveValue(original);
+  await expect(status).toBeEmpty();
+
+  await copy.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(select).toBeVisible();
+  expect(await page.evaluate(() => Reflect.get(window, 'worksheetAttempts'))).toBe(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
