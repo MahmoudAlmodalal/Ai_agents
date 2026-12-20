@@ -65,6 +65,13 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
       const vw = document.documentElement.clientWidth;
       const vh = window.innerHeight;
       const anchor = trigger.getBoundingClientRect();
+      if (anchor.bottom <= 0 || anchor.top >= vh || anchor.right <= 0 || anchor.left >= vw) {
+        // Don't leave a detached term definition covering an unrelated card.
+        // If its controls had focus, keep keyboard order without undoing the scroll.
+        if (panel.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+        setMode('closed');
+        return;
+      }
       const width = Math.min(vw - offset * 2, vw < 640 ? 288 : 320);
       panel.style.width = `${width}px`;
       panel.style.maxHeight = `${vh - offset * 2}px`;

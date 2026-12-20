@@ -962,3 +962,30 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a term definition closes when scrolling leaves its trigger offscreen without undoing the scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const term = page.locator('.home-lesson-card').getByRole('button', { name: 'MVP', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: /MVP/ });
+  await term.scrollIntoViewIfNeeded();
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await expect(term).toHaveAttribute('aria-expanded', 'true');
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(319, 590);
+  await page.mouse.wheel(0, 1300);
+  await expect.poll(() => term.evaluate(element => element.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toBeFocused();
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(before + 500);
+
+  await term.scrollIntoViewIfNeeded();
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(term).toBeFocused();
+});
