@@ -616,8 +616,18 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       </ActivitySection>
 
       <ActivitySection testId="section-bookmarks" title="المفضلة" icon={Heart} description="الموضوعات التي وضعتها في المفضلة، مستقلة عن الزيارات والاختبارات والتقييم العملي.">
-        {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} className="flex items-center gap-2 rounded-xl bg-[var(--bg-card-subtle)] p-3"><Heart className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" /><TopicLink topic={topic} /></li>)}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.bookmarkStatus, unresolvedBookmarks.length ? 'في مفضلة محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد موضوعات مفضلة محفوظة.', 'تعذرت قراءة قائمة المفضلة كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
-        <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">المفضلة بتعرض روابط، مش نسخ للقراءة بدون نت. قائمة النسخ المحفوظة بتفحص شو موجود في المتصفح الحالي.</p>
+        {validBookmarks.length ? <ul className="space-y-2">{validBookmarks.map((topic) => <li key={topic.slug} className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-[var(--bg-card-subtle)] p-3">
+          <div id={`dashboard-bookmark-title-${topic.slug}`} className="flex min-w-0 flex-wrap items-center gap-2">
+            <Heart className="h-4 w-4 shrink-0 text-rose-500" aria-hidden="true" />
+            <TopicLink topic={topic} />
+          </div>
+          <a href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.saveTools}`}
+            aria-describedby={`dashboard-bookmark-title-${topic.slug} dashboard-bookmark-save-help`}
+            className="inline-flex min-h-[44px] items-center rounded-md px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            افتح أدوات حفظ الدرس<span className="sr-only"> رقم <bdi dir="ltr">{topic.number}</bdi></span>
+          </a>
+        </li>)}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.bookmarkStatus, unresolvedBookmarks.length ? 'في مفضلة محفوظة، بس ما قدرنا نربطها بمواضيع الفهرس الحالي.' : 'لا توجد موضوعات مفضلة محفوظة.', 'تعذرت قراءة قائمة المفضلة كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
+        <p id="dashboard-bookmark-save-help" className="mt-3 text-sm leading-6 text-[var(--text-muted)]">المفضلة بتعرض روابط، مش نسخ للقراءة بدون نت. فتح أدوات الحفظ ما بينزّل الدرس لحاله؛ الحفظ يحتاج إنترنت وتأكيد اكتماله. قائمة النسخ المحفوظة بتفحص شو موجود في المتصفح الحالي.</p>
         <a href="/saved" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قائمة الدروس المحفوظة بدون إنترنت</a>
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة السجل: {describeStorage(snapshot.bookmarkStatus)}.</p>
         {unresolvedBookmarks.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>معرّفات تاريخية لم تُحل:</strong> {unresolvedBookmarks.join('، ')}.</div>}

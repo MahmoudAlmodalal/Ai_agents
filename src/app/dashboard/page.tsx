@@ -14,12 +14,12 @@ export const metadata: Metadata = {
 export default function DashboardPage() {
   // Only version and display fields needed to interpret local records.
   const topics: DashboardTopic[] = getAllTopics().map(topic => {
-    const { slug, title, checklist } = topic;
+    const { slug, title, number, checklist } = topic;
     const content = getTopicLearningContent(slug);
-    if (!content) return { slug, title, checklist };
+    if (!content) return { slug, title, number, checklist };
     const { quiz, practicalAssessment: assessment } = content;
     return {
-      slug, title, checklist,
+      slug, title, number, checklist,
       readingPlace: { version: content.contentVersion, sections: readerPlacesForTopic(topic, true) },
       quiz: {
         id: quiz.id, version: quiz.version, title: quiz.title,

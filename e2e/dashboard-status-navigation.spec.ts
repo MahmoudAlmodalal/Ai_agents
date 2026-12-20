@@ -261,3 +261,32 @@ test('an unread visit history stays unknown and is not labeled as unlinked', asy
   await expect(page.getByRole('link', { name: 'افتح سجل الزيارات الأخيرة', exact: true })).toHaveCount(0);
   await expect(page.getByTestId('section-recent-views')).toContainText('لا يمكن تأكيد عدم وجود سجل');
 });
+
+test('a favorite opens its own save tools without downloading a lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const key = 'engineering_guide_bookmarks';
+  const value = '["project-idea-mvp","discovery-grill-me","legacy-unlinked-fixture"]';
+  await page.goto('/dashboard');
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [key, value]);
+  await page.reload();
+  const section = page.getByTestId('section-bookmarks');
+  const actions = section.getByRole('link', { name: /^افتح أدوات حفظ الدرس رقم/ });
+  await expect(actions).toHaveCount(2);
+  const first = actions.nth(0);
+  const second = actions.nth(1);
+  await expect(first).toHaveAttribute('href', '/learn/project-idea-mvp#reader-save-tools');
+  await expect(second).toHaveAttribute('href', '/learn/discovery-grill-me#reader-save-tools');
+  await expect(second).toHaveAccessibleDescription(/Grill Me.*فتح أدوات الحفظ ما بينزّل الدرس لحاله/);
+  expect((await second.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await second.press('Enter');
+  await expect(page).toHaveURL('/learn/discovery-grill-me#reader-save-tools');
+  const tools = page.getByRole('group', { name: 'قسم حفظ نسخة الدرس', exact: true });
+  await expect(tools).toBeFocused();
+  await expect(tools).toBeInViewport();
+  await expect(tools.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true })).toBeVisible();
+  await expect(tools.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toHaveCount(0);
+  await page.goto('/saved');
+  await expect(page.getByText('لا توجد مواضيع محفوظة حالياً')).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(value);
+});
