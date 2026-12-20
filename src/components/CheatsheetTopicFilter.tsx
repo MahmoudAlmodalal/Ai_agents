@@ -100,12 +100,13 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
                   const result = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary');
                   if (!result) return;
                   event.preventDefault();
-                  result.focus();
+                  result.focus({ preventScroll: true });
+                  result.scrollIntoView({ behavior: 'instant', block: 'center' });
                 }
               }}
-              className={`min-h-11 min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] ${focusRing}`}
+              className={`min-h-[44px] min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`}
             />
-            {query && <button type="button" onClick={clear} className={`min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
+            {query && <button type="button" onClick={clear} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
           <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
@@ -122,6 +123,9 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
           </section>}
         </div>
       )}
+      {!interactive && <p className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
+        إذا البحث مش متاح، كل الدروس موجودة بالقائمة أدناه. افتح عنوان الدرس لتشوف ملف المخرج والبرومبت المرتبط إذا وُجد.
+      </p>}
       {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}>{content}</div>)}
     </div>
   );

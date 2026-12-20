@@ -170,7 +170,7 @@ test.describe('Cheatsheet Page E2E', () => {
   });
 
   test('finds exact numbers and output paths on mobile without resetting expanded details', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 800 });
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/cheatsheet#cheatsheet-topics');
     const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
     const search = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
@@ -180,6 +180,8 @@ test.describe('Cheatsheet Page E2E', () => {
 
     await search.fill('۰۴');
     await expect(visibleCards).toHaveCount(1);
+    const clear = directory.getByRole('button', { name: 'مسح البحث' });
+    for (const control of [search, clear]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(directory.getByRole('status')).toHaveText('المعروض: 1 من 58 درسًا');
     await expect(srs).toBeVisible();
     await page.keyboard.press('Tab');
@@ -196,6 +198,10 @@ test.describe('Cheatsheet Page E2E', () => {
     await search.fill('docs/SRS.md');
     await expect(srs).toBeVisible();
     await expect(srs).toHaveAttribute('open', '');
+    await search.press('Enter');
+    await expect(summary).toBeFocused();
+    await expect(srs).toHaveAttribute('open', '');
+    expect((await summary.boundingBox())!.y).toBeGreaterThan(120);
     await search.fill('not-an-output-123.md');
     await expect(visibleCards).toHaveCount(0);
     await expect(directory.getByRole('status')).toContainText('ما لقينا درس مطابق');
@@ -207,16 +213,17 @@ test.describe('Cheatsheet Page E2E', () => {
     await expect(search).toHaveValue('');
     await expect(visibleCards).toHaveCount(58);
     await expect(srs).toHaveAttribute('open', '');
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('lists all native topic details with JavaScript disabled', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
       await page.goto('/cheatsheet#cheatsheet-topics');
       const directory = page.getByRole('region', { name: 'برومبت الموضوع ومخرجه' });
       await expect(directory.getByRole('searchbox')).toHaveCount(0);
+      await expect(directory.getByText('إذا البحث مش متاح، كل الدروس موجودة بالقائمة أدناه.', { exact: false })).toBeVisible();
       await expect(directory.locator('details:visible')).toHaveCount(58);
       const first = directory.locator('details').first();
       await first.locator('summary').click();
@@ -225,6 +232,7 @@ test.describe('Cheatsheet Page E2E', () => {
       await plan.locator('summary').press('Enter');
       await expect(plan.getByRole('link', { name: 'خطة تنفيذ الواجهة على مراحل' }))
         .toHaveAttribute('href', '/prompts/prompt-31-frontend-phased-implementation-plan');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
