@@ -331,3 +331,34 @@ test('the matching save request does not make a differing saved field pass', asy
     await context.close();
   }
 });
+
+test('matching attachment name and size do not prove that the replacement was downloaded', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14');
+    const worksheet = page.locator('#integration-review-worksheet');
+    await worksheet.press('Enter');
+    const summary = page.locator('#integration-attachment-content');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('notes.txt');
+    await expect(example).toContainText('FINAL-B');
+    await expect(example).toContainText('رجّع DRAFT-A');
+    await expect(example).toContainText('شرط الاستبدال فشل في المثال');
+    await expect(example).toContainText('ما رفعنا أو نزّلنا ملفات من خدمة حقيقية');
+    const fieldLink = example.getByRole('link', { name: 'سجّل دليل محتوى المرفق في القالب', exact: true });
+    expect((await fieldLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await fieldLink.press('Enter');
+    const field = page.locator('#integration-review-template');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(/إذا استبدلت مرفقًا:.*محتوى ما نُزّل أو لم يُفحص.*منفصلة عن المحتوى/);
+    await expect(field).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+    await expect(field).not.toHaveValue(/FINAL-B|DRAFT-A|notes\.txt/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
