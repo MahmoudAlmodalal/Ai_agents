@@ -377,3 +377,41 @@ test('BorrowHub does not report a blocked automatic selection as successful', as
   expect(await field.evaluate((el: HTMLTextAreaElement) => el.selectionStart === el.selectionEnd)).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('BorrowHub serializes the diagram and review clipboard writes without shifting focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const calls: Array<{ value: string; resolve: () => void; reject: (error: Error) => void }> = [];
+    Object.assign(window, { borrowHubClipboardCalls: calls });
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (value: string) => new Promise<void>((resolve, reject) => calls.push({ value, resolve, reject })) },
+    });
+  });
+  type CopyFixture = Window & { borrowHubClipboardCalls: Array<{ value: string; resolve: () => void; reject: (error: Error) => void }> };
+  const readCalls = () => page.evaluate(() => (window as unknown as CopyFixture).borrowHubClipboardCalls.map(call => call.value));
+  await page.goto('/borrowhub');
+  const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
+  const review = page.getByRole('region', { name: 'برومبت مراجعة الحالة', exact: true });
+  const diagramCopy = diagram.getByRole('button', { name: 'نسخ كود مسار الطالب' });
+  const reviewCopy = review.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
+  await diagramCopy.press('Enter');
+  await reviewCopy.press('Enter');
+  expect(await readCalls()).toEqual([await diagram.locator('pre').textContent()]);
+  await expect(diagram.getByRole('status')).toHaveText('جارٍ نسخ كود مسار الطالب…');
+  await expect(diagramCopy).toHaveAttribute('aria-disabled', 'true');
+  await expect(reviewCopy).toHaveAttribute('aria-disabled', 'true');
+  await page.evaluate(() => (window as unknown as CopyFixture).borrowHubClipboardCalls[0].resolve());
+  await expect(diagram.getByRole('status')).toHaveText('تم النسخ إلى الحافظة.');
+  await expect(reviewCopy).toBeFocused();
+  await expect(reviewCopy).toBeEnabled();
+  await reviewCopy.press('Enter');
+  await expect(review.getByRole('status')).toHaveText('جارٍ نسخ برومبت المراجعة…');
+  expect(await readCalls()).toEqual([await diagram.locator('pre').textContent(), reviewPrompt]);
+  await page.evaluate(() => (window as unknown as CopyFixture).borrowHubClipboardCalls[1].reject(new Error('Clipboard blocked')));
+  await expect(review.getByRole('status')).toContainText('تعذّر النسخ التلقائي');
+  await expect(review.getByRole('textbox', { name: 'برومبت المراجعة للنسخ اليدوي' })).toHaveValue(reviewPrompt);
+  await expect(reviewCopy).toBeFocused();
+  await expect(diagramCopy).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
