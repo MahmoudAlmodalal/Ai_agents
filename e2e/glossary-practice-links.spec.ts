@@ -189,7 +189,7 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/glossary#term-request-id');
       const definition = page.locator('#term-request-id').locator('..');
-      if (javaScriptEnabled) await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill('معرف السجل');
+      if (javaScriptEnabled) await page.getByRole('searchbox', { name: 'ابحث في المصطلحات' }).fill('معرف الطلب');
       await expect(definition).toContainText('معرّف السجل فيعرّف الواجب المخزّن');
       await expect(definition).toContainText('ما يثبت الحفظ ولا يمنع التكرار');
       await definition.getByRole('link', { name: 'راجع مثال مطابقة الطلب قبل تأكيد الحفظ' }).press('Enter');
@@ -415,3 +415,43 @@ test('the GitHub and Pull Request definitions reach different examples without s
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`record ID has its own definition and exact readback example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto(javaScriptEnabled ? '/glossary' : '/glossary#term-record-id');
+      const heading = page.locator('#term-record-id');
+      const definition = heading.locator('..');
+      if (javaScriptEnabled) {
+        const field = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+        for (const term of ['معرّف السجل', 'Record ID']) {
+          await field.fill(term);
+          await field.press('Enter');
+          await expect(heading).toBeFocused();
+          await expect(page.locator('#term-request-id')).toHaveCount(0);
+        }
+      } else await expect(heading).toBeFocused();
+      await expect(definition).toContainText('واجبان ممكن يكون لهم نفس العنوان');
+      await expect(definition).toContainText('مش إنك عرفت أي طلب غيّره');
+      const example = definition.getByRole('link', { name: 'شوف كيف تقرأ نفس الواجب من غير ما تفترض أي طلب غيّره' });
+      const url = await example.getAttribute('href');
+      expect(url).toMatch(/^\/learn\/production\/14#/);
+      expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await example.press('Enter');
+      await expect(page).toHaveURL(url!);
+      const destination = page.locator('#' + url!.split('#')[1]);
+      await expect(destination).toBeFocused();
+      const panel = destination.locator('..');
+      if (await panel.getAttribute('open') === null) await destination.press('Enter');
+      await expect(panel).toContainText('نتيجة طلب التبويب الأول غير مؤكّدة');
+      await panel.getByRole('link', { name: 'افتح تعريف معرّف السجل', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/glossary#term-record-id');
+      await expect(heading).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

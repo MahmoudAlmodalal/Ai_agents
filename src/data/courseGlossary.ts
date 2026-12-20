@@ -1,5 +1,5 @@
 import { GLOSSARY_TOOLTIP_TERMS } from './glossaryTerms';
-import { RECORD_VERSION_GLOSSARY_ID, SAVE_RESPONSE_AFTER_EDIT_ID, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
+import { RECORD_VERSION_GLOSSARY_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID } from '@/src/lib/productionAnchors';
 
 interface GlossaryTerm {
   term: string;
@@ -244,10 +244,19 @@ export const SUPPLEMENTAL_LESSON_TERMS = [
     term: 'Request ID',
     label: 'معرّف الطلب (Request ID)',
     meaning: 'يعرّف الطلب الذي وصل للخدمة، أما معرّف السجل فيعرّف الواجب المخزّن. أكثر من طلب قد يتعامل مع نفس الواجب. معرّف الطلب يساعدك تربط نتيجة المتابعة بالطلب المقصود إذا كانت الخدمة توثّق هذه العلاقة. وجوده لحاله ما يثبت الحفظ ولا يمنع التكرار.',
-    aliases: ['معرف الطلب', 'معرف السجل', 'request identifier', 'record id'],
+    aliases: ['معرف الطلب', 'request identifier'],
     anchor: 'term-request-id',
     href: '/learn/production/14#save-preview-title',
     cta: 'راجع مثال مطابقة الطلب قبل تأكيد الحفظ',
+  },
+  {
+    term: 'Record ID',
+    label: 'معرّف السجل (Record ID)',
+    meaning: 'القيمة اللي بتحدد أي سجل تقرأ أو تعدّل. واجبان ممكن يكون لهم نفس العنوان، وكل واحد له معرّفه. أكثر من محاولة ممكن تعدّل نفس السجل، فمطابقة معرّف السجل بتأكد إنك بتقارن الواجب المقصود، مش إنك عرفت أي طلب غيّره أو إن كل حقل انحفظ صح.',
+    aliases: ['معرف السجل', 'معرف الواجب', 'رقم السجل', 'record identifier'],
+    anchor: 'term-record-id',
+    href: `/learn/production/14#${SAVE_VALUE_WITHOUT_REQUEST_ID}`,
+    cta: 'شوف كيف تقرأ نفس الواجب من غير ما تفترض أي طلب غيّره',
   },
   {
     term: 'Record Version',

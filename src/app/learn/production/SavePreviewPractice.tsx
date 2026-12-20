@@ -133,6 +133,7 @@ export function SavePreviewPractice() {
         <p>سجّل «السجل مرتبط بنفس المحاولة؛ العنوان طابق؛ الموعد خالف الشرط». إنشاء السجل لا يعني إن كل الحقول انحفظت صح. افصل نتيجة كل حقل، وخلي فحص الحفظ غير مجتاز. لا تعِد إنشاء سجل لأن الموعد اختلف، ولا تستنتج سبب الاختلاف من القراءة وحدها.</p>
         <p>هذا تصميم لتجربة في بيئة معزولة، مش تشغيل لخدمة حقيقية.</p>
       </section>
+      <a href="/glossary#term-record-id" className={styles.secondary}>افتح تعريف معرّف السجل</a>
       <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فصل القيمة عن نتيجة الطلب</a>
     </details>
     <details className={styles.releaseAnswer}>
