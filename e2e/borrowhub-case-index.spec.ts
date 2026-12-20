@@ -20,15 +20,15 @@ for (const javaScriptEnabled of [true, false]) {
           .toHaveAttribute('href', '/borrowhub#borrowhub-case-unconfirmed-return-report');
         await expect(card.getByRole('button', { name: 'نسخ رابط الحالة', exact: true })).toHaveCount(0);
       }
-      const back = card.getByRole('link', { name: 'ارجع لفهرس الحالات', exact: true });
+      const back = card.getByRole('link', { name: 'ارجع لموضع هاي الحالة في الفهرس', exact: true });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
-      await expect(page).toHaveURL('/borrowhub#borrowhub-scenario-lab');
-      const lab = page.locator('#borrowhub-scenario-lab');
-      await expect(lab).toBeFocused();
-      await expect(lab).toBeInViewport();
+      await expect(page).toHaveURL('/borrowhub#borrowhub-index-unconfirmed-return-report');
       const index = page.getByRole('navigation', { name: 'التنقل بين حالات BorrowHub' });
-      await index.getByRole('link', { name: 'الطالب بلّغ عن الإرجاع، والتأكيد لسه ما صار', exact: true }).press('Enter');
+      const exactEntry = index.getByRole('link', { name: 'الطالب بلّغ عن الإرجاع، والتأكيد لسه ما صار', exact: true });
+      await expect(exactEntry).toBeFocused();
+      await expect(exactEntry).toBeInViewport();
+      await page.keyboard.press('Enter');
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
       if (javaScriptEnabled) {

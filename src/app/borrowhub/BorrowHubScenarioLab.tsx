@@ -9,6 +9,7 @@ import { scenarioAcceptanceDraft } from './scenarioDraft';
 import { ACCEPTANCE_SCENARIOS, borrowHubCaseId, borrowHubRuleId, reviewScenario, type BorrowHubScenario } from './scenarioLab';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
+const caseIndexLinkId = (scenarioId: BorrowHubScenario['id']) => `borrowhub-index-${scenarioId}`;
 
 function ScenarioAcceptanceEvidence({ scenario }: { scenario: BorrowHubScenario }) {
   return <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
@@ -141,7 +142,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
         ? <CopyPageLink path={publicCasePath} label="رابط الحالة" buttonClass={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`} />
         : <a href={publicCasePath} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح رابط الحالة للمشاركة</a>}
       {lesson && <Link href={lesson.href} prefetch={false} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{lesson.label}</Link>}
-      <a href="#borrowhub-scenario-lab" className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لفهرس الحالات</a>
+      <a href={`#${caseIndexLinkId(scenario.id)}`} className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لموضع هاي الحالة في الفهرس</a>
     </div>
   </article>;
 }
@@ -191,7 +192,7 @@ export default function BorrowHubScenarioLab() {
     <nav aria-label="التنقل بين حالات BorrowHub" className="mt-3">
       <ul className="flex flex-wrap gap-2">
         {ACCEPTANCE_SCENARIOS.map(scenario => <li key={scenario.id}>
-          <a href={`#${borrowHubCaseId(scenario.id)}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{scenario.title}</a>
+          <a id={caseIndexLinkId(scenario.id)} href={`#${borrowHubCaseId(scenario.id)}`} className={`inline-flex min-h-[44px] scroll-mt-28 items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{scenario.title}</a>
         </li>)}
       </ul>
     </nav>
