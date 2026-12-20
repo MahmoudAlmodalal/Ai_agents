@@ -997,6 +997,9 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Enter');
       await expect(blockedAnswer).toBeVisible();
       await expect(blockedAnswer).toContainText('خلّي القرار معلّق');
+      const extractedText = example.locator('#model-trial-extracted-text');
+      await page.keyboard.press('Tab');
+      await expect(extractedText).toBeFocused();
       const repeated = example.getByText('إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(repeated).toBeFocused();
@@ -1947,3 +1950,48 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('template finder suggestions can be undone without storing or sharing the original wording', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox');
+  const undo = finder.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' });
+  const reference = finder.getByRole('button', { name: 'جرد الشاشات', exact: true });
+  const file = finder.getByRole('button', { name: 'قالب محاضرة: runbook.md', exact: true });
+  const original = 'ملف تجريبي QR-ZZ-221 غير موجود';
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await field.fill(original);
+  for (const [suggestion, query] of [[reference, 'جرد الشاشات'], [file, 'runbook.md']] as const) {
+    await suggestion.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(query);
+    await expect(undo).toBeVisible();
+    expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await undo.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue(original);
+    await expect(undo).toHaveCount(0);
+    await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
+  }
+  await file.press('Enter');
+  await field.fill('DESIGN.md');
+  await expect(undo).toHaveCount(0);
+  await expect(field).toHaveValue('DESIGN.md');
+  await field.fill(original);
+  await reference.press('Enter');
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(undo).toHaveCount(0);
+  await field.fill(original);
+  await file.press('Enter');
+  await expect(undo).toBeVisible();
+  await expect(page).toHaveURL('/templates');
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('QR-ZZ-221');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.reload();
+  await expect(field).toHaveValue('');
+  await expect(undo).toHaveCount(0);
+  expect(downloads).toBe(0);
+});

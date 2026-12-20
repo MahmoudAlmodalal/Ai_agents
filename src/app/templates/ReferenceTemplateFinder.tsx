@@ -16,6 +16,7 @@ const exampleFileQueries = [
 export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: readonly { id: string; path: string }[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
+  const [queryBeforeSuggestion, setQueryBeforeSuggestion] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
   const worksheetLink = useRef<HTMLAnchorElement>(null);
@@ -83,9 +84,14 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
     : undefined;
 
-  function chooseQuery(value: string) {
+  function setQueryAndFocus(value: string, previous: string | null = null) {
     setQuery(value);
+    setQueryBeforeSuggestion(previous);
     field.current?.focus();
+  }
+
+  function trySuggestion(value: string) {
+    setQueryAndFocus(value, query);
   }
 
   return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3">
@@ -93,9 +99,12 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     <div className="mt-2 flex flex-wrap gap-2">
       <input ref={field} type="search" id="reference-template-query" value={query} dir="auto"
         aria-describedby="reference-template-keys" aria-keyshortcuts="Enter Escape"
-        onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+        onChange={event => {
+          setQuery(event.target.value);
+          setQueryBeforeSuggestion(null);
+        }} onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-          if (event.key === 'Escape' && query) { event.preventDefault(); chooseQuery(''); }
+          if (event.key === 'Escape' && query) { event.preventDefault(); setQueryAndFocus(''); }
           if (event.key === 'Enter') {
             const first = worksheetLink.current ?? resultsList.current?.querySelector('a');
             if (!first) return;
@@ -105,8 +114,12 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
           }
         }} placeholder="مثال: جرد الشاشات أو DESIGN.md"
         className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 text-sm ${focusRing}`} />
-      {query && <button type="button" onClick={() => chooseQuery('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
+      {query && <button type="button" onClick={() => setQueryAndFocus('')} className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold ${focusRing}`}>امسح البحث</button>}
     </div>
+    {queryBeforeSuggestion !== null && <p className="mt-2">
+      <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
+        className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
+    </p>}
     <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
@@ -117,13 +130,13 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     </a>}
     {query.trim() && results.length === 0 && !fileMatch && <>
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
-        {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => chooseQuery(example)}
+        {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => trySuggestion(example)}
           className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
       </div>
       <div role="group" aria-labelledby="reference-file-examples" className="mt-4">
         <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {exampleFileQueries.map(([kind, filename]) => <button key={filename} type="button" onClick={() => chooseQuery(filename)}
+          {exampleFileQueries.map(([kind, filename]) => <button key={filename} type="button" onClick={() => trySuggestion(filename)}
             className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
             <span>{kind}:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
           </button>)}
