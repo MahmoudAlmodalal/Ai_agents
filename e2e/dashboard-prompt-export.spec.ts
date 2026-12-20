@@ -155,7 +155,7 @@ test.describe('Learner dashboard and export', () => {
     expect(availability.learnerProjectFilesNotAccessible).toBe(true);
     expect(files.get('README.md')).toContain('ليست أداة استيراد أو استعادة');
     const statusMsg = page.getByRole('status').first();
-    await expect(statusMsg).toContainText('طلبت تنزيل ملف ZIP. تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح. بعدها افتح README.md وقائمة توفر الموارد داخل الحزمة.');
+    await expect(statusMsg).toContainText(/طلبت تنزيل حزمة سجلاتك الخاصة.*ai-agents-learning-[0-9]+[.]zip.*راجع محتواها قبل مشاركتها.*تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.*افتح README[.]md/);
   });
 
   test('both ZIPs still download after disconnecting an already prepared dashboard', async ({ page, context }) => {
@@ -683,8 +683,8 @@ test.describe('Learner dashboard and export', () => {
     await expect(page.getByText('لا توجد تقييمات ذاتية مسجلة.')).toBeVisible();
     await expect(page.getByText(/نتيجة الشروط غير مؤكدة/)).toHaveCount(2);
     const statusMsg = page.getByRole('status').first();
-    await expect(statusMsg).toContainText('طلبت تنزيل الحزمة. ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة.');
-    await expect(page.getByText('طلبت تنزيل ملف ZIP', { exact: false })).toHaveCount(0);
+    await expect(statusMsg).toContainText(/طلبت تنزيل حزمة سجلاتك الخاصة.*ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة/);
+    await expect(statusMsg).not.toContainText('افتح README.md');
   });
 
   test('failed package generation displays honest error status without reporting a successful export', async ({ page }) => {
@@ -753,7 +753,7 @@ test.describe('Learner dashboard and export', () => {
     expect(records.checklistActivity.entries.some((entry: { sessionOnly: boolean; sessionOnlyChanges?: Array<{ item: string; checked: boolean }> }) => entry.sessionOnly
       && entry.sessionOnlyChanges?.some((change) => change.item === itemText && change.checked))).toBe(true);
     const statusMsg = page.getByRole('status').first();
-    await expect(statusMsg).toContainText('طلبت تنزيل الحزمة. ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة.');
+    await expect(statusMsg).toContainText(/طلبت تنزيل حزمة سجلاتك الخاصة.*ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة/);
   });
 
   test('prompt customization survives reload, copies the full custom text, resets, and flags a stale source revision', async ({ page, context }) => {
@@ -1793,13 +1793,22 @@ test('both dashboard ZIP actions ask the browser but do not confirm a suppressed
   const status = page.getByRole('status').first();
   for (const [id, filePrefix, requested] of [
     ['course-materials-export', 'ai-agents-course-materials-', 'طلبت تنزيل مواد المسار فقط'],
-    ['learning-export', 'ai-agents-learning-', 'طلبت تنزيل ملف ZIP'],
+    ['learning-export', 'ai-agents-learning-', 'طلبت تنزيل حزمة سجلاتك الخاصة'],
   ]) {
     const button = page.getByTestId(id);
     await button.press('Enter');
     await expect(page.locator('body')).toHaveAttribute('data-suppressed-zip', new RegExp('^' + filePrefix));
     await expect(status).toContainText(requested);
     await expect(status).toContainText('تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.');
+    const filename = await page.locator('body').getAttribute('data-suppressed-zip');
+    await expect(status).toContainText(filename!);
+    if (id === 'learning-export') {
+      await expect(status).toContainText('راجع محتواها قبل مشاركتها');
+      await expect(status).not.toContainText('مواد المسار فقط');
+    } else {
+      await expect(status).toContainText('بدون سجلاتك أو تخصيصات البرومبت');
+      await expect(status).not.toContainText('حزمة سجلاتك الخاصة');
+    }
     await expect(button).toBeFocused();
     await expect(button).toBeEnabled();
   }

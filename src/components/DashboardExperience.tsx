@@ -355,9 +355,10 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       if (mode === 'materials') {
         // Public, authored inputs only. Never read or pass learner storage for this ZIP.
         const archive = builder.createDashboardMaterialsArchive(generatedAt, prompts);
-        startArchiveDownload(archive, `ai-agents-course-materials-${datePart}.zip`);
+        const filename = `ai-agents-course-materials-${datePart}.zip`;
+        startArchiveDownload(archive, filename);
         setExportState('requested');
-        setExportMessage(`طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت. ${CHECK_BROWSER_DOWNLOADS}`);
+        setExportMessage(`طلبت تنزيل مواد المسار فقط، بدون سجلاتك أو تخصيصات البرومبت. اسم الملف: \u2066${filename}\u2069. ${CHECK_BROWSER_DOWNLOADS}`);
         return;
       }
       const customizationStore = getBrowserPromptCustomizationStore();
@@ -403,11 +404,14 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       };
 
       const archive = builder.createDashboardLearningArchive(currentExportSnapshot, prompts);
-      startArchiveDownload(archive, `ai-agents-learning-${datePart}.zip`);
+      const filename = `ai-agents-learning-${datePart}.zip`;
+      startArchiveDownload(archive, filename);
       setExportState('requested');
-      setExportMessage(Object.values(currentExportSnapshot.storageStatus).some((status) => status !== 'available')
-        ? `طلبت تنزيل الحزمة. ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة. ${CHECK_BROWSER_DOWNLOADS}`
-        : `طلبت تنزيل ملف ZIP. ${CHECK_BROWSER_DOWNLOADS} بعدها افتح README.md وقائمة توفر الموارد داخل الحزمة.`);
+      const personalNotice = `طلبت تنزيل حزمة سجلاتك الخاصة. اسم الملف: \u2066${filename}\u2069. راجع محتواها قبل مشاركتها. ${CHECK_BROWSER_DOWNLOADS}`;
+      const hasUnavailable = Object.values(currentExportSnapshot.storageStatus).some((status) => status !== 'available');
+      setExportMessage(personalNotice + (hasUnavailable
+        ? ' ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة.'
+        : ' بعدها افتح README.md وقائمة توفر الموارد داخل الحزمة.'));
     } catch {
       setExportState('error');
       setExportMessage('تعذر إنشاء الحزمة أو بدء تنزيلها. لم يتم تأكيد نجاح التصدير.');
