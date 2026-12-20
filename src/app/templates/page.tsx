@@ -441,6 +441,7 @@ type Draft = {
 function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number }) {
   const filename = draft.path.slice(draft.path.lastIndexOf('/') + 1);
   const downloadScopeId = `${draft.id}-download-scope`;
+  const projectPathId = `${draft.id}-project-path`;
   const previewId = `preview-${draft.id}`;
   const downloadId = `download-${draft.id}`;
   return (
@@ -450,13 +451,23 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
       </summary>
       <div className="space-y-3 border-t border-[var(--border-color)] p-3 sm:p-4">
         <p className="text-sm leading-7 text-[var(--text-muted)]">{draft.guidance}</p>
+        <dl aria-label="اسم التنزيل ومكانه المقترح" className="grid min-w-0 gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-6 sm:grid-cols-2">
+          <div className="min-w-0">
+            <dt className="font-bold">اسم الملف اللي رح تنزّله</dt>
+            <dd><bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{filename}</code></bdi></dd>
+          </div>
+          <div id={projectPathId} className="min-w-0">
+            <dt className="font-bold">المسار المقترح من جذر مشروعك</dt>
+            <dd><bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi></dd>
+          </div>
+        </dl>
         <p className="text-sm leading-7 text-[var(--text-muted)]">إذا عندك ملف بنفس المسار <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{draft.path}</code></bdi>، لا تستبدله بالمسودة.</p>
         <noscript><p className="text-sm leading-7 text-[var(--text-muted)]">زر النسخ التلقائي بحاجة لجافاسكربت. التنزيل بشتغل بدونه، أو انسخ من النص المعروض يدويًا.</p></noscript>
         <div className="flex flex-wrap items-center gap-3">
           <p id={downloadScopeId} className="basis-full text-xs leading-6 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">مسودة للتعبئة:</strong> الملف فيه الحقول والإرشادات، مش المثال المحلول. التنزيل ما بينشئ الملف أو بيعدّل شي بمشروعك.</p>
           <a id={downloadId} download={filename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft.markdown)}`}
             aria-label={`تنزيل المسودة: ${filename}`}
-            aria-describedby={downloadScopeId}
+            aria-describedby={`${downloadScopeId} ${projectPathId}`}
             className={`inline-flex min-h-[44px] min-w-0 max-w-full scroll-mt-28 items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 [overflow-wrap:anywhere]">تنزيل المسودة: <bdi dir="ltr"><code>{filename}</code></bdi></span>

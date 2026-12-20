@@ -296,6 +296,10 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await expect(link).toHaveText('تنزيل المسودة: ' + filename);
       await expect(link).toHaveAccessibleDescription(/مسودة للتعبئة:.*مش المثال المحلول.*ما بينشئ الملف أو بيعدّل شي بمشروعك/);
       await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
+      const locations = panel.locator('dl[aria-label="اسم التنزيل ومكانه المقترح"]');
+      await expect(locations.locator('dt')).toHaveText(['اسم الملف اللي رح تنزّله', 'المسار المقترح من جذر مشروعك']);
+      await expect(locations.locator('dd bdi[dir="ltr"]')).toHaveText([filename!, draft.path]);
+      await expect(link).toHaveAccessibleDescription(new RegExp('المسار المقترح من جذر مشروعك ' + draft.path.replace('.', '[.]')));
       await expect(panel.getByText(/إذا عندك ملف بنفس المسار/)).toContainText(draft.path);
       await expect(panel.getByText(/التنزيل بشتغل بدونه/)).toBeVisible();
       await expect(panel.getByRole('button', { name: 'نسخ المسودة', exact: true })).toBeDisabled();
