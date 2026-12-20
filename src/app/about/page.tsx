@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { PRODUCTION_LESSONS } from '@/src/data/productionTrack';
-import { DEMO_CASE_STUDY_PATH, PRODUCTION_NUMBERING_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_PATH, NO_MODEL_DECISION_PATH, PRODUCTION_NUMBERING_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { borrowHubCaseId } from '../borrowhub/scenarioLab';
 export const metadata = { title: 'عن Ai_agents', description: 'مسار تطبيقي لهندسة البرمجيات بمساعدة وكلاء الذكاء الاصطناعي.' };
@@ -122,6 +122,11 @@ export default function AboutPage() {
         <Link href="/learn/git-project-docs" className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">حفظ الوثائق محليًا</Link>
         <Link href="/learn/github-docs-collaboration" className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مشاركة الفرع عند الحاجة</Link>
       </div>
+    </section>
+    <section aria-labelledby="about-no-model" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <h2 id="about-no-model" className="text-xl font-black">هل لازم أضيف ذكاء اصطناعي للمنتج؟</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">لا. ممكن تستعين بوكيل أثناء كتابة الكود من غير ما تضيف نموذجًا للمنتج. مثلًا، إذا المستخدم بيعرف الموعد، خليه يختاره بحقل تاريخ بدل ما تستخرجه من نص حر. وضّح شو بيغطي الحل وشو ما بيعمله، واختبر الحفظ حتى لو فحوص النموذج ما بتنطبق.</p>
+      <a href={NO_MODEL_DECISION_PATH} className={`mt-1 ${action}`}>شوف كيف توثّق قرار الحل بدون نموذج</a>
     </section>
     <div className="mt-6 grid gap-4 sm:grid-cols-3"><div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><strong className="block text-sm">لمن؟</strong><span className="mt-1 block text-xs leading-6 text-[var(--text-muted)]">طلاب الحاسوب ومطورو الويب المبتدئون ورواد المشاريع التقنية ممن يعرفون أساسيات البرمجة؛ لا تلزم خبرة سابقة في AI Agents.</span></div><div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><strong className="block text-sm">المخرج</strong><span className="mt-1 block text-xs leading-6 text-[var(--text-muted)]">مشروع تختاره ضمن مسار Full-Stack مع وثائق ومتطلبات ومخططات وتصميم وواجهة وخادم وقاعدة بيانات واختبارات ونشر وحزمة تسليم وعرض. BorrowHub مثال اختياري وليس قالبًا إلزاميًا.</span></div><div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5"><strong className="block text-sm">الأدوات</strong><span className="mt-1 block text-xs leading-6 text-[var(--text-muted)]">تأتي الأدوات عند الحاجة: <bdi dir="ltr">Git</bdi> للحفظ المحلي و<bdi dir="ltr">GitHub</bdi> للمشاركة عند الحاجة، وأدوات الرسم للتحليل، و <bdi dir="ltr">Stitch</bdi> للتصميم، ثم وكيل البرمجة و <bdi dir="ltr">Skills</bdi> و <bdi dir="ltr">MCP</bdi> عند بدء كود الفرونت. لا يلزم تثبيتها للبدء.</span></div></div>
     <div className="mt-6 flex flex-wrap gap-3"><Link href="/start" className="rounded-xl bg-[var(--action-bg)] px-5 py-3 text-sm font-black text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]">ابدأ رحلة التعلم</Link><Link href="/start#project-path" className="rounded-xl border border-[var(--border-color)] px-5 py-3 text-sm font-black">خارطة المشروع</Link></div>

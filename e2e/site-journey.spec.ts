@@ -64,7 +64,8 @@ test('reading remains usable when speech synthesis is unavailable', async ({ pag
   expect(await page.evaluate(() => 'speechSynthesis' in window)).toBe(false);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('اختيار فكرة المشروع');
   await expect(page.getByRole('button', { name: 'الاستماع للمقدمة', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
+  const nextTopic = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
+  await expect(nextTopic).toHaveAttribute('href', '/learn/discovery-grill-me');
   await page.getByRole('complementary').getByRole('checkbox').first().check();
   await expect(page.getByRole('complementary').getByRole('checkbox').first()).toBeChecked();
 });
@@ -191,7 +192,8 @@ test('the topic reader jumps to its applicable sections without touching saved c
   const contents = page.getByRole('navigation', { name: 'داخل الموضوع' });
   const sectionList = contents.locator(':scope > ul');
   const sectionLinks = sectionList.getByRole('link');
-  await expect(sectionLinks).toHaveCount(7);
+  await expect(sectionLinks).toHaveCount(8);
+  await expect(sectionList.getByRole('link', { name: 'مراجع الفيديو وبدائلها', exact: true })).toHaveAttribute('href', '#reader-video-resources');
   await expect(sectionList.getByRole('link', { name: 'مصطلحات هذا الدرس' })).toHaveAttribute('href', '#reader-glossary-title');
   for (const link of await sectionLinks.all()) {
     const href = await link.getAttribute('href');
@@ -559,3 +561,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('About leads to the no-model example and then the blank evidence worksheet without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/about');
+    const choice = page.getByRole('region', { name: 'هل لازم أضيف ذكاء اصطناعي للمنتج؟' });
+    await expect(choice).toContainText('أثناء كتابة الكود من غير ما تضيف نموذجًا للمنتج');
+    const link = choice.getByRole('link', { name: 'شوف كيف توثّق قرار الحل بدون نموذج' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-no-model-decision');
+    const example = page.getByRole('complementary', { name: 'مثال توثيق قرار بدون نموذج' });
+    const title = example.getByRole('heading', { name: 'اخترت الحل الأبسط؟ وثّقه بنفس الملف.' });
+    await expect(title).toBeInViewport();
+    await expect(title).toBeFocused();
+    await expect(example).toContainText('بقاء الواجب بعد إعادة التحميل: لم يُختبر');
+    await page.keyboard.press('Tab');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق قرار الحل الأبسط' });
+    await expect(worksheetLink).toBeFocused();
+    await page.keyboard.press('Enter');
+    const summary = page.locator('#ai-evaluation-worksheet');
+    await expect(summary).toBeFocused();
+    const worksheet = summary.locator('..');
+    if (await worksheet.getAttribute('open') === null) await summary.press('Enter');
+    const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toBeVisible();
+    await expect(source).not.toHaveValue(/بقاء الواجب بعد إعادة التحميل/);
+  } finally {
+    await context.close();
+  }
+});

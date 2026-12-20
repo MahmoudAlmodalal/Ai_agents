@@ -13,6 +13,7 @@ export const QA_ASSERTION_GLOSSARY_ID = 'term-test-assertion';
 export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
 export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;
 export const DRAFT_CASE_INDEX_ID = 'draft-case-index';
+export const NO_MODEL_DECISION_ID = 'draft-no-model-decision';
 export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
 export const CLEAN_START_CASE_INDEX_ID = 'clean-start-cases';
 export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';
@@ -57,6 +58,7 @@ export const COURSE_MATERIALS_DOWNLOAD_ID = 'course-materials-download';
 export const COURSE_MATERIALS_DOWNLOAD_PATH = `/dashboard#${COURSE_MATERIALS_DOWNLOAD_ID}`;
 
 export const productionWorksheetPath = (lesson: number, id: string) => `/learn/production/${lesson}#${id}`;
+export const NO_MODEL_DECISION_PATH = productionWorksheetPath(16, NO_MODEL_DECISION_ID);
 export const DEMO_REHEARSAL_PATH = productionWorksheetPath(20, DEMO_REHEARSAL_ID);
 export const DEMO_CASE_STUDY_PATH = productionWorksheetPath(20, DEMO_CASE_STUDY_ID);
 

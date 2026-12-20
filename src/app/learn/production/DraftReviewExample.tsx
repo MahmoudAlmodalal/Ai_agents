@@ -1,6 +1,6 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const reviewCases = [
@@ -453,7 +453,7 @@ export function DraftReviewExample() {
         </div>
       </details>
       <aside className={styles.noAiDecision} aria-label="مثال توثيق قرار بدون نموذج">
-        <strong>اخترت الحل الأبسط؟ وثّقه بنفس الملف.</strong>
+        <h3 id={NO_MODEL_DECISION_ID} tabIndex={-1} className={styles.jumpTarget}>اخترت الحل الأبسط؟ وثّقه بنفس الملف.</h3>
         <p>مثال افتراضي: أبقينا حقلي العنوان والموعد. في تجربة المثال، ظهر الواجب بعد إدخال القيم، وما سمحت واجهة الإدخال بالحفظ بدون عنوان. حدّ الحل: ما بيستخرج موعدًا من نص حر.</p>
         <p><strong>فحوص النموذج اللغوي: لا تنطبق</strong> على هاي النسخة لأنها ما بتستخدم نموذجًا. <strong>بقاء الواجب بعد إعادة التحميل: لم يُختبر</strong> في المثال، مع إنه فحص ممكن ينطبق على الحل اليدوي. ظهور الواجب بالقائمة لحاله مش دليل على بقائه.</p>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق قرار الحل الأبسط</a>
