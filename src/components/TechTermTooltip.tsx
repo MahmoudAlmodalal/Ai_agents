@@ -160,6 +160,16 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
               event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           event.preventDefault();
           event.stopPropagation();
+          if (mode !== 'open' && event.detail === 0) {
+            const anchor = event.currentTarget.getBoundingClientRect();
+            // Focus can be restored without scrolling. Bring the trigger into
+            // view before anchoring the panel, but never undo user scrolling
+            // while the definition is already open.
+            if (anchor.bottom <= 0 || anchor.top >= window.innerHeight ||
+                anchor.right <= 0 || anchor.left >= document.documentElement.clientWidth) {
+              event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+            }
+          }
           setMode(current => current === 'open' ? 'closed' : 'open');
         }}
         onKeyDown={(event) => {

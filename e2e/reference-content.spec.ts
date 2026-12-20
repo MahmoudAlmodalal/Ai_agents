@@ -814,7 +814,8 @@ test('diagram worked examples are keyboard destinations on a narrow screen witho
     await page.goto('/diagrams');
     const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(9);
+    await expect(links).toHaveCount(10);
+    await expect(index.getByRole('link', { name: 'خطأ تحميل الشاشة ولا تغيير حالة الطلب؟' })).toHaveAttribute('href', '#diagram-guide-screen-or-record');
     for (const link of await links.all()) {
       const hash = (await link.getAttribute('href'))!;
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -853,7 +854,13 @@ test('Tab and Shift+Tab leave a term definition at its original reading position
   await term.press('Shift+Tab');
   await page.evaluate(() => document.activeElement?.setAttribute('data-previous-before-term', ''));
 
-  await term.press('Enter');
+  // Keyboard focus can return without scrolling, e.g. while restoring the
+  // previous inline position. The next activation must bring the term into view.
+  await page.evaluate(() => window.scrollTo({ top: 1600, behavior: 'instant' }));
+  await term.evaluate(element => (element as HTMLElement).focus({ preventScroll: true }));
+  await expect(term).not.toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(term).toBeInViewport();
   await expect(dialog).toBeFocused();
   await page.keyboard.press('Tab');
   const close = dialog.getByRole('button', { name: 'إغلاق التلميح' });
@@ -951,7 +958,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(terms.getByRole('heading')).toBeFocused();
       await expect(terms.getByRole('heading')).toBeInViewport();
       await expect(terms.locator('dd').first()).not.toBeEmpty();
-      await expect(terms.getByRole('link', { name: 'ERD', exact: true })).toHaveAccessibleDescription(/فتح صفحة القاموس يحتاج اتصالًا بالإنترنت/);
+      const erd = terms.getByRole('link', { name: 'ERD', exact: true });
+      await expect(erd).toHaveAttribute('href', '/glossary#erd');
+      await expect(erd).toHaveAccessibleDescription(/رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا/);
       await back.press('Enter');
       await expect(page).toHaveURL(route + '#reader-contents');
       await expect(contents).toBeFocused();
