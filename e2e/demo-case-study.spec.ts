@@ -1008,3 +1008,28 @@ test('a new rehearsal starts without inheriting the previous rehearsal pause', a
   await expect(region).toContainText('المؤقّت ما بيقدر يعرف');
   await expect(region).not.toContainText('وقت التوقّف مش محسوب');
 });
+
+test('a working link in source slides does not prove the delivered file links to evidence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-pin-evidence');
+    const summary = page.locator('#demo-pin-evidence');
+    const details = summary.locator('..');
+    if (await details.getAttribute('open') === null) await summary.press('Enter');
+    const example = page.locator('#demo-final-link').locator('..');
+    await expect(example).toContainText('الرابط اشتغل في المصدر؛ ما اشتغل من الملف المسلّم');
+    await expect(example).toContainText('هذا عائق وصول، مش فشل للاختبار');
+    await expect(example).toContainText('مرجعًا مسموحًا وقابلًا للنسخ');
+    await details.getByRole('link', { name: 'افتح قالب توثيق موضع الدليل' }).press('Enter');
+    const worksheet = page.locator(new URL(page.url()).hash);
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/نتيجة فتح الموضع من الملف النهائي/);
+    await expect(field).not.toHaveValue(/المراجع استلم|ما اشتغل من الملف المسلّم/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
