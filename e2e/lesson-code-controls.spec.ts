@@ -34,7 +34,21 @@ for (const [slug, copyLabel] of samples) {
     await expect(select).toBeVisible();
     expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await select.press('Enter');
-    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(await block.locator('pre code').textContent());
+    const code = await block.locator('pre code').textContent();
+    expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(code);
+    const close = block.getByRole('button', { name: 'إغلاق مساعدة نسخ الكود', exact: true });
+    expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await close.press('Escape');
+    await expect(copy).toBeFocused();
+    await expect(copy).toBeInViewport();
+    await expect(close).toHaveCount(0);
+    expect(await block.locator('pre code').textContent()).toBe(code);
+    await copy.press('Enter');
+    await close.press('Enter');
+    await expect(copy).toBeFocused();
+    await expect(select).toHaveCount(0);
+    await copy.press('Enter');
+    await expect(select).toBeVisible();
 
     await page.emulateMedia({ media: 'print' });
     await expect(block.locator('pre code')).toBeVisible();

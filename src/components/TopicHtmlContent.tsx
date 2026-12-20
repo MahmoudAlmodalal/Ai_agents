@@ -18,9 +18,16 @@ function revealManualCodeCopy(block: HTMLElement) {
   note.textContent = 'المتصفح لم ينسخ الكود. حدّده ثم استخدم أمر النسخ على جهازك.';
   const select = doc.createElement('button');
   select.type = 'button';
-  select.className = 'manual-code-select min-h-11 rounded-lg border border-[var(--border-color)] px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+  select.className = 'manual-code-select min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
   select.textContent = 'تحديد الكود للنسخ';
-  panel.append(note, select);
+  const close = doc.createElement('button');
+  close.type = 'button';
+  close.className = 'manual-code-close min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+  close.textContent = 'إغلاق مساعدة نسخ الكود';
+  const actions = doc.createElement('div');
+  actions.className = 'flex min-w-0 flex-wrap gap-2';
+  actions.append(select, close);
+  panel.append(note, actions);
   block.append(panel);
 }
 
@@ -116,10 +123,25 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     };
   }, [html]);
 
+  const dismissCodeCopy = (panel: Element) => {
+    const copy = panel.closest('.code-container')?.querySelector<HTMLElement>('.copy-btn');
+    if (!copy) return;
+    copyAttempts.current.delete(copy);
+    copy.focus({ preventScroll: true });
+    panel.remove();
+    // The fallback can be below a long example; return to a visible opener.
+    copy.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  };
+
   const handleCopy = async (event: React.MouseEvent<HTMLDivElement>) => {
     if (!copyReady) return;
-    const button = (event.target as Element).closest<HTMLElement>('.copy-btn, .manual-code-select');
+    const button = (event.target as Element).closest<HTMLElement>('.copy-btn, .manual-code-select, .manual-code-close');
     if (!button || !event.currentTarget.contains(button)) return;
+    if (button.classList.contains('manual-code-close')) {
+      const panel = button.closest('.manual-code-copy');
+      if (panel) dismissCodeCopy(panel);
+      return;
+    }
     const block = button.closest<HTMLElement>('.code-container');
     const code = block?.querySelector<HTMLElement>('code');
     const text = code?.textContent;
@@ -180,6 +202,15 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
         data-code-copy-ready={copyReady ? "" : undefined}
         className="topic-authored-html prose dark:prose-invert max-w-none text-right"
         onClick={handleCopy}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const panel = (event.target as Element).closest('.manual-code-copy');
+          if (!panel || !event.currentTarget.contains(panel)) return;
+          event.preventDefault();
+          event.stopPropagation();
+          dismissCodeCopy(panel);
+        }}
         dangerouslySetInnerHTML={markup}
       />
     </>
