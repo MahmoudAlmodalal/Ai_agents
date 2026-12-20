@@ -141,7 +141,7 @@ test('offline save reports progress and completion in place without stealing foc
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('a refused first offline save keeps focus near the actual recovery message', async ({ page }) => {
+test('a refused first save keeps the open lesson readable until connection returns', async ({ page, context }) => {
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/learn/user-flow-modeling?offline-test-source-version=999#reader-save-tools');
@@ -154,5 +154,44 @@ test('a refused first offline save keeps focus near the actual recovery message'
   await expect(tools.getByRole('alert')).toContainText('أعد تحميل الصفحة وأنت متصل');
   await expect(tools.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات' })).toHaveCount(0);
   await page.keyboard.press('Tab');
-  await expect(tools.getByRole('button', { name: 'أعد تحميل الدرس' })).toBeFocused();
+  const reload = tools.getByRole('button', { name: 'أعد تحميل الدرس', exact: true });
+  await expect(reload).toBeFocused();
+  await expect(reload).toBeEnabled();
+  const heading = page.getByRole('heading', { level: 1 });
+  await expect(heading).toContainText('User Flow');
+  const navigations: string[] = [];
+  page.on('request', request => {
+    if (request.isNavigationRequest()) navigations.push(request.url());
+  });
+  const originalUrl = page.url();
+
+  await context.setOffline(true);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    window.dispatchEvent(new Event('offline'));
+  });
+  await expect(reload).toBeDisabled();
+  await expect(reload).toBeFocused();
+  await expect(reload).toHaveAccessibleDescription(/خليك على الصفحة المفتوحة حتى يرجع الاتصال/);
+  await page.keyboard.press('Enter');
+  // aria-disabled is advisory; also exercise the actual click handler.
+  await reload.dispatchEvent('click');
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  expect(navigations).toEqual([]);
+  await expect(page).toHaveURL(originalUrl);
+  await expect(heading).toContainText('User Flow');
+  await expect(reload).toBeFocused();
+
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(reload).toBeEnabled();
+  await expect(reload).toBeFocused();
+  expect(navigations).toEqual([]);
+  await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
+  expect(navigations.map(url => url.split('#')[0])).toEqual([originalUrl.split('#')[0]]);
+  await expect(heading).toContainText('User Flow');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

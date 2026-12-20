@@ -74,6 +74,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     }
   }, [offlineStatus, localSaveAction]);
   const saveFailureId = React.useId();
+  const reloadConnectionId = React.useId();
   const connectionNoticeId = React.useId();
   const updateScopeId = React.useId();
   const versionPairId = React.useId();
@@ -342,8 +343,20 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
             {saveFailure?.message ?? 'تعذّر إكمال الحفظ بدون إنترنت. جرّب مرة ثانية.'}
             {saveFailure?.previousVerified && ' ما زالت في نسخة محفوظة يمكنك فتحها.'}
           </p>
+          {saveFailure?.recovery === 'reload' && disconnected && <p id={reloadConnectionId} className="mt-1">
+            خليك على الصفحة المفتوحة حتى يرجع الاتصال. إعادة التحميل الآن ممكن تضيّع الشرح المفتوح إذا الدرس مش محفوظ.
+          </p>}
           <div className="mt-2 flex flex-wrap gap-2">
-            {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => window.location.reload()} className={buttonClass} aria-describedby={saveFailureId}><RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس</button>}
+            {saveFailure?.recovery === 'reload' && <button type="button" onClick={() => {
+              if (!navigator.onLine) {
+                setDisconnected(true);
+                return;
+              }
+              window.location.reload();
+            }} className={buttonClass} aria-disabled={disconnected || undefined}
+              aria-describedby={disconnected ? `${saveFailureId} ${reloadConnectionId}` : saveFailureId}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" /> أعد تحميل الدرس
+            </button>}
             {saveFailure?.recovery === 'reload' && !disconnected &&
               <a href="/faq#faq-question-offline-recovery" className={buttonClass}>افتح شرح اختلاف نسخة الدرس</a>}
             {saveFailure?.recovery === 'storage' && <Link href="/saved" className={buttonClass}>إدارة النسخ المحفوظة</Link>}
