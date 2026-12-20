@@ -431,6 +431,17 @@ export function ReleaseDecisionPractice() {
           <div><dt>شو الفحص المطلوب؟</dt><dd>على النسخة المرشّحة في بيئة اختبار معزولة، استخدم خمسة حسابات وواجبات اصطناعية بمعرّفات مختلفة. تحقّق من تداخل أوقات معالجة الطلبات، مش بس إن النقرات قريبة من بعض. بعد اكتمالها، اقرأ كل واجب تحت حسابه وتحقّق إنه موجود مرة واحدة. إذا ما قدرت تثبت التداخل، لا تحسب التجربة دليلًا عليه.</dd></div>
           <div><dt>شو قرار الإصدار؟</dt><dd>خلّي القرار معلّق إذا كان التزامن شرطًا. سجّل ما ظهر لكل طلب ونتيجة القراءة بعده. نجاح خمس عمليات متزامنة ما بيثبت سعة أعلى أو تحمّل ضغط لفترة طويلة. الفحص المقترح لم يُنفّذ.</dd></div>
         </dl>
+        <section className={styles.traceTakeaways} aria-labelledby="release-overlap-count">
+          <h3 id="release-overlap-count">ثلاثة طلبات تداخلت جزئيًا. هل كانت الثلاثة شغّالة مع بعض؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> افترض إن أوقات البداية والنهاية الدقيقة انقاسَت داخل نفس خدمة الاختبار، من نفس نقطة الصفر. الطلب بينحسب جاريًا من بدايته لحدّ نهايته، وما بنحسبه جاريًا عند لحظة النهاية.</p>
+          <dl className={styles.concepts}>
+            <div><dt>الطلب <bdi dir="ltr">A</bdi></dt><dd><bdi dir="ltr">0–80 ms</bdi></dd></div>
+            <div><dt>الطلب <bdi dir="ltr">B</bdi></dt><dd><bdi dir="ltr">40–100 ms</bdi></dd></div>
+            <div><dt>الطلب <bdi dir="ltr">C</bdi></dt><dd><bdi dir="ltr">80–130 ms</bdi></dd></div>
+          </dl>
+          <p>قبل <bdi dir="ltr">80 ms</bdi> كان <bdi dir="ltr">A</bdi> مع <bdi dir="ltr">B</bdi>. عند <bdi dir="ltr">80 ms</bdi> خلص <bdi dir="ltr">A</bdi> وبدأ <bdi dir="ltr">C</bdi> مع <bdi dir="ltr">B</bdi>. أعلى عدد شغّال سويًا كان اثنين، مش ثلاثة. مهما كانت نتائج الحفظ، هذا السجل ما بيثبت إننا جرّبنا ثلاثة طلبات بنفس الوقت.</p>
+          <p>لو السجل الحقيقي يقرّب الوقت أو يجمع طوابع من ساعات ما تأكّدت إنها متوافقة، تساوي الأوقات المعروضة ما بحسم التداخل. سجّل «التداخل غير مؤكّد» بدل ما تفترضه، واذكر مصدر القياس ودقّته والطلب اللي بيرتبط بكل وقت. هاي أرقام للتوضيح، مش قياسًا نفّذناه.</p>
+        </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الحفظ المتزامن</a>
           <ReleaseExampleReturn caseId="release-overlapping-saves" />

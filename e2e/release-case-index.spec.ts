@@ -285,6 +285,10 @@ test('sequential saves do not meet an overlapping-save release requirement', asy
     await expect(example).toContainText('تداخل أوقات معالجة الطلبات');
     await expect(example).toContainText('اقرأ كل واجب تحت حسابه');
     await expect(example).toContainText('الفحص المقترح لم يُنفّذ');
+    const timing = example.getByRole('region', { name: 'ثلاثة طلبات تداخلت جزئيًا. هل كانت الثلاثة شغّالة مع بعض؟' });
+    await expect(timing.locator('dl dd bdi')).toHaveText(['0–80 ms', '40–100 ms', '80–130 ms']);
+    await expect(timing).toContainText('أعلى عدد شغّال سويًا كان اثنين، مش ثلاثة');
+    await expect(timing).toContainText('التداخل غير مؤكّد');
     await example.getByRole('link', { name: 'افتح قالب توثيق الحفظ المتزامن' }).press('Enter');
     const worksheet = page.locator('#release-decision-worksheet');
     await expect(worksheet).toBeFocused();
@@ -292,7 +296,8 @@ test('sequential saves do not meet an overlapping-save release requirement', asy
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/إذا التزامن شرط للإصدار: \[العدد المطلوب، دليل تداخل الطلبات، نتيجة قراءة كل سجل بعد الحفظ \/ لم يُفحص \/ لا ينطبق\]/);
-    await expect(template).not.toHaveValue(/الخمسة ظهروا|خمس حسابات اختبار/);
+    await expect(template).toHaveValue(/مصدر الوقت ودقّته، أعلى عدد جارٍ سويًا أو غير مؤكّد/);
+    await expect(template).not.toHaveValue(/الخمسة ظهروا|خمس حسابات اختبار|0–80 ms|80–130 ms/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
