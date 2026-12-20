@@ -24,6 +24,7 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
   const manualText = useRef<HTMLTextAreaElement>(null);
   const manualPanel = useRef<HTMLDivElement>(null);
   const revision = useRef(0);
+  const writeInFlight = useRef(false);
   const resetTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -47,14 +48,17 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
     // A late retry must not reopen the panel after the learner dismisses it.
     revision.current += 1;
     window.clearTimeout(resetTimer.current);
-    setStatus('idle');
+    // Closing the panel cannot cancel a browser clipboard write. Keep the
+    // copy control guarded until the earlier promise settles.
+    if (!writeInFlight.current) setStatus('idle');
     setManualOpen(false);
     setSelectionFailed(false);
     copyButton.current?.focus();
   }
 
   async function copy() {
-    if (!ready || status === 'pending') return;
+    if (!ready || writeInFlight.current) return;
+    writeInFlight.current = true;
     const attempt = ++revision.current;
     setStatus('pending');
     const isCurrent = () => copyButton.current?.isConnected && attempt === revision.current;
@@ -75,6 +79,9 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
         setManualOpen(true);
         setStatus('error');
       }
+    } finally {
+      writeInFlight.current = false;
+      if (copyButton.current?.isConnected && attempt !== revision.current) setStatus('idle');
     }
   }
 

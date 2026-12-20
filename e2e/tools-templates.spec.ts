@@ -1810,9 +1810,18 @@ test('manual template copy can be dismissed and a delayed failed retry cannot re
   await copy.press('Enter');
   await close.press('Enter');
   await expect(copy).toBeFocused();
+  await expect(field).toHaveCount(0);
+  await copy.press('Enter');
+  expect(await page.evaluate(() => (window as unknown as { templateClipboardFailures: Array<() => void> }).templateClipboardFailures.length)).toBe(3);
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toContainText('بانتظار استجابة الحافظة');
   await rejectAttempt(2);
   await expect(field).toHaveCount(0);
   await expect(status).toBeEmpty();
+  await expect(copy).toBeEnabled();
+  await copy.press('Enter');
+  await rejectAttempt(3);
+  await expect(field).toHaveValue('Sequence Template\nParticipants + Messages + Alternatives.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
