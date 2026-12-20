@@ -54,6 +54,7 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
         البنود المحدّدة: {checklistNumber.format(selectedCount)} من {checklistNumber.format(items.length)}
       </p>
       {!ready && <p className="text-xs leading-6 text-[var(--text-muted)] print:hidden">يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.</p>}
+      {(!ready || storageStatus === 'loading') && <p className="hidden text-xs leading-6 print:block">خانات الطباعة فارغة لأن العلامات المحفوظة مش محمّلة، مش لأنها ممسوحة.</p>}
       {ready && items.length > 0 && <button type="button" aria-disabled={allSelected} onClick={() => {
         const firstUnselected = checklistRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]:not(:disabled):not(:checked)');
         if (!firstUnselected) return;

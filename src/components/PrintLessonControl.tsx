@@ -33,7 +33,11 @@ export function PrintLessonControl({ hasChecklist }: { hasChecklist: boolean }) 
     <p className="mt-1 px-1 text-xs leading-6 text-[var(--text-muted)]">إذا في أسئلة فحص، بتظهر بالطباعة بدون الإجابات اللي اخترتها أو النتائج وسجل المحاولات. ملف PDF للقراءة، مش نسخة بتسترجع منها محاولاتك أو موضع القراءة.</p>
     {hasChecklist && <div className="mt-2 px-1">
       <p id="reader-print-checklist-help" className="text-xs leading-6 text-[var(--text-muted)]">
-        {printBlankChecklist ? 'قائمة التطبيق رح تطلع بخانات فارغة في الطباعة، من غير عدد اختياراتك. علاماتك رح تضلّ في المتصفح.' : 'علامات قائمة التطبيق الحالية بتظل ظاهرة في الطباعة. راجعها قبل مشاركة الملف؛ هي تقييم ذاتي، مش دليل إنك نفّذت البنود.'}
+        {!ready
+          ? 'العلامات المحفوظة مش محمّلة. إذا طبعت هسّا، الخانات بتطلع فارغة من غير ما تنمسح اختياراتك.'
+          : printBlankChecklist
+            ? 'قائمة التطبيق رح تطلع بخانات فارغة في الطباعة، من غير عدد اختياراتك. علاماتك رح تضلّ في المتصفح.'
+            : 'علامات قائمة التطبيق الظاهرة هسّا بتظل ظاهرة في الطباعة. راجعها قبل مشاركة الملف؛ هي تقييم ذاتي، مش دليل إنك نفّذت البنود.'}
       </p>
       {ready && <>
         <label className="mt-1 flex min-h-[44px] w-fit max-w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-bold text-[var(--text-main)]">
@@ -44,7 +48,7 @@ export function PrintLessonControl({ hasChecklist }: { hasChecklist: boolean }) 
         </label>
         <p id="reader-print-checklist-scope" className="text-xs leading-6 text-[var(--text-muted)]">الخيار بيغيّر طباعة قائمة التطبيق بس؛ ما بمسح اختياراتك. راجع باقي الصفحات في معاينة الطباعة قبل مشاركة الملف.</p>
       </>}
-      <a href={`#${READER_ANCHORS.checklist}`} aria-describedby="reader-print-checklist-help" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع علامات القائمة قبل الطباعة</a>
+      <a href={`#${READER_ANCHORS.checklist}`} aria-describedby="reader-print-checklist-help" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{ready ? 'راجع علامات القائمة قبل الطباعة' : 'راجع بنود القائمة قبل الطباعة'}</a>
     </div>}
   </>;
 }

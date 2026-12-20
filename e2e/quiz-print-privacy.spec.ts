@@ -154,14 +154,23 @@ test('a blank print checklist leaves selected items and browser storage unchange
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('checklist and browser print guidance link both ways without scripts', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+test('scriptless print labels blank checklist marks without changing a previously saved selection', async ({ page: savedPage, browser, baseURL }, testInfo) => {
+  await savedPage.goto('/learn/project-idea-mvp');
+  const savedFirst = savedPage.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first();
+  await savedFirst.check();
+  const storageState = await savedPage.context().storageState();
+  const savedSelections = storageState.origins[0].localStorage.find(item => item.name === 'application-checklists-v1');
+  expect(savedSelections?.value).toContain('project-idea-mvp');
+
+  const context = await browser.newContext({ baseURL, storageState, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
     const page = await context.newPage();
     await page.goto('/learn/project-idea-mvp#reader-print');
     const guidance = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
     const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
-    await guidance.getByRole('link', { name: 'راجع علامات القائمة قبل الطباعة', exact: true }).press('Enter');
+    await expect(guidance).toContainText('العلامات المحفوظة مش محمّلة');
+    await expect(guidance).not.toContainText('بتظل ظاهرة في الطباعة');
+    await guidance.getByRole('link', { name: 'راجع بنود القائمة قبل الطباعة', exact: true }).press('Enter');
     await expect(page).toHaveURL('/learn/project-idea-mvp#reader-checklist');
     await expect(checklist.getByRole('heading')).toBeFocused();
     const returnToPrint = checklist.getByRole('link', { name: 'ارجع لخيارات طباعة الدرس', exact: true });
@@ -173,6 +182,18 @@ test('checklist and browser print guidance link both ways without scripts', asyn
     await expect(guidance).toContainText('قائمة المتصفح');
     await expect(guidance.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const printNotice = checklist.getByText('خانات الطباعة فارغة لأن العلامات المحفوظة مش محمّلة، مش لأنها ممسوحة.', { exact: true });
+    await expect(printNotice).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(printNotice).toBeVisible();
+    await expect(checklist.locator('[data-application-checklist-selection-count]')).toBeHidden();
+    const marks = checklist.locator('.print-checklist-mark');
+    await expect(marks.filter({ visible: true })).toHaveCount(5);
+    expect(await marks.evaluateAll(nodes => nodes.map(node => getComputedStyle(node, '::after').content))).toEqual(Array(5).fill('none'));
+    const pdf = await page.pdf({ path: testInfo.outputPath('lesson-scriptless-checklist.pdf'), preferCSSPageSize: true });
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    const after = await context.storageState();
+    expect(after.origins[0].localStorage.find(item => item.name === 'application-checklists-v1')).toEqual(savedSelections);
   } finally {
     await context.close();
   }
