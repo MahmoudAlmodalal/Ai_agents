@@ -24,7 +24,7 @@ for (const javaScriptEnabled of [true, false]) {
       const links = index.getByRole('link');
       await expect(links).toHaveCount(23);
       expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(23);
-      for (const link of await links.all()) {
+      for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
@@ -32,15 +32,22 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(answer).toBeFocused();
         const details = answer.locator('..');
         if (!javaScriptEnabled && !(await details.evaluate(el => (el as HTMLDetailsElement).open))) await answer.press('Enter');
-        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة مراجعة الاقتراح' });
+        const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس المراجعة' });
         await expect(back).toBeVisible();
         await expect(answer).toBeInViewport();
         await back.focus();
         await expect(back).toBeFocused();
         await back.press('Enter');
-        await expect(page).toHaveURL('/learn/production/16#draft-case-index');
-        await expect(index.getByRole('heading', { name: 'أمثلة مراجعة اقتراح الذكاء', exact: true })).toBeFocused();
+        const returnId = await link.getAttribute('id');
+        await expect(back).toHaveAttribute('href', '#' + returnId);
+        await expect(page).toHaveURL('/learn/production/16#' + returnId);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
+        if (position + 1 < 23) {
+          await page.keyboard.press('Tab');
+          await expect(links.nth(position + 1)).toBeFocused();
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
@@ -527,7 +534,7 @@ for (const javaScriptEnabled of [true, false]) {
         const summary = page.locator(`#${id}`);
         if (!javaScriptEnabled && await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
         await expect(summary.locator('..')).toHaveAttribute('open', '');
-        await summary.locator('..').getByRole('link', { name: 'ارجع لفهرس أمثلة مراجعة الاقتراح' }).press('Enter');
+        await summary.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس المراجعة' }).press('Enter');
       }
       await expect(page.locator('details[open]:has(> summary[id^="draft-case-"])')).toHaveCount(2);
       if (javaScriptEnabled) {
@@ -538,7 +545,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(collapse).toHaveAttribute('aria-disabled', 'true');
         await expect(index.getByRole('status')).toContainText('انطوت أمثلة المراجعة فقط');
         for (const example of await examples.all()) await expect(example).not.toHaveAttribute('open');
-        await expect(page).toHaveURL('/learn/production/16#draft-case-index');
+        await expect(page).toHaveURL('/learn/production/16#draft-index-entry-draft-case-group-regression');
         await page.keyboard.press('Tab');
         await expect(index.getByRole('link').first()).toBeFocused();
         await page.keyboard.press('Enter');

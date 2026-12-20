@@ -76,6 +76,13 @@ const draftCaseGroups = [
 
 const draftCaseIds = draftCaseGroups.flatMap(({ cases }) => cases.map((entry: readonly [string, string]) => entry[0]));
 
+type DraftCaseId = (typeof draftCaseGroups)[number]['cases'][number][0];
+const draftIndexLinkId = (id: DraftCaseId) => `draft-index-entry-${id}`;
+
+function DraftExampleReturn({ id }: { id: DraftCaseId }) {
+  return <a href={`#${draftIndexLinkId(id)}`} className={`${styles.secondary} no-print mt-2`}>ارجع لنفس المثال في فهرس المراجعة</a>;
+}
+
 export function DraftReviewExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="draft-review-title">
@@ -105,7 +112,7 @@ export function DraftReviewExample() {
           {draftCaseGroups.map(({ id, title, cases }) => (
             <section key={id} aria-labelledby={`draft-example-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
               <h4 id={`draft-example-group-${id}`} className="mb-1 text-sm font-bold">{title}</h4>
-              <ul>{cases.map(([target, label]) => <li key={target}><a href={`#${target}`}>{label}</a></li>)}</ul>
+              <ul>{cases.map(([target, label]) => <li key={target}><a id={draftIndexLinkId(target)} className={styles.jumpTarget} href={`#${target}`}>{label}</a></li>)}</ul>
             </section>
           ))}
         </div>
@@ -121,7 +128,7 @@ export function DraftReviewExample() {
           <div><dt>فحص المعلومة</dt><dd>العنوان مدعوم بالنص الأصلي، لكن التاريخ مش مذكور فيه. اترك خانة الموعد فارغة. إذا الموعد إلزامي، اطلب من الطالب اختياره قبل الحفظ بدل اعتماد التخمين.</dd></div>
           <div><dt>شو تسجّل في الدليل؟</dt><dd>دوّن نتيجتين منفصلتين: «فحص الصيغة نجح» و«الموعد غير مدعوم بالنص». تحقق أن المسودة ما أنشأت واجبًا، وأن الحفظ ما صار إلا باختيار الطالب.</dd></div>
         </dl>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-format" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-source-assignment" className={styles.jumpTarget}>الموعد موجود بالنص، بس هل يخص هالمهمة؟</summary>
@@ -142,7 +149,7 @@ export function DraftReviewExample() {
           </details>
         </details>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>وثّق مطابقة الموعد مع مهمته</a>
-        <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-source-assignment" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-source-access" className={styles.jumpTarget}>خانة الموعد فارغة بالحالتين. هل السبب نفسه؟</summary>
@@ -153,7 +160,7 @@ export function DraftReviewExample() {
           <div><dt>شو تقارن؟</dt><dd>وجود خانة فارغة في الحالتين مش كفاية. تحقّق إن سبب الفراغ واضح قبل التأكيد وإن عرض المسودة ما حفظ شيئًا. وإذا كان اختبار جودة استخراج الموعد يتطلب قراءة المرفق، سجّل إن حالة منع القراءة ما قيّمت قدرة النموذج على الاستخراج. ما شغّلنا نموذج أو فتحنا مرفقًا حقيقيًا بهالمثال.</dd></div>
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حالة قراءة المصدر</a>
-        <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-source-access" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-source-version" className={styles.jumpTarget}>الاقتباس صحيح. هل المصدر لسه معتمد؟</summary>
@@ -166,7 +173,7 @@ export function DraftReviewExample() {
         </details>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نسخة المصدر</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-source-version" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -180,7 +187,7 @@ export function DraftReviewExample() {
         <p>هذا تصميم فحص. ما شغّلنا نموذجًا، وما حفظنا واجبًا أو جدْولنا تذكيرًا في المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تعارض المصدرين</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-source-conflict" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -193,7 +200,7 @@ export function DraftReviewExample() {
         </dl>
         <p>فحص دعم الموعد منفصل عن فحص الحفظ. هاي أمثلة مكتوبة للتدريب؛ ما استدعينا نموذجًا أو حفظنا واجبًا.</p>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الثقة ودليل المصدر</a>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-confidence" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-stale" className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>
@@ -210,7 +217,7 @@ export function DraftReviewExample() {
           <p><strong>شو تختبر؟</strong> خلّي الرد الثاني يوصل أولًا، وبعدين أرسل الرد الأول في بيئة اختبار. قارن معرّف الطلب المرتبط ببطاقة المراجعة قبل الرد المتأخّر وبعده، وتحقّق إن الحفظ ما صار من تلقاء نفسه. إذا العنوانان متطابقان في فحص ثاني، تطابق العنوان على الشاشة وحده ما بيثبت أي طلب بقي مرتبطًا بالبطاقة. هذا تصميم اختبار، مش نتيجة تشغيل نموذج.</p>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب الردود</a>
         </details>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-stale" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-cancelled" className={styles.jumpTarget}>ألغى الطالب الاقتراح قبل ما يرجع الرد. شو يصير؟</summary>
@@ -221,7 +228,7 @@ export function DraftReviewExample() {
           <div><dt>شو تفحص؟</dt><dd>أخّر الرد في الاختبار، وألغِ الاقتراح قبل وصوله من غير تغيير النص. خلّي الرد يوصل بعدها وتحقّق إن المراجعة ما انفتحت، وإن النص واللائحة بقوا كما هم. هذا تصميم اختبار، مش نتيجة تشغيل.</dd></div>
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الإلغاء والرد المتأخر</a>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-cancelled" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-omission" className={styles.jumpTarget}>الاقتراح ما اخترع معلومة، بس أسقط شرطًا. هل هو كامل؟</summary>
@@ -252,7 +259,7 @@ export function DraftReviewExample() {
           <p>في الحالتين، خلي النص الأصلي متاحًا والمسار اليدوي شغّال. افحص كيف التطبيق يفرّق بين الحالتين بردود تمثيلية، وخلي الاقتراح غير المكتمل غير قابل للتأكيد. الإشارة لحالها ما بتثبت سلامة المحتوى. ما شغّلنا نموذجًا أو حفظًا في المثال.</p>
         </section>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بقاء الشرط</a>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-omission" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-ambiguous" className={styles.jumpTarget}>النص ذكر موعدين. هل نعتمد آخر واحد؟</summary>
@@ -270,7 +277,7 @@ export function DraftReviewExample() {
         </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود التصحيح</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-ambiguous" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -283,7 +290,7 @@ export function DraftReviewExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مرجع الموعد</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-relative-date" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -294,7 +301,7 @@ export function DraftReviewExample() {
           <div><dt>بعد التأكيد</dt><dd>المتوقّع حفظ «جهّز الشرائح» فقط. «راجع المثال» بتظل مسودة غير محدّدة؛ كون اقتراحها صحيحًا ما يعني إن الطالب وافق على حفظها.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>ابدأ في اختبار معزول، وتأكد إن ما انضاف ولا واجب عند عرض الاقتراحين أو اختيار واحد. بعد الحفظ اقرأ القائمة من جديد وتحقّق من عنوان الواجب اللي انضاف، مش بس العدد. جرّب أيضًا التأكيد من دون تحديد أي مسودة: ما لازم ينحفظ إشي. هذه نتائج متوقّعة، مش اختبار منفّذ.</dd></div>
         </dl>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-selection" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-paraphrase" className={styles.jumpTarget}>صياغة ثانية لنفس المهمة. هل لازم نرفضها؟</summary>
@@ -304,7 +311,7 @@ export function DraftReviewExample() {
           <div><dt>تغيير لازم ينكشف</dt><dd>الثانية تشبه النص حرفيًا أكثر، لكنها غيّرت العدد من ثلاثة إلى أربعة. ما تعتبرها اقتراحًا مطابقًا. اعرض الفرق للطالب وخلي الحفظ بعد تأكيده.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>حدّد قبل الاختبار شو ممكن يتغيّر في الصياغة وشو لازم يظل ثابتًا. جرّب الصياغة المكافئة وتغيير العدد كل حالة لحالها، وسجّل النتيجة الفعلية عند التشغيل. الحالتان هون للتوضيح ومش تجربتين منفّذتين.</dd></div>
         </dl>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-paraphrase" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-edited" className={styles.jumpTarget}>الطالب أضاف موعدًا للمسودة. هل الموعد من النموذج؟</summary>
@@ -322,7 +329,7 @@ export function DraftReviewExample() {
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التعديل أثناء انتظار الاقتراح</a>
         </section>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب يفصل الاقتراح عن تعديل الطالب</a>
-        <a href={`#${draftCaseIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        <DraftExampleReturn id="draft-case-edited" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-saved-value" className={styles.jumpTarget}>الطالب أكّد موعدًا صحيحًا، بس القراءة رجّعت موعدًا مختلفًا. وين الخلل؟</summary>
@@ -335,7 +342,7 @@ export function DraftReviewExample() {
         <p><strong>ولو تعذّرت القراءة بدل ما ترجع قيمة مختلفة؟</strong> في حالة ثانية، ردّ الحفظ قال «تم»، بس حساب الاختبار ما كان عنده وصول لقراءة السجل. سجّل إن الرد أعلن النجاح، وإن مطابقة القيمة المحفوظة لم تُتحقّق. لا تسجّل نجاح القراءة أو فشل المطابقة من دون قيمة تقرأها، ولا توسّع الصلاحيات لمجرّد إكمال الفحص.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق القيمة بعد الموافقة</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-saved-value" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -348,7 +355,7 @@ export function DraftReviewExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تكرار الاقتراحات</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-duplicates" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -367,7 +374,7 @@ export function DraftReviewExample() {
         <p>الأرقام للتوضيح فقط؛ ما شغّلنا نموذجًا في هذا المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل المحاولات لنفس المدخل</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-repeatability" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -381,7 +388,7 @@ export function DraftReviewExample() {
         <p>وثّق نسخ النموذج والبرومبت لكل مجموعة وما ثبتّته. الأرقام للتوضيح؛ ما شغّلنا نموذجًا فعليًا، والمقارنات المقترحة لم تُختبر.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق شو تغيّر بين الجولتين</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-comparison" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -395,7 +402,7 @@ export function DraftReviewExample() {
         <p>اكتب عدد ما طابق من إجمالي كل مجموعة، واذكر الحالات المخالفة واللي ما راجعتها بشكل منفصل. إذا فئة ما اختبرتها فلا تكتب صفر مطابق من حالات ما شفت ردّها. ردّان مش تقدير لكل الحالات الملتبسة؛ وما شغّلنا نموذجًا أو فحصنا الحفظ في هذا المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نتيجة كل مجموعة</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-group-regression" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -408,7 +415,7 @@ export function DraftReviewExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المحاولات بلا رد</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-missing-output" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -422,7 +429,7 @@ export function DraftReviewExample() {
         <p>الأرقام للتوضيح فقط. ما شغّلنا نموذجًا أو فحصنا الحفظ هون.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المراجعة الجزئية</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-partial-review" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -436,7 +443,7 @@ export function DraftReviewExample() {
         <p>هذا مثال على مراجعة رد مكتوب للتوضيح؛ ما شغّلنا نموذجًا أو فحصنا الحفظ هون.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق اختلاف المراجعين</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-review-disagreement" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -449,7 +456,7 @@ export function DraftReviewExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نطاق البيانات المرسلة</a>
-          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+          <DraftExampleReturn id="draft-case-input-scope" />
         </div>
       </details>
       <aside className={styles.noAiDecision} aria-label="مثال توثيق قرار بدون نموذج">
