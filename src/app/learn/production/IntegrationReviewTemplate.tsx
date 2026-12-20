@@ -9,6 +9,7 @@ const integrationExampleIndex = [
   ['integration-saved-stale-list', 'التعديل محفوظ والصف يعرض القيمة القديمة'],
   ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
   ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
+  ['integration-normalized-title', 'النص تغيّر عند الحفظ: هل هذا مسموح؟'],
 ] as const;
 
 const exampleEntryId = (target: string) => `integration-entry-${target}`;
@@ -88,6 +89,17 @@ export function IntegrationReviewTemplate() {
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
       </div>
       <ReturnToExample target="integration-no-content-edit" />
+    </section>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-normalized-title">
+      <h3 id="integration-normalized-title" tabIndex={-1} className={styles.jumpTarget}>النص تغيّر عند الحفظ. هل هذا مسموح؟</h3>
+      <p><strong>مثال افتراضي:</strong> عقد الحفظ بيحذف المسافات من طرفَي عنوان الواجب فقط، وبيترك المسافات اللي داخل العنوان. الرمز <bdi dir="ltr"><code>␠</code></bdi> بيمثّل مسافة واحدة في الشرح؛ مش حرف بينرسل للخدمة.</p>
+      <dl className={styles.concepts}>
+        <div><dt>النص الذي أُرسل</dt><dd><bdi dir="ltr"><code>␠Read␠␠chapter␠</code></bdi></dd></div>
+        <div><dt>المتوقّع من القاعدة</dt><dd><bdi dir="ltr"><code>Read␠␠chapter</code></bdi>. حذف الأطراف مطابق، حتى لو النتيجة مش نسخة حرفية من المدخل.</dd></div>
+        <div><dt>ما رجع من قراءة السجل</dt><dd><bdi dir="ltr"><code>Read␠chapter</code></bdi>. نقصت مسافة داخلية، فالقراءة خالفت الشرط رغم نجاح ردّ الحفظ.</dd></div>
+      </dl>
+      <p>جهّز الأحرف المتوقّعة من القاعدة قبل تشغيل الاختبار، وقارن نص الحقل المقروء من نفس المعرّف بدون تعديل النصّين داخل الاختبار. طيّ المسافات في الواجهة ممكن يخلّي العنوانين يبينوا نفس الشي؛ شكل الصف مش دليل على نفس القيمة. إذا القاعدة مش مكتوبة، وثّق الفرق كسؤال قبل اعتبار أي تحويل متوقّع. ما شغّلنا خدمة حفظ في المثال.</p>
+      <ReturnToExample target="integration-normalized-title" />
     </section>
     <details className={styles.releaseAnswer}>
       <summary>الواجب مش ظاهر لحساب الطالب. هل الحفظ فشل؟</summary>
