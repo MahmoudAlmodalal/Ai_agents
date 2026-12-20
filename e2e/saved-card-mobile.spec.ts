@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const lesson = '/learn/ai-coding-agent';
 const id = '#saved-lesson-ai-coding-agent';
 
-test('long saved titles stay readable and reading and removal are touch-sized on a 320px phone', async ({ page, context }) => {
+test('long saved titles and offline actions fit phones, tablets and desktop', async ({ page, context }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto(lesson);
@@ -110,6 +110,29 @@ test('long saved titles stay readable and reading and removal are touch-sized on
     expect(rect?.width).toBeGreaterThanOrEqual(44);
   }
   await expect(remove.getByText('إزالة', { exact: true })).toBeVisible();
+  // A card with several offline shortcuts can take up its entire row
+  // at the tablet breakpoint if the action column refuses to shrink.
+  const shortcuts = card.locator('a[data-saved-offline-explanation-slug], a[data-saved-offline-steps-slug], a[data-saved-offline-rubric-slug]');
+  expect(await shortcuts.count()).toBeGreaterThanOrEqual(2);
+  for (const width of [640, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const geometry = await card.evaluate(article => {
+      const title = article.querySelector('h2')!;
+      const bounds = article.getBoundingClientRect();
+      return {
+        readingWidth: title.getBoundingClientRect().width,
+        controlsInside: [...article.querySelectorAll('a, button')].every(control => {
+          const box = control.getBoundingClientRect();
+          return box.left >= bounds.left && box.right <= bounds.right;
+        }),
+        pageWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(geometry.readingWidth, `room for the title at ${width}px`).toBeGreaterThanOrEqual(200);
+    expect(geometry.controlsInside, `actions stay inside the card at ${width}px`).toBe(true);
+    expect(geometry.pageWidth).toBe(width);
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
   const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
   const sort = page.getByRole('combobox', { name: 'رتّب الدروس' });
   await search.fill('ai-coding-agent');

@@ -912,9 +912,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               const rollbackDescriptionId = savedLessonFragment(item.slug) + '-rollback-scope';
               return <article
                 key={item.slug}
-                className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs"
+                className="group grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border sm:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] sm:items-start border-[var(--border-color)] bg-[var(--bg-surface)] p-5 hover:border-emerald-400 dark:hover:border-emerald-600 transition-all shadow-xs"
               >
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                     <span className="rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-300 px-2 py-0.5 text-[11px] font-bold">
                       موضوع {item.number}
@@ -989,7 +989,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       <p id={`saved-online-only-${item.slug}`} className="text-xs leading-6 text-[var(--text-muted)]">للقراءة أثناء الاتصال. فتح الدرس ما بيأكّد سلامة النسخة المحلية ولا بيعيد حفظها.</p>
                     </>}
                   </div>
-                ) : <div className="flex flex-wrap items-center gap-2 shrink-0">
+                ) : <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {rollbackTarget && rollbackBundleId && (
                     <button
                       type="button"
