@@ -278,3 +278,54 @@ test('the current audio topic opens its written explanation even while playing a
   await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
   await expect.poll(audio).toEqual({ playing: false, cancels: before.cancels + 1 });
 });
+
+test('the reader restores keyboard focus after Stop without letting a previous end event interrupt new audio', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    const utterances: SpeechSynthesisUtterance[] = [];
+    Reflect.set(window, 'endReaderSpeechForTest', (index: number) => utterances[index].dispatchEvent(new Event('end')));
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speak(item: SpeechSynthesisUtterance) { utterances.push(item); },
+      cancel() {},
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/learn/project-idea-mvp#reader-save-tools');
+  const toolbar = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  const play = toolbar.getByRole('button', { name: 'الاستماع للمقدمة', exact: true });
+  const pause = toolbar.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
+  const stop = toolbar.getByRole('button', { name: 'إيقاف القراءة', exact: true });
+  const emitEnd = (index: number) => page.evaluate(i => Reflect.get(window, 'endReaderSpeechForTest')(i), index);
+
+  await play.press('Enter');
+  await expect(pause).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(stop).toBeFocused();
+  expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Enter');
+  await expect(stop).toHaveCount(0);
+  await expect(play).toBeFocused();
+
+  await page.keyboard.press('Space');
+  await expect(stop).toBeVisible();
+  await emitEnd(0);
+  await expect(pause).toBeFocused();
+  await expect(stop).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  await expect(stop).toBeFocused();
+  await emitEnd(1);
+  await expect(stop).toHaveCount(0);
+  await expect(play).toBeFocused();
+  await expect(play).toBeInViewport();
+
+  await play.press('Enter');
+  const bookmark = toolbar.getByRole('button', { name: 'حفظ في المفضلة', exact: true });
+  await bookmark.focus();
+  await emitEnd(2);
+  await expect(stop).toHaveCount(0);
+  await expect(bookmark).toBeFocused();
+  await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

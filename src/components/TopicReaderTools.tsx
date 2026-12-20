@@ -92,6 +92,9 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
   const [audioState, setAudioState] = React.useState<'stopped' | 'playing' | 'paused'>('stopped');
   const [audioSupported, setAudioSupported] = React.useState(false);
+  const currentUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
+  const audioToggleRef = React.useRef<HTMLButtonElement>(null);
+  const audioStopRef = React.useRef<HTMLButtonElement>(null);
   const { showToast } = useToast();
 
   React.useEffect(() => {
@@ -155,6 +158,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     return () => {
       unsub();
       window.removeEventListener('storage', update);
+      currentUtterance.current = null;
       window.speechSynthesis?.cancel();
     };
   }, [topic.slug]);
@@ -165,6 +169,14 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     writeSavedBookmarks(updated);
     setStorageStatus(getSavedBookmarksStatus());
     setIsBookmarked(updated.includes(topic.slug));
+  };
+
+  const finishAudio = () => {
+    currentUtterance.current = null;
+    if (audioStopRef.current === document.activeElement) {
+      audioToggleRef.current?.focus({ preventScroll: true });
+    }
+    setAudioState('stopped');
   };
 
   const toggleAudio = () => {
@@ -178,18 +190,23 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       setAudioState('playing');
       return;
     }
+    currentUtterance.current = null;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(`${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(topic.htmlContent).slice(0, 1500)}`);
     utterance.lang = 'ar-SA';
-    utterance.onend = () => setAudioState('stopped');
+    utterance.onend = () => {
+      if (currentUtterance.current === utterance) finishAudio();
+    };
     utterance.onerror = (event) => {
-      setAudioState('stopped');
+      if (currentUtterance.current !== utterance) return;
+      finishAudio();
       if (event.error !== 'interrupted' && event.error !== 'canceled') {
         showToast('تعذّر تشغيل القراءة الصوتية في هذا المتصفح.', 'error');
       }
     };
-    window.speechSynthesis.speak(utterance);
+    currentUtterance.current = utterance;
     setAudioState('playing');
+    window.speechSynthesis.speak(utterance);
   };
 
   async function saveOffline(updating: boolean, event: React.MouseEvent<HTMLButtonElement>) {
@@ -389,12 +406,12 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
       {audioSupported && (
         <>
-          <button type="button" onClick={toggleAudio} className={buttonClass}>
+          <button ref={audioToggleRef} type="button" onClick={toggleAudio} className={buttonClass}>
             {audioState === 'playing' ? <Pause className="h-4 w-4" aria-hidden="true" /> : audioState === 'paused' ? <Play className="h-4 w-4" aria-hidden="true" /> : <Headphones className="h-4 w-4" aria-hidden="true" />}
             {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : 'الاستماع للمقدمة'}
           </button>
           {audioState !== 'stopped' && (
-            <button type="button" onClick={() => { window.speechSynthesis.cancel(); setAudioState('stopped'); }} className={buttonClass}>
+            <button ref={audioStopRef} type="button" onClick={() => { finishAudio(); window.speechSynthesis.cancel(); }} className={buttonClass}>
               <Square className="h-4 w-4" aria-hidden="true" /> إيقاف القراءة
             </button>
           )}
