@@ -256,6 +256,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
           onClick={() => focusComparisonPart(secondResult.current)}>اقرأ نتيجة المخطط الثاني</button>
       </div>
 
+      <p id="diagram-comparison-source-help" className="text-xs leading-6 text-[var(--text-muted)]">
+        للقراءة بالكيبورد، ادخل لمربع المصدر بمفتاح <bdi dir="ltr">Tab</bdi> واستخدم الأسهم للتمرير داخله. التمرير ما بيغيّر نص المصدر.
+      </p>
+
       {/* Side-by-Side Cards Comparison Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* Column A */}
@@ -336,7 +340,9 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
                   {diagramA.supportsMermaidRender ? 'Mermaid Compatible' : 'External Editor'}
                 </span>
               </div>
-              <pre className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-x-auto max-h-48 border border-slate-800 leading-5">
+              <pre tabIndex={0} role="region" aria-label={`مصدر المخطط الأول: ${diagramA.name}`}
+                aria-describedby="diagram-comparison-source-help"
+                className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-auto max-h-48 border border-slate-800 leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <code>{diagramA.sourceCode}</code>
               </pre>
             </div>
@@ -445,7 +451,9 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
                   {diagramB.supportsMermaidRender ? 'Mermaid Compatible' : 'External Editor'}
                 </span>
               </div>
-              <pre className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-x-auto max-h-48 border border-slate-800 leading-5">
+              <pre tabIndex={0} role="region" aria-label={`مصدر المخطط الثاني: ${diagramB.name}`}
+                aria-describedby="diagram-comparison-source-help"
+                className="font-mono text-xs text-emerald-300 bg-slate-950 p-3.5 rounded-xl overflow-auto max-h-48 border border-slate-800 leading-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <code>{diagramB.sourceCode}</code>
               </pre>
             </div>

@@ -1173,3 +1173,28 @@ test('the diagram matrix filters keep keyboard focus and expose horizontal scrol
   await expect(panel.getByRole('status')).toHaveText('المعروض في الجدول: 8 من 8 مخططات.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('both compared sources offer named keyboard scroll regions at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab');
+  await page.getByRole('tab', { name: /المقارنة المزدوجة/ }).click();
+  const first = page.getByRole('region', { name: /^مصدر المخطط الأول:/ });
+  const second = page.getByRole('region', { name: /^مصدر المخطط الثاني:/ });
+  const before = await Promise.all([first.locator('code').textContent(), second.locator('code').textContent()]);
+  expect(before[0]).not.toBe(before[1]);
+  for (const source of [first, second]) {
+    await expect(source).toHaveAccessibleDescription(/الأسهم للتمرير داخله/);
+    await expect(source).toHaveAttribute('tabindex', '0');
+    await source.focus();
+    await expect(source).toBeFocused();
+    const metrics = await source.evaluate(el => ({ width: el.scrollWidth - el.clientWidth, height: el.scrollHeight - el.clientHeight }));
+    expect(Math.max(metrics.width, metrics.height)).toBeGreaterThan(0);
+    const direction = metrics.width > 0 ? 'ArrowRight' : 'ArrowDown';
+    await page.keyboard.press(direction);
+    await expect.poll(() => source.evaluate(el => el.scrollLeft + el.scrollTop)).toBeGreaterThan(0);
+  }
+  await page.getByRole('button', { name: 'بدّل ترتيب المخططين' }).press('Enter');
+  await expect(first.locator('code')).toHaveJSProperty('textContent', before[1]);
+  await expect(second.locator('code')).toHaveJSProperty('textContent', before[0]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
