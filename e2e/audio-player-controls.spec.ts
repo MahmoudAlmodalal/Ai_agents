@@ -84,6 +84,7 @@ test('changing audio speed uses the selected rate and does not resume paused spe
 
 test('unavailable speech is explained without falsely pressing the catalog toggle', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 });
+  await page.clock.install();
   await page.addInitScript(() => Reflect.deleteProperty(window, 'speechSynthesis'));
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
@@ -104,9 +105,26 @@ test('unavailable speech is explained without falsely pressing the catalog toggl
   const closeSize = (await dismiss.boundingBox())!;
   expect(closeSize.width).toBeGreaterThanOrEqual(44);
   expect(closeSize.height).toBeGreaterThanOrEqual(44);
-  await dismiss.press('Enter');
+  await dismiss.focus();
+  await expect(dismiss).toBeFocused();
+  await page.clock.fastForward(10_000);
+  await expect(dismiss).toBeFocused();
+  await expect(toast).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(toast).toHaveCount(0);
-  await page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true }).press('Enter');
+  await expect(opener).toBeFocused();
+
+  await opener.press('Enter');
+  await expect(toast).toBeVisible();
+  await dismiss.focus();
+  await expect(dismiss).toBeFocused();
+  const firstLesson = page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true });
+  await firstLesson.focus();
+  await expect(firstLesson).toBeFocused();
+  await page.clock.fastForward(10_000);
+  await expect(toast).toHaveCount(0);
+  await expect(firstLesson).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/learn/project-idea-mvp');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });

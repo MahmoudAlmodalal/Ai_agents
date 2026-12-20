@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'info';
@@ -10,6 +10,7 @@ export interface ToastMessage {
   message: string;
   type?: ToastType;
   duration?: number;
+  returnFocus?: HTMLElement;
 }
 
 interface ToastContextType {
@@ -60,11 +61,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const showToast = useCallback((message: string, type: ToastType = 'success', duration = 3000) => {
     const id = `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-    setToasts((prev) => [...prev, { id, message, type, duration }]);
-    setTimeout(() => {
-      removeToast(id);
-    }, duration);
-  }, [removeToast]);
+    const active = document.activeElement;
+    const returnFocus = active instanceof HTMLElement && active !== document.body ? active : undefined;
+    setToasts((prev) => [...prev, { id, message, type, duration, returnFocus }]);
+  }, []);
 
   useEffect(() => {
     const handleCustomToast = (e: Event) => {
@@ -108,39 +108,75 @@ export const ToastContainer: React.FC<{
       aria-atomic="true"
     >
       {toasts.map((toast) => (
-        <div
-          key={toast.id}
-          className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-md transition-all duration-300 ${
-            toast.type === 'error'
-              ? 'bg-rose-950/95 text-rose-100 border-rose-800'
-              : toast.type === 'info'
-              ? 'bg-[#151d19]/95 text-slate-100 border-slate-700'
-              : 'bg-[#17231f]/95 text-white border-[#c7f36b]'
-          }`}
-          role="status"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            {toast.type === 'error' ? (
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
-            ) : toast.type === 'info' ? (
-              <Info className="w-5 h-5 text-sky-400 shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-5 h-5 text-[#c7f36b] shrink-0" />
-            )}
-            <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{toast.message}</span>
-          </div>
-          {onDismiss && (
-            <button
-              onClick={() => onDismiss(toast.id)}
-              type="button"
-              className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
-              aria-label="إغلاق التنبيه"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
       ))}
     </div>
   );
 };
+
+function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss?: (id: string) => void }) {
+  const element = useRef<HTMLDivElement>(null);
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!onDismiss || focused) return;
+    const timer = window.setTimeout(() => {
+      if (!element.current?.contains(document.activeElement)) onDismiss(toast.id);
+    }, toast.duration ?? 3000);
+    return () => window.clearTimeout(timer);
+  }, [focused, onDismiss, toast.duration, toast.id]);
+
+  function dismiss() {
+    const target = toast.returnFocus;
+    if (element.current?.contains(document.activeElement) && target?.isConnected &&
+        !element.current.contains(target) && !target.matches(':disabled') && target.getClientRects().length) {
+      target.focus({ preventScroll: true });
+    }
+    onDismiss?.(toast.id);
+  }
+
+  return (
+    <div
+      ref={element}
+      onFocus={() => setFocused(true)}
+      onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+      className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-2xl border backdrop-blur-md transition-all duration-300 ${
+        toast.type === 'error'
+          ? 'bg-rose-950/95 text-rose-100 border-rose-800'
+          : toast.type === 'info'
+          ? 'bg-[#151d19]/95 text-slate-100 border-slate-700'
+          : 'bg-[#17231f]/95 text-white border-[#c7f36b]'
+      }`}
+      role="status"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        {toast.type === 'error' ? (
+          <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
+        ) : toast.type === 'info' ? (
+          <Info className="w-5 h-5 text-sky-400 shrink-0" />
+        ) : (
+          <CheckCircle2 className="w-5 h-5 text-[#c7f36b] shrink-0" />
+        )}
+        <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{toast.message}</span>
+      </div>
+      {onDismiss && (
+        <button
+          onClick={dismiss}
+          onKeyDown={event => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismiss();
+          }}
+          type="button"
+          className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white cursor-pointer"
+          aria-label="إغلاق التنبيه"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+}
