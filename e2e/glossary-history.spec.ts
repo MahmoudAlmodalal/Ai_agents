@@ -76,6 +76,15 @@ for (const javaScriptEnabled of [true, false]) {
         const example = terms.getByRole('link', { name: `شوف المثال في هذا الدرس: ${term}`, exact: true });
         const glossary = terms.getByRole('link', { name: term, exact: true });
         await expect(glossary).toHaveAttribute('href', /^\/glossary#/);
+        await expect(glossary.getByText('في القاموس', { exact: true })).toBeVisible();
+        await expect(glossary.locator('bdi[dir="ltr"]')).toHaveText(term);
+        await expect(glossary).toHaveAccessibleDescription(/يفتح صفحة ثانية ويحتاج اتصالًا.*داخل نفس الدرس/);
+        const definition = glossary.locator('xpath=ancestor::dt[1]/following-sibling::dd[1]').locator('p');
+        await expect(definition).toBeVisible();
+        expect((await glossary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await glossary.focus();
+        await page.keyboard.press('Tab');
+        await expect(example).toBeFocused();
         await expect(example).toHaveAttribute('href', '#' + id);
         expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await example.press('Enter');
@@ -87,6 +96,8 @@ for (const javaScriptEnabled of [true, false]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
         await page.emulateMedia({ media: 'print' });
         await expect(example).toBeHidden();
+        await expect(glossary.getByText('في القاموس', { exact: true })).toBeHidden();
+        await expect(definition).toBeVisible();
         await page.emulateMedia({ media: 'screen' });
       }
     } finally {

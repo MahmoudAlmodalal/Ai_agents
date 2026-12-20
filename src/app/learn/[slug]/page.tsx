@@ -481,6 +481,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
           {glossary.length > 0 && (
             <ReaderGlossaryTerms headingId={READER_ANCHORS.glossary} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
               <h2 id={READER_ANCHORS.glossary} tabIndex={-1} className={`text-base font-black text-[var(--text-main)] ${jumpTarget}`}>مصطلحات هذا الدرس</h2>
+              <p id="reader-glossary-connection" className="no-print mt-2 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا. استخدم زر الرجوع في المتصفح للعودة للدرس. روابط الأمثلة، إذا ظهرت، بتنقلك داخل نفس الدرس.</p>
               <dl className="mt-3 space-y-3">
                 {glossary.map(item => {
                   const exampleId = 'example' in item && item.example ? item.example.anchor
@@ -493,10 +494,10 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                         data-reader-glossary-term=""
                         aria-describedby="reader-glossary-connection"
                         prefetch={false}
-                        dir="ltr"
-                        className="inline-flex min-h-[44px] items-center rounded-lg font-mono text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                        className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded-lg text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
-                        {item.term}
+                        <bdi dir="ltr" className="min-w-0 font-mono underline underline-offset-4 [overflow-wrap:anywhere]">{item.term}</bdi>
+                        <span aria-hidden="true" className="no-print shrink-0 rounded-md border border-[var(--border-color)] px-1.5 text-xs">في القاموس</span>
                       </Link>
                     </dt>
                     <dd className="text-sm leading-7 text-[var(--text-muted)]">
@@ -509,7 +510,6 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                   </div>;
                 })}
               </dl>
-              <p id="reader-glossary-connection" className="no-print mt-3 text-xs leading-6 text-[var(--text-muted)]">التعريفات هنا ضمن الدرس. فتح صفحة القاموس يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.</p>
               <div className="no-print flex flex-wrap gap-2">
                 <a href="#reader-terms-shortcut" className={projectActionClass}>ارجع لنهاية الشرح</a>
                 {hasContents && <BackToReaderContents />}
