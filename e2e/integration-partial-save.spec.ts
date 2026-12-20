@@ -362,3 +362,37 @@ test('matching attachment name and size do not prove that the replacement was do
     await context.close();
   }
 });
+
+test('closing the form while saving does not prove that the request was cancelled', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#save-close-during-request');
+    const heading = page.getByRole('heading', { name: 'الطالب سكّر النموذج والحفظ لسه معلّق. هل انلغى الطلب؟' });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    const example = heading.locator('..');
+    await expect(example).toContainText('النموذج اتسكّر؛ نتيجة الطلب لسه غير مؤكّدة');
+    await expect(example).toContainText('تأكيد يخص نفس الطلب، وقراءة مستقلة أثبتت السجل نفسه');
+    await expect(example).toContainText('بدون فتح النموذج من جديد أو إرسال طلب آخر');
+    await expect(example).toContainText('ما جرّبنا الحفظ أو الإلغاء على خدمة فعلية');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الإغلاق أثناء الحفظ' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const summary = page.locator('#integration-review-worksheet');
+    await expect(summary).toBeFocused();
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/إذا أُغلق النموذج قبل تأكيد الحفظ: .*أُغلقت الواجهة فقط أو أُرسل إلغاء معتمد/);
+    await expect(template).not.toHaveValue(/النموذج اتسكّر|انلغى الحفظ/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
