@@ -1198,3 +1198,38 @@ test('both compared sources offer named keyboard scroll regions at 320px', async
   await expect(second.locator('code')).toHaveJSProperty('textContent', before[0]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('each comparison result returns to its own selector on a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/learn/diagram-lab#compare-state-erd');
+  const first = page.getByRole('combobox', { name: 'المخطط الأول:', exact: true });
+  const second = page.getByRole('combobox', { name: 'المخطط الثاني:', exact: true });
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('erd');
+  const before = page.url();
+
+  for (const [label, resultId, changeLabel, selector, id] of [
+    ['اقرأ نتيجة المخطط الأول', 'diagram-comparison-result-first', 'غيّر المخطط الأول', first, 'select-diagram-a'],
+    ['اقرأ نتيجة المخطط الثاني', 'diagram-comparison-result-second', 'غيّر المخطط الثاني', second, 'select-diagram-b'],
+  ] as const) {
+    await page.getByRole('button', { name: label, exact: true }).press('Enter');
+    await expect(page.locator('#' + resultId)).toBeFocused();
+    await page.keyboard.press('Tab');
+    const change = page.getByRole('button', { name: changeLabel, exact: true });
+    await expect(change).toBeFocused();
+    await expect(change).toHaveAttribute('aria-controls', id);
+    expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Enter');
+    await expect(selector).toBeFocused();
+    await expect(selector).toBeInViewport();
+    await expect(page).toHaveURL(before);
+    await expect(first).toHaveValue('state');
+    await expect(second).toHaveValue('erd');
+  }
+  await second.selectOption('sequence');
+  await expect(second).toBeFocused();
+  await expect(first).toHaveValue('state');
+  await expect(page.locator('#diagram-comparison-result-first')).toContainText('State');
+  await expect(page.locator('#diagram-comparison-result-second')).toContainText('Sequence');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

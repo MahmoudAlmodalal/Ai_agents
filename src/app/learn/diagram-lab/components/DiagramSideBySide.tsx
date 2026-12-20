@@ -116,6 +116,7 @@ function ComparisonSourceDownload({ item, position }: { item: DiagramLabItem; po
 
 export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset }) => {
   const firstSelector = useRef<HTMLSelectElement>(null);
+  const secondSelector = useRef<HTMLSelectElement>(null);
   const firstResult = useRef<HTMLHeadingElement>(null);
   const secondResult = useRef<HTMLHeadingElement>(null);
   const initial = PRESET_COMPARISONS.find(preset => preset.id === initialPreset);
@@ -231,6 +232,7 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
           </label>
           <select
             id="select-diagram-b"
+            ref={secondSelector}
             value={diagramBId}
             onChange={(e) => setDiagramBId(e.target.value)}
             className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
@@ -277,6 +279,8 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
             <h4 ref={firstResult} id="diagram-comparison-result-first" tabIndex={-1} className={resultTitleClass}>
               {diagramA.title}
             </h4>
+            <button type="button" className={resultJumpClass} aria-controls="select-diagram-a"
+              onClick={() => focusComparisonPart(firstSelector.current)}>غيّر المخطط الأول</button>
 
             {/* Core Question */}
             <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-1">
@@ -388,6 +392,8 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
             <h4 ref={secondResult} id="diagram-comparison-result-second" tabIndex={-1} className={resultTitleClass}>
               {diagramB.title}
             </h4>
+            <button type="button" className={resultJumpClass} aria-controls="select-diagram-b"
+              onClick={() => focusComparisonPart(secondSelector.current)}>غيّر المخطط الثاني</button>
 
             {/* Core Question */}
             <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 space-y-1">
