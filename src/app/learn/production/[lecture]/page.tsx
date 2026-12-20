@@ -145,6 +145,10 @@ export default async function ProductionLessonPage({ params }: Props) {
         {lesson.number === 18 && <ReleaseDecisionPractice />}
         {lesson.number === 19 && <><IncidentRateExample /><IncidentRunbookTemplate /></>}
         {lesson.number === 20 && <><ThreeMinuteDemo /><DemoCaseStudyTemplate /></>}
+
+        {worksheet && <div className={`${styles.actions} mt-3 no-print`}>
+          <a href={`#${PRODUCTION_LAB_ID}`} className={styles.secondary}>بعد المثال: طبّق على مشروعك</a>
+        </div>}
       </section>
 
       <div className={styles.detailGrid}>

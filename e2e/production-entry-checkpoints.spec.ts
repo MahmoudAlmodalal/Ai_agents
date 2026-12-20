@@ -167,7 +167,20 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(target).toBeInViewport();
         await page.emulateMedia({ media: 'print' });
         await expect(labLink).toBeHidden();
+        const backToLab = page.getByRole('link', { name: 'بعد المثال: طبّق على مشروعك', exact: true });
+        await expect(backToLab).toBeHidden();
         await page.emulateMedia({ media: 'screen' });
+
+        await expect(backToLab).toHaveAttribute('href', '#lab-title');
+        await expect(backToLab).not.toHaveAttribute('download');
+        expect((await backToLab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await backToLab.press('Enter');
+        await expect(page).toHaveURL(route + '#lab-title');
+        const labHeading = lab.getByRole('heading');
+        await expect(labHeading).toBeFocused();
+        await expect(labHeading).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(labLink).toBeFocused();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
