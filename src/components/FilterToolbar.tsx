@@ -13,7 +13,7 @@ interface FilterToolbarProps {
   hasProductionLecture: boolean;
   searchQuery: string;
   onResetFilters: () => void;
-  bookmarksCount: number;
+  bookmarksCount: number | null;
   showFavoritesOnly: boolean;
   onToggleFavoritesOnly: () => void;
   categoryCounts?: Record<TopicCategory, number>;
@@ -68,6 +68,8 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           <button
             type="button"
             aria-pressed={showFavoritesOnly}
+            aria-label="المفضلة"
+            aria-describedby="catalog-filter-bookmarks-count"
             onClick={onToggleFavoritesOnly}
             className={`min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showFavoritesOnly
@@ -77,12 +79,15 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
           >
             <Heart className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             <span>المفضلة</span>
-            <span
+            <span aria-hidden="true"
               className={`text-[10px] px-1 rounded-md font-mono ${
                 showFavoritesOnly ? 'bg-white/20 text-white' : 'bg-rose-200/50 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
               }`}
             >
-              {bookmarksCount}
+              {bookmarksCount ?? '؟'}
+            </span>
+            <span id="catalog-filter-bookmarks-count" className="sr-only">
+              {bookmarksCount === null ? 'عدد المفضلة غير مؤكّد' : `عدد المفضلة: ${bookmarksCount}`}
             </span>
           </button>
 
@@ -152,11 +157,15 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 {showFavoritesOnly ? (
                   <span className="text-rose-600 dark:text-rose-400 font-bold">المفضلة: </span>
                 ) : null}
-                <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
+                {showFavoritesOnly && bookmarksCount === null ? '؟' : <>
+                  <strong className="text-[var(--text-main)] font-mono">{filteredCount}</strong>/{totalTopicsCount}
+                </>}
               </span>
             )}
             <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج' : showFavoritesOnly ? `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا` : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
+              {hasProductionLecture ? 'نتيجة البحث: محاضرة واحدة من مسار الإنتاج'
+                : showFavoritesOnly ? bookmarksCount === null ? 'عدد نتائج المفضلة غير مؤكّد' : `المفضلة: ${filteredCount} من ${totalTopicsCount} موضوعًا`
+                : `نتائج التصفية: ${filteredCount} من ${totalTopicsCount} موضوعًا`}
             </span>
             <button
               type="button"

@@ -134,13 +134,18 @@ test('favorites do not look empty when a search or filter merely hides saved top
   const toggle = page.getByRole('button', { name: 'عرض المفضلة' });
   const empty = page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' });
   const filtered = page.getByRole('heading', { name: 'لا توجد مواضيع مفضلة مطابقة' });
+  const categoryFavorite = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: 'المفضلة', exact: true });
 
+  await expect(toggle).toHaveAccessibleDescription('عدد المفضلة: 0');
+  await expect(categoryFavorite).toHaveAccessibleDescription('عدد المفضلة: 0');
   await toggle.click();
   await expect(empty).toBeVisible();
   await page.getByRole('button', { name: 'استعراض كافة المواضيع' }).click();
   const card = page.locator('article.topic-card').filter({ has: page.getByRole('link', { name: /اختيار فكرة المشروع وتحديد MVP/ }) }).first();
   await card.getByRole('button', { name: 'حفظ في المفضلة' }).click();
   await expect(card.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
+  await expect(toggle).toHaveAccessibleDescription('عدد المفضلة: 1');
+  await expect(categoryFavorite).toHaveAccessibleDescription('عدد المفضلة: 1');
   await toggle.click();
   await expect(card).toBeVisible();
 
@@ -164,7 +169,8 @@ test('favorites do not look empty when a search or filter merely hides saved top
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks')) ?? '[]')).toEqual(['project-idea-mvp']);
 });
 
-test('a blocked favorites read reports uncertainty rather than an empty list', async ({ page }) => {
+test('a blocked favorites read reports uncertainty in the list, both badges and the filter count', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.addInitScript(() => {
     const getItem = Storage.prototype.getItem;
     Storage.prototype.getItem = function (key: string) {
@@ -173,9 +179,20 @@ test('a blocked favorites read reports uncertainty rather than an empty list', a
     };
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'عرض المفضلة' }).click();
+  const favorite = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  const categoryFavorite = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: 'المفضلة', exact: true });
+  for (const control of [favorite, categoryFavorite]) {
+    await expect(control).toHaveAccessibleDescription('عدد المفضلة غير مؤكّد');
+    await expect(control.locator('span[aria-hidden="true"]')).toHaveText('؟');
+  }
+  await favorite.press('Enter');
   await expect(page.getByRole('heading', { name: 'تعذّر التحقق من المفضلة' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'قائمة المفضلة فارغة حالياً' })).toHaveCount(0);
+  await expect(page.getByText('المفضلة: العدد غير مؤكّد', { exact: true })).toBeVisible();
+  await expect(page.getByText('عدد نتائج المفضلة غير مؤكّد', { exact: true })).toHaveCount(1);
+  await expect(page.getByText(/المفضلة: 0 محفوظة/)).toHaveCount(0);
+  await expect(favorite).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('explicit lesson numbers select one canonical lesson and survive sharing', async ({ page, context }) => {

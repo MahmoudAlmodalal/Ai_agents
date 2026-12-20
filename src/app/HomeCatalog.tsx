@@ -301,6 +301,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     });
   };
 
+  const verifiedBookmarksCount = storageStatus === 'available' ? bookmarks.length : null;
   const hasSearchQuery = searchQuery.trim().length > 0;
   const requestedLesson = parseTopicNumberQuery(searchQuery);
   const lectureNumber = parseProductionLectureNumber(searchQuery);
@@ -896,7 +897,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         isTTSActive={isTTSActive}
         isMobileSearchOpen={isMobileSearchOpen}
         onToggleMobileSearch={() => setIsMobileSearchOpen((prev) => !prev)}
-        bookmarksCount={bookmarks.length}
+        bookmarksCount={verifiedBookmarksCount}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={handleToggleFavoritesOnly}
       />
@@ -911,7 +912,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
         hasProductionLecture={Boolean(productionLecture)}
         searchQuery={searchQuery}
         onResetFilters={handleResetFilters}
-        bookmarksCount={bookmarks.length}
+        bookmarksCount={verifiedBookmarksCount}
         showFavoritesOnly={showFavoritesOnly}
         onToggleFavoritesOnly={handleToggleFavoritesOnly}
         categoryCounts={categoryCounts}
@@ -925,7 +926,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             <div className="flex items-center gap-2">
               <span className="text-base">❤️</span>
               <span className="font-bold text-rose-800 dark:text-rose-200">
-                المفضلة: {bookmarks.length} محفوظة · {filteredTopics.length} ظاهرة
+                {verifiedBookmarksCount === null
+                  ? 'المفضلة: العدد غير مؤكّد'
+                  : `المفضلة: ${verifiedBookmarksCount} محفوظة · ${filteredTopics.length} ظاهرة`}
               </span>
             </div>
             <button
@@ -1171,7 +1174,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               {hasSearchQuery ? (
                 <>لا توجد نتائج لعبارة <bdi dir="auto" className="font-bold text-[var(--text-main)]">«{searchQuery.trim()}»</bdi> ضمن العرض الحالي.</>
               ) : 'لا توجد نتائج مع الفلاتر الحالية.'}
-              {showFavoritesOnly && ' مواضيعك المفضلة ما زالت محفوظة.'}
+              {showFavoritesOnly && (verifiedBookmarksCount === null
+                ? ' حالة تخزين المفضلة غير مؤكّدة.'
+                : ' مواضيعك المفضلة ما زالت محفوظة.')}
             </p>
             {hasSearchQuery && searchScopedTopics.length > 0 && <div className="mb-3">
               <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">في نتائج مطابقة، بس فلتر القسم أو نوع المحتوى مخبّيها. بتقدر تظهرها بدون مسح عبارة البحث{showFavoritesOnly && ' أو الخروج من المفضلة'}.</p>
