@@ -383,7 +383,7 @@ function standaloneDraftReader(topics: TopicItem[]) {
   main { margin: auto; max-width: 48rem; }
   section { border-block-start: 1px solid GrayText; margin-block-start: 2rem; }
   .draft-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .4rem; list-style: none; padding: 0; }
-  .draft-links a, .draft-return { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .draft-links a, .draft-return, .draft-file-link { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; overflow-wrap: anywhere; }
   .draft-links a { display: flex; padding: .15rem .6rem; border: 1px solid GrayText; border-radius: .45rem; box-sizing: border-box; }
   h2:target, :focus-visible { outline: 2px solid currentColor; outline-offset: .2rem; }
   pre, code { overflow-wrap: anywhere; }
@@ -392,7 +392,7 @@ function standaloneDraftReader(topics: TopicItem[]) {
 </style>
 </head>
 <body><main><h1>قراءة مسودات Markdown</h1>
-<p>هذه نصوص تعليمية قابلة للتحديد والنسخ من الحزمة، وليست ملفات قادمة من مشروعك.</p>
+<p>هذه نصوص تعليمية قابلة للتحديد والنسخ من الحزمة، وليست ملفات قادمة من مشروعك. انسخ المسودة اللي تحتاجها لملف مشروعك وعبّي النسخة هناك.</p>
 <nav class="draft-picker" aria-labelledby="draft-picker-title">
   <h2 id="draft-picker-title" tabindex="-1">فهرس مسودات المشروع</h2>
   <ul class="draft-links">${projectDraftResources.map(draft =>
@@ -402,6 +402,7 @@ ${projectDraftResources.map(draft => `<section aria-labelledby="${draft.id}">
   <h2 id="${draft.id}" tabindex="-1">${escapeHtmlText(draft.title)}</h2>
   <p>${escapeHtmlText(draft.guidance)}</p>
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
+  <a class="draft-file-link" href="./${encodeURIComponent(draft.archivePath.split('/').at(-1)!)}">افتح الملف المرفق: <bdi dir="ltr">${escapeHtmlText(draft.archivePath.split('/').at(-1)!)}</bdi></a>
   <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
   ${includedTopics.has(draft.topic) ? `<p><a href="../../course/topics/${encodeURIComponent(draft.topic)}/lesson.html">الدرس المرتبط</a></p>` : ''}
   <a class="draft-return" href="#draft-picker-title">ارجع لفهرس المسودات ↑</a>
@@ -567,6 +568,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   <summary>${escapeHtmlText(draft.title)} <code dir="ltr">${escapeHtmlText(draft.path)}</code></summary>
   <p>${escapeHtmlText(draft.guidance)}</p>
   <p>الملف داخل الحزمة: <code dir="ltr">${escapeHtmlText(draft.archivePath)}</code></p>
+  <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(draft.archivePath)}">افتح الملف المرفق: <bdi dir="ltr">${escapeHtmlText(draft.archivePath.split('/').at(-1)!)}</bdi></a>
   <pre tabindex="0" dir="auto" aria-label="نص مسودة ${escapeHtmlAttribute(draft.title)}">${escapeHtmlText(draft.markdown)}</pre>
 </details>`).join('\n');
   const practiceWorksheet = PRODUCTION_WORKSHEETS.find(item => item.id === TEST_EVIDENCE_WORKSHEET_ID);
@@ -630,8 +632,8 @@ ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية ا
 </details>
 </aside>
 <section aria-labelledby="drafts">
-<h2 id="drafts">مسودات Markdown</h2>
-<p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. افتح المسودة وحدّد نصها للنسخ، أو افتح ملفها الموجود داخل المجلد المذكور.</p>
+<h2 id="drafts" tabindex="-1">مسودات Markdown</h2>
+<p>مسودات تعليمية فارغة وليست ملفات مشروعك أو القوالب المرجعية الأربعة عشر. ملف الحزمة هو نقطة البداية؛ انسخ منه لملف مشروعك قبل التعبئة. إذا بدك تشارك المواد، شارك ملف <bdi dir="ltr">ZIP</bdi> الأصلي من لوحة تعلّمي، مش مجلدًا فكّيت ضغطه وضفت فيه ملاحظات أو أدلة خاصة.</p>
 ${drafts}
 </section>
 <section class="archive-group" aria-labelledby="production-worksheets">

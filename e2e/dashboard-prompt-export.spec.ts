@@ -1903,6 +1903,43 @@ test('the extracted archive index opens the selected summary separately from the
     await reader.keyboard.press('Tab');
     await expect(summary).toBeFocused();
     expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await reader.goto(index);
+    await reader.getByRole('navigation', { name: 'أقسام الحزمة' }).getByRole('link', { name: 'مسودات Markdown', exact: true }).press('Enter');
+    const drafts = reader.getByRole('region', { name: 'مسودات Markdown', exact: true });
+    await expect(drafts.getByRole('heading')).toBeFocused();
+    await expect(drafts).toContainText('مش مجلدًا فكّيت ضغطه وضفت فيه ملاحظات أو أدلة خاصة');
+    const draftSummary = drafts.locator('summary').filter({ hasText: /سياق المشروع.*PROJECT_CONTEXT[.]md/ });
+    const draft = draftSummary.locator('..');
+    await draftSummary.press('Enter');
+    const filename = 'PROJECT_CONTEXT.md';
+    const relativePath = 'resources/project-drafts/' + filename;
+    const draftUrl = new URL(relativePath, index).href;
+    const expectedDraft = readFileSync(`${root}/${relativePath}`, 'utf8');
+    expect(await draft.locator('pre').textContent()).toBe(expectedDraft);
+
+    async function assertLocalFile(link: ReturnType<typeof reader.getByRole>, href: string) {
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link.locator('bdi[dir="ltr"]')).toHaveText(filename);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const opened = Promise.any([
+        reader.waitForEvent('download', { timeout: 6000 }).then(file => ({ kind: 'file' as const, file })),
+        reader.waitForURL(draftUrl, { timeout: 6000 }).then(() => ({ kind: 'page' as const })),
+      ]);
+      await link.press('Enter');
+      const result = await opened;
+      if (result.kind === 'file') {
+        expect(result.file.url()).toBe(draftUrl);
+        expect(readFileSync(await result.file.path(), 'utf8')).toBe(expectedDraft);
+      } else {
+        await expect(reader.locator('pre')).toHaveText(expectedDraft.trim());
+      }
+    }
+
+    await assertLocalFile(draft.getByRole('link', { name: `افتح الملف المرفق: ${filename}`, exact: true }), './' + relativePath);
+    await reader.goto(new URL('resources/project-drafts/read.html#starter-project-context', index).href);
+    const readerDraft = reader.getByRole('region', { name: 'سياق المشروع', exact: true });
+    await expect(readerDraft.getByRole('heading')).toBeFocused();
+    await assertLocalFile(readerDraft.getByRole('link', { name: `افتح الملف المرفق: ${filename}`, exact: true }), './' + filename);
     expect(requests).toEqual([]);
   } finally {
     await context.close();
