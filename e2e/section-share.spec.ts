@@ -271,3 +271,40 @@ test('choosing a public section for sharing neither navigates nor exposes a save
   await expect(fallback).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('opening a chosen share target locally does not copy or replace a saved position', async ({ page }) => {
+  const content = getTopicLearningContent('srs');
+  if (!content) throw new Error('Missing SRS learning content');
+  const key = 'ai-agents-reader-place-v1:srs';
+  const marker = JSON.stringify({ version: content.contentVersion, anchor: section });
+  await page.addInitScript(({ key, marker }) => {
+    localStorage.setItem(key, marker);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => { Reflect.set(window, 'unexpectedClipboardWrite', true); return Promise.resolve(); },
+    } });
+  }, { key, marker });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route + '?local=demo#reader-explanation');
+  const group = page.getByRole('group', { name: 'مشاركة قسم من الدرس' });
+  const picker = group.getByRole('combobox', { name: 'اختَر القسم للمشاركة' });
+  await expect(picker).toHaveValue('reader-explanation');
+  await picker.selectOption('reader-outputs');
+  await expect(page).toHaveURL(route + '?local=demo#reader-explanation');
+  const copy = group.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  const preview = group.getByRole('link', { name: 'افتح القسم هون بدون نسخ', exact: true });
+  expect((await preview.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(preview).toHaveAttribute('href', '#reader-outputs');
+  await expect(preview).toHaveAccessibleDescription(/المخرجات المطلوبة/);
+  await picker.focus();
+  await page.keyboard.press('Tab');
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(preview).toBeFocused();
+  await preview.press('Enter');
+  await expect(page).toHaveURL(route + '?local=demo#reader-outputs');
+  await expect(page.getByRole('region', { name: 'المخرجات المطلوبة:' })).toBeFocused();
+  await expect(picker).toHaveValue('reader-outputs');
+  expect(await page.evaluate(() => Reflect.get(window, 'unexpectedClipboardWrite'))).toBeUndefined();
+  expect(await page.evaluate(name => localStorage.getItem(name), key)).toBe(marker);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
