@@ -3,6 +3,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, Clipboard, GitBranch, ShieldCheck, Sparkles } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { CheatsheetTopicFilter } from '@/src/components/CheatsheetTopicFilter';
 import { getAllTopics } from '@/src/lib/topicRegistry';
@@ -158,7 +159,7 @@ export default function CheatsheetPage() {
         <section aria-labelledby="cheatsheet-topics" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <h2 id="cheatsheet-topics" tabIndex={-1} className={`text-2xl font-black text-[var(--text-main)] ${headingJump}`}>برومبت الموضوع ومخرجه</h2>
-            <span className="text-xs text-[var(--text-muted)]">اضغط لفتح الموضوع الكامل</span>
+            <span className="text-xs text-[var(--text-muted)]">افتح بطاقة لتشوف كل مخرجاتها</span>
           </div>
           <p className="mt-2 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">النسخ السريع من البطاقة ينسخ النص الأصلي. إذا بدك تخصّصه لمشروعك، افتحه بالمكتبة. وفي بعض البطاقات برومبتات إضافية حسب المخرج.</p>
           <CheatsheetTopicFilter entries={topics.map((topic) => {
@@ -181,12 +182,18 @@ export default function CheatsheetPage() {
                   <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-md font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,35%)]">
                     <span className="self-start pt-1 font-mono text-xs text-[var(--accent)]">{topic.number}</span>
                     <span className="min-w-0 break-words">{topic.title}</span>
-                    <span className="col-start-2 min-w-0 [overflow-wrap:anywhere] text-xs text-[var(--primary)] sm:col-start-3" dir="auto">{outputs[0]}</span>
+                    <span className="col-start-2 min-w-0 text-xs text-[var(--primary)] sm:col-start-3">
+                      {outputs.length > 1 && <span className="mb-1 block text-[var(--text-muted)]">عدد المخرجات: <bdi dir="ltr">{outputs.length}</bdi></span>}
+                      <span className="block [overflow-wrap:anywhere]" dir="auto"><BidiText text={outputs[0]} /></span>
+                    </span>
                   </summary>
                   <div className="mt-4 border-t border-[var(--border-color)] pt-4">
-                    <p className="text-sm leading-7 text-[var(--text-muted)]">
-                      <strong className="text-[var(--text-main)]">المخرج:</strong> {outputs.join('، ')}
-                    </p>
+                    {topic.outputs?.length ? <>
+                      <p id={`cheatsheet-output-label-${topic.slug}`} className="text-sm font-bold text-[var(--text-main)]">المخرجات المطلوبة</p>
+                      <ul aria-labelledby={`cheatsheet-output-label-${topic.slug}`} className="mt-1 list-disc space-y-1 ps-5 text-sm leading-7 text-[var(--text-muted)]">
+                        {outputs.map((output, i) => <li key={i} className="[overflow-wrap:anywhere]"><BidiText text={output} /></li>)}
+                      </ul>
+                    </> : <p className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">هدف الدرس:</strong> {topic.goal}</p>}
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1">
                         <Link href={`/learn/${topic.slug}`} data-cheatsheet-reference="lesson" aria-label={`فتح الموضوع الكامل: ${topic.title}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

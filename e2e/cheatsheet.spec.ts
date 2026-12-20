@@ -822,7 +822,16 @@ for (const javaScriptEnabled of [true, false]) {
       } else {
         await expect(search).toHaveCount(0);
       }
+      await expect(summary).toContainText('عدد المخرجات: 2');
+      await expect(summary.locator('bdi[dir=ltr]').filter({ hasText: /^docs\/SRS\.md$/ })).toBeVisible();
+      const previewList = card.getByRole('list', { name: 'المخرجات المطلوبة', exact: true });
+      await expect(previewList).toBeHidden();
       await summary.press('Enter');
+      const outputsList = previewList.getByRole('listitem');
+      await expect(outputsList).toHaveCount(2);
+      await expect(outputsList.first().locator('bdi[dir=ltr]').filter({ hasText: /^docs\/SRS\.md$/ })).toBeVisible();
+      await expect(outputsList.nth(1)).toContainText('مصفوفة تتبع المتطلبات');
+      await expect(previewList.locator('a, button')).toHaveCount(0);
       const link = card.getByRole('link', { name: /شوف المخرجات داخل الدرس:/ });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await expect(card.getByRole('link', { name: /فتح الموضوع الكامل/ })).toHaveAttribute('href', '/learn/srs');
