@@ -520,6 +520,7 @@ test.describe('Backend prompt generator project storage', () => {
     await expect(name).toHaveValue('Temporary name');
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('{malformed');
     await page.getByRole('button', { name: 'إعادة تعيين', exact: true }).click();
+    await page.getByRole('dialog', { name: 'تمسح حقول هذا المولّد؟' }).getByRole('button', { name: 'امسح الحقول وارجع للمثال' }).press('Enter');
     await expect(status).toContainText('مُسحت بيانات هذا المولّد');
     await expect(name).toHaveValue('BorrowHub');
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBeNull();
@@ -549,6 +550,7 @@ test.describe('Backend prompt generator project storage', () => {
     await name.fill('Session name');
     await expect(status).toContainText('تعذّر حفظ تعديلات المشروع');
     await page.getByRole('button', { name: 'إعادة تعيين', exact: true }).click();
+    await page.getByRole('dialog', { name: 'تمسح حقول هذا المولّد؟' }).getByRole('button', { name: 'امسح الحقول وارجع للمثال' }).press('Enter');
     await expect(status).toContainText('تعذّر مسح بيانات المشروع');
     await expect(name).toHaveValue('Session name');
     expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe('{"projectName":"Stored name"}');
@@ -1154,5 +1156,52 @@ test('trying a generator example cannot replace custom project fields without co
   await page.reload();
   await expect(name).toHaveValue('BorrowHub');
   await expect(domain).not.toHaveValue('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('reset confirmation protects the local generator project and clears only on approval', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/prompts#backend-generator');
+  const key = 'ai-agents-student-backend-customizer-v1';
+  const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+  const domain = page.getByRole('textbox', { name: 'فكرة المشروع والمجال', exact: true });
+  const reset = page.getByRole('button', { name: 'إعادة تعيين', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'تمسح حقول هذا المولّد؟' });
+  const cancel = dialog.getByRole('button', { name: 'خلّي حقولي', exact: true });
+  const confirm = dialog.getByRole('button', { name: 'امسح الحقول وارجع للمثال', exact: true });
+  await expect(reset).toBeEnabled();
+  expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await name.fill('Synthetic custom project');
+  await domain.fill('');
+  await page.evaluate(() => localStorage.setItem('test-other-feature', 'keep-this'));
+  const read = () => page.evaluate(key => localStorage.getItem(key), key);
+  const original = await read();
+  expect(JSON.parse(original!)).toMatchObject({ projectName: 'Synthetic custom project', domainSummary: '' });
+
+  await reset.press('Enter');
+  await expect(cancel).toBeFocused();
+  await expect(dialog).toHaveAccessibleDescription(/تخصيصات البرومبتات الأخرى ما بتتغيّر.*الإلغاء بيترك حقولك/);
+  expect(await read()).toBe(original);
+  await page.keyboard.press('Escape');
+  await expect(reset).toBeFocused();
+  await expect(name).toHaveValue('Synthetic custom project');
+  await expect(domain).toHaveValue('');
+  expect(await read()).toBe(original);
+
+  await reset.press('Enter');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(reset).toBeFocused();
+  expect(await read()).toBe(original);
+
+  await reset.press('Enter');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(reset).toBeFocused();
+  await expect(name).toHaveValue('BorrowHub');
+  expect(await read()).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('test-other-feature'))).toBe('keep-this');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

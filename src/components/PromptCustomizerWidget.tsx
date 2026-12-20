@@ -53,21 +53,21 @@ export function PromptCustomizerWidget() {
   });
   const [storageStatus, setStorageStatus] = useState<StorageStatus>('normal');
   const [projectReady, setProjectReady] = useState(false);
-  const [pendingPreset, setPendingPreset] = useState<typeof presetActions[number] | null>(null);
-  const presetDialog = useRef<HTMLDialogElement>(null);
-  const presetCancel = useRef<HTMLButtonElement>(null);
-  const presetOpener = useRef<HTMLButtonElement | null>(null);
+  const [pendingReplacement, setPendingReplacement] = useState<typeof presetActions[number] | 'reset' | null>(null);
+  const replacementDialog = useRef<HTMLDialogElement>(null);
+  const replacementCancel = useRef<HTMLButtonElement>(null);
+  const replacementOpener = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (!pendingPreset || !presetDialog.current) return;
+    if (!pendingReplacement || !replacementDialog.current) return;
     try {
-      presetDialog.current.showModal();
-      presetCancel.current?.focus();
+      replacementDialog.current.showModal();
+      replacementCancel.current?.focus();
     } catch {
       // Do not replace the learner's inputs if confirmation cannot be shown.
-      setPendingPreset(null);
+      setPendingReplacement(null);
     }
-  }, [pendingPreset]);
+  }, [pendingReplacement]);
 
   useEffect(() => () => { copyAttempt.current += 1; }, []);
 
@@ -125,14 +125,14 @@ export function PromptCustomizerWidget() {
       updateProject(preset.values);
       return;
     }
-    presetOpener.current = opener;
-    setPendingPreset(preset);
+    replacementOpener.current = opener;
+    setPendingReplacement(preset);
   };
 
-  const closePreset = () => {
-    setPendingPreset(null);
-    presetOpener.current?.focus();
-    presetOpener.current = null;
+  const closeReplacement = () => {
+    setPendingReplacement(null);
+    replacementOpener.current?.focus();
+    replacementOpener.current = null;
   };
 
   const handleReset = () => {
@@ -164,6 +164,7 @@ export function PromptCustomizerWidget() {
     setExpandedPrompts((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const confirmReset = pendingReplacement === 'reset';
   const prompts = STUDENT_BACKEND_PROMPTS.map(template => ({ template, ...renderPrompt(template, variables) }));
   const readyCount = prompts.filter(prompt => prompt.missingVariables.length === 0 && prompt.unreplacedTokens.length === 0).length;
 
@@ -206,8 +207,10 @@ export function PromptCustomizerWidget() {
           </button>
           <button
             type="button"
-            onClick={handleReset}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400 hover:border-red-500/30 transition"
+            disabled={!projectReady}
+            aria-haspopup="dialog"
+            onClick={event => { replacementOpener.current = event.currentTarget; setPendingReplacement('reset'); }}
+            className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-[var(--border-color)] text-[var(--text-muted)] hover:text-red-400 hover:border-red-500/30 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             title="مسح بيانات المولّد المحفوظة والرجوع إلى مثال BorrowHub"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -217,19 +220,26 @@ export function PromptCustomizerWidget() {
       </div>
 
       <p id={`${fieldPrefix}-project-storage-scope`} className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
-        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. زر «إعادة تعيين» يمسح نسخة المولّد المحلية ويعيد مثال BorrowHub.
+        حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub.
       </p>
-      <dialog ref={presetDialog} onClose={closePreset} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
+      <dialog ref={replacementDialog} onClose={closeReplacement} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
         className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-start text-[var(--text-main)] backdrop:bg-black/60">
-        <h3 id={`${fieldPrefix}-preset-title`} className="font-black">تستبدل حقول مشروعك بالمثال؟</h3>
+        <h3 id={`${fieldPrefix}-preset-title`} className="font-black">{confirmReset ? 'تمسح حقول هذا المولّد؟' : 'تستبدل حقول مشروعك بالمثال؟'}</h3>
         <p id={`${fieldPrefix}-preset-description`} className="mt-2 text-sm leading-7 text-[var(--text-muted)]">
-          التأكيد بيستبدل الحقول الحالية بـ «{pendingPreset?.label}» وبيحاول يحفظها بهالمتصفح. الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
+          {confirmReset
+            ? 'التأكيد بيمسح حقول هذا المولّد المحفوظة في هذا المتصفح وبيرجع مثال BorrowHub. تخصيصات البرومبتات الأخرى ما بتتغيّر.'
+            : `التأكيد بيستبدل الحقول الحالية بـ «${pendingReplacement?.label ?? ''}» وبيحاول يحفظها بهالمتصفح.`}
+          {' '}الإلغاء بيترك حقولك والنسخة المحفوظة زي ما هم.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button ref={presetCancel} type="button" onClick={() => presetDialog.current?.close()}
+          <button ref={replacementCancel} type="button" onClick={() => replacementDialog.current?.close()}
             className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">خلّي حقولي</button>
-          <button type="button" onClick={() => { if (pendingPreset) updateProject(pendingPreset.values); presetDialog.current?.close(); }}
-            className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 text-sm font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استبدل الحقول بالمثال</button>
+          <button type="button" onClick={() => {
+            if (pendingReplacement === 'reset') handleReset();
+            else if (pendingReplacement) updateProject(pendingReplacement.values);
+            replacementDialog.current?.close();
+          }}
+            className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 text-sm font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{confirmReset ? 'امسح الحقول وارجع للمثال' : 'استبدل الحقول بالمثال'}</button>
         </div>
       </dialog>
       <p role="status" aria-label="حالة حفظ بيانات المشروع" className={storageStatus === 'normal' ? 'sr-only' : 'mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-6'}>
