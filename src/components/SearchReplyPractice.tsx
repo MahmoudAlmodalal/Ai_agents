@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { initialSearchPractice, searchPracticeReducer, type SearchPracticeView } from '@/src/lib/searchReplyPractice';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import { TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 
-const button = 'min-h-11 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-disabled:opacity-60';
+const button = 'min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-disabled:opacity-60';
 const resultCard = 'min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3';
 
 function SearchView({ id, title, view }: { id: string; title: string; view: SearchPracticeView }) {
@@ -29,6 +29,7 @@ function SearchView({ id, title, view }: { id: string; title: string; view: Sear
 export function SearchReplyPractice() {
   const [state, dispatch] = useReducer(searchPracticeReducer, initialSearchPractice);
   const [ready, setReady] = useState(false);
+  const currentRequest = useRef<HTMLLIElement>(null);
   useEffect(() => setReady(true), []);
 
   return <section aria-labelledby={REACT_SEARCH_PRACTICE[0]} className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
@@ -57,8 +58,15 @@ export function SearchReplyPractice() {
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كام'} onClick={() => dispatch({ type: 'search', query: 'كام' })}>ابدأ بحث «كام»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={state.query === 'كاميرا'} onClick={() => dispatch({ type: 'search', query: 'كاميرا' })}>ابدأ بحث «كاميرا»</button>
       <button type="button" className={button} disabled={!ready} aria-disabled={!state.query} onClick={() => dispatch({ type: 'clear' })}>امسح البحث</button>
+      <button type="button" className={button} aria-disabled={!state.query} aria-describedby="search-practice-current-query"
+        onClick={() => {
+          const target = currentRequest.current;
+          if (!state.query || !target) return;
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ behavior: 'instant', block: 'center' });
+        }}>انتقل للطلب الحالي</button>
     </div>
-    <p className="mt-3 text-sm"><strong>النص الحالي:</strong> {state.query ? '«' + state.query + '»' : 'فارغ'}</p>
+    <p id="search-practice-current-query" className="mt-3 text-sm"><strong>النص الحالي:</strong> {state.query ? '«' + state.query + '»' : 'فارغ، ما في طلب حالي.'}</p>
     <p role="status" aria-atomic="true" className="mt-1 text-sm font-bold leading-7">{state.notice}</p>
     <div className="mt-3 grid gap-2 sm:grid-cols-2">
       <SearchView id="search-practice-unguarded" title="بدون فحص رقم الطلب" view={state.unguarded} />
@@ -67,8 +75,11 @@ export function SearchReplyPractice() {
     {state.requests.length > 0 && <div className="mt-4 print:hidden">
       <h3 id="search-practice-replies" className="text-sm font-bold">ردود الطلبات</h3>
       <ul aria-labelledby="search-practice-replies" className="mt-2 space-y-2">
-        {state.requests.map(({ id, query, outcome, arrivalOrder, appliedWhenDelivered }) => <li key={id} className={resultCard}>
-          <p className="text-sm font-bold">الطلب {id} · «{query}»</p>
+        {state.requests.map(({ id, query, outcome, arrivalOrder, appliedWhenDelivered }) => <li key={id}
+          ref={state.query && id === state.latestId ? currentRequest : undefined}
+          tabIndex={-1} aria-labelledby={`search-practice-request-${id}`}
+          className={`${resultCard} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]`}>
+          <p id={`search-practice-request-${id}`} className="text-sm font-bold">الطلب {id} · «{query}»</p>
           <p className="text-sm leading-6">{state.query && id === state.latestId ? 'الطلب الحالي' : 'هذا الطلب لم يعد نشطًا'}</p>
           <p id={`search-practice-reply-${id}`} className="text-sm leading-6">{outcome === 'success' ? 'وصل ردّ نجاح' : outcome === 'error' ? 'وصل ردّ خطأ' : 'بانتظار ردّ'}{arrivalOrder !== null && <> · ترتيب الوصول: <bdi>{arrivalOrder}</bdi></>}</p>
           {appliedWhenDelivered !== null && <p className="text-sm leading-6">{appliedWhenDelivered ? 'عند وصوله: حدّث النتائج لأنه كان الطلب الحالي.' : 'عند وصوله: تجاهلته الواجهة اللي بتفحص رقم الطلب، لأنه لم يعد الطلب الحالي.'}</p>}

@@ -165,3 +165,40 @@ test('the project handoff opens a blank evidence worksheet by keyboard without s
     await context.close();
   }
 });
+
+test('the shortcut focuses the current request without delivering a reply or changing the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route + '#react-search-practice');
+  const activity = page.getByRole('region', { name: title });
+  const jump = activity.getByRole('button', { name: 'انتقل للطلب الحالي', exact: true });
+  const startA = activity.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true });
+  const startB = activity.getByRole('button', { name: 'ابدأ بحث «كاميرا»', exact: true });
+  await expect(startA).toBeEnabled();
+  await expect(jump).toHaveAttribute('aria-disabled', 'true');
+  await startA.press('Enter');
+  await startB.press('Enter');
+  await startA.press('Enter');
+  const current = activity.getByRole('listitem', { name: 'الطلب 3 · «كام»', exact: true });
+  expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(jump).toHaveAccessibleDescription(/النص الحالي: «كام»/);
+  await jump.press('Enter');
+  await expect(current).toBeFocused();
+  await expect(current).toBeInViewport();
+  await expect(current).toContainText('بانتظار ردّ');
+  await expect(activity.getByRole('status')).toContainText('أُرسل الطلب 3');
+  await expect(page).toHaveURL(route + '#react-search-practice');
+  await page.keyboard.press('Tab');
+  await expect(current.getByRole('button', { name: 'وصّل النجاح للطلب 3' })).toBeFocused();
+
+  await activity.getByRole('button', { name: 'امسح البحث', exact: true }).press('Enter');
+  await expect(jump).toHaveAttribute('aria-disabled', 'true');
+  await expect(jump).toHaveAccessibleDescription(/ما في طلب حالي/);
+  await jump.press('Enter');
+  await expect(jump).toBeFocused();
+  await expect(current).toContainText('هذا الطلب لم يعد نشطًا');
+  await expect(current).toContainText('بانتظار ردّ');
+  await startB.press('Enter');
+  await jump.press('Enter');
+  await expect(activity.getByRole('listitem', { name: 'الطلب 5 · «كاميرا»', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
