@@ -51,6 +51,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - أضف سطرًا لكل محاولة مخطّطة. الحالة: طابق المعيار / لم يطابقه / تعذّرت المقارنة / لم تبدأ. اكتب السبب بدل ترك الالتباس بين «لم تبدأ» و«تعذّرت المقارنة».
 
 - إذا غيّرت البرومبت أو الموديل، سجّل النسختين لما تعيد الفحص. لا تستبدل نتيجة المحاولة السابقة.
+- إذا لم يظهر الإصدار لكل محاولة: [معرّف المحاولة، اسم الخيار الظاهر، الإصدار الذي خدمها ودليله أو غير مؤكّد، وما إذا كانت المقارنة للخيار كاملًا أم لإصدار محدّد / لا ينطبق]
 
 | الخيار ورقم المحاولة | نسخة الموديل والبرومبت | الحالة | الدليل أو السبب |
 | --- | --- | --- | --- |
@@ -180,6 +181,13 @@ export default function ModelsPage() {
               <div><dt className="font-bold">كيف تفصل المقارنة؟</dt><dd>لمقارنة الموديلين، جرّب نفس البرومبت على أ وب مع نفس المدخلات والمعيار. ولمقارنة البرومبتين، جرّب البرومبت الأول والمعدّل على نفس الموديل. افتح جلسة جديدة لكل محاولة، وسجّل نسخة البرومبت والنتيجة بدل استبدال المحاولة القديمة.</dd></div>
             </dl>
             <p className="mt-2">المحاولات الإضافية لم تُنفّذ في المثال. وإذا بدك تختار بين إعدادين جاهزين للاستخدام كما هما، سمِّ نتيجتك مقارنة بين الإعدادين، مش حكمًا على الموديل وحده.</p>
+          </details>
+          <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+            <summary id="model-trial-unconfirmed-version" className="min-h-[44px] cursor-pointer scroll-mt-28 rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اسم الخيار ما تغيّر. هل اشتغل نفس الإصدار بالمحاولتين؟</summary>
+            <p><strong>مثال افتراضي:</strong> اخترت «تلقائي» مرتين بنفس طلب الكاميرا. سجلّ المحاولة <bdi dir="ltr"><code>TRY-1</code></bdi> بيذكر إن الإصدار <bdi dir="ltr"><code>MODEL-A</code></bdi> خدمها. سجلّ <bdi dir="ltr"><code>TRY-2</code></bdi> بيذكر الخيار «تلقائي» فقط. الجواب الأول اخترع مدة والثاني تركها غير محدّدة.</p>
+            <p>سجّل الأول «لم يطابق» والثاني «طابق» حسب نفس المعيار. لكن اكتب إصدار المحاولة الثانية «غير مؤكّد». اسم الخيار الظاهر ما بيثبت إن الإصدار ظل نفسه، واختلاف الجواب ما بيثبت إنه تغيّر.</p>
+            <p>إذا بدك تقارن الخيار «تلقائي» كما تستخدمه، احتفظ بالنتيجتين لهذا الخيار في هذه العيّنة. إذا بدك تحكم على تكرار نتيجة إصدار معيّن، لا تحسب المحاولة الثانية نتيجةً مؤكّدة لذاك الإصدار. إذا أمكن تثبيت الإصدار وربطه بمحاولة جديدة، افحصه بنفس المدخلات وسجّلها مستقلة؛ إعادة الفحص ما انعملت هون، وما شغّلنا موديلًا فعليًا.</p>
+            <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل دليل الإصدار</a>
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المصدران مختلفان. كيف بنقيّم الجواب؟</summary>

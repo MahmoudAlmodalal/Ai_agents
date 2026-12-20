@@ -322,3 +322,36 @@ test('the comparison separates a shared file from different extracted inputs wit
     await context.close();
   }
 });
+
+test('the displayed model option does not identify the version behind every response', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.locator('#model-trial-template').press('Enter');
+    await page.getByText('مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟', { exact: true }).press('Enter');
+    const summary = page.locator('#model-trial-unconfirmed-version');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    const example = summary.locator('..');
+    await expect(example).toContainText('الأول «لم يطابق» والثاني «طابق»');
+    await expect(example).toContainText('إصدار المحاولة الثانية «غير مؤكّد»');
+    await expect(example).toContainText('اختلاف الجواب ما بيثبت إنه تغيّر');
+    await expect(example).toContainText('إعادة الفحص ما انعملت هون');
+    await example.getByRole('link', { name: 'ارجع للقالب وسجّل دليل الإصدار' }).press('Enter');
+    const blank = page.locator('#model-trial-blank-text');
+    await expect(blank).toBeFocused();
+    await expect(blank).toContainText('الإصدار الذي خدمها ودليله أو غير مؤكّد');
+    await expect(blank).not.toContainText(/TRY-1|TRY-2|MODEL-A/);
+    const { readFile } = await import('node:fs/promises');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: /تنزيل قالب المقارنة/ }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('model-comparison.md');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await blank.textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
