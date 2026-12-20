@@ -3331,6 +3331,7 @@ test('an interrupted saved-version update keeps keyboard focus on the cached les
   await expect(read).toHaveAccessibleDescription(/بدون نت، بتفتح النسخة المحفوظة في هذا المتصفح/);
   await expect(card.getByRole('link', { name: /^افتح فحص المفاهيم المحفوظ/ })).toHaveCount(0);
   await expect(read).toHaveAccessibleDescription(/فحص المفاهيم موجود في هذا الحفظ.*فهرس النسخة المحفوظة/);
+  await expect(card.getByRole('link', { name: /^افتح الشرح المحفوظ مباشرة/ })).toHaveCount(0);
   await expect(card.getByRole('link', { name: /^افتح المخطط المحفوظ/ })).toHaveCount(0);
   await expect(read).toHaveAccessibleDescription(/معاينات المخططات محفوظة، بس رابط القسم المباشر مش مؤكّد/);
   expect(await activeBundle(page)).toEqual(fixture);
@@ -3535,5 +3536,56 @@ test('a saved rubric opens on the same local lesson and returns to its own short
   await expect(page.getByRole('link', { name: /^قراءة الدرس/ })).toBeFocused();
   expect(await activeBundle(page)).toEqual(original);
   expect(await records()).toEqual(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('saved explanation opens verified offline HTML directly and Back restores the exact shortcut', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = await activeBundle(page);
+  const marker = 'ai-agents-reader-place-v1:' + TOPIC_SLUG;
+  expect(original?.manifest.complete).toBe(true);
+  await page.goto('/saved');
+  const card = page.locator('#saved-lesson-' + TOPIC_SLUG).locator('xpath=ancestor::article');
+  const shortcut = card.getByRole('link', { name: /^افتح الشرح المحفوظ مباشرة/ });
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
+  await expect(card.getByRole('link', { name: /^قراءة الدرس/ })).toBeVisible();
+  await expect(shortcut).toHaveCount(0);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await search.fill(TOPIC_SLUG);
+  await order.selectOption('course');
+  await expect(shortcut).toHaveAttribute('href', TOPIC + '#reader-explanation');
+  await expect(shortcut).toHaveAccessibleDescription(/إصدار المحتوى المحفوظ/);
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const [response] = await Promise.all([
+    page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === TOPIC),
+    shortcut.press('Enter'),
+  ]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL(TOPIC + '#reader-explanation');
+  const region = page.getByRole('region', { name: 'الشرح الكامل', exact: true });
+  await expect(region).toBeFocused();
+  await expect(region).toBeInViewport();
+  await page.goBack();
+  await expect(search).toHaveValue(TOPIC_SLUG);
+  await expect(order).toHaveValue('course');
+  await expect(shortcut).toBeFocused();
+  expect(await activeBundle(page)).toEqual(original);
+  expect(await page.evaluate(key => localStorage.getItem(key), marker)).toBeNull();
+
+  await context.setOffline(false);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    window.dispatchEvent(new Event('online'));
+  });
+  await expect(shortcut).toHaveCount(0);
+  await expect(card.getByRole('link', { name: /^قراءة الدرس/ })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

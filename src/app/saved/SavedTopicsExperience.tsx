@@ -116,7 +116,7 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   </a>;
 }
 
-const savedReadingParts = ['diagram', 'steps', 'quiz', 'rubric'] as const;
+const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric'] as const;
 type SavedReadingPart = (typeof savedReadingParts)[number];
 
 export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
@@ -865,6 +865,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               const showQuizShortcut = Boolean(item.quiz) && hasSavedSection(READER_ANCHORS.quiz);
               const offlineQuizWithoutShortcut = !isOnline && verified && item.quiz && !showQuizShortcut;
               const quizReadHintId = `saved-quiz-reading-${item.slug}`;
+              const showExplanationShortcut = hasSavedSection(READER_ANCHORS.explanation);
               const showStepsShortcut = hasSavedSection(READER_ANCHORS.steps);
               const showDiagramShortcut = item.diagramCount > 0 && hasSavedSection(READER_ANCHORS.diagram);
               const showRubricShortcut = hasSavedSection(READER_ANCHORS.rubric);
@@ -996,6 +997,17 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <p id={diagramReadHintId} className="basis-full text-xs leading-6 text-[var(--text-muted)]">
                       معاينات المخططات محفوظة، بس رابط القسم المباشر مش مؤكّد. افتح «قراءة الدرس» ودور على المخطط في فهرس النسخة المحفوظة.
                     </p>
+                  )}
+                  {showExplanationShortcut && (
+                    <a
+                      href={`/learn/${item.slug}#${READER_ANCHORS.explanation}`}
+                      data-saved-offline-explanation-slug={item.slug}
+                      aria-describedby={savedLessonVersionLabelId(item.slug)}
+                      onClick={rememberSearchBeforeReading}
+                      className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                    >
+                      افتح الشرح المحفوظ مباشرة<span className="sr-only">: {item.title}</span>
+                    </a>
                   )}
                   {showStepsShortcut && (
                     <a
