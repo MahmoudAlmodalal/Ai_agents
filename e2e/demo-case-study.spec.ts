@@ -166,6 +166,9 @@ test('the rehearsal clock pauses, changes demo phases, stops at three minutes an
   const reset = rehearsal.getByRole('button', { name: 'صفّر المؤقّت' });
   expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await reset.press('Enter');
+  const confirmation = rehearsal.getByRole('group', { name: 'تصفّر مؤقّت التدريب؟' });
+  await expect(confirmation.getByRole('button', { name: 'لا، خلي الوقت' })).toBeFocused();
+  await confirmation.getByRole('button', { name: 'أكّد التصفير', exact: true }).press('Enter');
   await expect(rehearsal.getByRole('button', { name: 'ابدأ التدريب' })).toBeFocused();
   await expect(time).toContainText('3:00');
   await expect(review).toHaveCount(0);
@@ -789,6 +792,9 @@ test('pausing with zero elapsed time is distinct from never starting the rehears
   await expect(pause).toBeFocused();
   await expect(status).toHaveText('الآن: احكِ المشكلة');
   await reset.press('Enter');
+  const confirmation = rehearsal.getByRole('group', { name: 'تصفّر مؤقّت التدريب؟' });
+  await expect(confirmation.getByRole('button', { name: 'لا، خلي الوقت' })).toBeFocused();
+  await confirmation.getByRole('button', { name: 'أكّد التصفير', exact: true }).press('Enter');
   await expect(start).toBeFocused();
   await expect(reset).toHaveCount(0);
   await expect(status).toHaveText('المؤقّت لسه ما بلّش.');
@@ -1087,3 +1093,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('dismissing reset preserves both a running and a paused rehearsal clock', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const time = rehearsal.getByRole('timer');
+  const status = rehearsal.getByRole('status');
+  await rehearsal.getByRole('button', { name: 'ابدأ التدريب', exact: true }).press('Enter');
+  const reset = rehearsal.getByRole('button', { name: 'صفّر المؤقّت', exact: true });
+  const confirmation = rehearsal.getByRole('group', { name: 'تصفّر مؤقّت التدريب؟' });
+  const cancel = confirmation.getByRole('button', { name: 'لا، خلي الوقت' });
+  await reset.press('Enter');
+  await expect(cancel).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-expanded', 'true');
+  expect((await cancel.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.clock.fastForward(27_000);
+  await expect(status).toHaveText('الآن: اعرض رحلة واحدة');
+  await expect(time).not.toContainText('3:00');
+  await cancel.press('Escape');
+  await expect(confirmation).toBeHidden();
+  await expect(reset).toBeFocused();
+  await expect(reset).toHaveAttribute('aria-expanded', 'false');
+
+  await rehearsal.getByRole('button', { name: 'وقّف مؤقتًا', exact: true }).press('Enter');
+  const paused = await time.textContent();
+  await reset.press('Enter');
+  await expect(cancel).toBeFocused();
+  await page.clock.fastForward(65_000);
+  await cancel.press('Enter');
+  await expect(reset).toBeFocused();
+  await expect(time).toHaveText(paused!);
+  await expect(status).toHaveText('متوقف مؤقتًا عند: اعرض رحلة واحدة');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

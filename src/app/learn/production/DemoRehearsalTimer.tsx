@@ -23,7 +23,10 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const [ready, setReady] = useState(false);
   const [showCue, setShowCue] = useState(false);
   const [clock, setClock] = useState<Clock>(idleClock);
+  const [confirmReset, setConfirmReset] = useState(false);
   const actionButton = useRef<HTMLButtonElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
+  const cancelResetButton = useRef<HTMLButtonElement>(null);
   const running = clock.status === 'running';
   const done = clock.status === 'done';
   const phase = DEMO_PHASE_END_SECONDS.findIndex(end => clock.elapsed < end * 1000);
@@ -33,6 +36,9 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.status === 'paused' ? 'كمّل التدريب' : 'ابدأ التدريب';
 
   useEffect(() => setReady(true), []);
+  useEffect(() => {
+    if (confirmReset) cancelResetButton.current?.focus();
+  }, [confirmReset]);
   useEffect(() => {
     if (!running) return;
     const tick = () => {
@@ -53,6 +59,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   }, [running]);
 
   function toggle() {
+    setConfirmReset(false);
     const now = performance.now();
     setClock(current => {
       if (current.status === 'running') {
@@ -62,6 +69,17 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       const carried = current.status === 'done' ? 0 : current.elapsed;
       return { status: 'running', elapsed: carried, start: now, carried, hadPause: current.status === 'done' ? false : current.hadPause };
     });
+  }
+
+  function cancelReset() {
+    setConfirmReset(false);
+    resetButton.current?.focus({ preventScroll: true });
+  }
+
+  function resetClock() {
+    setConfirmReset(false);
+    setClock(idleClock);
+    actionButton.current?.focus({ preventScroll: true });
   }
 
   return <section className={`${styles.traceTakeaways} no-print`} aria-labelledby={DEMO_REHEARSAL_ID}>
@@ -91,12 +109,27 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       </p>
       <div className={styles.actions}>
         <button ref={actionButton} type="button" className={styles.primary} onClick={toggle}>{action}</button>
-        {clock.status !== 'idle' && <button type="button" className={styles.secondary} onClick={() => {
-          setClock(idleClock);
-          actionButton.current?.focus();
-        }}>صفّر المؤقّت</button>}
+        {clock.status !== 'idle' && <button ref={resetButton} type="button" className={styles.secondary}
+          aria-expanded={confirmReset} aria-controls="demo-reset-confirmation" onClick={() => {
+            if (confirmReset) cancelReset();
+            else setConfirmReset(true);
+          }}>صفّر المؤقّت</button>}
         <button type="button" className={styles.secondary} aria-pressed={showCue} aria-controls="demo-rehearsal-cue"
           onClick={() => setShowCue(value => !value)}>اعرض تلميح الجزء الحالي</button>
+      </div>
+      <div id="demo-reset-confirmation" hidden={!confirmReset} role="group" aria-labelledby="demo-reset-title" aria-describedby="demo-reset-scope"
+        className="mt-3 rounded-xl border border-current p-3 text-sm"
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          cancelReset();
+        }}>
+        <p id="demo-reset-title" className="font-bold">تصفّر مؤقّت التدريب؟</p>
+        <p id="demo-reset-scope">التأكيد برجع المؤقّت لـ٣:٠٠ وبيحذف وقت المحاولة الحالية. فتح هالسؤال لحاله ما بيوقّف العدّ ولا بيغيّره.</p>
+        <div className={styles.actions}>
+          <button type="button" ref={cancelResetButton} className={styles.secondary} onClick={cancelReset}>لا، خلي الوقت</button>
+          <button type="button" className={styles.secondary} onClick={resetClock}>أكّد التصفير</button>
+        </div>
       </div>
       {done && <div className="mt-3 rounded-xl border border-current p-3 text-sm">
         <h4 className="font-bold">راجع التدريب قبل العرض</h4>
