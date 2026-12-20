@@ -27,6 +27,7 @@ const incidentExamples = [
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
   ['incident-example-rollout-split', 'قياس الفشل حسب النسخة قبل توسيع النشر'],
   ['incident-example-volume', 'النسبة نزلت وعدد الفشل زاد'],
+  ['incident-example-combined-rate', 'متوسط النسب مش نسبة كل المحاولات'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
   ['incident-example-two-changes', 'تخفيف بعد تغييرين معًا'],
   ['incident-example-new-session', 'الصفحة متاحة والدخول الجديد غير مفحوص'],
@@ -165,6 +166,20 @@ export function IncidentRateExample() {
         <p>راجع شرط الإغلاق المكتوب مسبقًا. إذا كان الحدّ للنسبة، قارن النسبة به. وإذا في حد منفصل للعدد في الساعة، افحصه لحاله. ما تستبدل واحد بالثاني ولا تغلق الحادث بمجرد نزول النسبة. ما في حادث حقيقي أو قياس حي بهالمثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل العدد والنسبة معًا</a>
+          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-combined-rate" className={styles.jumpTarget}>كيف كانت النسبة ٢٥٪ و١٪ لنفس الفترتين؟</summary>
+        <p><strong>مثال افتراضي:</strong> قارنّا دقيقتين منفصلتين بنفس تعريف محاولة الحفظ، ووصلت نتيجة كل محاولة. بالدقيقة الأولى فشلت محاولة من ٢ (٥٠٪). بالدقيقة الثانية ما فشل إشي من ٩٨ محاولة (٠٪).</p>
+        <dl className={styles.concepts}>
+          <div><dt>إذا السؤال عن كل المحاولات</dt><dd>اجمع الفشل والإجمالي قبل ما تقسم: ١ فشل من ١٠٠ محاولة = ١٪. الدقيقتان نفس الطول، لكن عدد المحاولات مختلف.</dd></div>
+          <div><dt>إذا أعطينا كل دقيقة نفس الوزن</dt><dd>متوسط ٥٠٪ و٠٪ يساوي ٢٥٪. هذا متوسط نسب الدقائق، مش احتمال فشل محاولة من إجمالي الدقيقتين. دوّن أي حساب استخدمت قبل ما تقارن بحدّ التعافي.</dd></div>
+          <div><dt>شو يعني للقرار؟</dt><dd>لو الشرط «٢٪ أو أقل من إجمالي محاولات الدقيقتين»، القياس المجمّع حقّق شرط النسبة في المثال. ولو الشرط «٢٪ أو أقل في كل دقيقة»، الدقيقة الأولى تجاوزت الحدّ. نجاح واحد ما بيحقق الشرط الثاني، وما بيثبت وحده إن الحادث انتهى.</dd></div>
+        </dl>
+        <p>إذا ما عندك الأعداد الأصلية أو في نتائج ناقصة، سجّل إن نسبة كل المحاولات غير مؤكّدة. لا تحسب الدقائق بلا نتائج كأنها ٠٪. هاي أرقام للتوضيح، مش قياسًا فعليًا لخدمة.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق طريقة تجميع النسب</a>
           <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
         </div>
       </details>

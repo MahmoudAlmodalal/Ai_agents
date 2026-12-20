@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(19);
+      await expect(links).toHaveCount(20);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -454,6 +454,34 @@ test('an aggregate success does not clear the version-specific rollout gate', as
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('combined incident rate uses attempt counts and keeps the per-window decision separate', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-case-index');
+    await page.getByRole('link', { name: 'متوسط النسب مش نسبة كل المحاولات', exact: true }).press('Enter');
+    const question = page.locator('#incident-example-combined-rate');
+    await expect(question).toBeFocused();
+    const example = question.locator('..');
+    if (await example.getAttribute('open') === null) await question.press('Enter');
+    await expect(example).toContainText('١ فشل من ١٠٠ محاولة = ١٪');
+    await expect(example).toContainText('متوسط ٥٠٪ و٠٪ يساوي ٢٥٪');
+    await expect(example).toContainText('الدقيقة الأولى تجاوزت الحدّ');
+    await expect(example).toContainText('لا تحسب الدقائق بلا نتائج كأنها ٠٪');
+    await example.getByRole('link', { name: 'افتح قالب توثيق طريقة تجميع النسب' }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const details = worksheet.locator('..');
+    if (await details.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = details.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الفشل والإجمالي لكل فترة ومجموعهما، هل الحدّ لكل فترة أو للإجمالي، وما لم يُتحقّق منه/);
+    await expect(field).not.toHaveValue(/٢٥٪|١ فشل من ١٠٠/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
