@@ -309,3 +309,31 @@ test('model and template navigation labels match what the student can actually d
   await expect(drawer).not.toContainText('الأفضل الآن');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+test('narrowing an open desktop navigation menu closes it and focuses the mobile opener', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const desktop = page.getByRole('button', { name: 'عرض المزيد من أقسام Ai_agents', exact: true });
+  await expect(desktop).toBeEnabled();
+  await desktop.press('Enter');
+  const menu = page.locator('#desktop-more-navigation');
+  await expect(menu).toBeVisible();
+  const models = menu.getByRole('link', { name: /مؤشر الموديلات/ });
+  await models.focus();
+  await expect(models).toBeFocused();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const phone = page.getByRole('button', { name: 'فتح قائمة التنقل الرئيسية', exact: true });
+  await expect(phone).toBeFocused();
+  await expect(phone).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeHidden();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('#main-content')).not.toHaveAttribute('inert');
+  await phone.press('Enter');
+  const drawer = page.getByRole('dialog', { name: 'قائمة التنقل الجانبية' });
+  await expect(drawer.getByRole('button', { name: 'إغلاق القائمة' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(phone).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(desktop).toHaveAttribute('aria-expanded', 'false');
+  await expect(menu).toBeHidden();
+});

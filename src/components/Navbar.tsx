@@ -158,8 +158,24 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       }
       setIsMoreDropdownOpen(false);
     };
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    function closeOnPhone() {
+      if (desktop.matches || !isMoreDropdownOpen) return;
+      const active = document.activeElement;
+      setIsMoreDropdownOpen(false);
+      // The desktop disclosure is now hidden. Keep the navigation reachable
+      // by keyboard without auto-opening the phone drawer or stealing focus
+      // when the learner moved somewhere else.
+      if (dropdownRef.current?.contains(active) || active === document.body || active === document.documentElement) {
+        drawerButtonRef.current?.focus({ preventScroll: true });
+      }
+    }
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    desktop.addEventListener('change', closeOnPhone);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      desktop.removeEventListener('change', closeOnPhone);
+    };
   }, [isMoreDropdownOpen]);
 
   useEffect(() => {
