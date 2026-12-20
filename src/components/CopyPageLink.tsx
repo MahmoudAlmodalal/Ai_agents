@@ -12,6 +12,8 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const request = useRef(0);
+  const inFlight = useRef(false);
+  const [pending, setPending] = useState(false);
   const [state, setState] = useState<CopyState>({ kind: 'idle' });
   const [selectionFailed, setSelectionFailed] = useState(false);
   const [ready, setReady] = useState(!afterHydration);
@@ -38,6 +40,9 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   }
 
   async function copy() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setPending(true);
     const revision = ++request.current;
     setSelectionFailed(false);
     // Callers supply only a fixed public path and optional authored anchor;
@@ -50,6 +55,9 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
       if (isCurrent()) setState({ kind: 'copied' });
     } catch {
       if (isCurrent()) setState({ kind: 'manual', url });
+    } finally {
+      inFlight.current = false;
+      setPending(false);
     }
   }
 
@@ -57,14 +65,14 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
 
   return (
     <>
-      <button ref={button} type="button" onClick={copy} aria-describedby={describedBy} className={buttonClass}>
+      <button ref={button} type="button" onClick={copy} aria-disabled={pending || undefined} aria-describedby={describedBy} className={buttonClass}>
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
       </button>
-      <div role="status" className={state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
-        {state.kind === 'copied' && `تم نسخ ${label}.`}
-        {state.kind === 'manual' && (selectionFailed
-          ? `تعذّر تحديد ${label}. حدّد النص بنفسك داخل الحقل وانسخه.`
-          : 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.')}
+      <div role="status" className={!pending && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
+        {pending ? `جارٍ نسخ ${label}…` : state.kind === 'copied' ? `تم نسخ ${label}.`
+          : state.kind === 'manual' ? (selectionFailed
+            ? `تعذّر تحديد ${label}. حدّد النص بنفسك داخل الحقل وانسخه.`
+            : 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.') : ''}
       </div>
       {state.kind === 'manual' && (
         <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"

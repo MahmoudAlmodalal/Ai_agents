@@ -120,7 +120,9 @@ test('each manual link panel closes independently and returns keyboard focus to 
     let sectionCopies = 0;
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
       writeText: (url: string) => {
-        if (url.includes('#') && ++sectionCopies === 2) {
+        const sectionAttempt = url.includes('#') ? ++sectionCopies : 0;
+        Reflect.set(window, 'sectionCopies', sectionCopies);
+        if (sectionAttempt === 2) {
           return new Promise<void>((_resolve, reject) => {
             Reflect.set(window, 'rejectPendingSectionCopy', () => reject(new DOMException('Denied', 'NotAllowedError')));
           });
@@ -143,6 +145,11 @@ test('each manual link panel closes independently and returns keyboard focus to 
 
   await part.press('Enter');
   await expect.poll(() => page.evaluate(() => typeof Reflect.get(window, 'rejectPendingSectionCopy'))).toBe('function');
+  await expect(part).toHaveAttribute('aria-disabled', 'true');
+  await expect(part).toBeFocused();
+  await expect(tools.getByRole('status').filter({ hasText: 'جارٍ نسخ رابط القسم…' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => Reflect.get(window, 'sectionCopies'))).toBe(2);
   await partField.press('Escape');
   await expect(part).toBeFocused();
   await expect(partField).toHaveCount(0);
@@ -151,6 +158,8 @@ test('each manual link panel closes independently and returns keyboard focus to 
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
   });
   await expect(partField).toHaveCount(0);
+  await expect(part).toBeEnabled();
+  await expect(tools.getByText('جارٍ نسخ رابط القسم…')).toHaveCount(0);
   await expect(lessonField).toBeVisible();
 
   const close = tools.getByRole('button', { name: 'إغلاق النسخ اليدوي: رابط الدرس', exact: true });
