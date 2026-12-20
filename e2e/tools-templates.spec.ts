@@ -1995,3 +1995,49 @@ test('template finder suggestions can be undone without storing or sharing the o
   await expect(undo).toHaveCount(0);
   expect(downloads).toBe(0);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the Stitch card opens the design prompt and keeps the route back distinct (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools');
+      const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+      const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+      const design = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+      if (javaScriptEnabled) {
+        await search.fill('Stitch');
+        await cli.press('Enter');
+        await design.press('Enter');
+      }
+      const card = page.getByRole('heading', { name: 'Google Stitch', exact: true }).locator('xpath=ancestor::article[1]');
+      const guide = card.getByRole('link', { name: 'موضوع الاستخدام: Google Stitch', exact: true });
+      const prompt = card.getByRole('link', { name: 'افتح برومبت توثيق DESIGN.md', exact: true });
+      const target = '/prompts/prompt-23-extract-design-md-from-stitch';
+      await expect(guide).toHaveAttribute('href', '/learn/stitch-reference-screen');
+      await expect(prompt).toHaveAttribute('href', target);
+      await expect(prompt).toHaveAccessibleDescription(/فتح البرومبت ما بينسخ النص أو بيشغّل الأداة/);
+      await expect(prompt.locator('bdi[dir="ltr"]')).toHaveText('DESIGN.md');
+      expect((await prompt.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await prompt.press('Enter');
+      await expect(page).toHaveURL(target);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('DESIGN.md');
+      await page.goBack();
+      await expect(page).toHaveURL('/tools');
+      await expect(prompt).toBeVisible();
+      if (javaScriptEnabled) {
+        await expect(search).toHaveValue('Stitch');
+        await expect(cli).toHaveAttribute('aria-pressed', 'true');
+        await expect(design).toHaveAttribute('aria-pressed', 'true');
+        await expect(prompt).toBeFocused();
+        await expect(prompt).toBeInViewport();
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

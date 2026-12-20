@@ -506,6 +506,14 @@ export default function CourseToolsGuide({
                     className="inline-flex min-h-[44px] items-center rounded-lg px-2 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     موضوع الاستخدام
                   </Link>
+                  {tool.topic === 'stitch-reference-screen' && <div className="basis-full">
+                    <p id="stitch-design-prompt-scope" className="text-xs font-normal leading-6 text-[var(--text-muted)]">بعد اعتماد الشاشة، وثّق القيم المعتمدة فقط. فتح البرومبت ما بينسخ النص أو بيشغّل الأداة.</p>
+                    <Link href="/prompts/prompt-23-extract-design-md-from-stitch" prefetch={false}
+                      data-course-tool-topic={tool.name} onClickCapture={onTopicClick}
+                      aria-describedby="stitch-design-prompt-scope" className={practiceLinkClass}>
+                      <span>افتح برومبت توثيق <bdi dir="ltr"><code>DESIGN.md</code></bdi></span>
+                    </Link>
+                  </div>}
                   <a href={`#${toolCardIndexId}`} className={resultCardLinkClass}>ارجع لفهرس البطاقات</a>
                 </div>
               </article>
