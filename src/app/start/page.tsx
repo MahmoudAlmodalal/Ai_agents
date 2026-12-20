@@ -221,9 +221,20 @@ export default function StartPage() {
               <h3 id="start-existing-code-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استلمت مشروعًا ولسه ما تأكّدت إنه بيشتغل؟</h3>
               <p className="text-sm leading-7 text-[var(--text-muted)]">ما تعيد المشروع من الفكرة، ولا تبدأ بإضافة ميزة. ثبّت النسخة اللي استلمتها، واقرأ تعليمات التشغيل، وجرّبها في مجلد جديد بإعدادات وبيانات اختبار مأذون فيها. إذا ناقصك إعداد أو صلاحية، اكتب العائق ولا تستعمل بيانات الإنتاج بدلها.</p>
               <p id="start-existing-code-output" className="text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">أول مخرج:</strong> سجّل محاولة تشغيل واحدة في <bdi dir="ltr"><code>local-deployment.md</code></bdi>: النسخة، خطوات التشغيل اللي عملتها، وأول نتيجة شفتها أو مكان التوقّف. إذا ما شغّلته، سجّل «لم يُنفّذ». ظهور الصفحة لحاله ما بيثبت إن النسخة اللي استلمتها هي اللي اشتغلت.</p>
+              <ul aria-label="إذا الصفحة فتحت، شو الخطوة الجاية؟" className="grid gap-2 sm:grid-cols-2">
+                <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <p className="text-sm font-bold">لسه مش متأكّد أي نسخة ردّت</p>
+                  <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">قارن النسخة اللي فتحت فعليًا باللي استلمتها، ولا تعتمد على شكل الصفحة.</p>
+                <a href={productionWorksheetPath(17, 'clean-start-port-conflict')} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال صفحة فتحت من نسخة ثانية</a>
+                </li>
+                <li className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                  <p className="text-sm font-bold">النسخة صح، بس المتصفح مهيّأ من قبل</p>
+                  <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">لو أول زيارة فيها شاشة إعداد، جرّبها بملف متصفح اختبار منفصل. فتح القائمة مباشرة ما بيفحص هالخطوة.</p>
+                  <a href={productionWorksheetPath(17, 'clean-start-first-browser-visit')} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال أول زيارة بالمتصفح</a>
+                </li>
+              </ul>
               <div className="flex flex-wrap gap-x-2">
                 <a href={productionWorksheetPath(17, CLEAN_START_WORKSHEET_ID)} aria-describedby="start-existing-code-output" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب أول محاولة تشغيل</a>
-                <a href={productionWorksheetPath(17, 'clean-start-port-conflict')} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال صفحة فتحت من نسخة ثانية</a>
                 <a href="#shortcut-start-existing-code-route" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختيار البداية</a>
               </div>
             </section>
