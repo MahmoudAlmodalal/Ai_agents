@@ -161,13 +161,13 @@ test.describe('Topic Navigation Journey', () => {
     await expect(dialog.getByRole('region', { name: 'المخطط الهندسي التفاعلي' })).toHaveCount(0);
     await expect(dialog.getByRole('link', { name: 'قراءة الموضوع كاملاً', exact: true })).toHaveAttribute('href', '/learn/project-idea-mvp');
 
-    const firstButton = dialog.getByRole('button').first();
+    const firstControl = dialog.getByRole('link', { name: 'افتح الدرس الكامل للطباعة', exact: true });
     const lastButton = dialog.getByRole('button').last();
-    await firstButton.focus();
+    await firstControl.focus();
     await page.keyboard.press('Shift+Tab');
     await expect(lastButton).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(firstButton).toBeFocused();
+    await expect(firstControl).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

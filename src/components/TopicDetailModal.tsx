@@ -13,6 +13,7 @@ import { TopicLearningActivities } from '@/src/components/TopicLearningActivitie
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { getTopicImprovementStatus } from '@/src/lib/educationalRoadmap.ts';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
 
 interface TopicDetailModalProps {
@@ -277,20 +278,20 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               </span>
             </button>}
 
-            {/* Print as PDF Button */}
-            <button
-              onClick={() => window.print()}
-              className="min-h-[44px] min-w-[44px] px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
-              title="طباعة أو حفظ هذا الموضوع كملف PDF (Ctrl+P)"
-              aria-label="طباعة كملف PDF"
+            {/* Print from the full reader, where the learner can review the privacy options. */}
+            <a
+              href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.print}`}
+              className="min-h-[44px] min-w-[44px] px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              title="افتح الدرس الكامل للطباعة"
+              aria-label="افتح الدرس الكامل للطباعة"
             >
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="6 9 6 2 18 2 18 9"></polyline>
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
-              <span className="hidden sm:inline">طباعة PDF</span>
-            </button>
+              <span className="hidden sm:inline">خيارات الطباعة</span>
+            </a>
 
             {/* Heart Bookmark in Modal */}
             <button

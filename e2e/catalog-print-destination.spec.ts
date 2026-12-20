@@ -44,3 +44,35 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('printing from a quick preview opens full lesson privacy options before printing', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.print = () => sessionStorage.setItem('preview-print-test-path', location.pathname);
+  });
+  await page.goto('/');
+  const card = page.locator('article.topic-card').filter({ has: page.locator(`h3 a[href="/learn/${slug}"]`) });
+  await card.getByRole('button', { name: 'معاينة سريعة', exact: true }).press('Enter');
+  const preview = page.getByRole('dialog', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true });
+  const print = preview.getByRole('link', { name: 'افتح الدرس الكامل للطباعة', exact: true });
+  await expect(preview.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toHaveCount(0);
+  await expect(print).toHaveAttribute('href', `/learn/${slug}#reader-print`);
+  const size = (await print.boundingBox())!;
+  expect(size.width).toBeGreaterThanOrEqual(44);
+  expect(size.height).toBeGreaterThanOrEqual(44);
+  await print.press('Enter');
+  await expect(page).toHaveURL(`/learn/${slug}#reader-print`);
+  const destination = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
+  await expect(destination).toBeFocused();
+  await expect(destination).toBeInViewport();
+  await expect(preview).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem('preview-print-test-path'))).toBeNull();
+  const blank = destination.getByRole('checkbox', { name: 'اطبع قائمة التطبيق بدون علاماتي', exact: true });
+  await blank.check();
+  await expect(blank).toBeChecked();
+  await expect(destination).toContainText('بخانات فارغة في الطباعة');
+  await destination.getByRole('button', { name: 'طباعة كملف PDF', exact: true }).press('Enter');
+  expect(await page.evaluate(() => sessionStorage.getItem('preview-print-test-path'))).toBe(`/learn/${slug}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
