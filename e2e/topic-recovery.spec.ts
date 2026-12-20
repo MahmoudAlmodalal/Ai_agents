@@ -319,3 +319,38 @@ test('Back from a recovered production lecture keeps the typed number and restor
   await expect(field).toHaveValue('محاضرة ٢٠');
   await expect(lecture).toBeFocused();
 });
+
+test('recovery keeps the same index links when search loads and when no match appears', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let resume = () => {};
+  const pause = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(url => url.pathname.includes('/_next/static/chunks/') && url.pathname.endsWith('.js'), async route => {
+    await pause;
+    await route.continue();
+  });
+  await page.goto('/learn/missing-link-with-delayed-search', { waitUntil: 'commit' });
+  const indexes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
+  const stage = indexes.getByRole('link', { name: 'كل الدروس حسب المرحلة', exact: true });
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه', exact: true });
+  try {
+    await expect(search).toHaveCount(0);
+    await stage.focus();
+    await expect(stage).toBeFocused();
+  } finally {
+    resume();
+  }
+  await expect(search).toBeVisible();
+  await expect(stage).toHaveAttribute('href', '/learn#learn-stage-index');
+  await expect(stage).toBeVisible();
+  await search.fill('missing-course-example-xyzzy');
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('missing-course-example-xyzzy');
+  await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
+  await expect(indexes.getByRole('link')).toHaveCount(3);
+  expect((await stage.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await stage.press('Enter');
+  await expect(page).toHaveURL('/learn#learn-stage-index');
+  await expect(page.locator('#learn-stage-index')).toBeFocused();
+});

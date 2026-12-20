@@ -97,18 +97,6 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها. <kbd dir="ltr">Escape</kbd> يمسح البحث.</p>
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
-    <div hidden={ready} className="mt-3">
-      <p className="text-sm leading-7 text-[var(--text-muted)]">إذا البحث مش ظاهر، اختَر الفهرس حسب نوع الرابط:</p>
-      <ul className="mt-1 flex flex-wrap gap-x-3" aria-label="فهارس استعادة روابط الدورة">
-        {[
-          { href: '/learn#learn-stage-index', title: 'كل الدروس حسب المرحلة' },
-          { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
-          { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
-        ].map(({ href, title }) => <li key={href} className="min-w-0">
-          <a href={href} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{title}</a>
-        </li>)}
-      </ul>
-    </div>
     {promptLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult}
       href={promptLookup.prompt ? `/prompts/${promptLookup.prompt.slug}` : `/prompts#${PROMPT_CATALOG_ID}`}
       className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
@@ -128,5 +116,17 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
         </Link>
       </li>)}
     </ul>}
+    <div className="mt-3 border-t border-[var(--border-color)] pt-3">
+      <p className="text-sm leading-7 text-[var(--text-muted)]">بتقدر كمان تتصفّح الفهرس حسب نوع الرابط:</p>
+      <ul className="mt-1 flex flex-wrap gap-x-3" aria-label="فهارس استعادة روابط الدورة">
+        {[
+          { href: '/learn#learn-stage-index', title: 'كل الدروس حسب المرحلة' },
+          { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
+          { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
+        ].map(({ href, title }) => <li key={href} className="min-w-0">
+          <a href={href} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{title}</a>
+        </li>)}
+      </ul>
+    </div>
   </section>;
 }
