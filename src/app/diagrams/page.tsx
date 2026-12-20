@@ -15,6 +15,7 @@ const diagramExampleLinks = [
   ['diagram-guide-branch-example', 'مساران بعد فحص الطلب'],
   ['diagram-guide-parallel-review', 'فحصان بالتوازي: متى نكمّل؟'],
   ['diagram-guide-state-or-erd', 'حالة الطلب ولا علاقات الجداول؟'],
+  ['diagram-guide-active-versus-total', 'سجل الطلبات ولا حدّ النشط منها؟'],
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
   ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
   ['diagram-guide-domain-or-class', 'مفاهيم الاستعارة ولا مسؤوليات الكود؟'],
@@ -166,6 +167,22 @@ export default function DiagramsPage() {
             <a href="/borrowhub#borrowhub-case-pickup-start-unknown" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح تمرين التحقق من بداية مهلة الاستلام</a>
             <BackToDiagramExamples />
           </details>
+          <BackToDiagramExamples />
+        </section>
+
+        <section aria-labelledby="diagram-guide-active-versus-total" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
+          <h2 id="diagram-guide-active-versus-total" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">هل حدّ الطلبات النشطة يغيّر علاقة الطالب بطلباته؟</h2>
+          <p className="mt-2"><strong>مثال تدريبي من BorrowHub:</strong> الطالب له سجل طلبات، لكن قاعدة المثال بتسمح بطلبين نشطين بحد أقصى. علاقة طالب واحد بعدة طلبات في <bdi dir="ltr">ERD</bdi> بتوصف السجل، مش الحدّ النشط. ما تحوّلها لعلاقة «طالب مع طلبين فقط» ولا تحذف الطلبات المغلقة من السجل.</p>
+          <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt className="font-bold">٣ طلبات في السجل، منها ١ نشط</dt><dd>الطلب الجديد يوصل للمراجعة إذا باقي الشروط مستوفاة. وصوله مش موافقة على الاستعارة.</dd></div>
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><dt className="font-bold">٣ طلبات في السجل، منها ٢ نشطان</dt><dd>الطلب الجديد ما يوصل للمراجعة؛ صار عند الطالب الحدّ المسموح من الطلبات النشطة.</dd></div>
+          </dl>
+          <p className="mt-2"><strong>وين توثّق الفرق؟</strong> خَلّي العلاقة في مخطط البيانات، واكتب تعريف الحالات المحسوبة نشطة وشرط العدّ في المتطلبات. إذا تعريف «نشط» لسه مش موثّق، اكتب السؤال قبل تجهيز البيانات التجريبية؛ ما تفترضه من اسم حالة.</p>
+          <p className="mt-2">في اختبار مشروعك، ثبّت مجموع الطلبات ونفس بيانات الطلب الجديد، وغيّر عدد الطلبات المحسوبة نشطة فقط في حالتي بداية منفصلتين. النتيجتان فوق متوقّعتان للتدريب، مش دليل إن التطبيق يطبّق القاعدة.</p>
+          <div className="mt-1 flex flex-wrap gap-x-2">
+            <a href="#diagram-guide-erd" className={exampleLinkClass}>راجع مدخلات علاقة الجداول</a>
+            <a href="/borrowhub#borrowhub-case-active-limit" className={exampleLinkClass}>جرّب حالة الطلب النشط الثالث</a>
+          </div>
           <BackToDiagramExamples />
         </section>
 

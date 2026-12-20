@@ -538,3 +538,33 @@ test('diagram practice preserves an explanation opened before scripts are ready'
   await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the guide separates a history relationship from the active-request cap without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-example-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط', exact: true });
+    const entry = index.getByRole('link', { name: 'سجل الطلبات ولا حدّ النشط منها؟', exact: true });
+    await entry.press('Enter');
+    await expect(page).toHaveURL('/diagrams#diagram-guide-active-versus-total');
+    const example = page.getByRole('region', { name: 'هل حدّ الطلبات النشطة يغيّر علاقة الطالب بطلباته؟', exact: true });
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example.getByText('٣ طلبات في السجل، منها ١ نشط', { exact: true }).locator('..')).toContainText('يوصل للمراجعة');
+    await expect(example.getByText('٣ طلبات في السجل، منها ٢ نشطان', { exact: true }).locator('..')).toContainText('ما يوصل للمراجعة');
+    await expect(example).toContainText('إذا تعريف «نشط» لسه مش موثّق');
+    await expect(example).toContainText('مش دليل إن التطبيق يطبّق القاعدة');
+    const back = example.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' });
+    const practice = example.getByRole('link', { name: 'جرّب حالة الطلب النشط الثالث' });
+    for (const link of [entry, back, practice]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await back.press('Enter');
+    await expect(index.getByRole('heading')).toBeFocused();
+    await entry.press('Enter');
+    await practice.press('Enter');
+    await expect(page).toHaveURL('/borrowhub#borrowhub-case-active-limit');
+    await expect(page.getByRole('heading', { name: 'محاولة تقديم طلب ثالث', exact: true })).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

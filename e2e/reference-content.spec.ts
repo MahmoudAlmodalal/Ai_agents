@@ -814,7 +814,7 @@ test('diagram worked examples are keyboard destinations on a narrow screen witho
     await page.goto('/diagrams');
     const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(8);
+    await expect(links).toHaveCount(9);
     for (const link of await links.all()) {
       const hash = (await link.getAttribute('href'))!;
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
