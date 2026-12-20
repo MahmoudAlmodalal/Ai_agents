@@ -836,6 +836,13 @@ test('the QA pagination example checks row identity independently of the total',
     await expect(example).toContainText('والانتقال للصفحة الثانية لم يُفحصا');
     await expect(example).toContainText('فيه معرّف مكرّر ومعرّف غايب عن العرض');
     await expect(example).toContainText('بدون ما نستنتج إن الواجب انحذف من التخزين');
+    const changing = example.getByRole('region', { name: 'طيب لو انضاف واجب بين الصفحتين؟' });
+    await expect(changing.locator('bdi code')).toHaveText([
+      'PAGE-A → PAGE-B', 'PAGE-X', 'PAGE-X → PAGE-A → PAGE-B → PAGE-C',
+      'PAGE-B → PAGE-C', 'PAGE-B', 'PAGE-C',
+    ]);
+    await expect(changing).toContainText('لو المتطلّب ما حسم شو يصير عند التغيير، دوّن التكرار كمشاهدة واترك حكم الرحلة معلّقًا');
+    await expect(changing).toContainText('التكرار وحده ما بيثبت سببًا ولا وجود صفّين في التخزين');
     const worksheetLink = example.getByRole('link', { name: 'افتح قالب تسجيل نطاق صفحات القائمة' });
     expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await worksheetLink.press('Enter');
@@ -846,7 +853,8 @@ test('the QA pagination example checks row identity independently of the total',
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/المعرّفات المتوقّعة والمشاهَدة لكل صفحة، والصفحات أو الانتقالات التي لم تُفحص/);
     await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
-    await expect(field).not.toHaveValue(/PAGE-[ABC]/);
+    await expect(field).toHaveValue(/ما الذي تغيّر ومتى بالنسبة للطلبين، وهل المطلوب لقطة ثابتة أم قائمة حالية أو غير محدّد/);
+    await expect(field).not.toHaveValue(/PAGE-[ABCX]/);
     const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter')]);
     expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
