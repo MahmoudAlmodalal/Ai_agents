@@ -484,3 +484,51 @@ test('a newer reading marker from another tab moves focus off the newly disabled
     await other.close();
   }
 });
+
+test('a lost storage read sends focus to retry and keeps the pending reading choice', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(key => {
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (name) {
+      if (name === key && document.documentElement.hasAttribute('data-fixture-reader-storage-blocked')) {
+        throw new DOMException('Blocked', 'SecurityError');
+      }
+      return original.call(this, name);
+    };
+  }, key);
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  const open = picker.locator('summary');
+  await open.press('Enter');
+  const field = picker.getByRole('combobox');
+  await field.selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  const version = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).version, key);
+  await field.selectOption('reader-quiz');
+  await field.focus();
+  await expect(field).toBeFocused();
+  await page.evaluate(() => document.documentElement.setAttribute('data-fixture-reader-storage-blocked', ''));
+
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const saved = JSON.stringify({ anchor: 'reader-explanation', version });
+    await other.evaluate(({ key, saved }) => localStorage.setItem(key, saved), { key, saved });
+    const retry = picker.getByRole('button', { name: 'أعد فحص موضع الرجوع', exact: true });
+    await expect(retry).toBeFocused();
+    await expect(field).toHaveCount(0);
+    await expect(picker.getByRole('link', { name: /تابع من/ })).toHaveCount(0);
+    await page.evaluate(() => document.documentElement.removeAttribute('data-fixture-reader-storage-blocked'));
+    await retry.press('Enter');
+    await expect(open).toBeFocused();
+    await expect(retry).toHaveCount(0);
+    await open.press('Enter');
+    await expect(field).toHaveValue('reader-quiz');
+    await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
+    await expect(page).toHaveURL(route);
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(saved);
+  } finally {
+    await other.close();
+  }
+});

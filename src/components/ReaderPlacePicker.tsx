@@ -16,6 +16,9 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const fieldId = useId();
   const hintId = useId();
   const pendingId = useId();
+  const unavailableId = useId();
+  const pickerRef = useRef<HTMLElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -24,7 +27,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const saveRef = useRef<HTMLButtonElement>(null);
   const pendingLinkRef = useRef<HTMLAnchorElement>(null);
   const resetDraftRef = useRef<HTMLButtonElement>(null);
-  const restoreFocus = useRef<'summary' | 'select' | null>(null);
+  const restoreFocus = useRef<'summary' | 'select' | 'retry' | null>(null);
   const choseDraft = useRef(false);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
   useLayoutEffect(() => {
@@ -33,7 +36,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     const active = document.activeElement;
     const disabledSaveHasFocus = active === saveRef.current && saveRef.current?.disabled;
     if (!destination || (active !== document.body && !disabledSaveHasFocus)) return;
-    const field = destination === 'select' ? selectRef.current : null;
+    const field = destination === 'select' ? selectRef.current : destination === 'retry' ? retryRef.current : null;
     (field ?? summaryRef.current ?? statusRef.current)?.focus();
   }, [stored]);
   // A null draft follows the saved place. Only local choices or section jumps override it.
@@ -69,8 +72,12 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
         const savedControlDisappears = (resumeRef.current !== null && active === resumeRef.current && next.state !== 'saved')
           || (clearRef.current !== null && active === clearRef.current && ['empty', 'newer', 'unavailable'].includes(next.state));
         const focusedSaveBecomesDisabled = saveRef.current !== null && active === saveRef.current && next.state === 'newer';
-        restoreFocus.current = draftControlDisappears || focusedSaveBecomesDisabled ? 'select'
-          : savedControlDisappears ? 'summary' : null;
+        const pickerControlsDisappear = next.state === 'unavailable' && pickerRef.current?.contains(active)
+          && active !== retryRef.current && active !== statusRef.current;
+        const focusedRetryDisappears = retryRef.current !== null && active === retryRef.current && next.state !== 'unavailable';
+        restoreFocus.current = pickerControlsDisappear ? 'retry'
+          : draftControlDisappears || focusedSaveBecomesDisabled ? 'select'
+          : savedControlDisappears || focusedRetryDisappears ? 'summary' : null;
         setStored(next);
         setMessage(draftWasSaved ? 'انحفظ هالقسم من تبويب تاني.' : '');
       }
@@ -137,7 +144,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   };
 
   return (
-    <section className="no-print mb-3 border-b border-[var(--border-color)] pb-2" aria-label="موضع الرجوع في هذا الدرس">
+    <section ref={pickerRef} className="no-print mb-3 border-b border-[var(--border-color)] pb-2" aria-label="موضع الرجوع في هذا الدرس">
       {saved && <a ref={resumeRef} href={`#${saved[0]}`} className={`${controlClass} mb-2 text-start leading-6 text-[var(--primary)] [overflow-wrap:anywhere]`} onClick={() => {
         const target = document.getElementById(saved[0]);
         if (target?.matches('h3, h4') && !target.hasAttribute('tabindex')) target.tabIndex = -1;
@@ -148,13 +155,12 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
       {stored.state === 'newer' && <p className={quietNotice}>في موضع محفوظ لنسخة أحدث من هذا الدرس. من النسخة الحالية تقدر تقرأ وتختار قسم، بس الحفظ والمسح متاحين من النسخة الأحدث حتى ما يضيع موضعك.</p>}
       {stored.state === 'invalid' && <p className={quietNotice}>تعذّر قراءة الموضع المحفوظ. ما تغيّر شيء؛ يمكنك اختيار موضع جديد.</p>}
       {stored.state === 'unavailable' && <>
-        <p className={quietNotice}>المتصفح منع الوصول لموضع الرجوع المحفوظ. تقدر تتنقّل من الفهرس عادي.</p>
-        <button type="button" className={`${controlClass} mt-2`} onClick={() => {
+        <p id={unavailableId} className={quietNotice}>المتصفح منع الوصول لموضع الرجوع المحفوظ. تقدر تتنقّل من الفهرس عادي.</p>
+        <button ref={retryRef} aria-describedby={unavailableId} type="button" className={`${controlClass} mt-2`} onClick={() => {
           const result = getStored();
+          if (result.state !== 'unavailable' && document.activeElement === retryRef.current) restoreFocus.current = 'summary';
           setStored(result);
           setMessage(result.state === 'unavailable' ? 'لسه موضع الرجوع غير متاح.' : 'صار موضع الرجوع متاحًا.');
-          // Retry disappears when access comes back.
-          if (result.state !== 'unavailable') window.requestAnimationFrame(() => summaryRef.current?.focus());
         }}>أعد فحص موضع الرجوع</button>
       </>}
       {stored.state !== 'unavailable' && (
