@@ -20,6 +20,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   const [returnHref, setReturnHref] = useState<string | null>(null);
   const panel = useRef<HTMLElement>(null);
   const firstResult = useRef<HTMLAnchorElement>(null);
+  const firstAdditionalResult = useRef<HTMLAnchorElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   function clearQuery() {
     setQuery('');
@@ -126,14 +127,22 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     {legacyGroup && <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>
     </p>}
-    {canExpand && <button type="button" aria-expanded={expanded} aria-controls="recovery-matching-lessons"
-      onClick={() => setExpanded(value => !value)}
-      className={`mt-3 min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
-      {expanded ? 'اعرض أول خمس نتائج فقط' : 'اعرض كل الدروس المطابقة'}
-    </button>}
+    {canExpand && <div className="mt-3 flex flex-wrap gap-2">
+      <button type="button" aria-expanded={expanded} aria-controls="recovery-matching-lessons"
+        onClick={() => setExpanded(value => !value)}
+        className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+        {expanded ? 'اعرض أول خمس نتائج فقط' : 'اعرض كل الدروس المطابقة'}
+      </button>
+      {expanded && <button type="button" onClick={() => {
+        firstAdditionalResult.current?.focus({ preventScroll: true });
+        firstAdditionalResult.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }} className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+        انتقل للنتائج الإضافية
+      </button>}
+    </div>}
     {results.length > 0 && <ul id="recovery-matching-lessons" className="mt-3 space-y-2" aria-label={legacyGroup ? 'الدروس المنشورة من العنوان القديم' : 'الدروس المطابقة'}>
       {shownResults.map((topic, index) => <li key={topic.slug}>
-        <Link ref={index === 0 ? firstResult : undefined} data-recovery-result onClick={rememberResult} href={`/learn/${topic.slug}`} className={`flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+        <Link ref={index === 0 ? firstResult : canExpand && index === MAX_SHOWN ? firstAdditionalResult : undefined} data-recovery-result onClick={rememberResult} href={`/learn/${topic.slug}`} className={`flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
           <span dir="ltr" className="shrink-0 font-mono text-xs text-[var(--text-muted)]">{topic.number}</span>
           <span dir="auto" className="min-w-0 break-words">{topic.title}</span>
         </Link>
