@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
       await expect(links).toHaveCount(20);
-      for (const link of await links.all()) {
+      for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
@@ -18,15 +18,22 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(answer).toBeFocused();
         const details = answer.locator('..');
         if (!javaScriptEnabled && !(await details.evaluate(el => (el as HTMLDetailsElement).open))) await answer.press('Enter');
-        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة الأعطال' });
+        const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الأعطال' });
         await expect(back).toBeVisible();
         await expect(answer).toBeInViewport();
         await back.focus();
         await expect(back).toBeFocused();
         await back.press('Enter');
-        await expect(page).toHaveURL('/learn/production/19#incident-case-index');
-        await expect(index.getByRole('heading')).toBeFocused();
+        const returnId = await link.getAttribute('id');
+        await expect(back).toHaveAttribute('href', '#' + returnId);
+        await expect(page).toHaveURL('/learn/production/19#' + returnId);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
+        if (position + 1 < 20) {
+          await page.keyboard.press('Tab');
+          await expect(links.nth(position + 1)).toBeFocused();
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {

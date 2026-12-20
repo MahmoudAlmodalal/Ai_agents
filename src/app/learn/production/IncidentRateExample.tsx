@@ -43,6 +43,13 @@ const incidentExamples = [
   ['incident-example-alert-delivery', 'إنشاء التنبيه أو وصوله'],
 ] as const;
 
+type IncidentExampleId = (typeof incidentExamples)[number][0];
+const incidentIndexLinkId = (id: IncidentExampleId) => `incident-index-entry-${id}`;
+
+function IncidentExampleReturn({ id }: { id: IncidentExampleId }) {
+  return <a href={`#${incidentIndexLinkId(id)}`} className={`${styles.secondary} no-print mt-2`}>ارجع لنفس المثال في فهرس الأعطال</a>;
+}
+
 export function IncidentRateExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="incident-rate-title">
@@ -76,7 +83,7 @@ export function IncidentRateExample() {
       <OpenDetailsFragment prefix="incident-pending-before-recovery" />
       <nav className={styles.lessonContents} aria-labelledby={INCIDENT_CASE_INDEX_ID}>
         <h3 id={INCIDENT_CASE_INDEX_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة قراءة الأعطال</h3>
-        <ul>{incidentExamples.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+        <ul>{incidentExamples.map(([id, label]) => <li key={id}><a id={incidentIndexLinkId(id)} className={styles.jumpTarget} href={`#${id}`}>{label}</a></li>)}</ul>
       </nav>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-no-errors" className={styles.jumpTarget}>شو معنى ما ظهر ولا خطأ؟</summary>
@@ -85,7 +92,7 @@ export function IncidentRateExample() {
           <div><dt>٠ فشل من ٠ محاولة</dt><dd>ما في محاولات مسجّلة، فالنسبة غير قابلة للحساب. ما تكتب ٠٪.</dd></div>
           <div><dt>بيانات القياس ما وصلت</dt><dd>ما بنعرف كم محاولة حصلت أصلًا. سجّل «لا توجد بيانات»، وافحص وصول القياس قبل اعتبار الخدمة سليمة.</dd></div>
         </dl>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-no-errors" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-before-request" className={styles.jumpTarget}>الخادم ما سجّل أخطاء. هل كل الطلاب وصلوا للحفظ؟</summary>
@@ -97,7 +104,7 @@ export function IncidentRateExample() {
         </dl>
         <p>الأرقام تعليمية؛ ما قسنا رحلة حقيقية، وسبب بقاء الزر غير متاح مش محسوم.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التعطّل قبل الإرسال</a>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-before-request" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={INCIDENT_COVERAGE_EXAMPLE_ID} className={styles.jumpTarget}>شو نكتب إذا جزء من نتائج الحفظ ما وصل؟</summary>
@@ -117,7 +124,7 @@ export function IncidentRateExample() {
           <a className={styles.secondary} download="incident-coverage-example.md" href={coverageDownload}>نزّل مثال التقرير (Markdown)</a>
           <a className={styles.secondary} href={`#${INCIDENT_WORKSHEET_ID}`}>افتح قالب سجل الحادث الفارغ</a>
         </div>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id={INCIDENT_COVERAGE_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-device-mix" className={styles.jumpTarget}>كيف ترتفع النسبة الكلّية ونسبة الفشل ثابتة بكل نوع جهاز؟</summary>
@@ -135,7 +142,7 @@ export function IncidentRateExample() {
         </dl>
         <p>حصة محاولات الهاتف ارتفعت من ١٠٪ إلى ٥٠٪. ونسبة فشل الهاتف أصلًا أعلى في المثال، فارتفعت النسبة الكلّية من ١٪ إلى ٣٪ رغم ثباتها داخل كل نوع جهاز.</p>
         <p><strong>شو تعمل؟</strong> سجّل المعدّل العام ومعدّل كل مجموعة، وابدأ بمقارنة نفس نوع الجهاز ونفس العملية. اختلاف طريقة توزيع الطلبات تفسير ممكن، مش إثبات لسبب المشكلة.</p>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-device-mix" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-rollout-split" className={styles.jumpTarget}>المعدّل العام ضمن الحدّ. هل نوسّع النسخة الجديدة؟</summary>
@@ -150,7 +157,7 @@ export function IncidentRateExample() {
         <p>ما في نشر أو قياس حي بهالمثال؛ القاعدة والأرقام للتدريب.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الفشل حسب النسخة</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-rollout-split" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -166,7 +173,7 @@ export function IncidentRateExample() {
         <p>راجع شرط الإغلاق المكتوب مسبقًا. إذا كان الحدّ للنسبة، قارن النسبة به. وإذا في حد منفصل للعدد في الساعة، افحصه لحاله. ما تستبدل واحد بالثاني ولا تغلق الحادث بمجرد نزول النسبة. ما في حادث حقيقي أو قياس حي بهالمثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب تسجيل العدد والنسبة معًا</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-volume" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -180,7 +187,7 @@ export function IncidentRateExample() {
         <p>إذا ما عندك الأعداد الأصلية أو في نتائج ناقصة، سجّل إن نسبة كل المحاولات غير مؤكّدة. لا تحسب الدقائق بلا نتائج كأنها ٠٪. هاي أرقام للتوضيح، مش قياسًا فعليًا لخدمة.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق طريقة تجميع النسب</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-combined-rate" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -207,7 +214,7 @@ export function IncidentRateExample() {
           <p>وثّق كيف فرّقت بين المصادر من غير نشر بيانات شخصية. إذا ما قدرت تفصل اختبارات المراقب عن حركة المستخدمين، سجّل نسبة مسار الطلاب «غير مؤكّدة» بدل طرح عدد تخميني. هاي أرقام للتدريب، مش مراقبة لخدمة حقيقية.</p>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مصادر القياس</a>
         </section>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-close" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-two-changes" className={styles.jumpTarget}>خفّ فشل الحفظ بعد تغييرين. أي واحد ساعد؟</summary>
@@ -218,7 +225,7 @@ export function IncidentRateExample() {
           <div><dt>شو ما بتعمله؟</dt><dd>لا ترجع تُشغّل التصدير عند المستخدمين لمجرّد اختبار الفرضية. سجّل إنه متوقّف، وإذا رجوعه شرط للإغلاق خلّي القرار معلّق حتى يتحقّق. ما صار فحص لخدمة حقيقية هون.</dd></div>
         </dl>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التغييرات معًا</a>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-two-changes" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-new-session" className={styles.jumpTarget}>الصفحة فتحت. هل الطالب اللي لسه ما سجّل دخوله بقدر يحفظ؟</summary>
@@ -230,7 +237,7 @@ export function IncidentRateExample() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الجلسة الجديدة</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-new-session" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -244,7 +251,7 @@ export function IncidentRateExample() {
         <p>الإجمالي ٤ من ٣٠٠، أي حوالي ١٫٣٣٪. هذا يوصف كل المحاولات المجمّعة، بس ما بيثبت إن فترتين متتاليتين حققتا الشرط. لا تغلق الحادث بناءً على الإجمالي، وكمل المراقبة. إذا الفترة التالية ناقصة البيانات أو ما فيها العدد المطلوب، ما بتحسبها فترة مؤهّلة.</p>
         <p>سجّل حدّ كل فترة وشروط العدّ وقرار الإغلاق منفصلًا عن معرفة السبب. هاي شروط متفق عليها داخل المثال فقط، مش توصية عامة أو مراقبة نفّذناها فعلًا.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق فترات التعافي</a>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-recovery-consecutive" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-rounded-rate" className={styles.jumpTarget}>اللوحة عرضت ٢٫٠٪. هل النسبة الفعلية ضمن الحدّ؟</summary>
@@ -256,7 +263,7 @@ export function IncidentRateExample() {
         </dl>
         <p>نجاح شرط النسبة لحاله ما بيثبت إن باقي شروط الإغلاق تحققت. الأرقام للتوضيح؛ ما راقبنا خدمة حقيقية.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسبة قبل التقريب</a>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-rounded-rate" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-overlapping-windows" className={styles.jumpTarget}>اللوحة كانت خضراء بتحديثين. هل مرّوا فترتين كاملتين؟</summary>
@@ -267,7 +274,7 @@ export function IncidentRateExample() {
         </dl>
         <p>سجّل حدود الفترات والمنطقة الزمنية بدل تسجيل وقت تحديث الشاشة بسّ. المثال يشرح القرار، مش مراقبة نفّذناها.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حدود فترات القياس</a>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-overlapping-windows" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-attempts" className={styles.jumpTarget}>محاولتان فشلتا. هل فشلت عمليتا حفظ؟</summary>
@@ -278,7 +285,7 @@ export function IncidentRateExample() {
           <div><dt>شو تسجّل؟</dt><dd>اكتب وحدة القياس مع كل رقم. احسب نتيجة العمليات فقط إذا بتقدر تربط المحاولات بنفس العملية وتعرف نتيجتها النهائية؛ إذا ما قدرت، سجّل إنها غير مؤكدة.</dd></div>
         </dl>
         <p>هذا مثال على قراءة القياس، مش دعوة لإعادة إرسال الحفظ تلقائيًا.</p>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-attempts" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-pending-before-recovery" className={styles.jumpTarget}>الطلبات الجديدة نجحت. شو صار بالطلبات العالقة؟</summary>
@@ -294,7 +301,7 @@ export function IncidentRateExample() {
           <p><strong>اكتبها منفصلة:</strong> «٨ ملفات جاهزة، ٣ طلبات انتهت مهلتها بدون تقرير، وطلب واحد نتيجته غير معروفة». صفر بانتظار المعالجة مش معناه صفر تأثر، ولا إن كل التقارير اكتملت. إذا اتفقتوا إن الإغلاق يتطلّب حسم مصير كل الطلبات السابقة، الشرط لسه ما تحقق.</p>
           <p>راجع مصدر النتيجة للطلب الأخير وخطّة التعامل المصرّح بها مع الطلبات اللي انتهت مهلتها. اختفاء الطلب لحاله مش مبرّر لإعادته. المثال مش قياسًا أو إجراءً تمّ على خدمة حقيقية.</p>
         </section>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-pending-before-recovery" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-latency" className={styles.jumpTarget}>متوسط الحفظ نفسه. هل التجربة ظلت بنفس السرعة؟</summary>
@@ -306,7 +313,7 @@ export function IncidentRateExample() {
         <p><strong>شو تسجّل؟</strong> وقت الرحلة من الضغط إلى ظهور النتيجة، وعدد المحاولات فوق الحد وإجمالي المحاولات المقاسة. نفس المتوسط وما في أخطاء لا يعني إن نفس عدد المحاولات تأخّر. السبب لسه غير معروف.</p>
         <p><strong>مثال ثاني: المتوسط نزل، بس محاولتين ما وصلهم رد ضمن المهلة.</strong> قبل التغيير اكتملت ١٠ من ١٠ محاولات خلال ثانية لكل واحدة. بعده اكتملت ٨ من ١٠ بنصف ثانية لكل واحدة، ومحاولتان انتهت مهلتهما عند ثانيتين.</p>
         <p>متوسط المحاولات المكتملة فقط نزل من ثانية إلى نصف ثانية، لكن حصة المحاولات اللي انتهت مهلتها طلعت من ٠ من ١٠ إلى ٢ من ١٠. اكتب الرقمين معًا، ولا تدخل المحاولتين بالمتوسط كأنهما ردّتا خلال ثانيتين. انتهاء المهلة عند المستخدم ما بحسم إذا الخدمة حفظت السجل.</p>
-        <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+        <IncidentExampleReturn id="incident-example-latency" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={INCIDENT_VISIBILITY_EXAMPLE_ID} className={styles.jumpTarget}>كل ردود الحفظ نجحت. هل كل الواجبات ظهرت؟</summary>
@@ -323,7 +330,7 @@ export function IncidentRateExample() {
         </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تغطية العرض</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id={INCIDENT_VISIBILITY_EXAMPLE_ID} />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -341,7 +348,7 @@ export function IncidentRateExample() {
         </div>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق وصول القياس المتأخر</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-late-measurement" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -355,7 +362,7 @@ export function IncidentRateExample() {
         <p>احتفظ بعدّ السجل الخام واذكر قاعدة إزالة التكرار في التقرير. سبب وصول القياس أكثر من مرة مش ثابت هون، وما تغيّر أي سجل حقيقي في المثال.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تكرار القياس</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-duplicate-events" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -375,7 +382,7 @@ export function IncidentRateExample() {
         <p>إذا بدك تجرّب التنبيه في مشروعك، استخدم قناة اختبار مأذون فيها، وسجّل معرّف التنبيه ووقت كل خطوة ودليلها. هاي أرقام للتدريب، وما انبعت أي تنبيه فعلي.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق وصول التنبيه</a>
-          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+          <IncidentExampleReturn id="incident-example-alert-delivery" />
         </div>
       </details>
       <div className={styles.traceTakeaways}>
