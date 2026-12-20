@@ -444,3 +444,55 @@ test('preview neighbors follow course order without changing the favorites list'
   expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(JSON.stringify(saved));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a blocked search link selection can be retried or dismissed without resetting the search', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('Denied')) } });
+    const select = HTMLInputElement.prototype.select;
+    HTMLInputElement.prototype.select = function () {
+      if (this.readOnly && this.value.includes('#topic-search=') && !Reflect.get(window, 'allowSearchLinkSelection')) {
+        throw new DOMException('Test selection denied', 'InvalidStateError');
+      }
+      select.call(this);
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('user-flow');
+  const diagrams = page.getByRole('button', { name: 'مخططات', exact: true });
+  await diagrams.press('Enter');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  const copy = bar.getByRole('button', { name: 'نسخ رابط نتائج البحث', exact: true });
+  const field = bar.getByRole('textbox', { name: 'رابط نتائج البحث للنسخ اليدوي', exact: true });
+  const pick = bar.getByRole('button', { name: 'تحديد الرابط للنسخ', exact: true });
+  const close = bar.getByRole('button', { name: 'إغلاق النسخ اليدوي', exact: true });
+  const status = bar.getByRole('status');
+  await copy.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(status).toHaveText(/تعذّر تحديد الرابط تلقائيًا/);
+  const value = new URL(await field.inputValue());
+  expect(value.search).toBe('');
+  expect(Object.fromEntries(new URLSearchParams(value.hash.slice(1)))).toEqual({ 'topic-search': 'user-flow', type: 'diagram' });
+  for (const control of [field, pick, close]) expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => Reflect.set(window, 'allowSearchLinkSelection', true));
+  await pick.press('Enter');
+  await expect(field).toBeFocused();
+  expect(await field.evaluate(input => (input as HTMLInputElement).selectionEnd)).toBe(value.href.length);
+  await expect(status).not.toContainText('تعذّر تحديد الرابط');
+  await page.keyboard.press('Escape');
+  await expect(copy).toBeFocused();
+  await expect(field).toHaveCount(0);
+  await expect(status).toBeEmpty();
+
+  await copy.press('Enter');
+  await expect(field).toBeFocused();
+  await close.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(field).toHaveCount(0);
+  await expect(search).toHaveValue('user-flow');
+  await expect(diagrams).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

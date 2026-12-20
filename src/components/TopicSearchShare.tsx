@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
 import { TOPIC_SHARE_QUERY_LIMIT, topicSearchFragment, type SharedTopicSearch } from '@/src/lib/topicSearchLink';
 
@@ -10,6 +10,7 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
   // goes from A to B and back to A while the clipboard is still pending.
   const revision = useMemo(() => ({ fragment }), [fragment]);
   const [feedback, setFeedback] = useState<{ revision: typeof revision; url: string; copied: boolean } | null>(null);
+  const [selectionFailed, setSelectionFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
   const copyButton = useRef<HTMLButtonElement>(null);
@@ -17,23 +18,36 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
   const result = feedback?.revision === revision ? feedback : null;
   const fallbackUrl = result && !result.copied ? result.url : null;
 
-  function selectFallback() {
-    fallback.current?.focus();
-    fallback.current?.select();
+  const selectFallback = useCallback(() => {
+    const field = fallback.current;
+    if (!field) return;
+    try {
+      field.focus();
+      field.select();
+      setSelectionFailed(document.activeElement !== field || field.selectionStart !== 0 || field.selectionEnd !== field.value.length);
+    } catch {
+      setSelectionFailed(true);
+    }
+  }, []);
+
+  function dismissFallback() {
+    setFeedback(null);
+    setSelectionFailed(false);
+    copyButton.current?.focus();
   }
 
   useEffect(() => {
     // Don't interrupt someone who moved on to edit their search.
     if (!fallbackUrl || document.activeElement !== copyButton.current) return;
-    fallback.current?.focus();
-    fallback.current?.select();
-  }, [fallbackUrl]);
+    selectFallback();
+  }, [fallbackUrl, selectFallback]);
 
   async function copySearch() {
     if (!fragment || inFlight.current) return;
     inFlight.current = true;
     setPending(true);
     setFeedback(null);
+    setSelectionFailed(false);
     // The search lives in the fragment, not a server query parameter.
     const url = new URL('/', window.location.origin);
     url.hash = fragment;
@@ -58,14 +72,28 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
         {fragment ? 'الرابط يحتوي كلمات البحث والفلاتر الظاهرة فقط، ولا يتضمن مفضلاتك أو سجلات تعلّمك.' : `قصّر البحث إلى ${TOPIC_SHARE_QUERY_LIMIT} حرفًا أو أقل لإنشاء رابط.`}
       </p>
       <p role="status" aria-live="polite" className={result || pending ? 'w-full text-xs font-bold text-[var(--text-main)]' : 'sr-only'}>
-        {pending ? 'جارٍ نسخ الرابط…' : result ? result.copied ? 'تم نسخ رابط النتائج.' : 'تعذر النسخ التلقائي. الرابط متاح للنسخ اليدوي.' : ''}
+        {pending ? 'جارٍ نسخ الرابط…' : result?.copied ? 'تم نسخ رابط النتائج.' : result
+          ? selectionFailed
+            ? 'تعذّر تحديد الرابط تلقائيًا. حدّد النص بنفسك داخل الحقل وانسخه.'
+            : 'تعذر النسخ التلقائي. الرابط متاح للنسخ اليدوي.'
+          : ''}
       </p>
       {fallbackUrl && (
-        <div className="grid w-full min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <input ref={fallback} aria-label="رابط نتائج البحث للنسخ اليدوي" type="url" readOnly dir="ltr" value={fallbackUrl} onFocus={(event) => event.currentTarget.select()}
+        <div className="grid w-full min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]"
+          onKeyDown={event => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dismissFallback();
+          }}>
+          <input ref={fallback} aria-label="رابط نتائج البحث للنسخ اليدوي" type="text" inputMode="url" readOnly dir="ltr" value={fallbackUrl}
             className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" />
-          <button type="button" onClick={selectFallback}
-            className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تحديد الرابط للنسخ</button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={selectFallback}
+              className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تحديد الرابط للنسخ</button>
+            <button type="button" onClick={dismissFallback}
+              className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">إغلاق النسخ اليدوي</button>
+          </div>
         </div>
       )}
     </>
