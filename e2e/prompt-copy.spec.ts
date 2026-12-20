@@ -219,12 +219,18 @@ test.describe('Prompt Library Journey', () => {
       await expect(warning).toBeVisible();
       await expect(custom).toHaveAccessibleDescription(/التبديل بين النسخ ما بحفظها/);
       await expect(editor).toHaveCount(0);
+      const returnToDraft = page.getByRole('button', { name: 'ارجع لمسودتي غير المحفوظة', exact: true });
+      await expect(returnToDraft).toHaveAccessibleDescription(/التبديل بين النسخ ما بحفظها/);
+      expect((await returnToDraft.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await returnToDraft.press('Enter');
+      await expect(warning).toHaveCount(0);
+      await expect(returnToDraft).toHaveCount(0);
+      await expect(editor).toBeFocused();
+      await expect(editor).toBeInViewport();
+      await expect(editor).toHaveValue(changed);
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeSwitch);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     }
-    await custom.press('Enter');
-    await expect(warning).toHaveCount(0);
-    await expect(editor).toHaveValue(changed);
-    expect(await page.evaluate(() => localStorage.getItem('ai-agents-prompt-customizations-v1'))).toBe(savedBeforeSwitch);
     await page.reload();
     await expect(editor).toHaveValue(saved);
     await expect(clean).toBeVisible();

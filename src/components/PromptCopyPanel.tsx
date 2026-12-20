@@ -63,7 +63,7 @@ export function PromptCopyPanel({
   const transferButton = useRef<HTMLButtonElement>(null);
   const cancelTransferButton = useRef<HTMLButtonElement>(null);
   const manualEditor = useRef<HTMLTextAreaElement>(null);
-  const focusAfterTransfer = useRef(false);
+  const focusManualEditorOnOpen = useRef(false);
   const resetTrigger = useRef<HTMLButtonElement>(null);
   const cancelResetButton = useRef<HTMLButtonElement>(null);
   const originalButton = useRef<HTMLButtonElement>(null);
@@ -131,8 +131,8 @@ export function PromptCopyPanel({
   }, [confirmVariableReset]);
 
   useLayoutEffect(() => {
-    if (mode === 'custom' && focusAfterTransfer.current) {
-      focusAfterTransfer.current = false;
+    if (mode === 'custom' && focusManualEditorOnOpen.current) {
+      focusManualEditorOnOpen.current = false;
       manualEditor.current?.focus();
     }
   }, [mode]);
@@ -310,9 +310,17 @@ export function PromptCopyPanel({
     setMessage('رجعت الخانات الخاصة بهذا البرومبت لأمثلة القالب. الحقول المشتركة والتخصيص اليدوي ما تغيّروا.');
   };
 
+  function openManualEditor(focusEditor = false) {
+    setConfirmTransfer(false);
+    setConfirmVariableReset(false);
+    focusManualEditorOnOpen.current = focusEditor;
+    setMode('custom');
+    setCopyFeedback(null);
+  }
+
   const transferToManualDraft = () => {
     setConfirmTransfer(false);
-    focusAfterTransfer.current = true;
+    focusManualEditorOnOpen.current = true;
     setDraft(generatedPrompt);
     setMode('custom');
     setCopyFeedback(null);
@@ -466,12 +474,7 @@ export function PromptCopyPanel({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setConfirmTransfer(false);
-              setConfirmVariableReset(false);
-              setMode('custom');
-              setCopyFeedback(null);
-            }}
+            onClick={() => openManualEditor()}
             disabled={!ready}
             aria-pressed={mode === 'custom'}
             aria-describedby={showOffEditorDraft ? offEditorDraftId : undefined}
@@ -509,9 +512,11 @@ export function PromptCopyPanel({
         </p>}
       </div>}
 
-      {showOffEditorDraft && <p id={offEditorDraftId} role="status" className="border-b border-amber-800/70 bg-amber-950/40 px-4 py-2 text-xs leading-6 text-amber-200">
-        في تعديلات غير محفوظة في «تخصيصي». التبديل بين النسخ ما بحفظها. ارجع إلى «تخصيصي» واحفظها قبل إعادة تحميل الصفحة.
-      </p>}
+      {showOffEditorDraft && <div className="border-b border-amber-800/70 bg-amber-950/40 px-4 py-2 text-xs leading-6 text-amber-200">
+        <p id={offEditorDraftId} role="status">في تعديلات غير محفوظة في «تخصيصي». التبديل بين النسخ ما بحفظها. ارجع للمسودة واحفظها إذا بدك تضلّ موجودة بعد مغادرة الصفحة أو تحديثها.</p>
+        <button type="button" onClick={() => openManualEditor(true)} aria-describedby={offEditorDraftId}
+          className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300">ارجع لمسودتي غير المحفوظة</button>
+      </div>}
 
       {ready && mode !== 'original' && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-800 px-4 py-3">
         <button type="button" disabled={!selectedText.trim()} onClick={downloadEditedText}
