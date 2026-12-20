@@ -1938,8 +1938,14 @@ test.describe('production offline bundles', () => {
       await expect(fresh.getByRole('heading', { name: 'ما في درس محفوظ مطابق' })).toBeVisible();
       await expect(results).toHaveText('المعروض: 0 من 2');
       await expect(links).toHaveCount(0);
-      await search.press('Enter');
+      await search.press('Control+Enter');
       await expect(search).toBeFocused();
+      await search.press('Enter');
+      const reset = fresh.getByRole('button', { name: 'امسح البحث واعرض القائمة' });
+      await expect(reset).toBeFocused();
+      await expect(reset).toBeInViewport();
+      await expect(search).toHaveValue(term);
+      await expect(fresh).toHaveURL('/saved');
     }
     await expect(fresh.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toHaveCount(0);
     const noResults = fresh.getByRole('heading', { name: 'ما في درس محفوظ مطابق' }).locator('..');
@@ -2193,10 +2199,13 @@ test.describe('production offline bundles', () => {
     await expect(card.getByText(/اختبار هذه النسخة محفوظ|لا يتضمن هذا الحفظ اختباراً/)).toHaveCount(0);
     await expect(card.getByTestId('saved-video-scope')).toHaveCount(0);
     await expect(card.getByText(/بيانات الدرس التقريبية/)).toHaveCount(0);
-    await search.press('Enter');
-    await expect(search).toBeFocused();
-    await expect(page.getByRole('link', { name: /^قراءة الدرس :/ })).toHaveCount(0);
     const retry = finder.getByRole('button', { name: 'أعد الفحص بدون مسح البحث' });
+    await search.press('Enter');
+    await expect(retry).toBeFocused();
+    await expect(retry).toBeInViewport();
+    await expect(result).toContainText('ما في منها نسخة جاهزة للقراءة');
+    await expect(search).toHaveValue(TOPIC_SLUG);
+    await expect(page.getByRole('link', { name: /^قراءة الدرس :/ })).toHaveCount(0);
     const order = finder.getByRole('combobox', { name: 'رتّب الدروس' });
     await order.selectOption('course');
     await search.focus();
@@ -2271,7 +2280,8 @@ test.describe('production offline bundles', () => {
     const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
     await search.fill(TOPIC_SLUG);
     await search.press('Enter');
-    await expect(search).toBeFocused();
+    await expect(page.getByRole('button', { name: 'أعد الفحص بدون مسح البحث' })).toBeFocused();
+    await expect(search).toHaveValue(TOPIC_SLUG);
     const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
     const query = '  ' + TOPIC_SLUG + '  ';
     await search.fill(query);

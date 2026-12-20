@@ -131,6 +131,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [returnToReader, setReturnToReader] = useState<{ slug: string; part?: SavedReadingPart; resumeAnchor?: string } | null>(null);
   const handledFragment = useRef<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchRetry = useRef<HTMLButtonElement>(null);
+  const noMatchReset = useRef<HTMLButtonElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const clearDialog = useRef<HTMLDialogElement>(null);
   const clearCancel = useRef<HTMLButtonElement>(null);
@@ -754,18 +756,21 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(event) => {
-                    if (event.nativeEvent.isComposing) return;
+                    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
                     if (event.key === 'Escape' && query) {
                       event.preventDefault();
                       clearSearch();
                     } else if (event.key === 'Enter' && searchTerm && !loading) {
                       const firstReadable = readableMatches[0];
-                      if (!firstReadable) return;
-                      const card = document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
+                      const card = firstReadable && document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
                       const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
-                      if (!read) return;
+                      // A partial scan is not a verified no-match. Offer the
+                      // existing read-only recheck first, but don't activate it.
+                      const destination = read ?? searchRetry.current ?? noMatchReset.current;
+                      if (!destination) return;
                       event.preventDefault();
-                      read.focus();
+                      destination.focus({ preventScroll: true });
+                      destination.scrollIntoView({ block: 'center', behavior: 'instant' });
                     }
                   }}
                   placeholder="العنوان، اسم الرابط، أو «درس ٣١»"
@@ -792,7 +797,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">الترتيب يغيّر عرض النتائج فقط، وما بيغيّر النسخ المحفوظة.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لزر قراءة أول نتيجة جاهزة، و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -806,6 +811,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             {searchTerm && readStatus !== 'ready' && (
               <div className="mt-2">
                 <button
+                  ref={searchRetry}
                   data-saved-search-retry=""
                   type="button"
                   aria-describedby="saved-search-retry-help"
@@ -869,6 +875,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             </h2>
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
             <button
+              ref={noMatchReset}
               type="button"
               onClick={clearSearch}
               className="mt-3 min-h-[44px] min-w-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--text-main)] hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
