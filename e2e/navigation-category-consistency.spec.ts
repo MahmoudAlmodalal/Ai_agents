@@ -217,8 +217,8 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     await secondBookmarkBtn.click();
 
     // Activate favorites filter via dedicated chip
-    const favoritesChip = page.getByRole('button', { name: /^المفضلة\s*2/ });
-    await expect(favoritesChip).toBeVisible();
+    const favoritesChip = page.getByRole('button', { name: 'المفضلة', exact: true });
+    await expect(favoritesChip).toHaveAccessibleDescription('عدد المفضلة: 2');
     await favoritesChip.click();
 
     // Assert only 2 cards are shown and category chips derive from favorite candidates

@@ -528,3 +528,34 @@ test('the course overview separates its worked exercise from two blank project f
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`about shortcuts land on the learner's exact starting point (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const routes = [
+        ['ابدأ باختيار فكرة', 'start-no-idea', /شخص ومشكلة وحدة/, /لسه ما عندك فكرة/],
+        ['ابدأ بمحاولة تشغيل موثّقة', 'start-existing-code-route', /محاولة تشغيل النسخة/, /لسه ما تأكّدت إنه بيشتغل/],
+        ['اختَر فحصًا للميزة الشغّالة', 'start-working-route', /مش دليل إن الميزة جاهزة للنشر/, /ميزة بتشتغل على جهازك/],
+        ['شوف باقي نقاط البداية للمتطلبات والتصميم', 'start-route-title', undefined, /اختَر نقطة البداية حسب مشروعك/],
+      ] as const;
+      for (const [label, id, description, title] of routes) {
+        await page.goto('/about');
+        const region = page.getByRole('navigation', { name: 'ابدأ من وضع مشروعك اليوم', exact: true });
+        const link = region.getByRole('link', { name: label, exact: true });
+        if (description) await expect(link).toHaveAccessibleDescription(description);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/start#' + id);
+        const destination = page.locator('#' + id);
+        await expect(destination).toHaveText(title);
+        await expect(destination).toBeFocused();
+        await expect(destination).toBeInViewport();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

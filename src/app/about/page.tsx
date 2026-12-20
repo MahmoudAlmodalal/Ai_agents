@@ -9,6 +9,30 @@ export const metadata = { title: 'عن Ai_agents', description: 'مسار تطب
 const count = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
 const action = 'inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
+const startingPoints = [
+  {
+    id: 'idea',
+    title: 'لسه ما عندك فكرة؟',
+    description: 'ابدأ بتحديد شخص ومشكلة وحدة بتقدر تلاحظها. مش لازم تختار أدوات الذكاء الاصطناعي أو تثبّتها هسّا.',
+    href: '/start#start-no-idea',
+    label: 'ابدأ باختيار فكرة',
+  },
+  {
+    id: 'inherited',
+    title: 'استلمت كود، بس ما جرّبته؟',
+    description: 'أول خطوة هي توثيق محاولة تشغيل النسخة اللي استلمتها، مش افتراض إنها جاهزة لأن فيها كود أو صور.',
+    href: '/start#start-existing-code-route',
+    label: 'ابدأ بمحاولة تشغيل موثّقة',
+  },
+  {
+    id: 'working',
+    title: 'جرّبت ميزة وشفت نتيجتها على جهازك؟',
+    description: 'خد الرحلة اللي جرّبتها وحدّد شو لازم تفحص بعدها. التشغيل عندك مش دليل إن الميزة جاهزة للنشر.',
+    href: '/start#start-working-route',
+    label: 'اختَر فحصًا للميزة الشغّالة',
+  },
+] as const;
+
 const journey = [
   {
     title: '١. صف مشكلة المستخدم',
@@ -46,6 +70,18 @@ export default function AboutPage() {
   return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className={`mb-6 ${action}`}>→ الرئيسية</Link>
     <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10"><span dir="ltr" className="font-brand rounded-full bg-[var(--primary-light)] px-3 py-1 text-xs font-bold text-[var(--primary)]">Ai_agents</span><h1 className="mt-4 text-3xl font-black sm:text-5xl">عن Ai_agents</h1><p className="mt-2 text-sm font-semibold text-[var(--accent)]">فكّر بوضوح. ابنِ بثقة.</p><p className="mt-4 max-w-4xl leading-8 text-[var(--text-muted)]">مسار تطبيقي لنقل طلاب البرمجة من استخدام الذكاء الاصطناعي في الأسئلة إلى قيادة هندسة البرمجيات: اكتشاف المتطلبات، التوثيق، النمذجة، التصميم، وتنفيذ منتج Full-Stack بواجهة وخادم وقاعدة بيانات، واختبار الرحلة ونشرها وتشغيلها وتسليم المشروع وعرضه. تبلغ المدة الرسمية للبرنامج 40 ساعة، وتُرتب المواضيع حسب اعتماديات المشروع لا وفق جدول زمني للساعات.</p></header>
+    <nav aria-labelledby="about-starting-point" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
+      <h2 id="about-starting-point" className="text-xl font-black">ابدأ من وضع مشروعك اليوم</h2>
+      <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر حسب اللي عندك فعلًا. هاي اختصارات للبداية، مش شروط لازم تخلصها حتى تتصفّح الدورة.</p>
+      <ul className="mt-4 grid gap-3 md:grid-cols-3">
+        {startingPoints.map(({ id, title, description, href, label }) => <li key={id} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
+          <h3 className="font-bold">{title}</h3>
+          <p id={`about-start-${id}-help`} className="mt-2 flex-1 text-sm leading-7 text-[var(--text-muted)]">{description}</p>
+          <a href={href} aria-describedby={`about-start-${id}-help`} className={`mt-1 ${action}`}>{label}</a>
+        </li>)}
+      </ul>
+      <a href="/start#start-route-title" className={`mt-2 ${action}`}>شوف باقي نقاط البداية للمتطلبات والتصميم</a>
+    </nav>
     <nav aria-labelledby="about-course-scope" className="mt-6 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-6">
       <h2 id="about-course-scope" className="text-xl font-black">أي فهرس تفتح؟</h2>
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">رقم الموضوع يخص فهرس التعلّم. رقم المحاضرة يخص مسار الإنتاج المكمّل. إذا وصلك رقم بدون عنوان، تأكّد من المسار قبل ما تختار.</p>
