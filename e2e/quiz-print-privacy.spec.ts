@@ -198,3 +198,71 @@ test('scriptless print labels blank checklist marks without changing a previousl
     await context.close();
   }
 });
+
+for (const failure of ['read', 'write'] as const) {
+  test(`checklist ${failure} failure prints a session limitation only with marked output`, async ({ page }, testInfo) => {
+    const key = 'application-checklists-v1';
+    const stored = '{"project-idea-mvp":["synthetic existing storage"]}';
+    await page.addInitScript(({ failure, key, stored }) => {
+      localStorage.setItem(key, stored);
+      if (failure === 'read') {
+        const read = Storage.prototype.getItem;
+        Storage.prototype.getItem = function (name: string) {
+          if (name === key) throw new Error('Synthetic read denied');
+          return read.call(this, name);
+        };
+        Reflect.set(window, 'readChecklistForTest', () => read.call(localStorage, key));
+      } else {
+        const write = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (name: string, value: string) {
+          if (name === key) throw new Error('Synthetic write denied');
+          return write.call(this, name, value);
+        };
+        Reflect.set(window, 'readChecklistForTest', () => localStorage.getItem(key));
+      }
+    }, { failure, key, stored });
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/learn/project-idea-mvp#reader-print');
+    const guidance = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
+    const blank = guidance.getByRole('checkbox', { name: 'اطبع قائمة التطبيق بدون علاماتي' });
+    const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
+    const first = checklist.getByRole('checkbox').first();
+    await expect(first).toBeEnabled();
+    await first.focus();
+    await page.keyboard.press('Space');
+    await expect(first).toBeChecked();
+    const diagnostic = checklist.getByText(failure === 'read' ? /تعذر قراءة الاختيارات المحفوظة/ : /تعذر حفظ الاختيارات على هذا الجهاز/);
+    const sessionNote = checklist.locator('[data-application-checklist-print-limitation]');
+    await expect(diagnostic).toBeVisible();
+    await expect(sessionNote).toBeHidden();
+    const mark = checklist.locator('.print-checklist-mark').first();
+    const markContent = () => mark.evaluate(el => getComputedStyle(el, '::after').content);
+    const count = checklist.locator('[data-application-checklist-selection-count]');
+    await page.emulateMedia({ media: 'print' });
+    await expect(diagnostic).toBeHidden();
+    await expect(sessionNote).toBeVisible();
+    await expect(sessionNote).toContainText('ما بتأكد إن العلامات المحفوظة انقرأت أو إن التعديلات انحفظت');
+    await expect(count).toBeVisible();
+    expect(await markContent()).not.toBe('none');
+    const markedPdf = await page.pdf({ path: testInfo.outputPath('session-marked.pdf'), preferCSSPageSize: true });
+    expect(markedPdf.subarray(0, 5).toString()).toBe('%PDF-');
+
+    await page.emulateMedia({ media: 'screen' });
+    await blank.press('Space');
+    await expect(blank).toBeChecked();
+    await page.emulateMedia({ media: 'print' });
+    await expect(diagnostic).toBeHidden();
+    await expect(sessionNote).toBeHidden();
+    await expect(count).toBeHidden();
+    await expect(checklist.locator('.print-checklist-mark').filter({ visible: true })).toHaveCount(5);
+    expect(await markContent()).toBe('none');
+    const blankPdf = await page.pdf({ path: testInfo.outputPath('session-blank.pdf'), preferCSSPageSize: true });
+    expect(blankPdf.subarray(0, 5).toString()).toBe('%PDF-');
+
+    await page.emulateMedia({ media: 'screen' });
+    await expect(first).toBeChecked();
+    await expect(diagnostic).toBeVisible();
+    expect(await page.evaluate(() => Reflect.get(window, 'readChecklistForTest')())).toBe(stored);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}

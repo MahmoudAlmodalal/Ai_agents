@@ -1035,6 +1035,11 @@ details.example-accordion > .example-body {
     visibility: hidden;
   }
 
+  /* A handout with intentionally blank boxes does not describe this device’s session. */
+  body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-print-limitation] {
+    display: none !important;
+  }
+
   /* Authored session checklists (and HTML without hydration) keep native boxes. */
   .checklist-card .checklist-item input[type="checkbox"]:not(:has(+ .print-checklist-mark)) {
     display: inline-block !important;

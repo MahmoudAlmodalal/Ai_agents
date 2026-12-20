@@ -55,6 +55,9 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
       </p>
       {!ready && <p className="text-xs leading-6 text-[var(--text-muted)] print:hidden">يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.</p>}
       {(!ready || storageStatus === 'loading') && <p className="hidden text-xs leading-6 print:block">خانات الطباعة فارغة لأن العلامات المحفوظة مش محمّلة، مش لأنها ممسوحة.</p>}
+      {ready && message && <p data-application-checklist-print-limitation="" className="hidden text-xs leading-6 print:block">
+        الطباعة بتعرض حالة القائمة في الجلسة الحالية. ما بتأكد إن العلامات المحفوظة انقرأت أو إن التعديلات انحفظت.
+      </p>}
       {ready && items.length > 0 && <button type="button" aria-disabled={allSelected} onClick={() => {
         const firstUnselected = checklistRef.current?.querySelector<HTMLInputElement>('input[type="checkbox"]:not(:disabled):not(:checked)');
         if (!firstUnselected) return;
@@ -89,7 +92,7 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
         </a>
         <p id={evidenceHelpId} className="text-xs leading-6 text-[var(--text-muted)]">الرابط بيفتح معايير نفس الدرس. ما بيسجّل حكمًا وما بيغيّر علاماتك.</p>
       </div>}
-      {message && <p role="status" className="text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
+      {message && <p role="status" className="no-print text-xs leading-6 text-amber-700 dark:text-amber-300">{message}</p>}
       {sessionCopy && (
         <div className="print:hidden">
           <p className="text-xs leading-6 text-[var(--text-muted)]">قبل ما تعيد تحميل الصفحة، نزّل نسخة من اختياراتك الحالية إذا بدك ترجع لها يدويًا.</p>
