@@ -42,6 +42,8 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
   assert.deepEqual([...faqMatches('زر تحميل المخطط ما بشتغل')], ['diagram-download-wait']);
   assert.deepEqual([...faqMatches('انقطع النت بعد الحفظ')], ['save-response-lost']);
   assert.deepEqual([...faqMatches('save response timeout')], ['save-response-lost']);
+  assert.deepEqual([...faqMatches('مشاركة بي دي اف بدون علامات')], ['print-without-marks']);
+  assert.deepEqual([...faqMatches('print checklist without marks')], ['print-without-marks']);
   assert.deepEqual([...faqMatches('ارجع لنسخة قديمة')], ['offline-restore']);
   assert.deepEqual([...faqMatches('rollback offline lesson')], ['offline-restore']);
   assert.deepEqual([...faqMatches('زر التحديث معطّل')], ['offline-restore']);

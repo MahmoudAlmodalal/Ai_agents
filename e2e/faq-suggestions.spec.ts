@@ -714,3 +714,44 @@ test('a practical shortcut can temporarily clear the FAQ search without losing i
   await expect(page.locator('#faq-question-offline')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`FAQ opens the exact print panel without printing (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      if (javaScriptEnabled) await page.addInitScript(() => { window.print = () => { document.body.dataset.printCalled = 'true'; }; });
+      await page.goto(javaScriptEnabled ? '/faq' : '/faq#faq-question-print-without-marks');
+      const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+      const question = page.locator('#faq-question-print-without-marks');
+      if (javaScriptEnabled) {
+        await search.fill('مشاركة بي دي اف بدون علامات');
+        await search.press('Enter');
+        await expect(question).toBeFocused();
+      }
+      const answer = question.locator('..');
+      if (await answer.getAttribute('open') === null) await question.press('Enter');
+      await expect(answer).toContainText('وبتضل اختياراتك في المتصفح');
+      await expect(answer).toContainText('PDF نسخة للقراءة، مش طريقة لاستعادة تقدّمك');
+      const link = answer.getByRole('link', { name: 'افتح خيارات الطباعة في درس اختيار الفكرة', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/project-idea-mvp#reader-print');
+      const print = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
+      await expect(print).toBeInViewport();
+      await expect(print).toBeFocused();
+      await expect(page.locator('body')).not.toHaveAttribute('data-print-called');
+      if (javaScriptEnabled) {
+        await expect(print.getByRole('checkbox', { name: 'اطبع قائمة التطبيق بدون علاماتي' })).not.toBeChecked();
+        await page.goBack();
+        await expect(search).toHaveValue('مشاركة بي دي اف بدون علامات');
+        await expect(link).toBeFocused();
+      } else {
+        await expect(print).toContainText('العلامات المحفوظة مش محمّلة');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
