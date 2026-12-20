@@ -803,3 +803,35 @@ test('a redacted capture can show less than the report without changing the obse
     await context.close();
   }
 });
+
+test('the QA pagination example checks row identity independently of the total', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-evidence-example-index');
+    await page.getByRole('link', { name: 'العدد كامل، بس فحصنا أول صفحة', exact: true }).press('Enter');
+    const question = page.locator('#qa-proof-paged-list');
+    await expect(question).toBeFocused();
+    const example = question.locator('..');
+    if (await example.getAttribute('open') === null) await question.press('Enter');
+    await expect(example).toContainText('والانتقال للصفحة الثانية لم يُفحصا');
+    await expect(example).toContainText('فيه معرّف مكرّر ومعرّف غايب عن العرض');
+    await expect(example).toContainText('بدون ما نستنتج إن الواجب انحذف من التخزين');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب تسجيل نطاق صفحات القائمة' });
+    expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await worksheetLink.press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/المعرّفات المتوقّعة والمشاهَدة لكل صفحة، والصفحات أو الانتقالات التي لم تُفحص/);
+    await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
+    await expect(field).not.toHaveValue(/PAGE-[ABC]/);
+    const [download] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter')]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

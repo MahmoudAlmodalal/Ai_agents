@@ -42,6 +42,7 @@ const qaExampleGroups = [
     ['qa-proof-independent-expected', 'النتيجة صارت هي المتوقَّع'],
     ['qa-proof-test-order', 'اختبار يعتمد على حالة سابقة'],
     ['qa-proof-list-order', 'نفس السجلات بترتيب مختلف'],
+    ['qa-proof-paged-list', 'العدد كامل، بس فحصنا أول صفحة'],
   ] },
 ] as const;
 
@@ -452,6 +453,18 @@ export function TestLevelPractice() {
         </section>
         <p>هاي نتائج افتراضية للتوضيح، مش اختبارًا شغّلناه على مشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب القائمة</a>
+        <BackToQaExamples />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-paged-list" className={styles.jumpTarget}>العداد بيقول ثلاثة. هل فحصنا كل صفحات القائمة؟</summary>
+        <p><strong>مثال افتراضي:</strong> ثبّت الفريق بيانات اصطناعية من ثلاثة واجبات لنفس الفلتر، وعرض واجبين بالصفحة. معيار القبول: كل واجب يظهر مرة واحدة عبر الصفحتين. الصفحة الأولى عرضت <bdi dir="ltr"><code>PAGE-A</code></bdi> و<bdi dir="ltr"><code>PAGE-B</code></bdi>، والعداد قال «٣ واجبات»، بس الاختبار ما ضغط «التالي».</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو سجّلنا أول مرة؟</dt><dd>الصفحة الأولى والعدد المعروض طابقا. عرض <bdi dir="ltr"><code>PAGE-C</code></bdi> والانتقال للصفحة الثانية لم يُفحصا. العداد مش قراءة للصفوف اللي ما فتحتها.</dd></div>
+          <div><dt>ولو الصفحة الثانية كرّرت سجلًا؟</dt><dd>في تشغيل افتراضي منفصل، «التالي» فتح الصفحة الثانية وعرض <bdi dir="ltr"><code>PAGE-B</code></bdi> بدل <bdi dir="ltr"><code>PAGE-C</code></bdi>. صار في ثلاثة صفوف إجمالًا، بس فيه معرّف مكرّر ومعرّف غايب عن العرض. فشل معيار الظهور مرة واحدة، بدون ما نستنتج إن الواجب انحذف من التخزين.</dd></div>
+          <div><dt>شو تسجّل في مشروعك؟</dt><dd>ثبّت الفلتر وحجم الصفحة وبيانات البداية، وقارن معرّفات كل صفحة بمصدر مستقل للمتوقّع. سجّل أي صفحات فتحتها، وأي صفحة أو انتقال لم تفحصه. ما تغيّر بيانات البداية بين الصفحات إذا كنت تتحقّق من قائمة ثابتة.</dd></div>
+        </dl>
+        <p>النتائج أعلاه تعليمية. اختبار مشروعك يظل «لم يُنفّذ» لحد ما تجرّبه.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل نطاق صفحات القائمة</a>
         <BackToQaExamples />
       </details>
     </section>
