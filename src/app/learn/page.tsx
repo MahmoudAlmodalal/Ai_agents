@@ -308,9 +308,12 @@ export default function LearnOverviewPage() {
                       <p className="px-2 pb-2 text-xs leading-6 text-[var(--text-muted)]">اختَر درسًا من هذه المرحلة مباشرة، بدون ما تبدأ من أولها.</p>
                       <ol className="grid gap-1 sm:grid-cols-2">
                         {stageTopics.map(topic => <li key={topic.slug} className="min-w-0">
-                          <Link id={stageTopicAnchor(topic.slug)} href={`/learn/${topic.slug}`} prefetch={false} className="flex min-h-[44px] scroll-mt-28 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          <Link id={stageTopicAnchor(topic.slug)} href={`/learn/${topic.slug}`} prefetch={false} className="group flex min-h-[44px] scroll-mt-28 items-baseline gap-2 rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline target:bg-[var(--bg-surface)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                             <span className="sr-only">موضوع </span><bdi dir="ltr" className="shrink-0 font-mono text-xs">{topic.number}</bdi>
-                            <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={topic.title} /></span>
+                            <span className="min-w-0 self-center [overflow-wrap:anywhere]">
+                              <BidiText text={topic.title} />
+                              <span className="mt-1 hidden w-fit rounded-md border border-[var(--border-color)] px-1.5 text-xs leading-5 text-[var(--text-main)] group-target:block">موضع الرابط في الفهرس</span>
+                            </span>
                           </Link>
                         </li>)}
                       </ol>

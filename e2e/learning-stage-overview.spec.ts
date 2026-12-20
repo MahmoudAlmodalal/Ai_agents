@@ -516,3 +516,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`touch return highlights just the linked lesson row, including in high contrast (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL, javaScriptEnabled, hasTouch: true, viewport: { width: 320, height: 780 },
+    });
+    try {
+      const page = await context.newPage();
+      await page.emulateMedia({ forcedColors: 'active' });
+      await page.goto('/learn/mermaid-syntax');
+      const stageLink = page.getByRole('link', { name: 'اعرض مكان هذا الدرس في مرحلة مسارات المستخدم' });
+      expect((await stageLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await stageLink.tap();
+      const target = '#overview-topic-mermaid-syntax';
+      await expect(page).toHaveURL('/learn' + target);
+      const row = page.locator(target);
+      const marker = page.getByText('موضع الرابط في الفهرس', { exact: true });
+      await expect(row).toBeInViewport();
+      await expect(row).toHaveCSS('outline-style', 'solid');
+      expect(await row.evaluate(element => Number.parseFloat(getComputedStyle(element).outlineWidth))).toBeGreaterThanOrEqual(2);
+      await expect(row).toHaveAccessibleName(/موضع الرابط في الفهرس/);
+      await expect(row.getByText('موضع الرابط في الفهرس', { exact: true })).toBeInViewport();
+      const visibleMarkers = () => page.getByText('موضع الرابط في الفهرس', { exact: true }).filter({ visible: true });
+      await expect(visibleMarkers()).toHaveCount(1);
+      const list = page.getByRole('navigation', { name: 'دروس مرحلة مسارات المستخدم' });
+      const next = row.locator('..').locator('xpath=following-sibling::li[1]/a');
+      await next.focus();
+      await expect(next).toBeFocused();
+      await expect(visibleMarkers()).toHaveCount(1);
+      await expect(next).not.toHaveAccessibleName(/موضع الرابط في الفهرس/);
+      await expect(row).toHaveCSS('outline-style', 'solid');
+      await list.getByRole('link', { name: 'ارجع لبداية المرحلة' }).tap();
+      await expect(page).toHaveURL('/learn#overview-stage-02');
+      await expect(marker.filter({ visible: true })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
