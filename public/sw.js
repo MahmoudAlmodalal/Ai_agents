@@ -428,8 +428,8 @@ function unavailableResponse(pathname, kind) {
         };
 
   const savedLink = kind === 'saved' ? '' : '<a href="/saved">استعراض المواضيع المحفوظة محلياً</a>';
-  // Empty href reopens the current address without interpolating request data.
-  const retryLink = '<a href="">أعد فتح الصفحة بعد رجوع الاتصال</a>';
+  // The native link still opens the page without scripts.
+  const retryLink = '<a id="offline-retry" href="">أعد فتح الصفحة بعد رجوع الاتصال</a>';
   const homeLink = pathname === '/' ? '' : '<a href="/">العودة للرئيسية</a>';
   const html = `<!doctype html><html lang="ar" dir="rtl">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -450,7 +450,28 @@ function unavailableResponse(pathname, kind) {
   <p>${copy.description}</p>
   ${copy.recovery ? `<p>${copy.recovery}</p>` : ''}
   <nav aria-label="خيارات القراءة بدون إنترنت">${savedLink}${retryLink}${homeLink}</nav>
-</main></html>`;
+  <noscript><p>إذا كنت فاتح رابط لقسم محدّد، استخدم زر تحديث المتصفح بعد رجوع الاتصال عشان تضلّ على نفس العنوان.</p></noscript>
+</main>
+<script>
+  const retry = document.getElementById('offline-retry');
+  retry.href = window.location.href;
+  retry.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const destination = new URL(window.location.href);
+    if (!destination.hash) {
+      window.location.reload();
+      return;
+    }
+    // A same-document fragment jump would keep this fallback visible. Set a
+    // temporary address without fetching it, then replace it with the real URL
+    // so the browser loads the document and handles its fragment natively.
+    const temporary = new URL(destination);
+    temporary.searchParams.append('__offline_retry', '1');
+    window.history.replaceState(window.history.state, '', temporary);
+    window.location.replace(destination);
+  });
+</script></html>`;
   return new Response(html, {
     status: 200,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Ai-Agents-Offline': 'unavailable' },
