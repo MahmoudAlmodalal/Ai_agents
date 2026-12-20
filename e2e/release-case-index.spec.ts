@@ -659,3 +659,36 @@ test('a read-only rollback separates read success, write rejection, and independ
     await context.close();
   }
 });
+
+test('web rollback does not prove the background report service rolled back', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-case-index');
+    await page.getByRole('link', { name: 'آثار خارج التطبيق', exact: true }).press('Enter');
+    const sideEffects = page.getByText('رجع الإصدار القديم. هل اختفت الإشعارات اللي أرسلها الجديد؟', { exact: true });
+    await expect(sideEffects).toBeFocused();
+    const parent = sideEffects.locator('..');
+    if (await parent.getAttribute('open') === null) await sideEffects.press('Enter');
+    const question = parent.getByText('صفحة التطبيق رجعت للإصدار القديم. هل خدمة التقارير رجعت كمان؟', { exact: true });
+    expect((await question.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await question.press('Enter');
+    const example = question.locator('..');
+    await expect(question).toBeFocused();
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['A', 'JOB-08', 'B']);
+    await expect(example).toContainText('رجوع الويب تأكّد');
+    await expect(example).toContainText('إذا الخطة بتشترط رجوع الخدمتين، الشرط ما تحقق');
+    await expect(example).toContainText('محتوى التقرير لم يُفحص');
+    await example.getByRole('link', { name: 'افتح قالب توثيق نسخ الخدمات بعد الرجوع' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/معرّف اصطناعي يربط الرد أو المهمة بالطلب، ونتيجة كل مسار وما لم يُفحص/);
+    await expect(field).not.toHaveValue(/JOB-08/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
