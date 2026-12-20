@@ -9,6 +9,7 @@ import { DiagramCard } from './components/DiagramCard.tsx';
 import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx';
 import { DiagramSideBySide } from './components/DiagramSideBySide.tsx';
 import { DiagramChoicePractice } from './components/DiagramChoicePractice';
+import styles from './comparisonFallback.module.css';
 import {
   Workflow,
   Layers,
@@ -194,10 +195,22 @@ export default function DiagramLabPage() {
       <div id={DOMAIN_CLASS_COMPARISON_ANCHOR} className="scroll-mt-28" aria-hidden="true" />
       <div id={STATE_ERD_COMPARISON_ANCHOR} ref={comparisonTarget} tabIndex={-1} role="group" aria-label="اختيار طريقة مقارنة المخططات"
         aria-describedby={!comparisonReady ? "diagram-comparison-readiness" : undefined}
-        className="scroll-mt-28 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-        {!comparisonReady && <p id="diagram-comparison-readiness" className="w-full text-sm leading-7 text-[var(--text-muted)]">
-          المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن. تقدر تقرأ الفرق في <Link href={STATE_ERD_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين State وERD في الدليل</Link> أو <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين Activity وSequence في الدليل</Link> أو <Link href={DOMAIN_CLASS_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين نموذج المجال والكلاسات في الدليل</Link> أو <Link href={USERFLOW_SEQUENCE_GUIDE_PATH} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">تمرين تدفق المستخدم والتسلسل في الدليل</Link>.
-        </p>}
+        className={`${styles.comparisonGroup} scroll-mt-28 flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] pb-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]`}>
+        {!comparisonReady && <div className="w-full text-sm leading-7 text-[var(--text-muted)]">
+          <p id="diagram-comparison-readiness">المقارنة الجانبية تحتاج JavaScript. التصفية وتبديل العرض بتشتغل بعد تحميله، والبطاقات تحت متاحة للقراءة من الآن.</p>
+          <ul aria-label="تمارين المقارنة النصية" className="flex flex-wrap gap-x-4">
+            {[
+              [STATE_ERD_GUIDE_PATH, 'تمرين State وERD في الدليل', styles.stateErd],
+              [ACTIVITY_SEQUENCE_GUIDE_PATH, 'تمرين Activity وSequence في الدليل', styles.activitySequence],
+              [DOMAIN_CLASS_GUIDE_PATH, 'تمرين نموذج المجال والكلاسات في الدليل', styles.domainClass],
+              [USERFLOW_SEQUENCE_GUIDE_PATH, 'تمرين تدفق المستخدم والتسلسل في الدليل', styles.userflowSequence],
+            ].map(([href, label, pair]) => (
+              <li key={href} className={`${styles.fallbackLink} ${pair}`}>
+                <Link href={href} className="inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline">{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>}
         {/* Navigation Tabs */}
         <div className="flex items-center gap-2 flex-wrap" {...tabs.list} aria-label="أقسام مختبر المخططات">
           <button

@@ -568,3 +568,35 @@ test('the guide separates a history relationship from the active-request cap wit
     await context.close();
   }
 });
+
+test('each linked comparison offers only its matching written exercise without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 820 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    const path = '/learn/diagram-lab';
+    const fallback = page.getByRole('list', { name: 'تمارين المقارنة النصية', exact: true });
+    await page.goto(path);
+    await expect(fallback.getByRole('link')).toHaveCount(4);
+    for (const [pair, guide] of [
+      ['state-erd', 'state-or-erd'],
+      ['activity-sequence', 'branch-example'],
+      ['domain-class', 'domain-or-class'],
+      ['userflow-sequence', 'unconfirmed-save'],
+    ]) {
+      await page.goto(`${path}#compare-${pair}`);
+      const exercise = `/diagrams#diagram-guide-${guide}`;
+      const link = fallback.getByRole('link');
+      await expect(link).toHaveCount(1);
+      await expect(link).toHaveAttribute('href', exercise);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.keyboard.press('Tab');
+      await expect(link).toBeFocused();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(exercise);
+      await expect(page.locator('#diagram-guide-' + guide)).toBeFocused();
+    }
+  } finally {
+    await context.close();
+  }
+});
