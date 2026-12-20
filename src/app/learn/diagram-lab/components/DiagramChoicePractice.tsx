@@ -1,12 +1,9 @@
 'use client';
 
-import { useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 
 type DiagramChoice = 'sequence' | 'state';
-const subscribe = () => () => {};
-const onClient = () => true;
-const onServer = () => false;
 
 const worksheetFilename = 'diagram-choice.md';
 const worksheet = [
@@ -43,14 +40,34 @@ const practiceCases = [
 export function DiagramChoicePractice({ openDiagram }: {
   openDiagram: (event: MouseEvent<HTMLAnchorElement>, diagram: DiagramChoice) => void;
 }) {
-  const interactive = useSyncExternalStore(subscribe, onClient, onServer);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const cases = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [reading, setReading] = useState(false);
+  const interactive = ready && !reading;
+
+  useEffect(() => {
+    const nativeCases = cases.current;
+    // Keep an answer already opened or reached by keyboard before scripts load.
+    if (nativeCases?.querySelector('details[open]') || nativeCases?.contains(document.activeElement)) setReading(true);
+    setReady(true);
+  }, []);
   const [choices, setChoices] = useState<Partial<Record<(typeof practiceCases)[number]['id'], DiagramChoice>>>({});
   return (
     <section aria-labelledby="diagram-choice-title" className="space-y-3 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
-      <h2 id="diagram-choice-title" tabIndex={-1} className="scroll-mt-28 text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لنفس رحلة الاستعارة: تختار Sequence ولا State؟</h2>
+      <h2 ref={heading} id="diagram-choice-title" tabIndex={-1} className="scroll-mt-28 text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لنفس رحلة الاستعارة: تختار Sequence ولا State؟</h2>
       <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر حسب السؤال اللي بدك تجاوب عنه. الرسمان ممكن يكملوا بعض. هذا تمرين اختياري، ما بحفظ إجاباتك.</p>
-      {!interactive && <p className="text-sm leading-7 text-[var(--text-muted)]">بدون JavaScript، اختَر الرسم في بالك أولًا ثم افتح التفسير.</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {!ready && <p className="text-sm leading-7 text-[var(--text-muted)]">بدون JavaScript، اختَر الرسم في بالك أولًا ثم افتح التفسير.</p>}
+      {ready && reading && <div className="space-y-1">
+        <p className="text-sm leading-7 text-[var(--text-muted)]">خلّينا وضع القراءة مفتوح حتى ما يضيع مكانك. إذا بدك تختار بنفسك وتراجع التعليق، انتقل للاختيار التفاعلي.</p>
+        <button type="button" onClick={() => {
+          heading.current?.focus({ preventScroll: true });
+          setReading(false);
+        }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          انتقل لاختيار المخطط تفاعليًا
+        </button>
+      </div>}
+      <div ref={cases} className="grid gap-3 sm:grid-cols-2">
         {practiceCases.map(item => {
           const choice = choices[item.id];
           const correct = choice === item.answer;
@@ -75,7 +92,7 @@ export function DiagramChoicePractice({ openDiagram }: {
                 </a>
               )}
               </> : (
-                <details className="rounded-lg border border-[var(--border-color)] p-2">
+                <details suppressHydrationWarning className="rounded-lg border border-[var(--border-color)] p-2">
                   <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح التفسير</summary>
                   <p className="text-sm leading-7"><BidiText text={item.correct} /></p>
                   <a href={`#diagram-${item.answer}`} className="inline-flex min-h-[44px] items-center rounded-lg font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

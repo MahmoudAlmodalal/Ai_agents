@@ -500,3 +500,41 @@ test('the equipment example separates a requested type from an assigned physical
     await context.close();
   }
 });
+
+test('diagram practice preserves an explanation opened before scripts are ready', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let resume = () => {};
+  const pause = new Promise<void>(resolve => { resume = resolve; });
+  await page.route(url => url.pathname.includes('/_next/static/chunks/') && url.pathname.endsWith('.js'), async route => {
+    await pause;
+    await route.continue();
+  });
+  await page.goto('/learn/diagram-lab#diagram-choice-title', { waitUntil: 'commit' });
+  const practice = page.getByRole('region', { name: 'لنفس رحلة الاستعارة: تختار Sequence ولا State؟', exact: true });
+  const question = practice.getByRole('group', { name: 'مين يرسل النتيجة للطالب؟', exact: true });
+  const details = question.locator('details');
+  const nativeLink = question.getByRole('link', { name: 'افتح بطاقة Sequence', exact: true });
+  try {
+    await question.getByText('افتح التفسير', { exact: true }).press('Enter');
+    await expect(details).toHaveAttribute('open', '');
+    await page.keyboard.press('Tab');
+    await expect(nativeLink).toBeFocused();
+    await expect(question.getByRole('button', { name: 'Sequence', exact: true })).toHaveCount(0);
+  } finally {
+    resume();
+  }
+  const switchMode = practice.getByRole('button', { name: 'انتقل لاختيار المخطط تفاعليًا', exact: true });
+  await expect(switchMode).toBeVisible();
+  expect((await switchMode.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(details).toHaveAttribute('open', '');
+  await expect(nativeLink).toBeFocused();
+  await switchMode.press('Enter');
+  await expect(practice.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(details).toHaveCount(0);
+  const select = question.getByRole('button', { name: 'Sequence', exact: true });
+  await expect(select).toHaveAttribute('aria-pressed', 'false');
+  await select.press('Enter');
+  await expect(question.getByRole('status')).toContainText('Sequence أنسب');
+  await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
