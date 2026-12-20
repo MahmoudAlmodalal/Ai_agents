@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const groups = [
-        ['هل الاقتراح مستند للمصدر؟', 6, 'draft-case-source-access'],
+        ['هل الاقتراح مستند للمصدر؟', 7, 'draft-case-source-access'],
         ['شو تغيّر قبل التأكيد؟', 6, 'draft-case-cancelled'],
         ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
         ['كيف نقارن جودة الردود؟', 6, 'draft-case-review-disagreement'],
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(22);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(22);
+      await expect(links).toHaveCount(23);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(23);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -557,3 +557,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('conflicting sources and reversed fixture order link to a blank evaluation worksheet', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
+    const entry = index.getByRole('link', { name: 'مصدران يذكران موعدين متعارضين', exact: true });
+    await entry.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#draft-case-source-conflict');
+    const heading = page.locator('#draft-case-source-conflict');
+    await expect(heading).toBeFocused();
+    const example = heading.locator('..');
+    if ((await example.getAttribute('open')) === null) await heading.press('Enter');
+    await expect(example).toContainText('الأربعاء في أ');
+    await expect(example).toContainText('الجمعة في ب');
+    await expect(example).toContainText('أ ثم ب، وب ثم أ');
+    await expect(example).toContainText('حكم التعارض ما لازم يتغيّر');
+    await expect(example).toContainText('ما شغّلنا نموذجًا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق تعارض المصدرين', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if ((await panel.getAttribute('open')) === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تعارض مصدران لنفس المهمة:.*نتيجة كل ترتيب بعد الفحص.*لم يُفحص/);
+    await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(field).not.toHaveValue(/تقرير الشبكات/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

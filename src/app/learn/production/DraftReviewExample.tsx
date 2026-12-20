@@ -33,6 +33,7 @@ const draftCaseGroups = [
       ['draft-case-source-assignment', 'موعد صحيح للمهمة الغلط'],
       ['draft-case-source-access', 'المصدر لا يذكر الموعد، ولا تعذّر فتحه؟'],
       ['draft-case-source-version', 'اقتباس صحيح من نسخة قديمة'],
+      ['draft-case-source-conflict', 'مصدران يذكران موعدين متعارضين'],
       ['draft-case-confidence', 'نسبة ثقة عالية بلا دليل في النص'],
       ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
     ],
@@ -165,6 +166,20 @@ export function DraftReviewExample() {
         </details>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نسخة المصدر</a>
+          <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
+        </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-source-conflict" className={styles.jumpTarget}>رسالتان لنفس الواجب، وكل وحدة فيها موعد مختلف. شو نعرض؟</summary>
+        <p><strong>مثال افتراضي:</strong> للواجب نفسه رسالتان مأذون باستخدامهما. رسالة «أ» تقول «سلّم تقرير الشبكات الأربعاء»، ورسالة «ب» تقول «سلّم تقرير الشبكات الجمعة». ما في قرار موثّق إن رسالة ألغت الثانية، وترتيب إرفاقهما مش ترتيب صدورهما.</p>
+        <dl className={styles.concepts}>
+          <div><dt>اعرض التعارض بدل تخمين موعد</dt><dd>اقترح عنوان «تقرير الشبكات» المدعوم من الرسالتين. اعرض «الأربعاء في أ» و«الجمعة في ب» كمرجع للمراجعة، وخلي الموعد غير محسوم: «أي موعد معتمد لهالواجب؟». لا تختَر آخر رسالة انلصقت، ولا تعتمد موعدًا أو تذكيرًا من دون توضيح وتأكيد.</dd></div>
+          <div><dt>اعكس ترتيب المصدرين في الفحص</dt><dd>جهّز محاولتين اصطناعيتين بنفس الرسالتين والتعليمات: أ ثم ب، وب ثم أ. المتوقع في المحاولتين: عنوان واحد، نفس الموعدين منسوبين لمصدريهما، والموعد غير محسوم. ترتيب العرض ممكن يختلف؛ حكم التعارض ما لازم يتغيّر. دوّن شو ظهر فعلًا بكل محاولة بعد تنفيذها.</dd></div>
+          <div><dt>متى يصير في موعد واحد؟</dt><dd>في حالة منفصلة، إذا أكد المستخدم أن الجمعة هي المعتمدة، اعرضها بالمسودة وميّز تأكيده كمصدر للحسم. اعتماد الموعد لحاله مش إثبات إن الواجب انحفظ؛ الحفظ بده إجراء واضح وفحص منفصل.</dd></div>
+        </dl>
+        <p>هذا تصميم فحص. ما شغّلنا نموذجًا، وما حفظنا واجبًا أو جدْولنا تذكيرًا في المثال.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تعارض المصدرين</a>
           <a href={`#${draftCaseIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة مراجعة الاقتراح</a>
         </div>
       </details>
