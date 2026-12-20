@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
   DiagramLabItem,
@@ -11,6 +11,8 @@ import { ExternalLink, BookOpen, Check, X, Filter } from 'lucide-react';
 
 interface DiagramComparisonTableProps {
   items: DiagramLabItem[];
+  familyFilter: 'ALL' | DiagramFamily;
+  onSelectFamily: (family: 'ALL' | DiagramFamily) => void;
 }
 
 const familyOptions = [
@@ -21,8 +23,7 @@ const familyOptions = [
 ] as const;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ items }) => {
-  const [familyFilter, setFamilyFilter] = useState<'ALL' | DiagramFamily>('ALL');
+export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ items, familyFilter, onSelectFamily }) => {
 
   const filteredItems = items.filter((item) => {
     if (familyFilter === 'ALL') return true;
@@ -42,7 +43,7 @@ export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ 
           {familyOptions.map(({ id, label, selected }) => <button
             key={id}
             type="button"
-            onClick={() => setFamilyFilter(id)}
+            onClick={() => onSelectFamily(id)}
             aria-pressed={familyFilter === id}
             className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-1 text-xs font-bold transition-colors ${focusRing} ${familyFilter === id
               ? selected
@@ -51,6 +52,7 @@ export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ 
             <bdi dir="auto">{label}</bdi> <bdi dir="ltr">({id === 'ALL' ? items.length : items.filter(item => item.family === id).length})</bdi>
           </button>)}
         </div>
+        <p className="basis-full text-xs leading-6 text-[var(--text-muted)]">فلتر الجدول مستقل عن فلتر البطاقات، وبيضل زي ما اخترته لما تتنقّل بين تبويبات المختبر في نفس الصفحة.</p>
         <p role="status" className="basis-full text-xs leading-6 text-[var(--text-muted)]">المعروض في الجدول: <bdi>{filteredItems.length}</bdi> من <bdi>{items.length}</bdi> مخططات.</p>
       </div>
 

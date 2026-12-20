@@ -31,6 +31,7 @@ export default function DiagramLabPage() {
   const [activeTab, setActiveTab] = useState<'cards' | 'matrix' | 'side-by-side'>('cards');
   const tabs = useManualTabs<typeof activeTab>(activeTab, setActiveTab);
   const [familyFilter, setFamilyFilter] = useState<'ALL' | DiagramFamily>('ALL');
+  const [matrixFamily, setMatrixFamily] = useState<'ALL' | DiagramFamily>('ALL');
   const [requestedCard, setRequestedCard] = useState<{ id: string } | null>(null);
   const [linkedComparison, setLinkedComparison] = useState<{ preset: LinkedDiagramComparison; request: number } | null>(null);
   const [comparisonReady, setComparisonReady] = useState(false);
@@ -321,7 +322,7 @@ export default function DiagramLabPage() {
         </section>
 
         <section {...tabs.panel('matrix')}>
-          {activeTab === 'matrix' && <DiagramComparisonTable items={allItems} />}
+          {activeTab === 'matrix' && <DiagramComparisonTable items={allItems} familyFilter={matrixFamily} onSelectFamily={setMatrixFamily} />}
         </section>
 
         <section {...tabs.panel('side-by-side')}>
