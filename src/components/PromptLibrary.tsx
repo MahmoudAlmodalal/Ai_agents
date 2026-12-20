@@ -73,6 +73,7 @@ function SupportingCard({ prompt }: { prompt: PromptLibraryRecord }) {
 export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
+  const [previousSuggestionQuery, setPreviousSuggestionQuery] = useState<string | null>(null);
   const [category, setCategory] = useState('all');
   const [operation, setOperation] = useState('all');
   const [sourceGroup, setSourceGroup] = useState<PromptSourceGroup | 'all'>('all');
@@ -201,8 +202,25 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     ['prompt-examples', 'الأمثلة المكمّلة', visibleExamples.length],
   ] as const;
 
+  function replaceQuery(next: string) {
+    setPreviousSuggestionQuery(null);
+    setQuery(next);
+  }
+
   function clearQuery() {
-    setQuery('');
+    replaceQuery('');
+    searchInput.current?.focus();
+  }
+
+  function trySuggestion(phrase: string) {
+    setPreviousSuggestionQuery(query);
+    setQuery(phrase);
+    searchInput.current?.focus();
+  }
+
+  function undoSuggestion() {
+    if (previousSuggestionQuery === null) return;
+    replaceQuery(previousSuggestionQuery);
     searchInput.current?.focus();
   }
 
@@ -215,7 +233,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   }
 
   function resetFilters() {
-    setQuery('');
+    replaceQuery('');
     clearFilters();
   }
 
@@ -303,7 +321,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                   type="search"
                   dir="auto"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={(event) => replaceQuery(event.target.value)}
                   onKeyDown={(event) => {
                     if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
                     if (event.key === 'Escape' && query) {
@@ -333,6 +351,10 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
             {query && <button type="button" onClick={clearQuery} aria-describedby="prompt-clear-search-help"
               className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">امسح عبارة البحث</button>}
             {query && <span id="prompt-clear-search-help" className="sr-only">بيمسح النص فقط وبيترك الفلاتر وطريقة العرض مثل ما هم.</span>}
+            {previousSuggestionQuery !== null && <div className="mt-2 flex flex-wrap items-center gap-x-2">
+              <p className="text-xs leading-6 text-[var(--text-muted)]">عم بتجرّب اقتراح بحث.</p>
+              <button type="button" onClick={undoSuggestion} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لعبارة البحث السابقة</button>
+            </div>}
           </div>
           <label className="text-xs font-bold text-[var(--text-muted)]">
             <span className="mb-1.5 block">التصنيف</span>
@@ -505,7 +527,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <p id="prompt-no-results-help" className="mt-2 text-sm text-[var(--text-muted)]">{queryHiddenByFilters ? <>عدد النتائج بدون تصفية: <bdi dir="ltr">{hiddenMatchCount}</bdi>. اعرضها مع الاحتفاظ بعبارة البحث وطريقة العرض.</> : 'غيّر كلمات البحث أو أعد ضبط خيارات التصفية.'}</p>
           {suggestions.length > 0 && <div role="group" aria-label="أمثلة للبحث في البرومبتات" className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="text-sm text-[var(--text-muted)]">{hasActiveFilters ? 'جرّب عبارة تطابق التصفية الحالية:' : 'جرّب رقم خطوة أو مصطلح:'}</span>
-            {suggestions.map(phrase => <button key={phrase} type="button" onClick={() => { setQuery(phrase); searchInput.current?.focus(); }}
+            {suggestions.map(phrase => <button key={phrase} type="button" onClick={() => trySuggestion(phrase)}
               className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{phrase}</bdi></button>)}
           </div>}
           <div className="mt-4 flex flex-wrap justify-center gap-2">

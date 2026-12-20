@@ -159,3 +159,45 @@ test('at the end of restored results, refine the prompt query without resetting 
   await expect(page).toHaveURL('/prompts#prompt-catalog');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('undoing a prompt suggestion restores the exact query without changing filters or saving it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  const grid = page.getByRole('button', { name: 'شبكة', exact: true });
+  const samples = page.getByRole('group', { name: 'أمثلة للبحث في البرومبتات' });
+  const undo = page.getByRole('button', { name: 'ارجع لعبارة البحث السابقة', exact: true });
+  const original = '  مسوّدة شخصية Xzzy-78  ';
+  await operation.selectOption('توليد مخطط');
+  await grid.press('Enter');
+
+  const tryExample = async () => {
+    await search.fill(original);
+    await expect(undo).toHaveCount(0);
+    await samples.getByRole('button', { name: 'ERD', exact: true }).press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('ERD');
+    await expect(page.locator('#prompt-catalog a[href^="/prompts/"]').first()).toBeVisible();
+    expect((await undo.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  };
+  await tryExample();
+  await undo.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue(original);
+  await expect(undo).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'لا توجد نتائج مطابقة' })).toBeVisible();
+  await expect(operation).toHaveValue('توليد مخطط');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/prompts');
+  expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain('Xzzy-78');
+
+  await tryExample();
+  await search.fill('ER');
+  await expect(undo).toHaveCount(0);
+  await tryExample();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(undo).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
