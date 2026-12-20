@@ -39,14 +39,15 @@ function ScenarioDraft({ scenario, interactive, initiallyOpen = false }: { scena
   return <details data-acceptance-draft="" suppressHydrationWarning open={initiallyOpen || undefined} className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
     <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>افتح مسودة اختبار القبول</summary>
     <p className="text-sm leading-7 text-[var(--text-muted)]">عدّلها لمشروعك، واترك النتيجة الفعلية فارغة إلى أن تنفّذ الاختبار.</p>
-    <label htmlFor={id} className="mt-2 block text-xs font-bold">نص مسودة اختبار القبول</label>
+    <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اسم ملف التنزيل: <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{filename}</bdi></p>
+    <label htmlFor={id} className="mt-2 block text-xs font-bold">نص مسودة اختبار القبول<span className="sr-only">: {scenario.title}</span></label>
     <textarea id={id} rows={7} readOnly defaultValue={draft} dir="auto"
       className={`my-2 block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm leading-7 ${focusRing}`} />
     <div className="mb-3 flex flex-wrap gap-2">
-      {interactive && <CopyTextWithFallback kind="draft" text={draft} />}
+      {interactive && <CopyTextWithFallback kind="draft" text={draft} contextLabel={scenario.title} />}
       <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(draft)}`} download={filename}
         className={`inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
-        نزّل مسودة الاختبار (Markdown)
+        نزّل مسودة الاختبار (Markdown)<span className="sr-only">: {scenario.title}</span>
       </a>
     </div>
   </details>;

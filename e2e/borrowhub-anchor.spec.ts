@@ -96,7 +96,7 @@ test('without JavaScript the lab scenarios expose and download the same acceptan
       const draft = solution.getByRole('textbox', { name: 'نص مسودة اختبار القبول' });
       await expect(draft).toHaveValue(scenarioAcceptanceDraft(scenario));
       await expect(draft).toHaveAttribute('readonly', '');
-      const link = solution.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)', exact: true });
+      const link = solution.getByRole('link', { name: /^نزّل مسودة الاختبار \(Markdown\)\s*: / });
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
       expect(download.suggestedFilename()).toBe(`borrowhub-${scenario.id}-acceptance.md`);
@@ -126,7 +126,7 @@ test('a reviewed BorrowHub choice copies its draft without claiming the test ran
   await expect(field.locator('xpath=ancestor::details[1]').getByRole('status')).toContainText('تم نسخ المسودة');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await field.inputValue());
   expect(await field.inputValue()).toContain('الحالة: لم يُنفّذ');
-  const link = card.getByRole('link', { name: 'نزّل مسودة الاختبار (Markdown)', exact: true });
+  const link = card.getByRole('link', { name: /^نزّل مسودة الاختبار \(Markdown\)\s*: / });
   const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
   expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
 

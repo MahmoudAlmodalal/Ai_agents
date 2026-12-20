@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { ACCEPTANCE_SCENARIOS, scenariosForBorrowHubRule } from '../src/app/borrowhub/scenarioLab';
 
@@ -421,4 +422,39 @@ test('the learner can retry one BorrowHub case without losing another checked ca
   await first.getByRole('button', { name: 'راجع اختياري' }).press('Enter');
   await expect(first.getByText('اختيارك يطابق القاعدة.')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('two open reading-mode drafts expose different files and accessible controls without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/borrowhub#borrowhub-scenario-lab');
+    const cases = [
+      ['عند حدّ مدة الاستعارة', 'borrowhub-calendar-limit-acceptance.md'],
+      ['محاولة تقديم طلب ثالث', 'borrowhub-active-limit-acceptance.md'],
+    ] as const;
+    for (const [title, filename] of cases) {
+      const card = page.getByRole('article', { name: title, exact: true });
+      await card.getByText('اقرأ الحل واختبار القبول', { exact: true }).press('Enter');
+      await card.getByText('افتح مسودة اختبار القبول', { exact: true }).press('Enter');
+      await expect(card.getByText(filename, { exact: true })).toHaveAttribute('dir', 'ltr');
+    }
+    const checklistTexts: string[] = [];
+    for (const [title, filename] of cases) {
+      const field = page.getByRole('textbox', { name: `نص مسودة اختبار القبول : ${title}`, exact: true });
+      const download = page.getByRole('link', { name: `نزّل مسودة الاختبار (Markdown) : ${title}`, exact: true });
+      await expect(field).toBeVisible();
+      await expect(download).toHaveAttribute('download', filename);
+      expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+      expect(file.suggestedFilename()).toBe(filename);
+      const text = await field.inputValue();
+      expect(await readFile(await file.path(), 'utf8')).toBe(text);
+      checklistTexts.push(text);
+    }
+    expect(checklistTexts[0]).not.toBe(checklistTexts[1]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
