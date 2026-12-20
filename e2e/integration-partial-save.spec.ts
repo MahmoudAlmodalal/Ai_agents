@@ -396,3 +396,44 @@ test('closing the form while saving does not prove that the request was cancelle
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the integration worksheet returns to the exact example index row (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/14';
+      await page.goto(route);
+      const summary = page.locator('#integration-review-worksheet');
+      await summary.press('Enter');
+      const panel = summary.locator('..');
+      const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل' });
+      const entries = index.getByRole('link');
+      await expect(entries).toHaveCount(4);
+      for (const [position, row] of (await entries.all()).entries()) {
+        expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const target = (await row.getAttribute('href'))!;
+        await row.press('Enter');
+        await expect(page).toHaveURL(route + target);
+        const heading = page.locator(target);
+        await expect(heading).toBeFocused();
+        const example = heading.locator('..');
+        const back = example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس القالب', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(route + '#integration-entry-' + target.slice(1));
+        await expect(row).toBeFocused();
+        await expect(row).toBeInViewport();
+        await expect(panel).toHaveAttribute('open', '');
+        if (position < 3) {
+          await page.keyboard.press('Tab');
+          await expect(entries.nth(position + 1)).toBeFocused();
+        }
+      }
+      await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[14]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

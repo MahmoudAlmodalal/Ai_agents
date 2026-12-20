@@ -4,17 +4,36 @@ import { INTEGRATION_WORKSHEET_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/l
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
+const integrationExampleIndex = [
+  ['integration-partial-save', 'الواجب محفوظ والمرفق ناقص'],
+  ['integration-saved-stale-list', 'التعديل محفوظ والصف يعرض القيمة القديمة'],
+  ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
+  ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
+] as const;
+
+const exampleEntryId = (target: string) => `integration-entry-${target}`;
+
+function ReturnToExample({ target }: { target: string }) {
+  return <a href={`#${exampleEntryId(target)}`} className={`${styles.secondary} no-print mt-2`}>ارجع لنفس المثال في فهرس القالب</a>;
+}
+
 export function IntegrationReviewTemplate() {
   return <details className={`${styles.workshopHelp} ${styles.workedTrace}`}>
     <summary id={INTEGRATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق رحلة الحفظ</summary>
     <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">integration-review.md</code>. اكتب هل الرد تمثيلي أو من خدمة الاختبار؛ محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك.</p>
+    <nav className={`${styles.lessonContents} no-print`} aria-labelledby="integration-template-example-index">
+      <h3 id="integration-template-example-index">أمثلة داخل قالب التكامل</h3>
+      <ul>{integrationExampleIndex.map(([target, label]) => (
+        <li key={target}><a id={exampleEntryId(target)} href={`#${target}`} className={styles.jumpTarget}>{label}</a></li>
+      ))}</ul>
+    </nav>
     <div className={styles.traceTakeaways}>
       <p><strong>إذا الرد يعني «مقبول للمعالجة» فقط:</strong> سجّل قبول الطلب والنتيجة النهائية كل واحدة لحالها. إذا ما تحقّقت من النتيجة، لا تسجّل الحفظ كمكتمل.</p>
       <a className={styles.secondary} href="/learn/sequence-diagram-modeling#sequence-accepted-vs-finished">راجع مثال القبول قبل الاكتمال</a>
     </div>
     <section className={styles.traceTakeaways} aria-labelledby="integration-partial-save">
-      <h3 id="integration-partial-save">مثال افتراضي: الواجب انحفظ، بس مرفقه ما انضاف</h3>
+      <h3 id="integration-partial-save" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: الواجب انحفظ، بس مرفقه ما انضاف</h3>
       <p>المواصفة هون بتسمح بحفظ الواجب بدون مرفق. في المثال، الخدمة أعطت الواجب معرّفًا وقراءة ثانية أكّدت وجوده، لكن رفع الملف التجريبي فشل وقائمة المرفقات كانت فاضية.</p>
       <p>اعرض النتيجتين: «انحفظ الواجب، لكن المرفق ما انضاف». اترك خيار إعادة رفع الملف للواجب نفسه بدل إعادة إنشاء الواجب. افحص بعدها إن الملف ظهر تحت نفس المعرّف وإنه ما انضاف واجب مكرر.</p>
       <p>إذا المرفق إلزامي في مشروعك، ما تعتبر الواجب جاهزًا للتسليم قبل ما يكتمل الشرط. هذا مثال لتصميم اختبار، مش نتيجة تشغيل.</p>
@@ -28,6 +47,7 @@ export function IntegrationReviewTemplate() {
         <p>لا ترفع ملفات طلاب حقيقية للفحص. ما رفعنا أو نزّلنا ملفات من خدمة حقيقية في المثال.</p>
         <a href="#integration-review-template" className={styles.secondary}>سجّل دليل محتوى المرفق في القالب</a>
       </details>
+      <ReturnToExample target="integration-partial-save" />
     </section>
     <details className={styles.releaseAnswer}>
       <summary>ردّ الإعادة رجّع نفس المعرّف. هل تأكّدنا إنه ما في سجل مكرّر؟</summary>
@@ -43,6 +63,7 @@ export function IntegrationReviewTemplate() {
       <p>في بيئة اختبار معزولة، عدّل الطالب موعد الواجب الاصطناعي <bdi dir="ltr"><code>HW-42</code></bdi> من الاثنين للأربعاء. قراءة مستقلة من مصدر التخزين لنفس المعرّف أكّدت الأربعاء. بعد الحفظ، ردّ طلب القائمة احتوى الأربعاء لنفس الواجب، لكن الصف على الشاشة ظل يعرض الاثنين.</p>
       <p><strong>سجّل نتيجتين:</strong> حفظ الموعد تأكّد في المثال. عرض الموعد المحدّث فشل؛ الشرط كان ظهور الأربعاء من دون تحديث يدوي للصفحة. لا تعِد إرسال التعديل لمجرّد إن الصف عرض الاثنين.</p>
       <p><strong>وين تبدأ الفحص؟</strong> بما إن آخر ردّ للقائمة فيه القيمة الصحيحة، راجع كيف انعكس هالرد على الصف. لو ردّ القائمة نفسه فيه الاثنين، افصل مشكلة القراءة عن العرض وراجع مصدر الرد قبل ما تلوم الواجهة. الدليل ما بيثبت سببًا محددًا، وهذا مثال تعليمي مش نتيجة تشغيل لمشروعك.</p>
+      <ReturnToExample target="integration-saved-stale-list" />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-optional-date">
       <h3 id="integration-optional-date" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: غيّرت العنوان، ليش اختفى الموعد؟</h3>
@@ -52,6 +73,7 @@ export function IntegrationReviewTemplate() {
         <div><dt>إزالة الموعد عن قصد</dt><dd>على سجل تجريبي يبدأ بنفس الحالة، اختَر «إزالة الموعد» وأرسل <code dir="ltr">{'{"dueDate":null}'}</code>. المتوقّع: الموعد ينمسح، والعنوان يظل كما هو.</dd></div>
       </dl>
       <p>افحص محتوى الطلب، ثم اقرأ نفس السجل بعد التعديل وقارن قيمتي العنوان والموعد. نجاح الرد وحده ما بثبت إن الحقل اللي ما عدّلته بقي كما هو. إذا الموعد إلزامي أو معنى الحقل غير محسوم في مشروعك، احسم العقد قبل ما تعتمد هذا التصرّف. هذا تصميم فحص؛ النتيجة «لم يُشغّل» قبل تجربته.</p>
+      <ReturnToExample target="integration-optional-date" />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-no-content-edit">
       <h3 id="integration-no-content-edit" tabIndex={-1} className={styles.jumpTarget}>مثال افتراضي: التعديل نجح، بس الرد ما فيه جسم</h3>
@@ -65,6 +87,7 @@ export function IntegrationReviewTemplate() {
         <a href="/glossary#term-http-204" className={styles.secondary}>اقرأ تعريف نجاح بلا محتوى</a>
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
       </div>
+      <ReturnToExample target="integration-no-content-edit" />
     </section>
     <details className={styles.releaseAnswer}>
       <summary>الواجب مش ظاهر لحساب الطالب. هل الحفظ فشل؟</summary>
