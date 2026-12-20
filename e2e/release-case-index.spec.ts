@@ -132,7 +132,7 @@ test('reading an old value after rollback does not satisfy the latest confirmed 
     await expect(writing).toContainText('قراءة القيمة السابقة بعد الرجوع: نجحت');
     await expect(writing).toContainText('بقاء التعديل الجديد بعد الحفظ: فشل في المثال');
     await expect(writing).toContainText('الكتابة خارج النطاق');
-    await expect(writing).toContainText('مش تراجع نفّذناه على مشروعك');
+    await expect(writing).toContainText('مثال افتراضي مختلف');
     await example.getByRole('link', { name: 'افتح قالب فحص التعديل بعد الرجوع' }).press('Enter');
     const worksheet = page.locator('#release-decision-worksheet');
     const panel = worksheet.locator('..');
@@ -605,6 +605,42 @@ test('a passed release candidate does not inherit approval after its rollback co
     const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/إذا كانت الموافقة مشروطة: \[الشرط ومرجعه، ما تغيّر قبل النشر/);
     await expect(source).not.toHaveValue(/صار الأساسي غير متاح|جاهزية مسؤول التراجع لم تتأكّد/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      worksheet.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+    ]);
+    expect(readFileSync((await file.path())!, 'utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a read-only rollback separates read success, write rejection, and independent readback', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'قراءة تعديل جديد بعد الرجوع', exact: true }).press('Enter');
+    const start = page.locator('#release-rollback-new-write');
+    await expect(start).toBeFocused();
+    if (await start.locator('..').getAttribute('open') === null) await start.press('Enter');
+    const example = page.getByRole('region', { name: 'الرجوع للقراءة فقط: اختفاء زر الحفظ بكفي؟', exact: true });
+    await expect(example).toContainText('قراءة الثلاثاء نجحت؛ منع الكتابة من النموذج المفتوح لم يُفحص');
+    await expect(example).toContainText('بدل تأكيد مضلّل');
+    await expect(example).toContainText('اقرأ نفس السجل من جديد بشكل مستقل');
+    await expect(example).toContainText('بقاء القيمة غير مؤكّد');
+    const link = example.getByRole('link', { name: 'افتح قالب فحص الرجوع للقراءة فقط', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const worksheet = sheet.locator('..');
+    const source = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/رجوع للقراءة فقط \(إن اشترطته الخطة\): \[نتيجة القراءة، مسار محاولة التعديل، الرفض المشاهَد أو لم يُفحص، والقراءة المستقلة/);
+    await expect(source).not.toHaveValue(/قراءة الثلاثاء نجحت|النموذج المفتوح لم يُفحص/);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       worksheet.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
