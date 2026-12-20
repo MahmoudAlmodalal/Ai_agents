@@ -482,3 +482,38 @@ test('an incomplete response stays unresolved while a completed omitted conditio
     await context.close();
   }
 });
+
+test('a new suggestion for unchanged source does not overwrite the edited draft in the worked example', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    await page.getByRole('link', { name: 'موعد أضافه الطالب', exact: true }).press('Enter');
+    const summary = page.locator('#draft-case-edited');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'طلب اقتراحًا جديدًا وبعدين عدّل المسودة قبل وصوله' });
+    await expect(example).toContainText('النص ثابت، بس المسودة تغيّرت');
+    await expect(example).toContainText('نقل الفراغ فوق «الخميس» بيمسح تعديل الطالب');
+    await expect(example).toContainText('ما تغيّر الموعد معه أو تحفظ شيء قبل تأكيد الحفظ');
+    await expect(example).toContainText('ما استدعينا نموذجًا وما حفظنا واجبًا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق التعديل أثناء انتظار الاقتراح' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('#ai-evaluation-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا وصل اقتراح جديد بعد تعديل المسودة: .*ما تبنّاه المستخدم صراحة وما بقي ثابتًا/);
+    await expect(source).not.toHaveValue(/نقل الفراغ فوق|كتب «الخميس»/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await source.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
