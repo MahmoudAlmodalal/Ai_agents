@@ -19,7 +19,7 @@ import { readSavedBookmarks, readSavedRecentlyViewed, getSavedBookmarksStatus, g
 import { compareQuizAttemptEdition, QUIZ_ATTEMPT_EDITION_LABEL } from '@/src/lib/quizAttemptEdition';
 import { READER_ANCHORS, type ReaderActivityAnchor } from '@/src/lib/readerAnchors';
 import { readReaderPlace, readerPlaceKey } from '@/src/lib/readerPlace';
-import { listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
+import { compareQuizAttemptTime, listLearningRecords, subscribeLearningRecords } from '@/src/lib/learningRecords';
 import { getBrowserPromptCustomizationStore, type PromptCustomizationSnapshot } from '@/src/lib/promptCustomization';
 import { readDashboardChecklistSnapshot, type DashboardChecklistSnapshot } from '@/src/lib/dashboardRecords';
 import { BADGE_AWARD_POLICY, BADGE_RULES, countTopicsWithSelfRatings, previewBadgeRules } from '@/src/lib/dashboardModel';
@@ -299,7 +299,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     .map(entry => entry.topicSlug));
   const validBookmarks = snapshot.bookmarks.map((slug) => topicBySlug.get(slug)).filter((topic): topic is DashboardTopic => Boolean(topic));
   const unresolvedBookmarks = snapshot.bookmarks.filter((slug) => !topicBySlug.has(slug));
-  const sortedAttempts = [...snapshot.quizAttempts].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+  const sortedAttempts = [...snapshot.quizAttempts].sort(compareQuizAttemptTime).reverse();
   const latestAttemptByTopic = new Map<string, QuizAttemptRecord>();
   for (const attempt of sortedAttempts) {
     if (!latestAttemptByTopic.has(attempt.topicSlug)) latestAttemptByTopic.set(attempt.topicSlug, attempt);

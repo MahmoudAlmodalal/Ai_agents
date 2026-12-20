@@ -279,3 +279,16 @@ test('grades and retains an all-unanswered quiz attempt with score zero accordin
   assert.equal(restored.attempts[0].unansweredCount, 2);
   assert.deepEqual(restored.attempts[0].answers.map((a) => a.correctness), ['unanswered', 'unanswered']);
 });
+
+test('quiz attempts with different offsets sort by instant without rewriting the saved document on read', () => {
+  const earlier = attempt({ attemptId: 'earlier-offset', submittedAt: '2026-12-20T14:05:00+02:00' });
+  const later = attempt({ attemptId: 'later-utc', submittedAt: '2026-12-20T12:10:00Z' });
+  const sameInstant = attempt({ attemptId: 'later-offset', submittedAt: '2026-12-20T13:10:00+01:00' });
+  const original = JSON.stringify({ schemaVersion: 1, byTopic: { [earlier.topicSlug]: [later, earlier] } });
+  const storage = mockStorage({ [QUIZ_ATTEMPTS_STORAGE_KEY]: original });
+  const store = createLearningRecordsStore(() => storage);
+  assert.deepEqual(store.getQuizAttempts(earlier.topicSlug).attempts, [earlier, later]);
+  assert.equal(storage.getItem(QUIZ_ATTEMPTS_STORAGE_KEY), original);
+  assert.deepEqual(store.saveQuizAttempt(sameInstant).attempts, [earlier, later, sameInstant]);
+  assert.deepEqual(createLearningRecordsStore(() => storage).getQuizAttempts(earlier.topicSlug).attempts, [earlier, later, sameInstant]);
+});

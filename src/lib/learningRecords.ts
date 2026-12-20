@@ -56,6 +56,12 @@ function isValidTimestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+// Stored timestamps may carry different offsets. Order by the instant, not
+// by the literal string, without rewriting legacy records on read.
+export function compareQuizAttemptTime(a: QuizAttemptRecord, b: QuizAttemptRecord): number {
+  return Date.parse(a.submittedAt) - Date.parse(b.submittedAt);
+}
+
 function isQuizAttemptRecord(value: unknown): value is QuizAttemptRecord {
   if (!isObject(value)) return false;
   const answers = value.answers;
@@ -228,7 +234,7 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
       for (const [slug, attempts] of dirtyQuizAttempts) {
         const merged = new Map((parsed.byTopic[slug] ?? []).map((attempt) => [attempt.attemptId, attempt]));
         attempts.forEach((attempt, id) => merged.set(id, attempt));
-        parsed.byTopic[slug] = [...merged.values()].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+        parsed.byTopic[slug] = [...merged.values()].sort(compareQuizAttemptTime);
       }
       if (dirtyQuizAttempts.size > 0) {
         try {
@@ -275,7 +281,7 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
 
   function getQuizAttempts(topicSlug: string): QuizAttemptsSnapshot {
     const result = readQuiz();
-    return { attempts: [...(result.document.byTopic[topicSlug] ?? [])], storageStatus: result.status };
+    return { attempts: [...(result.document.byTopic[topicSlug] ?? [])].sort(compareQuizAttemptTime), storageStatus: result.status };
   }
 
   function saveQuizAttempt(record: QuizAttemptRecord): QuizAttemptsSnapshot {
@@ -284,11 +290,11 @@ export function createLearningRecordsStore(getStorage: () => RecordStorage) {
       return { attempts: [], storageStatus: quizStatus };
     }
     const result = readQuiz();
-    const current = [...(result.document.byTopic[record.topicSlug] ?? [])];
+    const current = [...(result.document.byTopic[record.topicSlug] ?? [])].sort(compareQuizAttemptTime);
     if (current.some((attempt) => attempt.attemptId === record.attemptId)) {
       return { attempts: current, storageStatus: result.status };
     }
-    const attempts = [...current, record].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+    const attempts = [...current, record].sort(compareQuizAttemptTime);
     const next = { ...result.document, byTopic: { ...result.document.byTopic, [record.topicSlug]: attempts } };
     quizMemory = next;
     if (result.storage) {

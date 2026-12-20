@@ -287,11 +287,25 @@ test('only the newest attempt links back to its exact recent-visit shortcut with
   await quiz.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true }).check();
   await submit.press('Enter');
   await expect(quiz.getByText('عرض سجل المحاولات (2)', { exact: true })).toBeVisible();
+  const before = await page.evaluate(({ key, topic }) => {
+    const document = JSON.parse(localStorage.getItem(key)!);
+    const [older, newer] = document.byTopic[topic];
+    older.submittedAt = '2026-12-20T14:05:00+02:00'; // 12:05 UTC
+    newer.submittedAt = '2026-12-20T12:10:00Z';
+    document.byTopic[topic] = [newer, older]; // Legacy storage order need not be chronological.
+    const original = JSON.stringify(document);
+    localStorage.setItem(key, original);
+    return original;
+  }, { key: storage, topic: slug });
+  await page.reload();
+  const history = quiz.getByText('عرض سجل المحاولات (2)', { exact: true });
+  await expect(history).toBeVisible();
+  await history.press('Enter');
+  await expect(history.locator('..').getByRole('listitem').first()).toContainText('1/');
   await page.goto('/learn/' + other);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_recently_viewed') ?? '[]'))).toEqual([other, slug]);
   const saved = () => page.evaluate(key => localStorage.getItem(key), storage);
-  const before = await saved();
-  expect(before).not.toBeNull();
+  expect(await saved()).toBe(before);
 
   await page.goto('/dashboard');
   const visits = page.getByTestId('section-recent-views');
