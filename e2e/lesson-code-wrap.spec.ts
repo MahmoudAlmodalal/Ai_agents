@@ -131,3 +131,36 @@ test('without scripts, narrow screens wrap authored code without changing its se
     await context.close();
   }
 });
+
+test('repeated terminal labels identify their specific code section for keyboard users', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/learn/python-backend-foundation');
+  const reader = page.getByRole('region', { name: 'الشرح الكامل' });
+  const environment = reader.getByRole('button', { name: /^لفّ السطور: Bash · Terminal.*إنشاء البيئة الافتراضية/ });
+  const dependencies = reader.getByRole('button', { name: /^لفّ السطور: Bash · Terminal.*إدارة الاعتماديات/ });
+  await expect(environment).toBeVisible();
+  await expect(dependencies).toBeVisible();
+  const envSource = reader.getByRole('region', { name: /^كود قابل للتمرير: Bash · Terminal.*إنشاء البيئة الافتراضية/ });
+  const depSource = reader.getByRole('region', { name: /^كود قابل للتمرير: Bash · Terminal.*إدارة الاعتماديات/ });
+  const envId = await environment.getAttribute('aria-controls');
+  const depId = await dependencies.getAttribute('aria-controls');
+  expect(envId).not.toBe(depId);
+  await expect(envSource).toHaveAttribute('id', envId!);
+  await expect(depSource).toHaveAttribute('id', depId!);
+  for (const toggle of [environment, dependencies]) expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const expectedSource = await depSource.locator('code').textContent();
+  await environment.press('Enter');
+  await expect(environment).toHaveAttribute('aria-pressed', 'true');
+  await expect(environment).toBeFocused();
+  await expect(envSource).toHaveCount(0);
+  await expect(dependencies).toHaveAttribute('aria-pressed', 'false');
+  await dependencies.focus();
+  await page.keyboard.press('Tab');
+  await expect(depSource).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => depSource.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  await reader.getByRole('button', { name: 'نسخ أوامر التثبيت', exact: true }).press('Enter');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(expectedSource);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

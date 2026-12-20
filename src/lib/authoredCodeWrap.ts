@@ -1,7 +1,11 @@
 /** Offer visual wrapping only where authored code needs horizontal scrolling. */
 export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
   const doc = root.ownerDocument;
-  const entries = [...root.querySelectorAll<HTMLElement>('.code-container')].flatMap((block, index) => {
+  const blocks = [...root.querySelectorAll<HTMLElement>('.code-container')];
+  const labels = blocks.map(block => block.querySelector(':scope > .code-header .code-lang')?.textContent?.trim());
+  const counts = new Map<string, number>();
+  labels.forEach(label => { if (label) counts.set(label, (counts.get(label) ?? 0) + 1); });
+  const entries = blocks.flatMap((block, index) => {
     const header = block.querySelector<HTMLElement>(':scope > .code-header');
     const source = block.querySelector<HTMLPreElement>(':scope > pre.code-content');
     if (!header || !source?.querySelector('code')) return [];
@@ -9,12 +13,17 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
 
     const originalId = pre.id;
     if (!originalId) pre.id = `${idPrefix}-code-wrap-${index}`;
-    const label = header.querySelector('.code-lang')?.textContent?.trim();
+    const language = labels[index];
+    const heading = block.parentElement?.querySelector(':scope > h2, :scope > h3, :scope > h4, :scope > h5')?.textContent?.trim();
+    const position = `المقطع ${index + 1}`;
+    const label = language && counts.get(language) === 1
+      ? language
+      : [language, heading, position].filter(Boolean).join(' — ');
     const toggle = doc.createElement('button');
     toggle.type = 'button';
     toggle.className = 'code-wrap-toggle no-print';
     toggle.textContent = 'لفّ السطور';
-    toggle.setAttribute('aria-label', label ? `لفّ السطور: ${label}` : 'لفّ سطور الكود');
+    toggle.setAttribute('aria-label', `لفّ السطور: ${label}`);
     toggle.setAttribute('aria-controls', pre.id);
     toggle.setAttribute('aria-pressed', 'false');
     toggle.hidden = true;
@@ -43,7 +52,7 @@ export function attachAuthoredCodeWrap(root: HTMLElement, idPrefix: string) {
         if (overflowing) {
           pre.tabIndex = 0;
           pre.setAttribute('role', 'region');
-          pre.setAttribute('aria-label', label ? 'كود قابل للتمرير: ' + label : 'مقطع كود قابل للتمرير ' + (index + 1));
+          pre.setAttribute('aria-label', `كود قابل للتمرير: ${label}`);
           pre.setAttribute('aria-describedby', hint.id);
           pre.setAttribute('data-code-overflow', '');
         } else resetScroll();
