@@ -55,6 +55,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const [manualSelected, setManualSelected] = useState(false);
   const [copyStatus, setCopyStatus] = useState<{ outcome: 'copied' | 'manual'; id: number } | null>(null);
+  const [copyPending, setCopyPending] = useState(false);
   const [download, setDownload] = useState<{ name: string; source: string; href: string } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
   const [showSimulatedError, setShowSimulatedError] = useState<boolean>(false);
@@ -63,6 +64,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const sourceCopyButton = useRef<HTMLButtonElement>(null);
   const copyAttempt = useRef(0);
+  const copyInFlight = useRef(false);
   const sourceGuideId = React.useId();
   const copied = copyStatus?.outcome === 'copied';
   const manualCopy = copyStatus?.outcome === 'manual';
@@ -167,6 +169,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   }, [activeCode, diagramKey, hasApproachedPreview, isDark, isMermaidPreview, item.id, result]);
 
   const handleCopy = async () => {
+    // Changing formats invalidates feedback, not the browser write already in flight.
+    if (copyInFlight.current) return;
+    copyInFlight.current = true;
+    setCopyPending(true);
     const id = ++copyAttempt.current;
     setManualSelected(false);
     setCopyStatus(null);
@@ -175,6 +181,9 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
       if (id === copyAttempt.current) setCopyStatus({ outcome: 'copied', id });
     } catch {
       if (id === copyAttempt.current) setCopyStatus({ outcome: 'manual', id });
+    } finally {
+      copyInFlight.current = false;
+      setCopyPending(false);
     }
   };
 
@@ -272,9 +281,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
           <button
             type="button"
             aria-describedby={item.sourceGuide ? sourceGuideId : undefined}
+            aria-disabled={copyPending || undefined}
             ref={sourceCopyButton}
             onClick={handleCopy}
-            className={`min-h-11 px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border ${
+            className={`min-h-[44px] px-3 py-1 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border aria-disabled:cursor-wait aria-disabled:opacity-60 ${
               copied
                 ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'
                 : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)]'
@@ -322,8 +332,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
         </aside>
       )}
 
-      <p role="status" aria-label="حالة النسخ" className={manualCopy ? 'px-4 pt-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-        {manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : 'تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛ حدّده وانسخه يدويًا أو نزّل المصدر.') : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
+      <p role="status" aria-label="حالة النسخ" className={manualCopy || copyPending ? 'px-4 pt-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
+        {copyPending ? 'بانتظار انتهاء محاولة النسخ…' : manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : 'تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛ حدّده وانسخه يدويًا أو نزّل المصدر.') : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
       </p>
       {manualCopy && (
         <div className="px-4 pb-3 pt-2" onKeyDown={event => {

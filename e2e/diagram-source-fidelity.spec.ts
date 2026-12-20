@@ -68,3 +68,47 @@ test('late clipboard denial keeps keyboard focus where the learner moved it', as
   await expect(field).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('switching diagram formats does not send a second clipboard write until the first settles', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const writes: string[] = [];
+    Reflect.set(window, 'diagramWrites', writes);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (source: string) => {
+        writes.push(source);
+        if (writes.length === 1) return new Promise<void>(resolve => Reflect.set(window, 'finishOldDiagramWrite', resolve));
+        return Promise.resolve();
+      },
+    } });
+  });
+  await page.goto('/learn/diagram-lab');
+  const card = page.locator('article#diagram-erd');
+  const copy = card.getByRole('button', { name: /^نسخ كود/ });
+  const status = card.getByRole('status', { name: 'حالة النسخ', exact: true });
+  const mermaid = card.getByRole('button', { name: 'Mermaid', exact: true });
+  const writes = () => page.evaluate(() => Reflect.get(window, 'diagramWrites') as string[]);
+  await copy.focus();
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(copy).toBeFocused();
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(status).toHaveText('بانتظار انتهاء محاولة النسخ…');
+  expect(await writes()).toHaveLength(1);
+  expect((await writes())[0]).toContain('Table ');
+  await mermaid.press('Enter');
+  await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
+  await copy.press('Enter');
+  await expect(copy).toBeFocused();
+  expect(await writes()).toHaveLength(1);
+  await page.evaluate(() => Reflect.get(window, 'finishOldDiagramWrite')());
+  await expect(copy).toBeEnabled();
+  await expect(status).toBeEmpty();
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(status).toHaveText('تم نسخ كود المخطط إلى الحافظة.');
+  expect(await writes()).toHaveLength(2);
+  expect((await writes())[1]).toMatch(/^erDiagram\b/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
