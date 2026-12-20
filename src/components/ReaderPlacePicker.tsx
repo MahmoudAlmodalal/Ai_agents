@@ -21,13 +21,17 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const statusRef = useRef<HTMLParagraphElement>(null);
   const resumeRef = useRef<HTMLAnchorElement>(null);
   const clearRef = useRef<HTMLButtonElement>(null);
-  const restoreFocus = useRef(false);
+  const pendingLinkRef = useRef<HTMLAnchorElement>(null);
+  const resetDraftRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef<'summary' | 'select' | null>(null);
   const choseDraft = useRef(false);
   const [stored, setStored] = useState<ReaderPlace | null>(null);
   useLayoutEffect(() => {
-    if (!restoreFocus.current) return;
-    restoreFocus.current = false;
-    if (document.activeElement === document.body) (summaryRef.current ?? statusRef.current)?.focus();
+    const destination = restoreFocus.current;
+    restoreFocus.current = null;
+    if (!destination || document.activeElement !== document.body) return;
+    const field = destination === 'select' ? selectRef.current : null;
+    (field ?? summaryRef.current ?? statusRef.current)?.focus();
   }, [stored]);
   // A null draft follows the saved place. Only local choices or section jumps override it.
   const [draft, setDraft] = useState<string | null>(null);
@@ -54,10 +58,16 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
       if (event.key === null || event.key === readerPlaceKey(slug)) {
         const next = getStored();
         const active = document.activeElement;
-        restoreFocus.current = (resumeRef.current !== null && active === resumeRef.current && next.state !== 'saved')
+        const focusedDraftControl = active instanceof HTMLElement
+          && (active === pendingLinkRef.current || active === resetDraftRef.current);
+        const draftWasSaved = focusedDraftControl && next.state === 'saved' && active.dataset.readerPendingAnchor === next.anchor;
+        const draftControlDisappears = focusedDraftControl && (draftWasSaved || next.state === 'unavailable'
+          || (active === resetDraftRef.current && next.state !== 'saved'));
+        const savedControlDisappears = (resumeRef.current !== null && active === resumeRef.current && next.state !== 'saved')
           || (clearRef.current !== null && active === clearRef.current && ['empty', 'newer', 'unavailable'].includes(next.state));
+        restoreFocus.current = draftControlDisappears ? 'select' : savedControlDisappears ? 'summary' : null;
         setStored(next);
-        setMessage('');
+        setMessage(draftWasSaved ? 'انحفظ هالقسم من تبويب تاني.' : '');
       }
     };
     const initial = getStored();
@@ -167,7 +177,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
                 </optgroup>}
               </select>
               <button type="submit" disabled={stored.state === 'newer'} className={`${controlClass} disabled:opacity-60`}>احفظ الموضع</button>
-              {saved && pending && <button type="button" className={controlClass} onClick={() => {
+              {saved && pending && <button ref={resetDraftRef} data-reader-pending-anchor={pending[0]} type="button" className={controlClass} onClick={() => {
                 choseDraft.current = false;
                 setDraft(null);
                 setMessage('');
@@ -179,7 +189,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
               <p id={pendingId} className={quietNotice}>
                 اختيارك الحالي مش محفوظ: {pending[1]}. {saved ? 'رابط الرجوع ما تغيّر.' : 'ما رح يظهر رابط رجوع قبل ما تحفظ الموضع.'} التنقّل ما بيستبدل القسم اللي اخترته من القائمة.
               </p>
-              <a href={`#${pending[0]}`} aria-describedby={pendingId} className={`${controlClass} text-[var(--primary)] underline underline-offset-4`}>
+              <a ref={pendingLinkRef} data-reader-pending-anchor={pending[0]} href={`#${pending[0]}`} aria-describedby={pendingId} className={`${controlClass} text-[var(--primary)] underline underline-offset-4`}>
                 افتح القسم المختار بدون حفظ
               </a>
             </div>}

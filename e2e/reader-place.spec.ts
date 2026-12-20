@@ -363,3 +363,50 @@ test('the saved reading place is the first keyboard stop inside the mobile lesso
   expect(await page.evaluate(key => localStorage.getItem(key), storageKey)).toBe(record);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const control of ['draft-link', 'reset'] as const) {
+  test(`a saved reading place from another tab restores focus when a draft control disappears (${control})`, async ({ page, context }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(route);
+    const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await picker.locator('summary').press('Enter');
+    const field = picker.getByRole('combobox');
+    await field.selectOption('reader-explanation');
+    await picker.getByRole('button', { name: 'احفظ الموضع', exact: true }).press('Enter');
+    await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل', exact: true })).toBeVisible();
+    await field.selectOption('reader-checklist');
+    const draftLink = picker.getByRole('link', { name: 'افتح القسم المختار بدون حفظ', exact: true });
+    const reset = picker.getByRole('button', { name: 'ارجع للاختيار المحفوظ', exact: true });
+    const focused = control === 'draft-link' ? draftLink : reset;
+    const other = await context.newPage();
+    try {
+      await other.goto(route);
+      const otherPicker = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+      await otherPicker.locator('summary').press('Enter');
+      const otherField = otherPicker.getByRole('combobox');
+      const otherSave = otherPicker.getByRole('button', { name: 'احفظ الموضع', exact: true });
+      await page.bringToFront();
+      await focused.focus();
+      await expect(focused).toBeFocused();
+      await otherField.selectOption('reader-rubric');
+      await otherSave.press('Enter');
+      await expect(picker.getByRole('link', { name: 'تابع من: تقييم التمرين' })).toBeVisible();
+      await expect(field).toHaveValue('reader-checklist');
+      await expect(focused).toBeFocused();
+
+      await otherField.selectOption('reader-checklist');
+      await otherSave.press('Enter');
+      await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق', exact: true })).toBeVisible();
+      await expect(draftLink).toHaveCount(0);
+      await expect(reset).toHaveCount(0);
+      await expect(field).toBeFocused();
+      await expect(picker.getByRole('status')).toHaveText('انحفظ هالقسم من تبويب تاني.');
+      await expect(field).toHaveValue('reader-checklist');
+      await expect(page).toHaveURL(route);
+      expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(await other.evaluate(key => localStorage.getItem(key), key));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await other.close();
+    }
+  });
+}
