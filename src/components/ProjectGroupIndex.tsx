@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BidiText } from '@/src/components/BidiText';
+import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { findProjectGroups, projectGroupIndex, type ProjectGroupLink } from '@/src/lib/projectGroupFinder';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
@@ -13,6 +14,10 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   const resultList = useRef<HTMLUListElement>(null);
   const index = useMemo(() => projectGroupIndex(groups), [groups]);
   const results = query.trim() ? findProjectGroups(query, index) : groups;
+  const bareNumber = results.length === 0 ? normalizeTopicNumber(query.trim()) : null;
+  const lessonSuggestion = bareNumber !== null && index.some(({ numbers }) => numbers.has(bareNumber))
+    ? `درس ${query.trim()}`
+    : null;
   useEffect(() => setReady(true), []);
 
   function clearQuery() {
@@ -45,8 +50,16 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
       </div>
       <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته. بعد البحث، Enter ينقلك لأول نتيجة. من النتيجة، Escape بيرجعك لخانة البحث.</p>
       <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
-        {results.length ? `المعروض: ${results.length} من ${groups.length} مجموعة.` : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
+        {results.length ? `المعروض: ${results.length} من ${groups.length} مجموعة.`
+          : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
+          : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
       </p>
+      {lessonSuggestion && <button type="button" onClick={() => {
+        setQuery(lessonSuggestion);
+        field.current?.focus();
+      }} className={`mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>
+        ابحث بصيغة «<BidiText text={lessonSuggestion} />»
+      </button>}
     </div>}
     <ul ref={resultList} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {results.map(group => <li key={group.anchor} className="min-w-0">
