@@ -203,6 +203,8 @@ for (const javaScriptEnabled of [true, false]) {
       const target = rehearsal.getByRole('heading');
       await expect(target).toBeFocused();
       await expect(target).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(rehearsal.getByText('شو أجهّز قبل ما أشغّل المؤقّت؟', { exact: true })).toBeFocused();
       if (javaScriptEnabled) {
         await expect(rehearsal.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
         await expect(rehearsal.getByRole('timer')).toContainText('3:00');
@@ -1033,3 +1035,44 @@ test('a working link in source slides does not prove the delivered file links to
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`rehearsal preparation links open exact evidence without starting time (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20#demo-rehearsal-title');
+      const timer = page.getByRole('region', { name: 'مؤقّت التدريب على العرض', exact: true });
+      const summary = timer.getByText('شو أجهّز قبل ما أشغّل المؤقّت؟', { exact: true });
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.press('Enter');
+      const prepare = summary.locator('..');
+      await expect(prepare.getByRole('listitem')).toHaveCount(3);
+      await expect(prepare).toContainText('مدخلًا اصطناعيًا معروفًا');
+      await expect(prepare).toContainText('بالتقرير المرتبط بالنسخة والمحاولة');
+      await expect(prepare).toContainText('ما تعرضها كتأكيد على محاولة العرض الحي');
+      for (const [label, id] of [
+        ['راجع كيف تحدّد موضع الدليل', 'demo-pin-evidence'],
+        ['راجع كيف تذكر مصدر التسجيل', 'demo-older-recording'],
+      ]) {
+        const link = prepare.getByRole('link', { name: label, exact: true });
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/learn/production/20#' + id);
+        const target = page.locator('#' + id);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+      }
+      if (javaScriptEnabled) {
+        await expect(timer.getByRole('status')).toHaveText('المؤقّت لسه ما بلّش.');
+        await expect(timer.getByRole('timer')).toContainText('3:00');
+      } else {
+        await expect(timer.getByRole('timer')).toHaveCount(0);
+        await expect(timer.getByRole('link', { name: 'ارجع للتقسيم الزمني المكتوب' })).toHaveAttribute('href', '#three-minute-demo');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

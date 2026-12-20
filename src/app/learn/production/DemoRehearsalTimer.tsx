@@ -68,6 +68,19 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     <h3 id={DEMO_REHEARSAL_ID} tabIndex={-1} className={`${styles.jumpTarget} font-bold`}>مؤقّت التدريب على العرض</h3>
     <p>شغّله لما تكون جاهز تجرّب العرض. ما بيسجّل صوتك أو بيحفظ نتيجة التدريب.</p>
     <p className="text-sm">التنقّل لتبويب ثاني ما بوقّف التدريب. إذا بدك توقف العدّ، اضغط «وقّف مؤقتًا» قبل ما تطلع.</p>
+    <details className={styles.releaseAnswer}>
+      <summary className={styles.jumpTarget}>شو أجهّز قبل ما أشغّل المؤقّت؟</summary>
+      <ol className="list-decimal space-y-2 ps-5">
+        <li><strong>نقطة البداية:</strong> افتح الرحلة على النسخة اللي بدك تعرضها، وجهّز مدخلًا اصطناعيًا معروفًا. حدّد أول خطوة وآخر نتيجة رح تشوفها، بدل ما تبدأ من شاشة النتيجة وتقول إنك جرّبت الرحلة.</li>
+        <li><strong>دليل واحد:</strong> افتح الموضع الدقيق بالتقرير المرتبط بالنسخة والمحاولة قبل ما تبدأ. إذا الدليل لسه مش جاهز، حضّر جملة تقول شو ما فحصته بدل ادعاء إن الفحص نجح.</li>
+        <li><strong>بديل واضح:</strong> جهّز تسجيلًا سابقًا أو لقطات مصرّح بمشاركتها. إذا استخدمتها، قل إنها من تجربة سابقة؛ ما تعرضها كتأكيد على محاولة العرض الحي.</li>
+      </ol>
+      <div className={styles.actions}>
+        <a href="#demo-pin-evidence" className={styles.secondary}>راجع كيف تحدّد موضع الدليل</a>
+        <a href="#demo-older-recording" className={styles.secondary}>راجع كيف تذكر مصدر التسجيل</a>
+      </div>
+      <p>هاي خطوات تجهيز فقط؛ فتح الأمثلة ما بيشغّل المؤقّت ولا بيسجّل نتيجة.</p>
+    </details>
     {!ready ? <p>المؤقّت يحتاج JavaScript. <a className={styles.secondary} href="#three-minute-demo">ارجع للتقسيم الزمني المكتوب</a></p> : <>
       <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1" aria-label="أوقات التدريب المتبقّية">
         <div role="timer" aria-live="off"><dt className="inline">المتبقّي للعرض كاملًا: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></dd></div>
