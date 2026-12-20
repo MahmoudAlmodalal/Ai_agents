@@ -413,6 +413,42 @@ for (const javaScriptEnabled of [true, false]) {
   });
 }
 
+test('archiving a row and restoring keyboard focus produce separate evidence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    await index.getByRole('link', { name: 'تفعيل الزر مش فحص الوصول إله' }).press('Enter');
+    const summary = page.locator('#qa-proof-keyboard-path');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const caseStudy = page.getByRole('region', { name: 'الصف اختفى بعد الأرشفة. وين بكمل الطالب بالكيبورد؟' });
+    await expect(caseStudy).toContainText('ظهر في قائمة المؤرشفة بمعرّفه');
+    await expect(caseStudy).toContainText('متابعة التنقّل بالكيبورد فشلت بعد الإغلاق');
+    await expect(caseStudy).toContainText('عنوان حالة القائمة الفارغة لو أرشفت آخر واجب');
+    await expect(caseStudy).toContainText('التركيز بعد الإغلاق لم يُفحص');
+    const link = caseStudy.getByRole('link', { name: 'افتح قالب توثيق التركيز بعد اختفاء الصف' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/بعد إغلاق نافذة أو اختفاء صف: .*الوجهة المتوقّعة.*الوجهة المرصودة.*أول خطوة Tab.*نتيجة الإجراء منفصلة/);
+    await expect(field).not.toHaveValue(/ظهر في المؤرشفة|فشلت بعد الإغلاق/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
 test('a narrow mouse-only run is not treated as a touch test', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
   try {
