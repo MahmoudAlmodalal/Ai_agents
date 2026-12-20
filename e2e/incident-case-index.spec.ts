@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(18);
+      await expect(links).toHaveCount(19);
       for (const link of await links.all()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -418,6 +418,42 @@ test('a smaller failure rate can coexist with more failed attempts', async ({ br
     const template = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/عدد الفشل والإجمالي والنسبة في كل فترة/);
     await expect(template).not.toHaveValue(/٥٪ إلى ٢٪|١٠ محاولات فاشلة/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an aggregate success does not clear the version-specific rollout gate', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-case-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال', exact: true });
+    await index.getByRole('link', { name: 'قياس الفشل حسب النسخة قبل توسيع النشر', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-example-rollout-split');
+    const summary = page.locator('#incident-example-rollout-split');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if ((await example.getAttribute('open')) === null) await summary.press('Enter');
+    for (const text of ['٠ فشل من ٩٠', '٢ فشل من ١٠ محاولات مقاسة (٢٠٪)', '٢ فشل من ١٠٠ محاولة مقاسة (٢٪)', 'القرار في المثال: لا توسّع الآن', 'النسخة غير معروفة', 'ما في نشر أو قياس حي']) {
+      await expect(example).toContainText(text);
+    }
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الفشل حسب النسخة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if ((await panel.getAttribute('open')) === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا كان النشر تدريجيًا:.*فشل وإجمالي كل نسخة.*المحاولات بلا معرّف/);
+    await expect(field).not.toHaveValue(/٢ فشل من ١٠|لا توسّع الآن/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

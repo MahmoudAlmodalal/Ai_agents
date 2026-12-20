@@ -25,6 +25,7 @@ const incidentExamples = [
   ['incident-example-before-request', 'تعطّل قبل وصول طلب الحفظ'],
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
+  ['incident-example-rollout-split', 'قياس الفشل حسب النسخة قبل توسيع النشر'],
   ['incident-example-volume', 'النسبة نزلت وعدد الفشل زاد'],
   ['incident-example-close', 'شروط إغلاق الحادث'],
   ['incident-example-two-changes', 'تخفيف بعد تغييرين معًا'],
@@ -134,6 +135,22 @@ export function IncidentRateExample() {
         <p>حصة محاولات الهاتف ارتفعت من ١٠٪ إلى ٥٠٪. ونسبة فشل الهاتف أصلًا أعلى في المثال، فارتفعت النسبة الكلّية من ١٪ إلى ٣٪ رغم ثباتها داخل كل نوع جهاز.</p>
         <p><strong>شو تعمل؟</strong> سجّل المعدّل العام ومعدّل كل مجموعة، وابدأ بمقارنة نفس نوع الجهاز ونفس العملية. اختلاف طريقة توزيع الطلبات تفسير ممكن، مش إثبات لسبب المشكلة.</p>
         <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الأعطال</a>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-rollout-split" className={styles.jumpTarget}>المعدّل العام ضمن الحدّ. هل نوسّع النسخة الجديدة؟</summary>
+        <p><strong>مثال افتراضي:</strong> ببيئة الاختبار وجّه الفريق جزءًا من محاولات حفظ الواجب لنسخة جديدة، والباقي للنسخة السابقة. قاعدة التجربة مكتوبة قبل القياس: ما نوسّع النسخة الجديدة إذا تجاوز فشلها ٥٪، ونحسب النسخة اللي خدمت المحاولة فعلًا، مش النسخة اللي كان مفروض تخدمها.</p>
+        <dl className={styles.concepts}>
+          <div><dt>النسخة السابقة</dt><dd>٠ فشل من ٩٠ محاولة مقاسة (٠٪).</dd></div>
+          <div><dt>النسخة الجديدة</dt><dd>٢ فشل من ١٠ محاولات مقاسة (٢٠٪).</dd></div>
+          <div><dt>اللوحة الكلّية</dt><dd>٢ فشل من ١٠٠ محاولة مقاسة (٢٪). الرقم صحيح، بس مش هو مقياس قرار توسيع النسخة الجديدة.</dd></div>
+        </dl>
+        <p><strong>القرار في المثال: لا توسّع الآن.</strong> نسبة النسخة الجديدة تجاوزت حدّها. اكتب البسط والمقام والنسخة المرصودة والفترة. عشر محاولات ما بتكفي لتحكي إن نفس النسبة رح تظهر عند كل الطلاب، والفرق لحاله مش إثبات لسبب الفشل.</p>
+        <p>لو معرّف النسخة ناقص لبعض المحاولات، سجّلها «النسخة غير معروفة» ولا توزّعها بالتخمين. إذا التغطية ما بتكفي للحكم، خلّي قرار التوسيع غير مؤكّد بدل استخدام المعدّل الكلّي مكانه.</p>
+        <p>ما في نشر أو قياس حي بهالمثال؛ القاعدة والأرقام للتدريب.</p>
+        <div className={styles.evidenceSheetActions}>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الفشل حسب النسخة</a>
+          <a href={`#${INCIDENT_CASE_INDEX_ID}`} className={styles.secondary}>ارجع لفهرس أمثلة الأعطال</a>
+        </div>
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-volume" className={styles.jumpTarget}>نسبة الفشل نزلت، بس عدد المحاولات الفاشلة زاد. شو نكتب؟</summary>
