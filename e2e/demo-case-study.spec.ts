@@ -558,13 +558,20 @@ test('the muted-demo example gives a text alternative without claiming database 
     await expect(summary).toBeFocused();
     const example = summary.locator('..');
     if (await example.getAttribute('open') === null) await summary.press('Enter');
-    await expect(example.getByText('الحفظ في قاعدة البيانات لم يُفحص', { exact: false })).toBeVisible();
+    await expect(example.locator('dd').filter({ hasText: 'الحفظ في قاعدة البيانات لم يُفحص' })).toBeVisible();
     await expect(example.getByText('فحص التسجيل الفعلي لسه «لم يُنفّذ»', { exact: false })).toBeVisible();
+    const edited = example.getByRole('region', { name: 'النص كان مضبوط قبل القص. هل ظلّ متزامن بعده؟' });
+    await expect(edited.locator('bdi')).toHaveText(['00:45', '00:35', '00:45']);
+    await expect(edited).toContainText('النص تأخّر عشر ثوانٍ');
+    await expect(edited).toContainText('ما راجعنا تسجيلًا فعليًا');
     await example.getByRole('link', { name: 'افتح قالب العرض وسجّل رابط البديل النصي' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
-    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
+    const draft = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(draft).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
+    await expect(draft).toHaveValue(/رابط البديل المسموح، مواضع النص التي فُحص تزامنها عند كتم الصوت/);
+    await expect(draft).not.toHaveValue(/00:35|00:45/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
