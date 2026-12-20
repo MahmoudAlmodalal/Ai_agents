@@ -6,13 +6,14 @@ import { Search } from 'lucide-react';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
-import { matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
+import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string }>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
+  const [failedPath, setFailedPath] = useState('');
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
   const [returnHref, setReturnHref] = useState<string | null>(null);
@@ -24,6 +25,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     searchInput.current?.focus();
   }
   useEffect(() => {
+    setFailedPath(window.location.pathname);
     const previous = recoveryReturn.take(window.location.href);
     if (previous) {
       setQuery(previous.query);
@@ -48,6 +50,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     if (href) recoveryReturn.remember(window.location.href, { href, query });
   }
 
+  const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases) : null;
   const promptLookup = matchPromptRecovery(query, prompts);
   const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query);
   const lecture = lectureLookup?.lecture;
@@ -72,6 +75,14 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
 
   return <section ref={panel} aria-labelledby="recovery-search-title" className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <h2 id="recovery-search-title" className="text-lg font-black text-[var(--text-main)]">دور على الدرس اللي كنت بدك تفتحه</h2>
+    {exactAddress && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2">
+      <p id="recovery-current-link-hint" className="text-xs leading-6 text-[var(--text-muted)]">لقينا صفحة منشورة تطابق عنوان الصفحة. افتحها إذا هي اللي قصدتها. الرابط بيفتحها من البداية، بدون الجزء القديم من العنوان.</p>
+      <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={exactAddress.href}
+        aria-describedby="recovery-current-link-hint"
+        className={`flex min-h-[44px] min-w-0 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+        <span className="min-w-0 [overflow-wrap:anywhere]">{exactAddress.kind} · <bdi dir="auto">{exactAddress.title}</bdi></span>
+      </Link>
+    </div>}
     <form role="search" aria-label="استعادة رابط درس" className="mt-3" hidden={!ready}
       onSubmit={(event) => {
         event.preventDefault();

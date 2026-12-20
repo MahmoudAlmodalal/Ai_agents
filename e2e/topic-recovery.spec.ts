@@ -354,3 +354,37 @@ test('recovery keeps the same index links when search loads and when no match ap
   await expect(page).toHaveURL('/learn#learn-stage-index');
   await expect(page.locator('#learn-stage-index')).toBeFocused();
 });
+
+for (const item of [
+  { stale: '/learn/REACT-COMPONENTS-STATE', destination: '/learn/react-components-state', kind: 'موضوع أساسي' },
+  { stale: '/learn/production/%D9%A2%D9%A0', destination: '/learn/production/20', kind: 'محاضرة إنتاج' },
+  { stale: '/prompts/PROMPT-04-GITHUB-DOCUMENTATION-SETUP', destination: '/prompts/prompt-04-github-documentation-setup', kind: 'برومبت' },
+]) {
+  test(`404 offers an exact current-address recovery for ${item.kind} without auto-opening it`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 780 });
+    const stale = item.stale + '?private=synthetic-marker#unverified-part';
+    expect((await page.goto(stale))?.status()).toBe(404);
+    const field = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+    const suggestion = page.getByRole('link', { name: new RegExp('^' + item.kind + ' ·') });
+    await expect(field).toHaveValue('');
+    await expect(suggestion).toHaveAttribute('href', item.destination);
+    await expect(suggestion).toHaveAccessibleDescription(/من البداية/);
+    await expect(page).toHaveURL(stale);
+    await expect(suggestion).not.toBeFocused();
+    expect((await suggestion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await field.fill('zzz-unlisted-example');
+    await expect(suggestion).toHaveCount(0);
+    await field.press('Escape');
+    await field.press('Enter');
+    await expect(suggestion).toBeFocused();
+    await expect(page).toHaveURL(stale);
+    await suggestion.press('Enter');
+    await expect(page).toHaveURL(item.destination);
+    await page.goBack();
+    await expect(page).toHaveURL(stale);
+    await expect(suggestion).toBeFocused();
+    await expect(field).toHaveValue('');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('synthetic-marker');
+  });
+}

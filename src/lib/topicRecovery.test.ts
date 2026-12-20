@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
+import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
@@ -88,4 +88,17 @@ test('historical group recovery returns known choices without turning a partial 
   assert.equal(matchLegacyLessonGroup(query, groups, topics.filter(topic => topic.slug === 'state-diagram')), null);
   assert.equal(matchLegacyLessonGroup('درس ٤', groups, topics), null);
   assert.equal(matchLegacyLessonGroup('https://example.invalid/?url=/learn/topic-04', groups, topics), null);
+});
+
+test('the current failed path suggests only exact public course addresses', () => {
+  const prompts = [{ slug: 'prompt-04-demo', title: 'عرض المشروع' }];
+  const aliases = { '/learn/prd': 'prd-specification' };
+  const match = (path: string) => matchCurrentRecoveryPath(path, topics, prompts, aliases);
+  assert.deepEqual(match('/learn/REACT-COMPONENTS-STATE')?.href, '/learn/react-components-state');
+  assert.deepEqual(match('/learn/production/%D9%A2%D9%A0')?.href, '/learn/production/20');
+  assert.deepEqual(match('/prompts/PROMPT-04-DEMO')?.href, '/prompts/prompt-04-demo');
+  assert.deepEqual(match('/learn/prd')?.href, '/learn/prd-specification');
+  for (const path of ['', '/learn/react-components', '/learn/react-components-state/old', '/learn/production/99', '/prompts/unknown', '/learn/topic-04', '/unrelated']) {
+    assert.equal(match(path), null);
+  }
 });

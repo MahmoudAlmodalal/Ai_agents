@@ -92,3 +92,21 @@ export function matchRecoveryTopics(input: string, topics: readonly RecoveryTopi
     .sort((left, right) => left.priority - right.priority)
     .map(({ topic }) => topic);
 }
+
+/** Suggest only a known public destination for a failed address, not a fuzzy match. */
+export function matchCurrentRecoveryPath(
+  pathname: string,
+  topics: readonly RecoveryTopic[],
+  prompts: readonly RecoveryPrompt[],
+  aliases: RecoveryAliases,
+) {
+  const lecture = matchProductionRecoveryLecture(pathname)?.lecture;
+  if (lecture) return { href: lecture.href, title: lecture.title, kind: 'محاضرة إنتاج' };
+  const prompt = matchPromptRecovery(pathname, prompts)?.prompt;
+  if (prompt) return { href: `/prompts/${prompt.slug}`, title: prompt.title, kind: 'برومبت' };
+  const path = pastedLessonPath(pathname);
+  if (!path) return null;
+  const topic = matchLegacyLessonRecovery(pathname, aliases, topics) ??
+    topics.find(item => `/learn/${item.slug}` === path);
+  return topic ? { href: `/learn/${topic.slug}`, title: topic.title, kind: 'موضوع أساسي' } : null;
+}
