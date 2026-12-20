@@ -120,6 +120,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 }}
                 type="button"
                 className="min-h-9 h-9 px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors cursor-pointer flex items-center gap-1 no-print relative z-10"
+                data-catalog-result={`${topic.slug}:diagram-preview`}
                 title="معاينة المخطط البياني التفاعلي (Mermaid.js)"
                 aria-label={`عرض المخطط البياني للموضوع ${topic.number}`}
               >
@@ -236,6 +237,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         <button
           onClick={(event) => onOpenTopic(topic.id, undefined, event.currentTarget)}
           type="button"
+          data-catalog-result={`${topic.slug}:preview`}
           aria-haspopup="dialog"
           className="w-full min-h-[44px] rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-[var(--brand-primary)] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >

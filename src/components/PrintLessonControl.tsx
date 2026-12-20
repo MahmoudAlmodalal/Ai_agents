@@ -9,6 +9,21 @@ export function PrintLessonControl({ hasChecklist }: { hasChecklist: boolean }) 
   const [printBlankChecklist, setPrintBlankChecklist] = useState(false);
   useEffect(() => setReady(true), []);
 
+  useEffect(() => {
+    const hash = `#${READER_ANCHORS.print}`;
+    if (!ready || window.location.hash !== hash) return;
+    // A client-side link scrolls to the fragment but may not focus it.
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash !== hash) return;
+      const target = document.getElementById(READER_ANCHORS.print);
+      const active = document.activeElement;
+      if (!target || (active !== document.body && active?.id !== 'main-content')) return;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: 'instant', block: 'start' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [ready]);
+
   return <>
     {ready ? (
       <button type="button" onClick={() => window.print()} className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

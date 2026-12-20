@@ -21,6 +21,7 @@ type PreviewNeighbor = Pick<TopicItem, 'number' | 'title' | 'publicationStatus'>
 interface TopicDetailModalProps {
   topic: TopicItem;
   onClose: () => void;
+  onOpenFullLesson: () => void;
   onNavigateTopic: (direction: 'next' | 'prev') => void;
   nextTopic?: PreviewNeighbor;
   previousTopic?: PreviewNeighbor;
@@ -38,6 +39,7 @@ interface TopicDetailModalProps {
 export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
   topic,
   onClose,
+  onOpenFullLesson,
   onNavigateTopic,
   nextTopic,
   previousTopic,
@@ -281,8 +283,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             </button>}
 
             {/* Print from the full reader, where the learner can review the privacy options. */}
-            <a
+            <Link
               href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.print}`}
+              prefetch={false}
+              onNavigate={onOpenFullLesson}
               className="min-h-[44px] min-w-[44px] px-2 sm:px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1.5 bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               title="افتح الدرس الكامل للطباعة"
               aria-label="افتح الدرس الكامل للطباعة"
@@ -293,7 +297,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                 <rect x="6" y="14" width="12" height="8"></rect>
               </svg>
               <span className="hidden sm:inline">خيارات الطباعة</span>
-            </a>
+            </Link>
 
             {/* Heart Bookmark in Modal */}
             <button
@@ -340,6 +344,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
             {/* Link to Full Learning Page */}
             <Link
               href={`/learn/${topic.slug}`}
+              onNavigate={onOpenFullLesson}
               className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors flex items-center gap-1.5"
               title="الانتقال إلى صفحة التعلم الكاملة"
               aria-label="قراءة الموضوع كاملاً"
@@ -438,6 +443,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
                 </div>
                 <Link
                   href={`/learn/${topic.slug}`}
+                  onNavigate={onOpenFullLesson}
                   className="text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                 >
                   <span>عرض في صفحة التعلم الكاملة</span>

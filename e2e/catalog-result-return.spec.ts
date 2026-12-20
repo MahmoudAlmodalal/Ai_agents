@@ -324,3 +324,40 @@ for (const saved of [[], ['react-components-state']]) {
     await expect(favorites).toHaveAttribute('aria-pressed', 'true');
   });
 }
+
+test('leaving a search preview for the lesson or print options restores the original catalog button', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const searchButton = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchButton).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const category = page.getByRole('group', { name: 'تصفية حسب قسم الموضوع' }).getByRole('button', { name: /^الواجهات والفرونت إند/ });
+  await category.press('Enter');
+  await searchButton.press('Enter');
+  const query = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+  await query.fill('درس ٣١');
+  const card = page.locator('#topics article.topic-card');
+  await expect(card).toHaveCount(1);
+  const preview = card.getByRole('button', { name: 'معاينة سريعة' });
+  const dialog = page.getByRole('dialog');
+  for (const [name, path] of [
+    ['قراءة الموضوع كاملاً', '/learn/react-components-state'],
+    ['افتح الدرس الكامل للطباعة', '/learn/react-components-state#reader-print'],
+  ]) {
+    await preview.press('Enter');
+    await dialog.getByRole('link', { name, exact: true }).press('Enter');
+    await expect(page).toHaveURL(path);
+    if (path.endsWith('#reader-print')) await expect(page.getByRole('group', { name: 'طباعة هذا الدرس' })).toBeFocused();
+    await page.goBack();
+    await expect(page).toHaveURL('/');
+    await expect(dialog).toHaveCount(0);
+    await expect(card).toHaveCount(1);
+    await expect(preview).toBeFocused();
+    await expect(preview).toBeInViewport();
+    await expect(category).toHaveAttribute('aria-pressed', 'true');
+  }
+  if (!await query.isVisible()) await searchButton.press('Enter');
+  await expect(query).toHaveValue('درس ٣١');
+  expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain('درس ٣١');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

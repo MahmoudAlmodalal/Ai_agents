@@ -474,7 +474,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     const frame = window.requestAnimationFrame(() => {
       const grid = topicGrid.current;
       const links = [grid, emptyCatalogResults.current].flatMap(region =>
-        Array.from(region?.querySelectorAll<HTMLAnchorElement>('a[data-catalog-result]') ?? []));
+        Array.from(region?.querySelectorAll<HTMLElement>('[data-catalog-result]') ?? []));
       const lectureLink = lectureResult.current;
       const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget
         ? lectureLink : links.find(link => link.dataset.catalogResult === returnTarget);
@@ -491,7 +491,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
-    const target = internalSameTabLink(event)?.dataset.catalogResult;
+    rememberCatalogTarget(internalSameTabLink(event)?.dataset.catalogResult);
+  }
+
+  function rememberCatalogTarget(target?: string) {
     if (target) catalogReturn.remember(window.location.href, {
       query: searchQuery, category: selectedCategory, contentType: selectedContentType,
       favorites: showFavoritesOnly, expanded: isExpanded, target,
@@ -1277,6 +1280,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           openDiagramInitially={previewDiagramRequested}
           opener={previewOpener.current}
           getFallbackReturnTarget={getPreviewFallback}
+          onOpenFullLesson={() => rememberCatalogTarget(previewOpener.current?.dataset.catalogResult)}
           onListen={(t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); }}
           isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id}
           isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
