@@ -179,3 +179,40 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the transfer exercise separates a generic refusal from a verified limit (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      await page.goto('/borrowhub#case-stages');
+      const stage = page.getByRole('region', { name: 'اربط المثال بمرحلة مشروعك' });
+      await stage.getByText('جرّب نقل طريقة الاختبار، مش رقم القاعدة', { exact: true }).press('Enter');
+      const exercise = stage.getByText('الطلب انرفض، بس لأي سبب؟', { exact: true }).locator('..');
+      await expect(exercise).toBeVisible();
+      await expect(exercise).toContainText('ممكن سبب الرفض بس إن الغرفة مش متاحة');
+      await expect(exercise).toContainText('أعد تهيئة البيانات');
+      await expect(exercise).toContainText('بنفس الدور والغرفة والفترة');
+      await expect(exercise).toContainText('إذا التجربة الأولى انرفضت كمان، لا تسجّل إن اختبار الحدّ نجح');
+      await expect(stage).toContainText('لم تُشغّل أي حالة في هذا المثال');
+      const transfer = stage.getByRole('link', { name: 'افتح المسودة الفارغة واكتب حالة مشروعك' });
+      expect((await transfer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await transfer.press('Enter');
+      await expect(page).toHaveURL('/templates#starter-test-results');
+      const summary = page.locator('#starter-test-results');
+      await expect(summary).toBeFocused();
+      const worksheet = summary.locator('..');
+      if (await worksheet.getAttribute('open') === null) await summary.press('Enter');
+      const source = worksheet.locator('pre');
+      await expect(source).toContainText('البداية ومصدر البيانات');
+      await expect(source).toContainText('المشاهَد فعليًا');
+      await expect(source).not.toContainText('الغرفة مش متاحة');
+      expect(downloads).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
