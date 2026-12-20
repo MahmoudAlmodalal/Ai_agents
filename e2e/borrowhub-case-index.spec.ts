@@ -177,6 +177,20 @@ test('a BorrowHub solution opened before scripts arrive stays open with its keyb
     await expect(card.getByRole('radio')).toHaveCount(2);
     await expect(card.locator(':checked')).toHaveCount(0);
     await expect(card.getByRole('button', { name: 'راجع اختياري' })).toBeDisabled();
+    const choice = card.getByRole('radio').first();
+    await choice.check();
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    await expect(solution.locator('..')).toHaveAttribute('open', '');
+    await expect(draft.locator('..')).toHaveAttribute('open', '');
+    await expect(card.getByRole('textbox')).toBeVisible();
+    await draft.press('Enter');
+    await expect(draft.locator('..')).not.toHaveAttribute('open');
+    await toggle.press('Enter');
+    await expect(choice).toBeChecked();
+    await toggle.press('Enter');
+    await expect(solution.locator('..')).toHaveAttribute('open', '');
+    await expect(draft.locator('..')).not.toHaveAttribute('open');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     release();

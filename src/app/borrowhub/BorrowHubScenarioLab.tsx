@@ -31,11 +31,11 @@ function ScenarioAcceptanceEvidence({ scenario }: { scenario: BorrowHubScenario 
   </div>;
 }
 
-function ScenarioDraft({ scenario, interactive }: { scenario: BorrowHubScenario; interactive: boolean }) {
+function ScenarioDraft({ scenario, interactive, initiallyOpen = false }: { scenario: BorrowHubScenario; interactive: boolean; initiallyOpen?: boolean }) {
   const draft = scenarioAcceptanceDraft(scenario);
   const id = `${scenario.id}-${interactive ? 'interactive' : 'reading'}-draft`;
   const filename = `borrowhub-${scenario.id}-acceptance.md`;
-  return <details suppressHydrationWarning className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
+  return <details data-acceptance-draft="" suppressHydrationWarning open={initiallyOpen || undefined} className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
     <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>افتح مسودة اختبار القبول</summary>
     <p className="text-sm leading-7 text-[var(--text-muted)]">عدّلها لمشروعك، واترك النتيجة الفعلية فارغة إلى أن تنفّذ الاختبار.</p>
     <label htmlFor={id} className="mt-2 block text-xs font-bold">نص مسودة اختبار القبول</label>
@@ -61,6 +61,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
   const [checked, setChecked] = useState(false);
   const [reading, setReading] = useState(true);
   const readingAnswer = useRef<HTMLDetailsElement>(null);
+  const lastReading = useRef({ answer: false, draft: false });
   const firstChoice = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!ready) return;
@@ -78,15 +79,24 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
     <span className="text-xs font-bold text-[var(--primary)]">حالة {position}</span>
     <h3 id={borrowHubCaseId(scenario.id)} tabIndex={-1} className={`mt-1 scroll-mt-28 text-lg font-black ${focusRing}`}>{scenario.title}</h3>
     <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{scenario.setup}</p>
-    {ready && <button type="button" aria-pressed={reading} onClick={() => setReading(value => !value)}
+    {ready && <button type="button" aria-pressed={reading} onClick={() => {
+      if (reading) {
+        const answer = readingAnswer.current;
+        lastReading.current = {
+          answer: Boolean(answer?.open),
+          draft: Boolean(answer?.querySelector<HTMLDetailsElement>('details[data-acceptance-draft]')?.open),
+        };
+      }
+      setReading(!reading);
+    }}
       className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>وضع القراءة</button>}
     {reading && <>
       <p className="mt-3 text-sm font-bold">{scenario.question}</p>
-      <details ref={readingAnswer} suppressHydrationWarning className="mt-2">
+      <details ref={readingAnswer} suppressHydrationWarning open={lastReading.current.answer || undefined} className="mt-2">
         <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>اقرأ الحل واختبار القبول</summary>
         <p className="text-sm leading-7"><strong>{expected?.label}</strong> {expected?.explanation}</p>
         <ScenarioAcceptanceEvidence scenario={scenario} />
-        <ScenarioDraft scenario={scenario} interactive={false} />
+        <ScenarioDraft scenario={scenario} interactive={false} initiallyOpen={lastReading.current.draft} />
       </details>
     </>}
     {ready && !reading && <>
