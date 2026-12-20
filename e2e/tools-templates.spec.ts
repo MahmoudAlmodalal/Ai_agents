@@ -1906,3 +1906,44 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a reading-only reference returns to its own index row, not to a download (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/templates#reference-design-md');
+      const index = page.getByRole('navigation', { name: 'روابط بطاقات القوالب المرجعية' });
+      await expect(index).toBeHidden();
+      const card = page.locator('#reference-design-md');
+      await expect(card).toContainText('غير متاح للتنزيل');
+      await expect(card.locator('a[download]')).toHaveCount(0);
+      await expect(card.getByRole('link', { name: 'افتح مسودة أدلة التصميم' })).toHaveAttribute('href', '#starter-design-evidence');
+      const back = card.getByRole('link', { name: 'ارجع لنفس المرجع بقائمة الأسماء' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/templates#reference-name-index-design-md');
+      const row = index.locator('#reference-name-index-design-md');
+      await expect(row).toBeFocused();
+      await expect(row).toBeInViewport();
+      await expect(index.locator('..')).toContainText('مش لملفات تنزيل');
+      await expect(index.getByRole('link')).toHaveCount(14);
+      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const next = index.locator('#reference-name-index-frontend-plan');
+      await page.keyboard.press('Tab');
+      await expect(next).toBeFocused();
+      await row.press('Enter');
+      await expect(page).toHaveURL('/templates#reference-design-md');
+      await expect(card).toBeFocused();
+      await expect(index).toBeVisible();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

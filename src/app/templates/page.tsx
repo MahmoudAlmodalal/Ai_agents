@@ -17,6 +17,7 @@ export const metadata = coursePageMetadata(
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 const draftIndexLinkId = (id: string) => `project-draft-index-${id}`;
+const referenceIndexLinkId = (id: string) => `reference-name-index-${id}`;
 const deliveryChoices = [
   { file: 'HANDOFF.md', label: 'سلّم نسخة محددة لمستلم', detail: 'وثّق شو سلّمت، وهل المستلم قدر يفتح الأدلة، ومين بيقرّر القبول.', href: `#${PROJECT_HANDOFF_DRAFT.id}` },
   { file: 'release-checklist.md', label: 'قرّر النشر أو التأجيل', detail: 'وثّق شو جرّبت على النسخة المرشّحة، وشروط الإيقاف وخطة الرجوع.', href: productionWorksheetPath(18, RELEASE_WORKSHEET_ID) },
@@ -77,12 +78,13 @@ export default function TemplatesPage() {
         <ReferenceTemplateFinder projectDrafts={AUTHORED_PROJECT_DRAFTS.map(({ id, path }) => ({ id, path }))} />
         <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
           <summary className={`min-h-[44px] cursor-pointer rounded-md py-2.5 text-sm font-bold leading-6 ${focusRing}`}>افتح فهرس أسماء القوالب بدون بحث</summary>
-          <nav aria-label="روابط بطاقات القوالب المرجعية" className="grid gap-4 border-t border-[var(--border-color)] py-3 sm:grid-cols-2">
+          <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي روابط لبطاقات قراءة ونسخ حقول، مش لملفات تنزيل. مسودات المشروع والقوالب القابلة للتنزيل إلها أقسام منفصلة تحت الفهرس.</p>
+          <nav aria-label="روابط بطاقات القوالب المرجعية" className="grid gap-4 py-3 sm:grid-cols-2">
             {REFERENCE_TEMPLATE_GROUPS.map(group => <div key={group.id} className="min-w-0">
               <h3 id={`${group.id}-index-title`} className="text-sm font-bold">{group.title}</h3>
               <ul aria-labelledby={`${group.id}-index-title`} className="mt-1 grid gap-1">
                 {group.templates.map(template => <li key={template.id}>
-                  <a href={`#${referenceCardId(template.id)}`} className={`flex min-h-[44px] min-w-0 items-center rounded-md px-2 py-1.5 text-sm font-bold leading-6 text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>
+                  <a id={referenceIndexLinkId(template.id)} href={`#${referenceCardId(template.id)}`} className={`flex min-h-[44px] min-w-0 scroll-mt-28 items-center rounded-md px-2 py-1.5 text-sm font-bold leading-6 text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>
                     <bdi dir="auto" className="[overflow-wrap:anywhere]">{template.name}</bdi>
                   </a>
                 </li>)}
@@ -403,6 +405,7 @@ export default function TemplatesPage() {
                 <a href="#reference-template-finder-title" className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
               </div>
               <RelatedReferenceDraft referenceId={template.id} />
+              <a href={`#${referenceIndexLinkId(template.id)}`} className={`no-print mt-2 inline-flex min-h-[44px] self-start items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس المرجع بقائمة الأسماء</a>
             </article>)}
           </div>
           <a href={`#${group.id}-shortcut`} className={`no-print mt-4 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لاختصار «{group.title}»</a>
