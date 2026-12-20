@@ -306,3 +306,28 @@ test('not visible to a different test group does not mean the write failed', asy
   await expect(blank).not.toHaveValue(/مجموعة «أ»|مجموعة «ب»/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the matching save request does not make a differing saved field pass', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14');
+    const summary = page.getByText('رجعت القيمة المطلوبة لنفس السجل. هل تأكّد طلبنا؟', { exact: true });
+    await summary.press('Enter');
+    const outer = summary.locator('..');
+    const caseExample = outer.getByRole('region', { name: 'ولو معرّف الطلب طابق، بس الموعد المقروء غلط؟', exact: true });
+    await expect(caseExample).toContainText('REQ-73');
+    await expect(caseExample).toContainText('العنوان طابق؛ الموعد خالف الشرط');
+    await expect(caseExample).toContainText('لا تعِد إنشاء سجل');
+    await outer.getByRole('link', { name: 'افتح قالب فصل القيمة عن نتيجة الطلب' }).press('Enter');
+    const worksheet = page.locator('#integration-review-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const source = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا تطابق معرّف الطلب واختلفت قيمة:.*المرسلة والمتوقَّعة والمقروءة/);
+    await expect(source).not.toHaveValue(/REQ-73|الموعد خالف الشرط/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
