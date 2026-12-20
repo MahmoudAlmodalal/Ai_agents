@@ -58,7 +58,7 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   current?: CurrentReaderPlaces[string];
   onOpen: MouseEventHandler<HTMLAnchorElement>;
 }) {
-  const [place, setPlace] = useState<readonly [id: string, label: string] | null>(null);
+  const [place, setPlace] = useState<readonly [id: string, label: string] | null | undefined>(undefined);
   const resumeLink = useRef<HTMLAnchorElement>(null);
   const focusFallback = useRef<HTMLAnchorElement | null>(null);
   useLayoutEffect(() => {
@@ -73,7 +73,7 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
     const key = readerPlaceKey(item.slug);
     const refresh = async () => {
       const currentRevision = ++revision;
-      const finish = (value: typeof place) => {
+      const finish = (value: NonNullable<typeof place> | null) => {
         if (!alive || revision !== currentRevision) return;
         const link = resumeLink.current;
         focusFallback.current = !value && link && document.activeElement === link
@@ -102,15 +102,20 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === key) void refresh();
     };
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) void refresh(); };
     void refresh();
     window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
     return () => {
       alive = false;
       window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onPageShow);
     };
   }, [item.slug, item.contentVersion, item.bundleId, isOnline, current]);
 
-  if (!place || (isOnline && current?.version !== item.contentVersion)) return null;
+  if (!place || (isOnline && current?.version !== item.contentVersion)) {
+    return place === undefined ? null : <span hidden data-saved-resume-checked="" />;
+  }
   return <a ref={resumeLink} data-saved-resume-slug={item.slug} href={`/learn/${item.slug}#${place[0]}`} onClick={onOpen} aria-describedby={'saved-reading-destination ' + savedLessonVersionLabelId(item.slug)} className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     تابع من: {place[1]}<span className="sr-only">، الدرس: {item.title}</span>
   </a>;
@@ -123,7 +128,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [query, setQuery] = useState('');
   const [order, setOrder] = useState<'recent' | 'course'>('recent');
   const [linkedLesson, setLinkedLesson] = useState<string | null>(null);
-  const [returnToReader, setReturnToReader] = useState<{ slug: string; part?: SavedReadingPart } | null>(null);
+  const [returnToReader, setReturnToReader] = useState<{ slug: string; part?: SavedReadingPart; resumeAnchor?: string } | null>(null);
   const handledFragment = useRef<string | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -190,8 +195,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       const slug = entry?.readingSlug;
       if (typeof slug !== 'string' || !/^[a-z0-9-]+$/.test(slug)) return;
       const part = savedReadingParts.find(kind => kind === entry.readingPart);
+      const resumeAnchor = typeof entry?.resumeAnchor === 'string' && /^#[a-z][a-z0-9_-]*$/i.test(entry.resumeAnchor) ? entry.resumeAnchor : undefined;
       const hash = window.location.hash;
-      if (!hash || (part && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part });
+      if (!hash || ((part || resumeAnchor) && readSavedLessonFragment(hash) === slug)) setReturnToReader({ slug, part, resumeAnchor });
     };
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) recallReadingLink();
@@ -213,23 +219,44 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
   useEffect(() => {
     if (loading || !returnToReader) return;
-    setReturnToReader(null);
+    const { slug, part, resumeAnchor } = returnToReader;
     const hash = window.location.hash;
-    const returningToLinkedCard = Boolean(returnToReader.part && readSavedLessonFragment(hash) === returnToReader.slug);
-    if (hash && !returningToLinkedCard) return;
-    const heading = document.getElementById(savedLessonFragment(returnToReader.slug));
-    if (document.activeElement !== document.body && !(returningToLinkedCard && document.activeElement === heading)) return;
+    const returningToLinkedCard = Boolean((part || resumeAnchor) && readSavedLessonFragment(hash) === slug);
+    const heading = document.getElementById(savedLessonFragment(slug));
     const card = heading?.closest('article');
-    const shortcutSelector = returnToReader.part ? `a[data-saved-offline-${returnToReader.part}-slug]` : null;
-    const link = (shortcutSelector ? card?.querySelector<HTMLAnchorElement>(shortcutSelector) : null)
-      ?? card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
-    (link ?? searchInput.current ?? savedHeading.current)?.focus();
+    const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
+
+    function restoreFocus() {
+      if ((hash && !returningToLinkedCard) || window.location.hash !== hash ||
+          (document.activeElement !== document.body && !(returningToLinkedCard && document.activeElement === heading))) {
+        setReturnToReader(null);
+        return true;
+      }
+      if (resumeAnchor && card && read) {
+        // The card may render before its bookmark data is ready. Wait for its
+        // result rather than focusing the generic reading link prematurely.
+        const resume = card.querySelector<HTMLAnchorElement>('a[data-saved-resume-slug]');
+        if (!resume && !card.querySelector('[data-saved-resume-checked]')) return false;
+        (resume?.hash === resumeAnchor ? resume : read).focus();
+      } else {
+        const shortcutSelector = part ? `a[data-saved-offline-${part}-slug]` : null;
+        const shortcut = shortcutSelector ? card?.querySelector<HTMLAnchorElement>(shortcutSelector) : null;
+        (shortcut ?? read ?? searchInput.current ?? savedHeading.current)?.focus();
+      }
+      setReturnToReader(null);
+      return true;
+    }
+
+    if (restoreFocus() || !card) return;
+    const observer = new MutationObserver(() => { if (restoreFocus()) observer.disconnect(); });
+    observer.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+    return () => observer.disconnect();
   }, [loading, returnToReader]);
 
-  const keepSearchInCurrentEntry = (nextQuery: string, readingSlug?: string, readingPart?: SavedReadingPart) => {
+  const keepSearchInCurrentEntry = (nextQuery: string, readingSlug?: string, readingPart?: SavedReadingPart, resumeAnchor?: string) => {
     try {
       // The query stays in this history entry, not the URL or course storage.
-      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order, readingSlug, readingPart } };
+      const state = { ...window.history.state, [SAVED_SEARCH_HISTORY_KEY]: { query: nextQuery, order, readingSlug, readingPart, resumeAnchor } };
       window.history.replaceState(state, '');
     } catch {
       // Browsers can restrict history writes. Reading the lesson still works.
@@ -244,7 +271,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       : undefined;
     const part = savedReadingParts.find(kind => link.hasAttribute(`data-saved-offline-${kind}-slug`));
     const shortcutSlug = part ? link.getAttribute(`data-saved-offline-${part}-slug`) : null;
-    keepSearchInCurrentEntry(query, shortcutSlug ?? readingSlug, part);
+    const resumeSlug = link.dataset.savedResumeSlug;
+    keepSearchInCurrentEntry(query, resumeSlug ?? shortcutSlug ?? readingSlug, part, resumeSlug ? link.hash : undefined);
   };
 
   const clearSearch = () => {

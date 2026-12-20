@@ -3589,3 +3589,62 @@ test('saved explanation opens verified offline HTML directly and Back restores t
   await expect(card.getByRole('link', { name: /^قراءة الدرس/ })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('Back from a saved reading place restores the same link only if its target is unchanged', async ({ page, context }) => {
+  test.setTimeout(110_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openTopic(page);
+  await waitForController(page);
+  await saveCurrentTopic(page);
+  const original = await activeBundle(page);
+  expect(original?.manifest.complete).toBe(true);
+  const key = 'ai-agents-reader-place-v1:' + TOPIC_SLUG;
+  const setMarker = (anchor: string) => page.evaluate(({ key, anchor, version }) =>
+    localStorage.setItem(key, JSON.stringify({ anchor, version })), { key, anchor, version: original!.payload.contentVersion });
+  await setMarker('reader-steps');
+  await page.goto('/saved');
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  for (const [savedPath, nextAnchor] of [
+    ['/saved#saved-lesson-user-flow-modeling', 'reader-steps'],
+    ['/saved', 'reader-explanation'],
+    ['/saved#saved-lesson-user-flow-modeling', null],
+  ] as const) {
+    await setMarker('reader-steps');
+    const loaded = await page.goto(savedPath);
+    expect((loaded ?? await page.reload())?.fromServiceWorker()).toBe(true);
+    const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+    const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
+    await search.fill(TOPIC_SLUG);
+    await order.selectOption('course');
+    const resume = page.locator('a[data-saved-resume-slug="' + TOPIC_SLUG + '"]');
+    const read = page.getByRole('link', { name: /^قراءة الدرس :/ });
+    await expect(resume).toHaveAttribute('href', TOPIC + '#reader-steps');
+    const [offlineResponse] = await Promise.all([
+      page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === TOPIC),
+      resume.press('Enter'),
+    ]);
+    expect(offlineResponse.fromServiceWorker()).toBe(true);
+    await expect(page).toHaveURL(TOPIC + '#reader-steps');
+    await expect(page.locator('#reader-steps')).toBeFocused();
+    if (nextAnchor === null) await page.evaluate(name => localStorage.removeItem(name), key);
+    else if (nextAnchor !== 'reader-steps') await setMarker(nextAnchor);
+    await page.goBack();
+    await expect(page).toHaveURL(savedPath);
+    await expect(search).toHaveValue(TOPIC_SLUG);
+    await expect(order).toHaveValue('course');
+    if (nextAnchor === null) await expect(resume).toHaveCount(0);
+    else await expect(resume).toHaveAttribute('href', TOPIC + '#' + nextAnchor);
+    if (nextAnchor !== 'reader-steps') {
+      await expect(read).toBeFocused();
+      if (nextAnchor !== null) await expect(resume).not.toBeFocused();
+    } else {
+      await expect(resume).toBeFocused();
+    }
+    expect(await activeBundle(page)).toEqual(original);
+    const marker = await page.evaluate(name => JSON.parse(localStorage.getItem(name) ?? 'null'), key);
+    expect(marker?.anchor ?? null).toBe(nextAnchor);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
