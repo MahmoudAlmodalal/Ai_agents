@@ -731,3 +731,39 @@ test('an independently expected list rejects the deliberately wrong synthetic sa
     await context.close();
   }
 });
+
+test('a redacted capture can show less than the report without changing the observed test verdict', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-evidence-example-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
+    await index.getByRole('link', { name: 'نتيجة مسجّلة ولقطة ناقصة' }).press('Enter');
+    const summary = page.locator('#qa-proof-missing-capture');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const cropped = example.getByRole('region', { name: 'ولو قصّينا اللقطة قبل المشاركة؟' });
+    await expect(cropped).toContainText('بالقصّ اختفى عمود الحالة');
+    await expect(cropped).toContainText('الحالة تحقّق منها تقرير التشغيل؛ لا تظهر في اللقطة المشتركة');
+    await expect(cropped).toContainText('التحقّق من الحالة غير مؤكّد');
+    await expect(cropped).toContainText('بمعرّف المحاولة نفسها');
+    await expect(cropped).toContainText('لا تشارك اللقطة الأصلية الحسّاسة');
+    await example.getByRole('link', { name: 'افتح قالب تسجيل نتيجة الفحص والدليل الناقص' }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/إذا نُقّح الدليل قبل مشاركته: \[ما بقي ظاهرًا وما لم يعد ظاهرًا.*مرجع الدليل البديل الآمن/);
+    await expect(template).not.toHaveValue(/بالقصّ اختفى عمود الحالة|قيد المراجعة/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
+    ]);
+    expect(await readFile(await file.path(), 'utf8')).toBe(await template.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
