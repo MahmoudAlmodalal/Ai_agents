@@ -9,12 +9,13 @@ import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
-const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string }>();
+const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
   const [failedPath, setFailedPath] = useState('');
   const [query, setQuery] = useState('');
+  const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
   const [returnHref, setReturnHref] = useState<string | null>(null);
   const panel = useRef<HTMLElement>(null);
@@ -22,6 +23,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   const searchInput = useRef<HTMLInputElement>(null);
   function clearQuery() {
     setQuery('');
+    setExpanded(false);
     searchInput.current?.focus();
   }
   useEffect(() => {
@@ -29,6 +31,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     const previous = recoveryReturn.take(window.location.href);
     if (previous) {
       setQuery(previous.query);
+      setExpanded(previous.expanded);
       setReturnHref(previous.href);
     }
     setReady(true);
@@ -47,7 +50,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   function rememberResult(event: MouseEvent<HTMLAnchorElement>) {
     const link = internalSameTabLink(event);
     const href = link?.getAttribute('href');
-    if (href) recoveryReturn.remember(window.location.href, { href, query });
+    if (href) recoveryReturn.remember(window.location.href, { href, query, expanded });
   }
 
   const exactAddress = !query.trim() ? matchCurrentRecoveryPath(failedPath, topics, prompts, aliases) : null;
@@ -57,6 +60,8 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   const legacyLesson = !promptLookup && !lectureLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
   const legacyGroup = !promptLookup && !lectureLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
   const results = promptLookup || lectureLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const canExpand = !legacyGroup && results.length > MAX_SHOWN;
+  const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
   const status = promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
@@ -67,8 +72,10 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     ? 'هالرابط القديم كان يجمع أكثر من درس. اختَر من الدروس المنشورة أدناه؛ ما اخترنا واحدًا عنك.'
     : !query.trim()
     ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
-    : results.length > MAX_SHOWN
-      ? `وجدنا ${results.length} درسًا؛ نعرض أول ${MAX_SHOWN}. أضف كلمة لتضييق النتائج.`
+    : canExpand
+      ? expanded
+        ? `نعرض كل الدروس المطابقة: ${results.length}.`
+        : `وجدنا ${results.length} درسًا؛ نعرض أول ${MAX_SHOWN}. تقدر تعرض الباقي أو تضيّق البحث.`
       : results.length
         ? `عدد الدروس المطابقة: ${results.length}.`
         : 'لم نجد درسًا مطابقًا. جرّب كلمة من العنوان أو افتح فهرس الموضوعات أدناه.';
@@ -95,7 +102,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       <div className="flex flex-wrap items-center gap-2">
         <input ref={searchInput} id="recovery-query" type="search" dir="auto" autoComplete="off" maxLength={240} value={query}
           aria-describedby="recovery-search-hint"
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setQuery(event.target.value); setExpanded(false); }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || event.nativeEvent.isComposing || !query) return;
             event.preventDefault();
@@ -119,8 +126,13 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     {legacyGroup && <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>
     </p>}
-    {results.length > 0 && <ul className="mt-3 space-y-2" aria-label={legacyGroup ? 'الدروس المنشورة من العنوان القديم' : 'الدروس المطابقة'}>
-      {(legacyGroup ? results : results.slice(0, MAX_SHOWN)).map((topic, index) => <li key={topic.slug}>
+    {canExpand && <button type="button" aria-expanded={expanded} aria-controls="recovery-matching-lessons"
+      onClick={() => setExpanded(value => !value)}
+      className={`mt-3 min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+      {expanded ? 'اعرض أول خمس نتائج فقط' : 'اعرض كل الدروس المطابقة'}
+    </button>}
+    {results.length > 0 && <ul id="recovery-matching-lessons" className="mt-3 space-y-2" aria-label={legacyGroup ? 'الدروس المنشورة من العنوان القديم' : 'الدروس المطابقة'}>
+      {shownResults.map((topic, index) => <li key={topic.slug}>
         <Link ref={index === 0 ? firstResult : undefined} data-recovery-result onClick={rememberResult} href={`/learn/${topic.slug}`} className={`flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
           <span dir="ltr" className="shrink-0 font-mono text-xs text-[var(--text-muted)]">{topic.number}</span>
           <span dir="auto" className="min-w-0 break-words">{topic.title}</span>

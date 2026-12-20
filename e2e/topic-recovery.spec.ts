@@ -388,3 +388,46 @@ for (const item of [
     expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('synthetic-marker');
   });
 }
+
+test('a broad recovery query can show more than five matches and return to the chosen result', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const route = '/learn/need-a-broad-search';
+  expect((await page.goto(route))?.status()).toBe(404);
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  const list = page.getByRole('list', { name: 'الدروس المطابقة', exact: true });
+  const links = list.getByRole('link');
+  const open = page.getByRole('button', { name: 'اعرض كل الدروس المطابقة' });
+  const close = page.getByRole('button', { name: 'اعرض أول خمس نتائج فقط' });
+  await search.fill('project');
+  await expect(links).toHaveCount(5);
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await open.press('Enter');
+  await expect(close).toBeFocused();
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
+  expect(await links.count()).toBeGreaterThan(5);
+  await expect(search).toHaveValue('project');
+  await expect(page).toHaveURL(route);
+  const sixth = links.nth(5);
+  const target = await sixth.getAttribute('href');
+  expect(target).toMatch(/^\/learn\//);
+  await sixth.press('Enter');
+  await expect(page).toHaveURL(target!);
+  await page.goBack();
+  await expect(page).toHaveURL(route);
+  await expect(search).toHaveValue('project');
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
+  await expect(sixth).toBeFocused();
+  await expect(sixth).toBeInViewport();
+  await close.press('Enter');
+  await expect(open).toBeFocused();
+  await expect(links).toHaveCount(5);
+  await open.press('Enter');
+  await search.fill('درس ٣١');
+  await expect(close).toHaveCount(0);
+  await expect(links).toHaveCount(1);
+  await search.fill('project');
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(links).toHaveCount(5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
