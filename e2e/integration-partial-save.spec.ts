@@ -445,3 +445,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('stale edits to two different fields still conflict under a whole-record version contract', async ({ page }) => {
+  await page.goto('/learn/production/14#save-preview-title');
+  const summary = page.getByText('فتحنا نفس الواجب بتبويبين. أي تعديل لازم يبقى؟', { exact: true });
+  await summary.press('Enter');
+  const casePanel = page.getByRole('region', { name: 'لو كل تبويب عدّل حقلًا مختلفًا، هل بيروح التعارض؟', exact: true });
+  await expect(casePanel).toBeVisible();
+  await expect(casePanel).toContainText('إذا العقد يقارن إصدار السجل كاملًا');
+  await expect(casePanel).toContainText('العنوان الجديد وموعد الاثنين، والأربعاء بيضلّ مسودة');
+  await expect(casePanel).toContainText('العنوان الجديد والأربعاء معًا');
+  await expect(casePanel).toContainText('فصل نتيجة رفض المحاولة القديمة عن نتيجة المراجعة والحفظ الجديد');
+  const link = casePanel.getByRole('link', { name: 'افتح قالب توثيق تعديل حقلين مختلفين' });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  const target = page.locator('#integration-review-worksheet');
+  await expect(target).toBeFocused();
+  const worksheet = target.locator('..');
+  if (await worksheet.getAttribute('open') === null) await target.press('Enter');
+  const field = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(field).toHaveValue(/عقد التعارض ونطاق الإصدار.*القيم المقروءة بعد الرفض وبعد تأكيد جديد/);
+  await expect(field).not.toHaveValue(/قراءة الفصل الثاني/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    worksheet.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
