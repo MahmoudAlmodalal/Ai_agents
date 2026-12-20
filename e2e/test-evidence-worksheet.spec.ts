@@ -293,6 +293,25 @@ test('the worksheet only claims manual selection while its full text is selected
   await download.focus();
   await expect(status).toHaveText(manual);
   await expect(download).toBeFocused();
+  const dismiss = worksheet.getByRole('button', { name: 'إغلاق مساعدة النسخ اليدوي', exact: true });
+  const original = await field.inputValue();
+  expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await dismiss.press('Enter');
+  await expect(copy).toBeFocused();
+  await expect(status).toBeEmpty();
+  await expect(select).toHaveCount(0);
+  await expect(dismiss).toHaveCount(0);
+  await expect(field).toHaveValue(original);
+
+  await copy.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(status).toHaveText(selected);
+  await page.keyboard.press('Escape');
+  await expect(copy).toBeFocused();
+  await expect(status).toBeEmpty();
+  await expect(dismiss).toHaveCount(0);
+  await expect(field).toHaveValue(original);
+  await expect(download).toBeVisible();
   await expect(worksheet.getByText('تم نسخ القالب.', { exact: true })).toHaveCount(0);
 });
 

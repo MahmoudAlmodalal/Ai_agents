@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Copy, Download } from 'lucide-react';
 import styles from './production.module.css';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_GATE_ID, PRODUCTION_OUTPUT_ID, PRODUCTION_WORKSHEETS, productionLessonCardPath, productionWorksheetCardPath, productionWorksheetContentsId } from '@/src/lib/productionAnchors';
@@ -46,6 +46,21 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
     }
   }
 
+  const showManual = status === 'selected' || status === 'manual';
+
+  function dismissManual() {
+    setStatus('idle');
+    copyButton.current?.focus();
+  }
+
+  function onManualEscape(event: KeyboardEvent<HTMLElement>) {
+    if (!showManual || event.key !== 'Escape' || event.nativeEvent.isComposing ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dismissManual();
+  }
+
   const notice = {
     idle: '',
     pending: 'جارٍ نسخ القالب…',
@@ -68,10 +83,14 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
             : current);
         }}
         onBlur={() => setStatus(current => current === 'selected' ? 'manual' : current)}
+        onKeyDown={onManualEscape}
       />
       <div className={styles.evidenceSheetActions}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={status === 'pending' || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
-        {(status === 'selected' || status === 'manual') && <button type="button" className={styles.secondary} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>}
+        {showManual && <>
+          <button type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>
+          <button type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={dismissManual}>إغلاق مساعدة النسخ اليدوي</button>
+        </>}
         {filename && <a className={`${styles.secondary} ${styles.worksheetDownload}`}
           download={filename}
           href={`data:text/plain;charset=utf-8,${encodeURIComponent(template)}`}
