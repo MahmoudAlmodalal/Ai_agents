@@ -239,18 +239,53 @@ test('the diagram source FAQ opens the answer and links to the exact downloadabl
 });
 
 test('the archive FAQ separates materials for a peer from browser records', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto('/faq#faq-question-course-archive');
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  const query = 'حزمة بدون سجلاتي';
+  await search.fill(query);
+  await search.press('Enter');
   const summary = page.locator('#faq-question-course-archive');
   await expect(summary).toBeFocused();
   const detail = summary.locator('..');
+  await expect(detail).not.toHaveAttribute('open', '');
+  await summary.press('Enter');
   await expect(detail).toHaveAttribute('open', '');
   await expect(detail).toContainText('ولا واحدة منهما تسترجع تقدّمك على جهاز ثاني');
-  await detail.getByRole('link', { name: 'افتح خيارات تنزيل الحزم' }).press('Enter');
-  await expect(page).toHaveURL('/dashboard');
+  const downloadEvents: string[] = [];
+  page.on('download', event => downloadEvents.push(event.suggestedFilename()));
+  const link = detail.getByRole('link', { name: 'انتقل لخيار مواد المسار فقط' });
+  await link.press('Enter');
+  await expect(page).toHaveURL('/dashboard#course-materials-download');
+  await expect(page.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeFocused();
   await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'تنزيل الحزمة مع سجلاتي', exact: true })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  expect(downloadEvents).toEqual([]);
+  await page.goBack();
+  await expect(search).toHaveValue(query);
+  await expect(link).toBeFocused();
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the archive FAQ can reach the individual template fallback without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/faq#faq-question-course-archive');
+    const summary = page.locator('#faq-question-course-archive');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await summary.locator('..').getByRole('link', { name: 'انتقل لخيار مواد المسار فقط' }).press('Enter');
+    await expect(page).toHaveURL('/dashboard#course-materials-download');
+    await expect(page.getByRole('heading', { name: 'مواد للمشاركة', exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true })).toBeDisabled();
+    await page.getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/templates#production-worksheets');
+    await expect(page.locator('#production-worksheets')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
 
 test('saved lessons link to the exact troubleshooting answer and back at mobile width', async ({ page }) => {
