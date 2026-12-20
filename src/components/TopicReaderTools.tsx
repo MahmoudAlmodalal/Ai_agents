@@ -341,6 +341,9 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
               ? 'ما بنطلب تحديث من هاي الصفحة لأنها أقدم من نسختك المحفوظة. خَلّي النسخة الموجودة زي ما هي. لما تكون متصل، أعد فتح الدرس من الموقع وقارن الرقمين من جديد.'
               : 'فتح أدوات الحفظ ما بيحدّث النسخة لحاله. اضغط «تحديث النسخة المحفوظة» وأنت متصل وانتظر تأكيد اكتمالها. إذا تعذّر التحديث، افحص النسخة السابقة من المحفوظات.'}
           </p>
+          {openedVersionIsOlder && !disconnected && <a href="/faq#faq-question-offline-restore" className={buttonClass}>
+            ليش تحديث الدرس المحفوظ متوقّف؟
+          </a>}
         </>
       )}
 

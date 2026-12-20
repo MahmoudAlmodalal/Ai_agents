@@ -3703,5 +3703,14 @@ test('a known newer saved lesson cannot be updated from the older open reader', 
   expect(await page.evaluate(() => Reflect.get(window, 'testOldReaderWrites'))).toBe(0);
   expect(await activeBundle(page)).toEqual(fixture);
   await expect(tools.getByRole('link', { name: 'اعرض نسخة هذا الدرس في المحفوظات', exact: true })).toHaveAttribute('href', '/saved#saved-lesson-' + TOPIC_SLUG);
+  const help = tools.getByRole('link', { name: 'ليش تحديث الدرس المحفوظ متوقّف؟', exact: true });
+  expect((await help.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await help.press('Enter');
+  await expect(page).toHaveURL('/faq#faq-question-offline-restore');
+  const answer = page.locator('#faq-question-offline-restore');
+  await expect(answer).toBeFocused();
+  await expect(answer.locator('..')).toHaveAttribute('open', '');
+  await expect(answer.locator('..')).toContainText('زر التحديث بيتعطّل من الصفحة الأقدم حتى لو أنت متصل');
+  expect(await activeBundle(page)).toEqual(fixture);
 });
