@@ -419,6 +419,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               </div>
             )}
             <div className="no-print mt-3 flex flex-wrap gap-2">
+              <a href={`#${READER_ANCHORS.print}`} className={projectActionClass}>ارجع لخيارات طباعة الدرس</a>
               {!!topic.steps?.length && <a href={`#${READER_ANCHORS.steps}`} className={projectActionClass}>ارجع من القائمة لخطوات التطبيق</a>}
               {hasContents && <BackToReaderContents />}
             </div>

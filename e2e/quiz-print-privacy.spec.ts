@@ -111,6 +111,20 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await choice.press('Space');
   await expect(choice).toBeChecked();
   await expect(guidance).toContainText('بخانات فارغة في الطباعة');
+  await page.evaluate(() => {
+    window.print = () => { document.body.dataset.printCalled = 'true'; };
+  });
+  const review = guidance.getByRole('link', { name: 'راجع علامات القائمة قبل الطباعة', exact: true });
+  const returnToPrint = checklist.getByRole('link', { name: 'ارجع لخيارات طباعة الدرس', exact: true });
+  await review.press('Enter');
+  await expect(checklist.getByRole('heading')).toBeFocused();
+  expect((await returnToPrint.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await returnToPrint.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-print');
+  await expect(guidance).toBeFocused();
+  await expect(guidance).toBeInViewport();
+  await expect(choice).toBeChecked();
+  await expect(page.locator('body')).not.toHaveAttribute('data-print-called');
   await expect(first).toBeChecked();
   expect(await stored()).toEqual(before);
 
@@ -120,6 +134,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await expect(count).toBeHidden();
   await expect(rowLabels.filter({ visible: true })).toHaveCount(5);
   await expect(choice).toBeHidden();
+  await expect(returnToPrint).toBeHidden();
   const firstPrintInput = checklist.getByRole('checkbox', { includeHidden: true }).first();
   await expect(firstPrintInput).toBeHidden();
   expect(await firstPrintInput.evaluate(input => (input as HTMLInputElement).checked)).toBe(true);
@@ -137,4 +152,28 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await expect(count).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('checklist and browser print guidance link both ways without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/project-idea-mvp#reader-print');
+    const guidance = page.getByRole('group', { name: 'طباعة هذا الدرس', exact: true });
+    const checklist = page.getByRole('region', { name: 'قائمة تحقق التطبيق', exact: true });
+    await guidance.getByRole('link', { name: 'راجع علامات القائمة قبل الطباعة', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/learn/project-idea-mvp#reader-checklist');
+    await expect(checklist.getByRole('heading')).toBeFocused();
+    const returnToPrint = checklist.getByRole('link', { name: 'ارجع لخيارات طباعة الدرس', exact: true });
+    expect((await returnToPrint.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await returnToPrint.press('Enter');
+    await expect(page).toHaveURL('/learn/project-idea-mvp#reader-print');
+    await expect(guidance).toBeFocused();
+    await expect(guidance).toBeInViewport();
+    await expect(guidance).toContainText('قائمة المتصفح');
+    await expect(guidance.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
