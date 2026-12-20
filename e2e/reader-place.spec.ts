@@ -410,3 +410,46 @@ for (const control of ['draft-link', 'reset'] as const) {
     }
   });
 }
+
+test('clearing recent visits keeps an explicitly saved reading place available inside the lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/project-idea-mvp');
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('reader-explanation');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  const key = 'ai-agents-reader-place-v1:project-idea-mvp';
+  const original = await page.evaluate(key => localStorage.getItem(key), key);
+  expect(original).toBeTruthy();
+
+  await page.goto('/');
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  await recent.getByRole('button', { name: 'مسح السجل', exact: true }).press('Enter');
+  const confirm = recent.getByRole('group', { name: 'تمسح القراءات الأخيرة؟' });
+  await expect(confirm).toHaveAccessibleDescription(/مواضع القراءة اللي حفظتها بإيدك بتضلّ محفوظة/);
+  await confirm.getByRole('button', { name: 'تأكيد المسح', exact: true }).press('Enter');
+  const result = page.getByText(/^تم مسح القراءات الأخيرة التي اخترتها/);
+  await expect(result).toBeFocused();
+  await expect(result).toContainText('مواضع القراءة اللي حفظتها بإيدك ما انمسحت');
+  await expect(recent).toHaveCount(0);
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(original);
+  const index = result.getByRole('link', { name: 'افتح فهرس الدروس', exact: true });
+  expect((await index.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  await expect(index).toBeFocused();
+  await index.press('Enter');
+  await expect(page).toHaveURL('/learn#learn-stage-index');
+  const first = page.getByRole('link', { name: 'افتح الموضوع 01: فكرة المشروع ونطاق النسخة الأولى (MVP)', exact: true });
+  await expect(first).toHaveAttribute('href', '/learn/project-idea-mvp');
+  await first.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp');
+
+  await picker.locator('summary').press('Enter');
+  const resume = picker.getByRole('link', { name: 'تابع من: الشرح الكامل', exact: true });
+  await resume.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp#reader-explanation');
+  await expect(page.locator('#reader-explanation')).toBeFocused();
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(original);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -48,7 +48,9 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   const notice = showsResult ? (
       <p ref={result} tabIndex={-1} className="no-print mb-5 rounded-xl border border-[var(--border-color)] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
         {clearState === 'cleared'
-          ? 'تم مسح القراءات الأخيرة التي اخترتها. القراءات الجديدة والمفضلة والمواضيع المحفوظة دون إنترنت لم تتغير.'
+          ? <>تم مسح القراءات الأخيرة التي اخترتها. مواضع القراءة اللي حفظتها بإيدك ما انمسحت. المفضلة والنسخ المحفوظة بدون نت ما تغيّرت.
+            <span className="mt-1 block text-xs leading-6">إذا بدك ترجع لموضع، افتح نفس الدرس من الفهرس واختَر «تابع من» داخل الدرس.</span>
+            <a href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس الدروس</a></>
           : clearState === 'absent'
             ? 'القراءات اللي اخترتها مش موجودة بالسجل الآن. ما انمسح إشي من هالتبويب.'
             : 'ألغيت المسح. ما في قراءات حديثة ظاهرة الآن.'}
@@ -126,7 +128,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         >
           <p id={confirmationId} className="text-sm font-bold">تمسح القراءات الأخيرة؟</p>
           <p id={scopeId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-            رح تمسح المواضيع المذكورة تحت فقط. المفضلة ونسخ الدروس بدون إنترنت ما بتتغيّر. لو انضاف موضوع مختلف من تبويب آخر بعد فتح التأكيد، رح يظل موجود.
+            رح تمسح المواضيع المذكورة تحت فقط. المفضلة ونسخ الدروس بدون إنترنت ما بتتغيّر. مواضع القراءة اللي حفظتها بإيدك بتضلّ محفوظة. لو انضاف موضوع مختلف من تبويب آخر بعد فتح التأكيد، رح يظل موجود.
           </p>
           <ul aria-label="الدروس المحددة للمسح" className="mt-2 list-disc space-y-1 ps-5 text-xs leading-6 text-[var(--text-main)]">
             {confirmedTopics.map(({ slug, title }) => <li key={slug}><bdi className="wrap-anywhere">{title}</bdi></li>)}
