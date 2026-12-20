@@ -24,7 +24,8 @@ for (const javaScriptEnabled of [true, false]) {
       const links = index.getByRole('link');
       await expect(links).toHaveCount(20);
       expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(20);
-      for (const link of await links.all()) {
+      const entries = await links.all();
+      for (const [position, link] of entries.entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await link.press('Enter');
@@ -33,11 +34,18 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(answer).toBeFocused();
         const details = answer.locator('..');
         if (!javaScriptEnabled && !(await details.evaluate(el => (el as HTMLDetailsElement).open))) await answer.press('Enter');
-        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة الإصدار' });
+        const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الإصدار', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await back.press('Enter');
-        await expect(page).toHaveURL('/learn/production/18#release-case-index');
-        await expect(index.getByRole('heading', { name: 'أمثلة قرار الإصدار', exact: true })).toBeFocused();
+        await expect(page).toHaveURL('/learn/production/18#release-index-link-' + fragment.slice(1));
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
+        const next = entries[position + 1];
+        if (next) {
+          await page.keyboard.press('Tab');
+          await expect(next).toBeFocused();
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {

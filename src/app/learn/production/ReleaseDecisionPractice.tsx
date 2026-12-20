@@ -81,6 +81,12 @@ const decisionCaseGroups = [
   },
 ] as const;
 
+const releaseIndexLinkId = (caseId: string) => `release-index-link-${caseId}`;
+
+function ReleaseExampleReturn({ caseId }: { caseId: string }) {
+  return <a href={`#${releaseIndexLinkId(caseId)}`} className={`${styles.secondary} mt-2`}>ارجع لنفس المثال في فهرس الإصدار</a>;
+}
+
 export function ReleaseDecisionPractice() {
   return (
     <section className={styles.workedTrace} aria-labelledby="release-practice-title">
@@ -109,7 +115,7 @@ export function ReleaseDecisionPractice() {
           {decisionCaseGroups.map(({ id, title, cases }) => (
             <section key={id} aria-labelledby={`release-case-group-${id}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
               <h4 id={`release-case-group-${id}`} className="mb-1 text-sm font-bold">{title}</h4>
-              <ul>{cases.map(([target, label]) => <li key={target}><a href={`#${target}`}>{label}</a></li>)}</ul>
+              <ul>{cases.map(([target, label]) => <li key={target}><a id={releaseIndexLinkId(target)} className={styles.jumpTarget} href={`#${target}`}>{label}</a></li>)}</ul>
             </section>
           ))}
         </div>
@@ -124,7 +130,7 @@ export function ReleaseDecisionPractice() {
         </dl>
         <a href={`/glossary#${CODE_ROLLBACK_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>اقرأ تعريف الرجوع عن إصدار الكود</a>
         {' '}
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId={RELEASE_CODE_ROLLBACK_ID} />
       </details>
 
       <details className={styles.releaseAnswer}>
@@ -152,7 +158,7 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب فحص التعديل بعد الرجوع</a>
           <a href="/learn/backend-database-deployment#compatible-column-rename" className={styles.secondary}>شوف كيف نختبر توافق النسختين وقت تغيير عمود</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-rollback-new-write" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -164,7 +170,7 @@ export function ReleaseDecisionPractice() {
         </dl>
         <p>إذا الترحيل شرط للإصدار، المعاينة وحدها ما بتكفي. المثال لتصميم الفحص، مش نتيجة تنفيذ.</p>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-3`}>افتح قالب توثيق معاينة الترحيل وتطبيقه</a>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId="release-migration-preview" />
       </details>
       <p><strong>فحص منفصل:</strong> فتحنا تطبيق الواجبات بنسختين مدعومتين على API الجديدة في Staging. النسخة الجديدة أظهرت الموعد. نسخة أقدم بتبويب مفتوح استلمت ردّ <code dir="ltr">200</code> لنفس الواجب، بس الموعد اختفى. ما في ترحيل قاعدة بيانات في هاي الحالة.</p>
       <details className={styles.releaseAnswer}>
@@ -173,7 +179,7 @@ export function ReleaseDecisionPractice() {
         <p><strong>لا. فحص التوافق فشل.</strong> الواجهة القديمة ما زالت مدعومة، وغياب الموعد نتيجة شفناها، مش حالة «لم تُفحص». أوقف النشر، راجع اسم الحقل في العقد، وأعد نفس الفحص على النسختين مع API المصحّحة. سجّل النتيجتين في خانة توافق الواجهة، مش في خانة ترحيل القاعدة.</p>
         <p><strong>خانة ترحيل القاعدة:</strong> اكتب «لا ينطبق» مع السبب: هذا الإصدار لا يتضمن ترحيلًا. لو فيه ترحيل مطلوب لكن ما جرّبته، اكتب «لم يُفحص» مع السبب. ولا وحدة تعني إن الفحص نجح.</p>
         <p><Link href="/learn/backend-architecture-api-contracts#api-old-client-example">شوف كيف تغيير اسم حقل JSON يكسر واجهة أقدم</Link>.</p>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId={RELEASE_COMPATIBILITY_STATUS_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-pdf-locale" className={styles.jumpTarget}>القائمة بالعربي، هل هيك تأكّدنا من ملف PDF؟</summary>
@@ -190,7 +196,7 @@ export function ReleaseDecisionPractice() {
           <p>في فحص مشروعك، اربط كل ملف بطلب التنزيل وسجّل اللغة المطلوبة واللغة اللي شفتها فعلًا داخل الملف. اسم الملف المتطابق أو بقاء معرّف الواجب ما بيثبت إنك فتحت نتيجة الطلب الجديد.</p>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق لغة الملف</a>
         </details>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId="release-pdf-locale" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-report-queued" className={styles.jumpTarget}>الخدمة قبلت طلب التقرير. هل صار الملف جاهزًا؟</summary>
@@ -210,7 +216,7 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق جاهزية التقرير</a>
           <a href="#release-pdf-locale" className={styles.secondary}>راجع فحص محتوى PDF بعد التنزيل</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-report-queued" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -224,7 +230,7 @@ export function ReleaseDecisionPractice() {
         <p>الملف والسجلات للتوضيح؛ ما شغّلنا تصديرًا حقيقيًا.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق صفوف التصدير</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-report-row-scope" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -240,7 +246,7 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص المعرّف</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-csv-id-preview" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -253,7 +259,7 @@ export function ReleaseDecisionPractice() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الجدولة</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-scheduled-report" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -264,7 +270,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>لو جرّبنا ودخلنا بحساب طالب؟</dt><dd>إذا الطالب المصرّح بإضافة واجب لقائمته استلم <bdi dir="ltr">403</bdi> وما انحفظ الواجب، الفحص فشل لهذا الدور. ما تخلط بين رفض متوقّع في اختبار صلاحيات ورفض عملية مسموحة حسب المتطلب.</dd></div>
           <div><dt>القرار</dt><dd>خلّي قرار الإصدار معلّق إذا رحلة الطالب ما انجرّبت. إذا انجرّبت وفشلت، أوقف النشر وراجع قاعدة الصلاحيات؛ لا تعطِ الطالب دور المشرف عشان يمرّ الاختبار. سجّل الدور المتوقع والنتيجة الفعلية لكل حساب اختبار.</dd></div>
         </dl>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId="release-student-role" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-first-save" className={styles.jumpTarget}>الطالب حفظ من قائمة فيها واجبات. هل أول حفظ جاهز؟</summary>
@@ -276,7 +282,7 @@ export function ReleaseDecisionPractice() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حالة أول حفظ</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-first-save" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -291,7 +297,7 @@ export function ReleaseDecisionPractice() {
         </dl>
         <a href={`/glossary#${RELEASE_FLAG_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف مفتاح التفعيل</a>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>سجّل الدور والإعداد مع نتيجة الفحص</a>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId={RELEASE_FLAG_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={RELEASE_SIDE_EFFECT_ID} className={styles.jumpTarget}>رجع الإصدار القديم. هل اختفت الإشعارات اللي أرسلها الجديد؟</summary>
@@ -302,7 +308,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>اللي كان بالطابور</dt><dd>مصيره بعد الرجوع غير مؤكّد. لا تفترض إنه انلغى، ولا تعيد إرساله بلا تحقق. طابق معرّف الإشعار مع سجلّ الإرسال وصندوق الاختبار قبل تسجيل النتيجة.</dd></div>
           <div><dt>دليل التراجع</dt><dd>سجّل نتيجة رجوع التطبيق منفصلة عن حالة كل إشعار. إذا شرط الرجوع منع الإرسال المكرّر أو المتأخر، ما تعتبره ناجحًا قبل فحصه في بيئة اختبار معزولة.</dd></div>
         </dl>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId={RELEASE_SIDE_EFFECT_ID} />
       </details>
 
       <details className={styles.releaseAnswer}>
@@ -353,7 +359,7 @@ export function ReleaseDecisionPractice() {
           <p>خلّي قرار التوسيع معلّق لحد ما يوجَد دليل من حالة النشر ورحلة جديدة على المسار المقصود بعد الانتقال. سجّل كل نتيجة ومعرّف نسختها المثبت. ما صار نشر أو فحص خدمة حقيقي في المثال.</p>
         </section>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId={observedBuildId} />
       </details>
 
       <details className={styles.releaseAnswer}>
@@ -365,7 +371,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>شو تسجّل؟</dt><dd>معرّف الكود، مرجع الحزمة اللي فحصتها وبصمتها، مرجع الحزمة المرشّحة، ونتيجة كل فحص أو «لم يُنفّذ». لا تربط النتيجة باسم الحزمة وحده. ما صار بناء أو نشر فعلي في المثال.</dd></div>
         </dl>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حزمة البناء الفعلية</a>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId="release-rebuilt-package" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-changed-config" className={styles.jumpTarget}>ما تغيّر الكود، بس تغيّر إعداد التوقيت. هل بيكفي الفحص القديم؟</summary>
@@ -379,7 +385,7 @@ export function ReleaseDecisionPractice() {
         <p>سجّل اسم الإعداد والإصدار المختبَر والقيمة غير الحسّاسة فقط. لا تنسخ ملف البيئة ولا بيانات حقيقية إلى التقرير.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الإعداد الذي جُرّب</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-changed-config" />
         </div>
       </details>
 
@@ -391,7 +397,7 @@ export function ReleaseDecisionPractice() {
           <div><dt>الجزء اللي جرّب النسخة المرشّحة</dt><dd>فشل واحد من ٥، أي ٢٠٪ من هذه العيّنة. على النسخة الحالية: صفر من ٩٥. المقارنة الصغيرة ما بتثبت سبب الفشل ولا إن النسبة رح تظل نفسها لما يتوسّع الإصدار.</dd></div>
           <div><dt>قرار التوسيع</dt><dd>وقّف التوسيع حسب الشرط المتّفق عليه. سجّل النسخة والنتيجة لكل مجموعة وراجع رحلة الفشل بدون بيانات حساسة. ما تستبدل شرط التوسيع بمتوسط عام مريح.</dd></div>
         </dl>
-        <a href={`#${decisionIndex}`} className={`${styles.secondary} mt-2`}>ارجع لفهرس أمثلة الإصدار</a>
+        <ReleaseExampleReturn caseId="release-cohort-expansion" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-keyboard-save" className={styles.jumpTarget}>الحفظ نجح بالماوس. هل رحلة الكيبورد جاهزة؟</summary>
@@ -404,7 +410,7 @@ export function ReleaseDecisionPractice() {
         <p><strong>ولو وصل التركيز للزر بس وقف الفحص قبل التفعيل؟</strong> في محاولة ثانية، وصل الطالب لزر «تأكيد» بالكيبورد، لكن انتهت جلسة الاختبار قبل ما يضغطه. سجّل «الوصول للزر نجح»، و«التفعيل والحفظ لم يُفحصا». لا تعتبر انتهاء الجلسة فشلًا للزر ولا نجاحًا للرحلة. إذا الرحلة كاملة شرط للنشر، اترك قرارها معلّق لحد ما تعيد الفحص.</p>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص الكيبورد</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-keyboard-save" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -417,7 +423,7 @@ export function ReleaseDecisionPractice() {
         </dl>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الحفظ المتزامن</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-overlapping-saves" />
         </div>
       </details>
       <details className={styles.releaseAnswer}>
@@ -431,7 +437,7 @@ export function ReleaseDecisionPractice() {
         <div className={styles.evidenceSheetActions}>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حدود الاستعادة</a>
           <a href="/learn/project-operations-runbook#restore-drill-title" className={styles.secondary}>راجع مثال قياس هدف الاستعادة</a>
-          <a href={`#${decisionIndex}`} className={styles.secondary}>ارجع لفهرس أمثلة الإصدار</a>
+          <ReleaseExampleReturn caseId="release-restore-missing-write" />
         </div>
       </details>
       <details className={styles.workshopHelp}>
