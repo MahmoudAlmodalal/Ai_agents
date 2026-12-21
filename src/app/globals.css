@@ -1268,4 +1268,4 @@ html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target, li[id
    A full glossary should not add one more Tab stop to every definition. */
 .glossary-index-return { display: none; }
 .glossary-definition:has(h2:target) .glossary-index-return { display: inline-flex; }
-html:has(#glossary-name-index:target) { scroll-behavior: auto; }
+html:has(#glossary-name-index:target, a[id^="glossary-index-entry-"]:target) { scroll-behavior: auto; }

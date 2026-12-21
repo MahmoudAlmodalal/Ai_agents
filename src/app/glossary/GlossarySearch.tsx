@@ -29,10 +29,12 @@ const glossaryReturn = createLocalNavigationReturn<{ anchor: string; query: stri
 const copyDefinitionClass = 'inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-md px-1 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const anchorClass = 'scroll-mt-24 target:rounded-sm target:outline-2 target:outline-offset-4 target:outline-[var(--focus-ring)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]';
 
-function BackToNamesIndex({ filtered }: { filtered: boolean }) {
-  return <a href="#glossary-name-index"
-    className="glossary-index-return min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
-    {filtered ? 'ارجع لفهرس نتائج البحث' : 'ارجع لفهرس أسماء المصطلحات'}
+const glossaryIndexEntry = (anchor: string) => `glossary-index-entry-${anchor}`;
+
+function BackToNamesIndex({ anchor, filtered }: { anchor: string; filtered: boolean }) {
+  return <a href={`#${glossaryIndexEntry(anchor)}`}
+    className="glossary-index-return no-print min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+    {filtered ? 'ارجع لنفس النتيجة في الفهرس' : 'ارجع لنفس المصطلح في الفهرس'}
   </a>;
 }
 
@@ -186,7 +188,7 @@ export default function GlossarySearch() {
         <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-5">
           {indexTerms.map(item => (
             <li key={item.anchor} className="min-w-0">
-              <a href={'#' + item.anchor} className="flex min-h-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <a id={glossaryIndexEntry(item.anchor)} href={'#' + item.anchor} className="flex scroll-mt-28 min-h-[44px] items-center rounded-md px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 <bdi dir="auto" className="min-w-0 [overflow-wrap:anywhere]">{'label' in item ? item.label : item.term}</bdi>
               </a>
             </li>
@@ -235,7 +237,7 @@ export default function GlossarySearch() {
             </Link>}
             {ready && <CopyPageLink path={`/glossary#${item.anchor}`} label={`رابط تعريف ${item.term}`} buttonClass={copyDefinitionClass} />}
             {firstMatchAnchor === item.anchor && renderEditSearch()}
-            {showIndex && <BackToNamesIndex filtered={filtered} />}
+            {showIndex && <BackToNamesIndex anchor={item.anchor} filtered={filtered} />}
           </div>
         </article>
       ))}
@@ -252,7 +254,7 @@ export default function GlossarySearch() {
               <Link href={item.href} data-glossary-result={item.anchor} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
               {ready && <CopyPageLink path={`/glossary#${item.anchor}`} label={`رابط تعريف ${item.label}`} buttonClass={copyDefinitionClass} />}
               {firstMatchAnchor === item.anchor && renderEditSearch()}
-              {showIndex && <BackToNamesIndex filtered={filtered} />}
+              {showIndex && <BackToNamesIndex anchor={item.anchor} filtered={filtered} />}
             </div>
           </aside>
         ))}

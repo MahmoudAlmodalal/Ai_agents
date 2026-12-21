@@ -69,16 +69,35 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
         const definition = heading.locator('xpath=ancestor::*[self::article or self::aside][1]');
-        const back = definition.getByRole('link', { name: 'ارجع لفهرس أسماء المصطلحات' });
-        await expect(page.getByRole('link', { name: 'ارجع لفهرس أسماء المصطلحات' })).toHaveCount(1);
+        const back = definition.getByRole('link', { name: 'ارجع لنفس المصطلح في الفهرس' });
+        await expect(page.getByRole('link', { name: 'ارجع لنفس المصطلح في الفهرس' })).toHaveCount(1);
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await back.press('Enter');
-        await expect(page).toHaveURL('/glossary#glossary-name-index');
-        await expect(summary).toBeFocused();
-        await expect(summary).toBeInViewport();
+        await expect(page).toHaveURL('/glossary#glossary-index-entry-' + id);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
         await expect(index).toBeVisible();
-        await expect(page.getByRole('link', { name: 'ارجع لفهرس أسماء المصطلحات' })).toHaveCount(0);
+        const following = link.locator('xpath=../following-sibling::li[1]/a');
+        if (await following.count()) {
+          await page.keyboard.press('Tab');
+          await expect(following).toBeFocused();
+        }
+        await expect(page.getByRole('link', { name: 'ارجع لنفس المصطلح في الفهرس' })).toHaveCount(0);
       }
+      const direct = await context.newPage();
+      await direct.goto('/glossary#erd');
+      const directIndex = direct.getByRole('navigation', { name: 'روابط التعريفات في القاموس', exact: true });
+      await expect(directIndex).toBeHidden();
+      await direct.getByRole('link', { name: 'ارجع لنفس المصطلح في الفهرس', exact: true }).press('Enter');
+      await expect(direct).toHaveURL('/glossary#glossary-index-entry-erd');
+      const erdEntry = directIndex.locator('a[href="#erd"]');
+      await expect(erdEntry).toBeFocused();
+      await expect(erdEntry).toBeInViewport();
+      await erdEntry.press('Enter');
+      const printReturn = direct.getByRole('link', { name: 'ارجع لنفس المصطلح في الفهرس', exact: true });
+      await expect(printReturn).toBeVisible();
+      await direct.emulateMedia({ media: 'print' });
+      await expect(printReturn).toBeHidden();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
@@ -105,11 +124,11 @@ test('a filtered glossary index jumps to any matching definition without resetti
   await expect(term).toBeFocused();
   await expect(term).toBeInViewport();
   await expect(search).toHaveValue('diagram');
-  const back = page.getByRole('link', { name: 'ارجع لفهرس نتائج البحث', exact: true });
+  const back = page.getByRole('link', { name: 'ارجع لنفس النتيجة في الفهرس', exact: true });
   await expect(back).toHaveCount(1);
   await back.press('Enter');
-  await expect(indexToggle).toBeFocused();
-  await expect(choice).toBeVisible();
+  await expect(choice).toBeFocused();
+  await expect(choice).toBeInViewport();
   await expect(search).toHaveValue('diagram');
   await search.press('Enter');
   await expect(page.getByRole('heading', { name: 'Activity Diagram', exact: true })).toBeFocused();
