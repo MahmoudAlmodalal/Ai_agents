@@ -929,10 +929,18 @@ test('lecture 19 shows different slow-attempt counts at the same average with no
     await expect(example.getByText('الفترة الأولى', { exact: true }).locator('..')).toContainText('المتوسط ٤٤٠ مللي ثانية؛ ٠ من ١٠٠ تجاوزت ثانيتين');
     await expect(example.getByText('الفترة الثانية', { exact: true }).locator('..')).toContainText('المتوسط لسه ٤٤٠ مللي ثانية؛ ٥ من ١٠٠ تجاوزت ثانيتين');
     await expect(example).toContainText('السبب لسه غير معروف');
+    const clocks = example.getByRole('region', { name: 'الخادم ردّ بنفس السرعة. وين طال انتظار الطالب؟' });
+    await expect(clocks).toBeVisible();
+    await expect(clocks).toContainText('١٨٠٠ مللي ثانية من الضغط حتى إرسال الطلب');
+    await expect(clocks).toContainText('لكنه ما بيحدّد السبب');
+    await expect(clocks).toContainText('لا تطرح وقتًا مطلقًا من ساعة الخادم من وقت ساعة المتصفّح');
+    await expect(clocks).toContainText('توزيع الانتظار غير معروف');
     const worksheet = page.getByText('افتح قالب توثيق نسبة الفشل', { exact: true });
     await worksheet.press('Enter');
     const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/تعريف حدّ البطء/);
+    await expect(blank).toHaveValue(/إذا قست زمن الخادم وزمن المتصفّح: .*بداية ونهاية كل قياس ومصدر ساعته.*ما رصدته قبل الإرسال/);
+    await expect(blank).not.toHaveValue(/١٨٠٠ مللي ثانية/);
     await expect(blank).not.toHaveValue(/٤٤٠ مللي ثانية/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
