@@ -39,7 +39,13 @@ test('clearing filtering reveals a hidden prompt without losing its query or dis
   expect(expectedCount).toBeGreaterThan(0);
   await expect(reveal).toHaveAccessibleDescription(/عدد النتائج بدون تصفية: .*الاحتفاظ بعبارة البحث وطريقة العرض/);
   expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await reveal.press('Enter');
+  await page.keyboard.down('Enter');
+  await expect(reveal).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(reveal).toBeFocused();
+  await expect(operation).toHaveValue('توليد مخطط');
+  await page.keyboard.press('Enter');
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('٢٦');
   await expect(operation).toHaveValue('all');

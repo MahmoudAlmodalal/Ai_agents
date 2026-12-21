@@ -310,7 +310,20 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <PromptCustomizerWidget />
         </div>
       ) : (
-        <div ref={catalogue} id={PROMPT_CATALOG_ID} tabIndex={-1} onClickCapture={rememberResult} className="space-y-6 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
+        <div ref={catalogue} id={PROMPT_CATALOG_ID} tabIndex={-1} onClickCapture={rememberResult}
+          onKeyDownCapture={event => {
+            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const target = event.target;
+            if (!(target instanceof HTMLElement)) return;
+            const recovery = target.closest('[data-prompt-search-recovery]');
+            if (event.key === 'Enter' && event.repeat && (recovery || target === searchInput.current || target.closest('a[href^="/prompts/"]'))) {
+              event.preventDefault();
+            }
+            if (event.key === 'Escape' && recovery) {
+              event.preventDefault();
+              searchInput.current?.focus();
+            }
+          }} className="space-y-6 scroll-mt-28 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)]">
           {ready ? <section className="mb-7 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5" aria-label="البحث والتصفية">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="min-w-0 sm:col-span-2 lg:col-span-2">
@@ -330,8 +343,8 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                       event.preventDefault();
                       clearQuery();
                     }
-                    if (event.key === 'Enter' && (query.trim() || hasActiveFilters)) {
-                      const first = catalogue.current?.querySelector<HTMLAnchorElement>('a[href^="/prompts/"]');
+                    if (event.key === 'Enter' && !event.repeat && (query.trim() || hasActiveFilters)) {
+                      const first = catalogue.current?.querySelector<HTMLElement>('a[href^="/prompts/"], [data-prompt-search-recovery]');
                       if (!first) return;
                       event.preventDefault();
                       first.focus({ preventScroll: true });
@@ -347,7 +360,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
               </span>
               <span id="prompt-search-hint" className="mt-1.5 block text-xs leading-6 text-[var(--text-muted)]">
                 «٢٦» يبحث عن الخطوة ٢٦. «برومبت ٢٦» يبحث عن رقم النص في المصدر.
-                <span className="block"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة، و<bdi dir="ltr">Escape</bdi> يمسح العبارة فقط.</span>
+                <span className="block"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لخيار بحث مناسب بدون تفعيله. <bdi dir="ltr">Escape</bdi> من خيار البحث بيرجعك للحقل بدون تغيير، ومن الحقل بيمسح العبارة فقط.</span>
               </span>
             </label>
             {query && <button type="button" onClick={clearQuery} aria-describedby="prompt-clear-search-help"
@@ -529,11 +542,11 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           <p id="prompt-no-results-help" className="mt-2 text-sm text-[var(--text-muted)]">{queryHiddenByFilters ? <>عدد النتائج بدون تصفية: <bdi dir="ltr">{hiddenMatchCount}</bdi>. اعرضها مع الاحتفاظ بعبارة البحث وطريقة العرض.</> : 'غيّر كلمات البحث أو أعد ضبط خيارات التصفية.'}</p>
           {suggestions.length > 0 && <div role="group" aria-label="أمثلة للبحث في البرومبتات" className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <span className="text-sm text-[var(--text-muted)]">{hasActiveFilters ? 'جرّب عبارة تطابق التصفية الحالية:' : 'جرّب رقم خطوة أو مصطلح:'}</span>
-            {suggestions.map(phrase => <button key={phrase} type="button" onClick={() => trySuggestion(phrase)}
+            {suggestions.map(phrase => <button key={phrase} type="button" data-prompt-search-recovery="" onClick={() => trySuggestion(phrase)}
               className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{phrase}</bdi></button>)}
           </div>}
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {queryHiddenByFilters && <button type="button" onClick={clearFilters} aria-describedby="prompt-no-results-help" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">اعرض نتائج البحث بدون تصفية</button>}
+            {queryHiddenByFilters && <button type="button" data-prompt-search-recovery="" onClick={clearFilters} aria-describedby="prompt-no-results-help" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">اعرض نتائج البحث بدون تصفية</button>}
             {hasActiveFilters && query.trim() && <button type="button" onClick={clearQuery} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">امسح عبارة البحث فقط</button>}
             <button type="button" onClick={resetFilters} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">إعادة ضبط البحث والتصفية</button>
           </div>

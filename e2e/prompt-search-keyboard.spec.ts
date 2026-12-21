@@ -20,15 +20,30 @@ for (const display of ['قائمة مرقّمة', 'شبكة']) {
   });
 }
 
-test('Enter keeps focus in prompt search when there is no result', async ({ page }) => {
+test('Enter offers a suggestion without applying it, and Escape returns to the exact query', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/prompts');
   const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
   await search.fill('عبارة غير موجودة zzyxx');
   await expect(page.getByRole('heading', { name: 'لا توجد نتائج مطابقة' })).toBeVisible();
-  await search.press('Enter');
+  const suggestion = page.getByRole('group', { name: 'أمثلة للبحث في البرومبتات' }).getByRole('button').first();
+  await page.keyboard.down('Enter');
+  await expect(suggestion).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
+  await expect(suggestion).toBeFocused();
+  await page.keyboard.press('Escape');
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('عبارة غير موجودة zzyxx');
+  await page.keyboard.press('Enter');
+  await expect(suggestion).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('٢٦');
+  await expect(page.locator('#prompt-catalog a[href^="/prompts/"]')).toHaveCount(1);
   await expect(page).toHaveURL('/prompts');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('the prompt search field has a touch-sized clear action that keeps filters and display', async ({ page }) => {
