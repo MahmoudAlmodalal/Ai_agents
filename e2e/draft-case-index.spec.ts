@@ -340,6 +340,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('طابق ردّان من ردّين راجعناهما، و٣ ردود لم تُراجع');
       await expect(example).toContainText('مش مخالف، ومش محاولة بلا رد');
       await expect(example).toContainText('قبل ما تشوف ردّه');
+      const saves = example.getByRole('region', { name: 'انحفظ اقتراحان. هل الحفظ يعني إنهم صح؟', exact: true });
+      await expect(saves.getByRole('listitem')).toHaveCount(2);
+      await expect(saves).toContainText('انحفظ مع موعد اخترعه الاقتراح');
+      await expect(saves).toContainText('الثاني لم يُراجع، فجودته غير معروفة');
+      await expect(saves).toContainText('٢ من ٤ انحفظوا، وردّان من ٣ ردود راجعناها طابقوا المعيار');
+      await expect(saves).toContainText('عدم الحفظ لحاله مش علامة غلط');
       await expect(example).toContainText('ما شغّلنا نموذجًا أو فحصنا الحفظ');
       const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق المراجعة الجزئية' });
       expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -352,7 +358,8 @@ for (const javaScriptEnabled of [true, false]) {
       const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toHaveValue(/إذا راجعت جزءًا من الردود:.*معرّفات ما روجع وكيف اختير.*ما بقي لم يُراجع/);
       await expect(source).toHaveValue(/الحالة: لم تُختبر/);
-      await expect(source).not.toHaveValue(/٥ من ٥|ردّان من ردّين/);
+      await expect(source).toHaveValue(/إذا سجّلت حفظ الاقتراحات:.*إجراء المستخدم، وحكم مستقل على الاقتراح الأصلي.*لم يُراجع/);
+      await expect(source).not.toHaveValue(/٥ من ٥|ردّان من ردّين|٢ من ٤ انحفظوا|مع موعد اخترعه الاقتراح/);
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
