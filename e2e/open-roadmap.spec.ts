@@ -312,9 +312,16 @@ test('a bare number only suggests a lesson when that exact lesson exists and the
   await expect(index.getByRole('status')).toContainText('في درس بنفس الرقم');
   await query.press('Enter');
   await expect(query).toHaveValue('۰۳۱');
+  await expect(offer).toBeFocused();
+  await expect(offer).toBeInViewport();
+  await expect(page).toHaveURL('/start#project-path');
+  await page.keyboard.press('Escape');
   await expect(query).toBeFocused();
+  await expect(query).toHaveValue('۰۳۱');
   expect((await offer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await offer.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(offer).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(query).toHaveValue('درس ۰۳۱');
   await expect(query).toBeFocused();
   await expect(page).toHaveURL('/start#project-path');

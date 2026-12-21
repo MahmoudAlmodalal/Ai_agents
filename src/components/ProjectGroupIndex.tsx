@@ -7,11 +7,17 @@ import { findProjectGroups, projectGroupIndex, type ProjectGroupLink } from '@/s
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
+function focusInView(target: HTMLElement | null | undefined) {
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ behavior: 'instant', block: 'center' });
+}
+
 export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLink[] }) {
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
   const resultList = useRef<HTMLUListElement>(null);
+  const suggestion = useRef<HTMLButtonElement>(null);
   const index = useMemo(() => projectGroupIndex(groups), [groups]);
   const results = query.trim() ? findProjectGroups(query, index) : groups;
   const bareNumber = results.length === 0 ? normalizeTopicNumber(query.trim()) : null;
@@ -22,7 +28,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
 
   function clearQuery() {
     setQuery('');
-    field.current?.focus();
+    focusInView(field.current);
   }
 
   return <nav aria-label="فهرس مجموعات خارطة المشروع" className="border-t border-[var(--border-color)] p-3 sm:p-4">
@@ -31,32 +37,36 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
       <div className="mt-1 flex flex-wrap gap-2">
         <input id="project-group-query" type="search" dir="auto" ref={field} value={query}
           onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
-            if (event.nativeEvent.isComposing || !query.trim()) return;
+            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query.trim()) return;
             if (event.key === 'Escape') {
               event.preventDefault();
               clearQuery();
             } else if (event.key === 'Enter') {
-              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>('a[href]');
+              const firstResult = resultList.current?.querySelector<HTMLAnchorElement>('a[href]') ?? suggestion.current;
               if (!firstResult) return;
               event.preventDefault();
-              firstResult.focus();
+              focusInView(firstResult);
             }
           }} autoComplete="off"
           placeholder="مثال: المخططات أو درس ٣١"
-          aria-describedby="project-group-query-hint"
-          className={`min-h-[44px] min-w-0 flex-1 basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm ${focus}`} />
+          aria-describedby="project-group-query-hint" aria-keyshortcuts="Enter Escape"
+          className={`min-h-[44px] min-w-0 flex-1 basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm [&::-webkit-search-cancel-button]:appearance-none ${focus}`} />
         {query && <button type="button" onClick={clearQuery}
           className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
       </div>
-      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته. بعد البحث، Enter ينقلك لأول نتيجة. من النتيجة، Escape بيرجعك لخانة البحث.</p>
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة أو للاقتراح بدون ما يفعّله. من النتيجة أو الاقتراح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث.</p>
       <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
         {results.length ? `المعروض: ${results.length} من ${groups.length} مجموعة.`
           : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
           : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
       </p>
-      {lessonSuggestion && <button type="button" onClick={() => {
+      {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={event => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        focusInView(field.current);
+      }} onClick={() => {
         setQuery(lessonSuggestion);
-        field.current?.focus();
+        focusInView(field.current);
       }} className={`mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>
         ابحث بصيغة «<BidiText text={lessonSuggestion} />»
       </button>}
@@ -64,9 +74,10 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
     <ul ref={resultList} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {results.map(group => <li key={group.anchor} className="min-w-0">
         <a href={`#${group.anchor}`} onKeyDown={event => {
-          if (event.key === 'Escape' && field.current) {
+          if (event.key === 'Escape' && field.current && !event.nativeEvent.isComposing &&
+              !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
             event.preventDefault();
-            field.current.focus();
+            focusInView(field.current);
           }
         }} className={`flex min-h-[44px] h-full items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-semibold leading-6 text-[var(--text-main)] hover:underline ${focus}`}>
           <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-xs font-bold text-[var(--primary)]"><bdi dir="ltr">{group.number}</bdi></span>
