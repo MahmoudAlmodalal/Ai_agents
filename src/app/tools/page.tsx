@@ -138,6 +138,10 @@ export default function ToolsPage() {
 
     return queryWords.every((word) => haystack.includes(word));
   });
+  const searchCountByCategory = new Map<AgentCategory, number>();
+  for (const match of queryMatches) {
+    searchCountByCategory.set(match.category, (searchCountByCategory.get(match.category) ?? 0) + 1);
+  }
   const shown = filter === 'all' ? queryMatches : queryMatches.filter(agent => agent.category === filter);
   const hiddenMatches = queryMatches.length - shown.length;
 
@@ -204,7 +208,7 @@ export default function ToolsPage() {
             </section>
           </header>
 
-          {ready && <div role="group" aria-label="تصفية حسب نوع الوكيل" className="mt-6 flex flex-wrap gap-2">
+          {ready && <div role="group" aria-label="تصفية حسب نوع الوكيل" aria-describedby="agent-category-count-help" className="mt-6 flex flex-wrap gap-2">
             {cats.map((c) => (
               <button
                 key={c}
@@ -220,10 +224,11 @@ export default function ToolsPage() {
                 }`}
               >
                 {c === 'all'
-                  ? `الكل (${AGENTS.length})`
-                  : `${AGENT_CATEGORY_LABELS[c]} (${AGENTS.filter((a) => a.category === c).length})`}
+                  ? `الكل (${queryMatches.length})`
+                  : `${AGENT_CATEGORY_LABELS[c]} (${searchCountByCategory.get(c) ?? 0})`}
               </button>
             ))}
+            <p id="agent-category-count-help" className="basis-full text-xs leading-6 text-[var(--text-muted)]">الأعداد بتبيّن كم وكيل بطابق بحثك في كل فئة. من غير بحث، بتعرض عدد بطاقات الفئة في الدليل.</p>
           </div>}
 
           <h2 ref={agentResultsHeading} id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>

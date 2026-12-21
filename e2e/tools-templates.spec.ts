@@ -2111,3 +2111,37 @@ test('Back from a worksheet restores the template filename suggestion and its or
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('ZZ-812');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('agent category totals reflect the shared query even outside the selected category', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const stages = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' });
+  const design = stages.getByRole('button', { name: /^التصميم/ });
+  await design.press('Enter');
+  const directory = page.getByRole('region', { name: 'دليل وكلاء البرمجة التكميلي' });
+  const filters = directory.getByRole('group', { name: 'تصفية حسب نوع الوكيل' });
+  const all = filters.getByRole('button', { name: /^الكل/ });
+  const cli = filters.getByRole('button', { name: /^وكيل طرفية CLI/ });
+  const ide = filters.getByRole('button', { name: /^بيئة IDE/ });
+  await expect(all).toHaveAccessibleName('الكل (13)');
+  await ide.press('Enter');
+  await search.fill('OpenCode');
+  await expect(filters).toHaveAccessibleDescription(/كم وكيل بطابق بحثك في كل فئة/);
+  await expect(ide).toHaveAccessibleName('بيئة IDE (0)');
+  await expect(ide).toHaveAttribute('aria-pressed', 'true');
+  await expect(cli).toHaveAccessibleName('وكيل طرفية CLI (1)');
+  await expect(all).toHaveAccessibleName('الكل (1)');
+  await expect(directory.locator('#agent-directory-results article')).toHaveCount(0);
+  const other = directory.getByRole('button', { name: 'اعرض النتائج في كل الفئات', exact: true });
+  await other.press('Enter');
+  await expect(all).toHaveAttribute('aria-pressed', 'true');
+  await expect(directory.getByRole('heading', { name: 'نتائج دليل الوكلاء', exact: true })).toBeFocused();
+  await expect(directory.locator('#agent-directory-results article')).toHaveCount(1);
+  await expect(directory.locator('#agent-directory-results article')).toContainText('OpenCode');
+  await expect(search).toHaveValue('OpenCode');
+  await expect(design).toHaveAttribute('aria-pressed', 'true');
+  await search.fill('');
+  await expect(all).toHaveAccessibleName('الكل (13)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
