@@ -34,6 +34,7 @@ const cases = [
 
 const observedBuildId = 'release-observed-build';
 const sampleCsv = 'assignment_id,title\r\n00017,واجب المختبر\r\n17,واجب القراءة\r\n';
+const multilineCsv = 'assignment_id,note\r\nHW-21,"راجع المسودة, ثم أكمل\r\nالفقرة الثانية"\r\nHW-22,تمت المراجعة\r\n';
 const decisionCaseGroups = [
   {
     id: 'candidate',
@@ -271,6 +272,16 @@ export function ReleaseDecisionPractice() {
           <div><dt>قرار الإصدار</dt><dd>إذا الفتح المباشر في برنامج الجداول شرط، خلّي القرار معلّق لحد ما تحقق الشرط. نجاح الاستيراد كنص، لو ثبت، دليل لطريقة ثانية فقط. الاستيراد كنص لم يُفحص في المثال.</dd></div>
         </dl>
         <p>العينة اصطناعية، مش ناتجة عن تصدير مشروع. لو جرّبتها، سجّل اسم البرنامج وطريقة الفتح والقيمة اللي ظهرت، بدل ما تفترض إن كل البرامج بتتصرف بنفس الطريقة.</p>
+        <details className={styles.workshopHelp}>
+          <summary className={styles.jumpTarget}>الملاحظة فيها فاصلة وسطر جديد. قديش عدد السجلات؟</summary>
+          <p><strong>عينة اصطناعية مستقلة:</strong> الملف أدناه فيه سطر عناوين وسجلّان. ملاحظة <bdi dir="ltr">HW-21</bdi> حقل واحد بين علامتَي اقتباس، وفيها فاصلة وكسر سطر. «الفقرة الثانية» جزء من نفس الحقل، مش سجلًا ثالثًا.</p>
+          <pre dir="ltr" tabIndex={0} aria-label="عينة CSV بحقل ممتد على سطرين" className="my-2 max-w-full overflow-x-auto rounded-lg border border-[var(--border-color)] p-2 text-start text-xs"><code>{multilineCsv.replace(/\r\n/g, '\n')}</code></pre>
+          <p>افحص بالبرنامج المطلوب إن الملف يطلع بسجلّين وعمودين، وإن قيمة <bdi dir="ltr">HW-21</bdi> احتفظت بالفاصلة والسطرين. العدّ حسب أسطر الملف أو تقسيم كل سطر عند كل فاصلة ما بكفي. إذا عدد السجلات طابق بس الملاحظة مبتورة، فحص المحتوى ما نجح. استيراد العينة في برنامجك لم يُفحص هون.</p>
+          <div className={styles.evidenceSheetActions}>
+            <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(multilineCsv)}`} download="assignment-multiline-sample.csv" className={styles.secondary}>نزّل عينة الحقل الممتد</a>
+            <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق السجلات والحقول</a>
+          </div>
+        </details>
         <div className={styles.evidenceSheetActions}>
           <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص المعرّف</a>

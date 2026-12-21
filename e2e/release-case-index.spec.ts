@@ -766,3 +766,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a multiline CSV fixture keeps one quoted note and two records distinguishable', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-csv-id-preview');
+    const summary = page.locator('#release-csv-id-preview');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const sub = summary.locator('..').getByText('الملاحظة فيها فاصلة وسطر جديد. قديش عدد السجلات؟', { exact: true });
+    await sub.press('Enter');
+    await expect(sub).toBeFocused();
+    const example = sub.locator('..');
+    await expect(example).toContainText('سطر عناوين وسجلّان');
+    await expect(example).toContainText('مش سجلًا ثالثًا');
+    const file = example.getByRole('link', { name: 'نزّل عينة الحقل الممتد' });
+    expect((await file.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [download] = await Promise.all([page.waitForEvent('download'), file.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('assignment-multiline-sample.csv');
+    const csv = readFileSync(await download.path(), 'utf8');
+    expect(csv).toBe('assignment_id,note\r\nHW-21,"راجع المسودة, ثم أكمل\r\nالفقرة الثانية"\r\nHW-22,تمت المراجعة\r\n');
+    expect(csv.replace(/\r\n/g, '\n')).toBe(await example.locator('pre').textContent());
+    await example.getByRole('link', { name: 'افتح قالب توثيق السجلات والحقول' }).press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(template).toHaveValue(/عدد السجلات والأعمدة المتوقّع والمقروء.*حكم العدد والمحتوى كلٌّ على حدة/);
+    await expect(template).not.toHaveValue(/HW-21/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
