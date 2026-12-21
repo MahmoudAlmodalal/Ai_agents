@@ -33,6 +33,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const done = clock.status === 'done';
   const phase = DEMO_PHASE_END_SECONDS.findIndex(end => clock.elapsed < end * 1000);
   const currentPhase = phases[phase];
+  const nextPhase = phase >= 0 ? phases[phase + 1] : undefined;
   const remaining = formatDemoSeconds(Math.ceil((DEMO_DURATION_MS - clock.elapsed) / 1000));
   const phaseRemaining = phase === -1 ? null : formatDemoSeconds(Math.ceil((DEMO_PHASE_END_SECONDS[phase] * 1000 - clock.elapsed) / 1000));
   const action = running ? 'وقّف مؤقتًا' : done ? 'ابدأ من جديد' : clock.status === 'paused' ? 'كمّل التدريب' : 'ابدأ التدريب';
@@ -155,8 +156,11 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       </div>}
       <aside id="demo-rehearsal-cue" aria-label="تلميح من المثال" hidden={!showCue} className="mt-3 rounded-xl border border-current p-3 text-sm">
         {currentPhase ? <>
-          <p className="font-bold">مثال للجزء الحالي: {currentPhase.title} <bdi dir="ltr">{DEMO_TIME_RANGES[phase]}</bdi></p>
+          <p className="font-bold">{clock.status === 'idle' ? 'أول جزء عند البدء:' : 'مثال للجزء الحالي:'} {currentPhase.title} <bdi dir="ltr">{DEMO_TIME_RANGES[phase]}</bdi></p>
           <p>{currentPhase.script}</p>
+          {nextPhase
+            ? <p className="mt-2"><strong>الجزء التالي:</strong> {nextPhase.title}، عند <bdi dir="ltr">{formatDemoSeconds(DEMO_PHASE_END_SECONDS[phase])}</bdi> من وقت العرض.</p>
+            : <p className="mt-2">هذا آخر جزء قبل نهاية الثلاث دقائق.</p>}
         </> : <p>انتهى التدريب. ابدأ من جديد إذا بدك تراجع الأجزاء.</p>}
       </aside>
     </>}
