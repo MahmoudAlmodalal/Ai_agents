@@ -996,3 +996,38 @@ test('holding Enter copies a lecture worksheet only once until a new press', asy
   await expect(panel).toHaveAttribute('open', '');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the sort direction label does not establish the order of displayed records', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-list-order');
+    const summary = page.locator('summary#qa-proof-list-order');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const region = example.getByRole('region', { name: 'زر الفرز صار «الأبعد أولًا». هل الصفوف تبدّلت؟' });
+    await expect(region.locator('bdi[dir="ltr"] code')).toHaveText(['S-R1', 'S-R2', 'S-R1 → S-R2', 'S-R2 → S-R1']);
+    await expect(region).toContainText('ترتيب «الأقرب أولًا» طابق');
+    await expect(region).toContainText('بس ترتيب الصفوف بهذا الاتجاه فشل');
+    await expect(region).toContainText('هاد فحص منفصل لم يُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق ترتيب القائمة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('summary#qa-evidence-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا بدّلت اتجاه الفرز:.*شارة اكتمال التحديث.*التسمية والتسلسل المتوقع والمشاهَد لكل اتجاه/);
+    await expect(field).not.toHaveValue(/S-R[12]|ترتيب الصفوف بهذا الاتجاه فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
+    ]);
+    expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
