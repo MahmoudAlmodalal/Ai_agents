@@ -56,7 +56,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const [manualSelected, setManualSelected] = useState(false);
   const [copyStatus, setCopyStatus] = useState<{ outcome: 'copied' | 'manual'; id: number } | null>(null);
   const [copyPending, setCopyPending] = useState(false);
-  const [download, setDownload] = useState<{ name: string; source: string; href: string } | null>(null);
+  const [download, setDownload] = useState<{ name: string; source: string; href: string | null } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
   const [showSimulatedError, setShowSimulatedError] = useState<boolean>(false);
 
@@ -76,7 +76,9 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const activeEditor = activeSource.editor;
   const extension = diagramSourceExtensions[activeSource.family];
   const filename = `${item.id}.${extension}`;
-  const downloadHref = download?.name === filename && download.source === activeCode ? download.href : null;
+  const currentDownload = download?.name === filename && download.source === activeCode ? download : null;
+  const downloadHref = currentDownload?.href;
+  const downloadFailed = currentDownload?.href === null;
   const isCurrentMermaid = activeSource.family === 'Mermaid';
   const isMermaidPreview = isCurrentMermaid && activeTab === 'preview';
   const diagramKey = `${item.id}-${selectedVariant}-${isDark ? 'dark' : 'light'}`;
@@ -93,7 +95,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
       setDownload({ name: filename, source: activeCode, href });
       return () => URL.revokeObjectURL(href);
     } catch {
-      setDownload(null);
+      setDownload({ name: filename, source: activeCode, href: null });
     }
   }, [activeCode, filename]);
 
@@ -323,6 +325,10 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
         </div>
       </div>
 
+      {downloadFailed && <p className="mx-3 mt-3 rounded-xl border border-[var(--border-color)] p-3 text-sm leading-7">
+        المتصفح ما قدر يجهّز ملف <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">{filename}</code></bdi> للتنزيل. افتح تبويب «كود المصدر» لتقرأ الكود أو تنسخه.
+      </p>}
+
       {item.sourceGuide && (
         <aside className="mx-3 mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
           <p id={sourceGuideId}>{item.sourceGuide.note}</p>
@@ -333,7 +339,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
       )}
 
       <p role="status" aria-label="حالة النسخ" className={manualCopy || copyPending ? 'px-4 pt-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-        {copyPending ? 'بانتظار انتهاء محاولة النسخ…' : manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : 'تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛ حدّده وانسخه يدويًا أو نزّل المصدر.') : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
+        {copyPending ? 'بانتظار انتهاء محاولة النسخ…' : manualCopy ? (manualSelected ? 'تعذّر النسخ التلقائي. تم تحديد الكود؛ انسخه يدويًا.' : ('تعذّر النسخ التلقائي. الكود ظاهر بالأسفل؛ حدّده وانسخه يدويًا' + (downloadHref ? ' أو نزّل المصدر.' : '.'))) : copied ? 'تم نسخ كود المخطط إلى الحافظة.' : ''}
       </p>
       {manualCopy && (
         <div className="px-4 pb-3 pt-2" onKeyDown={event => {

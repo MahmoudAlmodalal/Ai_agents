@@ -354,6 +354,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
   });
 
   test('keeps real source copying available if the browser refuses local download URLs', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.addInitScript(() => {
       Object.defineProperty(URL, 'createObjectURL', {
         value: () => { throw new DOMException('Blocked local URL', 'NotSupportedError'); },
@@ -368,6 +369,24 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await erd.getByRole('button', { name: 'نسخ كود ERD', exact: true }).click();
     await expect(erd.getByRole('status', { name: 'حالة النسخ' })).toContainText('تم نسخ');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+    const warning = erd.getByText(/المتصفح ما قدر يجهّز ملف/);
+    await expect(warning).toContainText('erd.dbml');
+    await expect(warning.locator('bdi')).toHaveAttribute('dir', 'ltr');
+    await erd.getByRole('button', { name: 'Mermaid', exact: true }).press('Enter');
+    await expect(warning).toContainText('erd.mmd');
+    await expect(warning).not.toContainText('erd.dbml');
+    await expect(erd.getByRole('link', { name: /تنزيل مصدر/ })).toHaveCount(0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async () => { throw new DOMException('Denied', 'NotAllowedError'); },
+      } });
+    });
+    await erd.getByRole('button', { name: 'نسخ كود ERD', exact: true }).press('Enter');
+    const status = erd.getByRole('status', { name: 'حالة النسخ', exact: true });
+    await expect(status).toContainText('تعذّر النسخ التلقائي');
+    await expect(status).not.toContainText('نزّل المصدر');
+    await expect(erd.getByRole('textbox', { name: 'كود المخطط للنسخ اليدوي' })).toHaveValue(await erd.locator('pre code').textContent() ?? '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('Diagram cards link directly to published topics in the path', async ({ page }) => {
@@ -1135,7 +1154,9 @@ test('the comparison downloads exactly each displayed source offline and updates
 test('the diagram matrix filters keep keyboard focus and expose horizontal scrolling at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/learn/diagram-lab');
-  await page.getByRole('tab', { name: /جدول المقارنة الشاملة/ }).press('Enter');
+  const matrixTab = page.getByRole('tab', { name: /جدول المقارنة الشاملة/ });
+  await expect(matrixTab).toBeEnabled();
+  await matrixTab.press('Enter');
   const panel = page.getByRole('tabpanel', { name: /جدول المقارنة الشاملة/ });
   const filters = panel.getByRole('group', { name: 'تصفية جدول المقارنة حسب الصيغة' });
   const all = filters.getByRole('button', { name: /الكل/ });
