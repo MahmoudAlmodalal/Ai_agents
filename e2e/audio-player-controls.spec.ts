@@ -454,3 +454,48 @@ test('the lesson introduction stays pending until the speech engine confirms pla
   await expect(status).toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('reduced-motion audio player appears without moving and closes back to its trigger', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.addInitScript(() => {
+    let speaking = false;
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      get speaking() { return speaking; },
+      speak(item: SpeechSynthesisUtterance) { speaking = true; item.dispatchEvent(new Event('start')); },
+      cancel() { speaking = false; },
+    } });
+    const frames: string[] = [];
+    Reflect.set(window, '__audioMotionFrames', frames);
+    const selector = 'aside[aria-label="مشغل القراءة الصوتية الذكية"]';
+    new MutationObserver(records => {
+      for (const record of records) {
+        const target = record.target;
+        const nodes = record.type === 'attributes' ? [target] : [...record.addedNodes];
+        for (const node of nodes) {
+          if (!(node instanceof HTMLElement)) continue;
+          const bar = node.matches(selector) ? node : node.querySelector<HTMLElement>(selector);
+          const style = bar?.getAttribute('style');
+          if (style && (style.includes('translateY') || (bar?.style.opacity && bar.style.opacity !== '1'))) frames.push(style);
+        }
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+  });
+  await page.goto('/');
+  const toggle = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await toggle.press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  await expect(player.getByRole('button', { name: 'إيقاف مؤقت', exact: true })).toBeVisible();
+  await expect(player).toHaveCSS('animation-name', 'none');
+  await expect(player).toHaveCSS('transform', 'none');
+  expect(await page.evaluate(() => Reflect.get(window, '__audioMotionFrames'))).toEqual([]);
+  const [wave] = await player.locator('[class*="equalizer-bar-"]').all();
+  await expect(wave).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => player.evaluate(el => getComputedStyle(el).animationName)).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(player).toHaveCSS('animation-name', 'none');
+  await player.getByRole('button', { name: 'إغلاق المشغل', exact: true }).press('Enter');
+  await expect(player).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+});

@@ -1290,7 +1290,6 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       </AnimatePresence>
 
       {/* 6. Floating Audio Narration Bar */}
-      <AnimatePresence>
       {isTTSActive && (
         <AudioPlayerBar
           currentTopic={ttsCurrentTopic}
@@ -1310,7 +1309,6 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           }}
         />
       )}
-      </AnimatePresence>
     </>
   );
 }

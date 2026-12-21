@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .player {
+    animation: audio-player-enter 220ms ease-out;
+  }
+}
+
+@keyframes audio-player-enter {
+  from { transform: translateY(12px); }
+  to { transform: none; }
+}

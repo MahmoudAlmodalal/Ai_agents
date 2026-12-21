@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import styles from './AudioPlayerBar.module.css';
 import { SkipBack, SkipForward, Play, Pause, Square, X } from 'lucide-react';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { TopicItem } from '@/src/types/topic.ts';
@@ -48,12 +48,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     !onPrev ? 'هذا أول موضوع بترتيب الدورة.' : !onNext ? 'هذا آخر موضوع بترتيب الدورة.' : 'السابق والتالي بيمشوا حسب ترتيب الدورة، مش نتائج البحث.';
 
   return (
-    <motion.aside
-      initial={{ y: 100, opacity: 0, x: '-50%' }}
-      animate={{ y: 0, opacity: 1, x: '-50%' }}
-      exit={{ y: 100, opacity: 0, x: '-50%' }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="fixed bottom-2.5 left-1/2 z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 sm:px-4 sm:py-3 backdrop-blur-md flex flex-wrap items-center justify-between gap-1 sm:gap-2 transition-[bottom] no-print audio-player-bar"
+    <aside
+      className={`${styles.player} fixed inset-x-0 bottom-2.5 mx-auto z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 sm:px-4 sm:py-3 backdrop-blur-md flex flex-wrap items-center justify-between gap-1 sm:gap-2 motion-safe:transition-[bottom] no-print audio-player-bar`}
       aria-label="مشغل القراءة الصوتية الذكية"
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
@@ -175,6 +171,6 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
       <p id={textHelpId} className="sr-only">فتح الشرح في نفس التبويب يوقف القراءة الصوتية.</p>
       <p id={speedHelpId} className="sr-only">تغيير السرعة يعيد القراءة من البداية. إذا القراءة موقوفة مؤقتًا، السرعة الجديدة بتتطبّق لما تستأنف.</p>
-    </motion.aside>
+    </aside>
   );
 };
