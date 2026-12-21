@@ -1207,6 +1207,13 @@ test('demo timing compares completed pairs without discarding unfinished trials'
     await expect(example.locator('dd').nth(0)).toContainText('الـ٦٠ ثانية هي حدّ الرصد، مش زمن حفظ');
     await expect(example.locator('dd').nth(1)).toContainText('اليدوي ٣ من ٣، وبمساعدة الوكيل ٢ من ٣');
     await expect(example).toContainText('مسار الإكمال اليدوي بعد التعثّر لم يُفحص');
+    const order = page.getByRole('region', { name: 'لو المسار الثاني أسرع مهما كان، شو بنستنتج؟', exact: true });
+    await expect(order.getByRole('listitem')).toHaveText([
+      'المتدرّب الأول: يدوي أولًا في ٥٠ ثانية، وبمساعدة الوكيل ثانيًا في ٣٠ ثانية.',
+      'المتدرّب الثاني: بمساعدة الوكيل أولًا في ٤٩ ثانية، ويدوي ثانيًا في ٣١ ثانية.',
+    ]);
+    await expect(order).toContainText('الحالتين ما بيثبتوا السبب');
+    await expect(order).toContainText('قياس المتابعة ما انعمل في المثال.');
     await summary.locator('..').getByRole('link', { name: 'افتح قالب توثيق مقارنة الزمن', exact: true }).press('Enter');
     const sheet = page.locator('summary#demo-case-study-worksheet');
     await expect(sheet).toBeFocused();
@@ -1214,7 +1221,8 @@ test('demo timing compares completed pairs without discarding unfinished trials'
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/لم تكتمل كل محاولات مقارنة الزمن:.*المكتمل من إجمالي كل مسار.*الحالات المشتركة المكتملة/);
-    await expect(field).not.toHaveValue(/٣ من ٣|٢ من ٣|٤٠، ٤٥/);
+    await expect(field).toHaveValue(/ترتيب مساري مقارنة الزمن:.*جاء أولًا وثانيًا لكل مشارك برمز.*لم يُقس/);
+    await expect(field).not.toHaveValue(/٣ من ٣|٢ من ٣|٤٠، ٤٥|٤٩ ثانية|٣١ ثانية/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter'),
