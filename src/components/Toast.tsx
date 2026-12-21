@@ -116,15 +116,23 @@ export const ToastContainer: React.FC<{
 
 function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss?: (id: string) => void }) {
   const element = useRef<HTMLDivElement>(null);
+  const pointerOver = useRef(false);
+  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
 
+  function updateHover(event: React.PointerEvent<HTMLDivElement>, hovering: boolean) {
+    if (event.pointerType === 'touch') return;
+    pointerOver.current = hovering;
+    setHovered(hovering);
+  }
+
   useEffect(() => {
-    if (!onDismiss || focused) return;
+    if (!onDismiss || focused || hovered) return;
     const timer = window.setTimeout(() => {
-      if (!element.current?.contains(document.activeElement)) onDismiss(toast.id);
+      if (!pointerOver.current && !element.current?.contains(document.activeElement)) onDismiss(toast.id);
     }, toast.duration ?? 3000);
     return () => window.clearTimeout(timer);
-  }, [focused, onDismiss, toast.duration, toast.id]);
+  }, [focused, hovered, onDismiss, toast.duration, toast.id]);
 
   function dismiss() {
     const target = toast.returnFocus;
@@ -138,6 +146,9 @@ function ToastItem({ toast, onDismiss }: { toast: ToastMessage; onDismiss?: (id:
   return (
     <div
       ref={element}
+      onPointerEnter={event => updateHover(event, true)}
+      onPointerLeave={event => updateHover(event, false)}
+      onPointerCancel={event => updateHover(event, false)}
       onFocus={() => setFocused(true)}
       onBlur={event => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);

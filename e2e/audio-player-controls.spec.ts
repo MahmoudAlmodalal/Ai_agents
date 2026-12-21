@@ -499,3 +499,29 @@ test('reduced-motion audio player appears without moving and closes back to its 
   await expect(player).toHaveCount(0);
   await expect(toggle).toBeFocused();
 });
+
+test('an audio help toast waits while hovered or keyboard-focused and does not steal focus on expiry', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.clock.install();
+  await page.addInitScript(() => Reflect.deleteProperty(window, 'speechSynthesis'));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  await opener.press('Enter');
+  const toast = page.getByRole('status').filter({ hasText: 'القراءة الصوتية غير متاحة في هذا المتصفح' });
+  await expect(toast).toBeVisible();
+  await toast.hover();
+  await page.clock.fastForward(7_000);
+  await expect(toast).toBeVisible();
+  await expect(opener).toBeFocused();
+  const dismiss = toast.getByRole('button', { name: 'إغلاق التنبيه', exact: true });
+  await dismiss.focus();
+  await page.mouse.move(1, 1);
+  await page.clock.fastForward(7_000);
+  await expect(dismiss).toBeFocused();
+  await expect(toast).toBeVisible();
+  await opener.focus();
+  await page.clock.fastForward(7_000);
+  await expect(toast).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
