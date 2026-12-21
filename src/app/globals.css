@@ -1030,9 +1030,13 @@ details.example-accordion > .example-body {
     content: none;
   }
 
-  /* A blank handout also omits the learner’s saved selection count. */
+  /* A blank handout replaces the personal count with a neutral caption. */
   body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-selection-count] {
-    visibility: hidden;
+    display: none !important;
+  }
+
+  body:has([data-print-blank-application-checklist]:checked) [data-application-checklist-blank-handout] {
+    display: block !important;
   }
 
   /* A handout with intentionally blank boxes does not describe this device’s session. */

@@ -54,7 +54,10 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
         البنود المحدّدة: {checklistNumber.format(selectedCount)} من {checklistNumber.format(items.length)}
       </p>
       {!ready && <p className="text-xs leading-6 text-[var(--text-muted)] print:hidden">يمكنك قراءة البنود، لكن تحديدها وحفظها يحتاج إلى تفعيل JavaScript.</p>}
-      {(!ready || storageStatus === 'loading') && <p className="hidden text-xs leading-6 print:block">خانات الطباعة فارغة لأن العلامات المحفوظة مش محمّلة، مش لأنها ممسوحة.</p>}
+      <p data-application-checklist-blank-handout="" className="hidden text-xs font-bold leading-6">
+        ورقة تطبيق فارغة: الخانات جاهزة للتعبئة، وما بتعرض اختيارات أي طالب.
+      </p>
+      {(!ready || storageStatus === 'loading') && <p data-application-checklist-print-limitation="" className="hidden text-xs leading-6 print:block">خانات الطباعة فارغة لأن العلامات المحفوظة مش محمّلة، مش لأنها ممسوحة.</p>}
       {ready && message && <p data-application-checklist-print-limitation="" className="hidden text-xs leading-6 print:block">
         الطباعة بتعرض حالة القائمة في الجلسة الحالية. ما بتأكد إن العلامات المحفوظة انقرأت أو إن التعديلات انحفظت.
       </p>}

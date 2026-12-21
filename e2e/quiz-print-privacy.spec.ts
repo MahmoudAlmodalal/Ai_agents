@@ -95,6 +95,8 @@ test('a blank print checklist leaves selected items and browser storage unchange
   const stored = () => page.evaluate(() => Object.keys(localStorage).filter(key => /checklist/i.test(key)).sort().map(key => [key, localStorage.getItem(key)]));
   const before = await stored();
   expect(before.length).toBeGreaterThan(0);
+  const blankCaption = checklist.getByText('ورقة تطبيق فارغة: الخانات جاهزة للتعبئة، وما بتعرض اختيارات أي طالب.', { exact: true });
+  await expect(blankCaption).toBeHidden();
   const mark = checklist.locator('.print-checklist-mark').first();
   const count = checklist.getByText(/البنود المحدّدة: ١ من ٥/);
   const rowLabels = checklist.locator('.application-checklist-row span:last-child');
@@ -104,6 +106,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await expect(mark).toBeVisible();
   expect(await markContent()).not.toBe('none');
   await expect(count).toBeVisible();
+  await expect(blankCaption).toBeHidden();
   await expect(rowLabels.filter({ visible: true })).toHaveCount(5);
   const markedPdf = await page.pdf({ path: testInfo.outputPath('lesson-marked-print-checklist.pdf'), preferCSSPageSize: true });
   expect(markedPdf.subarray(0, 5).toString()).toBe('%PDF-');
@@ -132,6 +135,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await expect(mark).toBeVisible();
   expect(await markContent()).toBe('none');
   await expect(count).toBeHidden();
+  await expect(blankCaption).toBeVisible();
   await expect(rowLabels.filter({ visible: true })).toHaveCount(5);
   await expect(choice).toBeHidden();
   await expect(returnToPrint).toBeHidden();
@@ -142,6 +146,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   await page.emulateMedia({ media: 'screen' });
   await expect(count).toBeVisible();
+  await expect(blankCaption).toBeHidden();
   await expect(first).toBeChecked();
   expect(await stored()).toEqual(before);
 
@@ -150,6 +155,7 @@ test('a blank print checklist leaves selected items and browser storage unchange
   await expect(mark).toBeVisible();
   expect(await markContent()).not.toBe('none');
   await expect(count).toBeVisible();
+  await expect(blankCaption).toBeHidden();
   await page.emulateMedia({ media: 'screen' });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
@@ -182,6 +188,7 @@ test('scriptless print labels blank checklist marks without changing a previousl
     await expect(guidance).toContainText('قائمة المتصفح');
     await expect(guidance.getByRole('button', { name: 'طباعة كملف PDF', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await expect(checklist.locator('[data-application-checklist-blank-handout]')).toBeHidden();
     const printNotice = checklist.getByText('خانات الطباعة فارغة لأن العلامات المحفوظة مش محمّلة، مش لأنها ممسوحة.', { exact: true });
     await expect(printNotice).toBeHidden();
     await page.emulateMedia({ media: 'print' });
@@ -253,6 +260,7 @@ for (const failure of ['read', 'write'] as const) {
     await page.emulateMedia({ media: 'print' });
     await expect(diagnostic).toBeHidden();
     await expect(sessionNote).toBeHidden();
+    await expect(checklist.locator('[data-application-checklist-blank-handout]')).toBeVisible();
     await expect(count).toBeHidden();
     await expect(checklist.locator('.print-checklist-mark').filter({ visible: true })).toHaveCount(5);
     expect(await markContent()).toBe('none');
