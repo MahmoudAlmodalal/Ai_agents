@@ -5,16 +5,18 @@ import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID } from '@/src/lib/productionAncho
 import { DEMO_DURATION_MS, DEMO_PHASE_END_SECONDS, DEMO_TIME_RANGES, formatDemoSeconds } from '@/src/lib/demoTiming';
 import styles from './production.module.css';
 
-type Clock =
-  | { status: 'idle' | 'paused' | 'done'; elapsed: number; hadPause: boolean }
-  | { status: 'running'; elapsed: number; start: number; carried: number; hadPause: boolean };
+type Clock = { elapsed: number; hadPause: boolean; pausedMs: number } & (
+  | { status: 'idle' | 'done' }
+  | { status: 'paused'; pauseStartedAt: number }
+  | { status: 'running'; start: number; carried: number }
+);
 
-const idleClock: Clock = { status: 'idle', elapsed: 0, hadPause: false };
+const idleClock: Clock = { status: 'idle', elapsed: 0, hadPause: false, pausedMs: 0 };
 
 function updateClock(clock: Clock, now: number): Clock {
   if (clock.status !== 'running') return clock;
   const elapsed = Math.min(DEMO_DURATION_MS, clock.carried + Math.max(0, now - clock.start));
-  return elapsed === DEMO_DURATION_MS ? { status: 'done', elapsed, hadPause: clock.hadPause } : { ...clock, elapsed };
+  return elapsed === DEMO_DURATION_MS ? { status: 'done', elapsed, hadPause: clock.hadPause, pausedMs: clock.pausedMs } : { ...clock, elapsed };
 }
 
 type Phase = { title: string; script: string };
@@ -64,10 +66,17 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     setClock(current => {
       if (current.status === 'running') {
         const updated = updateClock(current, now);
-        return updated.status === 'done' ? updated : { status: 'paused', elapsed: updated.elapsed, hadPause: true };
+        return updated.status === 'done' ? updated : {
+          status: 'paused', elapsed: updated.elapsed, hadPause: true, pausedMs: updated.pausedMs, pauseStartedAt: now,
+        };
       }
-      const carried = current.status === 'done' ? 0 : current.elapsed;
-      return { status: 'running', elapsed: carried, start: now, carried, hadPause: current.status === 'done' ? false : current.hadPause };
+      if (current.status === 'paused') {
+        return {
+          status: 'running', elapsed: current.elapsed, start: now, carried: current.elapsed,
+          hadPause: true, pausedMs: current.pausedMs + Math.max(0, now - current.pauseStartedAt),
+        };
+      }
+      return { ...idleClock, status: 'running', start: now, carried: 0 };
     });
   }
 
@@ -136,7 +145,10 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
         <h4 className="font-bold">راجع التدريب قبل العرض</h4>
         <p>اكتب شو قدرت تعرضه فعليًا، وشو ضل خارج الوقت. اختَر جزءًا واحدًا تختصره بالمحاولة الجاية، أو اذكر بوضوح إنك ما عرضته بدل ما تحسبه ضمن العرض.</p>
         {clock.hadPause
-          ? <p>وقّفت العدّ أثناء هالتدريب. الثلاث دقائق هون وقت العدّ فقط؛ وقت التوقّف مش محسوب. إذا بدك تتأكّد إن العرض بينفع بثلاث دقائق متواصلة، جرّبه مرة ثانية بدون ما توقّف العدّ.</p>
+          ? <>
+            <p>وقّفت العدّ أثناء هالتدريب. الثلاث دقائق هون وقت العدّ فقط؛ وقت التوقّف مش محسوب. إذا بدك تتأكّد إن العرض بينفع بثلاث دقائق متواصلة، جرّبه مرة ثانية بدون ما توقّف العدّ.</p>
+            <p className="mt-1 font-bold">مجموع وقت التوقّف خارج العدّ: <bdi dir="ltr" className="font-mono tabular-nums">{formatDemoSeconds(Math.floor(clock.pausedMs / 1000))}</bdi> <span className="font-normal">(دقائق:ثوانٍ)</span></p>
+          </>
           : <p>العدّ مشي بدون ما توقّفه. إذا سكتّ أو انشغلت خلاله، المؤقّت ما بيقدر يعرف؛ وثّق شو عرضت فعلًا.</p>}
         <p>انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات. ما انكتب شي تلقائيًا في القالب.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>افتح قالب العرض لتدوّن ملاحظاتك</a>

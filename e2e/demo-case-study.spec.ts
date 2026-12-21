@@ -143,6 +143,11 @@ test('the rehearsal clock pauses, changes demo phases, stops at three minutes an
   await rehearsal.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
   await page.clock.fastForward(70_000);
   await expect(status).toHaveText('الآن: اربط القرار بدليل');
+  await rehearsal.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
+  const secondPause = await time.textContent();
+  await page.clock.fastForward(35_000);
+  await expect(time).toHaveText(secondPause!);
+  await rehearsal.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
   await page.clock.fastForward(55_000);
   await expect(status).toHaveText('الآن: اذكر الحدود والخطوة الجاية');
   await page.clock.fastForward(31_000);
@@ -153,6 +158,9 @@ test('the rehearsal clock pauses, changes demo phases, stops at three minutes an
   await expect(rehearsal.getByRole('heading', { name: 'راجع التدريب قبل العرض' })).toBeVisible();
   await expect(rehearsal).toContainText('انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات');
   await expect(rehearsal).toContainText('وقت التوقّف مش محسوب');
+  const stoppedTime = rehearsal.getByText(/مجموع وقت التوقّف خارج العدّ/);
+  await expect(stoppedTime.locator('bdi')).toHaveText(/^1:3[56]$/);
+  await expect(stoppedTime.locator('bdi')).toHaveAttribute('dir', 'ltr');
   await expect(rehearsal).not.toContainText('العدّ مشي بدون ما توقّفه');
   expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await review.press('Enter');
@@ -172,6 +180,7 @@ test('the rehearsal clock pauses, changes demo phases, stops at three minutes an
   await expect(rehearsal.getByRole('button', { name: 'ابدأ التدريب' })).toBeFocused();
   await expect(time).toContainText('3:00');
   await expect(review).toHaveCount(0);
+  await expect(stoppedTime).toHaveCount(0);
   await expect(part).toContainText('0:25');
   await expect(status).toHaveText('المؤقّت لسه ما بلّش.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
