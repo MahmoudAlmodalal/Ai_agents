@@ -283,9 +283,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   };
 
   // Zoom handlers
-  const handleZoomIn = () => setZoomLevel((prev) => Math.min(prev + 0.2, 2.5));
-  const handleZoomOut = () => setZoomLevel((prev) => prev <= 0.5 ? prev : Math.max(prev - 0.2, 0.5));
-  const handleResetZoom = () => setZoomLevel(1);
+  const handleZoomIn = () => { if (readyToInspect) setZoomLevel((prev) => Math.min(prev + 0.2, 2.5)); };
+  const handleZoomOut = () => { if (readyToInspect) setZoomLevel((prev) => prev <= 0.5 ? prev : Math.max(prev - 0.2, 0.5)); };
+  const handleResetZoom = () => { if (readyToInspect) setZoomLevel(1); };
 
   function handleFitWidth() {
     const canvas = containerRef.current;
@@ -338,9 +338,11 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             {/* Zoom In */}
             <button
               onClick={handleZoomIn}
-              className={`${toolButton} rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)] transition-all cursor-pointer flex items-center justify-center font-bold text-sm`}
+              aria-disabled={!readyToInspect || undefined}
+              className={`${toolButton} aria-disabled:cursor-not-allowed aria-disabled:opacity-60 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)] transition-all cursor-pointer flex items-center justify-center font-bold text-sm`}
               title="تكبير (Zoom In)"
               aria-label="تكبير المخطط"
+              aria-describedby={!readyToInspect ? downloadHintId : undefined}
             >
               +
             </button>
@@ -348,10 +350,11 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             {/* Zoom Reset */}
             <button
               onClick={handleResetZoom}
-              className={`${toolButton} px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-all cursor-pointer flex items-center justify-center font-mono text-xs`}
+              aria-disabled={!readyToInspect || undefined}
+              className={`${toolButton} aria-disabled:cursor-not-allowed aria-disabled:opacity-60 px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-all cursor-pointer flex items-center justify-center font-mono text-xs`}
               title="إعادة ضبط المقياس 100%"
               aria-label="إعادة ضبط المقياس"
-              aria-describedby={zoomDescriptionId}
+              aria-describedby={readyToInspect ? zoomDescriptionId : `${zoomDescriptionId} ${downloadHintId}`}
             >
               {Math.round(zoomLevel * 100)}%
             </button>
@@ -359,9 +362,11 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             {/* Zoom Out */}
             <button
               onClick={handleZoomOut}
-              className={`${toolButton} rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)] transition-all cursor-pointer flex items-center justify-center font-bold text-sm`}
+              aria-disabled={!readyToInspect || undefined}
+              className={`${toolButton} aria-disabled:cursor-not-allowed aria-disabled:opacity-60 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)] transition-all cursor-pointer flex items-center justify-center font-bold text-sm`}
               title="تصغير (Zoom Out)"
               aria-label="تصغير المخطط"
+              aria-describedby={!readyToInspect ? downloadHintId : undefined}
             >
               -
             </button>
@@ -427,8 +432,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             </button>
           </div>
         </div>
-        {!svgContent && <p id={downloadHintId} className="w-full text-xs leading-6 text-[var(--text-muted)]">
-          تنزيل الصورة متاح بعد ما تظهر معاينة المنظور المختار. الكود متاح من زر الكود.
+        {!readyToInspect && <p id={downloadHintId} className="w-full text-xs leading-6 text-[var(--text-muted)]">
+          التكبير والتصغير بعد ظهور المعاينة، وكذلك تنزيل الصورة. الكود متاح من زر الكود.
         </p>}
         <p className="w-full text-sm leading-6 text-[var(--text-muted)]" aria-live="polite">
           <strong className="text-[var(--text-main)]">{currentPerspective?.label}:</strong> {currentPerspective?.description}

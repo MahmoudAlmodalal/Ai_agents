@@ -17,6 +17,16 @@ test('a lesson exposes source before rendering and lets the keyboard request its
   const rendered = diagram.locator('.mermaid-zoombox svg');
   await expect(rendered).toHaveCount(0);
   await expect(diagram.getByRole('button', { name: 'لائم عرض المخطط' })).toBeDisabled();
+  const zoom = diagram.getByRole('button', { name: 'تكبير المخطط', exact: true });
+  const shrink = diagram.getByRole('button', { name: 'تصغير المخطط', exact: true });
+  const reset = diagram.getByRole('button', { name: 'إعادة ضبط المقياس', exact: true });
+  await zoom.press('Enter');
+  await expect(zoom).toBeFocused();
+  await expect(reset).toHaveText('100%');
+  await expect(zoom).toHaveAttribute('aria-disabled', 'true');
+  await expect(shrink).toHaveAttribute('aria-disabled', 'true');
+  await expect(reset).toHaveAttribute('aria-disabled', 'true');
+  await expect(zoom).toHaveAccessibleDescription(/التكبير والتصغير بعد ظهور المعاينة/);
   await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
   await expect(diagram.locator('pre')).toContainText('flowchart');
   await expect(rendered).toHaveCount(0);
@@ -25,6 +35,11 @@ test('a lesson exposes source before rendering and lets the keyboard request its
   await expect(viewport).toBeFocused();
   await expect(rendered).toBeVisible();
   await expect(diagram.locator('pre')).toContainText('flowchart');
+  await expect(zoom).toBeEnabled();
+  await zoom.press('Enter');
+  await expect(reset).toHaveText('120%');
+  await reset.press('Enter');
+  await expect(reset).toHaveText('100%');
 });
 
 test('a browser without IntersectionObserver still renders the lesson diagram', async ({ page }) => {
@@ -63,7 +78,11 @@ test('a pending perspective cannot download the previous diagram under a new nam
   await expect(viewport).toHaveAttribute('aria-busy', 'true');
   await expect(svg).toHaveCount(0);
   await expect(download).toBeDisabled();
-  await expect(download).toHaveAccessibleDescription(/بعد ما تظهر معاينة المنظور المختار/);
+  await expect(download).toHaveAccessibleDescription(/بعد ظهور المعاينة، وكذلك تنزيل الصورة/);
+  const inProgressZoom = diagram.getByRole('button', { name: 'تكبير المخطط', exact: true });
+  await expect(inProgressZoom).toHaveAttribute('aria-disabled', 'true');
+  await inProgressZoom.press('Enter');
+  await expect(diagram.getByRole('button', { name: 'إعادة ضبط المقياس', exact: true })).toHaveText('100%');
   await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
   const codePanel = diagram.locator('pre');
   await expect(codePanel).toContainText('sequenceDiagram');
