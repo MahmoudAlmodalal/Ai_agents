@@ -69,7 +69,7 @@ export function DiagramChoicePractice({ openDiagram }: {
           {reading ? 'انتقل لاختيار المخطط تفاعليًا' : 'اقرأ التفسير بدون اختيار'}
         </button>
         <p id="diagram-choice-mode-help" className="text-sm leading-7 text-[var(--text-muted)]">
-          {reading ? 'وضع القراءة: افتح تفسير كل سؤال لحاله. لما ترجع للتمرين، اختياراتك بهالصفحة بتضل زي ما هي.' : 'بتقدر تقرأ التفسيرات وبعدين ترجع لنفس اختياراتك بهالصفحة.'}
+          {reading ? 'وضع القراءة: افتح تفسير كل سؤال لحاله. تبديل الوضع ما بيمسح اختياراتك ولا بيسكّر التفسير اللي فتحته.' : 'بتقدر تقرأ التفسيرات وبعدين ترجع لنفس اختياراتك بهالصفحة.'}
         </p>
       </div>}
       <div ref={cases} className="grid gap-3 sm:grid-cols-2">
@@ -80,7 +80,7 @@ export function DiagramChoicePractice({ openDiagram }: {
             <div key={item.id} className="min-w-0 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-labelledby={`diagram-choice-${item.id}`}>
               <h3 id={`diagram-choice-${item.id}`} className="font-bold">{item.heading}</h3>
               <p className="text-sm leading-7">{item.scenario}</p>
-              {interactive ? <>
+              {interactive && <>
               <div className="flex flex-wrap gap-2">
                 {(['sequence', 'state'] as const).map(value => (
                   <button key={value} type="button" aria-pressed={choice === value} onClick={() => setChoices(prev => ({ ...prev, [item.id]: value }))}
@@ -96,15 +96,14 @@ export function DiagramChoicePractice({ openDiagram }: {
                   {item.answer === 'sequence' ? 'افتح بطاقة Sequence' : 'افتح بطاقة State'}
                 </a>
               )}
-              </> : (
-                <details suppressHydrationWarning className="rounded-lg border border-[var(--border-color)] p-2">
-                  <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح التفسير</summary>
-                  <p className="text-sm leading-7"><BidiText text={item.correct} /></p>
-                  <a href={`#diagram-${item.answer}`} className="inline-flex min-h-[44px] items-center rounded-lg font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    {item.answer === 'sequence' ? 'افتح بطاقة Sequence' : 'افتح بطاقة State'}
-                  </a>
-                </details>
-              )}
+              </>}
+              <details hidden={interactive} suppressHydrationWarning className="rounded-lg border border-[var(--border-color)] p-2">
+                <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح التفسير</summary>
+                <p className="text-sm leading-7"><BidiText text={item.correct} /></p>
+                <a href={`#diagram-${item.answer}`} className="inline-flex min-h-[44px] items-center rounded-lg font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  {item.answer === 'sequence' ? 'افتح بطاقة Sequence' : 'افتح بطاقة State'}
+                </a>
+              </details>
             </div>
           );
         })}

@@ -1021,7 +1021,9 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(links).toHaveCount(8);
       const filter = page.getByRole('button', { name: 'Mermaid (6)', exact: true });
       if (javaScriptEnabled) {
+        await expect(filter).toBeEnabled();
         await filter.press('Enter');
+        await expect(filter).toHaveAttribute('aria-pressed', 'true');
         await expect(links).toHaveCount(6);
         await expect(index.locator('a[href="#diagram-use-case"]')).toHaveCount(0);
       }

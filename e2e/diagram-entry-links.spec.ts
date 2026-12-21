@@ -530,7 +530,9 @@ test('diagram practice preserves an explanation opened before scripts are ready'
   await expect(nativeLink).toBeFocused();
   await switchMode.press('Enter');
   await expect(practice.getByRole('heading', { level: 2 })).toBeFocused();
-  await expect(details).toHaveCount(0);
+  await expect(details).toBeHidden();
+  await expect(details).toHaveAttribute('open', '');
+  await expect(nativeLink).toHaveCount(0);
   const select = question.getByRole('button', { name: 'Sequence', exact: true });
   await expect(select).toHaveAttribute('aria-pressed', 'false');
   await select.press('Enter');
@@ -703,6 +705,10 @@ test('an interactive diagram learner can read explanations and return to both un
   await expect(messagesChoice).toHaveAttribute('aria-pressed', 'true');
   await expect(stateChoice).toHaveAttribute('aria-pressed', 'true');
   await expect(lifecycle.getByRole('status')).toContainText('ممكن ترسم رسائل الموافقة');
+  await reading.press('Enter');
+  await expect(heading).toBeFocused();
+  await expect(solution.locator('..')).toHaveAttribute('open', '', { timeout: 1200 });
+  await expect(message.getByText('افتح التفسير', { exact: true }).locator('..')).not.toHaveAttribute('open');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
   await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
