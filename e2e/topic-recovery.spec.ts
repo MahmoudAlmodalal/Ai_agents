@@ -433,6 +433,22 @@ test('a broad recovery query can show more than five matches and return to the c
   await expect(close).toHaveAttribute('aria-expanded', 'true');
   await expect(sixth).toBeFocused();
   await expect(sixth).toBeInViewport();
+  await page.keyboard.down('Escape');
+  try {
+    await expect(search).toBeFocused();
+    await page.keyboard.down('Escape');
+  } finally {
+    await page.keyboard.up('Escape');
+  }
+  await expect(search).toBeInViewport();
+  await expect(search).toHaveValue('project');
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
+  await expect(sixth).toBeVisible();
+  await expect(page).toHaveURL(route);
+  await close.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('project');
+  await expect(close).toHaveAttribute('aria-expanded', 'true');
   await close.press('Enter');
   await expect(open).toBeFocused();
   await expect(links).toHaveCount(5);

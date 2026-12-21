@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import Link from 'next/link';
 import { Search } from 'lucide-react';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
@@ -11,6 +11,11 @@ import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonReco
 const MAX_SHOWN = 5;
 const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function isPlainEscape(event: KeyboardEvent) {
+  return event.key === 'Escape' && !event.nativeEvent.isComposing &&
+    !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
 
 export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topics: RecoveryTopic[]; prompts: RecoveryPrompt[]; aliases: RecoveryAliases; groups: RecoveryGroups }) {
   const [failedPath, setFailedPath] = useState('');
@@ -81,7 +86,15 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
         ? `عدد الدروس المطابقة: ${results.length}.`
         : 'لم نجد درسًا مطابقًا. جرّب كلمة من العنوان أو افتح فهرس الموضوعات أدناه.';
 
-  return <section ref={panel} aria-labelledby="recovery-search-title" className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
+  return <section ref={panel} aria-labelledby="recovery-search-title" className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5"
+    onKeyDown={event => {
+      if (!ready || !isPlainEscape(event) || !(event.target instanceof Element) ||
+          !event.target.closest('[data-recovery-result], [data-recovery-result-control]')) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      searchInput.current?.focus({ preventScroll: true });
+      searchInput.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+    }}>
     <h2 id="recovery-search-title" className="text-lg font-black text-[var(--text-main)]">دور على الدرس اللي كنت بدك تفتحه</h2>
     {exactAddress && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2">
       <p id="recovery-current-link-hint" className="text-xs leading-6 text-[var(--text-muted)]">لقينا صفحة منشورة تطابق عنوان الصفحة. افتحها إذا هي اللي قصدتها. الرابط بيفتحها من البداية، بدون الجزء القديم من العنوان.</p>
@@ -102,18 +115,19 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       </label>
       <div className="flex flex-wrap items-center gap-2">
         <input ref={searchInput} id="recovery-query" type="search" dir="auto" autoComplete="off" maxLength={240} value={query}
-          aria-describedby="recovery-search-hint"
+          aria-describedby="recovery-search-hint" aria-keyshortcuts="Enter Escape"
           onChange={(event) => { setQuery(event.target.value); setExpanded(false); }}
           onKeyDown={(event) => {
-            if (event.key !== 'Escape' || event.nativeEvent.isComposing || !query) return;
+            if (!isPlainEscape(event) || !query) return;
             event.preventDefault();
-            clearQuery();
+            // A held Escape that just returned from a result must not clear the query.
+            if (!event.repeat) clearQuery();
           }}
           placeholder="درس ٣١ أو محاضرة ٢٠"
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
-      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها. <kbd dir="ltr">Escape</kbd> يمسح البحث.</p>
+      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها. من النتيجة أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     {promptLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult}
@@ -128,12 +142,12 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>
     </p>}
     {canExpand && <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" aria-expanded={expanded} aria-controls="recovery-matching-lessons"
+      <button type="button" data-recovery-result-control aria-expanded={expanded} aria-controls="recovery-matching-lessons"
         onClick={() => setExpanded(value => !value)}
         className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
         {expanded ? 'اعرض أول خمس نتائج فقط' : 'اعرض كل الدروس المطابقة'}
       </button>
-      {expanded && <button type="button" onClick={() => {
+      {expanded && <button type="button" data-recovery-result-control onClick={() => {
         firstAdditionalResult.current?.focus({ preventScroll: true });
         firstAdditionalResult.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
       }} className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
