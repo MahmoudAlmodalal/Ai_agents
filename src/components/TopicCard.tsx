@@ -72,6 +72,8 @@ export const TopicCard: React.FC<TopicCardProps> = ({
               }`}
               title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
               aria-label={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+              aria-pressed={isBookmarked}
+              aria-describedby="catalog-bookmark-scope"
             >
               <motion.svg
                 xmlns="http://www.w3.org/2000/svg"

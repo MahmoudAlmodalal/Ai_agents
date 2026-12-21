@@ -1112,6 +1112,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                 </div>
               </div>
             </noscript>
+            <p id="catalog-bookmark-scope" className="sr-only">المفضلة بتضيف رابط الدرس لقائمتك، وما بتحفظ نسخة للقراءة بدون نت.</p>
             <div ref={topicGrid} onClickCapture={rememberCatalogResult} id="topics" tabIndex={-1} role="group" aria-label="المواضيع" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5 scroll-mt-56 md:scroll-mt-36 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {visibleTopics.map((topic) => (
                 <div key={topic.id}>

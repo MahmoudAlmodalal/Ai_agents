@@ -166,5 +166,13 @@ for (const width of [320, 768, 1024]) {
     }
     await expect(card.getByRole('heading', { level: 3 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(bookmark).toHaveAccessibleDescription(/ما بتحفظ نسخة للقراءة بدون نت/);
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    await bookmark.press('Enter');
+    const bookmarked = card.getByRole('button', { name: 'إزالة من المفضلة', exact: true });
+    await expect(bookmarked).toBeFocused();
+    await expect(bookmarked).toHaveAttribute('aria-pressed', 'true');
+    await expect(bookmarked).toHaveAccessibleDescription(/ما بتحفظ نسخة للقراءة بدون نت/);
+    await expectTouchTarget(bookmarked);
   });
 }
