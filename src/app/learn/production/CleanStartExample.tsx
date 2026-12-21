@@ -92,6 +92,13 @@ export function CleanStartExample() {
           <p>الفحص من ملف منفصل مقترح، مش تجربة نفّذناها على مشروع حقيقي.</p>
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق أول زيارة للمتصفح</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-local-address">
+          <h3 id="clean-start-local-address" tabIndex={-1} className={styles.jumpTarget}>نفس المتصفح، بس تغيّر منفذ التشغيل. انحذفت المسودة؟</h3>
+          <p><strong>مثال افتراضي:</strong> تطبيق الواجبات يحفظ المسودات في <bdi dir="ltr"><code>localStorage</code></bdi> فقط. بنفس ملف المتصفح، حفظت مسودة على <bdi dir="ltr"><code>http://localhost:3000</code></bdi>. بعد تشغيل نفس البناء على <bdi dir="ltr"><code>http://localhost:3001</code></bdi> ما ظهرت المسودة هناك، لكنها ظهرت لما رجعت لعنوانها الأول.</p>
+          <p><strong>شو ثبت؟</strong> المسودة بقيت على العنوان الأول وما ظهرت على الثاني. ذاكرة الموقع المحلية مرتبطة بالبروتوكول واسم المضيف والمنفذ معًا؛ تغيير المنفذ مش دليل على حذف البيانات، حتى لو الكود والمتصفح نفسهم.</p>
+          <p><strong>شو تفحص بمشروعك؟</strong> سجّل عنوان كل قراءة واستخدم مسودة تجريبية. ارجع للعنوان الأول واقرأها بدون إعادة الحفظ أو مسح بيانات الموقع. إذا ما قدرت ترجع له، سجّل حالة المسودة هناك «غير معروفة» بدل «انحذفت». المثال لا يثبت استرجاعًا أو مزامنة بين العنوانين.</p>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق عنوان التخزين المحلي</a>
+        </section>
         <ReturnToCleanStartCase id="clean-start-browser-storage" />
       </details>
       <details className={styles.releaseAnswer}>

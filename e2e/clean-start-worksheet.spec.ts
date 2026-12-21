@@ -976,3 +976,39 @@ test('a fresh server can still serve a build from a different source revision', 
     await context.close();
   }
 });
+
+test('the local-storage example distinguishes a different port from deleting a draft', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل', exact: true });
+    await index.getByRole('link', { name: 'حفظ المتصفح والخادم', exact: true }).press('Enter');
+    const summary = page.locator('summary#clean-start-browser-storage');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'نفس المتصفح، بس تغيّر منفذ التشغيل. انحذفت المسودة؟' });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['localStorage', 'http://localhost:3000', 'http://localhost:3001']);
+    await expect(example).toContainText('المسودة بقيت على العنوان الأول وما ظهرت على الثاني');
+    await expect(example).toContainText('بدون إعادة الحفظ أو مسح بيانات الموقع');
+    await expect(example).toContainText('«غير معروفة» بدل «انحذفت»');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق عنوان التخزين المحلي' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('summary#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/تغيّر عنوان التخزين المحلي.*العنوانان في الاختبار.*الرجوع للعنوان الأول دون إعادة الحفظ/);
+    await expect(field).not.toHaveValue(/localhost:300[01]|المسودة بقيت على العنوان الأول/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
