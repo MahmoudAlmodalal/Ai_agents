@@ -913,6 +913,12 @@ test('repeatable setup checks for duplicate examples and preservation separately
     if (await example.getAttribute('open') === null) await summary.press('Enter');
     await expect(example.locator('dd').nth(0)).toContainText(/٣ سجلات.*بنفس المعرّف والعنوان/);
     await expect(example.locator('dd').nth(1)).toContainText(/٥ سجلات.*شرط عدم التكرار فشل.*شرط الحفاظ على واجب المجرب نجح/);
+    const interrupted = example.getByRole('region', { name: 'التجهيز الأول وقف بالنص. هل الإعادة العادية بتكفي؟' });
+    await expect(interrupted).toBeVisible();
+    await expect(interrupted).toContainText('قراءة مستقلة أظهرت الأول فقط');
+    await expect(interrupted).toContainText('هالنجاح ما بيثبت إن نفس الخطوة بتتعافى بعد تشغيل ناقص');
+    await expect(interrupted).toContainText('إن كل مثال موجود مرة واحدة');
+    await expect(interrupted).toContainText('الاستكمال المقترح لم يُنفّذ');
     await expect(example).toContainText('تفريغ القاعدة بين التشغيلين');
     await example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس التشغيل', exact: true }).press('Enter');
     await expect(entry).toBeFocused();
@@ -925,6 +931,8 @@ test('repeatable setup checks for duplicate examples and preservation separately
     const template = await panel.getByRole('textbox', { name: 'قالب Markdown' }).inputValue();
     expect(template).toMatch(/إعادة تجهيز بيانات التدريب مسموحة:.*بلا تفريغ.*لم يُفحص/);
     expect(template).not.toMatch(/٣ سجلات|٥ سجلات|شرط عدم التكرار فشل/);
+    expect(template).toMatch(/إذا انقطع التجهيز: .*دليل الحالة الجزئية، مسار الاستكمال المصرّح به أو عائقه/);
+    expect(template).not.toContain('قراءة مستقلة أظهرت الأول فقط');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
