@@ -45,6 +45,8 @@ export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
   const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const copyAttempt = useRef(0);
+  const clipboardInFlight = useRef(false);
+  const [pendingPromptId, setPendingPromptId] = useState<string | null>(null);
   const manualSource = useRef<HTMLTextAreaElement>(null);
   const autoSelectFrom = useRef<HTMLButtonElement | null>(null);
   const fieldPrefix = useId();
@@ -145,6 +147,10 @@ export function PromptCustomizerWidget() {
   };
 
   const copyToClipboard = async (promptId: string, text: string, button: HTMLButtonElement) => {
+    // Prevent a slow earlier write from overwriting a later one in the actual clipboard.
+    if (clipboardInFlight.current) return;
+    clipboardInFlight.current = true;
+    setPendingPromptId(promptId);
     const id = ++copyAttempt.current;
     autoSelectFrom.current = null;
     setCopyStatus(null);
@@ -156,6 +162,9 @@ export function PromptCustomizerWidget() {
       autoSelectFrom.current = button;
       setExpandedPrompts(prev => ({ ...prev, [promptId]: true }));
       setCopyStatus({ promptId, outcome: 'manual' });
+    } finally {
+      clipboardInFlight.current = false;
+      setPendingPromptId(null);
     }
   };
 
@@ -380,6 +389,7 @@ export function PromptCustomizerWidget() {
           {prompts.map(({ template, rendered, missingVariables, unreplacedTokens }) => {
             const status = copyStatus?.promptId === template.id ? copyStatus.outcome : null;
             const isCopied = status === 'copied';
+            const isPending = pendingPromptId === template.id;
             const manualCopy = status === 'manual' || status === 'selected';
             const isReady = missingVariables.length === 0 && unreplacedTokens.length === 0;
             const isExpanded = expandedPrompts[template.id] ?? false;
@@ -425,7 +435,8 @@ export function PromptCustomizerWidget() {
                     <button
                       type="button"
                       onClick={event => copyToClipboard(template.id, rendered, event.currentTarget)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      aria-disabled={pendingPromptId !== null || undefined}
+                      className={`flex min-h-[44px] items-center aria-disabled:opacity-60 gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                         isCopied
                           ? 'bg-emerald-600 text-white'
                           : 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30'
@@ -458,8 +469,8 @@ export function PromptCustomizerWidget() {
                   </div>
                 </div>
 
-                <p role="status" aria-label={`حالة نسخ البرومبت ${template.number}`} className={manualCopy ? 'px-4 pb-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
-                  {status === 'selected' ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : manualCopy ? 'تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
+                <p role="status" aria-label={`حالة نسخ البرومبت ${template.number}`} className={manualCopy || isPending ? 'px-4 pb-3 text-sm leading-6 text-[var(--text-main)]' : 'sr-only'}>
+                  {isPending ? 'جارٍ نسخ النص الذي اخترته. يمكنك تعديل الحقول، وانتظر انتهاء النسخ قبل نسخ نص آخر.' : status === 'selected' ? 'تعذّر النسخ التلقائي. النص محدد لتنسخه يدويًا.' : manualCopy ? 'تعذّر النسخ التلقائي. حدّد النص أدناه وانسخه يدويًا.' : isCopied ? 'تم نسخ النص إلى الحافظة.' : ''}
                 </p>
 
                 {/* Collapsible Content */}

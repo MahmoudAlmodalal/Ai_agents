@@ -489,6 +489,54 @@ test.describe('Backend prompt generator clipboard', () => {
     await expect(page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true })).toBeEmpty();
     await expect(page.locator('pre code').first()).toContainText('New project');
   });
+
+  test('only one generator copy can write at a time, even when the project changes', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      const requests: { text: string; finish: () => void }[] = [];
+      Reflect.set(window, 'generatorCopyRequests', requests);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: (text: string) => new Promise<void>(finish => requests.push({ text, finish })),
+      } });
+    });
+    const copies = () => page.evaluate(() => (Reflect.get(window, 'generatorCopyRequests') as { text: string }[]).map(item => item.text));
+    const finish = (i: number) => page.evaluate(index => {
+      (Reflect.get(window, 'generatorCopyRequests') as { finish: () => void }[])[index].finish();
+    }, i);
+    await page.goto('/prompts');
+    await page.getByRole('link', { name: /السقالات التفاعلية ومولّد الباك إند/ }).press('Enter');
+    const project = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    const first = page.getByRole('button', { name: 'نسخ البرومبت 1', exact: true });
+    const second = page.getByRole('button', { name: 'نسخ البرومبت 2', exact: true });
+    const firstStatus = page.getByRole('status', { name: 'حالة نسخ البرومبت 1', exact: true });
+    const secondStatus = page.getByRole('status', { name: 'حالة نسخ البرومبت 2', exact: true });
+    await project.fill('Synthetic Shelf One');
+    await first.press('Enter');
+    await expect(firstStatus).toContainText('جارٍ نسخ النص الذي اخترته');
+    await expect(first).toBeFocused();
+    await expect(second).toHaveAttribute('aria-disabled', 'true');
+    await expect.poll(async () => (await copies()).length).toBe(1);
+    expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await project.fill('Synthetic Shelf Two');
+    await second.focus();
+    await page.keyboard.press('Enter');
+    await expect(second).toBeFocused();
+    await expect.poll(async () => (await copies()).length).toBe(1);
+    expect((await copies())[0]).toContain('Synthetic Shelf One');
+    await finish(0);
+    await expect(second).toBeEnabled();
+    await expect(second).toBeFocused();
+    await expect(firstStatus).toBeEmpty();
+    await page.keyboard.press('Enter');
+    await expect(secondStatus).toContainText('جارٍ نسخ النص الذي اخترته');
+    await expect.poll(async () => (await copies()).length).toBe(2);
+    expect((await copies())[1]).toContain('Synthetic Shelf Two');
+    expect((await copies())[1]).not.toContain('Synthetic Shelf One');
+    await finish(1);
+    await expect(secondStatus).toHaveText('تم نسخ النص إلى الحافظة.');
+    await expect(project).toHaveValue('Synthetic Shelf Two');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
 });
 
 test.describe('Backend prompt generator project storage', () => {
