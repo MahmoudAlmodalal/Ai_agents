@@ -770,6 +770,11 @@ test('lecture 18 requires separate evidence for an exported Arabic document befo
     await expect(changedOutcome).toContainText('ما نفترض إن السبب التخزين المؤقت');
     await expect(changedOutcome).toContainText('التبديل العكسي لم يُفحص');
     await expect(example).toContainText('راجع اتجاه القراءة واتصال الحروف وأي نص مقصوص');
+    const pdfText = example.getByRole('region', { name: 'الملف واضح بالعين. هل النص قابل للبحث والنسخ؟' });
+    await expect(pdfText).toContainText('البحث عن العنوان فشل في العارض، والنسخ لم يُفحص');
+    await expect(pdfText).toContainText('الصق المعرّف والعنوان في محرّر نص عادي');
+    await expect(pdfText).toContainText('لا تفترض من فشل البحث وحده إن الملف كله صور');
+    await expect(pdfText).toContainText('المثال ما استخدم ملفًا حقيقيًا');
     await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: 'HW-17/A' })).toBeVisible();
     await expect(example).toContainText('خلّي القرار معلّقًا');
     const worksheet = page.getByText('افتح قالب دليل قرار الإصدار', { exact: true });
@@ -780,6 +785,8 @@ test('lecture 18 requires separate evidence for an exported Arabic document befo
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     const blank = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(blank).toHaveValue(/الملف الذي فتحته فعليًا/);
+    await expect(blank).toHaveValue(/إذا اشترط الملف البحث أو النسخ: .*العارض المدعوم.*نتيجة القراءة بالعين والبحث ومطابقة المنسوخ كلٌّ على حدة/);
+    await expect(blank).not.toHaveValue(/ملخّص الشبكات/);
     await expect(blank).not.toHaveValue(/HW-17\/A/);
     await expect(blank).toHaveValue(/اللغة المطلوبة عند الطلب، مرجع غير حسّاس يربط الملف بالمحاولة، اللغة التي قرأتها في محتوى الملف/);
     await expect(blank).not.toHaveValue(/تصدير العربي بعد التبديل فشل/);
