@@ -298,6 +298,11 @@ test('improved results from a two-change comparison do not identify the cause', 
     await expect(example).toContainText('ثبّت النموذج أ');
     await expect(example).toContainText('ثبّت البرومبت ١');
     await expect(example).toContainText('ما شغّلنا نموذجًا فعليًا');
+    const missingCase = example.getByRole('region', { name: 'النسبة ارتفعت، بس حالة كاملة ما انشغّلت. شو بنقارن؟', exact: true });
+    await expect(missingCase).toContainText('ما صار إلها طلب');
+    await expect(missingCase).toContainText('نفس الحالات الثلاث طابقت في الجولتين');
+    await expect(missingCase).toContainText('لم تُختبر: خارج قائمة التشغيل');
+    await expect(missingCase).toContainText('ما بنعتبر الشرط مستوفى في ب قبل فحص الحالة الناقصة');
     await example.getByRole('link', { name: 'افتح قالب توثيق شو تغيّر بين الجولتين' }).press('Enter');
     const worksheet = page.locator('#ai-evaluation-worksheet');
     await expect(worksheet).toBeFocused();
@@ -305,8 +310,9 @@ test('improved results from a two-change comparison do not identify the cause', 
     if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
     const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/إذا قارنت جولتين.*نسخة النموذج والبرومبت.*ما تغيّر؛ وما بقي بلا مقارنة/);
+    await expect(source).toHaveValue(/إذا اختلفت قائمة الحالات.*معرّفات الحالات المشتركة.*سبب غيابها أو غير مؤكّد.*أثر النقص على قرار القبول/);
     await expect(source).toHaveValue(/الحالة: لم تُختبر/);
-    await expect(source).not.toHaveValue(/٦ اقتراحات|٨ من ١٠/);
+    await expect(source).not.toHaveValue(/٦ اقتراحات|٨ من ١٠|٣ من ٤|خَمَّن يومًا/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
