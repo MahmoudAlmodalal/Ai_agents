@@ -137,8 +137,11 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   </a>;
 }
 
-const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric'] as const;
+const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric', 'site'] as const;
 type SavedReadingPart = (typeof savedReadingParts)[number];
+const savedReadingAttribute = (part: SavedReadingPart) => part === 'site'
+  ? 'data-saved-online-reader-slug'
+  : `data-saved-offline-${part}-slug`;
 
 export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
   const [query, setQuery] = useState('');
@@ -257,7 +260,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         if (!resume && !card.querySelector('[data-saved-resume-checked]')) return false;
         (resume?.hash === resumeAnchor ? resume : read).focus();
       } else {
-        const shortcutSelector = part ? `a[data-saved-offline-${part}-slug]` : null;
+        const shortcutSelector = part ? `a[${savedReadingAttribute(part)}]` : null;
         const shortcut = shortcutSelector ? card?.querySelector<HTMLAnchorElement>(shortcutSelector) : null;
         (shortcut ?? read ?? searchInput.current ?? savedHeading.current)?.focus();
       }
@@ -287,8 +290,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const readingSlug = link.hasAttribute('data-saved-lesson-read')
       ? link.getAttribute('href')?.match(/^\/learn\/([a-z0-9-]+)$/)?.[1]
       : undefined;
-    const part = savedReadingParts.find(kind => link.hasAttribute(`data-saved-offline-${kind}-slug`));
-    const shortcutSlug = part ? link.getAttribute(`data-saved-offline-${part}-slug`) : null;
+    const part = savedReadingParts.find(kind => link.hasAttribute(savedReadingAttribute(kind)));
+    const shortcutSlug = part ? link.getAttribute(savedReadingAttribute(part)) : null;
     const resumeSlug = link.dataset.savedResumeSlug;
     keepSearchInCurrentEntry(query, resumeSlug ?? shortcutSlug ?? readingSlug, part, resumeSlug ? link.hash : undefined);
   };
@@ -350,9 +353,11 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       if (active instanceof HTMLAnchorElement) {
         if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
         if (!online && missingCopyNotice.current?.contains(active)) displacedMissingCopyHref.current = active.getAttribute('href');
-        const part = savedReadingParts.find(kind => active.hasAttribute(`data-saved-offline-${kind}-slug`));
-        const offlineSlug = part ? active.getAttribute(`data-saved-offline-${part}-slug`) : null;
-        displacedLessonSlug.current = (online ? active.dataset.savedResumeSlug ?? offlineSlug : active.dataset.savedUpdateSlug) ?? null;
+        const part = savedReadingParts.find(kind => active.hasAttribute(savedReadingAttribute(kind)));
+        const shortcutSlug = part ? active.getAttribute(savedReadingAttribute(part)) : null;
+        displacedLessonSlug.current = (online
+          ? active.dataset.savedResumeSlug ?? (part !== 'site' ? shortcutSlug : null)
+          : active.dataset.savedUpdateSlug ?? (part === 'site' ? shortcutSlug : null)) ?? null;
       }
       setIsOnline(online);
     };
@@ -1011,7 +1016,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   <div className="flex max-w-xs flex-col items-start gap-2">
                     <span className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">لم تُتحقّق هذه النسخة بعد</span>
                     {isOnline && Object.prototype.hasOwnProperty.call(currentPlaces, item.slug) && <>
-                      <a href={`/learn/${item.slug}`} onClick={rememberSearchBeforeReading} aria-describedby={`saved-online-only-${item.slug}`}
+                      <a href={`/learn/${item.slug}`} data-saved-online-reader-slug={item.slug} onClick={rememberSearchBeforeReading} aria-describedby={`saved-online-only-${item.slug}`}
                         className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-start text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                         افتح الدرس على الموقع<span className="sr-only">: {item.title}</span>
                       </a>

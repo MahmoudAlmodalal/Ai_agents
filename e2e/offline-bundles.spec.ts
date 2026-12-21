@@ -2244,7 +2244,9 @@ test.describe('production offline bundles', () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.addInitScript(() => {
       // The harness can block transport without updating navigator.onLine on navigation.
-      if (location.pathname === '/saved') Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      if (location.pathname === '/saved' && sessionStorage.getItem('test-saved-network-off') === 'yes') {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      }
       const open = CacheStorage.prototype.open;
       CacheStorage.prototype.open = function (name: string) {
         return location.pathname === '/saved' && sessionStorage.getItem('test-one-bundle-denied') === name
@@ -2257,7 +2259,10 @@ test.describe('production offline bundles', () => {
     await saveCurrentTopic(page);
     const original = await activeBundle(page);
     expect(original).not.toBeNull();
-    await page.evaluate(cacheName => sessionStorage.setItem('test-one-bundle-denied', cacheName), original!.pointer.cacheName);
+    await page.evaluate(cacheName => {
+      sessionStorage.setItem('test-one-bundle-denied', cacheName);
+      sessionStorage.setItem('test-saved-network-off', 'yes');
+    }, original!.pointer.cacheName);
     await disableHttpCache(context, page);
     await context.setOffline(true);
     expect((await page.goto('/saved'))?.fromServiceWorker()).toBe(true);
@@ -2270,6 +2275,7 @@ test.describe('production offline bundles', () => {
 
     await context.setOffline(false);
     await page.evaluate(() => {
+      sessionStorage.removeItem('test-saved-network-off');
       Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
       window.dispatchEvent(new Event('online'));
     });
@@ -2295,6 +2301,16 @@ test.describe('production offline bundles', () => {
     await expect(order).toHaveValue('course');
     await expect(card.getByText('لم تُتحقّق هذه النسخة بعد')).toBeVisible();
     await expect(readSaved).toHaveCount(0);
+    await expect(onlineReader).toBeFocused();
+    await context.setOffline(true);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+      window.dispatchEvent(new Event('offline'));
+    });
+    await expect(onlineReader).toHaveCount(0);
+    await expect(page.getByRole('status', { name: 'حالة الاتصال للمساعدة' })).toBeFocused();
+    await expect(search).toHaveValue(query);
+    await expect(order).toHaveValue('course');
     // Disarm the test-only read denial before inspecting the underlying bundle.
     await page.evaluate(() => sessionStorage.removeItem('test-one-bundle-denied'));
     expect(await activeBundle(page)).toEqual(original);
