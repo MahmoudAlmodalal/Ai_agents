@@ -481,14 +481,14 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             {submittedAttemptId && <p className="basis-full text-xs leading-6 text-[var(--text-muted)]" id={`${instanceId}-quiz-submitted-help`}>
               هاي الإجابات اتصحّحت. عدّل إجابة أو اختر «إعادة المحاولة» لإرسال محاولة جديدة.
             </p>}
-            {responseCount > 0 && firstUnansweredNumber !== undefined && !displayedAttempt && (
+            {ready && firstUnansweredNumber !== undefined && !displayedAttempt && (
               <button type="button" onClick={() => {
                 const question = document.getElementById(quizQuestionId(firstUnansweredNumber - 1));
                 setPreSubmitQuestion(firstUnansweredNumber);
                 question?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus({ preventScroll: true });
                 question?.scrollIntoView({ block: 'start', behavior: 'instant' });
               }} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                انتقل للسؤال {firstUnansweredNumber} بلا إجابة
+                {responseCount === 0 ? 'ابدأ من السؤال الأول' : `انتقل للسؤال ${firstUnansweredNumber} بلا إجابة`}
               </button>
             )}
             {(displayedAttempt || submittedAttemptId) && <>

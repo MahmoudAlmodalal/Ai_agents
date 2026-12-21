@@ -988,3 +988,36 @@ test('repeated quiz submit events produce one record, while editing starts a dis
   expect(both[1].attemptId).not.toBe(initial[0].attemptId);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('an empty quiz summary jumps to the first answer and back without saving an attempt', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const quiz = quizSection(page);
+  const progress = quiz.getByText(/اخترت إجابة لـ/);
+  const start = quiz.getByRole('button', { name: 'ابدأ من السؤال الأول', exact: true });
+  const first = quiz.getByRole('group', { name: /لم تتحدث بعد/ });
+  const firstOption = first.getByRole('radio').first();
+  const back = first.getByRole('button', { name: 'ارجع لملخّص الإجابات قبل الإرسال', exact: true });
+  await expect(progress).toContainText('0 من 2');
+  expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  const submit = quiz.getByRole('button', { name: 'إرسال الإجابات', exact: true });
+  await submit.focus();
+  await page.keyboard.press('Tab');
+  await expect(start).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(firstOption).toBeFocused();
+  await expect(firstOption).toBeInViewport();
+  await expect(quiz.getByRole('radio', { checked: true })).toHaveCount(0);
+  await back.press('Enter');
+  await expect(progress).toBeFocused();
+  await expect(progress).toBeInViewport();
+
+  await start.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(firstOption).toBeChecked();
+  await expect(start).toHaveCount(0);
+  await expect(quiz.getByRole('button', { name: 'انتقل للسؤال 2 بلا إجابة', exact: true })).toBeVisible();
+  expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
