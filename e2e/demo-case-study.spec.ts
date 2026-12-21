@@ -1068,13 +1068,26 @@ test('a working link in source slides does not prove the delivered file links to
     await expect(example).toContainText('الرابط اشتغل في المصدر؛ ما اشتغل من الملف المسلّم');
     await expect(example).toContainText('هذا عائق وصول، مش فشل للاختبار');
     await expect(example).toContainText('مرجعًا مسموحًا وقابلًا للنسخ');
+    const numbering = details.getByRole('region', { name: 'أضفنا غلافًا للتقرير. على أي صفحة صار الدليل؟' });
+    await expect(numbering).toContainText('الصفحة الرابعة من الملف، بينما الرقم المطبوع أسفلها ظلّ ٣');
+    await expect(numbering).toContainText('رابع صفحة في الملف (٣ مطبوعة)');
+    await expect(numbering).toContainText('وتأكد إن الصف نفسه ما انحذف');
+    const pdfCheck = numbering.getByRole('link', { name: 'راجع فحص البحث والنسخ من ملف PDF' });
+    expect((await pdfCheck.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await details.getByRole('link', { name: 'افتح قالب توثيق موضع الدليل' }).press('Enter');
     const worksheet = page.locator(new URL(page.url()).hash);
     await expect(worksheet).toBeFocused();
     if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
     const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/نتيجة فتح الموضع من الملف النهائي/);
+    await expect(field).toHaveValue(/إذا تغيّر ترقيم صفحات الدليل: .*ترتيب الصفحة في العارض والرقم المطبوع.*عنوان القسم ومعرّف الحالة/);
+    await expect(field).not.toHaveValue(/QA-31/);
     await expect(field).not.toHaveValue(/المراجع استلم|ما اشتغل من الملف المسلّم/);
+    await pdfCheck.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-pdf-text-layer');
+    const textCheck = page.locator('#release-pdf-text-layer');
+    await expect(textCheck).toBeInViewport();
+    await expect(textCheck.locator('..')).toContainText('النسخ لم يُفحص');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
