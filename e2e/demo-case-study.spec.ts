@@ -1233,3 +1233,47 @@ test('demo timing compares completed pairs without discarding unfinished trials'
     await context.close();
   }
 });
+
+test('holding Enter changes the rehearsal controls only once per deliberate press', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const action = rehearsal.getByRole('button', { name: 'ابدأ التدريب', exact: true });
+  const status = rehearsal.getByRole('status');
+  await expect(action).toBeEnabled();
+  await action.focus();
+  const holdEnter = async () => {
+    await page.keyboard.down('Enter');
+    try {
+      await page.keyboard.down('Enter');
+    } finally { await page.keyboard.up('Enter'); }
+  };
+  await holdEnter();
+  const pause = rehearsal.getByRole('button', { name: 'وقّف مؤقتًا', exact: true });
+  await expect(pause).toBeFocused();
+  await expect(status).toHaveText('الآن: احكِ المشكلة');
+  await page.clock.fastForward(26_000);
+  await expect(status).toHaveText('الآن: اعرض رحلة واحدة');
+  await holdEnter();
+  const resume = rehearsal.getByRole('button', { name: 'كمّل التدريب', exact: true });
+  await expect(resume).toBeFocused();
+  const pausedTime = await rehearsal.getByRole('timer').textContent();
+  await page.clock.fastForward(10_000);
+  await expect(rehearsal.getByRole('timer')).toHaveText(pausedTime!);
+
+  const reset = rehearsal.getByRole('button', { name: 'صفّر المؤقّت', exact: true });
+  await reset.focus();
+  await holdEnter();
+  const confirm = rehearsal.getByRole('group', { name: 'تصفّر مؤقّت التدريب؟', exact: true });
+  await expect(confirm.getByRole('button', { name: 'لا، خلي الوقت' })).toBeFocused();
+  await expect(confirm).toBeVisible();
+  await expect(rehearsal.getByRole('timer')).toHaveText(pausedTime!);
+  await page.keyboard.press('Escape');
+  await expect(reset).toBeFocused();
+  await expect(confirm).toBeHidden();
+  await expect(rehearsal.getByRole('timer')).toHaveText(pausedTime!);
+  await resume.press('Enter');
+  await expect(pause).toBeFocused();
+  await expect(status).toHaveText('الآن: اعرض رحلة واحدة');
+});

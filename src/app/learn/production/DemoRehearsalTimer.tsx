@@ -92,7 +92,13 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     actionButton.current?.focus({ preventScroll: true });
   }
 
-  return <section className={`${styles.traceTakeaways} no-print`} aria-labelledby={DEMO_REHEARSAL_ID}>
+  return <section className={`${styles.traceTakeaways} no-print`} aria-labelledby={DEMO_REHEARSAL_ID}
+    onKeyDown={event => {
+      if (event.key !== 'Enter' || !event.repeat || event.nativeEvent.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      // Holding Enter must not toggle the clock again or activate the newly focused reset control.
+      if (event.target instanceof HTMLElement && event.target.closest('button')) event.preventDefault();
+    }}>
     <h3 id={DEMO_REHEARSAL_ID} tabIndex={-1} className={`${styles.jumpTarget} font-bold`}>مؤقّت التدريب على العرض</h3>
     <p>شغّله لما تكون جاهز تجرّب العرض. ما بيسجّل صوتك أو بيحفظ نتيجة التدريب.</p>
     <p className="text-sm">التنقّل لتبويب ثاني ما بوقّف التدريب. إذا بدك توقف العدّ، اضغط «وقّف مؤقتًا» قبل ما تطلع.</p>
