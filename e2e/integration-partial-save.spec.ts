@@ -605,3 +605,32 @@ test('the Markdown controls return to the written case index without opening the
   await page.emulateMedia({ media: 'print' });
   await expect(returnLink).toBeHidden();
 });
+
+test('a stale offline value does not establish a failed current save', async ({ page }) => {
+  await page.goto('/learn/production/14#save-read-unavailable');
+  const summary = page.locator('summary#save-read-unavailable');
+  await expect(summary).toBeFocused();
+  if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+  const example = page.getByRole('region', { name: 'لقينا الموعد القديم في النسخة المخزّنة. هل الحفظ رجّع قيمة غلط؟' });
+  await expect(example.locator('bdi[dir="ltr"]')).toHaveText('HW-64');
+  await expect(example).toContainText('الرد أبلغ نجاح التعديل، والنسخة المخزّنة عرضت الاثنين');
+  await expect(example).toContainText('لا تسجّل فشل المطابقة من نسخة قديمة');
+  await expect(example).toContainText('القراءة الجديدة لم تُنفّذ');
+  await expect(example.getByRole('link', { name: 'قارن حفظ المتصفح والخادم في المحاضرة ١٧' })).toHaveAttribute('href', '/learn/production/17#clean-start-browser-storage');
+  const link = example.getByRole('link', { name: 'افتح قالب توثيق مصدر قراءة المتابعة', exact: true });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  const worksheet = page.locator('summary#integration-review-worksheet');
+  await expect(worksheet).toBeFocused();
+  const panel = worksheet.locator('..');
+  if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+  const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(field).toHaveValue(/إذا ظهرت نسخة مخزّنة بعد الحفظ:.*وقت النسخة ومصدرها.*القراءة الجديدة من المصدر المعتمد أو لم يُتحقَّق منها/);
+  await expect(field).not.toHaveValue(/HW-64|النسخة المخزّنة عرضت الاثنين/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md', exact: true }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
