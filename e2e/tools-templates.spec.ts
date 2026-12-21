@@ -161,8 +161,10 @@ test('a missing template query offers a working example and Enter reaches its fi
   await field.fill('غير موجود zzq');
   await expect(finder.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
   await field.press('Enter');
-  await expect(field).toBeFocused();
-  await finder.getByRole('button', { name: 'جرد الشاشات' }).press('Enter');
+  const suggestion = finder.getByRole('button', { name: 'جرد الشاشات', exact: true });
+  await expect(suggestion).toBeFocused();
+  await expect(field).toHaveValue('غير موجود zzq');
+  await suggestion.press('Enter');
   await expect(field).toBeFocused();
   await expect(field).toHaveValue('جرد الشاشات');
   const link = finder.getByRole('link', { name: /Screens Inventory CSV\/Markdown/ });
@@ -280,6 +282,44 @@ test('blocked command copy reveals an exact LTR selection in the chosen tool car
   await expect(guide.getByRole('textbox', { name: 'نص الأمر للنسخ اليدوي' })).toHaveCount(1);
   await expect(next.getByRole('link', { name: 'المصدر الرسمي' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+});
+
+test('tool command controls identify their command even when two manual panels are open', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.goto('/tools');
+  const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+  const names = ['DESIGN.md', 'Node.js + npm', 'Next.js', 'UI/UX Pro Max', 'GitHub Spec Kit', 'Python 3.11 + uv'];
+  await expect(guide.getByRole('button', { name: /^نسخ الأمر/ })).toHaveCount(names.length);
+  for (const name of names) await expect(guide.getByRole('button', { name: `نسخ الأمر: ${name}`, exact: true })).toHaveCount(1);
+  async function show(name: string) {
+    const card = guide.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
+    const original = await card.locator('pre').textContent();
+    const copy = guide.getByRole('button', { name: `نسخ الأمر: ${name}`, exact: true });
+    await expect(copy).toBeEnabled();
+    await copy.press('Enter');
+    await expect(copy).toBeFocused();
+    const select = guide.getByRole('button', { name: `تحديد نص الأمر : ${name}`, exact: true });
+    await select.press('Enter');
+    const field = guide.getByRole('textbox', { name: `نص الأمر للنسخ اليدوي : ${name}`, exact: true });
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('dir', 'ltr');
+    await expect(field).toHaveValue(original!);
+    const chosen = await field.evaluate((area: HTMLTextAreaElement) => area.value.slice(area.selectionStart, area.selectionEnd));
+    expect(chosen).toBe(original);
+    return { copy, field, original };
+  }
+  const next = await show('Next.js');
+  const node = await show('Node.js + npm');
+  expect(next.original).not.toBe(node.original);
+  await expect(next.field).toBeVisible();
+  await expect(node.field).toBeVisible();
+  await guide.getByRole('button', { name: 'إغلاق النسخ اليدوي : الأمر، Node.js + npm', exact: true }).press('Enter');
+  await expect(node.field).toHaveCount(0);
+  await expect(node.copy).toBeFocused();
+  await expect(next.field).toHaveValue(next.original!);
+  await expect(guide.getByRole('status').filter({ hasText: 'تم نسخ الأمر' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('tools guide presents sixteen tools with usage stages, review dates, pitfalls, examples, and non-color-reliant verification badges', async ({ page }) => {

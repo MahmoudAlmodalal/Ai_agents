@@ -493,7 +493,7 @@ export default function CourseToolsGuide({
                       {tool.command}
                     </pre>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <CopyTextWithFallback kind="command" text={tool.command} />
+                      <CopyTextWithFallback kind="command" text={tool.command} contextLabel={tool.name} />
                     </div>
                   </div>
                 )}
