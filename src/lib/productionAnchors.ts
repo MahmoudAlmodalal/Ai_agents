@@ -16,6 +16,7 @@ export const RELEASE_MISSING_INTERVAL_ID = 'release-report-missing-interval';
 export const QA_RETEST_EXAMPLE_ID = 'starter-qa-retest-example';
 export const QA_RETEST_EXAMPLE_PATH = `/templates#${QA_RETEST_EXAMPLE_ID}`;
 export const DRAFT_CASE_INDEX_ID = 'draft-case-index';
+export const DRAFT_STALE_RESPONSE_ID = 'draft-case-stale';
 export const NO_MODEL_DECISION_ID = 'draft-no-model-decision';
 export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
 export const CLEAN_START_CASE_INDEX_ID = 'clean-start-cases';
@@ -62,6 +63,7 @@ export const COURSE_MATERIALS_DOWNLOAD_PATH = `/dashboard#${COURSE_MATERIALS_DOW
 
 export const productionWorksheetPath = (lesson: number, id: string) => `/learn/production/${lesson}#${id}`;
 export const NO_MODEL_DECISION_PATH = productionWorksheetPath(16, NO_MODEL_DECISION_ID);
+export const DRAFT_STALE_RESPONSE_PATH = productionWorksheetPath(16, DRAFT_STALE_RESPONSE_ID);
 export const QA_LOCALE_SWITCH_PATH = productionWorksheetPath(15, QA_LOCALE_SWITCH_ID);
 export const RELEASE_EXPORT_DAY_PATH = productionWorksheetPath(18, RELEASE_EXPORT_DAY_ID);
 export const RELEASE_MISSING_INTERVAL_PATH = productionWorksheetPath(18, RELEASE_MISSING_INTERVAL_ID);

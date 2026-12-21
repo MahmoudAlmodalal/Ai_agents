@@ -1,6 +1,7 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
 const reviewCases = [
@@ -42,7 +43,7 @@ const draftCaseGroups = [
     id: 'before-save',
     title: 'شو تغيّر قبل التأكيد؟',
     cases: [
-      ['draft-case-stale', 'نص تغيّر قبل وصول الرد'],
+      [DRAFT_STALE_RESPONSE_ID, 'نص تغيّر قبل وصول الرد'],
       ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
       ['draft-case-omission', 'شرط مفقود من الاقتراح'],
       ['draft-case-ambiguous', 'موعد لسه مش محسوم'],
@@ -203,7 +204,7 @@ export function DraftReviewExample() {
         <DraftExampleReturn id="draft-case-confidence" />
       </details>
       <details className={styles.releaseAnswer}>
-        <summary id="draft-case-stale" className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>
+        <summary id={DRAFT_STALE_RESPONSE_ID} className={styles.jumpTarget}>الطالب عدّل النص قبل وصول الاقتراح. شو نعرض؟</summary>
         <p><strong>مثال افتراضي:</strong> أرسل الطالب النص «جهّز ٣ شرائح عن الـ API»، وبعدين عدّله إلى «جهّز ٥ شرائح» قبل ما يرجع الاقتراح الأول.</p>
         <dl className={styles.concepts}>
           <div><dt>الاقتراح صحيح للنص القديم</dt><dd>لما يرجع «جهّز ٣ شرائح»، لا تستبدل نص الطالب ولا تعرضه كاقتراح للنص الحالي. صحّة الاقتراح على المدخل الأول ما بتخليه مناسبًا بعد التعديل.</dd></div>
@@ -217,7 +218,9 @@ export function DraftReviewExample() {
           <p><strong>شو تختبر؟</strong> خلّي الرد الثاني يوصل أولًا، وبعدين أرسل الرد الأول في بيئة اختبار. قارن معرّف الطلب المرتبط ببطاقة المراجعة قبل الرد المتأخّر وبعده، وتحقّق إن الحفظ ما صار من تلقاء نفسه. إذا العنوانان متطابقان في فحص ثاني، تطابق العنوان على الشاشة وحده ما بيثبت أي طلب بقي مرتبطًا بالبطاقة. هذا تصميم اختبار، مش نتيجة تشغيل نموذج.</p>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب الردود</a>
         </details>
-        <DraftExampleReturn id="draft-case-stale" />
+        <p>نفس الفكرة بتظهر في البحث العادي: الطلب الأول والثالث ممكن يحملوا نفس الكلمات، لكن كل واحد إله رقم مختلف. المحاكاة ما بتشغّل نموذج ولا بتختبر حفظ المسودة.</p>
+        <a href={`/learn/react-components-state#${REACT_SEARCH_PRACTICE[0]}`} className={`${styles.secondary} mt-2`}>جرّب رجوع عبارة البحث لمدخلها الأول</a>
+        <DraftExampleReturn id={DRAFT_STALE_RESPONSE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-cancelled" className={styles.jumpTarget}>ألغى الطالب الاقتراح قبل ما يرجع الرد. شو يصير؟</summary>

@@ -202,3 +202,50 @@ test('the shortcut focuses the current request without delivering a reply or cha
   await expect(activity.getByRole('listitem', { name: 'الطلب 5 · «كاميرا»', exact: true })).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('identical old and current search terms still have different request identities', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const draft = '/learn/production/16#draft-case-stale';
+  await page.goto(draft);
+  const caseSummary = page.locator('#draft-case-stale');
+  await expect(caseSummary).toBeFocused();
+  await caseSummary.locator('..').getByRole('link', { name: 'جرّب رجوع عبارة البحث لمدخلها الأول' }).press('Enter');
+  await expect(page).toHaveURL(route + '#react-search-practice');
+  const activity = page.getByRole('region', { name: title });
+  await expect(activity.getByRole('heading', { name: title, exact: true })).toBeFocused();
+  const a = activity.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true });
+  const b = activity.getByRole('button', { name: 'ابدأ بحث «كاميرا»', exact: true });
+  await expect(a).toBeEnabled();
+  await a.press('Enter');
+  await b.press('Enter');
+  await a.press('Enter');
+  await activity.getByRole('button', { name: 'وصّل النجاح للطلب 3' }).press('Enter');
+  await activity.getByRole('button', { name: 'وصّل الخطأ للطلب 1' }).press('Enter');
+  await expect(activity.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('نتائج «كام»');
+  await expect(activity.getByRole('group', { name: 'بدون فحص رقم الطلب' })).toContainText('تعذّر تحميل نتائج «كام»');
+  await expect(activity.getByRole('status')).toContainText('للطلب 1');
+  await expect(activity.getByRole('status')).toContainText('تجاهلته');
+  await activity.getByRole('link', { name: 'قارنها مع مثال مسودة الذكاء في المحاضرة ١٦' }).press('Enter');
+  await expect(page).toHaveURL(draft);
+  await expect(caseSummary).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the matching-input examples and return links remain readable without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(route + '#react-search-practice');
+    await expect(page.getByText(/النص في ١ و٣ نفسه، لكن الخطأ للطلب ١/)).toBeVisible();
+    await page.getByRole('link', { name: 'قارنها مع مثال مسودة الذكاء في المحاضرة ١٦' }).press('Enter');
+    const summary = page.locator('#draft-case-stale');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    await summary.locator('..').getByRole('link', { name: 'جرّب رجوع عبارة البحث لمدخلها الأول' }).press('Enter');
+    await expect(page).toHaveURL(route + '#react-search-practice');
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
