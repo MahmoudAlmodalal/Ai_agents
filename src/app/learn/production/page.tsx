@@ -86,24 +86,27 @@ export default function ProductionTrackPage() {
           {PRODUCTION_LESSONS.map((lesson, index) => {
             const Icon = icons[index];
             const worksheet = PRODUCTION_WORKSHEETS.find(item => item.lesson === lesson.number);
+            const cardId = productionLessonCardId(lesson.number);
             return (
               <li key={lesson.number} className={styles.lessonEntry}>
-                <Link id={productionLessonCardId(lesson.number)} href={productionLessonPath(lesson.number)} className={styles.lessonCard}>
+                <Link id={cardId} href={productionLessonPath(lesson.number)} className={styles.lessonCard}
+                  aria-labelledby={`${cardId}-action ${cardId}-number ${cardId}-title`}
+                  aria-describedby={`${cardId}-deliverable ${cardId}-filename`}>
                   <div className={styles.cardTop}>
                     <Icon size={20} aria-hidden="true" />
-                    <span>محاضرة <bdi dir="ltr">{lesson.number}</bdi></span>
+                    <span>محاضرة <bdi id={`${cardId}-number`} dir="ltr">{lesson.number}</bdi></span>
                   </div>
-                  <h3>{lesson.title}</h3>
+                  <h3 id={`${cardId}-title`}>{lesson.title}</h3>
                   <p className={styles.english} lang="en" dir="ltr">{lesson.english}</p>
                   <p>{lesson.question}</p>
                   <div className={styles.cardArtifact}>
-                    <span>شو رح تسلّم؟</span>
-                    <code dir="ltr">{lesson.artifact}</code>
+                    <span id={`${cardId}-deliverable`}>شو رح تسلّم؟</span>
+                    <code id={`${cardId}-filename`} dir="ltr">{lesson.artifact}</code>
                     <p>{lesson.artifactSummary}</p>
                   </div>
                   <div className={styles.cardBottom}>
                     <span><Clock3 size={14} aria-hidden="true" /> ١٢٠ دقيقة</span>
-                    <span className={styles.cardLink}>افتح المحاضرة <ArrowLeft size={15} aria-hidden="true" /></span>
+                    <span id={`${cardId}-action`} className={styles.cardLink}>افتح المحاضرة <ArrowLeft size={15} aria-hidden="true" /></span>
                   </div>
                 </Link>
                 <a className={styles.secondary} href={`${productionLessonPath(lesson.number)}#${PRODUCTION_LAB_ID}`}>

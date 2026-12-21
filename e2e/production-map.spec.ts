@@ -208,3 +208,24 @@ test('a plan-only learner goes directly to the document check without scripts', 
     await context.close();
   }
 });
+
+test('each production card gives a short distinct accessible name and the deliverable separately', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#lectures');
+    for (const { lesson, artifact } of PRODUCTION_WORKSHEETS) {
+      const card = page.locator(`#production-lecture-${lesson}`);
+      const title = (await card.getByRole('heading', { level: 3 }).innerText()).trim();
+      await expect(card).toHaveAccessibleName(`افتح المحاضرة ${lesson} ${title}`);
+      await expect(card).toHaveAccessibleDescription(`شو رح تسلّم؟ ${artifact}`);
+      await expect(card).toHaveAttribute('href', `/learn/production/${lesson}`);
+    }
+    const last = page.locator('#production-lecture-20');
+    await last.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
