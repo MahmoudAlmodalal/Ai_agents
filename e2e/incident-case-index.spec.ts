@@ -215,14 +215,19 @@ test('a healthy request metric does not count journeys blocked before sending a 
     await expect(example).toContainText('مش كرفض أو فشل من الخادم');
     await expect(example).toContainText('خلّي الحادث مفتوحًا');
     await expect(example).toContainText('عدد المتوقفين قبل الإرسال غير معروف');
+    const cancel = example.getByRole('region', { name: 'ما وصل طلب حفظ. هل المستخدم ألغى؟', exact: true });
+    await expect(cancel).toContainText('٦ رحلات اكتملت، و٢ أُلغيتا صراحة، و٢ نهايتهما غير معروفة');
+    await expect(cancel).toContainText('غياب حدث النهاية مش دليل إن المستخدم ألغى');
+    await expect(cancel).toContainText('ما تستبعد الرحلتين المجهولتين باعتبارهما إلغاء');
+    await expect(cancel).toContainText('ما بنعلنه متحقّقًا من هالمثال');
     await example.getByRole('link', { name: 'افتح قالب توثيق التعطّل قبل الإرسال' }).press('Enter');
     const worksheet = page.locator('#incident-runbook-worksheet');
     await expect(worksheet).toBeFocused();
     const panel = worksheet.locator('..');
     if (!await panel.evaluate((element: HTMLDetailsElement) => element.open)) await worksheet.press('Enter');
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
-    await expect(template).toHaveValue(/تعطّل قبل إرسال الطلب.*مصدر عدّ الرحلات والطلبات/);
-    await expect(template).not.toHaveValue(/٢٠ من ١٠٠|٨٠ طلبًا/);
+    await expect(template).toHaveValue(/تعطّل قبل إرسال الطلب.*مصدر عدّ الرحلات والطلبات.*الإلغاء الصريح ودليله منفصلًا عن النهاية المجهولة/);
+    await expect(template).not.toHaveValue(/٢٠ من ١٠٠|٨٠ طلبًا|٦ رحلات اكتملت/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
