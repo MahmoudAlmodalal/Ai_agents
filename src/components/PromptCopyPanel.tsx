@@ -756,9 +756,9 @@ export function PromptCopyPanel({
             <button
               type="button"
               disabled={savedInAnotherTab}
-              aria-describedby={savedInAnotherTab ? conflictId : undefined}
+              aria-describedby={`prompt-customization-help-${promptSlug}${savedInAnotherTab ? ` ${conflictId}` : ''}`}
               onClick={saveCustomization}
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               حفظ التخصيص

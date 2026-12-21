@@ -170,6 +170,10 @@ test.describe('Prompt Library Journey', () => {
     await page.getByRole('button', { name: 'تخصيصي', exact: true }).click();
     const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
     const save = page.getByRole('button', { name: 'حفظ التخصيص', exact: true });
+    const box = (await save.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    await expect(save).toHaveAccessibleDescription(/لهذا البرومبت فقط في المتصفح على هذا الجهاز/);
     const dirty = page.getByText('في تعديلات غير محفوظة. نسخها للحافظة ما بيحفظها.', { exact: true });
     const clean = page.getByText('المسودة الحالية تطابق التخصيص المحفوظ على هذا المتصفح.', { exact: true });
     const saved = 'نسخة تدريبية محفوظة';
