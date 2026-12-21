@@ -218,3 +218,46 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const focusElsewhere of [false, true]) {
+  test(`the React practice deals with a shifted shared target after late scripts (learner moved: ${focusElsewhere})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, serviceWorkers: 'block', viewport: { width: 320, height: 800 } });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    try {
+      const page = await context.newPage();
+      await page.route('**/_next/static/**/*.js', async route => {
+        await gate;
+        await route.continue();
+      });
+      await page.goto('/learn/react-components-state#react-search-practice', { waitUntil: 'commit' });
+      const target = page.locator('#react-search-practice');
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      // Model an early scroll reset after routing, while the heading retains focus.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await expect(target).not.toBeInViewport();
+      if (focusElsewhere) {
+        await page.locator('#reader-contents').focus();
+        await expect(page.locator('#reader-contents')).toBeFocused();
+      }
+      release();
+      await expect(page.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true })).toBeEnabled();
+      await page.evaluate(() => new Promise<void>(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+      if (focusElsewhere) {
+        await expect(page.locator('#reader-contents')).toBeFocused();
+        await expect(target).not.toBeInViewport();
+      } else {
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        expect(await target.evaluate(node => node.getBoundingClientRect().top >=
+          (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+      }
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:react-components-state'))).toBeNull();
+    } finally {
+      release();
+      await context.close();
+    }
+  });
+}

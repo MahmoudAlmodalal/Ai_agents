@@ -30,11 +30,34 @@ export function SearchReplyPractice() {
   const [state, dispatch] = useReducer(searchPracticeReducer, initialSearchPractice);
   const [ready, setReady] = useState(false);
   const currentRequest = useRef<HTMLLIElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => setReady(true), []);
+
+  useEffect(() => {
+    const fragment = `#${REACT_SEARCH_PRACTICE[0]}`;
+    if (!ready || window.location.hash !== fragment) return;
+    // Wait for the local exercise and the router's initial fragment scroll.
+    // Unlike headings in TopicHtmlContent, this example is a separate component.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const target = title.current;
+        if (!target || window.location.hash !== fragment) return;
+        const active = document.activeElement;
+        if (active !== document.body && active !== document.documentElement && active !== target) return;
+        if (active !== target) target.focus({ preventScroll: true });
+        const rect = target.getBoundingClientRect();
+        const headerBottom = document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0;
+        if (rect.top < Math.max(0, headerBottom) || rect.bottom > window.innerHeight) {
+          target.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [ready]);
 
   return <section aria-labelledby={REACT_SEARCH_PRACTICE[0]} className="scroll-mt-28 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5">
     <p className="text-sm font-bold text-[var(--text-muted)]">تمرين تفاعلي · محاكاة محلية فقط</p>
-    <h2 id={REACT_SEARCH_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_SEARCH_PRACTICE[1]}</h2>
+    <h2 ref={title} id={REACT_SEARCH_PRACTICE[0]} tabIndex={-1} className="mt-1 scroll-mt-28 text-lg font-black">{REACT_SEARCH_PRACTICE[1]}</h2>
     <p className="mt-2 leading-7">ابدأ بـ«كام» ثم «كاميرا». وصّل النجاح للطلب الثاني قبل الأول وقارن القائمتين. الأزرار تمثّل ردوداً افتراضية؛ ما في شبكة ولا حفظ بيانات.</p>
     {!ready && <p className="mt-2 text-sm">التفاعل يحتاج JavaScript. المثال المكتوب متاح الآن.</p>}
     <details suppressHydrationWarning className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
