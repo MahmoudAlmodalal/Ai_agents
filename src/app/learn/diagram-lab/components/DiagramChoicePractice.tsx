@@ -53,19 +53,24 @@ export function DiagramChoicePractice({ openDiagram }: {
     setReady(true);
   }, []);
   const [choices, setChoices] = useState<Partial<Record<(typeof practiceCases)[number]['id'], DiagramChoice>>>({});
+  function switchReading(next: boolean) {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    setReading(next);
+  }
   return (
     <section aria-labelledby="diagram-choice-title" className="space-y-3 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h2 ref={heading} id="diagram-choice-title" tabIndex={-1} className="scroll-mt-28 text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">لنفس رحلة الاستعارة: تختار Sequence ولا State؟</h2>
       <p className="text-sm leading-7 text-[var(--text-muted)]">اختَر حسب السؤال اللي بدك تجاوب عنه. الرسمان ممكن يكملوا بعض. هذا تمرين اختياري، ما بحفظ إجاباتك.</p>
       {!ready && <p className="text-sm leading-7 text-[var(--text-muted)]">بدون JavaScript، اختَر الرسم في بالك أولًا ثم افتح التفسير.</p>}
-      {ready && reading && <div className="space-y-1">
-        <p className="text-sm leading-7 text-[var(--text-muted)]">خلّينا وضع القراءة مفتوح حتى ما يضيع مكانك. إذا بدك تختار بنفسك وتراجع التعليق، انتقل للاختيار التفاعلي.</p>
-        <button type="button" onClick={() => {
-          heading.current?.focus({ preventScroll: true });
-          setReading(false);
-        }} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-          انتقل لاختيار المخطط تفاعليًا
+      {ready && <div className="space-y-1">
+        <button type="button" aria-describedby="diagram-choice-mode-help" onClick={() => switchReading(!reading)}
+          className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {reading ? 'انتقل لاختيار المخطط تفاعليًا' : 'اقرأ التفسير بدون اختيار'}
         </button>
+        <p id="diagram-choice-mode-help" className="text-sm leading-7 text-[var(--text-muted)]">
+          {reading ? 'وضع القراءة: افتح تفسير كل سؤال لحاله. لما ترجع للتمرين، اختياراتك بهالصفحة بتضل زي ما هي.' : 'بتقدر تقرأ التفسيرات وبعدين ترجع لنفس اختياراتك بهالصفحة.'}
+        </p>
       </div>}
       <div ref={cases} className="grid gap-3 sm:grid-cols-2">
         {practiceCases.map(item => {

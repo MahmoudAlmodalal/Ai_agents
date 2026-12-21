@@ -673,3 +673,37 @@ test('a card deep link does not pull focus back after a reader reaches its lesso
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(destination!);
 });
+
+test('an interactive diagram learner can read explanations and return to both unsaved choices', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab#diagram-choice-title');
+  const practice = page.getByRole('region', { name: 'لنفس رحلة الاستعارة: تختار Sequence ولا State؟', exact: true });
+  const message = practice.getByRole('group', { name: 'مين يرسل النتيجة للطالب؟', exact: true });
+  const lifecycle = practice.getByRole('group', { name: 'متى يتحول الطلب إلى نشط؟', exact: true });
+  const messagesChoice = message.getByRole('button', { name: 'Sequence', exact: true });
+  const stateChoice = lifecycle.getByRole('button', { name: 'Sequence', exact: true });
+  await messagesChoice.press('Enter');
+  await stateChoice.press('Enter');
+  const before = await page.evaluate(() => JSON.stringify(localStorage));
+  await expect(message.getByRole('status')).toContainText('Sequence أنسب');
+  await expect(lifecycle.getByRole('status')).toContainText('ممكن ترسم رسائل الموافقة');
+  const reading = practice.getByRole('button', { name: 'اقرأ التفسير بدون اختيار', exact: true });
+  expect((await reading.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await reading.press('Enter');
+  const heading = practice.getByRole('heading', { level: 2 });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(messagesChoice).toHaveCount(0);
+  const solution = lifecycle.getByText('افتح التفسير', { exact: true });
+  await expect(solution.locator('..')).not.toHaveAttribute('open');
+  await solution.press('Enter');
+  await expect(solution.locator('..')).toContainText('الموافقة وحدها ما بتخليه «نشط»');
+  await practice.getByRole('button', { name: 'انتقل لاختيار المخطط تفاعليًا', exact: true }).press('Enter');
+  await expect(heading).toBeFocused();
+  await expect(messagesChoice).toHaveAttribute('aria-pressed', 'true');
+  await expect(stateChoice).toHaveAttribute('aria-pressed', 'true');
+  await expect(lifecycle.getByRole('status')).toContainText('ممكن ترسم رسائل الموافقة');
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(before);
+  await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
