@@ -1804,8 +1804,8 @@ test.describe('production offline bundles', () => {
     await expect(fresh).toHaveURL(route + '#reader-glossary-title');
     await expect(terms.getByRole('heading')).toBeFocused();
     await expect(terms).toContainText('الحالة المستبعَدة بفلتر ممكن ما تظهر في القائمة أصلًا');
-    await expect(terms).toContainText('فتح صفحة القاموس يحتاج اتصالًا بالإنترنت');
-    await expect(terms.getByRole('link', { name: 'Skipped', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
+    await expect(terms).toContainText('رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا');
+    await expect(terms.getByRole('link', { name: 'Skipped في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
@@ -2548,7 +2548,7 @@ test.describe('production offline bundles', () => {
     await expect(related.getByRole('link')).toHaveAttribute('href', '/prompts/prompt-05-user-flow');
     await expect(related).toContainText('يحتاج اتصالًا بالإنترنت');
     const glossary = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' });
-    await expect(glossary.getByRole('link', { name: 'User Flow', exact: true })).toHaveAttribute('href', '/glossary#user-flow');
+    await expect(glossary.getByRole('link', { name: 'User Flow في القاموس', exact: true })).toHaveAttribute('href', '/glossary#user-flow');
     await expect(glossary.locator('dd').first()).not.toHaveText('');
     const contents = fresh.getByRole('navigation', { name: 'داخل الموضوع' });
     await contents.getByRole('link', { name: 'المخطط التفاعلي', exact: true }).click();

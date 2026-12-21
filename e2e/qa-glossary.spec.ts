@@ -14,7 +14,7 @@ test('Skipped is searchable and opens the worked QA example rather than implying
   await expect(heading).toBeInViewport();
   const lessonTerms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
   await expect(lessonTerms).toContainText('ما عندك دليل أنه نجح أو فشل');
-  await expect(lessonTerms.getByRole('link', { name: 'Skipped', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
+  await expect(lessonTerms.getByRole('link', { name: 'Skipped في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 

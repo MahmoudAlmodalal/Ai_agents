@@ -14,9 +14,11 @@ test('the reader opens the exact related glossary definition with keyboard and n
     await expect(related).toHaveCount(0);
 
     await page.goto('/learn/relational-erd-design');
-    await expect(related.getByRole('link', { name: 'ERD', exact: true })).toHaveAttribute('href', '/glossary#erd');
-    const keys = related.getByRole('link', { name: 'PK / FK', exact: true });
+    await expect(related.getByRole('link', { name: 'ERD في القاموس', exact: true })).toHaveAttribute('href', '/glossary#erd');
+    const keys = related.getByRole('link', { name: 'PK / FK في القاموس', exact: true });
     await expect(keys).toHaveAttribute('href', '/glossary#term-pk-fk');
+    await expect(keys.locator('bdi')).toHaveAttribute('lang', 'en');
+    await expect(keys).toHaveAccessibleDescription(/يفتح صفحة ثانية ويحتاج اتصالًا/);
     await keys.focus();
     await keys.press('Enter');
     await expect(page).toHaveURL(/glossary#term-pk-fk$/);
@@ -993,7 +995,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(terms.getByRole('heading')).toBeFocused();
       await expect(terms.getByRole('heading')).toBeInViewport();
       await expect(terms.locator('dd').first()).not.toBeEmpty();
-      const erd = terms.getByRole('link', { name: 'ERD', exact: true });
+      const erd = terms.getByRole('link', { name: 'ERD في القاموس', exact: true });
       await expect(erd).toHaveAttribute('href', '/glossary#erd');
       await expect(erd).toHaveAccessibleDescription(/رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا/);
       await back.press('Enter');

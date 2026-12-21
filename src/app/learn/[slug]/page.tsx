@@ -503,8 +503,8 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                         prefetch={false}
                         className="inline-flex min-h-[44px] max-w-full flex-wrap items-center gap-x-2 rounded-lg text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
-                        <bdi dir="ltr" className="min-w-0 font-mono underline underline-offset-4 [overflow-wrap:anywhere]">{item.term}</bdi>
-                        <span aria-hidden="true" className="no-print shrink-0 rounded-md border border-[var(--border-color)] px-1.5 text-xs">في القاموس</span>
+                        <bdi dir="ltr" lang="en" className="min-w-0 font-mono underline underline-offset-4 [overflow-wrap:anywhere]">{item.term}</bdi>
+                        <span className="no-print shrink-0 rounded-md border border-[var(--border-color)] px-1.5 text-xs">في القاموس</span>
                       </Link>
                     </dt>
                     <dd className="text-sm leading-7 text-[var(--text-muted)]">

@@ -15,7 +15,7 @@ test('backend glossary terms lead to exact worked examples and back to their def
     await expect(page).toHaveURL('/learn/' + lesson + '#' + example);
     await expect(page.locator('#' + example)).toBeInViewport();
     const lessonTerms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
-    await lessonTerms.getByRole('link', { name: term, exact: true }).press('Enter');
+    await lessonTerms.getByRole('link', { name: `${term} في القاموس`, exact: true }).press('Enter');
     await expect(page).toHaveURL('/glossary#' + anchor);
     await expect(heading).toBeFocused();
     await expect(heading).toBeInViewport();
@@ -74,12 +74,13 @@ for (const javaScriptEnabled of [true, false]) {
         await page.goto(route);
         const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
         const example = terms.getByRole('link', { name: `شوف المثال في هذا الدرس: ${term}`, exact: true });
-        const glossary = terms.getByRole('link', { name: term, exact: true });
+        const glossary = terms.getByRole('link', { name: `${term} في القاموس`, exact: true });
         await expect(glossary).toHaveAttribute('href', /^\/glossary#/);
         await expect(glossary.getByText('في القاموس', { exact: true })).toBeVisible();
         await expect(glossary.locator('bdi[dir="ltr"]')).toHaveText(term);
         await expect(glossary).toHaveAccessibleDescription(/يفتح صفحة ثانية ويحتاج اتصالًا.*داخل نفس الدرس/);
-        const definition = glossary.locator('xpath=ancestor::dt[1]/following-sibling::dd[1]').locator('p');
+        const glossaryByHref = terms.locator(`a[href="${await glossary.getAttribute('href')}"]`);
+        const definition = glossaryByHref.locator('xpath=ancestor::dt[1]/following-sibling::dd[1]').locator('p');
         await expect(definition).toBeVisible();
         expect((await glossary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await glossary.focus();
@@ -96,7 +97,7 @@ for (const javaScriptEnabled of [true, false]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
         await page.emulateMedia({ media: 'print' });
         await expect(example).toBeHidden();
-        await expect(glossary.getByText('في القاموس', { exact: true })).toBeHidden();
+        await expect(glossaryByHref.getByText('في القاموس', { exact: true })).toBeHidden();
         await expect(definition).toBeVisible();
         await page.emulateMedia({ media: 'screen' });
       }
@@ -162,7 +163,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL(route + '#reader-glossary-title');
       const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
       await expect(terms.getByRole('heading')).toBeFocused();
-      await expect(terms.getByRole('link', { name: 'JWT', exact: true })).toHaveAttribute('href', '/glossary#term-jwt');
+      await expect(terms.getByRole('link', { name: 'JWT في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-jwt');
       await expect(terms).toContainText('التعريفات هنا ضمن الدرس');
       const back = terms.getByRole('link', { name: 'ارجع لنهاية الشرح', exact: true });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -187,7 +188,7 @@ test('Back from the glossary returns to the exact lesson term without saving a r
     const origin = '/learn/' + slug + '#reader-glossary-title';
     await page.goto(origin);
     const terms = page.getByRole('region', { name: 'مصطلحات هذا الدرس' });
-    const link = terms.getByRole('link', { name: term, exact: true });
+    const link = terms.getByRole('link', { name: `${term} في القاموس`, exact: true });
     await expect(link).toHaveAttribute('href', '/glossary#' + anchor);
     await expect(link).toHaveAccessibleDescription(/زر الرجوع في المتصفح/);
     await link.press('Enter');
@@ -202,6 +203,6 @@ test('Back from the glossary returns to the exact lesson term without saving a r
   }
   const fresh = await context.newPage();
   await fresh.goto('/learn/srs');
-  const freshTerm = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' }).getByRole('link', { name: 'Acceptance Criteria', exact: true });
+  const freshTerm = fresh.getByRole('region', { name: 'مصطلحات هذا الدرس' }).getByRole('link', { name: 'Acceptance Criteria في القاموس', exact: true });
   await expect(freshTerm).not.toBeFocused();
 });
