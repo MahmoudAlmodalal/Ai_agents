@@ -90,6 +90,10 @@ test('duplicate telemetry rows do not turn one failed attempt into three', async
     await expect(example).toContainText('٣ من ١٢ سطرًا');
     await expect(example).toContainText('١ فشل من ١٠ محاولات مختلفة، أي ١٠٪');
     await expect(example).toContainText('سجّل نتيجة المحاولة غير مؤكّدة');
+    const conflict = example.getByRole('region', { name: 'نفس المعرّف إله نجاح وفشل. أي نتيجة نحسب؟' });
+    await expect(conflict).toContainText('١ فشل من ٩ محاولات بنتيجة مؤكّدة؛ نتيجة محاولة واحدة غير مؤكّدة من أصل ١٠');
+    await expect(conflict).toContainText('وقت وصول السطر الأخير لحاله ما بحسم النتيجة');
+    await expect(conflict).toContainText('إذا شرط الإغلاق معرفة نتيجة كل محاولة في الفترة، خلّيه معلّق');
     await example.getByRole('link', { name: 'افتح قالب توثيق تكرار القياس' }).press('Enter');
     const worksheet = page.locator('#incident-runbook-worksheet');
     const panel = worksheet.locator('..');
@@ -97,6 +101,8 @@ test('duplicate telemetry rows do not turn one failed attempt into three', async
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا تكرّر القياس:.*قاعدة الدمج، عدد الأسطر وعدد المحاولات المختلفة/);
+    await expect(field).toHaveValue(/إذا تعارضت نتيجتان نهائيتان لمعرّف واحد:.*دليل الحسم أو النتيجة غير مؤكّدة.*أثر الخلاف/);
+    await expect(field).not.toHaveValue(/RUN-10|١ فشل من ٩/);
     await expect(field).not.toHaveValue(/٣ من ١٢|١ فشل من ١٠/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
