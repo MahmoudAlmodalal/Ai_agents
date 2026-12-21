@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(15);
+      await expect(links).toHaveCount(16);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -32,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(15);
+      expect(seen.size).toBe(16);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -797,7 +797,7 @@ test('each startup example returns the keyboard to its own index link without cl
     await page.goto('/learn/production/17#clean-start-cases');
     const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(15);
+    await expect(links).toHaveCount(16);
     for (const [i, link] of (await links.all()).entries()) {
       const hash = (await link.getAttribute('href'))!;
       const linkId = (await link.getAttribute('id'))!;
@@ -886,6 +886,44 @@ test('running an archive successfully does not clear its sharing scope', async (
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('repeatable setup checks for duplicate examples and preservation separately', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل', exact: true });
+    const entry = index.getByRole('link', { name: 'التجهيز نجح مرتين بس كرّر البيانات', exact: true });
+    expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await entry.press('Enter');
+    const summary = page.locator('summary#clean-start-repeat-setup');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd').nth(0)).toContainText(/٣ سجلات.*بنفس المعرّف والعنوان/);
+    await expect(example.locator('dd').nth(1)).toContainText(/٥ سجلات.*شرط عدم التكرار فشل.*شرط الحفاظ على واجب المجرب نجح/);
+    await expect(example).toContainText('تفريغ القاعدة بين التشغيلين');
+    await example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس التشغيل', exact: true }).press('Enter');
+    await expect(entry).toBeFocused();
+
+    await example.getByRole('link', { name: 'افتح قالب توثيق إعادة التجهيز', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const template = await panel.getByRole('textbox', { name: 'قالب Markdown' }).inputValue();
+    expect(template).toMatch(/إعادة تجهيز بيانات التدريب مسموحة:.*بلا تفريغ.*لم يُفحص/);
+    expect(template).not.toMatch(/٣ سجلات|٥ سجلات|شرط عدم التكرار فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(template);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

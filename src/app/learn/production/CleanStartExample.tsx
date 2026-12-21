@@ -35,6 +35,7 @@ const caseLinks = [
   ['clean-start-effective-config', 'الإعداد الفعلي'],
   ['clean-start-filter-practice', 'تمرين: تعذّر التحميل بعد تغيير الفلتر'],
   ['clean-start-reset-scope', 'حدود إعادة التهيئة'],
+  ['clean-start-repeat-setup', 'التجهيز نجح مرتين بس كرّر البيانات'],
   ['clean-start-restart-value', 'بقاء التعديل بعد إعادة التشغيل'],
 ] as const;
 
@@ -323,6 +324,17 @@ export function CleanStartExample() {
         </dl>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حدود إعادة التهيئة</a>
         <ReturnToCleanStartCase id="clean-start-reset-scope" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-repeat-setup" className={styles.jumpTarget}>خطوة التجهيز قالت «تم» مرتين. هل تكرارها آمن؟</summary>
+        <p><strong>مثال افتراضي:</strong> دليل تطبيق الواجبات يسمح بإعادة تجهيز مثالَي التدريب بنفس قاعدة الاختبار المعزولة، بشرط ما يتكرّروا وما يتغيّر واجب أضافه المجرب. في التشغيل الأول ظهرت نسخة واحدة لكل مثال. أضاف المجرب واجبًا منفصلًا بمعرّف معروف، ثم أعاد التجهيز بدون تفريغ القاعدة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>المتوقّع بعد الإعادة</dt><dd>٣ سجلات: نسخة واحدة لكل مثال، وواجب المجرب بنفس المعرّف والعنوان.</dd></div>
+          <div><dt>ما لوحظ في المثال</dt><dd>الخطوة رجّعت «تم»، والقراءة أظهرت ٥ سجلات: نسختين لكل مثال وواجب المجرب بدون تغيير. شرط عدم التكرار فشل، وشرط الحفاظ على واجب المجرب نجح. نجاح الأمر أو بقاء واجب المجرب ما بكفوا لوحدهم.</dd></div>
+          <div><dt>شو تختبر في مشروعك؟</dt><dd>إذا الدليل بيسمح بالإعادة، جرّب التشغيلين على نفس قاعدة اختبار معزولة ومصرّح بها وبيانات اصطناعية. قارن عدد النسخ لكل مثال ومحتوى السجل اللي ما لازم يتغيّر. تفريغ القاعدة بين التشغيلين بيفحص التجهيز من الصفر مرتين، مش أثر الإعادة على الموجود. إذا الخطوة للاستخدام مرة واحدة، وضّح ذلك بدل افتراض إنها قابلة للإعادة. ما نفّذنا هالفحص على مشروعك.</dd></div>
+        </dl>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق إعادة التجهيز</a>
+        <ReturnToCleanStartCase id="clean-start-repeat-setup" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-restart-value" className={styles.jumpTarget}>بقي نفس عدد الواجبات. هل بقي آخر تعديل؟</summary>
