@@ -963,3 +963,37 @@ test('PDF search success does not cover a clipped row at a page boundary', async
     await context.close();
   }
 });
+
+test('a saved configuration value does not prove that both report paths applied it', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-changed-config');
+    const summary = page.locator('summary#release-changed-config');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'لوحة الإعداد عرضت القيمة الجديدة. هل كل عملية قرأتها؟' });
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['UTC+02:00', 'UTC']);
+    await expect(example).toContainText('المسار اليدوي استخدم الإعداد الجديد؛ المسار المجدول استخدم الإعداد القديم');
+    await expect(example).toContainText('ما توسّع الإصدار استنادًا للمسار اليدوي');
+    await expect(example).toContainText('إعادة الفحص بعد توحيد الإعداد لم تُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الإعداد لكل مسار' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('summary#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا اختلف الإعداد الفعلي بين مسارين:.*معرّف المحاولة ومسارها والقيمة المعمول بها ودليلها/);
+    await expect(field).not.toHaveValue(/UTC\+02:00|المسار اليدوي استخدم الإعداد الجديد/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
