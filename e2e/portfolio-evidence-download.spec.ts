@@ -38,7 +38,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(partialAccess).toBeFocused();
       await expect(partialAccess.locator('..')).toContainText('التقرير متاح، مرفق النتيجة غير متاح للمراجع');
       expect(template).not.toContain('مرفق النتيجة غير متاح للمراجع');
-      await expect(access.locator('bdi[dir="ltr"]')).toHaveText('QA-21');
+      await expect(access.locator(':scope > p bdi[dir="ltr"]')).toHaveText('QA-21');
       await expect(access).toContainText('التقرير فتح؛ نتيجة الحالة المحدّدة مش ظاهرة للمراجع');
       await expect(access).toContainText('إتاحة السطر لم تُفحص');
       await expect(access).toContainText('غيابها بهالعرض ما بيعني إن الاختبار فشل');
@@ -368,6 +368,30 @@ test('portfolio examples return to their exact shortcut rows without scripts', a
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await page.emulateMedia({ media: 'print' });
     await expect(panel.getByRole('link', { name: /^ارجع لاختصار / })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test('reviewer access does not establish that portfolio evidence can be public', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-sheet-source');
+    const summary = page.locator('summary#portfolio-sheet-source');
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const question = panel.getByText('المراجع قدر يفتح الدليل. هل بنحط نفس الرابط في النسخة العامة؟', { exact: true });
+    await question.press('Enter');
+    const example = question.locator('..');
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('REVIEW-21');
+    await expect(example).toContainText('مش صلاحية الرابط للنشر أو وصول زائر بلا حساب');
+    await expect(example).toContainText('بدون الرابط الخاص');
+    await expect(example).toContainText('فحص الزائر لم يُنفّذ');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا اختلف جمهور التسليم عن جمهور النشر:.*نسخة مسموحة لكل جمهور.*نتيجة الوصول لكل جمهور/);
+    await expect(field).not.toHaveValue(/REVIEW-21|المراجع المصرّح له فتح/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
   }
