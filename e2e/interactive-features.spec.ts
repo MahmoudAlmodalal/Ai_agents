@@ -247,6 +247,9 @@ test('the workflow resets only the temporary task examples and keeps the current
   await expect(reset).toBeFocused();
   await expect(reset).toHaveAttribute('aria-disabled', 'true');
   await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await third.press('Enter');
+  await expect(third).toBeFocused();
+  await expect(panel.getByRole('status')).toHaveText('تم إنجاز 3 من أصل 3 مهام');
   expect(await page.evaluate(() => localStorage.getItem('devfocus_tasks'))).toBeNull();
 });
 

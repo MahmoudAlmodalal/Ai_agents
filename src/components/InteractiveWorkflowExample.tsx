@@ -31,7 +31,7 @@ const INITIAL_TASKS: Task[] = [
   { id: '3', title: 'إضافة تصفية المهام وتأثيرات الإنجاز الحركية', priority: 'normal', priorityLabel: 'عادي', done: false },
 ];
 
-const CODE_SNIPPET = `// src/hooks/useTasks.ts
+export const CODE_SNIPPET = `// src/hooks/useTasks.ts
 import { useState } from 'react';
 
 export interface Task {
@@ -45,7 +45,6 @@ export function useTasks(initialTasks: Task[]) {
   const [tasks, setTasks] = useState(initialTasks);
 
   const toggleTask = (id: string) => {
-    setTasksReset(false);
     setTasks((prev) =>
       prev.map((task) => (task.id === id ? { ...task, done: !task.done } : task))
     );
@@ -109,6 +108,7 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
   }
 
   const toggleTask = (id: string) => {
+    setTasksReset(false);
     setTasks((prev) =>
       prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
     );
