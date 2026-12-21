@@ -317,3 +317,46 @@ test('opening a chosen share target locally does not copy or replace a saved pos
   expect(await page.evaluate(name => localStorage.getItem(name), key)).toBe(marker);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('successful delayed public-link retries preserve the manual selection and keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    let attempt = 0;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: (url: string) => {
+        if (++attempt === 1) return Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+        return new Promise<void>(resolve => {
+          Reflect.set(window, 'copiedPublicLink', url);
+          Reflect.set(window, 'finishPublicLinkCopy', resolve);
+        });
+      },
+    } });
+  });
+  await page.goto(route + '?learner=synthetic-private-marker#' + section);
+  const tools = page.getByLabel('أدوات قراءة الموضوع');
+  const group = tools.getByRole('group', { name: 'مشاركة قسم من الدرس' });
+  const button = group.getByRole('button', { name: 'نسخ رابط القسم', exact: true });
+  const input = group.getByRole('textbox', { name: 'رابط القسم للنسخ اليدوي' });
+  const status = group.getByRole('status');
+  await button.press('Enter');
+  const expected = new URL(page.url()).origin + route + '#' + section;
+  await expect(input).toHaveValue(expected);
+  expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await button.press('Enter');
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toHaveText('جارٍ نسخ رابط القسم…');
+  await group.getByRole('button', { name: 'تحديد رابط القسم', exact: true }).press('Enter');
+  await expect(input).toBeFocused();
+  const selected = () => input.evaluate((node: HTMLInputElement) => node.value.slice(node.selectionStart!, node.selectionEnd!));
+  expect(await selected()).toBe(expected);
+  await page.evaluate(() => Reflect.get(window, 'finishPublicLinkCopy')());
+  await expect(status).toHaveText('تم نسخ رابط القسم.');
+  await expect(input).toBeFocused();
+  expect(await selected()).toBe(expected);
+  expect(await page.evaluate(() => Reflect.get(window, 'copiedPublicLink'))).toBe(expected);
+  await page.keyboard.press('Escape');
+  await expect(input).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await expect(page).toHaveURL(route + '?learner=synthetic-private-marker#' + section);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

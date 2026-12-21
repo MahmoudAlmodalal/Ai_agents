@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
 
-type CopyState = { kind: 'idle' } | { kind: 'copied' } | { kind: 'manual'; url: string };
+type CopyState = { kind: 'idle' } | { kind: 'copied'; manualUrl?: string } | { kind: 'manual'; url: string };
 
 export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydration = false }: {
   path: string; label: string; buttonClass: string; describedBy?: string; afterHydration?: boolean;
@@ -11,12 +11,14 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const manualPanel = useRef<HTMLDivElement>(null);
   const request = useRef(0);
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [state, setState] = useState<CopyState>({ kind: 'idle' });
   const [selectionFailed, setSelectionFailed] = useState(false);
   const [ready, setReady] = useState(!afterHydration);
+  const manualUrl = state.kind === 'manual' ? state.url : state.kind === 'copied' ? state.manualUrl : undefined;
   useEffect(() => setReady(true), []);
 
   function selectLink() {
@@ -52,7 +54,11 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
       && request.current === revision;
     try {
       await navigator.clipboard.writeText(url);
-      if (isCurrent()) setState({ kind: 'copied' });
+      if (isCurrent()) {
+        // A successful retry should not unmount a link that the learner is selecting.
+        const keepOpen = manualPanel.current?.contains(document.activeElement);
+        setState({ kind: 'copied', manualUrl: keepOpen ? url : undefined });
+      }
     } catch {
       if (isCurrent()) setState({ kind: 'manual', url });
     } finally {
@@ -69,13 +75,15 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
       </button>
       <div role="status" className={!pending && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>
-        {pending ? `جارٍ نسخ ${label}…` : state.kind === 'copied' ? `تم نسخ ${label}.`
+        {pending ? `جارٍ نسخ ${label}…` : state.kind === 'copied' ? (selectionFailed && manualUrl
+          ? `تم نسخ ${label}. تعذّر تحديد النص داخل الحقل؛ تقدر تحدّده بنفسك.`
+          : `تم نسخ ${label}.`)
           : state.kind === 'manual' ? (selectionFailed
             ? `تعذّر تحديد ${label}. حدّد النص بنفسك داخل الحقل وانسخه.`
             : 'تعذّر النسخ التلقائي. حدّد الرابط أدناه وانسخه يدويًا.') : ''}
       </div>
-      {state.kind === 'manual' && (
-        <div className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
+      {manualUrl && (
+        <div ref={manualPanel} className="min-w-0 basis-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"
           onKeyDown={event => {
             if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             event.preventDefault();
@@ -91,8 +99,8 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
               inputMode="url"
               readOnly
               dir="ltr"
-              value={state.url}
-              className="min-h-11 min-w-0 flex-1 basis-48 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-left text-xs text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              value={manualUrl}
+              className="min-h-[44px] min-w-0 flex-1 basis-48 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-left text-xs text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             />
             <button
               type="button"
