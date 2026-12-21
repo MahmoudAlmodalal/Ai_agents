@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { BidiText } from '@/src/components/BidiText';
 import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { findProjectGroups, projectGroupIndex, type ProjectGroupLink } from '@/src/lib/projectGroupFinder';
@@ -10,6 +10,11 @@ const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 function focusInView(target: HTMLElement | null | undefined) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ behavior: 'instant', block: 'center' });
+}
+
+function isPlainKey(event: KeyboardEvent) {
+  return !event.nativeEvent.isComposing && !event.altKey && !event.ctrlKey &&
+    !event.metaKey && !event.shiftKey;
 }
 
 export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLink[] }) {
@@ -37,11 +42,15 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
       <div className="mt-1 flex flex-wrap gap-2">
         <input id="project-group-query" type="search" dir="auto" ref={field} value={query}
           onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
-            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query.trim()) return;
+            if (!isPlainKey(event) || !query.trim()) return;
             if (event.key === 'Escape') {
               event.preventDefault();
               clearQuery();
             } else if (event.key === 'Enter') {
+              if (event.repeat) {
+                event.preventDefault();
+                return;
+              }
               const firstResult = resultList.current?.querySelector<HTMLAnchorElement>('a[href]') ?? suggestion.current;
               if (!firstResult) return;
               event.preventDefault();
@@ -61,9 +70,13 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
           : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
       </p>
       {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={event => {
-        if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        event.preventDefault();
-        focusInView(field.current);
+        if (!isPlainKey(event)) return;
+        // Holding Enter in the search box must not activate the newly focused suggestion.
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          focusInView(field.current);
+        }
       }} onClick={() => {
         setQuery(lessonSuggestion);
         focusInView(field.current);
@@ -74,8 +87,9 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
     <ul ref={resultList} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {results.map(group => <li key={group.anchor} className="min-w-0">
         <a href={`#${group.anchor}`} onKeyDown={event => {
-          if (event.key === 'Escape' && field.current && !event.nativeEvent.isComposing &&
-              !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          if (!isPlainKey(event)) return;
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+          if (event.key === 'Escape' && field.current) {
             event.preventDefault();
             focusInView(field.current);
           }

@@ -254,7 +254,14 @@ test('project map search finds the group containing a lesson without hiding deep
 
   const anchor = (await links.first().getAttribute('href'))!;
   const target = page.locator(anchor);
-  await query.press('Enter');
+  await query.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(links.first()).toBeFocused();
+    await page.keyboard.down('Enter');
+  } finally {
+    await page.keyboard.up('Enter');
+  }
   await expect(links.first()).toBeFocused();
   await expect(page).toHaveURL('/start#project-path');
   await links.first().press('Escape');
@@ -310,7 +317,14 @@ test('a bare number only suggests a lesson when that exact lesson exists and the
   await expect(group).toHaveCount(0);
   await expect(offer).toHaveText('ابحث بصيغة «درس ۰۳۱»');
   await expect(index.getByRole('status')).toContainText('في درس بنفس الرقم');
-  await query.press('Enter');
+  await query.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(offer).toBeFocused();
+    await page.keyboard.down('Enter');
+  } finally {
+    await page.keyboard.up('Enter');
+  }
   await expect(query).toHaveValue('۰۳۱');
   await expect(offer).toBeFocused();
   await expect(offer).toBeInViewport();
