@@ -331,7 +331,7 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const mode of ['normal', 'disabled', 'blocked'] as const) {
-  test(`FAQ answers return to the stage index without closing or clearing them (${mode})`, async ({ browser, baseURL }) => {
+  test(`FAQ answers return to their exact stage without closing or clearing them (${mode})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, javaScriptEnabled: mode !== 'disabled', viewport: { width: 320, height: 800 } });
     try {
       const page = await context.newPage();
@@ -354,13 +354,15 @@ for (const mode of ['normal', 'disabled', 'blocked'] as const) {
       await expect(groupHeading).toBeInViewport();
       await expect(answer).toHaveAttribute('open', '');
       if (mode === 'normal') await expect(search).toHaveValue('قالب البورتفوليو');
-      const back = answer.getByRole('link', { name: 'ارجع لمراحل الأسئلة' });
+      const back = answer.getByRole('link', { name: 'ارجع لنفس المرحلة في الفهرس' });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
-      await expect(page).toHaveURL('/faq#faq-stages-title');
-      const index = page.getByRole('heading', { name: 'اختَر المرحلة اللي أنت فيها', exact: true });
-      await expect(index).toBeFocused();
-      await expect(index).toBeInViewport();
+      const returnFragment = '#faq-index-entry-' + groupId;
+      await expect(back).toHaveAttribute('href', returnFragment);
+      await expect(page).toHaveURL('/faq' + returnFragment);
+      const entry = page.locator(returnFragment);
+      await expect(entry).toBeFocused();
+      await expect(entry).toBeInViewport();
       await expect(answer).toHaveAttribute('open', '');
       if (mode === 'normal') {
         await expect(search).toHaveValue('قالب البورتفوليو');
@@ -369,14 +371,41 @@ for (const mode of ['normal', 'disabled', 'blocked'] as const) {
         await expect(search).toHaveCount(0);
         await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' })).not.toContainText(/الأسئلة المطابقة|فتح المرحلة يشيل عبارة البحث مؤقتًا/);
       }
+      const nextStage = entry.locator('xpath=../following-sibling::li[1]/a');
       await page.keyboard.press('Tab');
-      await expect(page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها' }).getByRole('link').first()).toBeFocused();
+      if (await nextStage.count()) await expect(nextStage).toBeFocused();
+      else await expect(page.getByRole('navigation', { name: 'اختصارات لأسئلة عملية', exact: true }).getByRole('link').first()).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
   });
 }
+
+test('each FAQ stage has a native return from its answers to the matching shortcut', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/faq');
+    const navigation = page.getByRole('navigation', { name: 'اختَر المرحلة اللي أنت فيها', exact: true });
+    const entries = navigation.getByRole('link');
+    await expect(entries).toHaveCount(4);
+    for (const entry of await entries.all()) {
+      const stage = (await entry.getAttribute('href'))!;
+      await entry.press('Enter');
+      const section = page.locator(stage).locator('..');
+      const question = section.locator('summary').first();
+      await question.press('Enter');
+      const back = question.locator('..').getByRole('link', { name: 'ارجع لنفس المرحلة في الفهرس', exact: true });
+      await expect(back).toHaveAttribute('href', '#faq-index-entry-' + stage.slice(1));
+      await back.press('Enter');
+      await expect(entry).toBeFocused();
+      await expect(entry).toBeInViewport();
+    }
+  } finally {
+    await context.close();
+  }
+});
 
 test('stage shortcuts preview matching counts and disclose when opening will clear the search', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });

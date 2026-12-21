@@ -11,6 +11,7 @@ import { faqMatches } from './faqSearch';
 
 const faqReturn = createLocalNavigationReturn<{ source: string; query: string }>();
 const emptyGlossaryLinkId = 'faq-no-results-glossary';
+const faqStageEntryId = (id: string) => `faq-index-entry-${id}`;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
 export function FaqDirectory() {
@@ -159,7 +160,7 @@ export function FaqDirectory() {
           {FAQ_GROUPS.map((group) => {
             const count = group.questions.filter(faq => matches.has(faq.id)).length;
             return <li key={group.id} className="min-w-0">
-              <a href={`#${group.id}`} onClick={revisitCurrentFragment} className={`flex h-full min-h-[44px] flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
+              <a id={faqStageEntryId(group.id)} href={`#${group.id}`} onClick={revisitCurrentFragment} className={`flex h-full min-h-[44px] scroll-mt-28 flex-col gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] ${focusRing}`}>
                 <span className="flex items-start justify-between gap-2 text-sm font-black"><span>{group.title}</span><ArrowDownLeft className="h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" /></span>
                 <span className="text-xs leading-6 text-[var(--text-muted)]">{group.cue}</span>
                 {ready && query.trim() && <span className="mt-auto text-xs font-semibold leading-6 text-[var(--text-main)]">
@@ -223,7 +224,7 @@ export function FaqDirectory() {
                     <a href={'#' + group.id} onClick={revisitCurrentFragment} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
                       <span>أسئلة مرحلة: <BidiText text={group.title} /></span>
                     </a>
-                    <a href="#faq-stages-title" className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لمراحل الأسئلة</a>
+                    <a href={`#${faqStageEntryId(group.id)}`} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>ارجع لنفس المرحلة في الفهرس</a>
                     {ready && matches.has(faq.id) && <button type="button" onClick={focusSearch}
                       className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>
                       ارجع للبحث

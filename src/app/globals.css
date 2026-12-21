@@ -1258,7 +1258,7 @@ html:has(#prompt-catalog) { scroll-behavior: auto; }
 html:has(#template-stages-heading) { scroll-behavior: auto; }
 /* Long lab cards use native fragment jumps in both script modes. */
 html:has(#diagram-lab-cards-index, #diagram-guide-index) { scroll-behavior: auto; }
-html:has(#faq-stages-title:target, #stitch-session-contents:target, #start-next-action:target) { scroll-behavior: auto; }
+html:has(#faq-stages-title:target, a[id^="faq-index-entry-"]:target, #stitch-session-contents:target, #start-next-action:target) { scroll-behavior: auto; }
 /* Keep BorrowHub's focused native anchors in view on rapid Back/forward and without scripts. */
 html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target, li[id^="borrowhub-rule-"]:target) { scroll-behavior: auto; }
 .topic-authored-html :is(section, h2, h3, h4)[id]:target { scroll-margin-top: 7rem; }
