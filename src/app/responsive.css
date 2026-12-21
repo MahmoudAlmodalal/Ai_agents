@@ -37,7 +37,6 @@ button {
     justify-content: flex-start;
   }
 
-  .topic-card-actions > button,
   .recently-viewed-actions > button {
     min-width: 2.75rem;
     min-height: 2.75rem;
@@ -168,11 +167,6 @@ button {
   .topic-card-actions {
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-
-  .topic-card-actions > button {
-    min-width: 2.75rem;
-    min-height: 2.75rem;
   }
 
   .topic-card-actions > button span {

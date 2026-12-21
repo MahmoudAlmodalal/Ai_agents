@@ -97,7 +97,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 onListenTopic(e.currentTarget);
               }}
               type="button"
-              className={`min-h-9 h-9 px-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1 relative z-10 ${
+              className={`min-h-[44px] min-w-[44px] justify-center px-2.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1 relative z-10 ${
                 isCurrentlySpeaking
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 shadow-2xs'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)]'
@@ -119,7 +119,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                   onOpenTopic(topic.id, 'diagram', e.currentTarget);
                 }}
                 type="button"
-                className="min-h-9 h-9 px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors cursor-pointer flex items-center gap-1 no-print relative z-10"
+                className="min-h-[44px] min-w-[44px] justify-center px-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--brand-primary)] hover:border-[var(--brand-primary)] transition-colors cursor-pointer flex items-center gap-1 no-print relative z-10"
                 data-catalog-result={`${topic.slug}:diagram-preview`}
                 title="معاينة المخطط البياني التفاعلي (Mermaid.js)"
                 aria-label={`عرض المخطط البياني للموضوع ${topic.number}`}

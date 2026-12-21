@@ -134,3 +134,37 @@ for (const width of [320, 360]) {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+for (const width of [320, 768, 1024]) {
+  test(`catalog audio and diagram buttons stay 44px even on wider touch screens (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const header = page.locator('.site-header-sub');
+    const search = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    if (width < 768) {
+      const open = header.getByRole('button', { name: 'البحث', exact: true });
+      await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+      await open.press('Enter');
+    } else {
+      await expect(search).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    }
+    await search.fill('use-case-diagram');
+    await search.press('Enter');
+    const card = page.locator('article.topic-card').filter({
+      has: page.locator('h3 a[href="/learn/use-case-diagram"]'),
+    });
+    const bookmark = card.getByRole('button', { name: 'حفظ في المفضلة' });
+    const audio = card.getByRole('button', { name: /الاستماع الصوتي للموضوع/ });
+    const diagram = card.getByRole('button', { name: /عرض المخطط البياني للموضوع/ });
+    const print = card.getByRole('link', { name: /افتح الموضوع .* للطباعة/ });
+    for (const control of [bookmark, audio, diagram, print]) {
+      await expectTouchTarget(control);
+      const box = (await control.boundingBox())!;
+      const cardBox = (await card.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(cardBox.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(cardBox.x + cardBox.width);
+    }
+    await expect(card.getByRole('heading', { level: 3 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
