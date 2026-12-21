@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import styles from './RecentlyViewedSection.module.css';
 import { History, Clock, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 import { DASHBOARD_RECENT_VISITS_PATH } from '@/src/lib/dashboardAnchors';
@@ -64,7 +64,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   return (
     <section
       aria-label="المواضيع التي شاهدتها مؤخراً"
-      className="mb-5 p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xs no-print transition-all"
+      className="mb-5 p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-color)] shadow-2xs no-print motion-safe:transition-colors"
     >
       <div className="flex items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
@@ -158,16 +158,13 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         </a>
       </div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
-        {topics.map((topic, index) => {
+        {topics.map(topic => {
           const isBookmarked = bookmarks.includes(topic.slug) || bookmarks.includes(topic.id);
 
           return (
-            <motion.article
+            <article
               key={topic.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.06, duration: 0.3 }}
-              className="group flex flex-col justify-between p-3 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--brand-primary)] transition-colors duration-200 shadow-2xs hover:shadow-md relative"
+              className={`${styles.card} group flex flex-col justify-between p-3 rounded-xl bg-[var(--bg-card-subtle)] hover:bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--brand-primary)] motion-safe:transition-colors duration-200 shadow-2xs hover:shadow-md relative`}
             >
               <div>
                 {/* Header row: Number, stage tag & heart */}
@@ -223,7 +220,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
                 <Clock className="h-3 w-3" aria-hidden="true" />
                 <span>{formatReadingTime(topic.readingTimeMinutes)}</span>
               </div>
-            </motion.article>
+            </article>
           );
         })}
       </div>

@@ -1,0 +1,10 @@
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: recent-lesson-enter 240ms ease-out;
+  }
+}
+
+@keyframes recent-lesson-enter {
+  from { transform: translateY(4px); }
+  to { transform: none; }
+}

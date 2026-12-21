@@ -297,3 +297,45 @@ for (const action of ['confirm', 'escape']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 }
+
+test('recent lesson cards never animate when reduced motion is requested', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    localStorage.setItem('engineering_guide_recently_viewed', '["project-idea-mvp"]');
+    const observed: string[] = [];
+    Reflect.set(window, '__recentCardMotion', observed);
+    function inspect(node: Node) {
+      if (!(node instanceof HTMLElement)) return;
+      const cards = node.matches('article') ? [node] : [...node.querySelectorAll('article')];
+      for (const card of cards) {
+        if (!card.closest('section[aria-label="المواضيع التي شاهدتها مؤخراً"]')) continue;
+        if ((card.style.transform && card.style.transform !== 'none') ||
+            (card.style.opacity && card.style.opacity !== '1')) observed.push(card.getAttribute('style') ?? '');
+      }
+    }
+    new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'attributes') inspect(record.target);
+        for (const node of record.addedNodes) inspect(node);
+      }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
+  });
+  await page.goto('/');
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  const card = recent.getByRole('article');
+  await expect(card).toBeVisible();
+  await expect(card).toHaveCSS('animation-name', 'none');
+  await expect(card).toHaveCSS('opacity', '1');
+  await expect(card).toHaveCSS('transform', 'none');
+  expect(await page.evaluate(() => Reflect.get(window, '__recentCardMotion'))).toEqual([]);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(() => card.evaluate(el => getComputedStyle(el).animationName)).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(card).toHaveCSS('animation-name', 'none');
+  const lesson = card.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true });
+  await lesson.focus();
+  await expect(lesson).toBeFocused();
+  await lesson.press('Enter');
+  await expect(page).toHaveURL('/learn/project-idea-mvp');
+});
