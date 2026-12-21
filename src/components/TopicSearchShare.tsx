@@ -71,6 +71,10 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
   return (
     <>
       <button ref={copyButton} type="button" onClick={() => void copySearch()} disabled={!fragment} aria-disabled={pending || undefined} aria-describedby="share-topic-search-hint"
+        onKeyDown={event => {
+          // A completed clipboard request must not turn a held Enter into another copy.
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+        }}
         className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-60 aria-disabled:opacity-60">
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ رابط نتائج البحث
       </button>

@@ -649,3 +649,38 @@ test('manual search sharing stays usable across clipboard retries and a dismissa
   await expect(page).toHaveURL('/');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('holding Enter on share writes a search link once until a new key press', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const writes: string[] = [];
+    Reflect.set(window, 'heldShareWrites', writes);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value: string) => { writes.push(value); } },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('user-flow');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  const copy = bar.getByRole('button', { name: 'نسخ رابط نتائج البحث', exact: true });
+  const expected = new URL('/', page.url());
+  expected.hash = 'topic-search=user-flow';
+  const writes = () => page.evaluate((): string[] => Reflect.get(window, 'heldShareWrites'));
+  await copy.focus();
+  await page.keyboard.down('Enter');
+  await expect(bar.getByRole('status')).toHaveText('تم نسخ رابط النتائج.');
+  await expect(copy).not.toHaveAttribute('aria-disabled', 'true');
+  expect(await writes()).toEqual([expected.href]);
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  expect(await writes()).toEqual([expected.href]);
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(writes).toEqual([expected.href, expected.href]);
+  await expect(search).toHaveValue('user-flow');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
