@@ -195,5 +195,13 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         <span>افتح مسودة أدلة التصميم:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{designDraft.path}</bdi>
       </a>
     </aside>}
+    {(fileMatch || results.length > 0) && query.trim() && <button type="button"
+      onClick={() => {
+        field.current?.focus({ preventScroll: true });
+        field.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }}
+      className={`no-print mt-2 min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+      ارجع لتعديل البحث
+    </button>}
   </div>;
 }
