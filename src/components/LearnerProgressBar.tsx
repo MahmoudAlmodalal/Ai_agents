@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { DASHBOARD_CHECKLISTS_PATH } from '@/src/lib/dashboardAnchors';
 import { ArrowUpRight, BarChart3, ShieldCheck } from 'lucide-react';
 import type { TopicCategory, TopicItem } from '@/src/types/topic.ts';
 import {
@@ -35,6 +35,7 @@ export function LearnerProgressBar({
   className = '',
 }: LearnerProgressBarProps) {
   const [scope, setScope] = useState<Scope>('foundations');
+  const dashboardScopeId = useId();
   const statusText = useRef<HTMLParagraphElement>(null);
   const canShowCurrent = selectedCategory !== 'all' && selectedCategory !== 'foundations';
   const activeScope = scope === 'current' && !canShowCurrent ? 'foundations' : scope;
@@ -84,7 +85,7 @@ export function LearnerProgressBar({
         {hasRead && <div role="group" aria-label="نطاق قوائم التحقق" className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-1 text-xs">
           {options.map(([value, label]) => <button key={value} type="button"
             aria-pressed={activeScope === value} onClick={() => setScope(value)}
-            className={`min-h-11 rounded-lg px-2.5 font-bold ${focus} ${activeScope === value ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-sm' : 'text-[var(--text-muted)]'}`}>
+            className={`min-h-[44px] rounded-lg px-2.5 font-bold ${focus} ${activeScope === value ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-sm' : 'text-[var(--text-muted)]'}`}>
             {label}
           </button>)}
         </div>}
@@ -101,16 +102,19 @@ export function LearnerProgressBar({
         <p className="text-xs text-[var(--text-muted)]">{summary.completedChecklistItems} من {summary.totalChecklistItems} بندًا مختارًا</p>
       </div>}
       {hasProblem && <button type="button" onClick={() => { readSummary(); statusText.current?.focus({ preventScroll: true }); }}
-        className={`mt-2 min-h-11 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>أعد قراءة الاختيارات</button>}
+        className={`mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>أعد قراءة الاختيارات</button>}
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2 border-t border-[var(--border-color)] pt-3">
         <p className="flex flex-1 basis-56 items-start gap-2 text-xs leading-6 text-[var(--text-muted)]">
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-[var(--primary)]" aria-hidden="true" />
           <span>هذه اختياراتك في هذا المتصفح، مش دليل على إكمال الدرس أو نجاح مشروعك.</span>
         </p>
-        {hasRead ? <Link href="/dashboard" className={`inline-flex min-h-11 items-center gap-1 rounded text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focus}`}>
-          لوحة تعلّمي التفصيلية <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </Link> : <a href="/learn" className={`inline-flex min-h-[44px] items-center rounded text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>تصفّح فهرس المواضيع</a>}
+        {hasRead ? <div className="max-w-full">
+          <a href={DASHBOARD_CHECKLISTS_PATH} aria-describedby={dashboardScopeId} className={`inline-flex min-h-[44px] items-center gap-1 rounded text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>
+            اعرض القوائم المحفوظة في لوحة تعلّمي <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          </a>
+          <p id={dashboardScopeId} className="text-xs leading-6 text-[var(--text-muted)]">اختيار القسم بيغيّر هالملخّص فقط. لوحة تعلّمي بتعرض القوائم المسجّلة من كل الأقسام في هذا المتصفح.</p>
+        </div> : <a href="/learn" className={`inline-flex min-h-[44px] items-center rounded text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focus}`}>تصفّح فهرس المواضيع</a>}
       </div>
     </section>
   );

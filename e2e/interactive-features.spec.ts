@@ -275,7 +275,7 @@ for (const mode of ['disabled', 'blocked files'] as const) {
         await page.reload();
         await expect(summary.getByRole('status')).toContainText('قوائم محدّدة بالكامل: 0 من 6');
         await expect(summary.getByRole('group', { name: 'نطاق قوائم التحقق' })).toBeVisible();
-        await expect(summary.getByRole('link', { name: 'لوحة تعلّمي التفصيلية' })).toHaveAttribute('href', '/dashboard');
+        await expect(summary.getByRole('link', { name: 'اعرض القوائم المحفوظة في لوحة تعلّمي' })).toHaveAttribute('href', '/dashboard#section-checklists');
       } else {
         await index.press('Enter');
         await expect(page).toHaveURL('/learn');
@@ -286,3 +286,36 @@ for (const mode of ['disabled', 'blocked files'] as const) {
     }
   });
 }
+
+test('home checklist summary links to the saved checklist details without carrying the local scope filter', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const topics = ['project-idea-mvp', 'user-flow-modeling'];
+  for (const slug of topics) {
+    await page.goto('/learn/' + slug);
+    const checkbox = page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true }).getByRole('checkbox').first();
+    await expect(checkbox).toBeEnabled();
+    await checkbox.check();
+  }
+  const records = () => page.evaluate(() => localStorage.getItem('application-checklists-v1'));
+  await expect.poll(async () => Object.keys(JSON.parse((await records()) ?? '{}')).sort()).toEqual([...topics].sort());
+  const before = await records();
+  await page.goto('/');
+  const summary = page.getByRole('region', { name: 'ملخص اختيارات قوائم التحقق' });
+  const scope = summary.getByRole('group', { name: 'نطاق قوائم التحقق' });
+  const foundation = scope.getByRole('button', { name: 'المرحلة التأسيسية', exact: true });
+  await expect(foundation).toHaveAttribute('aria-pressed', 'true');
+  for (const control of await scope.getByRole('button').all()) {
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const shortcut = summary.getByRole('link', { name: 'اعرض القوائم المحفوظة في لوحة تعلّمي', exact: true });
+  await expect(shortcut).toHaveAccessibleDescription(/الملخّص فقط.*كل الأقسام/);
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL('/dashboard#section-checklists');
+  const details = page.getByRole('region', { name: 'قوائم التحقق العملية', exact: true });
+  await expect(details).toBeFocused();
+  await expect(details.getByRole('heading', { name: 'قوائم التحقق العملية', exact: true })).toBeInViewport();
+  for (const slug of topics) await expect(details.locator(`#dashboard-saved-checklist-${slug}`)).toContainText('1 اختيار ذاتي ظاهر');
+  expect(await records()).toBe(before);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

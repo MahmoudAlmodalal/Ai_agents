@@ -1,6 +1,6 @@
 'use client';
 
-import { DASHBOARD_RECENT_VISITS_ID } from '@/src/lib/dashboardAnchors';
+import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID } from '@/src/lib/dashboardAnchors';
 import { COURSE_MATERIALS_DOWNLOAD_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -170,7 +170,7 @@ const activityMetricIds = {
   [DASHBOARD_RECENT_VISITS_ID]: 'metric-recent-views',
   'section-bookmarks': 'metric-bookmarks',
   'section-quizzes': 'metric-quizzes',
-  'section-checklists': 'metric-checklists',
+  [DASHBOARD_CHECKLISTS_ID]: 'metric-checklists',
   'section-assessments': 'metric-assessments',
 } as const;
 
@@ -556,7 +556,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, activityMetricIds['section-bookmarks'], '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
             ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, activityMetricIds['section-quizzes'], '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
             ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, activityMetricIds['section-assessments'], '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],
-            ['قوائم تحقق', snapshot.checklist.entries.length, snapshot.checklist.storageStatus, activityMetricIds['section-checklists'], '#section-checklists', 'قوائم لها سجل اختيارات'],
+            ['قوائم تحقق', snapshot.checklist.entries.length, snapshot.checklist.storageStatus, activityMetricIds[DASHBOARD_CHECKLISTS_ID], `#${DASHBOARD_CHECKLISTS_ID}`, 'قوائم لها سجل اختيارات'],
             ['تخصيصات برومبت', Object.keys(snapshot.customizations.records).length, snapshot.customizations.status, 'metric-prompts', '/prompts', 'نصوص عدّلتها؛ افتح المكتبة'],
           ] as const).map(([label, value, status, testId, href, hint]) => {
             const card = <>
@@ -671,7 +671,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.quizStatus)}.</p>
       </ActivitySection>
 
-      <ActivitySection testId="section-checklists" title="قوائم التحقق العملية" icon={CheckSquare} description="هذه اختيارات ذاتية محفوظة. عرض الاختيار لا يعني أن المخرج تحقق أو أنه مكتمل.">
+      <ActivitySection testId={DASHBOARD_CHECKLISTS_ID} title="قوائم التحقق العملية" icon={CheckSquare} description="هذه اختيارات ذاتية محفوظة. عرض الاختيار لا يعني أن المخرج تحقق أو أنه مكتمل.">
         {snapshot.checklist.entries.length ? <ul className="space-y-3">{snapshot.checklist.entries.map((entry, index) => {
           const topic = topicBySlug.get(entry.topicSlug);
           const hasSavedShortcut = entry.kind === 'application-checklist' && topicsWithSavedChecklist.has(entry.topicSlug);
