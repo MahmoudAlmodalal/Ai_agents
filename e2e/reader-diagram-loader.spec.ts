@@ -428,3 +428,54 @@ test('a touch user can fit both diagram edges at 320px and return to the origina
     await context.close();
   }
 });
+
+test('one diagram clipboard write at a time keeps the chosen perspective exact', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const attempts: string[] = [];
+    Reflect.set(window, '__diagramCopyAttempts', attempts);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText(text: string) {
+        attempts.push(text);
+        if (attempts.length === 1) return new Promise<void>(resolve => {
+          Reflect.set(window, '__completeDiagramCopy', () => {
+            Reflect.set(window, '__lastDiagramClipboard', text);
+            resolve();
+          });
+        });
+        Reflect.set(window, '__lastDiagramClipboard', text);
+        return Promise.resolve();
+      },
+    } });
+  });
+  await page.goto('/learn/user-flow-modeling');
+  const diagram = page.getByRole('region', { name: 'المخطط الهندسي التفاعلي' });
+  const toolbarCopy = diagram.getByRole('button', { name: 'نسخ كود Mermaid', exact: true });
+  const panelCopy = diagram.getByRole('button', { name: 'نسخ من لوحة الكود', exact: true });
+  const feedback = diagram.getByRole('status').filter({ hasText: /نسخ كود المخطط|بانتظار الحافظة/ });
+  const read = (key: string) => page.evaluate(name => Reflect.get(window, name), key);
+  await diagram.getByRole('button', { name: 'عرض / إخفاء كود Mermaid' }).press('Enter');
+  const original = await diagram.locator('pre[aria-label="عرض كود المخطط"]').textContent();
+  await toolbarCopy.press('Enter');
+  await expect(toolbarCopy).toBeFocused();
+  await diagram.getByRole('button', { name: 'تسلسل التفاعلات' }).press('Enter');
+  await expect(diagram.locator('pre')).toContainText('sequenceDiagram');
+  const current = await diagram.locator('pre').textContent();
+  expect(current).not.toBe(original);
+  await panelCopy.press('Enter');
+  await toolbarCopy.press('Enter');
+  expect(await read('__diagramCopyAttempts')).toEqual([original]);
+  await expect(toolbarCopy).toHaveAttribute('aria-disabled', 'true');
+  await expect(panelCopy).toHaveAttribute('aria-disabled', 'true');
+  await expect(feedback).toContainText('بانتظار الحافظة');
+  await expect(diagram.locator('a[download]')).toHaveAttribute('download', 'user-flow-modeling-sequence.mmd');
+  await page.evaluate(() => Reflect.get(window, '__completeDiagramCopy')());
+  await expect(panelCopy).toBeEnabled();
+  await expect(diagram.getByText('تم نسخ كود المخطط.', { exact: true })).toHaveCount(0);
+  await panelCopy.press('Enter');
+  await expect(feedback).toHaveText('تم نسخ كود المخطط.');
+  expect(await read('__diagramCopyAttempts')).toEqual([original, current]);
+  expect(await read('__lastDiagramClipboard')).toBe(current);
+  await expect(panelCopy).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

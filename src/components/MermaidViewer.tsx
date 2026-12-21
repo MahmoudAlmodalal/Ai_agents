@@ -56,6 +56,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
     autoSelectFrom?: HTMLButtonElement;
   } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(false);
+  const [copyPending, setCopyPending] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const manualPreview = useRef<HTMLButtonElement>(null);
@@ -63,6 +64,7 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   const codePanel = useRef<HTMLDivElement>(null);
   const sourceJumpFrom = useRef<HTMLButtonElement | null>(null);
   const latestCopy = useRef(0);
+  const writingClipboard = useRef(false);
   const codePanelId = useId();
   const downloadHintId = useId();
   const panHintId = useId();
@@ -202,6 +204,9 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
   }, [copyFeedback]);
 
   const handleCopyCode = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (writingClipboard.current) return;
+    writingClipboard.current = true;
+    setCopyPending(true);
     const trigger = event.currentTarget;
     const copyId = ++latestCopy.current;
     setCopyFeedback(null);
@@ -217,6 +222,10 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
           autoSelectFrom: document.activeElement === trigger ? trigger : undefined,
         });
       }
+    } finally {
+      // Changing the view invalidates feedback, not the browser's in-flight write.
+      writingClipboard.current = false;
+      setCopyPending(false);
     }
   };
 
@@ -391,7 +400,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
             {/* Copy Mermaid Code */}
             <button
               onClick={handleCopyCode}
-              className={`${toolButton} px-2.5 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+              aria-disabled={copyPending || undefined}
+              className={`${toolButton} aria-disabled:cursor-wait aria-disabled:opacity-70 px-2.5 rounded-lg border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
                 copied
                   ? 'bg-emerald-600 dark:bg-emerald-800 text-white border-emerald-600 dark:border-emerald-800'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-[var(--text-main)] hover:border-[var(--brand-primary)]'
@@ -425,8 +435,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
         </p>
       </div>
 
-      <p role="status" className={copyFeedback ? 'border-b border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm text-[var(--text-main)]' : 'sr-only'}>
-        {copied ? 'تم نسخ كود المخطط.'
+      <p role="status" className={copyPending || copyFeedback ? 'border-b border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm text-[var(--text-main)]' : 'sr-only'}>
+        {copyPending ? 'بانتظار الحافظة قبل بدء نسخ جديد. تقدر تقرأ المصدر أو تنزّله.' : copied ? 'تم نسخ كود المخطط.'
           : selected ? 'تعذّر النسخ التلقائي. الكود محدّد لتنسخه يدويًا.'
           : manualCopy ? 'تعذّر النسخ التلقائي. حدّد كود المخطط وانسخه يدويًا.' : ''}
       </p>
@@ -440,8 +450,8 @@ export const MermaidViewer: React.FC<MermaidViewerProps> = ({
                 className={`${toolButton} rounded-lg border border-slate-500 px-3 text-slate-100 aria-pressed:bg-slate-700`}>
                 لفّ سطور كود المخطط
               </button>
-              <button type="button" onClick={handleCopyCode}
-                className={`${toolButton} px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs`}>
+              <button type="button" onClick={handleCopyCode} aria-disabled={copyPending || undefined}
+                className={`${toolButton} aria-disabled:cursor-wait aria-disabled:opacity-70 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs`}>
                 نسخ من لوحة الكود
               </button>
               {manualCopy && <button type="button"
