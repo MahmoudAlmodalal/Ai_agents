@@ -198,15 +198,22 @@ test('test order evidence separates blocked setup from an observed product failu
     await expect(example).toContainText('ما وصلنا لخطوة الأرشفة أصلًا');
     await expect(example).toContainText('ما أثبت إن زر الأرشفة معطّل');
     await expect(example).toContainText('رحلة واحدة معلنة بخطوتين');
+    const parallel = example.getByRole('region', { name: 'كل اختبار نجح لحاله، بس لما اشتغلوا مع بعض تداخلت النتيجة', exact: true });
+    await expect(parallel.getByText('QA-17', { exact: true })).toBeVisible();
+    await expect(parallel.locator('bdi')).toHaveAttribute('dir', 'ltr');
+    await expect(parallel).toContainText('قرأ الأول «تمرين البرمجة» بدل العنوان اللي توقّعه');
+    await expect(parallel).toContainText('فشل شرط العنوان في التشغيل المتزامن');
+    await expect(parallel).toContainText('نجاح الفحصين بالتتابع ما بيغطيها');
+    await expect(parallel).toContainText('الإعادة المقترحة لم تُنفّذ');
     await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب الاختبارات' }).press('Enter');
     const worksheet = page.locator('#qa-evidence-worksheet');
     const panel = worksheet.locator('..');
     await expect(worksheet).toBeFocused();
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
-    await expect(field).toHaveValue(/اعتماد الحالة على ترتيب الاختبارات:.*نتيجتها منفردة وضمن المجموعة/);
+    await expect(field).toHaveValue(/اعتماد الحالة على ترتيب الاختبارات:.*نتيجتها منفردة وضمن المجموعة.*بالتزامن واستخدمت معرّفًا مشتركًا/);
     await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
-    await expect(field).not.toHaveValue(/زر الأرشفة/);
+    await expect(field).not.toHaveValue(/زر الأرشفة|QA-17|ملخّص الشبكات/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
