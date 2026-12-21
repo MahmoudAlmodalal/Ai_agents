@@ -508,6 +508,12 @@ test('a matching export row count does not hide one missing and one unexpected r
     await expect(boundary.locator('p').first().locator('bdi')).toHaveText(['UTC+02:00', 'UTC', '11 Jun 22:00 UTC', '12 Jun 22:00 UTC']);
     await expect(boundary).toContainText('نضمّ بداية اليوم ونستثني بداية اليوم التالي');
     await expect(boundary).toContainText('العدد طابق وعضوية الصفوف خالفت الشرط');
+    const totals = example.getByRole('region', { name: 'كل الصفوف صحيحة. هل ملخّص التقرير صحيح كمان؟', exact: true });
+    await expect(totals).toContainText('مجموع ٤٠ دقيقة');
+    await expect(totals).toContainText('الملخّص كتب ٦٠ دقيقة');
+    await expect(totals).toContainText('فحص الصفوف نجح، وفحص الملخّص فشل');
+    await expect(totals).toContainText('السبب غير مؤكّد');
+    await expect(totals).toContainText('الشاشة لم تُفحص');
     await example.getByRole('link', { name: 'افتح قالب توثيق صفوف التصدير' }).press('Enter');
     const summarySheet = page.locator('#release-decision-worksheet');
     await expect(summarySheet).toBeFocused();
@@ -516,7 +522,8 @@ test('a matching export row count does not hide one missing and one unexpected r
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/نطاق صفوف التصدير شرطًا:.*الفلتر والصفحة عند الطلب.*مصدر المعرّفات المتوقّعة.*ما نقص أو زاد أو تكرّر/);
     await expect(field).toHaveValue(/حقل الوقت المتفق عليه والمنطقة الزمنية، البداية والنهاية وأيهما يدخل/);
-    await expect(field).not.toHaveValue(/HW-13|HW-99|DAY-START|DAY-END/);
+    await expect(field).toHaveValue(/إذا كان ملخّص التقرير شرطًا:.*نطاقه ووحدته.*مصدر المتوقّع المستقل.*نتيجة الصفوف ونتيجة الملخّص.*الملف والشاشة/);
+    await expect(field).not.toHaveValue(/HW-13|HW-99|DAY-START|DAY-END|٤٠ دقيقة|٦٠ دقيقة/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
