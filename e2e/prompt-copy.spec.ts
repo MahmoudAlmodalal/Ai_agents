@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
+import { VARIABLE_PLACEHOLDERS } from '../src/lib/promptCustomizer';
 
 test.describe('Prompt Library Journey', () => {
   test('searches, filters, opens a prompt by keyboard, and copies the complete text', async ({ page, context }) => {
@@ -1276,5 +1277,34 @@ test('reset confirmation protects the local generator project and clears only on
   await expect(name).toHaveValue('BorrowHub');
   expect(await read()).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('test-other-feature'))).toBe('keep-this');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('generator fields expose their own guidance and handle Arabic and code on a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts#backend-generator');
+  await expect(page.getByRole('button', { name: 'إعادة تعيين', exact: true })).toBeEnabled();
+  const names = Object.entries(VARIABLE_PLACEHOLDERS);
+  const getField = (name: string) => page.getByRole('textbox', { name, exact: true });
+  const initialStorage = await page.evaluate(() => JSON.stringify(localStorage));
+  for (const [index, [key, { labelAr, questionAr }]] of names.entries()) {
+    const field = getField(labelAr);
+    await expect(field).toHaveAccessibleDescription(questionAr);
+    await expect(field).toHaveAttribute('dir', key === 'appName' ? 'ltr' : 'auto');
+    expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (index === 0) await field.focus();
+    else await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+  }
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).toBe(initialStorage);
+  const project = getField(VARIABLE_PLACEHOLDERS.projectName.labelAr);
+  await project.fill('مكتبة التدريب');
+  await expect(project).toHaveCSS('direction', 'rtl');
+  await project.fill('Training Library');
+  await expect(project).toHaveCSS('direction', 'ltr');
+  const django = getField(VARIABLE_PLACEHOLDERS.appName.labelAr);
+  await django.fill('training_loans');
+  await expect(django).toHaveCSS('direction', 'ltr');
+  await expect(django).toHaveValue('training_loans');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

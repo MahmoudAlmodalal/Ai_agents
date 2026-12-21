@@ -34,6 +34,14 @@ const storageMessages = {
 };
 type StorageStatus = keyof typeof storageMessages | 'normal';
 const projectFields = Object.keys(VARIABLE_PLACEHOLDERS) as ProjectVariableKey[];
+const projectFieldExamples: Record<ProjectVariableKey, string> = {
+  projectName: 'مثال: BorrowHub أو متجر السعادة',
+  domainSummary: 'مثال: منصة استعارة أجهزة أو متجر إلكتروني',
+  targetUsers: 'مثال: طالب، مشرف، مدير',
+  coreEntities: 'مثال: مستخدمين، منتجات، طلبات، فواتير',
+  stateEntity: 'مثال: الطلب (Order) أو الإعارة (Loan)',
+  appName: 'مثال: loans أو orders أو catalog',
+};
 const sameProjectFields = (first: ProjectVariables, second: ProjectVariables) =>
   projectFields.every(key => first[key] === second[key]);
 const presetActions = [
@@ -263,113 +271,25 @@ export function PromptCustomizerWidget() {
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {/* Project Name */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-projectName`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.projectName.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-projectName`}
-              value={variables.projectName}
-              onChange={(e) => handleVariableChange('projectName', e.target.value)}
-              placeholder="مثال: BorrowHub أو متجر السعادة"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.projectName.questionAr}
-            </span>
-          </div>
-
-          {/* Domain Summary */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-domainSummary`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.domainSummary.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-domainSummary`}
-              value={variables.domainSummary}
-              onChange={(e) => handleVariableChange('domainSummary', e.target.value)}
-              placeholder="مثال: منصة استعارة أجهزة أو متجر إلكتروني"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.domainSummary.questionAr}
-            </span>
-          </div>
-
-          {/* Target Users */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-targetUsers`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.targetUsers.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-targetUsers`}
-              value={variables.targetUsers}
-              onChange={(e) => handleVariableChange('targetUsers', e.target.value)}
-              placeholder="مثال: طالب، مشرف، مدير"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.targetUsers.questionAr}
-            </span>
-          </div>
-
-          {/* Core Entities */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-coreEntities`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.coreEntities.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-coreEntities`}
-              value={variables.coreEntities}
-              onChange={(e) => handleVariableChange('coreEntities', e.target.value)}
-              placeholder="مثال: مستخدمين، منتجات، طلبات، فواتير"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.coreEntities.questionAr}
-            </span>
-          </div>
-
-          {/* State Entity */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-stateEntity`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.stateEntity.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-stateEntity`}
-              value={variables.stateEntity}
-              onChange={(e) => handleVariableChange('stateEntity', e.target.value)}
-              placeholder="مثال: الطلب (Order) أو الإعارة (Loan)"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.stateEntity.questionAr}
-            </span>
-          </div>
-
-          {/* Django App Name */}
-          <div>
-            <label htmlFor={`${fieldPrefix}-appName`} className="block text-xs font-bold mb-1 text-[var(--text-main)]">
-              {VARIABLE_PLACEHOLDERS.appName.labelAr}
-            </label>
-            <input
-              type="text"
-              id={`${fieldPrefix}-appName`}
-              value={variables.appName}
-              onChange={(e) => handleVariableChange('appName', e.target.value)}
-              placeholder="مثال: loans أو orders أو catalog"
-              className="w-full px-3 py-2 rounded-lg bg-[var(--bg-card)] border border-[var(--border-color)] text-sm focus:outline-none focus:border-emerald-500 transition"
-            />
-            <span className="text-[10px] text-[var(--text-muted)] mt-1 block">
-              {VARIABLE_PLACEHOLDERS.appName.questionAr}
-            </span>
-          </div>
+          {projectFields.map(field => {
+            const id = `${fieldPrefix}-${field}`;
+            const helpId = `${id}-help`;
+            const { labelAr, questionAr } = VARIABLE_PLACEHOLDERS[field];
+            return <div key={field} className="min-w-0">
+              <label htmlFor={id} className="mb-1 block text-xs font-bold text-[var(--text-main)]">{labelAr}</label>
+              <input
+                type="text"
+                id={id}
+                dir={field === 'appName' ? 'ltr' : 'auto'}
+                aria-describedby={helpId}
+                value={variables[field]}
+                onChange={event => handleVariableChange(field, event.target.value)}
+                placeholder={projectFieldExamples[field]}
+                className="min-h-[44px] w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] px-3 py-2 text-start text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              />
+              <p id={helpId} className="mt-1 text-xs leading-5 text-[var(--text-muted)]">{questionAr}</p>
+            </div>;
+          })}
         </div>
       </div>
 
