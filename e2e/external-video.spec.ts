@@ -3,14 +3,16 @@ import { expect, test } from '@playwright/test';
 const topicSlug = 'project-idea-mvp';
 const topicPath = `/learn/${topicSlug}`;
 const topicTitle = 'اختيار فكرة المشروع وتحديد MVP';
-const VIEWPORT_WIDTHS = [390, 768, 1024, 1366, 1440] as const;
+const videoTitle = 'How to Build An MVP | Startup School';
+const videoName = 'مورد فيديو خارجي: ' + videoTitle;
+const VIEWPORT_WIDTHS = [320, 390, 768, 1024, 1366, 1440] as const;
 
 test.describe('External video resources on Topic reading surfaces', () => {
   test('Topic reader displays honest candidate state, external source, and online-only notice without action link', async ({ page }) => {
     await page.goto(topicPath);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(topicTitle);
 
-    const videoSection = page.getByRole('region', { name: new RegExp(`مورد فيديو خارجي لموضوع ${topicTitle}`) });
+    const videoSection = page.getByRole('region', { name: videoName, exact: true });
     await expect(videoSection).toBeVisible();
     await expect(videoSection).toHaveAttribute('data-video-state', 'candidate');
 
@@ -24,7 +26,8 @@ test.describe('External video resources on Topic reading surfaces', () => {
     await expect(sourceBadge).toContainText('YouTube');
 
     // Title and purpose
-    await expect(videoSection).toContainText('How to Build An MVP | Startup School');
+    await expect(videoSection.getByRole('heading', { name: videoTitle, level: 4 })).toBeVisible();
+    await expect(videoSection.getByRole('heading', { name: videoTitle })).toHaveAttribute('dir', 'auto');
     await expect(videoSection).toContainText('Y Combinator / Michael Seibel');
 
     // Honest candidate and connectivity messaging
@@ -45,7 +48,7 @@ test.describe('External video resources on Topic reading surfaces', () => {
     const modal = page.locator('.modal-container-box');
     await expect(modal).toBeVisible();
 
-    const videoSection = modal.getByRole('region', { name: new RegExp(`مورد فيديو خارجي لموضوع ${topicTitle}`) });
+    const videoSection = modal.getByRole('region', { name: videoName, exact: true });
     await expect(videoSection).toBeVisible();
     await expect(videoSection).toHaveAttribute('data-video-state', 'candidate');
     await expect(videoSection.getByRole('status')).toContainText('مرشح — بانتظار المراجعة');
@@ -61,7 +64,7 @@ test.describe('External video resources on Topic reading surfaces', () => {
       const html = page.locator('html');
       expect(await html.getAttribute('dir')).toBe('rtl');
 
-      const videoSection = page.getByRole('region', { name: new RegExp(`مورد فيديو خارجي لموضوع ${topicTitle}`) });
+      const videoSection = page.getByRole('region', { name: videoName, exact: true });
       await expect(videoSection).toBeVisible();
 
       // No horizontal overflow
@@ -118,7 +121,7 @@ test.describe('External video resources on Topic reading surfaces', () => {
     await expect(page).toHaveURL(new RegExp(`${topicPath}$`));
 
     // Video resource still displays honest candidate warning and online requirement
-    const videoSection = page.getByRole('region', { name: new RegExp(`مورد فيديو خارجي لموضوع ${topicTitle}`) });
+    const videoSection = page.getByRole('region', { name: videoName, exact: true });
     await expect(videoSection).toBeVisible();
     await expect(videoSection.getByRole('status')).toContainText('مرشح — بانتظار المراجعة');
     await expect(videoSection.locator('a')).toHaveCount(0);
@@ -143,7 +146,7 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto(topicPath);
       const alternatives = page.getByRole('navigation', { name: 'بدائل الفيديو في هذا الدرس', exact: true });
-      const candidate = page.getByRole('region', { name: 'مورد فيديو خارجي لموضوع ' + topicTitle, exact: true });
+      const candidate = page.getByRole('region', { name: videoName, exact: true });
       await expect(candidate).toHaveAttribute('data-video-state', 'candidate');
       await expect(candidate.getByRole('link')).toHaveCount(0);
       await expect(alternatives).toContainText('الفيديو اختياري');

@@ -2,7 +2,7 @@
 
 import { CandidateExternalVideo } from '@/src/types/learning.ts';
 import { getExternalVideoDisplayState, getExternalSourceLabel } from '@/src/types/externalVideo.ts';
-import React from 'react';
+import React, { useId } from 'react';
 
 interface ExternalVideoResourceProps {
   video?: CandidateExternalVideo;
@@ -13,9 +13,9 @@ interface ExternalVideoResourceProps {
 }
 
 const shellClass =
-  'rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-main)]';
+  'min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-main)]';
 const linkClass =
-  'mt-3 inline-flex min-h-11 items-center rounded-lg border border-[var(--border-color)] px-4 py-2 font-semibold text-[var(--brand-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--bg-card-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
+  'mt-3 inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-lg border border-[var(--border-color)] px-4 py-2 font-semibold text-[var(--brand-primary)] underline underline-offset-4 transition-colors hover:bg-[var(--bg-card-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
 
 /** Renders honest external video states without promising offline playback. */
 export function ExternalVideoResource({
@@ -25,13 +25,14 @@ export function ExternalVideoResource({
   topicSlug,
   contentVersion,
 }: ExternalVideoResourceProps) {
+  const id = useId();
   const candidate = video ?? resource;
   const state = getExternalVideoDisplayState(candidate, topicSlug, contentVersion);
 
   if (!candidate || state === 'missing') {
     return (
       <section className={shellClass} dir="rtl" aria-label={`فيديو خارجي لموضوع ${topicTitle}`}>
-        <h3 className="font-bold">فيديو خارجي</h3>
+        <h4 className="font-bold">فيديو خارجي</h4>
         <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
           لا يوجد مورد فيديو تمت مراجعته لهذا الموضوع حتى الآن.
         </p>
@@ -47,11 +48,11 @@ export function ExternalVideoResource({
     <section
       className={shellClass}
       dir="rtl"
-      aria-label={`مورد فيديو خارجي لموضوع ${topicTitle}`}
+      aria-labelledby={`${id}-type ${id}-title`}
       data-video-state={state}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-bold">مورد فيديو خارجي</h3>
+        <span id={`${id}-type`} className="text-sm font-semibold">مورد فيديو خارجي:</span>
         <span
           className="rounded-full border border-[var(--border-color)] px-2 py-1 text-xs font-semibold"
           role="status"
@@ -60,7 +61,7 @@ export function ExternalVideoResource({
         </span>
         {sourceLabel && (
           <span
-            className="rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2.5 py-0.5 text-xs text-[var(--text-muted)] font-mono"
+            className="max-w-full break-all rounded-full border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2.5 py-0.5 text-xs text-[var(--text-muted)] font-mono"
             dir="ltr"
             data-testid="external-video-source"
           >
@@ -68,11 +69,11 @@ export function ExternalVideoResource({
           </span>
         )}
       </div>
-      <p className="mt-2 font-semibold" dir="auto">
+      <h4 id={`${id}-title`} className="mt-2 break-words font-bold" dir="auto">
         {candidate.title}
-      </p>
-      <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{candidate.purpose}</p>
-      <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
+      </h4>
+      <p className="mt-2 break-words text-sm leading-6 text-[var(--text-muted)]" dir="auto">{candidate.purpose}</p>
+      <p id={`${id}-availability`} className="mt-2 text-sm leading-6 text-[var(--text-muted)]">
         {approved
           ? 'المصدر خارجي ويتطلب اتصالاً بالإنترنت. لا يعمل هذا الفيديو دون اتصال.'
           : unavailable
@@ -90,10 +91,11 @@ export function ExternalVideoResource({
           href={candidate.url}
           target="_blank"
           rel="noreferrer noopener"
-          aria-label={`فتح الفيديو المعتمد: ${candidate.title} (مصدر خارجي)`}
+          aria-labelledby={`${id}-open ${id}-title`}
+          aria-describedby={`${id}-availability`}
         >
-          فتح الفيديو
-          <span className="ms-2" aria-hidden="true">↗</span>
+          <span id={`${id}-open`}>فتح الفيديو في تبويب جديد</span>
+          <span aria-hidden="true">↗</span>
         </a>
       )}
     </section>
