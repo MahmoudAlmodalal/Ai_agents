@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(20);
+      await expect(links).toHaveCount(21);
       for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -30,7 +30,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(link).toBeFocused();
         await expect(link).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
-        if (position + 1 < 20) {
+        if (position + 1 < await links.count()) {
           await page.keyboard.press('Tab');
           await expect(links.nth(position + 1)).toBeFocused();
         }
@@ -500,6 +500,36 @@ test('combined incident rate uses attempt counts and keeps the per-window decisi
     const field = details.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/الفشل والإجمالي لكل فترة ومجموعهما، هل الحدّ لكل فترة أو للإجمالي، وما لم يُتحقّق منه/);
     await expect(field).not.toHaveValue(/٢٥٪|١ فشل من ١٠٠/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a refreshed incident dashboard can still show an old measurement without current evidence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
+    await index.getByRole('link', { name: 'تحديث اللوحة مش وصول قياس جديد', exact: true }).press('Enter');
+    const summary = page.locator('#incident-example-stale-sample');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if ((await example.getAttribute('open')) === null) await summary.press('Enter');
+    await expect(example.locator('bdi')).toHaveText(['10:17', '10:17', '09:50', '10:05']);
+    await expect(example).toContainText('آخر قياس للحفظ صار عمره ١٢ دقيقة');
+    await expect(example).toContainText('حالة الحفظ الآن غير مؤكّدة');
+    await expect(example).toContainText('ولا إن عددها صفر');
+    await expect(example).toContainText('اترك قرار الإغلاق معلّقًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق حداثة القياس', exact: true }).press('Enter');
+    const worksheet = page.locator('#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if ((await panel.getAttribute('open')) === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/حداثة القياس:.*وقت فتح اللوحة، نهاية آخر فترة مقاسة ومصدرها.*حالة الفترة الحالية أو غير مؤكّدة/);
+    await expect(field).not.toHaveValue(/10:17|10:05/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

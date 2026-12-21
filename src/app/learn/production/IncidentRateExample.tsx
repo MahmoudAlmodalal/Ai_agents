@@ -22,6 +22,7 @@ const coverageDownload = 'data:text/plain;charset=utf-8,' + encodeURIComponent('
 
 const incidentExamples = [
   ['incident-example-no-errors', 'صفر أخطاء أو لا بيانات'],
+  ['incident-example-stale-sample', 'تحديث اللوحة مش وصول قياس جديد'],
   ['incident-example-before-request', 'تعطّل قبل وصول طلب الحفظ'],
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
@@ -334,6 +335,18 @@ export function IncidentRateExample() {
           <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تغطية العرض</a>
           <IncidentExampleReturn id={INCIDENT_VISIBILITY_EXAMPLE_ID} />
         </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-stale-sample" className={styles.jumpTarget}>اللوحة اتحدّثت الآن. هل قياس الحفظ حديث؟</summary>
+        <p><strong>مثال افتراضي:</strong> فتحنا لوحة المتابعة الساعة <bdi dir="ltr">10:17</bdi>. الصفحة عرضت «آخر تحديث <bdi dir="ltr">10:17</bdi>»، لكن صف الحفظ ظل يعرض آخر فترة مقاسة: من <bdi dir="ltr">09:50</bdi> إلى <bdi dir="ltr">10:05</bdi>، وفيها ٠ فشل من ١٠٠ نتيجة. ما وصل قياس أحدث للحفظ في المثال، وكل الأوقات بنفس المنطقة الزمنية.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو ثبت؟</dt><dd>صفحة المتابعة فتحت. نسبة الفترة القديمة معروفة، لكن آخر قياس للحفظ صار عمره ١٢ دقيقة. تحديث الصفحة ما بيغيّر نهاية فترة القياس.</dd></div>
+          <div><dt>شو حكم الفترة الحالية؟</dt><dd>حالة الحفظ الآن غير مؤكّدة. إذا شرط التعافي في التمرين إن آخر قياس ما يكون أقدم من خمس دقايق، فالقياس المتاح ما بستوفي الشرط. هذا مش دليل إن عمليات الحفظ الحالية فشلت، ولا إن عددها صفر.</dd></div>
+          <div><dt>شو توثّق وتفحص؟</dt><dd>سجّل وقت فتح اللوحة ونهاية آخر فترة قياس ومصدرها منفصلين. افحص هل ظهرت نتائج أحدث من نفس مصدر القياس وما تغطيتها. إذا البيانات لسه ما وصلت، اترك قرار الإغلاق معلّقًا، من غير تخمين سبب التأخّر أو إعلان إن الخدمة تعطّلت.</dd></div>
+        </dl>
+        <p>أوقات ونِسَب للتوضيح؛ ما راقبنا خدمة حقيقية.</p>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حداثة القياس</a>
+        <IncidentExampleReturn id="incident-example-stale-sample" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-late-measurement" className={styles.jumpTarget}>نتيجة وصلت متأخرة. ننسبها لأي فترة؟</summary>
