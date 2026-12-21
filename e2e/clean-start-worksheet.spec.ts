@@ -1080,3 +1080,30 @@ test('fixture parsing does not prove every required record was imported', async 
     await context.close();
   }
 });
+
+
+test('a successful clean database setup does not verify upgrade of older data', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-empty-database');
+    const question = page.locator('#clean-start-empty-database');
+    await expect(question).toBeFocused();
+    if (await question.locator('..').getAttribute('open') === null) await question.press('Enter');
+    const example = page.getByRole('region', { name: 'أنشأنا قاعدة من الصفر. هل جرّبنا الترقية من النسخة القديمة؟', exact: true });
+    await expect(example).toContainText('التهيئة والحفظ والقراءة نجحوا في قاعدة فارغة');
+    await expect(example).toContainText('تطبيق تغيير المخطط ونقل مواعيد السجلات القديمة «لم يُفحصا»');
+    await expect(example).toContainText('اقرأ نفس السجلات بعد التغيير، ثم جرّب حفظًا جديدًا');
+    await expect(example.getByRole('link', { name: 'راجع دليل فحص تطبيق الترحيل قبل الإصدار' })).toHaveAttribute('href', '/learn/production/18#release-migration-preview');
+    await example.getByRole('link', { name: 'افتح قالب فصل التهيئة عن الترقية' }).press('Enter');
+    const sheet = page.locator('#clean-start-worksheet');
+    await expect(sheet).toBeFocused();
+    if (await sheet.locator('..').getAttribute('open') === null) await sheet.press('Enter');
+    const source = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/إذا لزم دعم بدء جديد وترقية نسخة قديمة:.*نسخة المخطط عند البداية لكل مسار.*قراءة السجل القديم وحفظ الجديد/);
+    await expect(source).not.toHaveValue(/نجحوا في قاعدة فارغة|النسخة «ب»/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
