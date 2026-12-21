@@ -1051,3 +1051,32 @@ test('successful homework save does not verify background report readiness', asy
     await context.close();
   }
 });
+
+test('fixture parsing does not prove every required record was imported', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-missing-fixture');
+    const summary = page.locator('summary#clean-start-missing-fixture');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'ملف البيانات انقرأ. هل استُورد كل سجل؟' });
+    await expect(example.locator('bdi code')).toHaveText(['FIX-A', 'FIX-B']);
+    await expect(example).toContainText('استُورد سجل من اثنين');
+    await expect(example).toContainText('حالة الأرشفة لم تُختبر');
+    await expect(example).toContainText('إعادة الاستيراد لم تُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق السجلات المتخطّاة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('summary#clean-start-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تخطّى تجهيز البيانات بعض السجلات:.*للمقبول والمتخطّى.*والميزة التي لم تُفحص/);
+    await expect(field).not.toHaveValue(/FIX-[AB]|استُورد سجل من اثنين/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

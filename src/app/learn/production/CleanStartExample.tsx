@@ -280,6 +280,13 @@ export function CleanStartExample() {
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مصدر بيانات التجربة</a>
           <a href="#clean-start-effective-config" className={`${styles.secondary} mt-2`}>شوف كيف تتحقّق من إعداد التشغيل الفعلي</a>
         </div>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-fixture-import">
+          <h4 id="clean-start-fixture-import">ملف البيانات انقرأ. هل استُورد كل سجل؟</h4>
+          <p><strong>مثال افتراضي منفصل:</strong> ملف <bdi dir="ltr">JSON</bdi> صالح وفيه واجبان اصطناعيان. قاعدة التجهيز بتطلب حالة «نشط» أو «مؤرشف». سجلّ الاستيراد قبل <bdi dir="ltr"><code>FIX-A</code></bdi> بحالة «نشط»، وتخطّى <bdi dir="ltr"><code>FIX-B</code></bdi> لأن حالته فارغة. قراءة بيئة الاختبار أكّدت وجود الأول فقط.</p>
+          <p>سجّل «الملف انقرأ؛ استُورد سجل من اثنين؛ حالة الأرشفة لم تُختبر لأن سجل البداية المطلوب غائب». رسالة اكتمال الاستيراد ما بتعني إن البيانات المطلوبة كلها جاهزة. لا تعبّي الحالة من التخمين أو تعدّل سجلًا حقيقيًا عشان يمرّ الفحص.</p>
+          <p>في مشروعك قارن المعرّفات المقبولة والمتخطّاة بالمطلوب، وأصلح القيم الاصطناعية حسب قاعدة التجهيز. أعد التجربة في بيئة اختبار منفصلة، واقرأ سجل البداية المطلوب قبل فحص الأرشفة. إعادة الاستيراد لم تُنفّذ في المثال.</p>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق السجلات المتخطّاة</a>
+        </section>
         <ReturnToCleanStartCase id="clean-start-missing-fixture" />
       </details>
       <details className={styles.releaseAnswer}>
