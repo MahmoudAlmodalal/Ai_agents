@@ -41,12 +41,12 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
       const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
-      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       const groups = [
         ['حدود السيناريو قبل الفحص', targets.slice(0, 4)],
-        ['تفسير النتيجة أو الدليل الناقص', targets.slice(4, 15)],
-        ['مراجعة طريقة الاختبار نفسها', targets.slice(15)],
+        ['تفسير النتيجة أو الدليل الناقص', targets.slice(4, 16)],
+        ['مراجعة طريقة الاختبار نفسها', targets.slice(16)],
       ] as const;
       for (const [label, ids] of groups) {
         const group = navigation.getByRole('region', { name: label, exact: true });
@@ -104,6 +104,36 @@ test('a rejected save checks side effects through an isolated positive control',
     await expect(field).toHaveValue(/آثار الرفض خارج السجل.*هل التقطت الحالة الضابطة أثرًا مسموحًا.*لم يُفحص/);
     await expect(field).toHaveValue(/الحالة: لم يُنفّذ/);
     await expect(field).not.toHaveValue(/شرط عدم تجهيز إشعار فشل/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the before-and-after QA example compares test identity and actual outcome rather than failure totals', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار', exact: true });
+    await index.getByRole('link', { name: 'نفس العدد، بس حالات فشل مختلفة', exact: true }).press('Enter');
+    const summary = page.locator('#qa-proof-baseline-failures');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if ((await example.getAttribute('open')) === null) await summary.press('Enter');
+    await expect(example.getByText('CHECK-NAV', { exact: true }).locator('..')).toHaveAttribute('dir', 'ltr');
+    await expect(example.getByText('CHECK-PRINT', { exact: true }).locator('..')).toHaveAttribute('dir', 'ltr');
+    await expect(example.locator('dd').nth(0)).toContainText(/قبل التعديل: فشل.*النسخة المرشّحة: نجح/);
+    await expect(example.locator('dd').nth(1)).toContainText(/قبل التعديل: نجح.*النسخة المرشّحة: فشل/);
+    await expect(example).toContainText('الخطوة الأصلية ممكن ما انشغّلت عليها');
+    await example.getByRole('link', { name: 'افتح قالب المقارنة لكل حالة اختبار', exact: true }).press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if ((await panel.getAttribute('open')) === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا قارنت نسختين: \[.*معرّف الحالة، نقطة التوقّف والنتيجة قبل التعديل وبعده، وما لم يُفحص/);
+    await expect(field).not.toHaveValue(/CHECK-PRINT|CHECK-NAV/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
