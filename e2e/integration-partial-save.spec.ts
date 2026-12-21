@@ -21,10 +21,16 @@ test('integration distinguishes a saved assignment from its failed attachment an
   await expect(linkProof).toBeFocused();
   const linkedFile = linkProof.locator('..');
   await expect(linkedFile).toHaveAttribute('open', '');
-  await expect(linkedFile.locator('bdi')).toHaveText(['FILE-19', 'HW-27']);
+  await expect(linkedFile.locator(':scope > p').first().locator('bdi')).toHaveText(['FILE-19', 'HW-27']);
   await expect(linkedFile).toContainText('رفع الملف المؤقّت نجح، وربطه بالواجب فشل');
   await expect(linkedFile).toContainText('مش دليل إن الملف المؤقّت انحذف');
   await expect(linkedFile).toContainText('التحقق بعد إعادة الربط لم يُنفّذ');
+  const kept = linkedFile.getByRole('region', { name: 'البديل ما انربط. هل المرفق القديم ظلّ متاح؟', exact: true });
+  await expect(kept.locator('bdi[dir="ltr"]')).toHaveText(['ATT-OLD', 'ATT-NEW']);
+  await expect(kept).toContainText('البديل ما انربط. الحفاظ على القديم نجح');
+  await expect(kept).toContainText('قراءة مستقلة أثبتت هويته ومحتواه');
+  await expect(kept).toContainText('مصير الملف المؤقّت ما زال غير مؤكّد');
+  await expect(kept).toContainText('ما بنستنتج إن الملف انحذف من التخزين');
   const required = example.locator('summary#integration-required-attachment-draft');
   expect((await required.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await required.press('Enter');
@@ -41,7 +47,8 @@ test('integration distinguishes a saved assignment from its failed attachment an
   expect(source).toContain('دليل الرفع ودليل الربط أو الرفض');
   expect(source).toContain('حالة السجل بعد الحفظ ورفض التسليم وربط الملف والتأكيد المستقل');
   expect(source).not.toContain('صارت المسودة مستوفية');
-  expect(source).not.toMatch(/FILE-19|HW-27/);
+  expect(source).toMatch(/إذا فشل استبدال مرفق:.*بقاء القديم.*رد الربط.*نتيجة قراءة هوية القديم ومحتواه/);
+  expect(source).not.toMatch(/FILE-19|HW-27|ATT-OLD|ATT-NEW/);
   expect(source).toContain('النتيجة الفعلية: لم يُشغّل');
   expect(source).not.toContain('الواجب انحفظ');
   const [download] = await Promise.all([page.waitForEvent('download'),
