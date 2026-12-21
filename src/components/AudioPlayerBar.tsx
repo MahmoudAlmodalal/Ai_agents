@@ -7,7 +7,7 @@ import { TopicItem } from '@/src/types/topic.ts';
 
 interface AudioPlayerBarProps {
   currentTopic: Pick<TopicItem, 'slug' | 'number' | 'title'> | null;
-  status: 'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended';
+  status: 'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended' | 'stopped';
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
@@ -40,6 +40,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   const pending = status === 'pending';
   const failed = status === 'failed';
   const ended = status === 'ended';
+  const stopped = status === 'stopped';
   if (!currentTopic && !playing) return null;
   const playbackLabel = playing ? 'إيقاف مؤقت' : status === 'paused' ? 'استئناف القراءة' :
     pending ? 'بانتظار بدء القراءة' : failed ? 'جرّب تشغيل القراءة مرة ثانية' : ended ? 'أعد تشغيل المقطع' : 'تشغيل القراءة';
@@ -119,9 +120,10 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
         </button>
 
         <button
-          onClick={onStop}
+          onClick={stopped ? undefined : onStop}
           type="button"
-          className={iconControl}
+          aria-disabled={stopped}
+          className={`${iconControl} aria-disabled:cursor-default aria-disabled:opacity-50`}
           title="إيقاف كامل"
         >
           <Square aria-hidden="true" className="w-3 h-3 fill-current" />
@@ -165,9 +167,10 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           <X aria-hidden="true" className="w-3.5 h-3.5" />
         </button>
       </div>
-      <div className={pending || failed || ended ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
+      <div className={pending || failed || ended || stopped ? 'flex basis-full flex-wrap items-center gap-x-3 px-1 text-xs leading-6' : 'sr-only'}>
         <p role="status">{pending ? 'بانتظار بدء القراءة الصوتية.' : failed ? 'تعذّرت القراءة الصوتية لهذا الدرس.'
-          : ended ? 'انتهى المقطع الصوتي، مش الدرس كامل. افتح النص لتكمّل الشرح.' : ''}</p>
+          : ended ? 'انتهى المقطع الصوتي، مش الدرس كامل. افتح النص لتكمّل الشرح.'
+          : stopped ? 'توقّفت القراءة. لما تشغّلها مرة ثانية، بتبدأ من أول المقطع.' : ''}</p>
       </div>
       <p id={sequenceHelpId} className={onPrev && onNext ? 'sr-only' : 'basis-full px-1 text-[11px] leading-5 text-[var(--text-muted)]'}>{sequenceHelp}</p>
       <p id={textHelpId} className="sr-only">فتح الشرح في نفس التبويب يوقف القراءة الصوتية.</p>

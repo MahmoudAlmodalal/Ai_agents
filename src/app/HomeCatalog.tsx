@@ -261,7 +261,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // State: Audio TTS
   const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<HomeCatalogTopic | null>(null);
   const activeUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
-  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended'>('idle');
+  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended' | 'stopped'>('idle');
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
   const audioToggle = React.useRef<HTMLButtonElement>(null);
@@ -623,12 +623,12 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   };
 
   // TTS Helper Functions
-  const stopTTS = () => {
+  const stopTTS = (nextStatus: 'idle' | 'stopped' = 'idle') => {
     activeUtterance.current = null;
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
-    setTTSStatus('idle');
+    setTTSStatus(nextStatus);
   };
 
   const closeTTS = (returnFocus = false) => {
@@ -1297,7 +1297,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
           status={ttsStatus}
           onPlay={resumeTTS}
           onPause={pauseTTS}
-          onStop={stopTTS}
+          onStop={() => stopTTS('stopped')}
           onNext={nextAudioTopic ? () => playTTSForTopic(nextAudioTopic) : undefined}
           onPrev={previousAudioTopic ? () => playTTSForTopic(previousAudioTopic) : undefined}
           onClose={() => closeTTS(true)}
