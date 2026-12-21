@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(22);
+      await expect(links).toHaveCount(23);
       for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -559,6 +559,39 @@ test('different slow thresholds on identical attempts are not evidence of new de
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا تغيّر تعريف البطء:.*تحت حدّ واحد أو المقارنة غير مؤكّدة/);
     await expect(field).not.toHaveValue(/٣ من ١٠٠|٨ من ١٠٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('counter readings across a restart do not establish a failure rate for the interrupted interval', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال', exact: true });
+    await index.getByRole('link', { name: 'العدّاد رجع للصفر بعد إعادة التشغيل', exact: true }).press('Enter');
+    const summary = page.locator('summary#incident-example-counter-reset');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd').nth(0)).toContainText(/ما تطرح عدّادات «أ» من عدّادات «ب».*غير مؤكّدَين/);
+    await expect(example.locator('dd').nth(1)).toContainText(/فشل واحد من ٥٠ محاولة \(٢٪\).*نفسه/);
+    await expect(example).toContainText('بدل ٠٪');
+    await example.getByRole('link', { name: 'افتح قالب توثيق تصفير العدّاد', exact: true }).press('Enter');
+    const sheet = page.locator('summary#incident-runbook-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/رجع عدّاد تراكمي للصفر:.*معرّفات التشغيل.*العابرة للتصفير أو غير مؤكّدة/);
+    await expect(field).not.toHaveValue(/٥٠ محاولة|09:06/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter'),

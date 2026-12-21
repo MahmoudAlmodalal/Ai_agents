@@ -23,6 +23,7 @@ const coverageDownload = 'data:text/plain;charset=utf-8,' + encodeURIComponent('
 const incidentExamples = [
   ['incident-example-no-errors', 'صفر أخطاء أو لا بيانات'],
   ['incident-example-stale-sample', 'تحديث اللوحة مش وصول قياس جديد'],
+  ['incident-example-counter-reset', 'العدّاد رجع للصفر بعد إعادة التشغيل'],
   ['incident-example-before-request', 'تعطّل قبل وصول طلب الحفظ'],
   [INCIDENT_COVERAGE_EXAMPLE_ID, 'نتائج ناقصة'],
   ['incident-example-device-mix', 'اختلاف خليط الأجهزة'],
@@ -360,6 +361,17 @@ export function IncidentRateExample() {
         <p>أوقات ونِسَب للتوضيح؛ ما راقبنا خدمة حقيقية.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حداثة القياس</a>
         <IncidentExampleReturn id="incident-example-stale-sample" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-counter-reset" className={styles.jumpTarget}>العدّاد نزل بعد إعادة التشغيل. هل قلت الأخطاء؟</summary>
+        <p><strong>مثال افتراضي:</strong> عدّاد محاولات حفظ الواجب وعدّاد الفشل بيزيدوا من بداية كل تشغيل للخدمة، ويرجعوا للصفر بعد إعادة التشغيل. عند <bdi dir="ltr">09:00</bdi> التشغيل «أ» أظهر ١٢ فشلًا من ١٢٠ محاولة. أُعيد التشغيل قبل القراءة التالية وما في قراءة أخيرة قبل التصفير.</p>
+        <dl className={styles.concepts}>
+          <div><dt>الفترة العابرة لإعادة التشغيل</dt><dd>عند <bdi dir="ltr">09:06</bdi> التشغيل «ب» أظهر فشلًا واحدًا من ٢٠ محاولة. ما تطرح عدّادات «أ» من عدّادات «ب»، ولا تحسب الفرق السالب تحسّنًا. عدد الفشل وإجمالي المحاولات عبر إعادة التشغيل غير مؤكّدَين من هالقراءتين.</dd></div>
+          <div><dt>فترة داخل نفس التشغيل</dt><dd>عند <bdi dir="ltr">09:10</bdi> نفس التشغيل «ب» أظهر فشلين من ٧٠ محاولة. الفرق من <bdi dir="ltr">09:06</bdi> هو فشل واحد من ٥٠ محاولة (٢٪)، إذا قراءتا العدّادين كاملتان وتعريف القياس نفسه. هاي نسبة فترة «ب» المحدّدة، مش نسبة الفترة اللي عبرت إعادة التشغيل.</dd></div>
+          <div><dt>شو توثّق في مشروعك؟</dt><dd>سجّل وقت القراءة ومعرّف التشغيل لكل عدّاد، وأي تصفير أو فجوة. افحص المصدر المستقل إن وُجد قبل محاولة حساب الفترة الناقصة. إذا ما عندك تغطية كافية، اكتب «غير مؤكّدة» بدل ٠٪، ولا تغلق الحادث من انخفاض رقم العدّاد. الأرقام للتدريب، مش قياسًا حيًا.</dd></div>
+        </dl>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تصفير العدّاد</a>
+        <IncidentExampleReturn id="incident-example-counter-reset" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="incident-example-late-measurement" className={styles.jumpTarget}>نتيجة وصلت متأخرة. ننسبها لأي فترة؟</summary>
