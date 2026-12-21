@@ -565,3 +565,32 @@ test('reverting source text does not give an older AI request authority over the
     await context.close();
   }
 });
+
+test('a paraphrased tuning input checks wording without becoming independent evaluation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#ai-evaluation-worksheet');
+    const summary = page.locator('summary#ai-evaluation-worksheet');
+    await expect(summary).toBeFocused();
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const example = panel.getByRole('region', { name: 'غيّرنا صياغة جملة الضبط. هل صار عندنا مصدر مستقل؟' });
+    await expect(example).toContainText('الجملة الثانية ما انحطّت حرفيًا');
+    await expect(example).toContainText('فحص لتغيّر الصياغة داخل نفس مجموعة المصدر');
+    await expect(example).toContainText('خلي كل ملاحظة وصيغها مع بعض');
+    await expect(example).toContainText('التاريخ فيها للبدء، مش للتسليم');
+    await expect(example).toContainText('نتيجة الفحص لم تُختبر');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا أعدت صياغة مدخل من مجموعة الضبط:.*معرّف مجموعة المصدر.*ما بقي مستقلًا للتقييم.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/الخميس آخر موعد|ابدأ المسودة الخميس/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
+    ]);
+    expect(await readFile((await download.path())!, 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
