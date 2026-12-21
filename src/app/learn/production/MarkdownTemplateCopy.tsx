@@ -99,7 +99,10 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         onBlur={() => setStatus(current => current === 'selected' ? 'manual' : current)}
         onKeyDown={onManualEscape}
       />
-      <div className={styles.evidenceSheetActions}>
+      <div className={styles.evidenceSheetActions} onKeyDownCapture={event => {
+        // A repeat is not a new copy request, even if the previous write has settled or focus moved.
+        if (event.key === 'Enter' && event.repeat && event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+      }}>
         <button ref={copyButton} className={`${styles.secondary} disabled:opacity-50`} type="button" disabled={!ready} aria-disabled={copying || undefined} onClick={copy}><Copy size={16} aria-hidden="true" /> نسخ القالب</button>
         {showManual && <>
           <button ref={selectButton} type="button" className={styles.secondary} onKeyDown={onManualEscape} onClick={() => setStatus(select() ? 'selected' : 'manual')}>تحديد القالب للنسخ</button>

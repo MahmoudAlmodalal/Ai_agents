@@ -962,3 +962,37 @@ test('clipboard retry does not remove manual worksheet selection or undo its dis
   expect(await page.evaluate(() => Reflect.get(window, 'worksheetAttempts'))).toBe(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('holding Enter copies a lecture worksheet only once until a new press', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const writes: string[] = [];
+    Reflect.set(window, 'heldWorksheetWrites', writes);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (value: string) => { writes.push(value); } },
+    });
+  });
+  await page.goto('/learn/production/15#qa-evidence-worksheet');
+  const summary = page.locator('summary#qa-evidence-worksheet');
+  const panel = summary.locator('..');
+  await expect(panel).toHaveAttribute('open', '');
+  const text = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  const copy = panel.getByRole('button', { name: 'نسخ القالب', exact: true });
+  await expect(copy).toBeEnabled();
+  const blank = await text.inputValue();
+  const writes = () => page.evaluate((): string[] => Reflect.get(window, 'heldWorksheetWrites'));
+  await copy.focus();
+  await page.keyboard.down('Enter');
+  await expect(panel.getByRole('status')).toHaveText('تم نسخ القالب.');
+  await expect(copy).not.toHaveAttribute('aria-disabled', 'true');
+  expect(await writes()).toEqual([blank]);
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  expect(await writes()).toEqual([blank]);
+  await expect(copy).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(writes).toEqual([blank, blank]);
+  await expect(panel).toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
