@@ -655,3 +655,31 @@ test('rounded timestamps cannot assign attempts to a recovery window boundary', 
     await context.close();
   }
 });
+
+test('known failures with unknown device class remain in the total', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-device-mix');
+    const summary = page.locator('summary#incident-example-device-mix');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الفشل معروف، بس نوع الجهاز مش معروف. وين نعدّه؟' });
+    await expect(example).toContainText('الإجمالي ٣ فشل من ٢٠ محاولة');
+    await expect(example).toContainText('نوع الجهاز غير معروف: ٣ فشل من ٣');
+    await expect(example).toContainText('غياب نوع الجهاز مش غياب نتيجة المحاولة');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق المجموعة غير المعروفة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('summary#incident-runbook-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا كان تصنيف المحاولة مجهولًا ونتيجتها معروفة:.*غير المصنّفة.*كيف دخلت في الإجمالي/);
+    await expect(field).not.toHaveValue(/٣ فشل من ٢٠|٣ فشل من ٣/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
