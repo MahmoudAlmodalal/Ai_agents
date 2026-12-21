@@ -51,6 +51,8 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
   const { showToast } = useToast();
   const tableIdPrefix = React.useId();
   const [copyReady, setCopyReady] = React.useState(false);
+  const [copyPending, setCopyPending] = React.useState(false);
+  const clipboardInFlight = React.useRef(false);
   const root = React.useRef<HTMLDivElement>(null);
   const copyAttempts = React.useRef(new WeakMap<HTMLElement, symbol>());
   const resetTimers = React.useRef(new Map<HTMLElement, ReturnType<typeof setTimeout>>());
@@ -156,6 +158,13 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
       return;
     }
 
+    if (clipboardInFlight.current) return;
+    clipboardInFlight.current = true;
+    setCopyPending(true);
+    // Keep keyboard focus on the native buttons but prevent another browser
+    // write from completing out of order and replacing the learner's clipboard.
+    const buttons = [...event.currentTarget.querySelectorAll('.copy-btn:not([aria-disabled])')];
+    for (const control of buttons) control.setAttribute('aria-disabled', 'true');
     const attempt = Symbol();
     copyAttempts.current.set(button, attempt);
     const stillCurrent = () => !!root.current?.contains(button) && copyAttempts.current.get(button) === attempt;
@@ -187,6 +196,10 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
       button.classList.remove('copied');
       revealManualCodeCopy(block);
       showToast('تعذّر النسخ التلقائي. خيار تحديد الكود موجود أسفل المثال.', 'error');
+    } finally {
+      clipboardInFlight.current = false;
+      for (const control of buttons) control.removeAttribute('aria-disabled');
+      setCopyPending(false);
     }
   };
 
@@ -197,6 +210,9 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
           النسخ التلقائي يحتاج <bdi dir="ltr">JavaScript</bdi>. إذا زر النسخ مش ظاهر، حدّد نص الكود أو البرومبت وانسخه يدويًا.
         </p>
       )}
+      {hasCopyControls && <p role="status" aria-label="حالة نسخ كود الدرس" className="sr-only">
+        {copyPending ? 'بانتظار استجابة الحافظة لنسخ المثال.' : ''}
+      </p>}
       <div
         ref={root}
         data-code-copy-ready={copyReady ? "" : undefined}

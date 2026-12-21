@@ -56,3 +56,44 @@ for (const [slug, copyLabel] of samples) {
     await expect(select).toBeHidden();
   });
 }
+
+test('two authored examples do not race to replace the clipboard', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const writes: string[] = [];
+    Reflect.set(window, 'authoredWrites', writes);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (text: string) => {
+      writes.push(text);
+      if (writes.length === 1) return new Promise<void>(resolve => Reflect.set(window, 'resolveAuthoredCopy', resolve));
+      return Promise.resolve();
+    } } });
+  });
+  await page.goto('/learn/backend-architecture-api-contracts#reader-explanation');
+  const source = page.locator('.topic-authored-html[data-code-copy-ready]');
+  const controls = source.locator('button.copy-btn');
+  await expect(controls.first()).toBeVisible();
+  expect(await controls.count()).toBeGreaterThan(1);
+  const first = controls.nth(0);
+  const second = controls.nth(1);
+  const firstText = await first.locator('xpath=ancestor::div[contains(@class,"code-container")][1]').locator('pre code').textContent();
+  const secondText = await second.locator('xpath=ancestor::div[contains(@class,"code-container")][1]').locator('pre code').textContent();
+  expect(firstText).not.toBe(secondText);
+  const status = page.getByRole('status', { name: 'حالة نسخ كود الدرس', exact: true });
+  await first.press('Enter');
+  await expect(status).toContainText('بانتظار استجابة الحافظة');
+  await expect(first).toBeFocused();
+  for (const button of [first, second]) await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await second.focus();
+  await page.keyboard.press('Enter');
+  await expect(second).toBeFocused();
+  expect(await page.evaluate(() => Reflect.get(window, 'authoredWrites'))).toEqual([firstText]);
+  await page.evaluate(() => Reflect.get(window, 'resolveAuthoredCopy')());
+  await expect(first).toHaveClass(/copied/);
+  await expect(second).toBeEnabled();
+  await expect(second).toBeFocused();
+  await expect(status).toBeEmpty();
+  await page.keyboard.press('Enter');
+  await expect(second).toHaveClass(/copied/);
+  expect(await page.evaluate(() => Reflect.get(window, 'authoredWrites'))).toEqual([firstText, secondText]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
