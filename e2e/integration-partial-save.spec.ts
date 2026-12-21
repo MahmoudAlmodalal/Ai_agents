@@ -15,9 +15,21 @@ test('integration distinguishes a saved assignment from its failed attachment an
   await expect(example).toContainText('نفس المعرّف');
   await expect(example).toContainText('إذا المرفق إلزامي');
   await expect(example).toContainText('مش نتيجة تشغيل');
+  const linkProof = example.locator('summary#integration-upload-not-linked');
+  expect((await linkProof.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await linkProof.press('Enter');
+  await expect(linkProof).toBeFocused();
+  const linkedFile = linkProof.locator('..');
+  await expect(linkedFile).toHaveAttribute('open', '');
+  await expect(linkedFile.locator('bdi')).toHaveText(['FILE-19', 'HW-27']);
+  await expect(linkedFile).toContainText('رفع الملف المؤقّت نجح، وربطه بالواجب فشل');
+  await expect(linkedFile).toContainText('مش دليل إن الملف المؤقّت انحذف');
+  await expect(linkedFile).toContainText('التحقق بعد إعادة الربط لم يُنفّذ');
   const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
   const source = await worksheet.inputValue();
   expect(source).toContain('حالة كل خطوة ودليلها');
+  expect(source).toContain('دليل الرفع ودليل الربط أو الرفض');
+  expect(source).not.toMatch(/FILE-19|HW-27/);
   expect(source).toContain('النتيجة الفعلية: لم يُشغّل');
   expect(source).not.toContain('الواجب انحفظ');
   const [download] = await Promise.all([page.waitForEvent('download'),

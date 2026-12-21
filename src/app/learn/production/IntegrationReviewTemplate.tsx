@@ -49,6 +49,13 @@ export function IntegrationReviewTemplate() {
         <p>لا ترفع ملفات طلاب حقيقية للفحص. ما رفعنا أو نزّلنا ملفات من خدمة حقيقية في المثال.</p>
         <a href="#integration-review-template" className={styles.secondary}>سجّل دليل محتوى المرفق في القالب</a>
       </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="integration-upload-not-linked" className={styles.jumpTarget}>رفع الملف نجح، بس هل انربط بالواجب؟</summary>
+        <p><strong>مثال افتراضي منفصل:</strong> خدمة الرفع في بيئة الاختبار أكّدت تخزين ملف اصطناعي مؤقّت بمعرّف <bdi dir="ltr"><code>FILE-19</code></bdi>. طلب ربطه بالواجب <bdi dir="ltr"><code>HW-27</code></bdi> رجع برفض صريح. بعدها قرأنا مرفقات نفس الواجب وكانت فاضية.</p>
+        <p><strong>شو ثبت؟</strong> رفع الملف المؤقّت نجح، وربطه بالواجب فشل في المثال. وجود الملف مش دليل إن الطالب بيقدر يفتحه من الواجب، وقائمة الواجب الفاضية مش دليل إن الملف المؤقّت انحذف.</p>
+        <p><strong>شو تفحص قبل أي إعادة؟</strong> اقرأ حالة الملف وربطه من المصدر المصرّح به. إذا عقد الاختبار بيسمح بإعادة الربط وبيأكد إن نفس الملف لسه صالح لها، افحص خطوة الربط وحدها بدل إنشاء واجب أو رفع نسخة ثانية. إذا الصلاحية أو الحالة مش معروفة، وثّقها واتبع مسار الاسترجاع المعتمد. التحقق بعد إعادة الربط لم يُنفّذ في المثال.</p>
+        <a href="#integration-review-template" className={styles.secondary}>سجّل دليل رفع الملف وربطه في القالب</a>
+      </details>
       <ReturnToExample target="integration-partial-save" />
     </section>
     <details className={styles.releaseAnswer}>
