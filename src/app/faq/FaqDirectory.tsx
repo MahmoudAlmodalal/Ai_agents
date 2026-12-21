@@ -147,7 +147,7 @@ export function FaqDirectory() {
             استرجع البحث السابق
           </button>
         </div>}
-        <p id="faq-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول سؤال مطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+        <p id="faq-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول سؤال مطابق بدون فتحه. اضغطه مرة ثانية لفتح الإجابة. و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
         <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
           {query.trim() ? (matches.size ? `${matches.size} من ${totalQuestions} سؤالًا` : 'ما لقينا سؤال مطابق.') : `${totalQuestions} سؤالًا في أربع مجموعات.`}
         </p>
@@ -203,7 +203,10 @@ export function FaqDirectory() {
             {group.questions.map((faq) => {
               const questionId = `faq-question-${faq.id}`;
               return <details hidden={!matches.has(faq.id)} key={faq.id} className="group rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] open:border-[var(--primary)]">
-                <summary id={questionId} className={`flex min-h-[44px] scroll-mt-28 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold leading-7 text-[var(--text-main)] [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                <summary id={questionId} onKeyDown={event => {
+                  // Moving focus from the search does not activate the answer.
+                  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+                }} className={`flex min-h-[44px] scroll-mt-28 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold leading-7 text-[var(--text-main)] [&::-webkit-details-marker]:hidden ${focusRing}`}>
                   <span className="min-w-0"><BidiText text={faq.question} /></span>
                   <ChevronDown className="h-4 w-4 shrink-0 text-[var(--primary)] group-open:rotate-180" aria-hidden="true" />
                 </summary>

@@ -755,3 +755,37 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('holding Enter from the FAQ search focuses without opening or toggling the answer', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  const question = page.locator('summary#faq-question-branch-preview');
+  const answer = question.locator('..');
+  await search.fill('رفعت بس الموقع ما تغير');
+  await page.keyboard.down('Enter');
+  try {
+    await expect(question).toBeFocused();
+    await expect(answer).not.toHaveAttribute('open', '');
+    await page.keyboard.down('Enter');
+    await expect(answer).not.toHaveAttribute('open', '', { timeout: 800 });
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await expect(search).toHaveValue('رفعت بس الموقع ما تغير');
+  await expect(page).toHaveURL('/faq');
+  await question.press('Enter');
+  await expect(answer).toHaveAttribute('open', '');
+  await search.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(question).toBeFocused();
+    await page.keyboard.down('Enter');
+    await expect(answer).toHaveAttribute('open', '', { timeout: 800 });
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await question.press('Enter');
+  await expect(answer).not.toHaveAttribute('open', '');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
