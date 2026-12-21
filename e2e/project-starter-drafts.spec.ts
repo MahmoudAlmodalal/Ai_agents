@@ -264,7 +264,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(source).not.toContainText('مثال افتراضي من BorrowHub');
       await expect(source).not.toContainText('RUN-01');
       if (javaScriptEnabled) {
-        const copy = draft.getByRole('button', { name: 'نسخ المسودة', exact: true });
+        const copy = draft.getByRole('button', { name: 'نسخ المسودة: TEST_RESULTS.md', exact: true });
         await expect(copy).toBeEnabled();
         await copy.press('Enter');
         await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(await source.textContent());
@@ -302,7 +302,7 @@ test('all six authored drafts download byte-for-byte without JavaScript or a net
       await expect(link).toHaveAccessibleDescription(new RegExp('المسار المقترح من جذر مشروعك ' + draft.path.replace('.', '[.]')));
       await expect(panel.getByText(/إذا عندك ملف بنفس المسار/)).toContainText(draft.path);
       await expect(panel.getByText(/التنزيل بشتغل بدونه/)).toBeVisible();
-      await expect(panel.getByRole('button', { name: 'نسخ المسودة', exact: true })).toBeDisabled();
+      await expect(panel.getByRole('button', { name: 'نسخ المسودة: ' + filename, exact: true })).toBeDisabled();
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       // Tab from an expanded summary reaches the download before the long preview.
       await expect(summary).toBeFocused();
@@ -1084,4 +1084,36 @@ test('long draft previews keep exact text and lose the scroll limit in print', a
   } finally {
     await context.close();
   }
+});
+
+test('two open draft copy panels identify the exact file and can be closed independently', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async () => { throw new DOMException('Denied', 'NotAllowedError'); },
+    } });
+  });
+  await page.goto('/templates');
+  const names = AUTHORED_PROJECT_DRAFTS.slice(0, 2).map(draft => ({ ...draft, filename: draft.path.split('/').at(-1)! }));
+  for (const draft of names) {
+    const summary = page.locator('#' + draft.id);
+    await summary.press('Enter');
+    const copy = page.getByRole('button', { name: 'نسخ المسودة: ' + draft.filename, exact: true });
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copy.press('Enter');
+    const manual = page.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي : ' + draft.filename, exact: true });
+    await expect(manual).toHaveValue(draft.markdown);
+  }
+  const [first, second] = names;
+  const firstManual = page.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي : ' + first.filename, exact: true });
+  const secondManual = page.getByRole('textbox', { name: 'نص المسودة للنسخ اليدوي : ' + second.filename, exact: true });
+  const selectSecond = page.getByRole('button', { name: 'تحديد نص المسودة : ' + second.filename, exact: true });
+  await selectSecond.press('Enter');
+  await expect(secondManual).toBeFocused();
+  expect(await secondManual.evaluate((field: HTMLTextAreaElement) => [field.selectionStart, field.selectionEnd])).toEqual([0, second.markdown.length]);
+  await page.keyboard.press('Escape');
+  await expect(secondManual).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'نسخ المسودة: ' + second.filename, exact: true })).toBeFocused();
+  await expect(firstManual).toHaveValue(first.markdown);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

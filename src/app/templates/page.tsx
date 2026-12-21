@@ -472,7 +472,7 @@ function ProjectDraftDetails({ draft, number }: { draft: Draft; number?: number 
             <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="min-w-0 [overflow-wrap:anywhere]">تنزيل المسودة: <bdi dir="ltr"><code>{filename}</code></bdi></span>
           </a>
-          <CopyTextWithFallback text={draft.markdown} kind="draft" />
+          <CopyTextWithFallback text={draft.markdown} kind="draft" contextLabel={filename} />
           <a href={`#${previewId}`} className={`no-print inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اقرأ نص المسودة قبل التنزيل</a>
         </div>
         <div className="no-print flex flex-wrap gap-x-2" aria-label="الرجوع من المسودة">

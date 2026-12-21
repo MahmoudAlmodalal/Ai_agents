@@ -267,7 +267,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(blank).not.toContainText('الكاميرا');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-      const copy = panel.getByRole('button', { name: 'نسخ المسودة', exact: true });
+      const copy = panel.getByRole('button', { name: 'نسخ المسودة: PROJECT_CONTEXT.md', exact: true });
       if (javaScriptEnabled) await expect(copy).toBeEnabled();
       else await expect(copy).toBeDisabled();
       await page.keyboard.press('Tab');
