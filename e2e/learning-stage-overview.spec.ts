@@ -117,7 +117,7 @@ test.describe('stage comparisons without scripts', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
-  test('the stage overview lets learners skip to the index and return from the last stage by keyboard', async ({ page }) => {
+  test('the stage overview lets learners skip to the index and return from every stage to its exact shortcut by keyboard', async ({ page }) => {
     await page.goto('/learn');
     await expect(page).toHaveTitle('مسار التعلم الشامل | Ai_agents');
     const jump = page.getByRole('link', { name: 'انتقل مباشرة لاختصارات المراحل' });
@@ -128,18 +128,25 @@ test.describe('stage comparisons without scripts', () => {
     await expect(index).toBeFocused();
     await expect(index).toBeInViewport();
     const menu = page.getByRole('navigation', { name: 'اختصارات المراحل الست' });
-    await menu.locator('a[href="#overview-stage-06"]').press('Enter');
-    const last = page.locator('#overview-stage-06');
-    await expect(last).toBeFocused();
-    await expect(last).toBeInViewport();
-    const back = last.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'ارجع لاختصارات المراحل' });
-    expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    await back.press('Enter');
-    await expect(index).toBeFocused();
-    await expect(index).toBeInViewport();
-    await menu.locator('a[href="#overview-stage-01"]').press('Enter');
-    await expect(page.locator('#overview-stage-01')).toBeFocused();
-    await expect(page.locator('#overview-stage-01')).toBeInViewport();
+    const shortcuts = await menu.getByRole('link').all();
+    expect(shortcuts).toHaveLength(6);
+    for (const [position, shortcut] of shortcuts.entries()) {
+      const destination = await shortcut.getAttribute('href');
+      expect(destination).toBeTruthy();
+      await shortcut.press('Enter');
+      const stage = page.locator(destination!);
+      await expect(stage).toBeFocused();
+      await expect(stage).toBeInViewport();
+      const back = stage.locator('xpath=ancestor::article[1]').getByRole('link', { name: 'ارجع لاختصارات المراحل' });
+      expect((await back.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(shortcut).toBeFocused();
+      await expect(shortcut).toBeInViewport();
+      if (position + 1 < shortcuts.length) {
+        await page.keyboard.press('Tab');
+        await expect(shortcuts[position + 1]).toBeFocused();
+      }
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
