@@ -317,7 +317,8 @@ for (const saved of [[], ['react-components-state']]) {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('engineering_guide_bookmarks')!))).toEqual(saved);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-    await searchButton.press('Enter');
+    await outside.getByRole('button', { name: 'ارجع لتعديل البحث', exact: true }).press('Enter');
+    await expect(query).toBeFocused();
     await expect(query).toHaveValue('محاضرة ٢٠');
     await query.fill('درس ٢٠');
     await expect(outside).toHaveCount(0);

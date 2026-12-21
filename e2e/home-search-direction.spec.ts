@@ -165,3 +165,36 @@ test('the stable reader outputs link works without scripts', async ({ browser, b
     await context.close();
   }
 });
+
+for (const width of [320, 1024]) {
+  test(`the production lecture result returns straight to the original search (${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const header = page.locator('.site-header-sub');
+    const search = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    const target = page.locator('#production-lecture-search-result');
+    if (width === 320) {
+      const open = header.getByRole('button', { name: 'البحث', exact: true });
+      await expect(open).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+      await open.press('Enter');
+    } else {
+      await expect(search).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    }
+    await search.fill('محاضرة ٢٠');
+    await search.press('Enter');
+    await expect(target).toBeFocused();
+    await target.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20');
+    await page.goBack();
+    await expect(target).toBeFocused();
+    const edit = page.getByRole('region', { name: 'محاضرة من مسار الإنتاج' }).getByRole('button', { name: 'ارجع لتعديل البحث', exact: true });
+    expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Tab');
+    await expect(edit).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue('محاضرة ٢٠');
+    await expect(page).toHaveURL('/');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

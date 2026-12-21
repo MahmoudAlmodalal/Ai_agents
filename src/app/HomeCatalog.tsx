@@ -571,6 +571,20 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     setSearchQuery(query);
   }, []);
 
+  const focusCatalogSearch = () => {
+    const desktop = window.matchMedia('(min-width: 48rem)').matches;
+    if (!desktop && !isMobileSearchOpen) {
+      setIsMobileSearchOpen(true);
+      return;
+    }
+    document.getElementById(desktop ? 'catalog-search-desktop' : 'catalog-search-mobile')?.focus();
+  };
+
+  const editCatalogSearch = () => <button type="button" onClick={focusCatalogSearch}
+    className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+    ارجع لتعديل البحث
+  </button>;
+
   const handleSubmitSearch = React.useCallback(() => {
     requestAnimationFrame(() => {
       const target = document.getElementById('production-lecture-search-result') ?? document.getElementById('active-filter-bar') ?? document.getElementById('topics');
@@ -1075,6 +1089,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
               <span>محاضرة <bdi dir="ltr">{outsideFavoritesLecture.number}</bdi> · {outsideFavoritesLecture.title}</span>
             </Link>
+            {editCatalogSearch()}
           </aside>
         )}
         {productionLecture ? (
@@ -1084,6 +1099,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             <Link ref={lectureResult} id="production-lecture-search-result" href={productionLecture.href} prefetch={false} data-catalog-result={`production:${productionLecture.number}`} onClickCapture={rememberCatalogResult} className="mt-2 inline-flex min-h-[44px] scroll-mt-56 items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] md:scroll-mt-36">
               <span>محاضرة <bdi dir="ltr">{productionLecture.number}</bdi> · {productionLecture.title}</span>
             </Link>
+            {editCatalogSearch()}
           </section>
         ) : visibleTopics.length > 0 ? (
           <>
@@ -1215,16 +1231,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
                 اعرض النتائج خارج المفضلة
               </button>
             </div>}
-            {hasSearchQuery && <button type="button" onClick={() => {
-              const desktop = window.matchMedia('(min-width: 48rem)').matches;
-              if (!desktop && !isMobileSearchOpen) {
-                setIsMobileSearchOpen(true);
-                return;
-              }
-              document.getElementById(desktop ? 'catalog-search-desktop' : 'catalog-search-mobile')?.focus();
-            }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-              ارجع لتعديل البحث
-            </button>}
+            {hasSearchQuery && editCatalogSearch()}
             {hasSearchQuery && !showFavoritesOnly && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
               إذا بتتذكّر المرحلة بس مش اسم الدرس، جرّب التصفّح بدل البحث.
               {' '}<Link prefetch={false} data-catalog-result="empty:stages" href="/learn#learn-stage-index" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</Link>
