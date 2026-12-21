@@ -1277,3 +1277,39 @@ test('holding Enter changes the rehearsal controls only once per deliberate pres
   await expect(pause).toBeFocused();
   await expect(status).toHaveText('الآن: اعرض رحلة واحدة');
 });
+
+
+test('a paused rehearsal shows elapsed active time without adding the pause', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const region = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
+  const elapsed = region.getByText('وقت التدريب المنقضي (بدون التوقّف):', { exact: true }).locator('..').locator('dd');
+  const remaining = region.getByRole('timer').locator('dd');
+  const seconds = (value: string) => {
+    const [minutes, extra] = value.split(':').map(Number);
+    return minutes * 60 + extra;
+  };
+  await expect(elapsed).toHaveCount(0);
+  await region.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
+  await page.clock.fastForward(11_000);
+  await region.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
+  await expect(elapsed).toHaveText(/^0:1[1-4]$/);
+  const first = await elapsed.innerText();
+  expect(seconds(first) + seconds(await remaining.innerText())).toBe(180);
+  await page.clock.fastForward(28_000);
+  await expect(elapsed).toHaveText(first);
+  await region.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
+  await expect(elapsed).toHaveCount(0);
+  await page.clock.fastForward(7_000);
+  await region.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
+  const second = await elapsed.innerText();
+  expect(seconds(second) - seconds(first)).toBeGreaterThanOrEqual(7);
+  expect(seconds(second) - seconds(first)).toBeLessThan(12);
+  expect(seconds(second) + seconds(await remaining.innerText())).toBe(180);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await region.getByRole('button', { name: 'صفّر المؤقّت' }).press('Enter');
+  await region.getByRole('button', { name: 'أكّد التصفير' }).press('Enter');
+  await expect(elapsed).toHaveCount(0);
+  await expect(remaining).toHaveText('3:00');
+});

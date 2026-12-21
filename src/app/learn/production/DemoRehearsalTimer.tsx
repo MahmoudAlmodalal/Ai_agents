@@ -117,9 +117,13 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       <p>هاي خطوات تجهيز فقط؛ فتح الأمثلة ما بيشغّل المؤقّت ولا بيسجّل نتيجة.</p>
     </details>
     {!ready ? <p>المؤقّت يحتاج JavaScript. <a className={styles.secondary} href="#three-minute-demo">ارجع للتقسيم الزمني المكتوب</a></p> : <>
-      <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1" aria-label="أوقات التدريب المتبقّية">
+      <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1" aria-label="أوقات التدريب">
         <div role="timer" aria-live="off"><dt className="inline">المتبقّي للعرض كاملًا: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{remaining}</bdi></dd></div>
         {phaseRemaining !== null && <div aria-live="off"><dt className="inline">المتبقّي للجزء الحالي: </dt><dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{phaseRemaining}</bdi></dd></div>}
+        {clock.status === 'paused' && <div className="w-full">
+          <dt className="inline">وقت التدريب المنقضي (بدون التوقّف): </dt>
+          <dd className="inline font-bold"><bdi dir="ltr" className="font-mono tabular-nums">{formatDemoSeconds(Math.floor(clock.elapsed / 1000))}</bdi></dd>
+        </div>}
       </dl>
       <p role="status" className="font-bold">
         {done ? 'خلصت الثلاث دقائق.' : running ? `الآن: ${currentPhase?.title}` : clock.status === 'paused' ? `متوقف مؤقتًا عند: ${currentPhase?.title}` : 'المؤقّت لسه ما بلّش.'}
