@@ -1139,6 +1139,17 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 </div>}
               </article>;
             })}
+            {searchTerm && <button
+              type="button"
+              onClick={() => {
+                const input = searchInput.current;
+                input?.focus({ preventScroll: true });
+                input?.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }}
+              className="no-print inline-flex min-h-[44px] max-w-full items-center justify-self-start rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              ارجع لتعديل بحث المحفوظات
+            </button>}
           </div>
         )}
       </section>
