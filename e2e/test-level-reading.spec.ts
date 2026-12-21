@@ -41,7 +41,6 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
-      const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
       const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-early-absence', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       if (!javaScriptEnabled) await expect(navigation.getByRole('button', { name: 'طيّ الأمثلة المفتوحة' })).toHaveCount(0);
@@ -54,7 +53,7 @@ for (const javaScriptEnabled of [true, false]) {
         const group = navigation.getByRole('region', { name: label, exact: true });
         expect(await group.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).toEqual(ids.map(id => '#' + id));
       }
-      for (const target of targets) {
+      for (const [position, target] of targets.entries()) {
         const jump = navigation.locator(`a[href="#${target}"]`);
         expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await jump.press('Enter');
@@ -64,15 +63,23 @@ for (const javaScriptEnabled of [true, false]) {
         const details = summary.locator('..');
         if (!javaScriptEnabled && !(await details.evaluate(element => (element as HTMLDetailsElement).open))) await summary.press('Enter');
         await expect(details).toHaveAttribute('open', '');
-        const back = details.getByRole('link', { name: 'ارجع لفهرس أمثلة الاختبار' });
+        const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الاختبار' });
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const backFragment = `#qa-index-entry-${target}`;
+        await expect(back).toHaveAttribute('href', backFragment);
         await back.press('Enter');
-        await expect(page).toHaveURL('/learn/production/15#qa-evidence-example-index');
-        await expect(heading).toBeFocused();
-        await expect(heading).toBeInViewport();
+        await expect(page).toHaveURL('/learn/production/15' + backFragment);
+        await expect(jump).toBeFocused();
+        await expect(jump).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
+        if (position + 1 < targets.length) {
+          await page.keyboard.press('Tab');
+          await expect(navigation.locator(`a[href="#${targets[position + 1]}"]`)).toBeFocused();
+        }
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.locator('a.no-print[href^="#qa-index-entry-"]:visible')).toHaveCount(0);
     } finally {
       await context.close();
     }
@@ -164,7 +171,7 @@ test('the QA index folds its own cases without closing the worksheet or clearing
     await index.locator(`a[href="#${id}"]`).press('Enter');
     const opened = page.locator(`summary#${id}`).locator('..');
     await expect(opened).toHaveAttribute('open', '');
-    await opened.getByRole('link', { name: 'ارجع لفهرس أمثلة الاختبار', exact: true }).press('Enter');
+    await opened.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الاختبار', exact: true }).press('Enter');
   }
   const openCases = practice.locator('details[open]:has(> summary[id^="qa-proof-"])');
   await expect(openCases).toHaveCount(2);

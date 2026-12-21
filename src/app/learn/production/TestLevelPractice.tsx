@@ -51,8 +51,11 @@ const qaExampleGroups = [
 
 const qaExampleIds = qaExampleGroups.flatMap(group => group.examples.map(example => example[0]));
 
-function BackToQaExamples() {
-  return <a className={`${styles.secondary} mt-2`} href={`#${qaExampleIndex}`}>ارجع لفهرس أمثلة الاختبار</a>;
+type QaExampleId = (typeof qaExampleGroups)[number]['examples'][number][0];
+const qaIndexEntryId = (id: QaExampleId) => `qa-index-entry-${id}`;
+
+function BackToQaExamples({ id }: { id: QaExampleId }) {
+  return <a className={`${styles.secondary} no-print mt-2`} href={`#${qaIndexEntryId(id)}`}>ارجع لنفس المثال في فهرس الاختبار</a>;
 }
 
 const scenarios = [
@@ -152,7 +155,7 @@ export function TestLevelPractice() {
           {qaExampleGroups.map(({ title, examples }, index) => (
             <section key={title} aria-labelledby={`qa-example-group-${index + 1}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">
               <h4 id={`qa-example-group-${index + 1}`} className="mb-1 text-sm font-bold">{title}</h4>
-              <ul>{examples.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
+              <ul>{examples.map(([id, label]) => <li key={id}><a id={qaIndexEntryId(id)} className={styles.jumpTarget} href={`#${id}`}>{label}</a></li>)}</ul>
             </section>
           ))}
         </div>
@@ -168,7 +171,7 @@ export function TestLevelPractice() {
         </dl>
         <div className={styles.traceTakeaways}><p><Link href="/learn/production/14#save-preview-title" className="underline">ارجع لمحاكاة الصف المؤقت والتأكيد</Link> لتشوف سلوك الواجهة نفسه. المحاكاة ما بتتصل بقاعدة بيانات.</p></div>
         <a href={`/glossary#${QA_STUB_GLOSSARY_ID}`} className={`${styles.secondary} mt-3`}>افتح تعريف الردّ التمثيلي</a>
-        <BackToQaExamples />
+        <BackToQaExamples id={QA_STUB_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-retry" className={styles.jumpTarget}>فشل الاختبار وبعدين نجح على نفس النسخة. شو نكتب؟</summary>
@@ -180,7 +183,7 @@ export function TestLevelPractice() {
         </dl>
         <p><strong>ولو الصف ظهر بعد المهلة وبقي للمحاولة الثانية؟</strong> وجوده بالقائمة عند الإعادة ما بيثبت إن الحفظ الثاني أنشأه. افصل القراءة عن محاولة الحفظ: في بيئة اختبار معزولة، ابدأ كل تشغيل مستقل ببيانات اصطناعية مكافئة، وتحقّق إن الصف ما كان موجودًا من قبل وإنه مرتبط بالمحاولة الجديدة. إذا ما تأكّدت من نقطة البداية، سجّل نتيجة الإعادة «غير مؤكدة» واحتفظ بنتيجة الفحص الأول.</p>
         <p>إذا الحالة شرط للإصدار، خذ قرارها حسب شروط الإصدار المتفق عليها. لا تمرّرها فقط لأن آخر نتيجة كانت خضراء.</p>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-retry" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-deadline" className={styles.jumpTarget}>التسليم وصل لحظة الموعد بالضبط. هل ينقبل؟</summary>
@@ -191,7 +194,7 @@ export function TestLevelPractice() {
           <div><dt>بعد الموعد بثانية</dt><dd><bdi dir="ltr">22:00:01 UTC</bdi>: متوقّع الرفض.</dd></div>
         </dl>
         <p>اختبر قاعدة المقارنة بوقت مُحدّد تمرّره للاختبار بدل انتظار الساعة الفعلية أو تغيير ساعة جهازك. إذا بدك تثبت إن الخدمة تطبّق القاعدة وإن الطالب يشوف الرسالة المناسبة، افحص هالشي في الخدمة والمتصفح أيضًا. الحالات المعروضة متوقّعة، مش نتائج اختبار منفّذ.</p>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-deadline" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-account-locale" className={styles.jumpTarget}>الحفظ نجح مع طالب. هل فحصنا اللغة الثانية؟</summary>
@@ -215,7 +218,7 @@ export function TestLevelPractice() {
           <p>جرّب كتابة الموعد بالأرقام العربية وبالأرقام الغربية كحالتين منفصلتين بنفس اللغة، واقرأ اليوم والشهر للسجل اللي حُفظ في كل حالة. إذا جرّبت التقويم فقط، سجّل «كتابة التاريخ لم تُفحص». وإذا الكتابة مش من المسارات المدعومة بمشروعك، سجّل «لا ينطبق» واذكر السبب. هاي نتائج افتراضية، مش تشغيلًا لاختبار فعلي.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الحفظ حسب اللغة</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-account-locale" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-expected-rejection" className={styles.jumpTarget}>ظهر خطأ بعد إرسال واجب بلا عنوان. هل نجح اختبار الرفض؟</summary>
@@ -226,7 +229,7 @@ export function TestLevelPractice() {
           <div><dt>متى نحسب الاختبار ناجحًا؟</dt><dd>لما يطابق الرفض السبب المتوقّع، وتؤكّد قراءة مستقلة إن المحاولة ما أنشأت واجبًا. إذا ما قدرت تقرأ القاعدة، سجّل «عدم الحفظ لم يُتحقّق منه» بدل ادعاء إن الشرطين مرّوا.</dd></div>
         </dl>
         <p>اكتب نتيجة الرفض ونتيجة فحص السجل بخانتين منفصلتين. هذا تصميم اختبار، مش نتيجة تشغيل.</p>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-expected-rejection" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-early-absence" className={styles.jumpTarget}>أول قراءة ما لقت السجل. هل فحصنا إنه ما انكتب لاحقًا؟</summary>
@@ -237,7 +240,7 @@ export function TestLevelPractice() {
           <div><dt>متى تعمل قراءة التحقّق؟</dt><dd>حدّد مسبقًا نقطة انتهاء المعالجة التي يمكن رصدها في بيئة معزولة، أو نافذة رصد واضحة إذا كان العقد محدّدًا بزمن. اقرأ بمعرّف المحاولة ومن مصدر يغطي الكتابة. لا تعتمد على انتظار عشوائي؛ وإذا انتهت مهلة الاختبار قبل أن تعرف أن المعالجة اكتملت، سجّل «عدم الكتابة لم يتأكّد» مع حدود الرصد. ما شغّلنا خدمة حقيقية في المثال.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق توقيت فحص عدم الكتابة</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-early-absence" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-rejected-save-side-effect" className={styles.jumpTarget}>الخدمة رفضت الواجب وما حفظته. ليش الاختبار لسه فاشل؟</summary>
@@ -248,7 +251,7 @@ export function TestLevelPractice() {
         </dl>
         <p>ابدأ كل حالة بطابور اختبار معروف، وتتبّع معرّفها بدل الاعتماد على عدد كل السطور. إذا ما قدرت تقرأ الطابور، سجّل «الأثر الجانبي لم يُفحص» بدل احتساب الرفض ناجحًا بالكامل. هاي خطة فحص ببيانات تعليمية؛ ما شغّلنا خدمة أو أرسلنا رسالة.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق أثر الرفض</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-rejected-save-side-effect" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={QA_BLOCKED_SETUP_EXAMPLE_ID} className={styles.jumpTarget}>توقّف تجهيز الاختبار قبل الضغط على «حفظ». شو بنسجّل؟</summary>
@@ -259,7 +262,7 @@ export function TestLevelPractice() {
           <div><dt>شو بعدين؟</dt><dd>أعد تجهيز بيئة الاختبار المعزولة وشغّل الرحلة من البداية. احتفظ بسجل محاولة التجهيز، وسجّل الفحص الجديد بشكل منفصل. إذا الحالة شرط للإصدار، فهي لسه بلا دليل.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عائق التجهيز</a>
-        <BackToQaExamples />
+        <BackToQaExamples id={QA_BLOCKED_SETUP_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-partial-journey" className={styles.jumpTarget}>الرحلة توقّفت بعد ظهور موعد غلط. هل نفشل كل الخطوات؟</summary>
@@ -270,7 +273,7 @@ export function TestLevelPractice() {
           <div><dt>كيف نكمّل؟</dt><dd>احتفظ بنتيجة المحاولة الأولى وأعد الرحلة كاملة بعد معالجة الخطأ. إذا لزم تفحص البقاء لحاله، ابدأ بسجل اصطناعي معروف وسجّلها كحالة منفصلة؛ نجاحها ما بيمحو فشل الرحلة الأصلية. هذا مثال تعليمي، مش نتيجة تشغيل لمشروعك.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق رحلة توقّفت</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-partial-journey" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-existing-record" className={styles.jumpTarget}>نفس العنوان موجود. هل المحاولة الجديدة نجحت؟</summary>
@@ -287,7 +290,7 @@ export function TestLevelPractice() {
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق بيانات البداية</a>
         <a href="/glossary#term-synthetic-test-data" className={`${styles.secondary} mt-2`}>افتح تعريف بيانات الاختبار الاصطناعية</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-existing-record" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-filtered-record" className={styles.jumpTarget}>الواجب ما ظهر في قائمة «هذا الأسبوع». هل فشل الحفظ؟</summary>
@@ -299,7 +302,7 @@ export function TestLevelPractice() {
         </dl>
         <p>اكتب دليل الحفظ ودليل العرض بشكل منفصل. المثال لتصميم اختبار، مش نتيجة تشغيل لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الحفظ والفلتر</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-filtered-record" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-pending-save" className={styles.jumpTarget}>ظهر الواجب فورًا، وبعدها انرفض الحفظ. شو اللي شفناه؟</summary>
@@ -311,7 +314,7 @@ export function TestLevelPractice() {
         </dl>
         <p>دوّن نتيجة كل مرحلة لحالها. المثال تصميم اختبار، مش نتيجة تشغيل؛ مسار النجاح بعد التأكيد والقراءة المستقلة لم يُفحصا هون.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق انتظار الحفظ والرفض</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-pending-save" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-test-not-run" className={styles.jumpTarget}>التقرير أخضر، بس فحص حفظ الطالب مش موجود. شو ثبت؟</summary>
@@ -329,7 +332,7 @@ export function TestLevelPractice() {
           <p>احتفظ بالتقرير الأول، وشغّل الحالات المتبقية بتجهيز مستقل إذا ممكن. سجّل النتائج الجديدة تحت تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول. إعادة الحالات لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-test-not-run" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-expected-failure" className={styles.jumpTarget}>«فشل متوقّع». يعني الحالة ما انشغّلت؟</summary>
@@ -341,7 +344,7 @@ export function TestLevelPractice() {
         </dl>
         <p>لو الحالة الأولى مرّت لاحقًا بشكل غير متوقّع، راجع دليل التنفيذ والشرط والنسخة قبل ما تقول إن العيب انحل. وإذا قبول العنوان الصالح شرط للإصدار، علامة «فشل متوقّع» ما بتستوفي الشرط. ما في إعادة منفّذة في المثال.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حالة الفشل المعروف</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-expected-failure" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-baseline-failures" className={styles.jumpTarget}>اختبار واحد فشل قبل التعديل وبعده. هل هو نفس الفشل؟</summary>
@@ -354,7 +357,7 @@ export function TestLevelPractice() {
         <p><strong>لو نفس المعرّف فشل مرتين؟</strong> قارن نقطة التوقّف والنتيجة المشاهَدة. لو المرشّحة وقفت بخطوة أبكر، لا تقل إن نفس الفشل تكرّر؛ الخطوة الأصلية ممكن ما انشغّلت عليها. ولو رصدت نفس الفشل على النسختين، اذكر إنه كان موجود قبل التعديل ضمن نفس الفحص، مش إنه انحل أو صار آمن تتجاهله.</p>
         <p>التقارير والنتائج هون للتعلّم؛ ما انشغّل فحص على مشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب المقارنة لكل حالة اختبار</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-baseline-failures" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={QA_ASSERTION_EXAMPLE_ID} className={styles.jumpTarget}>اسم الحالة أخضر، بس هل وصلت للتحقّق المطلوب؟</summary>
@@ -380,7 +383,7 @@ export function TestLevelPractice() {
         <p>احتفظ بالتقرير الأول وحدوده. أعد تشغيل الحالة بعد إصلاح الاختبار، واطلب دليلًا على تنفيذ خطوة الحفظ والتحقّق من السجل نفسه. الإعادة في هذا المثال لم تُنفّذ.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل التحقّق الذي نُفّذ</a>
         <Link href={`/glossary#${QA_ASSERTION_GLOSSARY_ID}`} className={`${styles.secondary} mt-2`}>ارجع لتعريف شرط التحقّق</Link>
-        <BackToQaExamples />
+        <BackToQaExamples id={QA_ASSERTION_EXAMPLE_ID} />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-missing-capture" className={styles.jumpTarget}>سجلّ الفحص قال نجح، بس اللقطة ما انحفظت. شو نكتب؟</summary>
@@ -398,7 +401,7 @@ export function TestLevelPractice() {
         </section>
         <p>التقرير واللقطة في المثال للتوضيح؛ ما شغّلنا فحصًا أو التقطنا صورة لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل نتيجة الفحص والدليل الناقص</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-missing-capture" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-keyboard-path" className={styles.jumpTarget}>الاختبار ضغط Enter على زر التأكيد. هل فحص رحلة الكيبورد؟</summary>
@@ -423,7 +426,7 @@ export function TestLevelPractice() {
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مسار الكيبورد</a>
         <a href="/learn/production/18#release-keyboard-save" className={`${styles.secondary} mt-2`}>شوف أثر فشل رحلة الكيبورد على قرار الإصدار</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-keyboard-path" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-touch-input" className={styles.jumpTarget}>ضيّقنا المتصفح. هل هيك جرّبنا اللمس؟</summary>
@@ -440,7 +443,7 @@ export function TestLevelPractice() {
           <p>في مشروعك، دوّن عرض النافذة وكيف كبّرت النص. إذا كبّرت الصفحة كلها، سجّلها كطريقة مختلفة؛ مش نفس فحص تغيير النص وحده. راجع التسميات ورسائل الخطأ إذا ظهرت، وسجّل الحفظ كتجربة مستقلة. المثال مش فحص إتاحة شامل ولا نتيجة على جهاز حقيقي.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق العرض وطريقة الإدخال</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-touch-input" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-line-coverage" className={styles.jumpTarget}>التقرير قال إن كل سطور الدالّة اشتغلت. هل جرّبنا كل حالات الواجب؟</summary>
@@ -452,7 +455,7 @@ export function TestLevelPractice() {
           <div><dt>شو توثّق؟</dt><dd>اكتب نوع التغطية ونطاقها: سطور هاي الدالّة، مش كل المشروع. دوّن المدخل والناتج اللي فحصته، والحالات الناقصة. وحتى لو غطّيت الفرعين، فحص الشارة لا يثبت نجاح الأرشفة أو حفظها. هاد شرح لتقرير افتراضي، مش قياس تغطية حقيقي.</dd></div>
         </dl>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التغطية والحالات</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-line-coverage" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-weakened-check" className={styles.jumpTarget}>الوكيل عدّل الاختبار وخلاه يمرّ. هل أصلح المشكلة؟</summary>
@@ -464,7 +467,7 @@ export function TestLevelPractice() {
         </dl>
         <p>هاي طريقة مراجعة مقترحة، مش نتيجة تشغيل لمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب مراجعة شرط الاختبار</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-weakened-check" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-independent-expected" className={styles.jumpTarget}>الاختبار قارَن القائمة بنفسها. ليش مرّ حتى مع سجل غلط؟</summary>
@@ -476,7 +479,7 @@ export function TestLevelPractice() {
         </dl>
         <p>هاي صياغة لتصميم اختبار؛ تشغيل الواجهة وتوثيق نتيجتها في مشروعك لسه «لم يُنفّذا».</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل مصدر النتيجة المتوقّعة</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-independent-expected" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-test-order" className={styles.jumpTarget}>اختبار الأرشفة نجح في المجموعة وفشل لحاله. ليش؟</summary>
@@ -494,7 +497,7 @@ export function TestLevelPractice() {
         </section>
         <p>هاي حالة تعليمية؛ نتائج الإعادة المقترحة تبقى «لم يُنفّذ» لحد ما تجربها بمشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب الاختبارات</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-test-order" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-list-order" className={styles.jumpTarget}>كل الواجبات موجودة. هل ترتيب عرضها صحيح؟</summary>
@@ -519,7 +522,7 @@ export function TestLevelPractice() {
         </section>
         <p>هاي نتائج افتراضية للتوضيح، مش اختبارًا شغّلناه على مشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ترتيب القائمة</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-list-order" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-paged-list" className={styles.jumpTarget}>العداد بيقول ثلاثة. هل فحصنا كل صفحات القائمة؟</summary>
@@ -537,7 +540,7 @@ export function TestLevelPractice() {
         </section>
         <p>النتائج أعلاه تعليمية. اختبار مشروعك يظل «لم يُنفّذ» لحد ما تجرّبه.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل نطاق صفحات القائمة</a>
-        <BackToQaExamples />
+        <BackToQaExamples id="qa-proof-paged-list" />
       </details>
     </section>
   );
