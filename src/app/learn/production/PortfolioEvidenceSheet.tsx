@@ -20,9 +20,9 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
           <h3 id="portfolio-section-index" tabIndex={-1} className={styles.jumpTarget}>اختصارات فهرس الأدلة</h3>
           <ul>
             <li><a href="#portfolio-blank-template">انتقل للقالب الفارغ</a></li>
-            <li><a href="#portfolio-exact-evidence">حدّد مكان الدليل داخل التقرير</a></li>
-            <li><a href="#portfolio-claim-scope">اضبط الجملة حسب اللي فُحص</a></li>
-            <li><a href="#portfolio-reviewer-access">تأكّد شو بيقدر المراجع يفتح</a></li>
+            <li><a id="portfolio-shortcut-exact-evidence" className={styles.jumpTarget} href="#portfolio-exact-evidence">حدّد مكان الدليل داخل التقرير</a></li>
+            <li><a id="portfolio-shortcut-claim-scope" className={styles.jumpTarget} href="#portfolio-claim-scope">اضبط الجملة حسب اللي فُحص</a></li>
+            <li><a id="portfolio-shortcut-reviewer-access" className={styles.jumpTarget} href="#portfolio-reviewer-access">تأكّد شو بيقدر المراجع يفتح</a></li>
           </ul>
         </nav>
         <div className={styles.traceTakeaways}>
@@ -47,6 +47,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p>خلي وقت التشغيل ومعرّف النسخة مرتبطين بالنتيجة. إذا تاريخ الفحص مش موجود، اكتب «وقت الفحص غير مؤكّد» بدل ما تنقل تاريخ الملف. لو جرّبت «ب» لاحقًا، أضف سطرًا جديدًا بدليله وما تستبدل نتيجة «أ».</p>
           </details>
           <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={styles.secondary}>افتح مسودة لتوثيق كل حالة في تقرير الاختبار</a>
+          <a href="#portfolio-shortcut-exact-evidence" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار مكان الدليل</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="portfolio-claim-scope">
           <h3 id="portfolio-claim-scope" tabIndex={-1} className={styles.jumpTarget}>شو الجملة اللي بيدعمها الدليل فعلًا؟</h3>
@@ -92,6 +93,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <a href={productionWorksheetPath(15, 'qa-proof-keyboard-path')} className={styles.secondary}>راجع الفرق بين الوصول للزر وتفعيله</a>
           </details>
           <a href={productionWorksheetPath(15, 'qa-proof-partial-journey')} className={styles.secondary}>راجع مثال خطوة نجحت وخطوة لم تُفحص</a>
+          <a href="#portfolio-shortcut-claim-scope" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار حدود الدليل</a>
         </section>
         <aside className={styles.traceTakeaways} aria-labelledby="portfolio-reviewer-access">
           <h3 id="portfolio-reviewer-access" tabIndex={-1} className={styles.jumpTarget}>إتاحة الدليل للمراجع</h3>
@@ -111,6 +113,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p>إذا مسموح، أضف نتيجة قراءة منقّحة من نفس الحالة والمحاولة، مع معرّف غير حساس ونسخة التطبيق. إذا بدك تعيد الفحص ببيانات اصطناعية للمشاركة، سمِّها محاولة جديدة ووثّقها لحالها. لا تكشف الأصل الخاص، ولا تقدّم الإعادة كأنها نفس الفحص.</p>
           </details>
           <a href={productionWorksheetPath(20, 'demo-sharing-check')} className={styles.secondary}>شوف مثال فحص الرابط بصلاحيات المشاهد</a>
+          <a href="#portfolio-shortcut-reviewer-access" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار إتاحة الدليل</a>
         </aside>
         <section aria-labelledby="portfolio-blank-template" className={styles.traceTakeaways}>
           <h3 id="portfolio-blank-template" tabIndex={-1} className={styles.jumpTarget}>القالب الفارغ لأدلة ملف الإنجاز</h3>

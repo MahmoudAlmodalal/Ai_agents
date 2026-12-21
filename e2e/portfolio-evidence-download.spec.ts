@@ -339,3 +339,36 @@ test('a filtered portfolio screenshot supports visible rows, not the whole list 
     await context.close();
   }
 });
+
+test('portfolio examples return to their exact shortcut rows without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-sheet-source');
+    const summary = page.locator('summary#portfolio-sheet-source');
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const links = [
+      ['exact-evidence', 'مكان الدليل'],
+      ['claim-scope', 'حدود الدليل'],
+      ['reviewer-access', 'إتاحة الدليل'],
+    ] as const;
+    for (const [target, label] of links) {
+      const shortcut = panel.locator(`#portfolio-shortcut-${target}`);
+      await shortcut.press('Enter');
+      const heading = panel.locator(`h3#portfolio-${target}`);
+      await expect(heading).toBeFocused();
+      const returnLink = heading.locator('..').getByRole('link', { name: `ارجع لاختصار ${label}`, exact: true });
+      expect((await returnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await returnLink.press('Enter');
+      await expect(shortcut).toBeFocused();
+      await expect(shortcut).toBeInViewport();
+      await expect(panel).toHaveAttribute('open', '');
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.emulateMedia({ media: 'print' });
+    await expect(panel.getByRole('link', { name: /^ارجع لاختصار / })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
