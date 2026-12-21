@@ -12,7 +12,7 @@ for (const javaScriptEnabled of [true, false]) {
       const groups = [
         ['أي نسخة أو إعداد فحصت؟', 5, 'release-changed-config'],
         ['مين جرّب رحلة الحفظ، وكيف؟', 4, 'release-keyboard-save'],
-        ['شو ثبت عن التقرير أو التصدير؟', 8, 'release-report-missing-interval'],
+        ['شو ثبت عن التقرير أو التصدير؟', 9, 'release-report-missing-interval'],
         ['لو وقفنا الإصدار، شو بضل وشو برجع؟', 6, 'release-restore-missing-write'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(23);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(23);
+      await expect(links).toHaveCount(24);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(24);
       const entries = await links.all();
       for (const [position, link] of entries.entries()) {
         const fragment = (await link.getAttribute('href'))!;
@@ -857,6 +857,39 @@ test('a repeated local clock can produce two artifacts for one intended report d
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/تكرّرت ساعة الجدولة:.*عدد الملفات المتوقّع والمشاهد.*لم يُفحص/);
     await expect(field).not.toHaveValue(/02:30|شرط التقرير الواحد فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the next scheduled report does not prove the missed period was recovered', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار', exact: true });
+    await index.getByRole('link', { name: 'الخدمة رجعت بس التقرير الفائت ما تعوّض', exact: true }).press('Enter');
+    const summary = page.locator('summary#release-schedule-catch-up');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd').nth(0)).toContainText(/08:00–09:00.*09:25.*ما أظهر أي ملف/);
+    await expect(example.locator('dd').nth(1)).toContainText(/09:00–10:00.*الموعد التالي نجح.*تعويض التقرير الفائت فشل/);
+    await expect(example).toContainText('إذا السياسة مو مكتوبة، وثّق السؤال');
+    await example.getByRole('link', { name: 'افتح قالب توثيق التقرير الفائت', exact: true }).press('Enter');
+    const sheet = page.locator('summary#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/فات موعد مجدول:.*نتيجة التعويض ونتيجة الموعد التالي كلٌّ على حدة.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/09:25|تعويض التقرير الفائت فشل/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),

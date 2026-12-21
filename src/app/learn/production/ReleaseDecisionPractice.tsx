@@ -68,6 +68,7 @@ const decisionCaseGroups = [
       ['release-pdf-locale', 'لغة ملف PDF'],
       ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
       ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
+      ['release-schedule-catch-up', 'الخدمة رجعت بس التقرير الفائت ما تعوّض'],
       ['release-schedule-repeated-hour', 'الساعة تكرّرت والتقرير طلع مرتين'],
     ],
   },
@@ -319,6 +320,17 @@ export function ReleaseDecisionPractice() {
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الجدولة</a>
           <ReleaseExampleReturn caseId="release-scheduled-report" />
         </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-schedule-catch-up" className={styles.jumpTarget}>الخدمة رجعت بعد ما فات موعد تقرير. هل عوّضته؟</summary>
+        <p><strong>مثال افتراضي بتوقيت ثابت:</strong> تقرير كل ساعة يغطي الساعة السابقة. اتفقنا إن الموعد اللي بيفوت أثناء التوقّف ينولد تلقائيًا مرة واحدة خلال ٥ دقائق من رجوع خدمة الجدولة، وبنفس فترة التقرير الأصلية. هذه قاعدة هذا المثال، مش افتراض عن كل نظام.</p>
+        <dl className={styles.concepts}>
+          <div><dt>التقرير الفائت</dt><dd>الخدمة توقفت قبل <bdi dir="ltr">09:00</bdi> ورجعت جاهزة عند <bdi dir="ltr">09:20</bdi>. تقرير فترة <bdi dir="ltr">08:00–09:00</bdi> مطلوب حتى <bdi dir="ltr">09:25</bdi>. بعد ما انتهت المهلة، المصدر المعتمد ما أظهر أي ملف لتلك الفترة.</dd></div>
+          <div><dt>التقرير التالي</dt><dd>عند <bdi dir="ltr">10:00</bdi> ظهر ملف صالح لفترة <bdi dir="ltr">09:00–10:00</bdi>. الموعد التالي نجح في المثال، لكن تعويض التقرير الفائت فشل. ملف جديد لفترة ثانية ما بسدّ الفجوة.</dd></div>
+          <div><dt>شو تفحص قبل الإصدار؟</dt><dd>في اختبار معزول بساعة مضبوطة، افصل وقت جاهزية خدمة الجدولة عن وقت رجوع الموقع. افحص معرّف الفترة داخل الملف وعدد الملفات لكل فترة. إذا سياستك بتتجاوز الموعد الفائت بدل تعويضه، افحص شرطك الفعلي؛ وإذا السياسة مو مكتوبة، وثّق السؤال بدل اعتبار أي سلوك نجاحًا. ما شغّلنا جدولة حقيقية أو أرسلنا تقارير.</dd></div>
+        </dl>
+        <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق التقرير الفائت</a>
+        <ReleaseExampleReturn caseId="release-schedule-catch-up" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-schedule-repeated-hour" className={styles.jumpTarget}>الساعة تكرّرت عند تغيير التوقيت. هل لازم يطلع التقرير مرتين؟</summary>
