@@ -87,7 +87,10 @@ export function CopyTextWithFallback({ text, kind = 'prompt', contextLabel, copy
 
   return (
     <>
-      <button ref={copyButton} type="button" onClick={copy} disabled={!ready} aria-disabled={status === 'pending' || undefined} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait`}>
+      <button ref={copyButton} type="button" onClick={copy} onKeyDown={event => {
+        // A completed write does not turn key repeat into another copy.
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+      }} disabled={!ready} aria-disabled={status === 'pending' || undefined} aria-label={contextLabel ? `${copyLabel}: ${contextLabel}` : undefined} className={`${buttonClass} disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-wait`}>
         {copyLabel}
       </button>
       <p role="status" className={status !== 'idle' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>

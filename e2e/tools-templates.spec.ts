@@ -2211,3 +2211,37 @@ test('agent category totals reflect the shared query even outside the selected c
   await expect(all).toHaveAccessibleName('الكل (13)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('held Enter copies a tool command once even when the clipboard responds immediately', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const writes: string[] = [];
+    Object.assign(window, { repeatCommandCopies: writes });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (value: string) => { writes.push(value); },
+    } });
+  });
+  await page.goto('/tools');
+  const copy = page.getByRole('button', { name: 'نسخ الأمر: Next.js', exact: true });
+  const readWrites = () => page.evaluate(() => (window as unknown as { repeatCommandCopies: string[] }).repeatCommandCopies);
+  const status = page.getByRole('status').filter({ hasText: 'تم نسخ الأمر' });
+  await expect(copy).toBeEnabled();
+  await copy.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(status).toBeVisible();
+    expect(await readWrites()).toHaveLength(1);
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    expect(await readWrites()).toHaveLength(1);
+    await expect(copy).toBeFocused();
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await copy.press('Enter');
+  const copies = await readWrites();
+  expect(copies).toHaveLength(2);
+  expect(copies[0]).toContain('npx create-next-app@latest');
+  expect(copies[1]).toBe(copies[0]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
