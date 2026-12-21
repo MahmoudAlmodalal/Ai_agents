@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/19');
       const index = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(21);
+      await expect(links).toHaveCount(22);
       for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -530,6 +530,40 @@ test('a refreshed incident dashboard can still show an old measurement without c
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/حداثة القياس:.*وقت فتح اللوحة، نهاية آخر فترة مقاسة ومصدرها.*حالة الفترة الحالية أو غير مؤكّدة/);
     await expect(field).not.toHaveValue(/10:17|10:05/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('different slow thresholds on identical attempts are not evidence of new degradation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19');
+    const entry = page.getByRole('navigation', { name: 'أمثلة قراءة الأعطال', exact: true })
+      .getByRole('link', { name: 'نفس المحاولات، بس تغيّر حدّ البطء', exact: true });
+    await entry.press('Enter');
+    const summary = page.locator('summary#incident-example-changed-slow-rule');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd').nth(0)).toContainText('٣ من ١٠٠ (٣٪)');
+    await expect(example.locator('dd').nth(1)).toContainText(/٨ من ١٠٠ \(٨٪\).*نفس المحاولات ونفس المدد/);
+    await expect(example).toContainText('المقارنة غير مؤكّدة');
+    await example.getByRole('link', { name: 'افتح قالب توثيق تغيّر حدّ البطء', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تغيّر تعريف البطء:.*تحت حدّ واحد أو المقارنة غير مؤكّدة/);
+    await expect(field).not.toHaveValue(/٣ من ١٠٠|٨ من ١٠٠/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

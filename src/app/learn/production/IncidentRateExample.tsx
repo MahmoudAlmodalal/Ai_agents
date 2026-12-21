@@ -38,6 +38,7 @@ const incidentExamples = [
   ['incident-example-attempts', 'محاولة فاشلة أو عملية فاشلة'],
   ['incident-pending-before-recovery', 'الطلبات العالقة'],
   ['incident-example-latency', 'متوسط السرعة والمحاولات البطيئة'],
+  ['incident-example-changed-slow-rule', 'نفس المحاولات، بس تغيّر حدّ البطء'],
   [INCIDENT_VISIBILITY_EXAMPLE_ID, 'نجاح الخادم وظهور الواجب'],
   ['incident-example-late-measurement', 'نتيجة وصلت بعد إغلاق الفترة'],
   ['incident-example-duplicate-events', 'تكرار سطر القياس'],
@@ -317,6 +318,18 @@ export function IncidentRateExample() {
         <p><strong>مثال ثاني: المتوسط نزل، بس محاولتين ما وصلهم رد ضمن المهلة.</strong> قبل التغيير اكتملت ١٠ من ١٠ محاولات خلال ثانية لكل واحدة. بعده اكتملت ٨ من ١٠ بنصف ثانية لكل واحدة، ومحاولتان انتهت مهلتهما عند ثانيتين.</p>
         <p>متوسط المحاولات المكتملة فقط نزل من ثانية إلى نصف ثانية، لكن حصة المحاولات اللي انتهت مهلتها طلعت من ٠ من ١٠ إلى ٢ من ١٠. اكتب الرقمين معًا، ولا تدخل المحاولتين بالمتوسط كأنهما ردّتا خلال ثانيتين. انتهاء المهلة عند المستخدم ما بحسم إذا الخدمة حفظت السجل.</p>
         <IncidentExampleReturn id="incident-example-latency" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="incident-example-changed-slow-rule" className={styles.jumpTarget}>نسبة البطء ارتفعت على نفس المحاولات. شو تغيّر؟</summary>
+        <p><strong>مثال افتراضي:</strong> في نفس الساعة عنا ١٠٠ محاولة حفظ بمدد معروفة: ٣ تجاوزت ثانيتين، و٥ تجاوزت ثانية بدون تجاوز ثانيتين، و٩٢ استغرقت ثانية أو أقل. ما أضفنا محاولات وما تغيّرت المدد. أعدنا عرض الفترة بعد تعديل تعريف «بطيء» في اللوحة.</p>
+        <dl className={styles.concepts}>
+          <div><dt>قبل تغيير تعريف البطء</dt><dd>أكثر من ثانيتين: ٣ من ١٠٠ (٣٪).</dd></div>
+          <div><dt>بعد تغيير تعريف البطء</dt><dd>أكثر من ثانية: ٨ من ١٠٠ (٨٪)، من نفس المحاولات ونفس المدد. تغيرت قاعدة التصنيف؛ ما ظهر دليل جديد على تدهور الخدمة.</dd></div>
+          <div><dt>كيف تقارن فترتين فعلًا؟</dt><dd>اختَر نفس الحدّ لنفس العملية، وأعِد حساب الفترتين من المدد الأصلية إذا كانت متاحة وبنفس التغطية المطلوبة. إذا ما بقيت غير النسب المحسوبة بحدّين مختلفين، سجّل «المقارنة غير مؤكّدة»، مش إن البطء زاد أو قل. لا تحسب نسبة البطء كنسبة فشل إلا إذا الشرط المتفق عليه يعرّفها هيك.</dd></div>
+        </dl>
+        <p>ما تغيّر شي في الخدمة بالمثال، وما بنحكم على إغلاق حادث أو فتحه من مقارنة مقاييس بتعريفين مختلفين.</p>
+        <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق تغيّر حدّ البطء</a>
+        <IncidentExampleReturn id="incident-example-changed-slow-rule" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id={INCIDENT_VISIBILITY_EXAMPLE_ID} className={styles.jumpTarget}>كل ردود الحفظ نجحت. هل كل الواجبات ظهرت؟</summary>
