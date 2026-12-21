@@ -173,6 +173,19 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
             : <p className="mt-2">هذا آخر جزء قبل نهاية الثلاث دقائق.</p>}
         </> : <p>انتهى التدريب. ابدأ من جديد إذا بدك تراجع الأجزاء.</p>}
       </aside>
+      <ol aria-label="ترتيب أجزاء التدريب" className="mt-3 grid gap-2 sm:grid-cols-2">
+        {phases.map(({ title }, index) => {
+          const active = clock.status !== 'idle' && phase === index;
+          const previous = done || (clock.status !== 'idle' && index < phase);
+          const label = active ? (running ? 'الجزء الحالي' : 'متوقّف هون')
+            : previous ? 'مرّ وقته' : clock.status === 'idle' && index === 0 ? 'عند البدء' : 'لاحقًا';
+          return <li key={title} aria-current={active ? 'step' : undefined}
+            className={`min-w-0 rounded-lg border px-3 py-2 text-sm ${active ? 'border-current bg-[var(--bg-surface)]' : 'border-[var(--border-color)]'}`}>
+            <span className="block font-bold">{title}</span>
+            <span className="text-xs">{label} · <bdi dir="ltr" className="whitespace-nowrap tabular-nums">{DEMO_TIME_RANGES[index]}</bdi></span>
+          </li>;
+        })}
+      </ol>
     </>}
   </section>;
 }

@@ -1360,3 +1360,38 @@ test('matching the demo record ID does not prove its older saved value', async (
     await context.close();
   }
 });
+
+
+test('rehearsal phase markers follow the allotted time without claiming evidence', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.goto('/learn/production/20#demo-rehearsal-title');
+  const region = page.getByRole('region', { name: 'مؤقّت التدريب على العرض', exact: true });
+  const phases = region.getByRole('list', { name: 'ترتيب أجزاء التدريب', exact: true });
+  const steps = phases.getByRole('listitem');
+  await expect(steps).toHaveCount(4);
+  await expect(phases.locator('bdi')).toHaveText(['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00']);
+  await expect(phases.locator('[aria-current]')).toHaveCount(0);
+  await expect(steps.first()).toContainText('عند البدء');
+  await region.getByRole('button', { name: 'ابدأ التدريب', exact: true }).press('Enter');
+  await expect(steps.first()).toHaveAttribute('aria-current', 'step');
+  await page.clock.fastForward(26_000);
+  await expect(steps.nth(1)).toHaveAttribute('aria-current', 'step');
+  await expect(steps.first()).toContainText('مرّ وقته');
+  await region.getByRole('button', { name: 'وقّف مؤقتًا', exact: true }).press('Enter');
+  await page.clock.fastForward(71_000);
+  await expect(steps.nth(1)).toHaveAttribute('aria-current', 'step');
+  await expect(steps.nth(1)).toContainText('متوقّف هون');
+  await expect(steps.nth(2)).toContainText('لاحقًا');
+  await region.getByRole('button', { name: 'كمّل التدريب', exact: true }).press('Enter');
+  await page.clock.fastForward(181_000);
+  await expect(phases.locator('[aria-current]')).toHaveCount(0);
+  await expect(steps.filter({ hasText: 'مرّ وقته' })).toHaveCount(4);
+  await expect(region).toContainText('انتهاء المؤقّت ما بيثبت إنك عرضت كل الخطوات');
+  await region.getByRole('button', { name: 'ابدأ من جديد', exact: true }).press('Enter');
+  await expect(steps.first()).toHaveAttribute('aria-current', 'step');
+  await expect(steps.nth(1)).toContainText('لاحقًا');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: 'print' });
+  await expect(phases).toBeHidden();
+});
