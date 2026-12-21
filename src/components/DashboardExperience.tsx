@@ -1,7 +1,7 @@
 'use client';
 
 import { DASHBOARD_CHECKLISTS_ID, DASHBOARD_RECENT_VISITS_ID } from '@/src/lib/dashboardAnchors';
-import { COURSE_MATERIALS_DOWNLOAD_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { COURSE_MATERIALS_DOWNLOAD_ID, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -477,6 +477,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
             <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
             </button>
+            <div><a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a></div>
           </div>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>

@@ -16,7 +16,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
-import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
+import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATERIALS_LINK_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_LECTURE_INDEX_ID, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 
@@ -94,7 +94,7 @@ export default function LearnOverviewPage() {
               <a href="/start#start-route-title" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</a>
               <a href="#learn-starter-files" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">روح للدرس حسب اسم ملف البداية</a>
               <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
-                <a href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
+                <a id={LEARN_MATERIALS_LINK_ID} href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
                 <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
               </div>
             </div>

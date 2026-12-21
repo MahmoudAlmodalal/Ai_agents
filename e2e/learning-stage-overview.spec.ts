@@ -361,6 +361,12 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page.getByRole('heading', { name: 'مواد للمشاركة' })).toBeFocused();
       await expect(page.getByRole('button', { name: 'تنزيل مواد المسار فقط' })).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
       if (!javaScriptEnabled) await expect(page.getByTestId('archive-readiness')).toContainText('تنزيل الحزم يحتاج JavaScript');
+      const back = page.getByRole('link', { name: 'ارجع لفهرس الدروس', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-materials-link');
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
       expect(downloads).toBe(0);
     } finally {
       await context.close();

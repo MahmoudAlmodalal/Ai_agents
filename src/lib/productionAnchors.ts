@@ -60,6 +60,7 @@ export const productionWorksheetContentsId = (lesson: number) => `production-con
 export const PORTFOLIO_SHEET_ID = 'portfolio-sheet-source';
 export const PORTFOLIO_SHEET_PATH = `/learn/production#${PORTFOLIO_SHEET_ID}`;
 export const COURSE_MATERIALS_DOWNLOAD_ID = 'course-materials-download';
+export const LEARN_MATERIALS_LINK_ID = 'learn-materials-link';
 export const COURSE_MATERIALS_DOWNLOAD_PATH = `/dashboard#${COURSE_MATERIALS_DOWNLOAD_ID}`;
 
 export const productionWorksheetPath = (lesson: number, id: string) => `/learn/production/${lesson}#${id}`;
