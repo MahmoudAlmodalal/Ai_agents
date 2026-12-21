@@ -44,10 +44,18 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(answer.getByText(/حافظت على المهمة والموضوع وعدد الشرائح/)).toBeVisible();
       await expect(answer.getByText(/غيّرت العدد من ثلاثة إلى أربعة/)).toBeVisible();
       await expect(answer).toContainText('مش تجربتين منفّذتين');
+      const optionality = answer.getByRole('region', { name: 'الكلمات نفسها تقريبًا. هل ظلّ الشرط اختياريًا؟' });
+      await expect(optionality).toContainText('العدد ما تغيّر، بس «إن أمكن» صارت شرطًا إلزاميًا');
+      await expect(optionality).toContainText('الأولى لازم تسمح بتأكيد المسودة بلا صورة');
+      await expect(optionality).toContainText('الثانية لازم توضّح المتطلّب قبل التأكيد');
+      await expect(optionality).toContainText('ولا حالة بتسمح بالحفظ قبل موافقة الطالب');
+      await expect(optionality).toContainText('هذا اختبار مقترح، لم يُشغّل');
       const worksheet = page.locator('#ai-evaluation-worksheet');
       await worksheet.press('Enter');
       const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/اختلاف الصياغة المسموح وما يجب أن يبقى ثابتًا/);
+      await expect(field).toHaveValue(/قيد اختياري أو إلزامي: \[عبارة المصدر، هل حافظ الاقتراح على نوع القيد، وما سمحت به شاشة المراجعة أو منعته فعليًا/);
+      await expect(field).not.toHaveValue(/وأرفق صورة إن أمكن/);
       await expect(field).toHaveValue(/الحالة: لم تُختبر/);
       await expect(field).not.toHaveValue(/حضّر ثلاث شرائح/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
