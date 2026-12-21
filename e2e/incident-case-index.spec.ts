@@ -220,6 +220,11 @@ test('a healthy request metric does not count journeys blocked before sending a 
     await expect(cancel).toContainText('غياب حدث النهاية مش دليل إن المستخدم ألغى');
     await expect(cancel).toContainText('ما تستبعد الرحلتين المجهولتين باعتبارهما إلغاء');
     await expect(cancel).toContainText('ما بنعلنه متحقّقًا من هالمثال');
+    const validation = example.getByRole('region', { name: 'سجّلنا ١٢ رفضًا. هل فشلت ١٢ محاولة صالحة؟', exact: true });
+    await expect(validation).toContainText('١٠ حالات رفض متوقّع طابقت القاعدة');
+    await expect(validation).toContainText('٢ فشل من ٩٠ محاولة صالحة');
+    await expect(validation).toContainText('١٢ من ١٠٠، لكنه مش نسبة فشل الحفظ للمدخلات الصالحة');
+    await expect(validation).toContainText('تصنيفها «غير مؤكّد»');
     await example.getByRole('link', { name: 'افتح قالب توثيق التعطّل قبل الإرسال' }).press('Enter');
     const worksheet = page.locator('#incident-runbook-worksheet');
     await expect(worksheet).toBeFocused();
@@ -228,6 +233,8 @@ test('a healthy request metric does not count journeys blocked before sending a 
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/تعطّل قبل إرسال الطلب.*مصدر عدّ الرحلات والطلبات.*الإلغاء الصريح ودليله منفصلًا عن النهاية المجهولة/);
     await expect(template).not.toHaveValue(/٢٠ من ١٠٠|٨٠ طلبًا|٦ رحلات اكتملت/);
+    await expect(template).toHaveValue(/عند وجود حالات رفض: .*الرفض المتوقّع ودليله، فشل المحاولات الصالحة ومقامه، وحالات غير مؤكّدة/);
+    await expect(template).not.toHaveValue(/٢ فشل من ٩٠/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
