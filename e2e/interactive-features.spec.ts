@@ -137,12 +137,29 @@ for (const { width, orientation, next } of [
     const third = tabs.getByRole('tab', { name: /3\. مثال كود React/ });
     await expect(first).toBeEnabled();
     await expect(tabs.locator('[tabindex="0"]')).toHaveCount(1);
+    await expect(tabs).toHaveAccessibleDescription(orientation === 'horizontal'
+      ? /سهم لليسار ينقلك للخطوة التالية.*الأسهم ما بتفتح الخطوة/
+      : /سهم لتحت ينقلك للخطوة التالية.*الأسهم ما بتفتح الخطوة/);
+    await expect(tabs).toHaveAccessibleDescription(/Enter أو المسافة/);
     await first.press(next);
     await expect(second).toBeFocused();
     await expect(first).toHaveAttribute('aria-selected', 'true');
     await expect(second).toHaveAttribute('aria-selected', 'false');
     await second.press('Enter');
     await expect(second).toHaveAttribute('aria-selected', 'true');
+
+    const otherWidth = width === 360 ? 1280 : 360;
+    await page.setViewportSize({ width: otherWidth, height: 844 });
+    await expect(tabs).toHaveAttribute('aria-orientation', orientation === 'horizontal' ? 'vertical' : 'horizontal');
+    await expect(tabs).toHaveAccessibleDescription(orientation === 'horizontal' ? /سهم لتحت/ : /سهم لليسار/);
+    await expect(second).toBeFocused();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await second.press(orientation === 'horizontal' ? 'ArrowDown' : 'ArrowLeft');
+    await expect(third).toBeFocused();
+    await expect(second).toHaveAttribute('aria-selected', 'true');
+    await third.press(orientation === 'horizontal' ? 'ArrowUp' : 'ArrowRight');
+    await expect(second).toBeFocused();
+    await page.setViewportSize({ width, height: 844 });
 
     const preview = demo.getByRole('tabpanel');
     await expect(preview.getByRole('status')).toContainText('2 من أصل 3');

@@ -173,8 +173,13 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
       </details>
       {!ready && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">إذا أدوات المحاكاة مش جاهزة، الشرح والكود متاحين من خيار القراءة أعلاه.</p>}
 
+      {ready && <p id="workflow-tab-keys" className="mt-4 text-xs leading-6 text-[var(--text-muted)]">
+        بالكيبورد: {wide ? 'سهم لليسار ينقلك للخطوة التالية، ولليمين يرجّعك للسابقة.' : 'سهم لتحت ينقلك للخطوة التالية، ولفوق يرجّعك للسابقة.'}
+        {' '}الأسهم ما بتفتح الخطوة؛ اضغط <kbd dir="ltr">Enter</kbd> أو المسافة لفتحها.
+      </p>}
       <div role="tablist" aria-label="خطوات تحويل الفكرة إلى مشروع" aria-orientation={wide ? 'horizontal' : 'vertical'}
-        className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        aria-describedby={ready ? 'workflow-tab-keys' : undefined}
+        className={`${ready ? 'mt-2' : 'mt-5'} grid grid-cols-1 gap-2.5 sm:grid-cols-3`}>
         {steps.map(({ id, title, caption, icon: Icon, selected, badge }) => (
           <button type="button" role="tab" key={id} id={`step-tab-${id}`}
             ref={(element) => { tabs.current[id] = element; }}
