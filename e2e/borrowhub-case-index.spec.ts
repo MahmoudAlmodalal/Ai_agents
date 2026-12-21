@@ -172,10 +172,16 @@ test('a BorrowHub solution opened before scripts arrive stays open with its keyb
     await expect(card.getByRole('radio')).toHaveCount(0);
     await expect(page.locator('#borrowhub-case-active-limit').locator('..').getByRole('radio')).toHaveCount(2);
 
-    await toggle.press('Enter');
+    expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await toggle.focus();
+    await page.keyboard.down('Enter');
     await expect(toggle).toBeFocused();
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
     await expect(card.getByRole('radio')).toHaveCount(2);
+    await expect(page.locator('#borrowhub-case-active-limit').locator('..').getByRole('radio')).toHaveCount(2);
     await expect(card.locator(':checked')).toHaveCount(0);
     await expect(card.getByRole('button', { name: 'راجع اختياري' })).toBeDisabled();
     const choice = card.getByRole('radio').first();

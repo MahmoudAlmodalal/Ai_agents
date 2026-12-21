@@ -81,7 +81,11 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
     <span className="text-xs font-bold text-[var(--primary)]">حالة {position}</span>
     <h3 id={borrowHubCaseId(scenario.id)} tabIndex={-1} className={`mt-1 scroll-mt-28 text-lg font-black ${focusRing}`}>{scenario.title}</h3>
     <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{scenario.setup}</p>
-    {ready && <button type="button" aria-pressed={reading} onClick={() => {
+    {ready && <button type="button" aria-pressed={reading} onKeyDown={(event) => {
+      // Reading mode should change once per deliberate press, not once per repeat.
+      if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
+          !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
+    }} onClick={() => {
       if (reading) {
         const answer = readingAnswer.current;
         lastReading.current = {
