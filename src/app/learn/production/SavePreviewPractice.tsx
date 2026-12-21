@@ -169,6 +169,17 @@ export function SavePreviewPractice() {
       <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>وثّق فحوصات التعارض في ورقة الاختبار</a>
     </details>
     <details className={styles.releaseAnswer}>
+      <summary id="save-crossed-confirmations" className={styles.jumpTarget}>وصل تأكيدان بعكس ترتيب الإرسال. هل تأكّد كل صف لطلبه؟</summary>
+      <OpenDetailsFragment prefix="save-crossed-confirmations" />
+      <p><strong>مثال افتراضي:</strong> الواجهة سمحت بإرسال واجبين منفصلين قبل وصول أي تأكيد. أرسل الطالب «واجب الشبكات» بطلب <RequestId value="REQ-81" />، ثم «واجب البرمجة» بطلب <RequestId value="REQ-82" />. ظهر صف مؤقت لكل طلب. وصل تأكيد البرمجة أولًا، ثم تأكيد الشبكات.</p>
+      <dl className={styles.concepts}>
+        <div><dt>قراءة الخدمة</dt><dd>في بيئة الاختبار، القراءة المستقلة رجّعت واجب الشبكات بمعرّفه الصحيح <RequestId value="HW-81" /> وواجب البرمجة بمعرّفه الصحيح <RequestId value="HW-82" />. فحص إنشاء السجلين نجح في المثال.</dd></div>
+        <div><dt>عرض القائمة</dt><dd>القائمة صارت تعرض صفّين مؤكّدين، لكن فتح صف «واجب الشبكات» فتح <RequestId value="HW-82" />. العدد وعلامتا التأكيد صح، لكن ربط الصف بالسجل غلط. سجّل فشل تحقق الواجهة، من غير ما تفترض سبب الخلط أو تعيد الحفظ.</dd></div>
+        <div><dt>شو تفحص في مشروعك؟</dt><dd>ثبّت ترتيب الردّين في اختبار معزول، وافحص لكل صف المعرّف الذي صار يفتحه والعنوان المقروء من السجل نفسه. سجّل نتيجة القراءة المستقلة ونتيجة العرض كل واحدة لحالها. إذا أخّرت الردود تمثيليًا، سمِّ الفحص تمثيليًا، وما تعتبره إثباتًا لكتابة فعلية. المثال مش تشغيل لخدمة حقيقية.</dd></div>
+      </dl>
+      <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق ربط الصف بالطلب</a>
+    </details>
+    <details className={styles.releaseAnswer}>
       <summary id={SAVE_RESPONSE_AFTER_EDIT_ID} className={styles.jumpTarget}>عدّلت المسودة والحفظ لسه جارٍ. لأي نص وصل التأكيد؟</summary>
       <OpenDetailsFragment prefix={SAVE_RESPONSE_AFTER_EDIT_ID} />
       <p><strong>مثال افتراضي مستقل:</strong> الطالب ضغط حفظ لعنوان «واجب البرمجة»، والنموذج بيسمح له يكمّل التعديل أثناء الانتظار. قبل الرد غيّر العنوان إلى «واجب البرمجة النهائي»، من دون ما يضغط حفظ مرة ثانية.</p>

@@ -482,3 +482,28 @@ test('stale edits to two different fields still conflict under a whole-record ve
   expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('reversed confirmations check the row-to-record mapping separately from persistence', async ({ page }) => {
+  await page.goto('/learn/production/14#save-crossed-confirmations');
+  const summary = page.locator('summary#save-crossed-confirmations');
+  const example = summary.locator('..');
+  if (await example.getAttribute('open') === null) await summary.press('Enter');
+  await expect(summary).toBeFocused();
+  expect(await example.locator('bdi[dir="ltr"]').allTextContents()).toEqual(['REQ-81', 'REQ-82', 'HW-81', 'HW-82', 'HW-82']);
+  await expect(example.locator('dd').nth(0)).toContainText('فحص إنشاء السجلين نجح في المثال');
+  await expect(example.locator('dd').nth(1)).toContainText('ربط الصف بالسجل غلط');
+  await example.getByRole('link', { name: 'افتح قالب توثيق ربط الصف بالطلب', exact: true }).press('Enter');
+  const sheet = page.locator('summary#integration-review-worksheet');
+  await expect(sheet).toBeFocused();
+  const panel = sheet.locator('..');
+  if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+  const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(field).toHaveValue(/تأكيد طلبين مستقلين بترتيب مختلف:.*حُكم القراءة والعرض منفصلين/);
+  await expect(field).not.toHaveValue(/REQ-81|HW-82/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md', exact: true }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
