@@ -3,6 +3,7 @@ export const SAVE_VALUE_WITHOUT_REQUEST_ID = 'save-value-without-request';
 export const SAVE_RESPONSE_AFTER_EDIT_ID = 'save-response-after-edit';
 export const RECORD_VERSION_GLOSSARY_ID = 'term-record-version';
 export const INTEGRATION_WORKSHEET_ID = 'integration-review-worksheet';
+export const INTEGRATION_TEMPLATE_EXAMPLES_ID = 'integration-template-example-index';
 export const QA_STUB_EXAMPLE_ID = 'qa-proof-stubbed-response';
 export const QA_BLOCKED_SETUP_EXAMPLE_ID = 'qa-proof-blocked-setup';
 export const QA_STUB_GLOSSARY_ID = 'term-test-stub';
@@ -72,7 +73,7 @@ export const DEMO_REHEARSAL_PATH = productionWorksheetPath(20, DEMO_REHEARSAL_ID
 export const DEMO_CASE_STUDY_PATH = productionWorksheetPath(20, DEMO_CASE_STUDY_ID);
 
 export const PRODUCTION_WORKSHEETS = [
-  { lesson: 14, id: INTEGRATION_WORKSHEET_ID, title: 'مراجعة ربط الواجهة', artifact: 'integration-review.md', detail: 'قارن ما ظهر قبل رد الخدمة وبعده.', examplesId: SAVE_PREVIEW_ID, examplesLabel: 'راجع مثال تأكيد الحفظ' },
+  { lesson: 14, id: INTEGRATION_WORKSHEET_ID, title: 'مراجعة ربط الواجهة', artifact: 'integration-review.md', detail: 'قارن ما ظهر قبل رد الخدمة وبعده.', examplesId: SAVE_PREVIEW_ID, examplesLabel: 'راجع مثال تأكيد الحفظ', worksheetExamplesId: INTEGRATION_TEMPLATE_EXAMPLES_ID },
   { lesson: 15, id: TEST_EVIDENCE_WORKSHEET_ID, title: 'توثيق أدلة الاختبار', artifact: 'qa-evidence.md', detail: 'اكتب ما أثبته الاختبار وما لم يُنفّذ.', examplesId: QA_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة أدلة الاختبار' },
   { lesson: 16, id: AI_EVALUATION_WORKSHEET_ID, title: 'تقييم اقتراح الذكاء أو الحل الأبسط', artifact: 'ai-evaluation.md', detail: 'سجّل ما جرّبته، حتى لو اخترت عدم إضافة نموذج.', examplesId: DRAFT_CASE_INDEX_ID, examplesLabel: 'افتح أمثلة مراجعة اقتراح الذكاء' },
   { lesson: 17, id: CLEAN_START_WORKSHEET_ID, title: 'تجربة التشغيل من نسخة نظيفة', artifact: 'local-deployment.md', detail: 'وثّق البيئة والخطوات والنتيجة التي رأيتها.', examplesId: CLEAN_START_CASE_INDEX_ID, examplesLabel: 'ارجع لفهرس أمثلة التشغيل' },

@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INTEGRATION_WORKSHEET_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -24,8 +24,8 @@ export function IntegrationReviewTemplate() {
     <summary id={INTEGRATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق رحلة الحفظ</summary>
     <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">integration-review.md</code>. اكتب هل الرد تمثيلي أو من خدمة الاختبار؛ محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك.</p>
-    <nav className={`${styles.lessonContents} no-print`} aria-labelledby="integration-template-example-index">
-      <h3 id="integration-template-example-index">أمثلة داخل قالب التكامل</h3>
+    <nav className={`${styles.lessonContents} no-print`} aria-labelledby={INTEGRATION_TEMPLATE_EXAMPLES_ID}>
+      <h3 id={INTEGRATION_TEMPLATE_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة داخل قالب التكامل</h3>
       <ul>{integrationExampleIndex.map(([target, label]) => (
         <li key={target}><a id={exampleEntryId(target)} href={`#${target}`} className={styles.jumpTarget}>{label}</a></li>
       ))}</ul>

@@ -121,6 +121,7 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
         <span role="status">{notice}</span>
       </div>
       {(practiceHref || worksheet) && <nav className={`${styles.evidenceSheetActions} no-print`} aria-label="من القالب إلى المحاضرة">
+        {worksheet && 'worksheetExamplesId' in worksheet && <a href={`#${worksheet.worksheetExamplesId}`} className={styles.secondary}>ارجع لفهرس أمثلة القالب</a>}
         {worksheet && 'examplesId' in worksheet && <a href={`#${worksheet.examplesId}`} className={styles.secondary}>{worksheet.examplesLabel}</a>}
         {practiceHref && <a href={practiceHref} className={styles.secondary}>انتقل لخطوات التطبيق على مشروعك</a>}
         {worksheet && <a href="#lesson-entry" className={styles.secondary}>راجع شو تجهّز قبل تعبئة القالب</a>}

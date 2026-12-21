@@ -578,3 +578,30 @@ test('late upload success does not certify the currently selected attachment', a
   expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the Markdown controls return to the written case index without opening the simulation', async ({ page }) => {
+  await page.goto('/learn/production/14#integration-review-worksheet');
+  const summary = page.locator('summary#integration-review-worksheet');
+  const panel = summary.locator('..');
+  if (await panel.getAttribute('open') === null) await summary.press('Enter');
+  const actions = panel.getByRole('navigation', { name: 'من القالب إلى المحاضرة', exact: true });
+  const returnLink = actions.getByRole('link', { name: 'ارجع لفهرس أمثلة القالب', exact: true });
+  await expect(actions.getByRole('link', { name: 'راجع مثال تأكيد الحفظ', exact: true })).toHaveAttribute('href', '#save-preview-title');
+  expect((await returnLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await returnLink.press('Enter');
+  await expect(page).toHaveURL('/learn/production/14#integration-template-example-index');
+  const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل', exact: true });
+  const heading = index.getByRole('heading');
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport();
+  await expect(panel).toHaveAttribute('open', '');
+  await page.keyboard.press('Tab');
+  const first = index.getByRole('link', { name: 'الواجب محفوظ والمرفق ناقص', exact: true });
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/learn/production/14#integration-partial-save');
+  await expect(page.locator('h3#integration-partial-save')).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.emulateMedia({ media: 'print' });
+  await expect(returnLink).toBeHidden();
+});
