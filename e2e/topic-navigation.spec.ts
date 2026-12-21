@@ -610,3 +610,36 @@ test('keyboard preview stays on course navigation at both boundaries', async ({ 
   await expect(tailOpener).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('holding Enter on preview navigation does not reverse direction at the final lesson', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const header = page.locator('.site-header-sub');
+  await header.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('project-demo-day');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-demo-day"]') });
+  const opener = card.getByRole('button', { name: 'معاينة سريعة' });
+  await opener.press('Enter');
+  const dialog = page.getByRole('dialog');
+  const previous = dialog.getByRole('button', { name: 'السابق في المسار', exact: true });
+  const next = dialog.getByRole('button', { name: 'التالي في المسار', exact: true });
+  await expect(next).toHaveAccessibleDescription(/موضوع 58/);
+  await next.focus();
+  await page.keyboard.down('Enter');
+  await expect(next).toBeDisabled();
+  await expect(previous).toBeFocused();
+  await expect(previous).toHaveAccessibleDescription(/موضوع 57/);
+  const finalTitle = await dialog.getAttribute('aria-label');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(dialog).toHaveAccessibleName(finalTitle!);
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(next).toHaveAccessibleDescription(/موضوع 58/);
+  await expect(previous).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+  await expect(search).toHaveValue('project-demo-day');
+});

@@ -587,7 +587,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               catalogIsFiltered && 'preview-course-order',
             ].filter(Boolean).join(' ');
             return <button key={direction} ref={direction === 'prev' ? prevButtonRef : nextButtonRef}
-              type="button" onClick={event => {
+              type="button" onKeyDown={event => {
+                // At a course boundary focus moves to the opposite button; a held Enter must not activate it.
+                if (event.key === 'Enter' && event.repeat) event.preventDefault();
+              }} onClick={event => {
                 activatedNeighbor.current = document.activeElement === event.currentTarget ? direction : null;
                 onNavigateTopic(direction);
               }}
