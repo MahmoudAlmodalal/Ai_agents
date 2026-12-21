@@ -900,3 +900,32 @@ test('the next scheduled report does not prove the missed period was recovered',
     await context.close();
   }
 });
+
+test('a limited release can pass its sample without covering every required route', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-cohort-expansion');
+    const summary = page.locator('#release-cohort-expansion');
+    const disclosure = summary.locator('..');
+    if (await disclosure.getAttribute('open') === null) await summary.press('Enter');
+    const example = disclosure.getByRole('region', { name: 'كل الحفظ بالدفعة نجح، بس هل جرّبنا التعديل كمان؟' });
+    await expect(example).toBeVisible();
+    await expect(example).toContainText('الإنشاء: ٥ من ٥ في العيّنة');
+    await expect(example).toContainText('تعديل واجب موجود: لم يُفحص');
+    await expect(example).toContainText('خلّي التوسيع معلّق');
+    await expect(example).toContainText('الموعد الجديد والعنوان القديم');
+    const link = disclosure.getByRole('link', { name: 'وثّق المسارات اللي غطّتها الدفعة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const source = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(source).toHaveValue(/تغطية المسارات في الدفعة: .*عدد المحاولات والنتيجة لكل مسار.*ما لم يُفحص وأثره على قرار التوسيع/);
+    await expect(source).not.toHaveValue(/الإنشاء: ٥ من ٥/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
