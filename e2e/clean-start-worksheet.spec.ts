@@ -57,6 +57,8 @@ for (const javaScriptEnabled of [true, false]) {
       const card = worksheet.locator('..');
       const field = card.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/الإعداد الفعلي الذي يؤثّر على النتيجة.*لا تُدرج أسرارًا/);
+      await expect(field).toHaveValue(/إعداد البناء عن التشغيل:.*متى تُقرأ فعليًا.*ملفات البناء المعروضة/);
+      await expect(field).not.toHaveValue(/SHOW_SETUP_HINT/);
       await expect(field).toHaveValue(/الفلتر والصفحة والترتيب وقت المشاهدة.*معرّف السجل التجريبي.*لم يُفحص/);
       await expect(field).not.toHaveValue(/العرض ما طابق المتوقع/);
       await expect(field).toHaveValue(/لم تُنفّذ التجربة/);
@@ -71,6 +73,10 @@ for (const javaScriptEnabled of [true, false]) {
       const example = summary.locator('..');
       await expect(example.getByText(/تجاوز القيمة الافتراضية/)).toBeVisible();
       await expect(example).toContainText('لا تنسخ ملف الإعدادات كاملًا');
+      const buildSetting = example.getByRole('region', { name: 'غيّرنا الإعداد وأعدنا التشغيل. ليش الواجهة ما تغيّرت؟', exact: true });
+      await expect(buildSetting.locator('bdi')).toHaveText(['SHOW_SETUP_HINT', 'false', 'true']);
+      await expect(buildSetting).toContainText('سجل بدء الخدمة مش دليل إن الواجهة قرأتها');
+      await expect(buildSetting).toContainText('إعادة البناء والفحص لم تُنفّذا');
       await expect(example).toContainText('السجل موجود');
       await expect(example).toContainText('العرض ما طابق المتوقع');
       await expect(example).toContainText('افحص الصفحة والفلتر');
