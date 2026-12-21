@@ -77,6 +77,20 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 const trialTemplateFilename = 'model-comparison.md';
 const trialTemplateDownload = `data:text/plain;charset=utf-8,${encodeURIComponent(trialTemplate)}`;
 
+const trialExamples = [
+  ['model-trial-extracted-text', 'هل وصلهما نفس النص فعلًا؟'],
+  ['model-trial-hidden-names', 'كيف أحكم بدون معرفة اسم الموديل؟'],
+  ['model-trial-unconfirmed-version', 'كيف أوثّق إصدارًا غير مؤكّد؟'],
+  ['model-trial-accepted-cost', 'كم كلّفني الجواب المقبول؟'],
+] as const;
+
+const trialExampleLinkId = (id: (typeof trialExamples)[number][0]) => `model-example-link-${id}`;
+const trialJumpClass = 'inline-flex min-h-[44px] min-w-0 scroll-mt-28 items-center rounded-md px-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+
+function ReturnToTrialExampleIndex({ id }: { id: (typeof trialExamples)[number][0] }) {
+  return <a href={`#${trialExampleLinkId(id)}`} className={trialJumpClass}>ارجع لنفس المثال في الفهرس</a>;
+}
+
 export default function ModelsPage() {
   return (<div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl"><div className="mx-auto max-w-6xl">
     <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">→ الرئيسية</Link>
@@ -103,6 +117,13 @@ export default function ModelsPage() {
     <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <summary id="model-trial-template" className="min-h-[44px] scroll-mt-28 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تجربة موديلين على نفس المهمة</summary>
       <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. نزّل الملف للتعبئة، أو انسخ النص. إذا ما اشتغل النسخ، تقدر تحدّد النص يدويًا.</p>
+      <nav className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" aria-labelledby="model-examples-heading">
+        <h2 id="model-examples-heading" className="font-black">اختصارات لأمثلة المقارنة</h2>
+        <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">افتح الحالة اللي بتشبه سؤالك. الروابط ما بتشغّل موديل ولا بتنزل القالب.</p>
+        <ul className="mt-1 grid min-w-0 gap-x-2 sm:grid-cols-2">
+          {trialExamples.map(([id, label]) => <li key={id} className="min-w-0"><a id={trialExampleLinkId(id)} href={`#${id}`} className={trialJumpClass}>{label}</a></li>)}
+        </ul>
+      </nav>
       <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
         <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مثال: كيف تقارن جوابين بدون ما تغيّر شروط التجربة؟</summary>
         <div className="space-y-2 text-sm leading-7 text-[var(--text-muted)]">
@@ -127,6 +148,7 @@ export default function ModelsPage() {
             </dl>
             <p>إذا ما كان ممكن تشوف شو وصل، سجّل «النص الواصل غير مؤكّد». ظهور اسم المرفق مش دليل على محتواه الواصل. ما شغّلنا موديلًا ولا فحصنا ملفًا حقيقيًا بهذا المثال.</p>
             <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل نطاق المقارنة</a>
+            <ReturnToTrialExampleIndex id="model-trial-extracted-text" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">إذا تبدّلت النتيجة بالمحاولة الثانية، أي محاولة نحسب؟</summary>
@@ -166,6 +188,7 @@ export default function ModelsPage() {
               <p>بعد تقييم المحتوى، رجّع الربط بالموديل وإعداده، وقارن التكلفة أو الوقت إذا قستهم فعلًا. هاد تدريب على معيار واحد، مش ترتيب موديلات، وما شغّلنا أي موديل حقيقي.</p>
             </details>
             <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل الحكم قبل كشف الاسم</a>
+            <ReturnToTrialExampleIndex id="model-trial-hidden-names" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس الموديل بإعدادين. ليش جواب واحد ناقص؟</summary>
@@ -188,6 +211,7 @@ export default function ModelsPage() {
             <p>سجّل الأول «لم يطابق» والثاني «طابق» حسب نفس المعيار. لكن اكتب إصدار المحاولة الثانية «غير مؤكّد». اسم الخيار الظاهر ما بيثبت إن الإصدار ظل نفسه، واختلاف الجواب ما بيثبت إنه تغيّر.</p>
             <p>إذا بدك تقارن الخيار «تلقائي» كما تستخدمه، احتفظ بالنتيجتين لهذا الخيار في هذه العيّنة. إذا بدك تحكم على تكرار نتيجة إصدار معيّن، لا تحسب المحاولة الثانية نتيجةً مؤكّدة لذاك الإصدار. إذا أمكن تثبيت الإصدار وربطه بمحاولة جديدة، افحصه بنفس المدخلات وسجّلها مستقلة؛ إعادة الفحص ما انعملت هون، وما شغّلنا موديلًا فعليًا.</p>
             <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل دليل الإصدار</a>
+            <ReturnToTrialExampleIndex id="model-trial-unconfirmed-version" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المصدران مختلفان. كيف بنقيّم الجواب؟</summary>
@@ -196,13 +220,14 @@ export default function ModelsPage() {
             <p>لو ظهر لاحقًا مصدر معتمد، سجّل المعيار الجديد وأعد التجربة. ما تغيّر نتيجة المحاولة القديمة بأثر رجعي. ما شغّلنا موديلات حقيقية في هالمثال.</p>
           </details>
           <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 pb-2">
-            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المحاولة أرخص. هل الجواب المقبول أرخص كمان؟</summary>
+            <summary id="model-trial-accepted-cost" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">المحاولة أرخص. هل الجواب المقبول أرخص كمان؟</summary>
             <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>حساب افتراضي بوحدات مش أسعار حقيقية:</strong> جرّبنا نفس ثلاث المدخلات لكل خيار، بنفس معيار القبول. نحسب إجمالي تكلفة المحاولات الثلاث، بما فيها اللي ما طابقت، ونقسمه على عدد الأجوبة المقبولة.</p>
             <dl className="mt-2 grid gap-2 text-sm leading-7 sm:grid-cols-2">
               <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «أ»</dt><dd>٦ وحدات إجمالًا، وثلاثة أجوبة مقبولة. وحدتان للمحاولة بالمتوسط، ووحدتان للجواب المقبول.</dd></div>
               <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «ب»</dt><dd>٣ وحدات إجمالًا، وجواب مقبول واحد. وحدة للمحاولة بالمتوسط، وثلاث وحدات للجواب المقبول.</dd></div>
             </dl>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لهذه العيّنة، متوسط تكلفة محاولة «ب» أقلّ، لكن التكلفة لكل جواب مقبول أعلى. إذا تكلفة بعض المحاولات مش معروفة، سجّل إن الإجمالي ناقص وما تعتبرها صفر. وإذا ما طابق ولا جواب، اكتب «لا توجد نتيجة مقبولة لحساب التكلفة لكل جواب». الأرقام للتدريب، وما شغّلنا موديلًا أو قسنا فاتورة.</p>
+            <ReturnToTrialExampleIndex id="model-trial-accepted-cost" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟</summary>

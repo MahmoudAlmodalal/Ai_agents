@@ -355,3 +355,46 @@ test('the displayed model option does not identify the version behind every resp
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`model comparison example shortcuts open the right case and return to its exact link (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/models');
+      const root = page.locator('#model-trial-template');
+      await root.press('Enter');
+      const nav = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة', exact: true });
+      const links = nav.getByRole('link');
+      const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost'];
+      await expect(links).toHaveCount(targets.length);
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      for (const [position, id] of targets.entries()) {
+        const link = links.nth(position);
+        await expect(link).toHaveAttribute('href', '#' + id);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/models#' + id);
+        const summary = page.locator('summary#' + id);
+        await expect(summary).toBeFocused();
+        const details = summary.locator('..');
+        if (!javaScriptEnabled && (await details.getAttribute('open')) === null) await summary.press('Enter');
+        const back = details.getByRole('link', { name: 'ارجع لنفس المثال في الفهرس', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        await expect(details).toHaveAttribute('open', '');
+        if (position + 1 < targets.length) {
+          await page.keyboard.press('Tab');
+          await expect(links.nth(position + 1)).toBeFocused();
+        }
+      }
+      expect(downloads).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
