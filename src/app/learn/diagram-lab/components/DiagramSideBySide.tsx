@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import Link from 'next/link';
 import { diagramSourceExtensions } from './diagramSourceExtensions';
 import {
@@ -21,9 +21,13 @@ import {
   Sparkles,
 } from 'lucide-react';
 
+export type DiagramComparisonSelection = { first: string; second: string };
+
 interface DiagramSideBySideProps {
   items: DiagramLabItem[];
   initialPreset?: LinkedDiagramComparison;
+  selection: DiagramComparisonSelection | null;
+  onSelect: (selection: DiagramComparisonSelection) => void;
 }
 
 interface PresetComparison {
@@ -114,14 +118,14 @@ function ComparisonSourceDownload({ item, position }: { item: DiagramLabItem; po
   </a>;
 }
 
-export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset }) => {
+export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset, selection, onSelect }) => {
   const firstSelector = useRef<HTMLSelectElement>(null);
   const secondSelector = useRef<HTMLSelectElement>(null);
   const firstResult = useRef<HTMLHeadingElement>(null);
   const secondResult = useRef<HTMLHeadingElement>(null);
   const initial = PRESET_COMPARISONS.find(preset => preset.id === initialPreset);
-  const [diagramAId, setDiagramAId] = useState<string>(initial?.diagramAId ?? 'user-flow');
-  const [diagramBId, setDiagramBId] = useState<string>(initial?.diagramBId ?? 'sequence');
+  const diagramAId = selection?.first ?? initial?.diagramAId ?? 'user-flow';
+  const diagramBId = selection?.second ?? initial?.diagramBId ?? 'sequence';
 
   const diagramA = items.find((i) => i.id === diagramAId) || items[0];
   const diagramB = items.find((i) => i.id === diagramBId) || items[4];
@@ -134,13 +138,11 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
 
   const applyPreset = (preset: PresetComparison) => {
     if (activePreset?.id === preset.id) return;
-    setDiagramAId(preset.diagramAId);
-    setDiagramBId(preset.diagramBId);
+    onSelect({ first: preset.diagramAId, second: preset.diagramBId });
   };
 
   function swapDiagrams() {
-    setDiagramAId(diagramBId);
-    setDiagramBId(diagramAId);
+    onSelect({ first: diagramBId, second: diagramAId });
   }
 
   return (
@@ -211,8 +213,8 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
             id="select-diagram-a"
             ref={firstSelector}
             value={diagramAId}
-            onChange={(e) => setDiagramAId(e.target.value)}
-            className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+            onChange={event => onSelect({ first: event.currentTarget.value, second: diagramBId })}
+            className="min-h-[44px] w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           >
             {items.map((item) => (
               <option key={item.id} value={item.id}>
@@ -234,8 +236,8 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
             id="select-diagram-b"
             ref={secondSelector}
             value={diagramBId}
-            onChange={(e) => setDiagramBId(e.target.value)}
-            className="min-h-11 w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
+            onChange={event => onSelect({ first: diagramAId, second: event.currentTarget.value })}
+            className="min-h-[44px] w-full p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-xs font-bold text-[var(--text-main)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]"
           >
             {items.map((item) => (
               <option key={item.id} value={item.id}>

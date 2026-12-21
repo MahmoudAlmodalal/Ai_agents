@@ -7,7 +7,7 @@ import { ACTIVITY_SEQUENCE_COMPARISON_ANCHOR, ACTIVITY_SEQUENCE_GUIDE_PATH, DOMA
 import { useManualTabs } from './components/useManualTabs';
 import { DiagramCard } from './components/DiagramCard.tsx';
 import { DiagramComparisonTable } from './components/DiagramComparisonTable.tsx';
-import { DiagramSideBySide } from './components/DiagramSideBySide.tsx';
+import { DiagramSideBySide, type DiagramComparisonSelection } from './components/DiagramSideBySide.tsx';
 import { DiagramChoicePractice } from './components/DiagramChoicePractice';
 import styles from './comparisonFallback.module.css';
 import {
@@ -36,6 +36,7 @@ export default function DiagramLabPage() {
   const [requestedCard, setRequestedCard] = useState<{ id: string; initial?: boolean } | null>(null);
   const [linkedComparison, setLinkedComparison] = useState<{ preset: LinkedDiagramComparison; request: number } | null>(null);
   const [comparisonReady, setComparisonReady] = useState(false);
+  const [comparisonSelection, setComparisonSelection] = useState<DiagramComparisonSelection | null>(null);
   const comparisonTarget = React.useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,6 +48,7 @@ export default function DiagramLabPage() {
         : hash === `#${DOMAIN_CLASS_COMPARISON_ANCHOR}` ? 'domain-vs-class'
         : hash === `#${USERFLOW_SEQUENCE_COMPARISON_ANCHOR}` ? 'userflow-vs-sequence' : null;
       if (preset) {
+        setComparisonSelection(null);
         setRequestedCard(null);
         setActiveTab('side-by-side');
         setLinkedComparison(previous => ({ preset, request: (previous?.request ?? 0) + 1 }));
@@ -346,7 +348,7 @@ export default function DiagramLabPage() {
         </section>
 
         <section {...tabs.panel('side-by-side')}>
-          {activeTab === 'side-by-side' && <DiagramSideBySide key={linkedComparison?.request ?? 0} items={allItems} initialPreset={linkedComparison?.preset} />}
+          {activeTab === 'side-by-side' && <DiagramSideBySide key={linkedComparison?.request ?? 0} items={allItems} initialPreset={linkedComparison?.preset} selection={comparisonSelection} onSelect={setComparisonSelection} />}
         </section>
       </div>
 

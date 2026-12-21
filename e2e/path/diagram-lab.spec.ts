@@ -1269,3 +1269,41 @@ test('the matrix and card family filters remain independent when switching diagr
   await expect(matrixFilters.getByRole('button', { name: /^الكل/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(table.getByRole('row')).toHaveCount(9);
 });
+
+test('a chosen diagram pair survives lab view changes but an explicit comparison link takes precedence', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = '/learn/diagram-lab';
+  await page.goto(path + '#compare-state-erd');
+  const sides = page.getByRole('tab', { name: /المقارنة المزدوجة المباشرة/ });
+  const matrix = page.getByRole('tab', { name: /جدول المقارنة الشاملة/ });
+  const cards = page.getByRole('tab', { name: /بطاقات المخططات التفصيلية/ });
+  const first = page.getByRole('combobox', { name: 'المخطط الأول:', exact: true });
+  const second = page.getByRole('combobox', { name: 'المخطط الثاني:', exact: true });
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('erd');
+  await page.getByRole('button', { name: 'بدّل ترتيب المخططين' }).press('Enter');
+  await second.selectOption('activity');
+  await expect(first).toHaveValue('erd');
+  await expect(second).toHaveValue('activity');
+  for (const other of [matrix, cards]) {
+    await other.press('Enter');
+    await expect(first).toHaveCount(0);
+    await sides.press('Enter');
+    await expect(sides).toBeFocused();
+    await expect(first).toHaveValue('erd');
+    await expect(second).toHaveValue('activity');
+    await expect(page).toHaveURL(path + '#compare-state-erd');
+  }
+  expect((await first.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await second.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => { location.hash = 'compare-activity-sequence'; });
+  await expect(page).toHaveURL(path + '#compare-activity-sequence');
+  await expect(first).toHaveValue('activity');
+  await expect(second).toHaveValue('sequence');
+  await first.selectOption('class');
+  await expect(first).toHaveValue('class');
+  await page.reload();
+  await expect(first).toHaveValue('activity');
+  await expect(second).toHaveValue('sequence');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
