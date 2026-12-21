@@ -1195,3 +1195,33 @@ test('opening a second rehearsal tab is independent and reloading the original d
     await secondPage.close();
   }
 });
+
+test('demo timing compares completed pairs without discarding unfinished trials', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-timing-comparison');
+    const summary = page.locator('summary#demo-timing-comparison');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'حتى مع نفس البداية، هل نحذف الحالة اللي ما اكتملت؟', exact: true });
+    await expect(example.locator('dd').nth(0)).toContainText('الـ٦٠ ثانية هي حدّ الرصد، مش زمن حفظ');
+    await expect(example.locator('dd').nth(1)).toContainText('اليدوي ٣ من ٣، وبمساعدة الوكيل ٢ من ٣');
+    await expect(example).toContainText('مسار الإكمال اليدوي بعد التعثّر لم يُفحص');
+    await summary.locator('..').getByRole('link', { name: 'افتح قالب توثيق مقارنة الزمن', exact: true }).press('Enter');
+    const sheet = page.locator('summary#demo-case-study-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/لم تكتمل كل محاولات مقارنة الزمن:.*المكتمل من إجمالي كل مسار.*الحالات المشتركة المكتملة/);
+    await expect(field).not.toHaveValue(/٣ من ٣|٢ من ٣|٤٠، ٤٥/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
