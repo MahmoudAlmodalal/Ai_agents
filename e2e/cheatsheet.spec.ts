@@ -420,7 +420,7 @@ test('Enter focuses the first matching lesson output on a small phone without op
   const search = directory.getByRole('searchbox', { name: 'ابحث عن مخرج درس' });
   await search.fill('not-a-real-output-zz');
   await expect(directory.getByRole('status')).toContainText('ما لقينا درس مطابق');
-  await search.press('Enter');
+  await search.press('Shift+Enter');
   await expect(search).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(search).toHaveValue('');
@@ -461,7 +461,25 @@ test('cheatsheet no-match suggestions run real searches and keep already opened 
     await expect(visible).toHaveCount(0);
     const suggestion = samples.getByRole('button', { name: phrase, exact: true });
     expect((await suggestion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await suggestion.press('Enter');
+    if (phrase === 'درس ٣١') {
+      await expect(search).toHaveAccessibleDescription(/أول اقتراح إذا ما في نتائج.*ما بيتطبّق لحد ما تختاره/);
+      await search.focus();
+      await page.keyboard.down('Enter');
+      await expect(suggestion).toBeFocused();
+      await expect(suggestion).toBeInViewport();
+      await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      await expect(search).toHaveValue('zzz-غير-موجود');
+      await expect(visible).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(search).toBeFocused();
+      await expect(search).toHaveValue('zzz-غير-موجود');
+      await search.press('Enter');
+      await expect(suggestion).toBeFocused();
+      await page.keyboard.press('Enter');
+    } else {
+      await suggestion.press('Enter');
+    }
     await expect(search).toBeFocused();
     await expect(search).toHaveValue(phrase);
     await expect(samples).toHaveCount(0);

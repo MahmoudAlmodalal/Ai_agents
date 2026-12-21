@@ -17,6 +17,7 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
   const directory = useRef<HTMLDivElement>(null);
   const [returnTarget, setReturnTarget] = useState<ReturnTarget | null>(null);
   const interactive = useSyncExternalStore(subscribe, onClient, onServer);
@@ -92,30 +93,40 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
               aria-describedby={`${id}-hint`}
               onChange={(event) => setQuery(event.currentTarget.value)}
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing || !query) return;
+                if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
                 if (event.key === 'Escape') {
                   event.preventDefault();
                   clear();
                 } else if (event.key === 'Enter' && query.trim()) {
-                  const result = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary');
-                  if (!result) return;
+                  const destination = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary')
+                    ?? firstSuggestion.current;
+                  if (!destination) return;
                   event.preventDefault();
-                  result.focus({ preventScroll: true });
-                  result.scrollIntoView({ behavior: 'instant', block: 'center' });
+                  destination.focus({ preventScroll: true });
+                  destination.scrollIntoView({ behavior: 'instant', block: 'center' });
                 }
               }}
               className={`min-h-[44px] min-w-0 flex-1 basis-44 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`}
             />
             {query && <button type="button" onClick={clear} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
-          {hits.size === 0 && suggestions.length > 0 && <section aria-labelledby={`${id}-examples`} className="mt-3">
+          {hits.size === 0 && suggestions.length > 0 && <section aria-labelledby={`${id}-examples`} className="mt-3" onKeyDown={event => {
+            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            // A held Enter that moved focus here is not consent to use the suggestion.
+            if (event.key === 'Enter' && event.repeat) event.preventDefault();
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              input.current?.focus();
+            }
+          }}>
             <h3 id={`${id}-examples`} className="text-sm font-bold">جرّب البحث برقم أو ملف أو اسم برومبت</h3>
             <div className="mt-2 flex flex-wrap gap-2">
-              {suggestions.map(value => <button key={value} type="button" dir="auto" onClick={() => replaceQuery(value)}
+              {suggestions.map((value, position) => <button key={value} ref={position === 0 ? firstSuggestion : undefined} type="button" dir="auto" onClick={() => replaceQuery(value)}
                 className={`min-h-[44px] max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-start text-sm font-bold text-[var(--primary)] [overflow-wrap:anywhere] ${focusRing}`}>
                 {value}
               </button>)}
