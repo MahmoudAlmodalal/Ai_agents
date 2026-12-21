@@ -305,3 +305,53 @@ test('saved lessons lead to shareable course materials without transferring loca
   expect(downloads).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('same-day offline saves display distinct local times and can still be sorted by course order', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ baseURL, timezoneId: 'Asia/Gaza', viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    const first = { slug: 'project-idea-mvp', time: '2026-12-21T08:15:00.000Z', local: /١٠:١٥/ };
+    const second = { slug: 'ai-coding-agent', time: '2026-12-21T09:45:00.000Z', local: /١١:٤٥/ };
+    for (const entry of [first, second]) {
+      await page.clock.setFixedTime(new Date(entry.time));
+      await page.goto('/learn/' + entry.slug);
+      await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
+      await page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).press('Enter');
+      await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 45_000 });
+    }
+    await page.goto('/saved');
+    await expect(page.locator('#saved-lesson-' + first.slug)).toBeVisible();
+    await context.setOffline(true);
+    const response = await page.reload();
+    expect(response?.fromServiceWorker()).toBe(true);
+
+    const titles = page.locator('article h2[id^="saved-lesson-"]');
+    const cardIds = () => titles.evaluateAll(elements => elements.map(element => element.id));
+    const timeFor = (slug: string) => page.locator('article').filter({ has: page.locator('#saved-lesson-' + slug) }).locator('time');
+    const sort = page.getByRole('combobox', { name: 'رتّب الدروس' });
+    await expect(sort).toHaveValue('recent');
+    await expect(sort).toHaveAccessibleDescription(/مش وقت آخر قراءة أو رقم إصدارها.*بتوقيت هذا الجهاز/);
+    await expect.poll(cardIds).toEqual(['saved-lesson-' + second.slug, 'saved-lesson-' + first.slug]);
+    for (const entry of [first, second]) {
+      const clock = timeFor(entry.slug);
+      await expect(clock).toHaveAttribute('datetime', entry.time);
+      await expect(clock).toContainText(entry.local);
+      await expect(clock.locator('bdi')).toBeVisible();
+    }
+    expect((await sort.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await sort.focus();
+    await page.keyboard.press('End');
+    await expect(sort).toHaveValue('course');
+    await expect(sort).toBeFocused();
+    await expect.poll(cardIds).toEqual(['saved-lesson-' + first.slug, 'saved-lesson-' + second.slug]);
+    await page.keyboard.press('Home');
+    await expect(sort).toHaveValue('recent');
+    await expect.poll(cardIds).toEqual(['saved-lesson-' + second.slug, 'saved-lesson-' + first.slug]);
+    await expect(timeFor(first.slug)).toHaveAttribute('datetime', first.time);
+    await expect(timeFor(second.slug)).toHaveAttribute('datetime', second.time);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

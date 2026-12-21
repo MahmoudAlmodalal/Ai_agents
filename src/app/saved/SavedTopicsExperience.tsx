@@ -39,6 +39,17 @@ const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
 const SAVED_LIBRARY_ID = 'saved-local-library';
 const SAVED_OFFLINE_GUIDE_ID = 'saved-offline-guide';
+const savedTimeFormat = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
+
+function SavedCopyTime({ timestamp, verified }: { timestamp: number; verified: boolean }) {
+  const date = new Date(timestamp);
+  if (typeof timestamp !== 'number' || timestamp <= 0 || !Number.isFinite(date.getTime())) {
+    return <span>وقت الحفظ غير معروف.</span>;
+  }
+  return <span>{verified ? 'وقت حفظ النسخة:' : 'آخر وقت حفظ مسجّل:'}{' '}
+    <time dateTime={date.toISOString()}><bdi dir="auto">{savedTimeFormat.format(date)}</bdi></time>
+  </span>;
+}
 
 const jumpToSavedPanel: MouseEventHandler<HTMLAnchorElement> = event => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -794,7 +805,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 <option value="recent">الأحدث حفظًا</option>
                 <option value="course">حسب تسلسل الدورة</option>
               </select>
-              <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">الترتيب يغيّر عرض النتائج فقط، وما بيغيّر النسخ المحفوظة.</p>
+              <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
               <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
@@ -939,7 +950,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   )}
 
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--text-muted)]">
-                    <span>{verified ? 'حُفظ بتاريخ:' : 'آخر تاريخ حفظ مسجّل:'} {new Date(item.savedAt).toLocaleDateString('ar-EG')}</span>
+                    <SavedCopyTime timestamp={item.savedAt} verified={verified} />
                     {verified && !!item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
                   {verified ? <>
