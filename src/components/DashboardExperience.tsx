@@ -506,11 +506,13 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             {' '}{CHECK_BROWSER_DOWNLOADS}
           </p>
           {requestedFile.mode === 'personal' && requestedFile.partial
-            ? <p>ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة.</p>
+            ? <p id="partial-archive-record-status">ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة. إذا اكتمل التنزيل، فكّ الضغط وراجع <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">storageStatus</code></bdi> داخل <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">learner-data/records.json</code></bdi>. سجلّ فارغ مع تعذّر القراءة ما بيثبت إن البيانات انمسحت.</p>
             : <p>إذا اكتمل التنزيل، فكّ الضغط وافتح <bdi dir="ltr"><code>{requestedFile.mode === 'materials' ? 'index.html' : 'README.md'}</code></bdi>
                 {requestedFile.mode === 'materials' ? ' لفهرس مواد المسار.' : ' وقائمة توفر الموارد داخل الحزمة.'}</p>}
         </> : exportMessage}
       </div>
+      {requestedFile?.mode === 'personal' && requestedFile.partial && <a href="#section-storage-status"
+        aria-describedby="partial-archive-record-status" className={storageStatusLinkClass}>راجع حالة السجلات هون بدون إعادة تنزيل</a>}
       <details className="mt-3 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7">
         <summary className="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو جوّا حزمة التعلّم؟</summary>
         <p className="text-[var(--text-muted)]"><strong>مواد المسار فقط:</strong> الدروس والبرومبتات الأصلية والقوالب، بدون سجلاتك أو تخصيصاتك.</p>

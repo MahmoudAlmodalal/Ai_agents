@@ -685,6 +685,19 @@ test.describe('Learner dashboard and export', () => {
     const statusMsg = page.getByRole('status').first();
     await expect(statusMsg).toContainText(/طلبت تنزيل حزمة سجلاتك الخاصة.*ملف السجلات يوضّح حالة التخزين، وقد تكون بعض البيانات غير متاحة/);
     await expect(statusMsg).not.toContainText('افتح README.md');
+    await expect(statusMsg.locator('bdi[dir="ltr"] code').last()).toHaveText('learner-data/records.json');
+    await expect(statusMsg).toContainText('سجلّ فارغ مع تعذّر القراءة ما بيثبت إن البيانات انمسحت');
+    const fileRecords = JSON.parse(files.get('learner-data/records.json')!);
+    expect(fileRecords.storageStatus.quizAttempts).toBe('invalid');
+    const jump = page.getByRole('link', { name: 'راجع حالة السجلات هون بدون إعادة تنزيل', exact: true });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const additional: string[] = [];
+    page.on('download', file => additional.push(file.suggestedFilename()));
+    await jump.press('Enter');
+    await expect(page).toHaveURL('/dashboard#section-storage-status');
+    await expect(page.getByTestId('section-storage-status')).toBeFocused();
+    await expect(page.getByTestId('section-storage-status')).toBeInViewport();
+    expect(additional).toEqual([]);
   });
 
   test('failed package generation displays honest error status without reporting a successful export', async ({ page }) => {
