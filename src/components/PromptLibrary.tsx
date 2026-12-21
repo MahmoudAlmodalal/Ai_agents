@@ -16,6 +16,7 @@ type ViewMode = 'list' | 'grid';
 type CatalogueReturn = {
   slug: string;
   query: string;
+  previousSuggestionQuery: string | null;
   category: string;
   operation: string;
   sourceGroup: PromptSourceGroup | 'all';
@@ -96,6 +97,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
     restoringResult.current = true;
     setQuery(saved.query);
+    setPreviousSuggestionQuery(saved.previousSuggestionQuery);
     setCategory(saved.category);
     setOperation(saved.operation);
     setSourceGroup(saved.sourceGroup);
@@ -128,7 +130,7 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
     if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download') || link.origin !== window.location.origin) return;
     const record = prompts.find(prompt => link.pathname === `/prompts/${prompt.slug}`);
     if (!record) return;
-    pendingCatalogueReturn = { slug: record.slug, query, category, operation, sourceGroup, topicFilter, view };
+    pendingCatalogueReturn = { slug: record.slug, query, previousSuggestionQuery, category, operation, sourceGroup, topicFilter, view };
   }
 
   useEffect(() => {
