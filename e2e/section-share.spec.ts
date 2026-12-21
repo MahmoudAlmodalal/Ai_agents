@@ -289,7 +289,7 @@ test('opening a chosen share target locally does not copy or replace a saved pos
   await page.addInitScript(({ key, marker }) => {
     localStorage.setItem(key, marker);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
-      writeText: () => { Reflect.set(window, 'unexpectedClipboardWrite', true); return Promise.resolve(); },
+      writeText: (url: string) => { Reflect.set(window, 'previewCopiedLink', url); return Promise.resolve(); },
     } });
   }, { key, marker });
   await page.setViewportSize({ width: 320, height: 800 });
@@ -313,8 +313,23 @@ test('opening a chosen share target locally does not copy or replace a saved pos
   await expect(page).toHaveURL(route + '?local=demo#reader-outputs');
   await expect(page.getByRole('region', { name: 'المخرجات المطلوبة:' })).toBeFocused();
   await expect(picker).toHaveValue('reader-outputs');
-  expect(await page.evaluate(() => Reflect.get(window, 'unexpectedClipboardWrite'))).toBeUndefined();
+  expect(await page.evaluate(() => Reflect.get(window, 'previewCopiedLink'))).toBeUndefined();
   expect(await page.evaluate(name => localStorage.getItem(name), key)).toBe(marker);
+
+  await page.goBack();
+  await expect(page).toHaveURL(route + '?local=demo#reader-explanation');
+  await expect(picker).toHaveValue('reader-outputs');
+  await expect(copy).toHaveAccessibleDescription(/المخرجات المطلوبة/);
+  await copy.press('Enter');
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, 'previewCopiedLink'))).toBe(new URL(page.url()).origin + route + '#reader-outputs');
+  expect(await page.evaluate(name => localStorage.getItem(name), key)).toBe(marker);
+  await page.goForward();
+  await expect(page).toHaveURL(route + '?local=demo#reader-outputs');
+  await page.getByRole('navigation', { name: 'داخل الموضوع' }).getByRole('link', { name: 'الشرح الكامل', exact: true }).press('Enter');
+  await expect(picker).toHaveValue('reader-explanation');
+  await page.evaluate(() => { location.hash = 'unpublished-fragment'; });
+  await expect(picker).toHaveValue('');
+  await expect(copy).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
