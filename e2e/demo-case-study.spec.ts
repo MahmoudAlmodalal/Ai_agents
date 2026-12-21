@@ -438,6 +438,11 @@ test('the timing example does not treat different start points as measured savin
     await expect(example).toContainText('ما بنقدر نحكي إن الوكيل وفّر ٣٠ ثانية');
     await expect(example).toContainText('انتظار المسودة ومراجعتها وتصحيحها');
     await expect(example).toContainText('فرق الزمن غير متحقّق');
+    const correct = example.getByRole('region', { name: 'أول رسالة نجاح ظهرت أسرع. هل النتيجة الصح وصلت أسرع؟', exact: true });
+    await expect(correct).toContainText('١٤ ثانية لأول رسالة، و٥٠ ثانية للنتيجة الصحيحة');
+    await expect(correct).toContainText('أخذ ١٠ ثوانٍ أكثر');
+    await expect(correct).toContainText('المحاولة الأولى خالفت الشرط');
+    await expect(correct).toContainText('التصحيح فحص متابعة منفصل');
     await example.getByRole('link', { name: 'افتح قالب توثيق مقارنة الزمن' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
@@ -445,7 +450,8 @@ test('the timing example does not treat different start points as measured savin
     const panel = worksheet.locator('..');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/بداية ونهاية موحّدتان، شرط صحة النتيجة، أزمنة المحاولات وحالاتها/);
-    await expect(field).not.toHaveValue(/٤٥ ثانية|١٥ ثانية|وفّر ٣٠/);
+    await expect(field).toHaveValue(/إذا سبقت رسالة النجاح النتيجة الصحيحة:.*وقت الرسالة ووقت التحقّق من البداية نفسها.*قاعدة التصحيح المتفق عليها/);
+    await expect(field).not.toHaveValue(/٤٥ ثانية|١٥ ثانية|وفّر ٣٠|١٤ ثانية|٥٠ ثانية/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),
