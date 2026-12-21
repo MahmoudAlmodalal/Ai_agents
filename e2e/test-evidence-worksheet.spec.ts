@@ -490,6 +490,11 @@ test('a narrow mouse-only run is not treated as a touch test', async ({ browser,
     for (const text of ['المساعدة ظهرت عند مرور الماوس', 'فتحها باللمس لم يُفحص', 'نجاح المحاكاة ما يعني إنك جرّبت جهازًا حقيقيًا', 'مع الاحتفاظ بنتيجة الماوس']) {
       await expect(answer).toContainText(text);
     }
+    const textZoom = answer.getByRole('region', { name: 'الشاشة الضيّقة اشتغلت. شو صار لما كبّرنا النص؟', exact: true });
+    await expect(textZoom).toContainText('تكبير النص فقط للضعف');
+    await expect(textZoom).toContainText('الوصول بالكيبورد نجح بهالحالة، وقراءة تسمية الزر بالحجم الأكبر فشلت');
+    await expect(textZoom).toContainText('إذا كبّرت الصفحة كلها، سجّلها كطريقة مختلفة');
+    await expect(textZoom).toContainText('مجرد وصول التركيز ما بيثبت إن الحفظ نُفّذ');
     await answer.getByRole('link', { name: 'افتح قالب توثيق العرض وطريقة الإدخال', exact: true }).press('Enter');
     const worksheet = page.locator('summary#qa-evidence-worksheet');
     await expect(worksheet).toBeFocused();
@@ -497,7 +502,8 @@ test('a narrow mouse-only run is not treated as a touch test', async ({ browser,
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/عرض نافذة المتصفح، طريقة الإدخال التي استُخدمت، محاكاة أو جهاز فعلي، والناتج لكل حالة/);
-    await expect(field).not.toHaveValue(/ظهرت عند مرور الماوس/);
+    await expect(field).toHaveValue(/إذا كبّرت النص أو الصفحة:.*طريقة التكبير ودرجته والعرض.*قراءة التسمية والرسالة/);
+    await expect(field).not.toHaveValue(/ظهرت عند مرور الماوس|آخر النص مقصوصًا/);
     await expect(panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
