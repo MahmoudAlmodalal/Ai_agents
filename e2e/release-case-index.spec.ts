@@ -12,7 +12,7 @@ for (const javaScriptEnabled of [true, false]) {
       const groups = [
         ['أي نسخة أو إعداد فحصت؟', 5, 'release-changed-config'],
         ['مين جرّب رحلة الحفظ، وكيف؟', 4, 'release-keyboard-save'],
-        ['شو ثبت عن التقرير أو التصدير؟', 6, 'release-report-missing-interval'],
+        ['شو ثبت عن التقرير أو التصدير؟', 7, 'release-report-missing-interval'],
         ['لو وقفنا الإصدار، شو بضل وشو برجع؟', 6, 'release-restore-missing-write'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(21);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(21);
+      await expect(links).toHaveCount(22);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(22);
       const entries = await links.all();
       for (const [position, link] of entries.entries()) {
         const fragment = (await link.getAttribute('href'))!;
@@ -794,6 +794,39 @@ test('a multiline CSV fixture keeps one quoted note and two records distinguisha
     const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/عدد السجلات والأعمدة المتوقّع والمقروء.*حكم العدد والمحتوى كلٌّ على حدة/);
     await expect(template).not.toHaveValue(/HW-21/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('queued export readiness does not prove the report used the agreed point in time', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار' });
+    await index.getByRole('link', { name: 'بيانات وقت الطلب أو وقت التجهيز؟', exact: true }).press('Enter');
+    const summary = page.locator('#release-report-data-time');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if ((await example.getAttribute('open')) === null) await summary.press('Enter');
+    const entries = example.locator('ol > li');
+    await expect(entries.nth(0)).toContainText('مفتوح');
+    await expect(entries.nth(1)).toContainText('قبل بدء تجهيز الملف');
+    await expect(entries.nth(2)).toContainText('وصل ضمن المهلة');
+    await expect(example).toContainText('الجاهزية ضمن المهلة نجحت. محتوى التقرير خالف اتفاق وقت الطلب');
+    await expect(example).toContainText('لو مواصفة مشروعك بتقول إن التقرير يعكس البيانات عند بدء التجهيز، غيابه هو المتوقّع');
+    const goToWorksheet = example.getByRole('link', { name: 'افتح قالب توثيق توقيت بيانات التقرير', exact: true });
+    expect((await goToWorksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await goToWorksheet.press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if ((await panel.getAttribute('open')) === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تغيّرت البيانات أثناء تجهيز التقرير:.*ترتيب قبول الطلب والتغيير والتجهيز.*ونتيجة الجاهزية منفصلة.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/HW-53/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

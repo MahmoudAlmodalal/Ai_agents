@@ -62,6 +62,7 @@ const decisionCaseGroups = [
     title: 'شو ثبت عن التقرير أو التصدير؟',
     cases: [
       ['release-report-queued', 'قبول الطلب مش جاهزية التقرير'],
+      ['release-report-data-time', 'بيانات وقت الطلب أو وقت التجهيز؟'],
       ['release-report-row-scope', 'عدد الصفوف صحيح، بس هل السجلات نفسها؟'],
       [RELEASE_MISSING_INTERVAL_ID, 'فترة بلا قراءة مش فترة بصفر'],
       ['release-pdf-locale', 'لغة ملف PDF'],
@@ -220,6 +221,23 @@ export function ReleaseDecisionPractice() {
           <a href="#release-pdf-locale" className={styles.secondary}>راجع فحص محتوى PDF بعد التنزيل</a>
           <ReleaseExampleReturn caseId="release-report-queued" />
         </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-report-data-time" className={styles.jumpTarget}>التقرير جهز بوقته. بس صفوفه بتمثّل أي لحظة؟</summary>
+        <p><strong>مثال افتراضي:</strong> في بيئة اختبار معزولة، الاتفاق إن تقرير «الواجبات المفتوحة» يعكس حالة الواجبات عند قبول الطلب، حتى لو تأخّر تجهيزه. نفس الفلتر بيضلّ ثابت طول الفحص.</p>
+        <ol className="list-decimal space-y-1 ps-5">
+          <li>وقت قبول الطلب، الواجب الاصطناعي <bdi dir="ltr"><code>HW-53</code></bdi> مفتوح.</li>
+          <li>بعد القبول وقبل بدء تجهيز الملف، حساب الاختبار أرشف الواجب. قائمة الواجبات الحالية صارت تستبعده.</li>
+          <li>الملف الصحيح من حيث معرّف الطلب وصل ضمن المهلة، لكن ما فيه <bdi dir="ltr"><code>HW-53</code></bdi>.</li>
+        </ol>
+        <dl className={styles.concepts}>
+          <div><dt>نتيجتان منفصلتان</dt><dd>الجاهزية ضمن المهلة نجحت. محتوى التقرير خالف اتفاق وقت الطلب: المفروض الواجب يظهر لأنه كان مفتوح وقت القبول. توافق الملف مع القائمة الحالية مش دليل على نجاح الفحص.</dd></div>
+          <div><dt>متى يكون غيابه صحيحًا؟</dt><dd>لو مواصفة مشروعك بتقول إن التقرير يعكس البيانات عند بدء التجهيز، غيابه هو المتوقّع في هاي الحالة. إذا المرجع الزمني مش متفق عليه، وثّق اللي شفته واتفقوا على قاعدة واضحة قبل الحكم على المحتوى.</dd></div>
+          <div><dt>شو توثّق؟</dt><dd>وثّق ترتيب القبول وتغيير السجل وبدء التجهيز، واربط الملف بمعرّف الطلب نفسه. سجّل حالة السجل المتوقّعة حسب اللحظة المتّفق عليها وما ظهر داخل الملف، وحكم الجاهزية بشكل منفصل. لا تستنتج سبب الخلل من غياب صف واحد.</dd></div>
+        </dl>
+        <p>المثال للتعلّم؛ ما شغّلنا تقريرًا أو غيّرنا بيانات مشروعك.</p>
+        <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق توقيت بيانات التقرير</a>
+        <ReleaseExampleReturn caseId="release-report-data-time" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-report-row-scope" className={styles.jumpTarget}>التقرير فيه ٣ صفوف مثل المتوقع. هل هي نفس الواجبات؟</summary>
