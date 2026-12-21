@@ -550,3 +550,31 @@ test('reversed confirmations check the row-to-record mapping separately from per
   expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('late upload success does not certify the currently selected attachment', async ({ page }) => {
+  await page.goto('/learn/production/14#integration-review-worksheet');
+  const summary = page.locator('summary#integration-review-worksheet');
+  await expect(summary).toBeFocused();
+  const worksheet = summary.locator('..');
+  if (await worksheet.getAttribute('open') === null) await summary.press('Enter');
+  const example = worksheet.getByRole('region', { name: 'وصل نجاح الرفع بعد ما الطالب اختار ملفًا ثانيًا' });
+  await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['FILE-A', 'FILE-B', 'FILE-A']);
+  await expect(example).toContainText('ولا واحد انربط بالواجب في هاي اللحظة');
+  await expect(example).toContainText('«النسخة النهائية» هي الاختيار الحالي بحالة «جارٍ الرفع»');
+  await expect(example).toContainText('لا ترجع تختار الأول تلقائيًا');
+  await expect(example).toContainText('الربط والقراءة لم تُنفّذ');
+  const link = example.getByRole('link', { name: 'سجّل تبديل الملف قبل وصول الرد في القالب' });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await link.press('Enter');
+  const field = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+  await expect(page).toHaveURL('/learn/production/14#integration-review-template');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(/إذا تغيّر اختيار المرفق أثناء الرفع:.*الاختيارات والردود.*ما ظلّ محددًا وحالته.*بعد تأكيده أو لم يُفحص/);
+  await expect(field).not.toHaveValue(/FILE-[AB]|النسخة النهائية/);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    worksheet.getByRole('link', { name: 'تنزيل القالب: integration-review.md', exact: true }).press('Enter'),
+  ]);
+  expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

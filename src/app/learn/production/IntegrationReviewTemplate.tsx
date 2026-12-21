@@ -63,6 +63,13 @@ export function IntegrationReviewTemplate() {
         <p>في مشروعك، اقرأ نفس المعرّف بعد حفظ المسودة، وبعد رفض التسليم، وبعد ربط الملف، وبعد تأكيد التسليم. إذا شرط القبول يتضمن وصول الواجب للمراجع، افحص قائمته بنفس المعرّف بعد التأكيد فقط، وافصل فحص قائمته عن حالة سجل الطالب. هاي نتائج متوقّعة لفحص لم يُشغّل.</p>
         <a href="#integration-review-template" className={styles.secondary}>وثّق حفظ المسودة وتسليمها بشكل منفصل</a>
       </details>
+      <section className={styles.traceTakeaways} aria-labelledby="integration-late-attachment">
+        <h4 id="integration-late-attachment">وصل نجاح الرفع بعد ما الطالب اختار ملفًا ثانيًا</h4>
+        <p><strong>مثال افتراضي منفصل:</strong> الطالب اختار ملف التدريب «المسودة» وبدأ رفعه مؤقّتًا، ثم اختار «النسخة النهائية» بدلًا منه قبل الربط بالواجب. وصل تأكيد رفع <bdi dir="ltr"><code>FILE-A</code></bdi> للملف الأول، بينما طلب <bdi dir="ltr"><code>FILE-B</code></bdi> للثاني لسه ما اكتمل. ولا واحد انربط بالواجب في هاي اللحظة.</p>
+        <p><strong>شو نعرض؟</strong> نجاح رفع الأول يخصّ <bdi dir="ltr"><code>FILE-A</code></bdi> فقط. خَلّي «النسخة النهائية» هي الاختيار الحالي بحالة «جارٍ الرفع»، مش «جاهزة». لا ترجع تختار الأول تلقائيًا ولا تربطه عند وصول ردّه. بقاء الملف الأول مؤقتًا أو حذفه ما بنعرفه من تغيير الاختيار وحده.</p>
+        <p><strong>كيف تفحص؟</strong> في بيئة اختبار مع ملفين اصطناعيين، ثبّت ترتيب الاختيارين والردّين. بعد اكتمال رفع الثاني وتأكيد الربط المطلوب، اقرأ مرفقات نفس الواجب وتحقّق من معرّف الملف المرتبط، مش من علامة نجاح الرفع. اكتمال رفع الثاني والربط والقراءة لم تُنفّذ في المثال.</p>
+        <a href="#integration-review-template" className={styles.secondary}>سجّل تبديل الملف قبل وصول الرد في القالب</a>
+      </section>
       <ReturnToExample target="integration-partial-save" />
     </section>
     <details className={styles.releaseAnswer}>
