@@ -439,7 +439,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               </p>
               <Link
                 href={relatedSession.route}
-                className="mt-3 inline-flex items-center gap-1.5 text-sm font-black text-[var(--primary)] hover:text-[var(--accent)]"
+                className={`mt-3 gap-1.5 ${projectActionClass}`}
               >
                 افتح الجلسة الكاملة
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -475,12 +475,14 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {linkedPrompts.length > 1 && !!topic.steps?.length && (
               <a href={`#${READER_ANCHORS.steps}`} className={`no-print mb-3 ${projectActionClass}`}>ارجع من البرومبتات لخطوات التطبيق</a>
             )}
-            <Link href="/prompts" className="mb-3 flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
-              <FileText className="h-4 w-4" /> مكتبة البرومبتات
-            </Link>
-            <Link href="/tools" className="flex items-center gap-2 text-sm font-bold text-[var(--primary)] hover:text-[var(--accent)]">
-              <Wrench className="h-4 w-4" /> دليل الأدوات
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/prompts" className={`${projectActionClass} gap-2`}>
+                <FileText aria-hidden="true" className="h-4 w-4 shrink-0" /> مكتبة البرومبتات
+              </Link>
+              <Link href="/tools" className={`${projectActionClass} gap-2`}>
+                <Wrench aria-hidden="true" className="h-4 w-4 shrink-0" /> دليل الأدوات
+              </Link>
+            </div>
           </section>
 
           {glossary.length > 0 && (

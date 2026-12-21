@@ -176,3 +176,35 @@ for (const width of [320, 768, 1024]) {
     await expectTouchTarget(bookmarked);
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`lesson resource links have 44px touch targets at 320px (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/nextjs-app-router');
+      const destinations = [
+        ['افتح الجلسة الكاملة', '/learn/stitch-to-frontend'],
+        ['مكتبة البرومبتات', '/prompts'],
+        ['دليل الأدوات', '/tools'],
+      ] as const;
+      const failures = [];
+      const aside = page.locator('main aside').filter({ has: page.getByRole('heading', { name: 'روابط عملية', exact: true }) });
+      for (const [name, href] of destinations) {
+        const link = aside.getByRole('link', { name, exact: true });
+        await expect(link).toHaveAttribute('href', href);
+        await link.focus();
+        await expect(link).toBeFocused();
+        const size = (await link.boundingBox())!;
+        if (size.height < 44 || size.width < 44) failures.push({ name, width: size.width, height: size.height });
+      }
+      expect(failures).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await aside.getByRole('link', { name: 'افتح الجلسة الكاملة', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/learn/stitch-to-frontend');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
