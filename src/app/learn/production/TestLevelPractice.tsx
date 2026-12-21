@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
+import { CollapseDraftExamples } from './CollapseDraftExamples';
 import styles from './production.module.css';
 
 const choices = {
@@ -46,6 +47,8 @@ const qaExampleGroups = [
     ['qa-proof-paged-list', 'العدد كامل، بس فحصنا أول صفحة'],
   ] },
 ] as const;
+
+const qaExampleIds = qaExampleGroups.flatMap(group => group.examples.map(example => example[0]));
 
 function BackToQaExamples() {
   return <a className={`${styles.secondary} mt-2`} href={`#${qaExampleIndex}`}>ارجع لفهرس أمثلة الاختبار</a>;
@@ -143,6 +146,7 @@ export function TestLevelPractice() {
       </div>
       <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
         <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>
+        <CollapseDraftExamples ids={qaExampleIds} closedMessage="انطوت أمثلة أدلة الاختبار فقط. ورقة العمل والتمرين ما تغيّروا." />
         <div className="grid w-full min-w-0 gap-3">
           {qaExampleGroups.map(({ title, examples }, index) => (
             <section key={title} aria-labelledby={`qa-example-group-${index + 1}`} className="min-w-0 border-t border-[var(--border-color)] pt-2">

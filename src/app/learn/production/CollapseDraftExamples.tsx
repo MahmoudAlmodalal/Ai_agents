@@ -11,7 +11,10 @@ function examplesFor(ids: readonly string[]) {
   });
 }
 
-export function CollapseDraftExamples({ ids }: { ids: readonly string[] }) {
+export function CollapseDraftExamples({ ids, closedMessage = 'انطوت أمثلة المراجعة فقط. القالب ما تغيّر.' }: {
+  ids: readonly string[];
+  closedMessage?: string;
+}) {
   const [ready, setReady] = useState(false);
   const [hasOpen, setHasOpen] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -44,6 +47,6 @@ export function CollapseDraftExamples({ ids }: { ids: readonly string[] }) {
       }}>
       طيّ الأمثلة المفتوحة
     </button>
-    <p role="status" className="mt-1 text-xs leading-6">{closed ? 'انطوت أمثلة المراجعة فقط. القالب ما تغيّر.' : ''}</p>
+    <p role="status" className="mt-1 text-xs leading-6">{closed ? closedMessage : ''}</p>
   </div>;
 }

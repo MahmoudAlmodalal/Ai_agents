@@ -43,6 +43,7 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
       const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
+      if (!javaScriptEnabled) await expect(navigation.getByRole('button', { name: 'طيّ الأمثلة المفتوحة' })).toHaveCount(0);
       const groups = [
         ['حدود السيناريو قبل الفحص', targets.slice(0, 4)],
         ['تفسير النتيجة أو الدليل الناقص', targets.slice(4, 16)],
@@ -138,4 +139,47 @@ test('the before-and-after QA example compares test identity and actual outcome 
   } finally {
     await context.close();
   }
+});
+
+test('the QA index folds its own cases without closing the worksheet or clearing practice', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/15#qa-evidence-example-index');
+  const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار', exact: true });
+  const collapse = index.getByRole('button', { name: 'طيّ الأمثلة المفتوحة', exact: true });
+  await expect(collapse).toHaveAttribute('aria-disabled', 'true');
+  const practice = page.getByRole('region', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' });
+  const rule = practice.getByRole('group', { name: 'قاعدة الاسم', exact: true });
+  const choice = rule.getByRole('radio', { name: 'اختبار وحدة' });
+  await choice.press('Space');
+  await expect(choice).toBeChecked();
+  const sheet = page.locator('#qa-evidence-worksheet');
+  await sheet.press('Enter');
+  const sheetPanel = sheet.locator('..');
+  await expect(sheetPanel).toHaveAttribute('open', '');
+  const template = sheetPanel.getByRole('textbox', { name: 'قالب Markdown' });
+  const original = await template.inputValue();
+
+  for (const id of ['qa-proof-stubbed-response', 'qa-proof-keyboard-path']) {
+    await index.locator(`a[href="#${id}"]`).press('Enter');
+    const opened = page.locator(`summary#${id}`).locator('..');
+    await expect(opened).toHaveAttribute('open', '');
+    await opened.getByRole('link', { name: 'ارجع لفهرس أمثلة الاختبار', exact: true }).press('Enter');
+  }
+  const openCases = practice.locator('details[open]:has(> summary[id^="qa-proof-"])');
+  await expect(openCases).toHaveCount(2);
+  expect((await collapse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await collapse.press('Enter');
+  await expect(collapse).toBeFocused();
+  await expect(collapse).toHaveAttribute('aria-disabled', 'true');
+  await expect(index.getByRole('status')).toContainText('انطوت أمثلة أدلة الاختبار فقط');
+  await expect(openCases).toHaveCount(0);
+  await expect(sheetPanel).toHaveAttribute('open', '');
+  await expect(template).toHaveValue(original);
+  await expect(choice).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(index.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(openCases).toHaveCount(1);
+  await expect(index.getByRole('status')).toBeEmpty();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
