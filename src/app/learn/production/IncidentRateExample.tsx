@@ -290,6 +290,16 @@ export function IncidentRateExample() {
         </dl>
         <p>سجّل حدود الفترات والمنطقة الزمنية بدل تسجيل وقت تحديث الشاشة بسّ. المثال يشرح القرار، مش مراقبة نفّذناها.</p>
         <a href={`#${INCIDENT_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق حدود فترات القياس</a>
+        <section className={styles.traceTakeaways} aria-labelledby="incident-window-boundary">
+          <h3 id="incident-window-boundary">اللوحة بتعرض نفس الدقيقة. ليش كل محاولة في فترة مختلفة؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> قاعدة الفريق تعتمد وقت بدء الحفظ: نحسب بداية الفترة وما بنحسب نهايتها. الواجهة قرّبت وقتَي محاولتين لأقرب دقيقة وعرضتهما <bdi dir="ltr">13:15</bdi>، لكن سجل البدء بنفس المنطقة الزمنية ميّز بينهما.</p>
+          <dl className={styles.concepts}>
+            <div><dt>المحاولة الأولى بدأت <bdi dir="ltr">13:14:59</bdi></dt><dd>تدخل في الفترة الأولى لأنها بدأت قبل الحدّ، حتى لو وصلت نتيجتها في الفترة الثانية.</dd></div>
+            <div><dt>المحاولة الثانية بدأت <bdi dir="ltr">13:15:00</bdi></dt><dd>تدخل في الفترة الثانية فقط. هي بداية الثانية، وليست ضمن نهاية الأولى.</dd></div>
+          </dl>
+          <p>لو عندك الدقيقة المقرّبة فقط، اكتب «إسناد المحاولة للفترة غير مؤكّد». لا توزّع المحاولتين حسب وقت ظهور النتيجة ولا تعتبر تغطية الفترتين كاملة. في مشروعك سجّل حقل الوقت ودقّته وقاعدة الحدّ، وتحقّق من معرّف تجريبي قبل الحدّ وآخر عنده. ما صار فحص لقياس حقيقي هون.</p>
+          <a href={`#${INCIDENT_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق المحاولات عند الحدّ</a>
+        </section>
         <IncidentExampleReturn id="incident-example-overlapping-windows" />
       </details>
       <details className={styles.releaseAnswer}>

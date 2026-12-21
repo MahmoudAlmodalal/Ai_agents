@@ -258,7 +258,7 @@ test('overlapping dashboard reads do not meet a two-window recovery gate', async
     await expect(heading).toBeFocused();
     const example = heading.locator('..');
     if (await example.getAttribute('open') === null) await heading.press('Enter');
-    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['13:00–13:15', '13:01–13:16', '13:00–13:15', '13:15–13:30']);
+    await expect(example.locator(':scope > p bdi[dir="ltr"], :scope > dl bdi[dir="ltr"]')).toHaveText(['13:00–13:15', '13:01–13:16', '13:00–13:15', '13:15–13:30']);
     for (const text of ['بتتداخلان ١٤ دقيقة', 'ما بتقدر تجمعهما', 'لا تعتبر شرط الإغلاق متحققًا', 'مش مراقبة نفّذناها']) await expect(example).toContainText(text);
     await example.getByRole('link', { name: 'افتح قالب توثيق حدود فترات القياس' }).press('Enter');
     const worksheet = page.locator('summary#incident-runbook-worksheet');
@@ -610,6 +610,41 @@ test('counter readings across a restart do not establish a failure rate for the 
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/رجع عدّاد تراكمي للصفر:.*معرّفات التشغيل.*العابرة للتصفير أو غير مؤكّدة/);
     await expect(field).not.toHaveValue(/٥٠ محاولة|09:06/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('rounded timestamps cannot assign attempts to a recovery window boundary', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-overlapping-windows');
+    const summary = page.locator('summary#incident-example-overlapping-windows');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const region = page.getByRole('region', { name: 'اللوحة بتعرض نفس الدقيقة. ليش كل محاولة في فترة مختلفة؟' });
+    await expect(region.locator('bdi[dir="ltr"]')).toHaveText(['13:15', '13:14:59', '13:15:00']);
+    await expect(region.getByRole('definition').nth(0)).toContainText('تدخل في الفترة الأولى');
+    await expect(region.getByRole('definition').nth(1)).toContainText('تدخل في الفترة الثانية فقط');
+    await expect(region).toContainText('إسناد المحاولة للفترة غير مؤكّد');
+    await expect(region).toContainText('لا توزّع المحاولتين حسب وقت ظهور النتيجة');
+    const link = region.getByRole('link', { name: 'افتح قالب توثيق المحاولات عند الحدّ' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('summary#incident-runbook-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا وقعت محاولة عند حدّ فترة:.*حقل الوقت ودقّته.*أي طرف من الفترة يدخل.*إسناد غير مؤكّد/);
+    await expect(field).not.toHaveValue(/13:14:59|13:15:00|تدخل في الفترة الثانية فقط/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter'),
