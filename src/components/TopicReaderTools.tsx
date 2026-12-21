@@ -91,7 +91,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     };
   }, []);
   const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
-  const [audioState, setAudioState] = React.useState<'stopped' | 'playing' | 'paused'>('stopped');
+  const [audioState, setAudioState] = React.useState<'stopped' | 'pending' | 'playing' | 'paused'>('stopped');
   const [audioSupported, setAudioSupported] = React.useState(false);
   const currentUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
   const audioToggleRef = React.useRef<HTMLButtonElement>(null);
@@ -154,7 +154,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     };
     update();
     writeSavedRecentlyViewed([topic.slug, ...readSavedRecentlyViewed().filter((slug) => slug !== topic.slug)]);
-    setAudioSupported('speechSynthesis' in window);
+    setAudioSupported(Boolean(window.speechSynthesis) && typeof window.SpeechSynthesisUtterance === 'function');
     setAudioState('stopped');
     const unsub = subscribeTopicStorage(update);
     window.addEventListener('storage', update);
@@ -183,6 +183,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
   };
 
   const toggleAudio = () => {
+    if (audioState === 'pending') return;
     if (audioState === 'playing') {
       window.speechSynthesis.pause();
       setAudioState('paused');
@@ -197,6 +198,11 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(`${topic.title}. ${topic.subtitle}. ${topic.summary}. ${stripHtml(topic.htmlContent).slice(0, 1500)}`);
     utterance.lang = 'ar-SA';
+    utterance.onstart = () => {
+      if (currentUtterance.current !== utterance) return;
+      utterance.onstart = null;
+      setAudioState('playing');
+    };
     utterance.onend = () => {
       if (currentUtterance.current === utterance) finishAudio();
     };
@@ -208,8 +214,15 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       }
     };
     currentUtterance.current = utterance;
-    setAudioState('playing');
-    window.speechSynthesis.speak(utterance);
+    setAudioState('pending');
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      if (currentUtterance.current === utterance) {
+        finishAudio();
+        showToast('تعذّر تشغيل القراءة الصوتية في هذا المتصفح.', 'error');
+      }
+    }
   };
 
   async function saveOffline(updating: boolean, event: React.MouseEvent<HTMLButtonElement>) {
@@ -429,15 +442,18 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       <CopyPublicSectionLink slug={topic.slug} sections={publicSections} buttonClass={buttonClass} />
       {audioSupported && (
         <>
-          <button ref={audioToggleRef} type="button" onClick={toggleAudio} className={buttonClass}>
+          <button ref={audioToggleRef} type="button" onClick={toggleAudio} aria-disabled={audioState === 'pending' || undefined} className={buttonClass}>
             {audioState === 'playing' ? <Pause className="h-4 w-4" aria-hidden="true" /> : audioState === 'paused' ? <Play className="h-4 w-4" aria-hidden="true" /> : <Headphones className="h-4 w-4" aria-hidden="true" />}
-            {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : 'الاستماع للمقدمة'}
+            {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : audioState === 'pending' ? 'بانتظار بدء المقدمة' : 'الاستماع للمقدمة'}
           </button>
           {audioState !== 'stopped' && (
             <button ref={audioStopRef} type="button" onClick={() => { finishAudio(); window.speechSynthesis.cancel(); }} className={buttonClass}>
               <Square className="h-4 w-4" aria-hidden="true" /> إيقاف القراءة
             </button>
           )}
+          <p role="status" aria-label="حالة صوت المقدمة" className={audioState === 'pending' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+            {audioState === 'pending' ? 'بانتظار المتصفح يبدأ القراءة الصوتية.' : ''}
+          </p>
         </>
       )}
       <LearnerPersistenceNotice status={storageStatus} showExplanation={false} className="mt-2 w-full" />

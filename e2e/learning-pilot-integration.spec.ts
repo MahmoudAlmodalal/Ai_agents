@@ -91,7 +91,7 @@ test.describe('Learning pilot integration', () => {
         (window as typeof window & { pilotCalls: string[] }).pilotCalls = calls;
         window.print = () => { calls.push('print'); };
         Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-          speak: (utterance: SpeechSynthesisUtterance) => { calls.push(`speak:${utterance.lang}:${utterance.text.slice(0, 60)}`); },
+          speak: (utterance: SpeechSynthesisUtterance) => { calls.push(`speak:${utterance.lang}:${utterance.text.slice(0, 60)}`); utterance.dispatchEvent(new Event('start')); },
           pause: () => { calls.push('pause'); },
           resume: () => { calls.push('resume'); },
           cancel: () => { calls.push('cancel'); },
@@ -141,7 +141,8 @@ test.describe('Learning pilot integration', () => {
       const technicalFilename = page.locator('article code[dir="ltr"]').first();
       expect(await technicalFilename.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await expect(page.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
+      const neighbors = page.getByRole('navigation', { name: 'التنقل بين المواضيع', exact: true });
+      await expect(neighbors.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/discovery-grill-me');
       const checklist = page.getByRole('complementary').getByRole('checkbox').first();
       await checklist.focus();
       await checklist.press('Space');

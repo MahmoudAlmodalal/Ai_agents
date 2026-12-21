@@ -307,7 +307,7 @@ test('the reader restores keyboard focus after Stop without letting a previous e
     const utterances: SpeechSynthesisUtterance[] = [];
     Reflect.set(window, 'endReaderSpeechForTest', (index: number) => utterances[index].dispatchEvent(new Event('end')));
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-      speak(item: SpeechSynthesisUtterance) { utterances.push(item); },
+      speak(item: SpeechSynthesisUtterance) { utterances.push(item); item.dispatchEvent(new Event('start')); },
       cancel() {},
       pause() {},
       resume() {},
@@ -413,4 +413,44 @@ test('natural audio completion offers replay and the full text without counting 
   await written.press('Enter');
   await expect(page).toHaveURL('/learn/project-idea-mvp#reader-explanation');
   await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
+});
+
+test('the lesson introduction stays pending until the speech engine confirms playback', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const utterances: SpeechSynthesisUtterance[] = [];
+    Reflect.set(window, 'readerSpeechCount', () => utterances.length);
+    Reflect.set(window, 'readerSpeechStart', (index: number) => utterances[index].dispatchEvent(new Event('start')));
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speak(item: SpeechSynthesisUtterance) { utterances.push(item); },
+      cancel() {},
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/learn/project-idea-mvp#reader-save-tools');
+  const toolbar = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  const play = toolbar.getByRole('button', { name: 'الاستماع للمقدمة', exact: true });
+  const pending = toolbar.getByRole('button', { name: 'بانتظار بدء المقدمة', exact: true });
+  const pause = toolbar.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
+  const status = toolbar.getByRole('status', { name: 'حالة صوت المقدمة', exact: true });
+  const stop = toolbar.getByRole('button', { name: 'إيقاف القراءة', exact: true });
+  await play.press('Enter');
+  await expect(pending).toBeFocused();
+  await expect(pending).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toHaveText('بانتظار المتصفح يبدأ القراءة الصوتية.');
+  await expect(pause).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => Reflect.get(window, 'readerSpeechCount')())).toBe(1);
+  await stop.press('Enter');
+  await expect(play).toBeFocused();
+  await expect(status).toBeEmpty();
+  await play.press('Enter');
+  await page.evaluate(() => Reflect.get(window, 'readerSpeechStart')(0));
+  await expect(pending).toBeFocused();
+  await expect(pause).toHaveCount(0);
+  await page.evaluate(() => Reflect.get(window, 'readerSpeechStart')(1));
+  await expect(pause).toBeFocused();
+  await expect(status).toBeEmpty();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
