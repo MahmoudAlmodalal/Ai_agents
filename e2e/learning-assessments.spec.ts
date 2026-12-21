@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createApprovedTestTopic } from './fixtures/testTopicFixture';
+import { getTopicLearningContent } from '../src/lib/learningContent';
 
 const topicSlug = 'project-idea-mvp';
 const quizStorageKey = 'ai-agents-quiz-attempts-v1';
@@ -13,6 +14,30 @@ function quizSection(page: import('@playwright/test').Page) {
 function practicalSection(page: import('@playwright/test').Page) {
   return page.locator(activitySelector).getByRole('heading', { name: 'مراجعة ذاتية لمخرجات التمرين' }).locator('xpath=ancestor::section[1]');
 }
+
+test('each self-assessment control describes its own deliverable and evidence prompt at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(`/learn/${topicSlug}`);
+  const rubric = getTopicLearningContent(topicSlug)!.practicalAssessment;
+  const section = practicalSection(page);
+  const descriptions = new Set<string>();
+  expect(rubric.criteria.length).toBeGreaterThan(1);
+  for (const criterion of rubric.criteria) {
+    const choice = section.getByRole('group', { name: criterion.name, exact: true })
+      .getByRole('combobox', { name: 'اختيارك للتقييم الذاتي', exact: true });
+    const output = rubric.outputs.find(item => item.id === criterion.outputId);
+    const expected = [output && 'المخرج: ' + output.description, criterion.description, 'اسأل نفسك: ' + criterion.evidencePrompt].filter(Boolean).join(' ');
+    await expect(choice).toHaveAccessibleDescription(expected);
+    expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.focus();
+    await expect(choice).toBeFocused();
+    await expect(choice).toHaveValue('');
+    descriptions.add(expected);
+  }
+  expect(descriptions.size).toBe(rubric.criteria.length);
+  expect(await page.evaluate(key => localStorage.getItem(key), practicalStorageKey)).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
 
 test.describe('objective quiz and practical self-assessment', () => {
   test.describe.configure({ timeout: 90_000 });

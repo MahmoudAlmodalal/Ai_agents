@@ -587,19 +587,22 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         <div className="grid gap-3">
           {content.practicalAssessment.criteria.map((criterion) => {
             const output = content.practicalAssessment.outputs.find((item) => item.id === criterion.outputId);
+            const ratingId = `${instanceId}-rating-${criterion.id}`;
+            const ratingDescription = [output && `${ratingId}-output`, `${ratingId}-criterion`, `${ratingId}-evidence`].filter(Boolean).join(' ');
             return <fieldset key={`${criterion.id}-${criterion.version}`} className="space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4" disabled={!ready}>
               <legend id={readerAnchors ? rubricCriterionId(criterion.id) : undefined} tabIndex={readerAnchors ? -1 : undefined}
                 className="max-w-full scroll-mt-28 rounded-sm px-1 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                 dir="auto">{criterion.name}</legend>
-              {output && <p className="text-xs font-semibold text-[var(--text-muted)]" dir="auto">المخرج: {output.description}</p>}
-              <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto">{criterion.description}</p>
-              <p className="text-sm leading-6 text-[var(--text-muted)]" dir="auto"><strong className="text-[var(--text-main)]">اسأل نفسك: </strong>{criterion.evidencePrompt}</p>
-              {ready && <><label htmlFor={`${instanceId}-rating-${criterion.id}`} className="block text-sm font-semibold text-[var(--text-main)]">اختيارك للتقييم الذاتي</label>
+              {output && <p id={`${ratingId}-output`} className="text-xs font-semibold text-[var(--text-muted)]" dir="auto">المخرج: {output.description}</p>}
+              <p id={`${ratingId}-criterion`} className="text-sm leading-6 text-[var(--text-muted)]" dir="auto">{criterion.description}</p>
+              <p id={`${ratingId}-evidence`} className="text-sm leading-6 text-[var(--text-muted)]" dir="auto"><strong className="text-[var(--text-main)]">اسأل نفسك: </strong>{criterion.evidencePrompt}</p>
+              {ready && <><label htmlFor={ratingId} className="block text-sm font-semibold text-[var(--text-main)]">اختيارك للتقييم الذاتي</label>
               <select
-                id={`${instanceId}-rating-${criterion.id}`}
+                id={ratingId}
+                aria-describedby={ratingDescription}
                 value={ratings[criterion.id] ?? ''}
                 onChange={(event) => updateRating(criterion.id, event.target.value || null)}
-                className="min-h-11 w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <option value="">لم أحدد تقييماً</option>
                 {content.practicalAssessment.scale.levels.map((level) => <option key={level.id} value={level.id}>{level.label}</option>)}
