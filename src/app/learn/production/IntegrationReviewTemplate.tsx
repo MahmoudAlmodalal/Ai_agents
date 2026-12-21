@@ -7,6 +7,7 @@ import styles from './production.module.css';
 const integrationExampleIndex = [
   ['integration-partial-save', 'الواجب محفوظ والمرفق ناقص'],
   ['integration-saved-stale-list', 'التعديل محفوظ والصف يعرض القيمة القديمة'],
+  ['integration-archived-during-edit', 'أُرشف الواجب أثناء تعديل مسودته'],
   ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
   ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
   ['integration-normalized-title', 'النص تغيّر عند الحفظ: هل هذا مسموح؟'],
@@ -89,6 +90,18 @@ export function IntegrationReviewTemplate() {
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
       </div>
       <ReturnToExample target="integration-no-content-edit" />
+    </section>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-archived-during-edit">
+      <h3 id="integration-archived-during-edit" tabIndex={-1} className={styles.jumpTarget}>أرشفنا الواجب في تبويب، وفي التبويب الثاني لسه مسودة تعديل</h3>
+      <p><strong>مثال افتراضي في بيئة اختبار معزولة:</strong> اتفقنا في التمرين إن الأرشفة بتخفي الواجب من قائمة النشط، لكن ما بتحذفه، وإن تعديل واجب مؤرشف لازم يُرفض. في التبويب الأول تأكّدت أرشفة الواجب الاصطناعي <bdi dir="ltr"><code>HW-81</code></bdi>. التبويب الثاني بقي مفتوحًا على مسودة موعد جديد من وقت ما كان الواجب نشطًا.</p>
+      <dl className={styles.concepts}>
+        <div><dt>نتيجة الحفظ من التبويب الثاني</dt><dd>الطلب انرفض لأن الواجب مؤرشف. خلي الموعد الجديد مسودة غير محفوظة مع سبب الرفض. ما تنشئ نسخة ثانية من الواجب وما ترجعّه للنشط كجزء من إعادة الحفظ.</dd></div>
+        <div><dt>شو بتقول القائمتان؟</dt><dd>قراءة مستقلة ومصرّح بها لنفس المعرّف بتبيّن إن الواجب مؤرشف وموعده الأصلي ما تغيّر. غيابه من قائمة النشط متوقّع، مش دليل إن الواجب انحذف.</dd></div>
+        <div><dt>كيف تفصل الفحوص؟</dt><dd>سجّل سبب الرفض، وشو ظلّ مسودة، والحالة والموعد من المصدر المصرّح به، وما ظهر أو ما ظهر من خلال فلتر النشط. إذا ما قرأت السجل، اكتب «الحالة بعد الرفض لم تُفحص» بدل الاستنتاج من القائمة لحالها. لو مشروعك بيسمح بإعادة التنشيط، خليها إجراء منفصل وفق القاعدة، مش أثر خفيّ لزر الحفظ.</dd></div>
+      </dl>
+      <p>النتائج للتعلّم؛ ما أرشفنا أو عدّلنا سجلات حقيقية.</p>
+      <a href="#integration-review-template" className={styles.secondary}>افتح قالب توثيق الأرشفة أثناء التعديل</a>
+      <ReturnToExample target="integration-archived-during-edit" />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-normalized-title">
       <h3 id="integration-normalized-title" tabIndex={-1} className={styles.jumpTarget}>النص تغيّر عند الحفظ. هل هذا مسموح؟</h3>
