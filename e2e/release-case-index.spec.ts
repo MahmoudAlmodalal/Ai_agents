@@ -12,7 +12,7 @@ for (const javaScriptEnabled of [true, false]) {
       const groups = [
         ['أي نسخة أو إعداد فحصت؟', 5, 'release-changed-config'],
         ['مين جرّب رحلة الحفظ، وكيف؟', 4, 'release-keyboard-save'],
-        ['شو ثبت عن التقرير أو التصدير؟', 7, 'release-report-missing-interval'],
+        ['شو ثبت عن التقرير أو التصدير؟', 8, 'release-report-missing-interval'],
         ['لو وقفنا الإصدار، شو بضل وشو برجع؟', 6, 'release-restore-missing-write'],
       ] as const;
       await expect(index.getByRole('region')).toHaveCount(groups.length);
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(22);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(22);
+      await expect(links).toHaveCount(23);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(23);
       const entries = await links.all();
       for (const [position, link] of entries.entries()) {
         const fragment = (await link.getAttribute('href'))!;
@@ -827,6 +827,41 @@ test('queued export readiness does not prove the report used the agreed point in
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا تغيّرت البيانات أثناء تجهيز التقرير:.*ترتيب قبول الطلب والتغيير والتجهيز.*ونتيجة الجاهزية منفصلة.*لم يُفحص/);
     await expect(field).not.toHaveValue(/HW-53/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a repeated local clock can produce two artifacts for one intended report day', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const index = page.getByRole('navigation', { name: 'أمثلة قرار الإصدار', exact: true });
+    await index.getByRole('link', { name: 'الساعة تكرّرت والتقرير طلع مرتين', exact: true }).press('Enter');
+    const summary = page.locator('summary#release-schedule-repeated-hour');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    const clocks = example.locator('dd').first().locator('bdi');
+    expect(await clocks.allTextContents()).toEqual(['02:30 UTC+02:00', '00:30 UTC', '02:30 UTC+01:00', '01:30 UTC']);
+    for (const clock of await clocks.all()) await expect(clock).toHaveAttribute('dir', 'ltr');
+    await expect(example).toContainText('شرط التوقيت الأول نجح، وشرط التقرير الواحد فشل');
+    await expect(example).toContainText('حالة ثانية لم تُفحص');
+    await example.getByRole('link', { name: 'افتح قالب توثيق الساعة المتكرّرة', exact: true }).press('Enter');
+    const sheet = page.locator('summary#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/تكرّرت ساعة الجدولة:.*عدد الملفات المتوقّع والمشاهد.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/02:30|شرط التقرير الواحد فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

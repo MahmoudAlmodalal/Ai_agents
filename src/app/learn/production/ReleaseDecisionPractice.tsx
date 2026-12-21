@@ -68,6 +68,7 @@ const decisionCaseGroups = [
       ['release-pdf-locale', 'لغة ملف PDF'],
       ['release-csv-id-preview', 'معرّف CSV تغيّر في برنامج الجداول'],
       ['release-scheduled-report', 'التشغيل اليدوي مش فحصًا للجدولة'],
+      ['release-schedule-repeated-hour', 'الساعة تكرّرت والتقرير طلع مرتين'],
     ],
   },
   {
@@ -318,6 +319,17 @@ export function ReleaseDecisionPractice() {
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق الجدولة</a>
           <ReleaseExampleReturn caseId="release-scheduled-report" />
         </div>
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="release-schedule-repeated-hour" className={styles.jumpTarget}>الساعة تكرّرت عند تغيير التوقيت. هل لازم يطلع التقرير مرتين؟</summary>
+        <p><strong>مثال افتراضي:</strong> الشرط المتفق عليه في منطقة تدريبية إن تقرير الواجبات الداخلي يطلع مرة واحدة لكل يوم محلي، وعند تكرار الساعة يُستخدم ظهور الموعد الأول. ما بنفترض إن هذه سياسة كل التطبيقات أو المناطق.</p>
+        <dl className={styles.concepts}>
+          <div><dt>نفس قراءة الساعة، لحظتان مختلفتان</dt><dd><bdi dir="ltr">02:30 UTC+02:00</bdi> تساوي <bdi dir="ltr">00:30 UTC</bdi>؛ وبعد إرجاع الساعة صارت <bdi dir="ltr">02:30 UTC+01:00</bdi> تساوي <bdi dir="ltr">01:30 UTC</bdi> لنفس اليوم في المثال.</dd></div>
+          <div><dt>المتوقّع والمرصود</dt><dd>المتوقّع تقرير واحد عند الظهور الأول. في المثال تولّد عنده تقرير صالح، وبعد ساعة تولّد ملف ثانٍ بمعرّف مختلف لنفس اليوم المحلي. شرط التوقيت الأول نجح، وشرط التقرير الواحد فشل. لا تدمج الأثرين لمجرد إن الساعة المكتوبة نفسها.</dd></div>
+          <div><dt>شو تفحص قبل قرار الإصدار؟</dt><dd>وثّق السياسة للساعة المتكرّرة أولًا. بساعة اختبار مضبوطة وبيئة معزولة، راقب الظهورين بدون توليد يدوي وبدون إرسال لأي جهة. اربط كل تشغيل بلحظته وباليوم المقصود، وتحقّق كم ملفًا جاهزًا ظهر. فحص يوم عادي لا يغطي حالة تكرار الساعة. فحص الساعة التي يتم تجاوزها عند تغيير التوقيت حالة ثانية لم تُفحص في المثال.</dd></div>
+        </dl>
+        <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الساعة المتكرّرة</a>
+        <ReleaseExampleReturn caseId="release-schedule-repeated-hour" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="release-student-role" className={styles.jumpTarget}>الحفظ نجح للمشرف. هل جرّبنا رحلة الطالب؟</summary>
