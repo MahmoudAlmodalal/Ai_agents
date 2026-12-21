@@ -152,9 +152,9 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
         </div>
       </div>
 
-      <noscript>
-        <section aria-labelledby="workflow-reading-mode" className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
-          <h3 id="workflow-reading-mode" className="text-base font-black">تابع المثال بدون JavaScript</h3>
+      <details className="mt-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4">
+        <summary id="workflow-reading-mode" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-base font-black ${focusRing}`}>اقرأ المثال من غير ما تشغّل المحاكاة</summary>
+        <section aria-labelledby="workflow-reading-mode" className="pb-4">
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">تبديل المهام داخل المعاينة يحتاج JavaScript. تقدَر تقرأ المثال وتفتح دروس المراحل، والكود أدناه للنسخ اليدوي فقط.</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {[
@@ -164,11 +164,14 @@ export function InteractiveWorkflowExample({ className = '' }: InteractiveWorkfl
             ].map(([href, label]) => <li key={href}><Link href={href}
               className={`inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>{label}</Link></li>)}
           </ul>
-          <label htmlFor="workflow-plain-code" className="mt-2 block text-sm font-bold">كود تبديل الحالة للنسخ اليدوي</label>
-          <textarea id="workflow-plain-code" dir="ltr" rows={8} readOnly defaultValue={CODE_SNIPPET}
-            className={`mt-2 block w-full resize-y rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-left font-mono text-xs leading-6 ${focusRing}`} />
+          <p id="workflow-plain-code-label" className="mt-2 text-sm font-bold">كود تبديل الحالة للنسخ اليدوي</p>
+          <pre dir="ltr" tabIndex={0} aria-labelledby="workflow-plain-code-label"
+            className={`mt-2 max-h-56 max-w-full select-all overflow-auto rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-2 text-left font-mono text-xs leading-6 ${focusRing}`}><code>{CODE_SNIPPET}</code></pre>
+          <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(CODE_SNIPPET)}`} download="useTasks.ts"
+            className={`mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline ${focusRing}`}>نزّل ملف المثال <bdi dir="ltr" className="ms-1">useTasks.ts</bdi></a>
         </section>
-      </noscript>
+      </details>
+      {!ready && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">إذا أدوات المحاكاة مش جاهزة، الشرح والكود متاحين من خيار القراءة أعلاه.</p>}
 
       <div role="tablist" aria-label="خطوات تحويل الفكرة إلى مشروع" aria-orientation={wide ? 'horizontal' : 'vertical'}
         className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">

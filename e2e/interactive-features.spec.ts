@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 
 test.describe('Interactive Mini-Example & Learner Progress Bar', () => {
@@ -200,12 +201,17 @@ test('the workflow keeps lessons and selectable code available without JavaScrip
   try {
     const page = await context.newPage();
     await page.goto('/start');
-    const reading = page.getByRole('region', { name: 'تابع المثال بدون JavaScript' });
-    const code = reading.getByRole('textbox', { name: 'كود تبديل الحالة للنسخ اليدوي' });
+    await page.locator('summary#workflow-reading-mode').press('Enter');
+    const reading = page.getByRole('region', { name: 'اقرأ المثال من غير ما تشغّل المحاكاة' });
+    const code = reading.locator('pre');
     await expect(reading).toBeVisible();
-    await expect(code).toHaveAttribute('readonly', '');
-    await expect(code).toHaveValue(/does not persist tasks/);
-    await expect(reading.getByRole('link')).toHaveCount(3);
+    await expect(code).toHaveAccessibleName('كود تبديل الحالة للنسخ اليدوي');
+    await expect(code).toContainText('does not persist tasks');
+    await expect(reading.getByRole('link')).toHaveCount(4);
+    const downloadLink = reading.getByRole('link', { name: /نزّل ملف المثال/ });
+    const [file] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    expect(file.suggestedFilename()).toBe('useTasks.ts');
+    expect(await readFile(await file.path(), 'utf8')).toBe(await code.textContent());
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await reading.getByRole('link', { name: 'اقرأ شرح حالة React' }).press('Enter');
     await expect(page).toHaveURL('/learn/react-components-state');
@@ -214,13 +220,14 @@ test('the workflow keeps lessons and selectable code available without JavaScrip
   }
 });
 
-test('the no-script reading alternative stays hidden after normal hydration', async ({ page }) => {
+test('the reading alternative starts closed after normal hydration', async ({ page }) => {
   const errors: Error[] = [];
   page.on('pageerror', error => errors.push(error));
   await page.goto('/start');
   const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
   await expect(demo.getByRole('tab', { name: /1\. الفكرة/ })).toBeEnabled();
-  await expect(demo.getByRole('region', { name: 'تابع المثال بدون JavaScript' })).toHaveCount(0);
+  await expect(demo.locator('summary#workflow-reading-mode')).toBeVisible();
+  await expect(demo.getByRole('region', { name: 'اقرأ المثال من غير ما تشغّل المحاكاة' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -321,4 +328,41 @@ test('home checklist summary links to the saved checklist details without carryi
   for (const slug of topics) await expect(details.locator(`#dashboard-saved-checklist-${slug}`)).toContainText('1 اختيار ذاتي ظاهر');
   expect(await records()).toBe(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the workflow reading path stays open and keeps code selection while its scripts finish', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let unblock!: () => void;
+  const gate = new Promise<void>(resolve => { unblock = resolve; });
+  let held = false;
+  await page.route(url => /\/_next\/static\/chunks\/app\/start\/page-[^/]+\.js$/.test(url.pathname), async route => {
+    held = true;
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto('/start', { waitUntil: 'commit' });
+    await expect.poll(() => held).toBe(true);
+    const demo = page.getByRole('region', { name: 'مثال تفاعلي مصغر' });
+    const first = demo.getByRole('tab', { name: /1\. الفكرة/ });
+    await expect(first).toBeDisabled();
+    const summary = demo.locator('summary#workflow-reading-mode');
+    await summary.press('Enter');
+    const reading = demo.getByRole('region', { name: 'اقرأ المثال من غير ما تشغّل المحاكاة' });
+    const code = reading.locator('pre');
+    await expect(code).toContainText('export function useTasks');
+    await code.click();
+    await expect(code).toBeFocused();
+    const selection = () => page.evaluate(() => window.getSelection()?.toString());
+    const before = await selection();
+    expect(before).toContain('export function useTasks');
+    unblock();
+    await expect(first).toBeEnabled();
+    await expect(summary.locator('..')).toHaveAttribute('open', '');
+    await expect(code).toBeFocused();
+    expect(await selection()).toEqual(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    unblock();
+  }
 });
