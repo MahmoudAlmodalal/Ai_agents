@@ -929,3 +929,37 @@ test('a limited release can pass its sample without covering every required rout
     await context.close();
   }
 });
+
+test('PDF search success does not cover a clipped row at a page boundary', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-pdf-locale');
+    const summary = page.locator('summary#release-pdf-locale');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const region = page.getByRole('region', { name: 'البحث لقى المعرّف. هل الصف كامل عند آخر الصفحة؟' });
+    await expect(region.locator('bdi[dir="ltr"] code')).toHaveText('HW-18/B');
+    await expect(region).toContainText('البحث عن المعرّف نجح؛ اكتمال الصف المقروء عند انتقال الصفحة فشل');
+    await expect(region).toContainText('الطباعة على ورق لم تُفحص');
+    await expect(region).toContainText('الانقسام وحده مش فشل');
+    const link = region.getByRole('link', { name: 'افتح قالب توثيق الصف عند انتقال الصفحة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('summary#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا امتدّ التقرير عبر صفحات PDF:.*الصفحتان.*بداية النص ونهايته مقارنة بالمصدر.*الشاشة والطباعة/);
+    await expect(field).not.toHaveValue(/HW-18\/B|اكتمال الصف المقروء عند انتقال الصفحة فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
