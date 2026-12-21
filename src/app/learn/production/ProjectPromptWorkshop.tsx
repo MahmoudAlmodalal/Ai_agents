@@ -71,7 +71,13 @@ function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt;
   }
 
   return (
-    <details ref={details} data-prompt-step={item.id} suppressHydrationWarning className={styles.promptStep} open={guide ? guide.open : openFirst || undefined}>
+    <details ref={details} data-prompt-step={item.id} suppressHydrationWarning className={styles.promptStep} open={guide ? guide.open : openFirst || undefined}
+      onKeyDownCapture={guide ? event => {
+        if (event.key !== 'Enter' || !event.repeat || event.nativeEvent.isComposing ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        // A repeated key after advancing may land on the newly focused summary.
+        if (event.target instanceof HTMLElement && event.target.closest('summary, button[data-workshop-mark]')) event.preventDefault();
+      } : undefined}>
       <summary id={`step-${item.id}`} onClick={guide ? event => { event.preventDefault(); guide.toggle(); } : undefined}>
         {item.title}
         {guide?.completed && <span className={styles.done}><Check size={15} aria-hidden="true" /> علامة تحقق</span>}
@@ -98,7 +104,7 @@ function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt;
             <Download size={16} aria-hidden="true" /> تنزيل النص المخصّص بتفاصيل مشروعك
           </a>}
           {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
-          {guide && <button type="button" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
+          {guide && <button type="button" data-workshop-mark="" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
           </button>}
         </div>

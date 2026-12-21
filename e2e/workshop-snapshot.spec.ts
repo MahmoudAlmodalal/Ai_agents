@@ -173,3 +173,33 @@ test('a workshop mark does not fill or replace the evidence sheet opened in a se
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await target.close();
 });
+
+test('held Enter marks one workshop step without closing the next step', async ({ page }) => {
+  const { workshop, remember } = await openWorkshop(page);
+  const idea = workshop.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+  await idea.fill('فكرة تدريب محلية');
+  const steps = workshop.locator('details[data-prompt-step]');
+  const first = steps.first();
+  const next = steps.nth(1);
+  const nextSummary = next.locator('summary');
+  const progress = workshop.getByRole('progressbar');
+  await first.getByRole('button', { name: 'تحققت من النتيجة، كمّل', exact: true }).focus();
+  await page.keyboard.down('Enter');
+  await expect(nextSummary).toBeFocused();
+  await expect(next).toHaveAttribute('open', '');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(next).toHaveAttribute('open', '');
+  await expect(nextSummary).toBeFocused();
+  await expect(progress).toHaveAttribute('value', '1');
+  await expect(next.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/فكرة تدريب محلية/);
+
+  await page.keyboard.press('Enter');
+  await expect(next).not.toHaveAttribute('open');
+  await page.keyboard.press('Enter');
+  await expect(next).toHaveAttribute('open', '');
+  await expect(progress).toHaveAttribute('value', '1');
+  await expect(remember).not.toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
