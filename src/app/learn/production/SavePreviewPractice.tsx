@@ -64,6 +64,7 @@ export function SavePreviewPractice() {
       </dl>
       <p><strong>مثال المعرّفات:</strong> إذا طلبنا <RequestId value={simulatedRequest} /> ورجعت القراءة بـ<RequestId value={otherRequest} />، العنوان نفسه ما بكفّي. لو رجع <RequestId value={simulatedRequest} /> في نتيجة القراءة، المطابقة هون لنفس الطلب.</p>
       <p>هاي نتائج الحالات الافتراضية، مش طلبات أو سجلات حقيقية.</p>
+      {ready && <a href="#save-preview-actions" className={`${styles.secondary} mt-2`}>انتقل لأزرار المحاكاة بدون بدء محاولة</a>}
     </details>
     {ready && <>
     <p ref={result} tabIndex={-1} role="status" className={`${styles.jumpTarget} mt-3 rounded-lg border border-current px-3 py-2 text-sm font-bold`}>{step.message}</p>
@@ -80,7 +81,8 @@ export function SavePreviewPractice() {
       </dl>
       <p>قراءة المتابعة بتغيّر نتيجة القراءة فقط؛ معرّف طلب الحفظ الأول ما بيتغيّر.</p>
     </div>}
-    <div className={styles.actions}>
+    <div id="save-preview-actions" tabIndex={-1} role="group" aria-label="أزرار محاكاة حفظ الواجب"
+      className={`${styles.actions} ${styles.jumpTarget}`}>
       {phase === 'idle' && <button type="button" className={styles.primary} onClick={() => show('pending')}>حاكِ ضغط زر الحفظ</button>}
       {phase === 'pending' && <>
         <button type="button" className={styles.primary} onClick={() => show('confirmed')}>حاكِ قبول الخادم</button>

@@ -71,6 +71,8 @@ test.describe('save simulation during hydration', () => {
       const written = exercise.getByText('اقرأ حالات تأكيد الحفظ بدون المحاكاة', { exact: true });
       await expect.poll(() => heldChunk).toBe(true);
       await expect(start).toHaveCount(0);
+      const shortcut = exercise.getByRole('link', { name: 'انتقل لأزرار المحاكاة بدون بدء محاولة' });
+      await expect(shortcut).toHaveCount(0);
       expect((await written.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await written.press('Enter');
       const reading = written.locator('..');
@@ -82,8 +84,25 @@ test.describe('save simulation during hydration', () => {
       await expect(reading).toHaveAttribute('open', '');
       await expect(written).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-      await start.press('Enter');
+      const controls = exercise.getByRole('group', { name: 'أزرار محاكاة حفظ الواجب' });
+      const writes: string[] = [];
+      page.on('request', req => {
+        if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method())) writes.push(req.url());
+      });
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#save-preview-actions');
+      await expect(controls).toBeFocused();
+      await expect(exercise.getByRole('status')).toHaveText('ابدأ بمسودة جاهزة، والقائمة لسه فاضية.');
+      await page.keyboard.press('Tab');
+      await expect(start).toBeFocused();
+      await page.keyboard.press('Enter');
       await expect(exercise.getByRole('status')).toContainText('الخادم لسه ما أكّد الحفظ');
+      await shortcut.press('Enter');
+      await expect(controls).toBeFocused();
+      await expect(controls.getByRole('button', { name: 'حاكِ قبول الخادم' })).toBeVisible();
+      await expect(exercise.getByRole('status')).toContainText('الخادم لسه ما أكّد الحفظ');
+      expect(writes).toEqual([]);
     } finally {
       unblock();
     }
