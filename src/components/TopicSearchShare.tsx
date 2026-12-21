@@ -9,14 +9,15 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
   // A filter revision keeps an older completion stale even if the user
   // goes from A to B and back to A while the clipboard is still pending.
   const revision = useMemo(() => ({ fragment }), [fragment]);
-  const [feedback, setFeedback] = useState<{ revision: typeof revision; url: string; copied: boolean } | null>(null);
+  const [feedback, setFeedback] = useState<{ revision: typeof revision; url: string; copied: boolean; manual: boolean } | null>(null);
   const [selectionFailed, setSelectionFailed] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+  const copyRequest = useRef(0);
   const copyButton = useRef<HTMLButtonElement>(null);
   const fallback = useRef<HTMLInputElement>(null);
   const result = feedback?.revision === revision ? feedback : null;
-  const fallbackUrl = result && !result.copied ? result.url : null;
+  const fallbackUrl = result?.manual ? result.url : null;
 
   const selectFallback = useCallback(() => {
     const field = fallback.current;
@@ -31,6 +32,8 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
   }, []);
 
   function dismissFallback() {
+    // Closing the field cancels its pending feedback, not the browser clipboard request.
+    copyRequest.current += 1;
     setFeedback(null);
     setSelectionFailed(false);
     copyButton.current?.focus();
@@ -46,16 +49,19 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
     if (!fragment || inFlight.current) return;
     inFlight.current = true;
     setPending(true);
-    setFeedback(null);
-    setSelectionFailed(false);
+    const request = ++copyRequest.current;
+    if (!fallbackUrl) {
+      setFeedback(null);
+      setSelectionFailed(false);
+    }
     // The search lives in the fragment, not a server query parameter.
     const url = new URL('/', window.location.origin);
     url.hash = fragment;
     try {
       await navigator.clipboard.writeText(url.href);
-      setFeedback({ revision, url: url.href, copied: true });
+      if (copyRequest.current === request) setFeedback({ revision, url: url.href, copied: true, manual: Boolean(fallbackUrl) });
     } catch {
-      setFeedback({ revision, url: url.href, copied: false });
+      if (copyRequest.current === request) setFeedback({ revision, url: url.href, copied: false, manual: true });
     } finally {
       inFlight.current = false;
       setPending(false);

@@ -582,3 +582,70 @@ test('toolbar reset clears a shared search and focuses the full results without 
   expect(await results.evaluate(el => el.contains(document.activeElement))).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('manual search sharing stays usable across clipboard retries and a dismissal wins over a late reply', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    const requests: { text: string; finish: (success: boolean) => void }[] = [];
+    Reflect.set(window, 'manualShareRequests', requests);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (text: string) => new Promise<void>((resolve, reject) => {
+        requests.push({ text, finish: success => success ? resolve() : reject(new Error('Synthetic denial')) });
+      }) },
+    });
+  });
+  const pending = () => page.evaluate(() => (Reflect.get(window, 'manualShareRequests') as { text: string }[]).map(item => item.text));
+  const finish = (index: number, success: boolean) => page.evaluate(({ index, success }) => {
+    (Reflect.get(window, 'manualShareRequests') as { finish: (value: boolean) => void }[])[index].finish(success);
+  }, { index, success });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('user-flow');
+  const diagrams = page.getByRole('button', { name: 'مخططات', exact: true });
+  await diagrams.press('Enter');
+  const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });
+  const copy = bar.getByRole('button', { name: 'نسخ رابط نتائج البحث', exact: true });
+  const manual = bar.getByRole('textbox', { name: 'رابط نتائج البحث للنسخ اليدوي', exact: true });
+  const status = bar.getByRole('status');
+  const pick = bar.getByRole('button', { name: 'تحديد الرابط للنسخ', exact: true });
+
+  await copy.press('Enter');
+  await expect.poll(async () => (await pending()).length).toBe(1);
+  await finish(0, false);
+  await expect(manual).toBeFocused();
+  const expected = new URL('/', page.url());
+  expected.hash = 'topic-search=user-flow&type=diagram';
+  await expect(manual).toHaveValue(expected.href);
+
+  await copy.press('Enter');
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await expect(manual).toHaveValue(expected.href);
+  await expect.poll(pending).toEqual([expected.href, expected.href]);
+  await pick.press('Enter');
+  await expect(manual).toBeFocused();
+  await manual.evaluate((field: HTMLInputElement) => field.setSelectionRange(2, 9));
+  await finish(1, true);
+  await expect(status).toHaveText('تم نسخ رابط النتائج.');
+  await expect(manual).toBeFocused();
+  expect(await manual.evaluate((field: HTMLInputElement) => [field.selectionStart, field.selectionEnd])).toEqual([2, 9]);
+
+  await copy.press('Enter');
+  await expect.poll(pending).toEqual([expected.href, expected.href, expected.href]);
+  await manual.focus();
+  await page.keyboard.press('Escape');
+  await expect(manual).toHaveCount(0);
+  await expect(copy).toBeFocused();
+  await expect(copy).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await pending()).length).toBe(3);
+  await finish(2, false);
+  await expect(copy).toBeEnabled();
+  await expect(manual).toHaveCount(0);
+  await expect(status).toBeEmpty();
+  await expect(search).toHaveValue('user-flow');
+  await expect(diagrams).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
