@@ -1,12 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEETS, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { findReferenceTemplates, normalizePastedTemplateFilename, referenceCardId } from '@/src/lib/templateStages';
+import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const exampleQueries = ['جرد الشاشات', 'DESIGN.md', 'رحلة المستخدم'] as const;
+const templateFinderReturn = createLocalNavigationReturn<{ href: string; query: string; previous: string | null }>();
 const exampleFileQueries = [
   ['مسودة مشروع', 'docs/TEST_RESULTS.md'],
   ['قالب محاضرة', 'runbook.md'],
@@ -17,10 +20,28 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const [ready, setReady] = useState(false);
   const [query, setQuery] = useState('');
   const [queryBeforeSuggestion, setQueryBeforeSuggestion] = useState<string | null>(null);
+  const [returnHref, setReturnHref] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
   const worksheetLink = useRef<HTMLAnchorElement>(null);
-  useEffect(() => setReady(true), []);
+  useEffect(() => {
+    const previous = templateFinderReturn.take(window.location.href);
+    if (previous) {
+      setQuery(previous.query);
+      setQueryBeforeSuggestion(previous.previous);
+      setReturnHref(previous.href);
+    }
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!returnHref) return;
+    const frame = window.requestAnimationFrame(() => {
+      const link = worksheetLink.current;
+      if (link?.href === returnHref) restoreResultFocus(link, document.getElementById(window.location.hash.slice(1)));
+      setReturnHref(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [returnHref]);
   useEffect(() => {
     if (!ready) return;
     let frame = 0;
@@ -83,6 +104,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const designDraft = !fileMatch && fileQuery === 'design.md' && results.some(result => result.id === 'design-md')
     ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
     : undefined;
+  const FileLink = fileMatch?.href.startsWith('#') ? 'a' : Link;
 
   function setQueryAndFocus(value: string, previous: string | null = null) {
     setQuery(value);
@@ -124,10 +146,16 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
-    {fileMatch && <a ref={worksheetLink} href={fileMatch.href}
+    {fileMatch && <FileLink ref={worksheetLink} href={fileMatch.href}
+      onClick={event => {
+        const link = internalSameTabLink(event);
+        if (link && !fileMatch.href.startsWith('#')) {
+          templateFinderReturn.remember(window.location.href, { href: link.href, query, previous: queryBeforeSuggestion });
+        }
+      }}
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
       {fileMatch.label} <bdi dir="ltr" className="break-all">{fileMatch.filename}</bdi>
-    </a>}
+    </FileLink>}
     {query.trim() && results.length === 0 && !fileMatch && <>
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
         {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => trySuggestion(example)}

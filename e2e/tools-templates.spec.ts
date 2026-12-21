@@ -2081,3 +2081,33 @@ test('stage counts reflect the current tool search without hiding empty-stage gu
   await expect(filters.getByRole('button', { name: 'كل المراحل (16)', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('Back from a worksheet restores the template filename suggestion and its original query', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox');
+  const synthetic = 'بحث خاص تجريبي ZZ-812';
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await field.fill(synthetic);
+  await finder.getByRole('button', { name: 'قالب محاضرة: runbook.md', exact: true }).press('Enter');
+  await expect(field).toHaveValue('runbook.md');
+  const match = finder.getByRole('link', { name: /افتح قالب المحاضرة.*runbook\.md/ });
+  await field.press('Enter');
+  await expect(match).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
+  await expect(page.locator('#incident-runbook-worksheet')).toBeFocused();
+  expect(downloads).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveURL('/templates');
+  await expect(field).toHaveValue('runbook.md');
+  await expect(match).toBeFocused();
+  await expect(match).toBeInViewport();
+  await finder.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح', exact: true }).press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue(synthetic);
+  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('ZZ-812');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
