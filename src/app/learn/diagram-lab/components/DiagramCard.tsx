@@ -163,26 +163,26 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => 
 
       {/* 6. Footer Navigation CTA */}
       <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-color)] text-xs">
-        <div className="flex items-center gap-2 text-[var(--text-muted)]">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[var(--text-muted)]">
           <span>{item.alternativeSource ? 'محرر الصيغة الأساسية:' : 'المحرر المعتمد:'}</span>
           <a
             href={item.editor.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-bold text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1"
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-lg px-2 font-bold text-blue-600 underline-offset-4 hover:underline dark:text-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            <span>{item.editor.name}</span>
-            <ExternalLink className="w-3 h-3" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">{item.editor.name}<span className="sr-only">، يفتح في تبويب جديد</span></span>
+            <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
           </a>
         </div>
 
         {topicInfo.isAvailable && (
           <Link
             href={topicInfo.url}
-            className="font-bold text-[var(--brand-primary)] hover:text-emerald-600 transition-colors inline-flex items-center gap-1"
+            className="inline-flex min-h-[44px] max-w-full items-center gap-1 rounded-lg px-2 text-start font-bold text-[var(--brand-primary)] underline-offset-4 transition-colors hover:text-emerald-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
-            <span>انتقل للموضوع التفصيلي: {topicInfo.title}</span>
-            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">انتقل للموضوع التفصيلي: {topicInfo.title}</span>
+            <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </Link>
         )}
         <a href={indexHref} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">

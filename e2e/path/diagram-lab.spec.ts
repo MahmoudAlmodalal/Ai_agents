@@ -1356,3 +1356,32 @@ test('published diagram lessons have named 44px targets without scripts', async 
     await context.close();
   }
 });
+
+test('the lab card footer has usable lesson and external editor targets on a narrow screen', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/diagram-lab#diagram-erd');
+    const cards = page.locator('article[id^="diagram-"]');
+    await expect(cards).toHaveCount(8);
+    for (const card of await cards.all()) {
+      const footer = card.getByRole('link', { name: 'ارجع لفهرس بطاقات المختبر', exact: true }).locator('..');
+      const editor = footer.locator('a[target="_blank"]');
+      const lesson = footer.getByRole('link', { name: /^انتقل للموضوع التفصيلي:/ });
+      for (const link of [editor, lesson]) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      await expect(editor).toHaveAccessibleName(/يفتح في تبويب جديد/);
+      await expect(editor).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(editor).toHaveAttribute('href', /^https:\/\//);
+      await expect(lesson).toHaveAttribute('href', /^\/learn\/[^/#]+$/);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const erd = page.locator('#diagram-erd');
+    const lesson = erd.getByRole('link', { name: /^انتقل للموضوع التفصيلي:/ });
+    await lesson.press('Enter');
+    await expect(page).toHaveURL('/learn/relational-erd-design');
+  } finally {
+    await context.close();
+  }
+});
