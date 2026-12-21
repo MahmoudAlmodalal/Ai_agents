@@ -418,11 +418,18 @@ test('visible reply start and usable completion are distinct in the model worksh
       'أول نص بعد ٣ ثوانٍ؛ الجواب الكامل بعد ٥ ثوانٍ.',
     ]);
     await expect(example).toContainText('«لم يكتمل»، مش اكتمالًا بزمن صفر');
+    const origin = example.getByRole('region', { name: 'الجواب ظهر فورًا. هل تولّد من جديد؟' });
+    await expect(origin).toContainText('جوابًا محفوظًا من تجربة سابقة خلال نصف ثانية');
+    await expect(origin).toContainText('ولّد جوابًا جديدًا خلال خمس ثوانٍ');
+    await expect(origin).toContainText('ما تقارن جوابًا محفوظًا بتوليد جديد');
+    await expect(origin).toContainText('المصدر غير مؤكّد');
     await example.getByRole('link', { name: 'ارجع لنفس المثال في الفهرس', exact: true }).press('Enter');
     await expect(entry).toBeFocused();
     const source = page.locator('#model-trial-blank-text');
     await expect(source).toContainText('الزمن حتى أول نص ظاهر والزمن حتى اكتمال الجواب');
     await expect(source).not.toContainText('أول نص بعد ثانية واحدة');
+    await expect(source).toContainText('جواب محفوظ سابقًا / توليد جديد / غير مؤكّد');
+    await expect(source).not.toContainText('خلال نصف ثانية');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('link', { name: /تنزيل قالب المقارنة/ }).press('Enter'),
