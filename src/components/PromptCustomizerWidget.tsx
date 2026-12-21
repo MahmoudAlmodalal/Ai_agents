@@ -49,6 +49,11 @@ const presetActions = [
   { label: 'مثال متجر Candy Loz', values: CANDYLOZ_PRESET },
 ] as const;
 
+function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
+  // Native buttons can activate again after focus moves, while Enter is still held.
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+}
+
 export function PromptCustomizerWidget() {
   const [variables, setVariables] = useState<ProjectVariables>(BORROWHUB_PRESET);
   const [copyStatus, setCopyStatus] = useState<{ promptId: string; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
@@ -203,7 +208,7 @@ export function PromptCustomizerWidget() {
         </div>
 
         {/* Action Presets */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2" onKeyDownCapture={ignoreRepeatedDialogEnter}>
           <button
             type="button"
             disabled={!projectReady}
@@ -239,7 +244,7 @@ export function PromptCustomizerWidget() {
       <p id={`${fieldPrefix}-project-storage-scope`} className="mb-3 text-xs leading-6 text-[var(--text-muted)]">
         حقول هالمولّد بتنحفظ تلقائيًا بهالمتصفح فقط. اختيار مثال بغيّر الحقول، أما نسخ البرومبت فما بغيّرها. بعد تأكيد «إعادة تعيين»، بتنمسح نسخة المولّد المحلية وبترجع حقول مثال BorrowHub.
       </p>
-      <dialog ref={replacementDialog} onClose={closeReplacement} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
+      <dialog ref={replacementDialog} onClose={closeReplacement} onKeyDownCapture={ignoreRepeatedDialogEnter} aria-labelledby={`${fieldPrefix}-preset-title`} aria-describedby={`${fieldPrefix}-preset-description`}
         className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-start text-[var(--text-main)] backdrop:bg-black/60">
         <h3 id={`${fieldPrefix}-preset-title`} className="font-black">{confirmReset ? 'تمسح حقول هذا المولّد؟' : 'تستبدل حقول مشروعك بالمثال؟'}</h3>
         <p id={`${fieldPrefix}-preset-description`} className="mt-2 text-sm leading-7 text-[var(--text-muted)]">

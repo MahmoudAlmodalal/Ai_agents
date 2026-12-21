@@ -1312,3 +1312,50 @@ test('generator fields expose their own guidance and handle Arabic and code on a
   await expect(django).toHaveValue('training_loans');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const action of ['replace', 'reset'] as const) {
+  test(`holding Enter cannot confirm generator ${action} until a fresh press`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/prompts#backend-generator');
+    const key = 'ai-agents-student-backend-customizer-v1';
+    const name = page.getByRole('textbox', { name: 'اسم المشروع', exact: true });
+    const opener = page.getByRole('button', { name: action === 'reset' ? 'إعادة تعيين' : 'مثال متجر Candy Loz', exact: true });
+    const dialog = page.getByRole('dialog', { name: action === 'reset' ? 'تمسح حقول هذا المولّد؟' : 'تستبدل حقول مشروعك بالمثال؟' });
+    const cancel = dialog.getByRole('button', { name: 'خلّي حقولي', exact: true });
+    const confirm = dialog.getByRole('button', { name: action === 'reset' ? 'امسح الحقول وارجع للمثال' : 'استبدل الحقول بالمثال', exact: true });
+    const saved = () => page.evaluate(k => localStorage.getItem(k), key);
+
+    await expect(opener).toBeEnabled();
+    await name.fill('Synthetic pending change');
+    await expect.poll(saved).toContain('Synthetic pending change');
+    const original = await saved();
+    await opener.focus();
+    await page.keyboard.down('Enter');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.down('Enter');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(confirm).toBeFocused();
+    await page.keyboard.down('Enter');
+    await expect(confirm).toBeFocused();
+    expect(await saved()).toBe(original);
+
+    await page.keyboard.press('Escape');
+    await expect(opener).toBeFocused();
+    await page.keyboard.down('Enter');
+    await expect(dialog).toHaveCount(0);
+    expect(await saved()).toBe(original);
+    await page.keyboard.up('Enter');
+
+    await page.keyboard.press('Enter');
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(name).toHaveValue(action === 'reset' ? 'BorrowHub' : 'Candy Loz');
+    if (action === 'reset') expect(await saved()).toBeNull();
+    else expect(JSON.parse((await saved())!)).toMatchObject({ projectName: 'Candy Loz' });
+  });
+}
