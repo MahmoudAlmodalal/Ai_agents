@@ -3134,9 +3134,18 @@ test.describe('production offline bundles', () => {
     await context.setOffline(true);
     const opener = cards.first().getByRole('button', { name: /إزالة موضوع/ });
     const removedTitle = await cards.first().getByRole('heading').innerText();
-    await opener.press('Enter');
+    await opener.focus();
     const dialog = page.getByRole('dialog', { name: 'إزالة النسخة المحفوظة لهذا الدرس؟' });
     const cancel = dialog.getByRole('button', { name: 'إلغاء', exact: true });
+    await page.keyboard.down('Enter');
+    try {
+      await expect(cancel).toBeFocused();
+      await page.keyboard.down('Enter');
+      await expect(dialog).toBeVisible({ timeout: 800 });
+      await expect(cancel).toBeFocused();
+    } finally {
+      await page.keyboard.up('Enter');
+    }
     await expect(dialog).toHaveAccessibleDescription(new RegExp(removedTitle.split(' ')[0] + '.*المفضلة وموضع القراءة وإجاباتك'));
     await expect(cancel).toBeFocused();
     await page.keyboard.press('Escape');
@@ -3184,8 +3193,16 @@ test.describe('production offline bundles', () => {
     const trigger = page.getByRole('button', { name: 'إفراغ كل المحفوظات' });
     expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await trigger.focus();
-    await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'إفراغ كل الدروس المحفوظة بدون إنترنت؟' });
+    const cancel = dialog.getByRole('button', { name: 'إلغاء', exact: true });
+    await page.keyboard.down('Enter');
+    try {
+      await expect(cancel).toBeFocused();
+      await page.keyboard.down('Enter');
+      await expect(dialog).toBeVisible({ timeout: 800 });
+    } finally {
+      await page.keyboard.up('Enter');
+    }
     for (const target of [dialog.getByRole('button', { name: 'إلغاء' }), dialog.getByRole('button', { name: 'إفراغ النسخ فقط' })]) {
       const box = (await target.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
@@ -3197,9 +3214,16 @@ test.describe('production offline bundles', () => {
     await expect(dialog).toContainText('المفضلة وسجل القراءة وإجاباتك واختياراتك تبقى كما هي');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(trigger).toBeFocused();
+    await page.keyboard.down('Enter');
+    try {
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await page.keyboard.down('Enter');
+      await expect(dialog).toBeHidden({ timeout: 800 });
+      await expect(trigger).toBeFocused();
+    } finally {
+      await page.keyboard.up('Enter');
+    }
     expect((await activeBundle(page, TOPIC_SLUG))?.manifest.complete).toBe(true);
     expect((await activeBundle(page, 'project-idea-mvp'))?.manifest.complete).toBe(true);
 

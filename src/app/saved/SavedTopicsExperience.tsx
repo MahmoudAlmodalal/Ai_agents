@@ -33,6 +33,11 @@ import { COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
+function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
+  // Opening or closing can move focus before this physical key is released.
+  if (event.key === 'Enter' && event.repeat) event.preventDefault();
+}
+
 export type CurrentReaderPlaces = Record<string, { version: number; sections: ReaderSection[] }>;
 
 const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
@@ -658,6 +663,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               type="button"
               ref={clearButton}
               onClick={openClearDialog}
+              onKeyDown={ignoreRepeatedDialogEnter}
               aria-haspopup="dialog"
               className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/30 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors"
             >
@@ -678,6 +684,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
       <dialog
         ref={clearDialog}
+        onKeyDownCapture={ignoreRepeatedDialogEnter}
         aria-labelledby="clear-offline-title"
         aria-describedby="clear-offline-scope"
         onCancel={(event) => { if (clearInFlight.current) event.preventDefault(); }}
@@ -702,6 +709,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       </dialog>
 
       <dialog ref={removeDialog} aria-labelledby="remove-saved-title" aria-describedby="remove-saved-scope"
+        onKeyDownCapture={ignoreRepeatedDialogEnter}
         onCancel={event => { if (removeInFlight.current) event.preventDefault(); }}
         onClose={restoreRemoveFocus}
         className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 text-[var(--text-main)] shadow-xl backdrop:bg-black/60 sm:p-6">
@@ -1115,6 +1123,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     type="button"
                     aria-haspopup="dialog"
                     onClick={(event) => openRemoveDialog(item, event.currentTarget)}
+                    onKeyDown={ignoreRepeatedDialogEnter}
                     className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] transition-colors"
                     title="إزالة من المحفوظات المحلية"
                     aria-label={`إزالة موضوع ${item.title}`}
