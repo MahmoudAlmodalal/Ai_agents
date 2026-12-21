@@ -10,7 +10,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/16');
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const groups = [
-        ['هل الاقتراح مستند للمصدر؟', 7, 'draft-case-source-access'],
+        ['هل الاقتراح مستند للمصدر؟', 8, 'draft-case-source-access'],
         ['شو تغيّر قبل التأكيد؟', 6, 'draft-case-cancelled'],
         ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
         ['كيف نقارن جودة الردود؟', 6, 'draft-case-review-disagreement'],
@@ -22,8 +22,8 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(23);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(23);
+      await expect(links).toHaveCount(24);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(24);
       for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -597,6 +597,39 @@ test('conflicting sources and reversed fixture order link to a blank evaluation 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a truncated request fails the app contract but leaves the full-input model check unrun', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء', exact: true });
+    await index.getByRole('link', { name: 'الموعد بالنص، بس ما وصل مع الطلب', exact: true }).press('Enter');
+    const summary = page.locator('summary#draft-case-truncated-input');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example).toContainText('ينتهي قبل جملة الموعد');
+    await expect(example.locator('dd').nth(0)).toContainText('شرط الرحلة فشل');
+    await expect(example.locator('dd').nth(1)).toContainText('من الملاحظة الكاملة لم تُفحص');
+    await example.getByRole('link', { name: 'افتح قالب توثيق اكتمال المدخل', exact: true }).press('Enter');
+    const worksheet = page.locator('summary#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/المدخل طويلًا:.*ما وصل فعليًا أو كيف مُنع الإرسال.*تقييم النموذج على المدخل الكامل بشكل منفصل/);
+    await expect(field).not.toHaveValue(/التسليم الخميس|شرط الرحلة فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

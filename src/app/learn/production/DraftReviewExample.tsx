@@ -37,6 +37,7 @@ const draftCaseGroups = [
       ['draft-case-source-conflict', 'مصدران يذكران موعدين متعارضين'],
       ['draft-case-confidence', 'نسبة ثقة عالية بلا دليل في النص'],
       ['draft-case-input-scope', 'البيانات المرسلة للاقتراح'],
+      ['draft-case-truncated-input', 'الموعد بالنص، بس ما وصل مع الطلب'],
     ],
   },
   {
@@ -162,6 +163,17 @@ export function DraftReviewExample() {
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق حالة قراءة المصدر</a>
         <DraftExampleReturn id="draft-case-source-access" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-truncated-input" className={styles.jumpTarget}>الموعد بآخر النص. هل وصله النموذج أصلًا؟</summary>
+        <p><strong>مثال افتراضي:</strong> الطالب كتب «جهّز عرض الشبكات» في أول الملاحظة، وبعد شرح طويل كتب «التسليم الخميس» في آخرها. الواجهة ظلّت تعرض النص كاملًا. في اختبار اصطناعي رصد الفريق النص اللي سلّمه التطبيق لبديل خدمة الاقتراح، فلاقاه ينتهي قبل جملة الموعد. رجع الرد بعنوان صحيح وموعد فارغ.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو فشل في الرحلة؟</dt><dd>الشرط في المثال إن الملاحظة إما توصل كاملة أو تظهر رسالة واضحة تمنع إرسال النسخة الناقصة. التطبيق أرسل جزءًا منها بلا تنبيه، فشرط الرحلة فشل. النص الظاهر على الشاشة مش دليل على النص اللي وصل.</dd></div>
+          <div><dt>شو ما منعرف عن النموذج؟</dt><dd>قدرته على استخراج «الخميس» من الملاحظة الكاملة لم تُفحص؛ ما بنقول إنه تجاهل موعدًا ما وصله. وما نملأ الخميس تلقائيًا من توقعنا أو نحفظ المسودة من غير تأكيد.</dd></div>
+          <div><dt>كيف تفحصها عندك؟</dt><dd>استخدم نصًا اصطناعيًا بعلامة واضحة قرب النهاية وبديل خدمة ضمن الاختبار، وافحص النص المُرسل أو إن الإرسال انمنع حسب شرطك. إذا طول النص غير مدعوم، خليه يظل متاحًا للتعديل أو للإكمال يدويًا. لا تسجّل ملاحظات حقيقية. إعادة التقييم على مدخل كامل وحفظ المسودة لم يُنفّذا في المثال.</dd></div>
+        </dl>
+        <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق اكتمال المدخل</a>
+        <DraftExampleReturn id="draft-case-truncated-input" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-source-version" className={styles.jumpTarget}>الاقتباس صحيح. هل المصدر لسه معتمد؟</summary>
