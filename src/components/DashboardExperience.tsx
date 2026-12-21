@@ -1,5 +1,6 @@
 'use client';
 
+import { DASHBOARD_RECENT_VISITS_ID } from '@/src/lib/dashboardAnchors';
 import { COURSE_MATERIALS_DOWNLOAD_ID, PORTFOLIO_SHEET_PATH, PRODUCTION_WORKSHEET_DIRECTORY_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -166,7 +167,7 @@ function RecentReaderPlace({ topic, placeInfo, latest = false }: { topic: Dashbo
 }
 
 const activityMetricIds = {
-  'section-recent-views': 'metric-recent-views',
+  [DASHBOARD_RECENT_VISITS_ID]: 'metric-recent-views',
   'section-bookmarks': 'metric-bookmarks',
   'section-quizzes': 'metric-quizzes',
   'section-checklists': 'metric-checklists',
@@ -464,7 +465,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           </div>}
           {hasUnlinkedLatestVisit && <div className="mt-4 max-w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <p id="dashboard-unlinked-visit-help" className="text-sm leading-7 text-[var(--text-muted)]">آخر زيارة محفوظة، بس ما قدرنا نربطها بدرس في الفهرس الحالي. إذا في درس أقدم بالقائمة، بتقدر تفتحه منها؛ مش هو آخر زيارة.</p>
-            <a href="#section-recent-views" aria-describedby="dashboard-unlinked-visit-help" className={storageStatusLinkClass}>افتح سجل الزيارات الأخيرة</a>
+            <a href={`#${DASHBOARD_RECENT_VISITS_ID}`} aria-describedby="dashboard-unlinked-visit-help" className={storageStatusLinkClass}>افتح سجل الزيارات الأخيرة</a>
           </div>}
         </div>
         <section aria-labelledby="dashboard-downloads-title" className="w-full max-w-md space-y-2">
@@ -551,7 +552,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       <nav id="dashboard-activity-summary" tabIndex={-1} className="mt-5 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]" aria-label="ملخص محلي للأنشطة المسجلة">
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {([
-            ['مواضيع زرتها مؤخرًا', validRecent.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], '#section-recent-views', 'عدد المواضيع المرتبطة بالفهرس، مش مرات الفتح'],
+            ['مواضيع زرتها مؤخرًا', validRecent.length, snapshot.recentStatus, activityMetricIds['section-recent-views'], `#${DASHBOARD_RECENT_VISITS_ID}`, 'عدد المواضيع المرتبطة بالفهرس، مش مرات الفتح'],
             ['مفضلة', snapshot.bookmarks.length, snapshot.bookmarkStatus, activityMetricIds['section-bookmarks'], '#section-bookmarks', 'مواضيع أضفتها للمفضلة'],
             ['محاولات فحص ذاتي', snapshot.quizAttempts.length, snapshot.quizStatus, activityMetricIds['section-quizzes'], '#section-quizzes', 'كل إرسال محاولة، حتى عند الإعادة'],
             ['مواضيع قيّمتها ذاتيًا', ratedTopicCount, snapshot.practicalStatus, activityMetricIds['section-assessments'], '#section-assessments', 'موضوعات لها حكم واحد على الأقل'],
@@ -583,7 +584,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     </div>}
 
     <div className="mt-6 grid gap-5 lg:grid-cols-2">
-      <ActivitySection testId="section-recent-views" title="زيارات المواضيع الأخيرة" icon={Clock3} description="وفق قرار صاحب المقرر، فتح الموضوع يسجل زيارة حديثة فقط ولا يسجل إكماله. يعرض آخر خمسة موضوعات دون مؤشر إنجاز. يظهر رابط متابعة فقط للقسم اللي حفظته بنفسك في هذا المتصفح.">
+      <ActivitySection testId={DASHBOARD_RECENT_VISITS_ID} title="زيارات المواضيع الأخيرة" icon={Clock3} description="وفق قرار صاحب المقرر، فتح الموضوع يسجل زيارة حديثة فقط ولا يسجل إكماله. يعرض آخر خمسة موضوعات دون مؤشر إنجاز. يظهر رابط متابعة فقط للقسم اللي حفظته بنفسك في هذا المتصفح.">
         {validRecent.length ? <div id="dashboard-recent-lesson-list" tabIndex={-1} role="region" aria-label="قائمة الدروس التي زرتها"
           className="scroll-mt-28 rounded-md [&:not(:target)>a[data-latest-return]]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           {latestVisitedTopic && validRecent.length > 1 && <a data-latest-return href="#dashboard-latest-visit-shortcut" className={`mb-2 ${storageStatusLinkClass}`}>ارجع لاختصار آخر موضوع زرته</a>}

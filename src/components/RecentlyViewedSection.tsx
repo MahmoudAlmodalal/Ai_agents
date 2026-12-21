@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { motion } from 'motion/react';
 import { History, Clock, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
+import { DASHBOARD_RECENT_VISITS_PATH } from '@/src/lib/dashboardAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils.ts';
 
 type RecentTopic = Pick<TopicItem, 'id' | 'slug' | 'title' | 'number' | 'stageTag' | 'readingTimeMinutes'>;
@@ -28,6 +29,7 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
   const restoreFocus = React.useRef(false);
   const confirmationId = React.useId();
   const scopeId = React.useId();
+  const readingPlaceHelpId = React.useId();
   const confirming = clearState === 'confirm' || clearState === 'failed';
 
   const showsResult = clearState === 'cleared' || clearState === 'absent' || clearState === 'cancelled-empty';
@@ -78,9 +80,6 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
                 {topics.length} من 5
               </span>
             </div>
-            <p className="text-xs text-[var(--text-muted)] hidden sm:block">
-              آخر 5 مواضيع قرأتها أو عاينتها للعودة السريعة
-            </p>
           </div>
         </div>
 
@@ -149,6 +148,15 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
         </div>
       )}
 
+      {topics.length > 0 && <div className="mb-3 flex flex-wrap items-center gap-x-3">
+        <p id={readingPlaceHelpId} className="min-w-0 text-xs leading-6 text-[var(--text-muted)]">
+          هاي زيارات، مش دروس خلّصتها. رابط البطاقة بيفتح بداية الدرس؛ لو حفظت قسمًا من النسخة الحالية بهالمتصفح، بتلاقي «تابع من» في لوحة تعلّمي.
+        </p>
+        <a href={DASHBOARD_RECENT_VISITS_PATH} aria-describedby={readingPlaceHelpId}
+          className="inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          راجع مواضع القراءة في لوحة تعلّمي
+        </a>
+      </div>}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
         {topics.map((topic, index) => {
           const isBookmarked = bookmarks.includes(topic.slug) || bookmarks.includes(topic.id);

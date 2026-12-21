@@ -532,3 +532,39 @@ test('a lost storage read sends focus to retry and keeps the pending reading cho
     await other.close();
   }
 });
+
+test('home recent cards open the top while the dashboard shortcut exposes only explicitly saved places', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  await picker.locator('summary').press('Enter');
+  await picker.getByRole('combobox').selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await expect(picker.getByRole('status')).toContainText('انحفظ موضعك');
+  await page.goto('/learn/discovery-grill-me');
+  await page.goto('/');
+
+  const recentKey = 'engineering_guide_recently_viewed';
+  const snapshot = (keys: string[]) => page.evaluate(names => names.map(name => localStorage.getItem(name)), keys);
+  const before = await snapshot([recentKey, key]);
+  const recent = page.getByRole('region', { name: 'المواضيع التي شاهدتها مؤخراً' });
+  await expect(recent.getByRole('link', { name: 'اختيار فكرة المشروع وتحديد MVP', exact: true })).toHaveAttribute('href', route);
+  const shortcut = recent.getByRole('link', { name: 'راجع مواضع القراءة في لوحة تعلّمي', exact: true });
+  await expect(shortcut).toHaveAccessibleDescription(/هاي زيارات، مش دروس خلّصتها.*رابط البطاقة بيفتح بداية الدرس.*النسخة الحالية بهالمتصفح/);
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await shortcut.press('Enter');
+
+  await expect(page).toHaveURL('/dashboard#section-recent-views');
+  const visits = page.getByRole('region', { name: 'زيارات المواضيع الأخيرة', exact: true });
+  await expect(visits).toBeFocused();
+  await expect(visits.getByRole('heading', { name: 'زيارات المواضيع الأخيرة', exact: true })).toBeInViewport();
+  const resume = visits.getByRole('link', { name: /تابع من: قائمة التحقق/ });
+  await expect(resume).toHaveAttribute('href', route + '#reader-checklist');
+  await expect(visits.getByRole('link', { name: /^تابع من:/ })).toHaveCount(1);
+  expect(await snapshot([recentKey, key])).toEqual(before);
+  await resume.press('Enter');
+  await expect(page).toHaveURL(route + '#reader-checklist');
+  await expect(page.locator('#reader-checklist')).toBeFocused();
+  expect((await snapshot([key]))[0]).toBe(before[1]);
+});

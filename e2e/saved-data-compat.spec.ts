@@ -109,7 +109,7 @@ test('recent lesson cards offer one keyboard stop to read each lesson and a name
   const openSecond = recent.getByRole('link', { name: /User Flow/ });
   const favoriteFirst = recent.getByRole('button', { name: 'المفضلة: اختيار فكرة المشروع وتحديد MVP', exact: true });
   const favoriteSecond = recent.getByRole('button', { name: /المفضلة: .*User Flow/ });
-  await expect(recent.getByRole('link')).toHaveCount(2);
+  await expect(recent.getByRole('article').getByRole('link')).toHaveCount(2);
   await expect(openSecond).toHaveAttribute('href', '/learn/user-flow-modeling');
   await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'false');
   await favoriteFirst.press('Enter');
