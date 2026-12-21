@@ -25,16 +25,21 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
   const progressRef = React.useRef<HTMLParagraphElement>(null);
   const checklistRef = React.useRef<HTMLDivElement>(null);
   const retryRef = React.useRef<HTMLButtonElement>(null);
+  const evidenceRef = React.useRef<HTMLAnchorElement>(null);
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => setReady(true), []);
   const getSnapshot = React.useCallback(() => getApplicationChecklistSnapshot(topic.slug), [topic.slug]);
   const subscribe = React.useCallback((listener: () => void) => subscribeApplicationChecklist(topic.slug, () => {
-    const { storageStatus } = getSnapshot();
-    if (retryRef.current && retryRef.current === document.activeElement && storageStatus !== 'read-error' && storageStatus !== 'write-error') {
+    const { selected, storageStatus } = getSnapshot();
+    const active = document.activeElement;
+    const retryDisappears = active === retryRef.current && storageStatus !== 'read-error' && storageStatus !== 'write-error';
+    // A change in another tab can remove this link while it has keyboard focus.
+    const evidenceDisappears = active === evidenceRef.current && items.some(item => !selected.has(applicationChecklistItemKey(item)));
+    if (active && (retryDisappears || evidenceDisappears)) {
       progressRef.current?.focus();
     }
     listener();
-  }), [topic.slug, getSnapshot]);
+  }), [topic.slug, getSnapshot, items]);
   const { selected, storageStatus } = React.useSyncExternalStore(subscribe, getSnapshot, () => EMPTY_APPLICATION_CHECKLIST);
   const message = storageStatus in storageMessages ? storageMessages[storageStatus as keyof typeof storageMessages] : null;
   const selectedItems = items.filter(item => selected.has(applicationChecklistItemKey(item)));
@@ -89,7 +94,7 @@ export function ApplicationChecklist({ topic, items, evidenceHref }: { topic: To
         {allSelected && <p><strong className="text-[var(--text-main)]">حدّدت كل البنود.</strong> قبل التسليم، اختَر بندًا واحدًا واربطه بملف أو نتيجة شفتها فعلاً. لو ما عندك دليل، اكتب شو لسه بدّه فحص.</p>}
       </div>
       {allSelected && evidenceHref && <div className="no-print">
-        <a href={evidenceHref} aria-describedby={evidenceHelpId}
+        <a ref={evidenceRef} href={evidenceHref} aria-describedby={evidenceHelpId}
           className="inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح معايير مراجعة دليلك
         </a>

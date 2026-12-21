@@ -359,3 +359,48 @@ test('the checklist jumps to the first unchecked item without selecting or savin
   await page.emulateMedia({ media: 'print' });
   await expect(jump).toBeHidden();
 });
+
+test('when another tab removes the evidence shortcut, keyboard focus stays in the checklist', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const path = '/learn/project-idea-mvp#reader-checklist';
+  await page.goto(path);
+  const group = checklist(page);
+  const localItems = group.getByRole('checkbox');
+  const total = await localItems.count();
+  expect(total).toBeGreaterThan(1);
+  for (const choice of await localItems.all()) await choice.check();
+  const shortcut = group.getByRole('link', { name: 'افتح معايير مراجعة دليلك', exact: true });
+  const progress = group.getByText(/^البنود المحدّدة:/);
+  const other = await context.newPage();
+  try {
+    await other.goto(path);
+    const remote = checklist(other).getByRole('checkbox').first();
+    await expect(remote).toBeChecked();
+    await shortcut.focus();
+    await expect(shortcut).toBeFocused();
+    await remote.uncheck();
+    await expect(shortcut).toHaveCount(0);
+    await expect(progress).toHaveText(`البنود المحدّدة: ${(total - 1).toLocaleString('ar-PS')} من ${total.toLocaleString('ar-PS')}`);
+    await expect(progress).toBeFocused();
+    await expect(progress).toBeInViewport();
+    const firstUnchecked = group.getByRole('button', { name: 'روح لأول بند مش محدّد' });
+    await page.keyboard.press('Tab');
+    await expect(firstUnchecked).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(localItems.first()).toBeFocused();
+    await expect(localItems.first()).not.toBeChecked();
+
+    // A further update must not steal focus from a control that remains usable.
+    await remote.check();
+    await expect(shortcut).toBeVisible();
+    await expect(localItems.first()).toBeFocused();
+    await remote.uncheck();
+    await expect(shortcut).toHaveCount(0);
+    await expect(localItems.first()).toBeFocused();
+    await expect(page).toHaveURL(path);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents-practical-assessments-v1'))).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await other.close();
+  }
+});
