@@ -1094,6 +1094,21 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Tab');
       await expect(cost).toBeFocused();
       expect((await cost.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const timing = example.locator('summary#model-trial-reply-timing');
+      await page.keyboard.press('Tab');
+      await expect(timing).toBeFocused();
+      await expect(timing).toBeInViewport();
+      expect((await timing.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const timingDetails = timing.locator('..');
+      await expect(timingDetails).not.toHaveAttribute('open', '');
+      await page.keyboard.press('Enter');
+      await expect(timingDetails).toHaveAttribute('open', '');
+      await expect(timingDetails.locator('dd')).toHaveText([
+        'أول نص بعد ثانية واحدة؛ الجواب الكامل بعد ٩ ثوانٍ.',
+        'أول نص بعد ٣ ثوانٍ؛ الجواب الكامل بعد ٥ ثوانٍ.',
+      ]);
+      await page.keyboard.press('Tab');
+      await expect(timingDetails.getByRole('link', { name: 'ارجع لنفس المثال في الفهرس', exact: true })).toBeFocused();
       const privacy = example.getByText('ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(privacy).toBeFocused();
