@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 test('without JavaScript the test-level exercise reveals each answer by keyboard', async ({ browser, baseURL }) => {
@@ -41,13 +42,13 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/15');
       const navigation = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار' });
       const heading = navigation.getByRole('heading', { name: 'أمثلة أدلة الاختبار' });
-      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
+      const targets = ['qa-proof-stubbed-response', 'qa-proof-retry', 'qa-proof-deadline', 'qa-proof-account-locale', 'qa-proof-expected-rejection', 'qa-proof-early-absence', 'qa-proof-rejected-save-side-effect', 'qa-proof-blocked-setup', 'qa-proof-partial-journey', 'qa-proof-existing-record', 'qa-proof-filtered-record', 'qa-proof-pending-save', 'qa-proof-test-not-run', 'qa-proof-expected-failure', 'qa-proof-baseline-failures', 'qa-proof-unreached-assertion', 'qa-proof-missing-capture', 'qa-proof-keyboard-path', 'qa-proof-touch-input', 'qa-proof-line-coverage', 'qa-proof-weakened-check', 'qa-proof-independent-expected', 'qa-proof-test-order', 'qa-proof-list-order', 'qa-proof-paged-list'];
       await expect(navigation.getByRole('link')).toHaveCount(targets.length);
       if (!javaScriptEnabled) await expect(navigation.getByRole('button', { name: 'طيّ الأمثلة المفتوحة' })).toHaveCount(0);
       const groups = [
         ['حدود السيناريو قبل الفحص', targets.slice(0, 4)],
-        ['تفسير النتيجة أو الدليل الناقص', targets.slice(4, 16)],
-        ['مراجعة طريقة الاختبار نفسها', targets.slice(16)],
+        ['تفسير النتيجة أو الدليل الناقص', targets.slice(4, 17)],
+        ['مراجعة طريقة الاختبار نفسها', targets.slice(17)],
       ] as const;
       for (const [label, ids] of groups) {
         const group = navigation.getByRole('region', { name: label, exact: true });
@@ -182,4 +183,37 @@ test('the QA index folds its own cases without closing the worksheet or clearing
   await expect(openCases).toHaveCount(1);
   await expect(index.getByRole('status')).toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('early absence does not pass a no-write requirement before processing finishes', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة الاختبار', exact: true });
+    await index.getByRole('link', { name: 'القراءة المبكّرة ما لقت السجل', exact: true }).press('Enter');
+    const summary = page.locator('summary#qa-proof-early-absence');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd').nth(0)).toContainText('ما لقت سجلًا في لحظة الرصد');
+    await expect(example.locator('dd').nth(1)).toContainText(/انتهاء معالجة نفس المحاولة.*شرط عدم إنشاء الواجب فشل/);
+    await expect(example).toContainText('عدم الكتابة لم يتأكّد');
+    await example.getByRole('link', { name: 'افتح قالب توثيق توقيت فحص عدم الكتابة', exact: true }).press('Enter');
+    const sheet = page.locator('summary#qa-evidence-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/عدم الكتابة أثناء معالجة مؤجلة:.*دليل انتهاء المعالجة أو حدود النافذة.*لم يُفحص/);
+    await expect(field).not.toHaveValue(/شرط عدم إنشاء الواجب فشل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });
