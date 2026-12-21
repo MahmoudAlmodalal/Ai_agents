@@ -602,6 +602,12 @@ test('counter readings across a restart do not establish a failure rate for the 
     await expect(example.locator('dd').nth(0)).toContainText(/ما تطرح عدّادات «أ» من عدّادات «ب».*غير مؤكّدَين/);
     await expect(example.locator('dd').nth(1)).toContainText(/فشل واحد من ٥٠ محاولة \(٢٪\).*نفسه/);
     await expect(example).toContainText('بدل ٠٪');
+    const aggregate = example.getByRole('region', { name: 'مجموع العدّادين زاد. هل ممكن واحد منهم اتصفّر؟', exact: true });
+    await expect(aggregate).toContainText('مجموع اللوحة طلع من ١٢ إلى ١٧');
+    await expect(aggregate).toContainText('قراءة صفر مؤكّدة بعد التشغيل الجديد');
+    await expect(aggregate).toContainText('١٥ فشلًا على الأقل');
+    await expect(aggregate).toContainText('زيادة المجموع ٥ مش عدد الفشل في الفترة');
+    await expect(aggregate).toContainText('العدد الكامل ونسبة الفشل غير مؤكّدين');
     await example.getByRole('link', { name: 'افتح قالب توثيق تصفير العدّاد', exact: true }).press('Enter');
     const sheet = page.locator('summary#incident-runbook-worksheet');
     await expect(sheet).toBeFocused();
@@ -609,7 +615,8 @@ test('counter readings across a restart do not establish a failure rate for the 
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/رجع عدّاد تراكمي للصفر:.*معرّفات التشغيل.*العابرة للتصفير أو غير مؤكّدة/);
-    await expect(field).not.toHaveValue(/٥٠ محاولة|09:06/);
+    await expect(field).toHaveValue(/إذا جمعت عدّادات من أكثر من نسخة عاملة:.*معرّف تشغيل كل نسخة.*بلا تكرار.*ما بقي ناقصًا أو غير مؤكّد/);
+    await expect(field).not.toHaveValue(/٥٠ محاولة|09:06|١٥ فشلًا/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter'),
