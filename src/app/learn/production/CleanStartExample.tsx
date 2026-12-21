@@ -28,6 +28,7 @@ const caseLinks = [
   ['clean-start-delivered-archive', 'تشغيل نسخة Git مش فحص حزمة التسليم'],
   ['clean-start-readiness', 'جاهزية الحفظ'],
   ['clean-start-port-conflict', 'المنفذ مستخدم والصفحة تفتح'],
+  ['clean-start-stale-build', 'العملية جديدة، بس ملفات البناء من نسخة قديمة'],
   ['clean-start-fresh-install', 'تثبيت الاعتماديات'],
   ['clean-start-runtime-version', 'إصدار الأداة المثبّت مش اللي اشتغل'],
   ['clean-start-missing-fixture', 'ملف موجود على جهازك بس مش في النسخة'],
@@ -189,6 +190,17 @@ export function CleanStartExample() {
         </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عنوان التشغيل</a>
         <ReturnToCleanStartCase id="clean-start-port-conflict" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-stale-build" className={styles.jumpTarget}>أمر التشغيل نجح، بس هل الملفات المبنيّة لنفس نسخة الكود؟</summary>
+        <p><strong>مثال افتراضي:</strong> زميلك أخذ كود النسخة «ب» بمجلّد جديد. دليل التشغيل شغّل خادمًا محليًا جديدًا على منفذ فاضي، لكن ملفات الواجهة الجاهزة اللي استخدمها الخادم كانت من بناء النسخة «أ» ونُقلت للمجلّد الجديد. في طلب جديد من ملف متصفح تجريبي، معلومات البناء اللي رجعت مع الصفحة أشارت لـ«أ».</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو تأكّد؟</dt><dd>الخادم الجديد بدأ والصفحة ردّت. في المثال، سجلّ البناء يربط الملفات التي خدمت الصفحة بالنسخة «أ»، رغم إن كود المجلد هو «ب». هاي حالة مختلفة عن فتح تبويب قديم أو الرد من عملية على منفذ مستخدم.</dd></div>
+          <div><dt>شو تسجّل للتسليم؟</dt><dd>سجّل مصدر الكود «ب» ومصدر البناء المشاهَد «أ». تشغيل بناء «ب» وحفظ واجب عليه لم يُنفّذا. وجود كود «ب» وفتح الصفحة ما بكفوا عشان تقول إن «ب» اشتغلت.</dd></div>
+          <div><dt>كيف تعزل السبب في اختبارك؟</dt><dd>من مجلّد اختبار منفصل اتّبع خطوة البناء المعتمدة أو افتح الحزمة التي سلّمها الفريق. اربط البناء بالكود وأثبت إن نفس الحزمة خدمت طلبًا جديدًا قبل اختبار الحفظ. إذا ما قدرت تربط الصفحة ببناء معلوم، سجّل النسخة المخدومة «غير مؤكّدة». ما تحتاج تحذف مخرجات الشغل الأصلية أو توقف خدمة ثانية. الإعادة المقترحة لم تُنفّذ في المثال.</dd></div>
+        </dl>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق البناء المخدوم</a>
+        <ReturnToCleanStartCase id="clean-start-stale-build" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-fresh-install" className={styles.jumpTarget}>اشتغل بمجلد جديد، بس مع اعتماديات قديمة. شو ثبت؟</summary>

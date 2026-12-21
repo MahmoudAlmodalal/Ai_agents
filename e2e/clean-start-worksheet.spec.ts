@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(16);
+      await expect(links).toHaveCount(17);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -32,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(16);
+      expect(seen.size).toBe(17);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -797,7 +797,7 @@ test('each startup example returns the keyboard to its own index link without cl
     await page.goto('/learn/production/17#clean-start-cases');
     const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(16);
+    await expect(links).toHaveCount(17);
     for (const [i, link] of (await links.all()).entries()) {
       const hash = (await link.getAttribute('href'))!;
       const linkId = (await link.getAttribute('id'))!;
@@ -924,6 +924,39 @@ test('repeatable setup checks for duplicate examples and preservation separately
       panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(template);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a fresh server can still serve a build from a different source revision', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل', exact: true });
+    await index.getByRole('link', { name: 'العملية جديدة، بس ملفات البناء من نسخة قديمة', exact: true }).press('Enter');
+    const summary = page.locator('summary#clean-start-stale-build');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd').nth(0)).toContainText(/الخادم الجديد بدأ.*النسخة «أ».*كود المجلد هو «ب»/);
+    await expect(example.locator('dd').nth(1)).toContainText('تشغيل بناء «ب» وحفظ واجب عليه لم يُنفّذا');
+    await expect(example).toContainText('النسخة المخدومة «غير مؤكّدة»');
+    await example.getByRole('link', { name: 'افتح قالب توثيق البناء المخدوم', exact: true }).press('Enter');
+    const sheet = page.locator('summary#clean-start-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/ملفات بناء جاهزة:.*مرجع البناء الذي خدم طلبًا جديدًا.*نتيجة فحص الحفظ/);
+    await expect(field).not.toHaveValue(/كود المجلد هو «ب»|الخادم الجديد بدأ/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
