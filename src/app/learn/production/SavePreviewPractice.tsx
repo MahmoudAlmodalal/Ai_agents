@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
 
-type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'not-found' | 'different-request' | 'found';
+type Phase = 'idle' | 'pending' | 'confirmed' | 'rejected' | 'uncertain' | 'read-unavailable' | 'not-found' | 'different-request' | 'found';
 
 const simulatedRequest = 'REQ-A17';
 const otherRequest = 'REQ-B24';
@@ -22,6 +22,7 @@ const steps = {
   confirmed: { message: 'الخادم أكّد الحفظ، فتحوّل الصف المؤقت إلى واجب مؤكّد.', row: 'واجب البرمجة · حُفظ بتأكيد الخادم', count: 'واجب واحد' },
   rejected: { message: 'الخادم رفض الحفظ صراحةً. شلنا الصف المؤقت وأبقينا النص حتى يقدر الطالب يعدّله.', row: 'ما في صف بالقائمة', count: 'لا يوجد' },
   uncertain: { message: 'انقطع الاتصال بعد الإرسال. ما وصل تأكيد ولا رفض، فما منعرف إذا السجل انحفظ. افحص بقراءة متابعة بدل إعادة الإرسال مباشرة.', row: 'واجب البرمجة · الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
+  'read-unavailable': { message: 'قراءة المتابعة تعذّرت وما رجّعت نتيجة أصلًا. هذا غير إن القراءة اشتغلت وما لقت السجل. خلّي الحفظ غير مؤكّد وحافظ على المسودة؛ لا تعِد الإرسال.', row: 'واجب البرمجة · ما زال الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
   'not-found': { message: 'قراءة المتابعة ما لقت السجل المطابق. ممكن القراءة لسه ما بتعرضه؛ هذا مش رفض صريح وما منعيد الكتابة تلقائيًا.', row: 'واجب البرمجة · ما زال الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
   'different-request': { message: 'القراءة لقت واجبًا بنفس العنوان، بس معرّف طلبه مختلف عن معرّف طلبنا. هذا واجب ثاني، والحفظ ما زال غير مؤكّد.', row: 'واجب البرمجة · ما زال الحفظ غير مؤكّد', count: 'لا يوجد تأكيد' },
   found: { message: 'قراءة المتابعة لقت سجلًا يطابق معرّف نفس الطلب. تأكّد الحفظ من القراءة، من غير إرسال الطلب مرة ثانية.', row: 'واجب البرمجة · مؤكّد بقراءة المتابعة', count: 'واجب واحد' },
@@ -59,6 +60,7 @@ export function SavePreviewPractice() {
         <div><dt>قبول صريح</dt><dd>ثبّت الصف عند تأكيد الخادم لنفس الطلب. هسا بيظهر واجب واحد مؤكّد.</dd></div>
         <div><dt>رفض صريح</dt><dd>أزل الصف المؤقت واترك النص في النموذج حتى يعدّله الطالب. ما انحفظ واجب.</dd></div>
         <div><dt>انقطاع الرد</dt><dd>خلّي الحالة غير مؤكّدة واعمل قراءة متابعة بدل إعادة الإرسال مباشرة. إذا لقيت نفس العنوان من طلب مختلف أو ما لقيت السجل، النتيجة لسه غير مؤكّدة. إذا لقيت سجلًا مرتبطًا بمعرّف نفس الطلب، تأكّد الحفظ بدون إرسال جديد.</dd></div>
+        <div><dt>تعذّر قراءة المتابعة بعد انقطاع الرد</dt><dd>ما في نتيجة قراءة أصلًا، مش قائمة رجعت فارغة. الحفظ بيضل غير مؤكّد والمسودة بتظل موجودة. لما ترجع القراءة المصرّح بها، افحص نفس معرّف الطلب بدل إعادة الحفظ.</dd></div>
       </dl>
       <p><strong>مثال المعرّفات:</strong> إذا طلبنا <RequestId value={simulatedRequest} /> ورجعت القراءة بـ<RequestId value={otherRequest} />، العنوان نفسه ما بكفّي. لو رجع <RequestId value={simulatedRequest} /> في نتيجة القراءة، المطابقة هون لنفس الطلب.</p>
       <p>هاي نتائج الحالات الافتراضية، مش طلبات أو سجلات حقيقية.</p>
@@ -74,7 +76,7 @@ export function SavePreviewPractice() {
       <h3 id="save-preview-request-trace">معرّفات المحاكاة</h3>
       <dl className={styles.concepts}>
         <div><dt>معرّف طلب الحفظ</dt><dd><RequestId value={simulatedRequest} /></dd></div>
-        <div><dt>معرّف الطلب في آخر قراءة متابعة</dt><dd>{readRequest ? <RequestId value={readRequest} /> : phase === 'not-found' ? 'ما ظهر سجل بالقراءة' : 'ما جرّبنا قراءة متابعة بعد'}</dd></div>
+        <div><dt>معرّف الطلب في آخر قراءة متابعة</dt><dd>{readRequest ? <RequestId value={readRequest} /> : phase === 'not-found' ? 'ما ظهر سجل بالقراءة' : phase === 'read-unavailable' ? 'تعذّرت القراءة؛ ما وصل ناتج' : 'ما جرّبنا قراءة متابعة بعد'}</dd></div>
       </dl>
       <p>قراءة المتابعة بتغيّر نتيجة القراءة فقط؛ معرّف طلب الحفظ الأول ما بيتغيّر.</p>
     </div>}
@@ -85,8 +87,9 @@ export function SavePreviewPractice() {
         <button type="button" className={styles.secondary} onClick={() => show('rejected')}>حاكِ رفض الخادم</button>
         <button type="button" className={styles.secondary} onClick={() => show('uncertain')}>حاكِ انقطاع الرد</button>
       </>}
-      {(phase === 'uncertain' || phase === 'not-found' || phase === 'different-request') && <>
+      {(phase === 'uncertain' || phase === 'read-unavailable' || phase === 'not-found' || phase === 'different-request') && <>
         <button type="button" className={styles.primary} onClick={() => show('found')}>حاكِ قراءة لقت السجل المطابق</button>
+        {phase !== 'read-unavailable' && <button type="button" className={styles.secondary} onClick={() => show('read-unavailable')}>حاكِ تعذّر قراءة المتابعة</button>}
         {phase !== 'not-found' && <button type="button" className={styles.secondary} onClick={() => show('not-found')}>حاكِ قراءة ما لقت السجل</button>}
         {phase !== 'different-request' && <button type="button" className={styles.secondary} onClick={() => show('different-request')}>حاكِ قراءة لقت واجب بنفس العنوان</button>}
       </>}

@@ -1089,6 +1089,9 @@ test('storage, release, incident and demo evidence remain readable with JavaScri
     await expect(notes.locator('dt').filter({ hasText: /^قبول صريح$/ })).toBeVisible();
     await expect(notes.locator('dt').filter({ hasText: /^رفض صريح$/ })).toBeVisible();
     await expect(notes.locator('dt').filter({ hasText: /^انقطاع الرد$/ })).toBeVisible();
+    await expect(notes.getByText('تعذّر قراءة المتابعة بعد انقطاع الرد', { exact: true })).toBeVisible();
+    await expect(notes).toContainText('ما في نتيجة قراءة أصلًا، مش قائمة رجعت فارغة');
+    await expect(savePreview.getByRole('button', { name: 'حاكِ تعذّر قراءة المتابعة' })).toHaveCount(0);
     await expect(notes).toContainText('بدون إرسال جديد');
     await expect(notes.locator('bdi code')).toHaveText(['REQ-A17', 'REQ-B24', 'REQ-A17']);
     const review = page.getByText('افتح قالب توثيق رحلة الحفظ', { exact: true });
@@ -1429,6 +1432,14 @@ test('a lost save response stays unresolved until a matching follow-up read with
   await expect(feedback).toBeFocused();
   await expect(feedback).toContainText('فما منعرف إذا السجل انحفظ');
   await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · الحفظ غير مؤكّد', 'لا يوجد تأكيد']);
+  const unavailableRead = exercise.getByRole('button', { name: 'حاكِ تعذّر قراءة المتابعة', exact: true });
+  expect((await unavailableRead.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await unavailableRead.press('Enter');
+  await expect(feedback).toBeFocused();
+  await expect(feedback).toContainText('ما رجّعت نتيجة أصلًا');
+  await expect(trace.locator('dd')).toHaveText(['REQ-A17', 'تعذّرت القراءة؛ ما وصل ناتج']);
+  await expect(labels).toHaveText(['واجب البرمجة', 'واجب البرمجة · ما زال الحفظ غير مؤكّد', 'لا يوجد تأكيد']);
+  await expect(save).toHaveCount(0);
   await exercise.getByRole('button', { name: 'حاكِ قراءة ما لقت السجل' }).press('Enter');
   await expect(feedback).toBeFocused();
   await expect(feedback).toContainText('هذا مش رفض صريح');
