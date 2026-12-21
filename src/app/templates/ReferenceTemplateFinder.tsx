@@ -24,6 +24,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const field = useRef<HTMLInputElement>(null);
   const resultsList = useRef<HTMLUListElement>(null);
   const worksheetLink = useRef<HTMLAnchorElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const previous = templateFinderReturn.take(window.location.href);
     if (previous) {
@@ -116,7 +117,15 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     setQueryAndFocus(value, query);
   }
 
-  return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3">
+  return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3"
+    onKeyDown={event => {
+      if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
+          !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+          event.target instanceof Element && event.target.closest('a[href], [data-template-suggestion]')) {
+        // Moving focus from the input is not consent to activate the new target.
+        event.preventDefault();
+      }
+    }}>
     <label htmlFor="reference-template-query" className="block text-sm font-bold">ابحث باسم المرجع أو اختصاره أو اسم الملف</label>
     <div className="mt-2 flex flex-wrap gap-2">
       <input ref={field} type="search" id="reference-template-query" value={query} dir="auto"
@@ -128,9 +137,10 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
           if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
           if (event.key === 'Escape' && query) { event.preventDefault(); setQueryAndFocus(''); }
           if (event.key === 'Enter') {
-            const first = worksheetLink.current ?? resultsList.current?.querySelector('a');
+            const first = worksheetLink.current ?? resultsList.current?.querySelector('a') ?? firstSuggestion.current;
             if (!first) return;
             event.preventDefault();
+            if (event.repeat) return;
             first.focus({ preventScroll: true });
             first.scrollIntoView({ behavior: 'instant', block: 'center' });
           }
@@ -142,7 +152,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول نتيجة أو لرابط اسم الملف المطابق، و<bdi dir="ltr">Escape</bdi> يمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من خانة البحث يمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
@@ -158,13 +168,13 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     </FileLink>}
     {query.trim() && results.length === 0 && !fileMatch && <>
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
-        {exampleQueries.map(example => <button key={example} dir="auto" type="button" onClick={() => trySuggestion(example)}
+        {exampleQueries.map((example, index) => <button key={example} ref={index === 0 ? firstSuggestion : undefined} data-template-suggestion dir="auto" type="button" onClick={() => trySuggestion(example)}
           className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
       </div>
       <div role="group" aria-labelledby="reference-file-examples" className="mt-4">
         <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {exampleFileQueries.map(([kind, filename]) => <button key={filename} type="button" onClick={() => trySuggestion(filename)}
+          {exampleFileQueries.map(([kind, filename]) => <button key={filename} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
             className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
             <span>{kind}:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{filename}</bdi>
           </button>)}

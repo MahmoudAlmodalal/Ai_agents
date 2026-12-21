@@ -436,7 +436,26 @@ test('no-match template search suggests three real files without downloading or 
     await page.goto('/templates');
     await field.fill('unlisted-template.md');
     await expect(search.getByRole('status')).toContainText('ما لقينا مرجع مطابق');
-    await expect(search.getByRole('group', { name: 'جرّب بحثًا عن مرجع معروف' }).getByRole('button')).toHaveCount(3);
+    const references = search.getByRole('group', { name: 'جرّب بحثًا عن مرجع معروف' });
+    await expect(references.getByRole('button')).toHaveCount(3);
+    const firstSuggestion = references.getByRole('button', { name: 'جرد الشاشات', exact: true });
+    await field.focus();
+    await page.keyboard.down('Enter');
+    try {
+      await expect(firstSuggestion).toBeFocused();
+      await page.keyboard.down('Enter');
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await expect(firstSuggestion).toBeFocused();
+    await expect(firstSuggestion).toBeInViewport();
+    await expect(field).toHaveValue('unlisted-template.md');
+    await firstSuggestion.press('Enter');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('جرد الشاشات');
+    await search.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' }).press('Enter');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('unlisted-template.md');
     await expect(files.getByRole('button')).toHaveCount(3);
     const choice = files.getByRole('button', { name: `${kind}: ${filename}`, exact: true });
     await expect(choice.locator('bdi')).toHaveAttribute('dir', 'ltr');
