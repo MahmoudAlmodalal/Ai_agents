@@ -1012,3 +1012,42 @@ test('the local-storage example distinguishes a different port from deleting a d
     await context.close();
   }
 });
+
+test('successful homework save does not verify background report readiness', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-readiness');
+    const summary = page.locator('summary#clean-start-readiness');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الواجب انحفظ. ليش التقرير لسه قيد التجهيز؟' });
+    await expect(example).toContainText('الحفظ والقراءة نجحا');
+    await expect(example).toContainText('جاهزية التقرير ضمن المهلة فشلت');
+    await expect(example).toContainText('ما بيثبت إنها السبب الوحيد');
+    await expect(example).toContainText('إعادة التجربة لم تُنفّذ');
+    const launch = example.getByRole('link', { name: 'راجع الفرق بين قبول التقرير وجاهزية الملف', exact: true });
+    await expect(launch).toHaveAttribute('href', '/learn/production/18#release-report-queued');
+    const templateLink = example.getByRole('link', { name: 'افتح قالب توثيق جاهزية خدمة التقارير', exact: true });
+    expect((await templateLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await templateLink.press('Enter');
+    const worksheet = page.locator('summary#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا احتاجت رحلة خدمة خلفية:.*خطوة تشغيلها في الدليل.*مهلة الإكمال.*ما بقي قيد الانتظار/);
+    await expect(field).not.toHaveValue(/الحفظ والقراءة نجحا|جاهزية التقرير ضمن المهلة فشلت/);
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await file.path(), 'utf8')).toBe(await field.inputValue());
+    await launch.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-report-queued');
+    await expect(page.locator('summary#release-report-queued')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
