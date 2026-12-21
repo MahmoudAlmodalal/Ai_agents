@@ -62,6 +62,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - عند تلخيص جودة الجواب، استخدم «المطابق من القابل للمقارنة». اذكر المتعذّرة منفصلة، ولا تعدّ غير المبدوءة نتائج.
 - معرّفات المدخلات التي جرّبها الخياران بالشروط نفسها: [اذكرها أو اكتب لا توجد مدخلات مشتركة]
 - إذا قارنت تكلفة الجواب المقبول: [وحدة التكلفة ومصدر القياس، إجمالي تكلفة المحاولات بما فيها غير المطابقة، عدد الأجوبة المقبولة، تكلفة مفقودة أو لا نتيجة مقبولة أو لا ينطبق]
+- إذا قارنت زمن الجواب: [نقطة البداية وطريقة العرض، الزمن حتى أول نص ظاهر والزمن حتى اكتمال الجواب، حالة القبول أو الانقطاع لكل محاولة / لم يُقس / لا ينطبق]
 
 ## متابعة بعد الرد الأول (اختياري)
 - معرّف المحاولة الأولى ونتيجتها: [القيمة والدليل]
@@ -82,6 +83,7 @@ const trialExamples = [
   ['model-trial-hidden-names', 'كيف أحكم بدون معرفة اسم الموديل؟'],
   ['model-trial-unconfirmed-version', 'كيف أوثّق إصدارًا غير مؤكّد؟'],
   ['model-trial-accepted-cost', 'كم كلّفني الجواب المقبول؟'],
+  ['model-trial-reply-timing', 'أول نص أو جواب كامل: أيهما أسرع؟'],
 ] as const;
 
 const trialExampleLinkId = (id: (typeof trialExamples)[number][0]) => `model-example-link-${id}`;
@@ -228,6 +230,17 @@ export default function ModelsPage() {
             </dl>
             <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">لهذه العيّنة، متوسط تكلفة محاولة «ب» أقلّ، لكن التكلفة لكل جواب مقبول أعلى. إذا تكلفة بعض المحاولات مش معروفة، سجّل إن الإجمالي ناقص وما تعتبرها صفر. وإذا ما طابق ولا جواب، اكتب «لا توجد نتيجة مقبولة لحساب التكلفة لكل جواب». الأرقام للتدريب، وما شغّلنا موديلًا أو قسنا فاتورة.</p>
             <ReturnToTrialExampleIndex id="model-trial-accepted-cost" />
+          </details>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 pb-2">
+            <summary id="model-trial-reply-timing" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ظهر أول نص أسرع. هل الجواب الكامل أسرع كمان؟</summary>
+            <p><strong>أزمنة افتراضية:</strong> نفس مهمة الاستعارة ونفس معيار القبول؛ الجوابان المكتملان أبقيا المدة غير محدّدة. بدأنا العدّ عند إرسال الطلب في الواجهة، وسجّلنا أول نص ظهر واكتمال الجواب كل واحد لحاله.</p>
+            <dl className="mt-2 grid gap-2 text-sm leading-7 sm:grid-cols-2">
+              <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «أ»</dt><dd>أول نص بعد ثانية واحدة؛ الجواب الكامل بعد ٩ ثوانٍ.</dd></div>
+              <div className="rounded-lg border border-[var(--border-color)] p-2"><dt className="font-bold">الخيار «ب»</dt><dd>أول نص بعد ٣ ثوانٍ؛ الجواب الكامل بعد ٥ ثوانٍ.</dd></div>
+            </dl>
+            <p className="mt-2">في هذه المحاولة «أ» بدأ العرض أسرع، و«ب» قدّم الجواب الكامل أسرع. إذا تطبيقك ما بيفتح المراجعة لحد ما يكتمل الرد، قارن زمن الاكتمال وشروط القبول، مش ظهور أول كلمة. إذا ظهر نص وبعدين انقطع الرد، سجّل زمن البداية وحالة «لم يكتمل»، مش اكتمالًا بزمن صفر.</p>
+            <p>في تجربتك ثبّت المهمة وطريقة إظهار الرد قدر الإمكان، وسجّل أي فرق في الاتصال أو الإعدادات. هاي أزمنة واجهة افتراضية، مش قياسًا مباشرًا لأداء مزوّد أو ترتيبًا للموديلات.</p>
+            <ReturnToTrialExampleIndex id="model-trial-reply-timing" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟</summary>

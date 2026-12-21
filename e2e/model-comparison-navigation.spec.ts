@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { MODELS } from '../src/data/models';
 
@@ -366,7 +367,7 @@ for (const javaScriptEnabled of [true, false]) {
       await root.press('Enter');
       const nav = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة', exact: true });
       const links = nav.getByRole('link');
-      const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost'];
+      const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost', 'model-trial-reply-timing'];
       await expect(links).toHaveCount(targets.length);
       const downloads: string[] = [];
       page.on('download', download => downloads.push(download.suggestedFilename()));
@@ -398,3 +399,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('visible reply start and usable completion are distinct in the model worksheet', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.locator('summary#model-trial-template').press('Enter');
+    const index = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة', exact: true });
+    const entry = index.getByRole('link', { name: 'أول نص أو جواب كامل: أيهما أسرع؟', exact: true });
+    await entry.press('Enter');
+    const summary = page.locator('summary#model-trial-reply-timing');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('dd')).toHaveText([
+      'أول نص بعد ثانية واحدة؛ الجواب الكامل بعد ٩ ثوانٍ.',
+      'أول نص بعد ٣ ثوانٍ؛ الجواب الكامل بعد ٥ ثوانٍ.',
+    ]);
+    await expect(example).toContainText('«لم يكتمل»، مش اكتمالًا بزمن صفر');
+    await example.getByRole('link', { name: 'ارجع لنفس المثال في الفهرس', exact: true }).press('Enter');
+    await expect(entry).toBeFocused();
+    const source = page.locator('#model-trial-blank-text');
+    await expect(source).toContainText('الزمن حتى أول نص ظاهر والزمن حتى اكتمال الجواب');
+    await expect(source).not.toContainText('أول نص بعد ثانية واحدة');
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: /تنزيل قالب المقارنة/ }).press('Enter'),
+    ]);
+    expect(download.suggestedFilename()).toBe('model-comparison.md');
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await source.textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
