@@ -162,7 +162,14 @@ test('long saved titles and offline actions fit phones, tablets and desktop', as
   await expect(page).toHaveURL('/saved');
   await expect(search).toHaveValue('ai-coding-agent');
   await expect(sort).toHaveValue('course');
-  await search.press('Enter');
+  await search.focus();
+  await page.keyboard.down('Enter');
+  await expect(read).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue('ai-coding-agent');
   await expect(read).toBeFocused();
   const [response] = await Promise.all([
     page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === lesson),
@@ -178,7 +185,16 @@ test('long saved titles and offline actions fit phones, tablets and desktop', as
   await expect(sort).toHaveValue('course');
   await expect(read).toBeFocused();
   await expect(read).toBeInViewport();
-  await search.press('Escape');
+  await search.fill('zzzz-no-offline-lesson');
+  const reset = page.getByRole('button', { name: 'امسح البحث واعرض القائمة', exact: true });
+  await page.keyboard.down('Enter');
+  await expect(reset).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(reset).toBeFocused();
+  await expect(search).toHaveValue('zzzz-no-offline-lesson');
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
   await read.press('Enter');
   await expect(page).toHaveURL(lesson);

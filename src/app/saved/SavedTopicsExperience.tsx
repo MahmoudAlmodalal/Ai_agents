@@ -720,7 +720,17 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       </dialog>
 
       {/* Main List */}
-      <section id={SAVED_LIBRARY_ID} tabIndex={-1} className="mt-8 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}>
+      <section id={SAVED_LIBRARY_ID} tabIndex={-1} className="mt-8 scroll-mt-28 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" aria-label="المحفوظات المحلية" aria-busy={localCheckStarted && loading}
+        onKeyDownCapture={event => {
+          if (event.key !== 'Enter' || !event.repeat || event.nativeEvent.isComposing
+            || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          const target = event.target;
+          // Search Enter only moves focus. A held key must not click its destination.
+          if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read]'))) {
+            event.preventDefault();
+          }
+        }}>
         {missingLinkedCopy && linkedLesson && (
           <div ref={missingCopyNotice} tabIndex={-1} role="region" aria-labelledby="saved-missing-copy-title" aria-describedby="saved-missing-copy-notice"
             className="mb-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -808,7 +818,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
