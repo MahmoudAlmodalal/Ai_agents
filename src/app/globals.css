@@ -1254,6 +1254,8 @@ html:has(#production-lesson-contents) { scroll-behavior: auto; }
 html:has(#dashboard-activity-summary) { scroll-behavior: auto; }
 /* Restoring a filtered prompt result must not fight animated catalog-anchor scrolling. */
 html:has(#prompt-catalog) { scroll-behavior: auto; }
+/* Template index links move native focus; a previous smooth fragment scroll must not win. */
+html:has(#template-stages-heading) { scroll-behavior: auto; }
 /* Long lab cards use native fragment jumps in both script modes. */
 html:has(#diagram-lab-cards-index, #diagram-guide-index) { scroll-behavior: auto; }
 html:has(#faq-stages-title:target, #stitch-session-contents:target, #start-next-action:target) { scroll-behavior: auto; }

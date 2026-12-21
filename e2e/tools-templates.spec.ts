@@ -230,7 +230,18 @@ test('reference card bookmarks and the direct template index work without JavaSc
     await expect(stages.getByRole('link').first()).toBeFocused();
     await stages.getByRole('link', { name: /التنفيذ والمراجعة/ }).press('Enter');
     await expect(page).toHaveURL('/templates#template-build');
-    await expect(page.getByRole('heading', { name: 'التنفيذ والمراجعة', exact: true })).toBeInViewport();
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+    const build = page.locator('#template-build');
+    const heading = build.getByRole('heading', { name: 'التنفيذ والمراجعة', exact: true });
+    await expect(build).toBeFocused();
+    await expect(heading).toBeInViewport();
+    await expect.poll(() => heading.evaluate(element => element.getBoundingClientRect().top >=
+      (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
+    const backToStage = build.getByRole('link', { name: 'ارجع لاختصار «التنفيذ والمراجعة»', exact: true });
+    await backToStage.press('Enter');
+    await expect(page).toHaveURL('/templates#template-build-shortcut');
+    await expect(stages.getByRole('link', { name: /التنفيذ والمراجعة/ })).toBeFocused();
+    await expect(stages.getByRole('link', { name: /التنفيذ والمراجعة/ })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
