@@ -182,3 +182,39 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`React search practice returns to its exact index row from a shared link (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const path = '/learn/react-components-state';
+      await page.goto(path + '#react-search-practice');
+      const practice = page.getByRole('region', { name: 'جرّب توصل ردود البحث بترتيب مختلف' });
+      const back = practice.getByRole('link', { name: 'ارجع لنفس التمرين في فهرس الأمثلة', exact: true });
+      const index = page.locator('summary#reader-example-index').locator('..');
+      const entry = index.getByRole('link', { name: 'جرّب توصل ردود البحث بترتيب مختلف', exact: true });
+      await expect(index).not.toHaveAttribute('open', '');
+      if (javaScriptEnabled) {
+        await practice.getByRole('button', { name: 'ابدأ بحث «كام»', exact: true }).press('Enter');
+        await expect(practice.locator('#search-practice-current-query')).toContainText('«كام»');
+      }
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(path + '#reader-example-index-link-react-search-practice');
+      await expect(index).toHaveAttribute('open', '');
+      await expect(entry).toBeFocused();
+      await expect(entry).toBeInViewport();
+      await entry.press('Enter');
+      await expect(page).toHaveURL(path + '#react-search-practice');
+      await expect(practice.getByRole('heading', { level: 2, name: 'جرّب توصل ردود البحث بترتيب مختلف' })).toBeFocused();
+      if (javaScriptEnabled) await expect(practice.locator('#search-practice-current-query')).toContainText('«كام»');
+      expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:react-components-state'))).toBeNull();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { initialSearchPractice, searchPracticeReducer, type SearchPracticeView } from '@/src/lib/searchReplyPractice';
-import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
+import { REACT_SEARCH_PRACTICE, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { DRAFT_STALE_RESPONSE_PATH, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 
 const button = 'min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 hover:bg-[var(--bg-card-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 aria-disabled:opacity-60';
@@ -102,6 +102,7 @@ export function SearchReplyPractice() {
       <h3 className="text-sm font-bold">انقل الفحص لمشروعك</h3>
       <p className="mt-1 text-sm leading-7">اختَر بحثين بنتائج مختلفة من بيانات اختبار. ثبّت ترتيب الردود، وسجّل النص والصفوف ورسالة التحميل أو الخطأ اللي ظهرت بعد كل ردّ. اكتب المتوقع قبل التشغيل واللي شفته بعده. إذا جرّبت المحاكاة هون بس، سجّل فحص مشروعك «لم يُنفّذ».</p>
       <a href={`/learn/production/15#${TEST_EVIDENCE_WORKSHEET_ID}`} className="mt-1 inline-flex min-h-11 items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح ورقة توثيق الاختبار في المحاضرة ١٥</a>
+      <a href={`#${readerExampleIndexEntryId(REACT_SEARCH_PRACTICE[0])}`} className="no-print mt-1 inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس التمرين في فهرس الأمثلة</a>
     </div>
   </section>;
 }

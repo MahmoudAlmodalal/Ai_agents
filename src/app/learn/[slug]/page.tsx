@@ -26,7 +26,7 @@ import { getLearningStageForTopic, projectGroupAnchor, stageTopicAnchor } from '
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { getSessionForTopic } from '@/src/lib/learningSessions';
 import { readerPlacesForTopic, readerSectionsForTopic, withReaderHeadingTargets } from '@/src/lib/readerPlace';
-import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
 import { getGlossaryForLesson } from '@/src/data/courseGlossary';
@@ -267,7 +267,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
               <ul className="mb-2 mt-1 grid gap-1 sm:grid-cols-2">
                 {exampleSections.map(([id, label]) => (
                   <li key={id} className="min-w-0">
-                    <a href={`#${id}`} className="flex min-h-[44px] items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <a id={readerExampleIndexEntryId(id)} href={`#${id}`} className="flex min-h-[44px] scroll-mt-28 items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                       <span className="min-w-0"><BidiText text={label} /></span>
                     </a>
                   </li>
