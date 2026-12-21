@@ -1326,3 +1326,37 @@ test('a paused rehearsal shows elapsed active time without adding the pause', as
   await expect(elapsed).toHaveCount(0);
   await expect(remaining).toHaveText('3:00');
 });
+
+test('matching the demo record ID does not prove its older saved value', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 }, acceptDownloads: true });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-match-run');
+    const summary = page.locator('summary#demo-match-run');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const region = page.getByRole('region', { name: 'المعرّف نفسه، بس الموعد تغيّر بعد العرض. شو بيأكد التقرير؟' });
+    await expect(region.locator('bdi[dir="ltr"] code')).toHaveText('DEMO-22');
+    await expect(region).toContainText('ظهر الاثنين في واجهة العرض، وتحقّقنا لاحقًا من الأربعاء لنفس السجل');
+    await expect(region).toContainText('الموعد المحفوظ لحظة العرض غير مؤكّد');
+    await expect(region).toContainText('مش دليل إن حفظ الاثنين فشل');
+    const link = region.getByRole('link', { name: 'افتح قالب توثيق قراءة السجل بعد العرض' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('summary#demo-case-study-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا تغيّر السجل بعد العرض:.*القيمة التي ظهرت وقت العرض.*وقت وقيمة القراءة اللاحقة.*غير مؤكّدة/);
+    await expect(field).not.toHaveValue(/DEMO-22|ظهر الاثنين|الأربعاء لنفس السجل/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      panel.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter'),
+    ]);
+    expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
