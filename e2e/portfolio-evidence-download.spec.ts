@@ -310,3 +310,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a filtered portfolio screenshot supports visible rows, not the whole list or export', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-sheet-source');
+    const mainSummary = page.locator('#portfolio-sheet-source');
+    const panel = mainSummary.locator('..');
+    if (await panel.getAttribute('open') === null) await mainSummary.press('Enter');
+    const summary = panel.getByText('لقطة الشاشة بتعرض ثلاث نتائج. هل هي كل النتائج؟', { exact: true });
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example).toContainText('ظهر ثلاثة صفوف في الصفحة الأولى مع فلتر الواجبات المفتوحة');
+    await expect(example).toContainText('التصدير لم يُفحص');
+    await expect(example).toContainText('الفلتر أو الصفحة غير مؤكّدَين');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/الفلتر والصفحة المؤكّدان أو غير معروفين.*وما لم يُفحص من بقية النتائج أو ملف التصدير/);
+    await expect(field).not.toHaveValue(/ظهر ثلاثة صفوف/);
+    const link = example.getByRole('link', { name: 'راجع فحص صفوف التصدير في محاضرة ١٨' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-report-row-scope');
+    await expect(page.locator('#release-report-row-scope')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
