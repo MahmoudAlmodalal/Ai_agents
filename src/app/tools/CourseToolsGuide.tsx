@@ -67,7 +67,8 @@ export default function CourseToolsGuide({
 
   function clearSearch() {
     onSearchChange('');
-    searchRef.current?.focus();
+    searchRef.current?.focus({ preventScroll: true });
+    searchRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
 
   const normQuery = normalizeArabic(searchQuery.trim());
@@ -280,6 +281,7 @@ export default function CourseToolsGuide({
         {interactive && <div
           role="group"
           aria-label="تصفية الأدوات بحسب مرحلة الاستخدام"
+          aria-describedby="course-tool-stage-count-scope"
           className="flex flex-wrap items-center gap-2"
         >
           <button
@@ -292,11 +294,11 @@ export default function CourseToolsGuide({
                 : 'border border-[var(--border-color)] bg-[var(--bg-surface)] text-[var(--text-muted)] hover:bg-[var(--bg-card-subtle)]'
             }`}
           >
-            كل المراحل ({COURSE_TOOL_GUIDE.length})
+            كل المراحل ({queryMatches.length})
           </button>
           {STAGE_DECISION_TABLE.map((row) => {
             const isSelected = selectedStage === row.stage;
-            const stageCount = COURSE_TOOL_GUIDE.filter((t) => t.stage === row.stage).length;
+            const stageCount = queryMatches.filter((t) => t.stage === row.stage).length;
             return (
               <button
                 key={row.stage}
@@ -314,6 +316,9 @@ export default function CourseToolsGuide({
             );
           })}
         </div>}
+        {interactive && <p id="course-tool-stage-count-scope" className="text-xs leading-6 text-[var(--text-muted)]">
+          {queryWords.length ? 'الأعداد حسب عبارة البحث الحالية. إذا العدد صفر، بتقدر تفتح قرار المرحلة حتى لو ما فيها أدوات مطابقة.' : 'الأعداد بتبيّن كل أدوات المسار في كل مرحلة.'}
+        </p>}
 
         <h2 ref={resultsHeading} id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] w-fit items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول قرار الأدوات</a>
@@ -337,7 +342,7 @@ export default function CourseToolsGuide({
               <button
                 type="button"
                 onClick={clearSearch}
-                className="text-xs font-bold text-[var(--primary)] hover:underline"
+                className="min-h-[44px] rounded-md px-1 text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 إلغاء البحث
               </button>
@@ -348,7 +353,7 @@ export default function CourseToolsGuide({
                 onClick={revealAllStages}
                 className="min-h-[44px] rounded-md px-1 text-xs font-bold text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
-                عرض كل المراحل ({COURSE_TOOL_GUIDE.length})
+                عرض كل المراحل ({queryMatches.length})
               </button>
             )}
           </div>

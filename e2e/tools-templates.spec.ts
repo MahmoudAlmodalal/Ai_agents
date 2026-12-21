@@ -1026,6 +1026,8 @@ for (const javaScriptEnabled of [true, false]) {
       const changedBoth = example.getByText('غيّرنا الموديل والبرومبت سوا. شو اللي حسّن الجواب؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(changedBoth).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(example.locator('#model-trial-unconfirmed-version')).toBeFocused();
       const conflicting = example.getByText('المصدران مختلفان. كيف بنقيّم الجواب؟', { exact: true });
       await page.keyboard.press('Tab');
       await expect(conflicting).toBeFocused();
@@ -2050,3 +2052,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('stage counts reflect the current tool search without hiding empty-stage guidance', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+  const search = guide.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const filters = guide.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' });
+  await expect(filters.getByRole('button', { name: 'كل المراحل (16)', exact: true })).toBeVisible();
+  await search.fill('Stitch');
+  await expect(filters).toHaveAccessibleDescription(/الأعداد حسب عبارة البحث الحالية/);
+  await expect(filters.getByRole('button', { name: 'كل المراحل (2)', exact: true })).toBeVisible();
+  await expect(filters.getByRole('button', { name: 'التصميم (1)', exact: true })).toBeVisible();
+  const emptyStage = filters.getByRole('button', { name: 'وكيل التنفيذ (0)', exact: true });
+  await emptyStage.press('Enter');
+  await expect(emptyStage).toHaveAttribute('aria-pressed', 'true');
+  await expect(guide.getByRole('region', { name: 'قرار المرحلة: وكيل التنفيذ', exact: true })).toBeVisible();
+  await expect(guide.locator('article')).toHaveCount(0);
+  await guide.getByRole('button', { name: 'عرض كل المراحل (2)', exact: true }).press('Enter');
+  await expect(guide.getByRole('heading', { name: 'نتائج أدوات المسار', exact: true })).toBeFocused();
+  await expect(search).toHaveValue('Stitch');
+  await expect(guide.locator('article')).toHaveCount(2);
+  const clear = guide.getByRole('button', { name: 'إلغاء البحث', exact: true });
+  expect((await clear.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await clear.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+  await expect(filters.getByRole('button', { name: 'كل المراحل (16)', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
