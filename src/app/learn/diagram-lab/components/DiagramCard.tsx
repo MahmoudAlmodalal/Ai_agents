@@ -72,11 +72,12 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => 
           {topicInfo.isAvailable ? (
             <Link
               href={topicInfo.url}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer"
+              aria-labelledby={`diagram-topic-label-${item.id} diagram-title-${item.id}`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold hover:bg-emerald-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>موضوع {topicInfo.sequencePosition} في المسار</span>
-              <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
+              <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span id={`diagram-topic-label-${item.id}`}>موضوع {topicInfo.sequencePosition} في المسار</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
             </Link>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs font-bold">

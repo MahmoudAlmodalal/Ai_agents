@@ -1330,3 +1330,29 @@ test('a chosen diagram pair survives lab view changes but an explicit comparison
   await expect(second).toHaveValue('sequence');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('published diagram lessons have named 44px targets without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/diagram-lab');
+    const links = page.getByRole('link', { name: /^موضوع \d+ في المسار/ });
+    expect(await links.count()).toBeGreaterThan(1);
+    for (const link of await links.all()) {
+      const card = link.locator('xpath=ancestor::article[1]');
+      const title = card.getByRole('heading', { level: 3 }).first();
+      const label = (await link.innerText()).trim();
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(link).toHaveAccessibleName(label + ' ' + await title.innerText());
+      await expect(link).toHaveAttribute('href', /^\/learn\/[^/#]+$/);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    const first = links.first();
+    const destination = (await first.getAttribute('href'))!;
+    await first.press('Enter');
+    await expect(page).toHaveURL(destination);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
