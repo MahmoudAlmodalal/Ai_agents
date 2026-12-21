@@ -1,31 +1,40 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+const group06 = [
+  ['relational-erd-design', '14', /مخطط العلاقات بين الكيانات.*ERD/, 'نمذجة قواعد البيانات'],
+  ['dbml-dbdiagram-io', '15', /لغة DBML.*dbdiagram.io/, 'أدوات نمذجة البيانات'],
+  ['sequence-diagram-modeling', '16', /مخطط تسلسل التفاعلات.*Sequence Diagram/, 'النمذجة السلوكية والديناميكية'],
+  ['class-diagram-design', '17', /مخطط الكلاسات البرمجية.*Class Diagram/, 'التصميم الكائني والمعماري'],
+] as const;
+
+async function expandCatalog(page: Page) {
+  const showRemaining = page.getByRole('button', { name: /^عرض باقي المواضيع/ });
+  await expect(showRemaining).toHaveAttribute('aria-expanded', 'false');
+  await showRemaining.click();
+  await expect(page.getByRole('button', { name: 'طي القائمة والعودة للمواضيع التأسيسية الأولى', exact: true })).toHaveAttribute('aria-expanded', 'true');
+}
+
+function catalogCard(page: Page, slug: string) {
+  return page.locator('article.topic-card').filter({ has: page.locator(`[data-catalog-result="${slug}:title"]`) });
+}
 
 test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () => {
-  test('Home page displays topics 14, 15, 16, 17 in strict sequence order with metadata', async ({ page }) => {
+  test('Expanding the home catalog displays topics 14–17 in sequence with metadata', async ({ page }) => {
     await page.goto('/');
 
-    const t14Card = page.locator('article.topic-card').filter({ hasText: 'مخطط العلاقات بين الكيانات (ERD)' }).first();
-    const t15Card = page.locator('article.topic-card').filter({ hasText: 'لغة DBML ومحرر dbdiagram.io' }).first();
-    const t16Card = page.locator('article.topic-card').filter({ hasText: 'مخطط تسلسل التفاعلات (Sequence Diagram)' }).first();
-    const t17Card = page.locator('article.topic-card').filter({ hasText: 'مخطط الكلاسات البرمجية (Class Diagram)' }).first();
-
-    await expect(t14Card).toBeVisible();
-    await expect(t15Card).toBeVisible();
-    await expect(t16Card).toBeVisible();
-    await expect(t17Card).toBeVisible();
-
-    // Verify topic sequence numbers and stage tags
-    await expect(t14Card).toContainText('14');
-    await expect(t14Card).toContainText('نمذجة قواعد البيانات');
-
-    await expect(t15Card).toContainText('15');
-    await expect(t15Card).toContainText('أدوات نمذجة البيانات');
-
-    await expect(t16Card).toContainText('16');
-    await expect(t16Card).toContainText('النمذجة السلوكية والديناميكية');
-
-    await expect(t17Card).toContainText('17');
-    await expect(t17Card).toContainText('التصميم الكائني والمعماري');
+    await expect(catalogCard(page, group06[0][0])).toHaveCount(0);
+    await expandCatalog(page);
+    for (const [slug, number, title, stage] of group06) {
+      const card = catalogCard(page, slug);
+      await expect(card).toBeVisible();
+      await expect(card.getByRole('heading', { name: title })).toBeVisible();
+      await expect(card.getByText(number, { exact: true })).toBeVisible();
+      await expect(card.getByText(stage, { exact: true })).toBeVisible();
+    }
+    const titles = page.locator('article.topic-card [data-catalog-result$=":title"]');
+    const ordered = await titles.evaluateAll(links => links.map(link => link.getAttribute('href')));
+    const expected = group06.map(([slug]) => '/learn/' + slug);
+    expect(ordered.filter(href => expected.includes(href ?? ''))).toEqual(expected);
   });
 
   test('Topic 14 (ERD): Renders entities, keys, constraints, race conditions & prompts', async ({ page, context }) => {
@@ -43,7 +52,7 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
     await expect(page.locator('code').filter({ hasText: 'docs/ERD.md' }).first()).toBeVisible();
     await expect(page.locator('code').filter({ hasText: 'docs/database-review.md' }).first()).toBeVisible();
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'قائمة تحقق التطبيق', exact: true })).toBeVisible();
 
     // Core content: Difference between Domain Model and ERD
     await expect(page.locator('table.data-table')).toBeVisible();
@@ -221,14 +230,15 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
   test('TopicDetailModal opens and renders for Topic 14 with contract and MermaidViewer', async ({ page }) => {
     await page.goto('/');
 
-    const t14Card = page.locator('article.topic-card').filter({ hasText: 'مخطط العلاقات بين الكيانات (ERD)' }).first();
-    await t14Card.scrollIntoViewIfNeeded();
-    await t14Card.getByRole('button', { name: 'معاينة سريعة' }).click({ force: true });
+    await expandCatalog(page);
+    const t14Card = catalogCard(page, 'relational-erd-design');
+    const opener = t14Card.getByRole('button', { name: 'معاينة سريعة', exact: true });
+    await opener.click();
 
-    const modal = page.locator('.modal-container-box');
+    const modal = page.getByRole('dialog', { name: group06[0][2] });
     await expect(modal).toBeVisible();
     await expect(modal).toContainText('الموضوع #14');
-    await expect(modal).toContainText('مخطط العلاقات بين الكيانات (ERD)');
+    await expect(modal.getByRole('region', { name: 'محتوى معاينة الدرس', exact: true }).getByRole('heading', { name: group06[0][2] })).toBeVisible();
 
     // Verify unified contract section inside modal
     await expect(modal.getByText('التطبيق على مشروعك', { exact: true })).toBeVisible();
@@ -237,11 +247,12 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
     // Verify MermaidViewer section
     const viewer = modal.locator('section[aria-label="المخطط الهندسي التفاعلي"]');
     await expect(viewer).toBeVisible();
-    await expect(viewer.locator('svg').first()).toBeVisible();
+    await expect(viewer.locator('[data-diagram-scroll] svg')).toBeVisible({ timeout: 15000 });
 
     // Close modal via Escape key
     await page.keyboard.press('Escape');
     await expect(modal).not.toBeVisible();
+    await expect(opener).toBeFocused();
   });
 
   test('Topic learning activities and sections render correctly across Group 06', async ({ page }) => {
@@ -488,9 +499,9 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
 
     // Modal preview check on mobile
     await page.goto('/');
-    const t14Card = page.locator('article.topic-card').filter({ hasText: 'مخطط العلاقات بين الكيانات (ERD)' }).first();
-    await t14Card.scrollIntoViewIfNeeded();
-    await t14Card.getByRole('button', { name: 'معاينة سريعة' }).click({ force: true });
+    await expandCatalog(page);
+    const t14Card = catalogCard(page, 'relational-erd-design');
+    await t14Card.getByRole('button', { name: 'معاينة سريعة', exact: true }).click();
 
     const modal = page.locator('.modal-container-box');
     await expect(modal).toBeVisible();

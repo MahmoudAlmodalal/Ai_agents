@@ -68,7 +68,11 @@ test('changing audio speed uses the selected rate and does not resume paused spe
   await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
   const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
   const speed = player.getByRole('combobox', { name: 'سرعة القراءة' });
-  const rates = () => page.evaluate(() => (window as Window & { audioRates: () => number[] }).audioRates());
+  const rates = () => page.evaluate(() => {
+    const getAudioRates = (window as Window & { audioRates?: () => number[] }).audioRates;
+    if (!getAudioRates) throw new Error('The test speech recorder did not initialize');
+    return getAudioRates();
+  });
   await speed.selectOption('1.5');
   expect(await rates()).toEqual([1, 1.5]);
   const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
