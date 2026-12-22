@@ -260,3 +260,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a late older sort response is checked separately from the first correct display (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#qa-proof-list-order');
+      const summary = page.locator('#qa-proof-list-order');
+      if (!javaScriptEnabled && await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const example = page.getByRole('region', { name: 'تغيّر الفرز صح، وبعدين وصل رد الخيار الأول', exact: true });
+      await expect(example).toBeVisible();
+      await expect(example.locator('bdi code')).toHaveText(['L-B → L-A', 'L-A → L-B', 'L-B → L-A']);
+      await expect(example).toContainText('حتى لو ظل العدد اثنين');
+      await expect(example).toContainText('بعد كل ردّ');
+      await expect(example).toContainText('التخزين لم يُفحص');
+      const link = example.getByRole('link', { name: 'افتح قالب تسجيل ترتيب الردّين', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      const worksheet = page.locator('#qa-evidence-worksheet');
+      await expect(worksheet).toBeFocused();
+      if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+      const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toBeVisible();
+      await expect(field).not.toHaveValue(/L-A|L-B/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
