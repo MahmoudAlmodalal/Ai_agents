@@ -525,3 +525,56 @@ test('an audio help toast waits while hovered or keyboard-focused and does not s
   await expect(toast).toHaveCount(0);
   await expect(opener).toBeFocused();
 });
+
+test('unconfirmed catalog audio times out without losing the written lesson or restarting on its own', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const jobs: SpeechSynthesisUtterance[] = [];
+    let cancellations = 0;
+    Reflect.set(window, 'catalogSpeechTest', { jobs, cancellations: () => cancellations });
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speak(event: SpeechSynthesisUtterance) { jobs.push(event); },
+      cancel() { cancellations += 1; jobs.at(-1)?.dispatchEvent(new Event('error')); },
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/');
+  const opener = page.getByRole('button', { name: 'القارئ الصوتي', exact: true });
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const status = player.getByRole('status');
+  await opener.press('Enter');
+  await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
+  const textLink = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
+  const href = await textLink.getAttribute('href');
+  const beforeCancel = await page.evaluate(() => Reflect.get(window, 'catalogSpeechTest').cancellations());
+  await page.clock.fastForward(13_000);
+  await expect(status).toHaveText('المتصفح ما أكّد بدء الصوت خلال المهلة. جرّب مرة ثانية أو افتح الشرح المكتوب.');
+  await expect(opener).toBeFocused();
+  await expect(textLink).toHaveAttribute('href', href!);
+  await expect(textLink).toBeVisible();
+  const counts = () => page.evaluate(() => {
+    const fixture = Reflect.get(window, 'catalogSpeechTest');
+    return [fixture.jobs.length, fixture.cancellations()];
+  });
+  expect(await counts()).toEqual([1, beforeCancel + 1]);
+  const emit = (index: number, name: string) => page.evaluate(([index, name]) => Reflect.get(window, 'catalogSpeechTest').jobs[index].dispatchEvent(new Event(name)), [index, name] as const);
+  await emit(0, 'start');
+  await expect(status).toContainText('ما أكّد بدء الصوت');
+  const retry = player.getByRole('button', { name: 'جرّب تشغيل القراءة مرة ثانية' });
+  await retry.press('Enter');
+  await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
+  await emit(0, 'end');
+  await expect(status).toHaveText('بانتظار بدء القراءة الصوتية.');
+  await emit(1, 'start');
+  const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
+  await expect(pause).toBeFocused();
+  await page.clock.fastForward(13_000);
+  await expect(pause).toBeFocused();
+  await expect(status).toBeEmpty();
+  expect((await counts())[0]).toBe(2);
+  await textLink.press('Enter');
+  await expect(page).toHaveURL(new RegExp(href! + '$'));
+  await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
+});

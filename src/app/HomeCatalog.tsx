@@ -261,7 +261,8 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // State: Audio TTS
   const [ttsCurrentTopic, setTtsCurrentTopic] = React.useState<HomeCatalogTopic | null>(null);
   const activeUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
-  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'ended' | 'stopped'>('idle');
+  const audioStartTimer = React.useRef<number | undefined>(undefined);
+  const [ttsStatus, setTTSStatus] = React.useState<'idle' | 'pending' | 'playing' | 'paused' | 'failed' | 'start-timeout' | 'ended' | 'stopped'>('idle');
   const [ttsRate, setTtsRate] = React.useState<number>(1.0);
   const [isTTSActive, setIsTTSActive] = React.useState<boolean>(false);
   const audioToggle = React.useRef<HTMLButtonElement>(null);
@@ -287,7 +288,16 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     try { localStorage.setItem('theme', nextDark ? 'dark' : 'light'); } catch { /* Theme remains usable without storage. */ }
   };
 
-  React.useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  const clearAudioStartTimer = React.useCallback(() => {
+    window.clearTimeout(audioStartTimer.current);
+    audioStartTimer.current = undefined;
+  }, []);
+
+  React.useEffect(() => () => {
+    clearAudioStartTimer();
+    activeUtterance.current = null;
+    window.speechSynthesis?.cancel();
+  }, [clearAudioStartTimer]);
 
   // Toggle bookmark handler with persistence
   const handleToggleBookmark = (topicIdOrSlug: string) => {
@@ -639,6 +649,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   // TTS Helper Functions
   const stopTTS = (nextStatus: 'idle' | 'stopped' = 'idle') => {
     activeUtterance.current = null;
+    clearAudioStartTimer();
     if (typeof window !== 'undefined' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
     }
@@ -676,19 +687,31 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
     activeUtterance.current = utterance;
 
     utterance.onstart = () => {
-      if (activeUtterance.current === utterance) setTTSStatus('playing');
+      if (activeUtterance.current !== utterance) return;
+      clearAudioStartTimer();
+      setTTSStatus('playing');
     };
     utterance.onend = () => {
       if (activeUtterance.current !== utterance) return;
       activeUtterance.current = null;
+      clearAudioStartTimer();
       setTTSStatus('ended');
     };
     const fail = () => {
       if (activeUtterance.current !== utterance) return;
       activeUtterance.current = null;
+      clearAudioStartTimer();
       setTTSStatus('failed');
     };
     utterance.onerror = fail;
+    audioStartTimer.current = window.setTimeout(() => {
+      if (activeUtterance.current !== utterance) return;
+      // Invalidate first, since cancel() may synchronously report an error.
+      activeUtterance.current = null;
+      clearAudioStartTimer();
+      setTTSStatus('start-timeout');
+      window.speechSynthesis.cancel();
+    }, 12_000);
 
     try {
       const synthesis = window.speechSynthesis;
