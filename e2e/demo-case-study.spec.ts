@@ -1510,3 +1510,29 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a portrait crop of a desktop recording is not narrow viewport evidence', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-edited-evidence');
+    const summary = page.locator('#demo-edited-evidence');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const sample = page.getByRole('region', { name: 'الفيديو صار عمودي بعد القصّ. هل جرّبنا واجهة الموبايل؟', exact: true });
+    await expect(sample.locator('bdi[dir="ltr"]')).toHaveText(['1280px', '320px']);
+    await expect(sample).toContainText('رحلة الحفظ على شاشة ضيّقة لم تُفحص');
+    await expect(sample).toContainText('تجربة عرض ضيّق بالماوس ما تثبت تجربة لمس حقيقية');
+    const qa = sample.getByRole('link', { name: 'راجع الفرق بين عرض الموبايل وفحص اللمس' });
+    expect((await qa.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const worksheetLink = sample.getByRole('link', { name: 'افتح قالب توثيق عرض المتصفح الفعلي' });
+    await worksheetLink.press('Enter');
+    await expect(page).toHaveURL(/#demo-case-study-worksheet$/);
+    const worksheet = page.locator('#demo-case-study-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/1280px|320px/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
