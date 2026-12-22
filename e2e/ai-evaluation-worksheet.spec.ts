@@ -662,3 +662,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an impossible date can match the source without becoming an approved deadline', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16');
+    const jump = page.locator('a[href="#draft-case-relative-date"]').filter({ hasText: '«بكرا» وتاريخ كتابة الملاحظة' });
+    await jump.press('Enter');
+    const summary = page.locator('#draft-case-relative-date');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'التاريخ منقول حرفيًا. هل هو يوم موجود؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['2027-04-31', '2027-04-30', '2027-05-01']);
+    await expect(example).toContainText('مطابقة النص: نعم؛ صلاحية التقويم: لا');
+    await expect(example).toContainText('لا تبدّله تلقائيًا');
+    await expect(example).toContainText('فحص النموذج والحفظ لم يُنفّذا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق صلاحية التاريخ', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+    const sheet = page.locator('#ai-evaluation-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/2027-04-31|صلاحية التقويم: لا/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
