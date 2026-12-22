@@ -99,21 +99,30 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
   const pending = selected ? sections.find(([id]) => id === selected && id !== saved?.[0]) : undefined;
   const regularSections = sections.filter(([id]) => id.startsWith('reader-'));
   const authoredPlaces = sections.filter(([id]) => !id.startsWith('reader-'));
-  const canChangePlace = () => {
+  const canChangePlace = (action: 'save' | 'clear') => {
     // Re-read at the action, even if the storage event hasn't updated this tab.
     // localStorage offers no atomic compare-and-write across simultaneous tabs.
     const current = getStored();
-    if (current.state !== 'newer' && current.state !== 'unavailable') return true;
+    let notice: string;
+    if (current.state === 'newer') {
+      notice = 'ما تغيّر الموضع: الموضع المحفوظ يخص نسخة أحدث من هذا الدرس.';
+    } else if (current.state === 'unavailable') {
+      notice = 'ما تغيّر الموضع: تعذّر التحقّق منه قبل إجراء التغيير.';
+    } else if (action === 'clear' && current.state === 'saved' && current.anchor !== saved?.[0]) {
+      notice = 'ما انمسح الموضع: الموضع المحفوظ تغيّر قبل المسح. راجع رابط الرجوع الحالي، وإذا بدك تمسحه اضغط «امسح الموضع» مرة ثانية.';
+    } else if (action === 'clear' && current.state === 'empty') {
+      notice = 'ما في موضع محفوظ حاليًا. ما انمسح شيء من هالتبويب.';
+    } else {
+      return true;
+    }
     setStored(current);
-    setMessage(current.state === 'newer'
-      ? 'ما تغيّر الموضع: الموضع المحفوظ يخص نسخة أحدث من هذا الدرس.'
-      : 'ما تغيّر الموضع: تعذّر التحقّق منه قبل إجراء التغيير.');
+    setMessage(notice);
     window.requestAnimationFrame(() => statusRef.current?.focus());
     return false;
   };
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!canChangePlace()) return;
+    if (!canChangePlace('save')) return;
     const section = sections.find(([id]) => id === selected);
     if (!section || !document.getElementById(section[0])) {
       setMessage('اختَر قسمًا موجودًا في هذا الدرس.');
@@ -132,7 +141,7 @@ export function ReaderPlacePicker({ slug, contentVersion, sections }: {
     }
   };
   const clear = () => {
-    if (!canChangePlace()) return;
+    if (!canChangePlace('clear')) return;
     try {
       window.localStorage.removeItem(readerPlaceKey(slug));
       setStored({ state: 'empty' });

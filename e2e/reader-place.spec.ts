@@ -568,3 +568,46 @@ test('home recent cards open the top while the dashboard shortcut exposes only e
   await expect(page.locator('#reader-checklist')).toBeFocused();
   expect((await snapshot([key]))[0]).toBe(before[1]);
 });
+
+test('a stale clear action does not erase a different reading place saved by another tab', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(key => {
+    window.addEventListener('storage', event => {
+      if (event.key === key) event.stopImmediatePropagation();
+    }, true);
+  }, key);
+  await page.goto(route);
+  const picker = page.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+  const summary = picker.locator('summary');
+  await summary.press('Enter');
+  const field = picker.getByRole('combobox');
+  const clear = picker.getByRole('button', { name: 'امسح الموضع' });
+  await field.selectOption('reader-checklist');
+  await picker.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+  await field.selectOption('reader-quiz');
+  const other = await context.newPage();
+  try {
+    await other.goto(route);
+    const second = other.getByRole('region', { name: 'موضع الرجوع في هذا الدرس' });
+    await second.locator('summary').press('Enter');
+    await second.getByRole('combobox').selectOption('reader-explanation');
+    await second.getByRole('button', { name: 'احفظ الموضع' }).press('Enter');
+    const latest = await other.evaluate(key => localStorage.getItem(key), key);
+    expect(latest).toContain('reader-explanation');
+    await expect(picker.getByRole('link', { name: 'تابع من: قائمة التحقق' })).toBeVisible();
+    await clear.press('Enter');
+    await expect(picker.getByRole('status')).toHaveText(/ما انمسح الموضع: الموضع المحفوظ تغيّر/);
+    await expect(picker.getByRole('status')).toBeFocused();
+    await expect(picker.getByRole('link', { name: 'تابع من: الشرح الكامل' })).toBeVisible();
+    await expect(field).toHaveValue('reader-quiz');
+    expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(latest);
+    await clear.press('Enter');
+    await expect(picker.getByRole('status')).toHaveText('انمسح موضع الرجوع فقط.');
+    await expect(summary).toBeFocused();
+    await expect(field).toHaveValue('reader-quiz');
+    expect(await other.evaluate(key => localStorage.getItem(key), key)).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await other.close();
+  }
+});
