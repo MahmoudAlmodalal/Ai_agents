@@ -721,3 +721,32 @@ test('final save success does not close an incident when one operation produced 
     await context.close();
   }
 });
+
+test('fallback acknowledgment does not meet a missed primary-route delivery goal', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-alert-delivery');
+    const summary = page.locator('#incident-example-alert-delivery');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'المناوب أكّد من القناة البديلة. هل الأساسية نجحت؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['10:00', 'ALERT-F4', '10:08', '10:04']);
+    await expect(example).toContainText('لم يتحقّق: وصلت بعد ٨ دقائق');
+    await expect(example).toContainText('التأكيد المربوط بنفس التنبيه وصل بعد ٤ دقائق');
+    await expect(example).toContainText('اترك نتيجتها غير مؤكّدة');
+    await expect(example).toContainText('ما أرسلنا إشعارًا فعليًا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق قناتي التنبيه', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
+    const sheet = page.locator('#incident-runbook-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/ALERT-F4|10:08/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
