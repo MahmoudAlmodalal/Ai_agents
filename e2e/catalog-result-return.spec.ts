@@ -364,3 +364,31 @@ test('leaving a search preview for the lesson or print options restores the orig
   expect(await page.evaluate(() => JSON.stringify([history.state, { ...localStorage }, { ...sessionStorage }]))).not.toContain('درس ٣١');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('favorite buttons identify their own lessons and do not switch the neighboring favorite', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/');
+  const catalog = page.getByRole('group', { name: 'المواضيع', exact: true });
+  const cards = catalog.locator('article.topic-card');
+  const first = cards.nth(0);
+  const second = cards.nth(1);
+  const firstTitle = (await first.getByRole('heading', { level: 3 }).innerText()).trim();
+  const secondTitle = (await second.getByRole('heading', { level: 3 }).innerText()).trim();
+  expect(firstTitle).not.toBe(secondTitle);
+  const firstFavorite = first.getByRole('button', { name: /المفضلة/ });
+  const secondFavorite = second.getByRole('button', { name: /المفضلة/ });
+  const scope = 'المفضلة بتضيف رابط الدرس لقائمتك، وما بتحفظ نسخة للقراءة بدون نت.';
+  await expect(firstFavorite).toHaveAccessibleDescription(`${firstTitle} ${scope}`);
+  await expect(secondFavorite).toHaveAccessibleDescription(`${secondTitle} ${scope}`);
+  for (const button of [firstFavorite, secondFavorite]) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(button).toHaveAttribute('aria-pressed', 'false');
+  }
+  await firstFavorite.press('Enter');
+  await expect(firstFavorite).toHaveAttribute('aria-pressed', 'true');
+  await expect(firstFavorite).toBeFocused();
+  await expect(firstFavorite).toHaveAccessibleDescription(`${firstTitle} ${scope}`);
+  await expect(secondFavorite).toHaveAttribute('aria-pressed', 'false');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

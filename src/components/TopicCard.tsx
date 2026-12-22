@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Clock, BarChart3, MessageSquare, Code2, CheckSquare, Headphones, Volume2, Printer } from 'lucide-react';
@@ -31,6 +31,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
   isBookmarked,
   onToggleBookmark,
 }) => {
+  const titleId = useId();
   return (
     <article className="topic-card group flex flex-col justify-between bg-[var(--bg-surface)] border border-[var(--border-color)] hover:border-[var(--brand-primary)] rounded-2xl p-4 sm:p-5 transition-[border-color,box-shadow] duration-200 ease-out shadow-xs hover:shadow-lg relative">
       {/* Top Header Row */}
@@ -73,7 +74,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
               title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
               aria-label={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
               aria-pressed={isBookmarked}
-              aria-describedby="catalog-bookmark-scope"
+              aria-describedby={`${titleId} catalog-bookmark-scope`}
             >
               <motion.svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -145,7 +146,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
         </div>
 
         {/* 1. Element 1 & 2: Topic Number & Title with Tech Term Tooltips */}
-        <h3 className="text-sm sm:text-base font-bold text-[var(--text-main)] group-hover:text-[var(--brand-primary)] transition-colors leading-snug mb-1 [word-break:normal] break-words">
+        <h3 id={titleId} className="text-sm sm:text-base font-bold text-[var(--text-main)] group-hover:text-[var(--brand-primary)] transition-colors leading-snug mb-1 [word-break:normal] break-words">
           <Link href={`/learn/${topic.slug}`} data-catalog-result={`${topic.slug}:title`}>
             {renderBidiWithTechTerms(topic.title, searchQuery, false)}
           </Link>
