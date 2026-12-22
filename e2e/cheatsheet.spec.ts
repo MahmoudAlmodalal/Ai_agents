@@ -891,3 +891,21 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test.describe('branch history example without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+
+  test('the branch history example separates an older commit from the current tip', async ({ page }) => {
+    await page.goto('/cheatsheet#cheatsheet-handoff');
+    const summary = page.locator('#cheatsheet-remote-history');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example.locator('bdi')).toHaveText(['A', 'B']);
+    await expect(example).toContainText('التعديل A موجود في سجل الفرع وقت الفحص؛ آخر تعديل على الفرع B');
+    await expect(example).toContainText('وجوده ضمن الفرع المقصود لم يُتحقّق منه');
+    await expect(example).toContainText('لا يثبت دمج التعديل أو نشر الموقع');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+});

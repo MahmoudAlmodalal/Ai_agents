@@ -293,6 +293,15 @@ export default function CheatsheetPage() {
             <pre tabIndex={0} aria-label="أمر الحفظ المحلي" aria-describedby="handoff-command-scroll-help" className="mt-2 overflow-x-auto rounded-xl bg-slate-950 p-4 text-left text-xs leading-7 text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="ltr">{localCommitCommand}</pre>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]"><strong className="text-[var(--text-main)]">رفع الفرع خطوة منفصلة:</strong> فقط إذا كان مطلوبًا، راجع المستودع والفرع المقصودين واطلب الإذن قبل الرفع باسم صاحب المشروع. لا يحتاج الفحص أو الحفظ المحلي إلى رفع.</p>
             <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">إذا كان المطلوب تسليم رابط، لا تعتبره جاهزًا لمجرد أن الـcommit محفوظ عندك. إذا تعذّر التحقق من الوصول للمستودع، سجّل «الفرع البعيد لم يُتحقق منه» بدل «تم الرفع» أو «الفرع مش موجود».</p>
+            <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+              <summary id="cheatsheet-remote-history" className={`min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold ${headingJump}`}>رأس الفرع أحدث من تعديلي. هل تعديلي موجود؟</summary>
+              <p className="text-sm leading-7 text-[var(--text-muted)]"><strong>مثال تدريبي:</strong> معرّف تعديلك <bdi dir="ltr"><code>A</code></bdi>، وآخر تعديل على فرع التسليم <bdi dir="ltr"><code>B</code></bdi>. اختلافهم لحاله ما بيثبت إن تعديلك ما انرفع.</p>
+              <dl className="mt-2 grid gap-2 text-sm leading-7 text-[var(--text-muted)]">
+                <div><dt className="font-bold text-[var(--text-main)]">لقيت A في سجل نفس الفرع</dt><dd>اكتب «التعديل A موجود في سجل الفرع وقت الفحص؛ آخر تعديل على الفرع B». إذا المطلوب تسليم الحالة الحالية، افتح المحتوى على B وراجع الملف؛ التعديل اللاحق ممكن يكون غيّره.</dd></div>
+                <div><dt className="font-bold text-[var(--text-main)]">فتح رابط A بس سجل الفرع ما اتفحص</dt><dd>اكتب «رابط التعديل يفتح؛ وجوده ضمن الفرع المقصود لم يُتحقّق منه». لا تبدّل الفرع ولا تعيد الرفع لمجرد اختلاف آخر تعديل.</dd></div>
+              </dl>
+              <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">هذا تحقق قراءة فقط. لا يثبت دمج التعديل أو نشر الموقع، وما فحصنا مستودعًا فعليًا في المثال.</p>
+            </details>
             <Link href="/learn/github-docs-collaboration#github-remote-branch-evidence" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف كيف تتحقّق إن نفس النسخة وصلت للفرع البعيد</Link>
           </section>
         </section>

@@ -36,6 +36,7 @@ test('FAQ suggestions match Arabic phrasing, reordered technical aliases, and pu
   ];
   for (const [phrase, id] of expected) assert.ok(faqMatches(phrase).has(id), phrase);
   assert.deepEqual([...faqMatches('ما لقيت الفرع على githup?')], ['remote-branch']);
+  assert.deepEqual([...faqMatches('رأس الفرع مختلف عن commit المحلي')], ['remote-branch']);
   assert.deepEqual([...faqMatches('رفعت بس الموقع ما تغير')], ['branch-preview']);
   assert.deepEqual([...faqMatches('preview rate limit')], ['branch-preview']);
   assert.deepEqual([...faqMatches('commit بعد الدمج')], ['merge-snapshot']);

@@ -818,3 +818,17 @@ test('holding Enter from the FAQ search focuses without opening or toggling the 
   await expect(answer).not.toHaveAttribute('open', '');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a newer GitHub branch tip does not mean the older commit is absent', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/faq');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
+  await search.fill('رأس الفرع مختلف عن commit المحلي');
+  await search.press('Enter');
+  const question = page.locator('#faq-question-remote-branch');
+  await expect(question).toBeFocused();
+  await question.press('Enter');
+  await expect(question.locator('..')).toContainText('نسختك جزء من سجل الفرع حتى لو مش آخر تعديل');
+  await expect(question.locator('..')).toContainText('فتح رابط الـcommit وحده ما بيثبت إنه ضمن الفرع المقصود');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
