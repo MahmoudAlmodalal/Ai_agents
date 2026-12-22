@@ -334,6 +334,7 @@ test('improved results from a two-change comparison do not identify the cause', 
     await expect(source).toHaveValue(/إذا قارنت جولتين.*نسخة النموذج والبرومبت.*ما تغيّر؛ وما بقي بلا مقارنة/);
     await expect(source).toHaveValue(/إذا اختلفت قائمة الحالات.*معرّفات الحالات المشتركة.*سبب غيابها أو غير مؤكّد.*أثر النقص على قرار القبول/);
     await expect(source).toHaveValue(/الحالة: لم تُختبر/);
+    await expect(source).toHaveValue(/إذا بقي معرّف الحالة وتغيّر نصّها:.*مرجع نسخة المدخل الاصطناعي في كل جولة.*الشرط الذي تغيّر أو لم يتغيّر.*أُعيد الفحص على المدخل نفسه أو لا توجد مقارنة مباشرة/);
     await expect(source).not.toHaveValue(/٦ اقتراحات|٨ من ١٠|٣ من ٤|خَمَّن يومًا|AI-N04/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
