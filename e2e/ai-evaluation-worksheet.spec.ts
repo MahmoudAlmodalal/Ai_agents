@@ -692,3 +692,31 @@ test('an impossible date can match the source without becoming an approved deadl
     await context.close();
   }
 });
+
+test('a valid date shown as a formatting example does not become the assignment deadline', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-source-assignment');
+    const summary = page.locator('#draft-case-source-assignment');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'التاريخ من نفس التعليمات، بس مكتوب كمثال', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['2027-06-04', '2027-06-04']);
+    await expect(example).toContainText('مثال لطريقة الكتابة، مش موعد معتمد');
+    await expect(example).toContainText('خانة فارغة للحالة الأولى، ونفس التاريخ كاقتراح للمراجعة في الثانية');
+    await expect(example).toContainText('ما شغّلنا نموذجًا ولا حفظًا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق تاريخ المثال', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+    const sheet = page.locator('#ai-evaluation-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/2027-06-04/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
