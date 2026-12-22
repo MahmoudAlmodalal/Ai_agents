@@ -1134,3 +1134,31 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an expected-failure label does not confirm a known defect when setup stopped first', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-expected-failure');
+    const summary = page.locator('#qa-proof-expected-failure');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'طلع «فشل متوقّع»، بس هل وصلنا للعيب المعروف؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('SAVE-VALID-B');
+    await expect(example).toContainText('التجهيز تعثّر» و«سلوك الحفظ لم يُنفّذ');
+    await expect(example).toContainText('لا تعتبر العلامة دليل إن العيب المعروف تكرّر أو اختفى');
+    await expect(example).toContainText('الإعادة لم تُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب فصل عائق التجهيز عن العيب', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const sheet = page.locator('#qa-evidence-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/SAVE-VALID-B|التجهيز تعثّر/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
