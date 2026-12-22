@@ -451,6 +451,17 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
                 <h2 id="prompt-build-path" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xl font-black text-[var(--text-main)]">مسار البرومبتات — ابدأ من الخطوة 1</h2>
                 <span className="text-xs text-[var(--text-muted)]">الخطوات المرقّمة: {visibleSteps.length} من {stepCount}</span>
               </div>
+              <details className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
+                <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الخطوة في المسار</summary>
+                <p id="prompt-step-jump-help" className="text-xs leading-6 text-[var(--text-muted)]">بتشوف أرقام الخطوات الظاهرة حاليًا، مش أرقام البرومبت في المصدر. الاختصار بيوصّلك للبطاقة هون بدون ما يفتح نص البرومبت.</p>
+                <ul aria-label="اختصارات الخطوات الظاهرة" aria-describedby="prompt-step-jump-help" className="grid grid-cols-4 gap-1.5 py-3 sm:grid-cols-8">
+                  {visibleSteps.map(prompt => (
+                    <li key={prompt.slug} className="min-w-0">
+                      <a href={`#${promptCatalogCardId(prompt.slug)}`} aria-label={`انتقل لبطاقة الخطوة ${prompt.buildOrder}: ${prompt.titleAr}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{prompt.buildOrder}</bdi></a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
               {view === 'list' ? (
                 <ol className="space-y-2" aria-label="مسار البرومبتات لبناء المشروع خطوة بخطوة">
                   {visibleSteps.map((prompt) => (
