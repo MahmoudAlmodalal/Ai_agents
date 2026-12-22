@@ -773,6 +773,11 @@ test('the list order practice separates membership from order and leaves its evi
     await expect(tie).toContainText('مش مخالفة لقاعدة المواعيد');
     await expect(tie).toContainText('طريقة ترتيب المتساويين غير محدّدة');
     await expect(tie).toContainText('ترتيب المواعيد طابق، وترتيب المتساويين فشل');
+    const reload = example.getByRole('region', { name: 'ما حدّدنا مين أولًا، بس اتفقنا إن الترتيب ما يتغيّر بعد التحديث', exact: true });
+    await expect(reload.locator('bdi[dir="ltr"] code')).toHaveText(['R-X → R-Y', 'R-Y → R-X']);
+    await expect(reload).toContainText('ثبات الترتيب بعد التحديث فشل');
+    await expect(reload).toContainText('المقارنة مع العرض الأول تختبر الثبات فقط');
+    await expect(reload).toContainText('إذا شرط الثبات مش متفق عليه، سجّل التبدّل كملاحظة');
     await expect(example).toContainText('نتائج افتراضية');
     await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب القائمة' }).press('Enter');
     const worksheet = page.locator('#qa-evidence-worksheet');
@@ -782,7 +787,7 @@ test('the list order practice separates membership from order and leaves its evi
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/تسلسل المعرّفات المتوقع والمشاهَد قبل إعادة الترتيب.*نتيجة الوجود ونتيجة الترتيب منفصلتين/);
     await expect(template).toHaveValue(/إذا تساوت قيم الفرز: \[معرّفات السجلات الاصطناعية المتساوية، قاعدة ترتيبها ومصدرها أو غير محدّدة، ترتيب العرض الفعلي، وحكم الفرز الأساسي منفصلًا عن ترتيب المتساويين/);
-    await expect(template).not.toHaveValue(/Q-(10|20|30)|T-[ABC]/);
+    await expect(template).not.toHaveValue(/Q-(10|20|30)|T-[ABC]|R-[XY]/);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' }).press('Enter'),
