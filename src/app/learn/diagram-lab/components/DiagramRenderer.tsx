@@ -391,7 +391,14 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                       {svgContent ? 'التكبير بيغيّر عرض الرسم فقط، مش كود المصدر.' : renderError ? 'التكبير غير متاح لأن المعاينة ما ظهرت.' : 'التكبير متاح بعد ظهور المعاينة.'}
                     </p>
                     {svgContent && <p id={previewScrollHintId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">إذا ما بان كل الرسم، مرّر داخل المعاينة بالسحب أو بأسهم الكيبورد.</p>}
-                    <noscript><p className="text-xs leading-6 text-[var(--text-muted)]">المعاينة والتكبير يحتاجان JavaScript.</p></noscript>
+                    <noscript>
+                      <p className="text-xs leading-6 text-[var(--text-muted)]">المعاينة والتكبير يحتاجان JavaScript.</p>
+                      <details className="mt-2 rounded-lg border border-[var(--border-color)] px-2">
+                        <summary className="min-h-[44px] cursor-pointer py-2 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ مصدر المخطط بدون JavaScript</summary>
+                        <pre dir="ltr" tabIndex={0} aria-label="مصدر المخطط للقراءة" className="max-h-64 overflow-auto rounded-lg bg-[var(--bg-card-subtle)] p-2 font-mono text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><code>{activeCode}</code></pre>
+                        <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(activeCode)}`} download={filename} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نزّل نفس المصدر</a>
+                      </details>
+                    </noscript>
                     <span role="status" aria-label="مقياس المعاينة" className="sr-only">
                       {svgContent && <>مقياس المعاينة: <bdi dir="ltr">{Math.round(zoomLevel * 100)}%</bdi></>}
                     </span>
@@ -418,9 +425,16 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                         </span>
                       </div>
                     ) : renderError ? (
-                      <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs max-w-md text-center">
-                        <p className="font-bold mb-1">تعذر تصيير مخطط Mermaid:</p>
-                        <p className="font-mono text-xs opacity-80">{renderError}</p>
+                      <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs max-w-md" dir="rtl">
+                        <p role="status" className="font-bold mb-1">تعذّرت معاينة مخطط Mermaid. كود المصدر ما تغيّر.</p>
+                        <button type="button" onClick={() => { setActiveTab('code'); tabs.focusTab('code'); }}
+                          className="mt-2 inline-flex min-h-[44px] items-center rounded-md border border-current bg-[var(--bg-surface)] px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          افتح كود المصدر بدل المعاينة
+                        </button>
+                        <details className="mt-2">
+                          <summary className="min-h-[44px] cursor-pointer py-2 font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اعرض تفاصيل الخطأ</summary>
+                          <p dir="auto" className="font-mono text-xs [overflow-wrap:anywhere]">{renderError}</p>
+                        </details>
                       </div>
                     ) : (
                       <div
