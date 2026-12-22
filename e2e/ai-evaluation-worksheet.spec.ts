@@ -720,3 +720,30 @@ test('a valid date shown as a formatting example does not become the assignment 
     await context.close();
   }
 });
+
+test('a parseable JSON date field still needs to meet the explicit null contract', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-format');
+    const summary = page.locator('#draft-case-format');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الرد قابل للقراءة كـ JSON. هل خانة الموعد من النوع الصح؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['null', '"null"']);
+    await expect(example).toContainText('وحقل غائب كليًا');
+    await expect(example).toContainText('العقد في هذا المثال يقبل الحالة الأولى فقط');
+    await expect(example).toContainText('المسار اليدوي ظل شغّال');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق نوع حقل الموعد', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+    const sheet = page.locator('#ai-evaluation-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/العقد في هذا المثال يقبل/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
