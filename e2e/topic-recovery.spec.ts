@@ -14,7 +14,7 @@ for (const route of ['/course-link-that-does-not-exist', '/learn/topic-that-was-
     await expect(page.getByRole('main')).toBeFocused();
 
     const nav = page.getByRole('navigation', { name: 'روابط تساعدك تكمل' });
-    await expect(nav.getByRole('link', { name: /فهرس الموضوعات/ })).toHaveAttribute('href', '/#topics');
+    await expect(nav.getByRole('link', { name: /فهرس الموضوعات/ })).toHaveAttribute('href', '/#catalog-topic-search');
     await expect(nav.getByRole('link', { name: /فهرس محاضرات الإنتاج/ })).toHaveAttribute('href', '/learn/production#lectures');
     await expect(nav.getByRole('link', { name: /مكتبة البرومبتات/ })).toHaveAttribute('href', '/prompts#prompt-catalog');
     await expect(nav.getByRole('link', { name: /خارطة المشروع/ })).toHaveAttribute('href', '/start#project-path');
@@ -494,3 +494,41 @@ test('no-match examples teach the difference between a core lesson and a product
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the 404 cards use concise names and focus exact index destinations (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      const missing = '/learn/not-a-real-course-card';
+      const nav = page.getByRole('navigation', { name: 'روابط تساعدك تكمل' });
+      const targets = [
+        ['فهرس الموضوعات', '/#catalog-topic-search', 'catalog-topic-search', 'قبل أزرار البحث والتصفية'],
+        ['فهرس محاضرات الإنتاج', '/learn/production#lectures', 'lectures', 'المحاضرات ١٤–٢٠'],
+        ['مكتبة البرومبتات', '/prompts#prompt-catalog', 'prompt-catalog', 'الكتالوج'],
+        ['خارطة المشروع', '/start#project-path', 'project-path', 'للمرحلة اللي كنت تشتغل عليها'],
+      ] as const;
+      for (const [name, href, id, description] of targets) {
+        expect((await page.goto(missing))?.status()).toBe(404);
+        await expect(nav.getByRole('link')).toHaveCount(5);
+        const link = nav.getByRole('link', { name, exact: true });
+        await expect(link).toHaveAccessibleDescription(new RegExp(description));
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(href);
+        const target = page.locator(`#${id}`);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      await page.goto(missing);
+      const faq = nav.getByRole('link', { name: 'الأسئلة الشائعة', exact: true });
+      await expect(faq).toHaveAccessibleDescription(/خطوات عملية/);
+      await faq.press('Enter');
+      await expect(page).toHaveURL('/faq');
+      await expect(page.getByRole('heading', { name: 'الأسئلة الشائعة', level: 1 })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

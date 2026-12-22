@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ArrowUpLeft, BookOpen, CircleHelp, Compass, FileText, Layers } from 'lucide-react';
 import { TopicRecoverySearch } from '@/src/components/TopicRecoverySearch';
 import { LEGACY_TOPIC_ID_MAP, TOPIC_SLUG_ALIASES, resolveCanonicalSlug } from '@/src/lib/topicIdentity';
@@ -6,15 +5,16 @@ import { getAllTopics, HISTORICAL_TOPICS, LEGACY_ROUTE_DESTINATIONS } from '@/sr
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
+import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 
 export const metadata = { title: 'الصفحة غير موجودة', description: 'استرجع رابط درس من الفهرس أو ارجع إلى مكتبة البرومبتات أو خارطة المشروع.' };
 
 const recoveryLinks = [
-  { href: '/#topics', title: 'فهرس الموضوعات', detail: 'استعرض الدروس المتاحة أو صفِّها بالفئة.', icon: BookOpen },
-  { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج', detail: 'تصفّح المحاضرات ١٤–٢٠ حتى لو ما بتتذكّر عنوان المحاضرة.', icon: Layers },
-  { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'مكتبة البرومبتات', detail: 'لو الرابط لبرومبت، افتح الكتالوج واختَر النص من جديد.', icon: FileText },
-  { href: '/start#project-path', title: 'خارطة المشروع', detail: 'ارجع للمرحلة اللي كنت تشتغل عليها.', icon: Compass },
-  { href: '/faq', title: 'الأسئلة الشائعة', detail: 'شوف خطوات عملية للمشاكل الشائعة.', icon: CircleHelp },
+  { id: 'topics', href: `/#${HOME_TOPIC_SEARCH_ID}`, title: 'فهرس الموضوعات', detail: 'ابدأ من عنوان الفهرس، قبل أزرار البحث والتصفية وقائمة الدروس.', icon: BookOpen },
+  { id: 'lectures', href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج', detail: 'تصفّح المحاضرات ١٤–٢٠ حتى لو ما بتتذكّر عنوان المحاضرة.', icon: Layers },
+  { id: 'prompts', href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'مكتبة البرومبتات', detail: 'لو الرابط لبرومبت، افتح الكتالوج واختَر النص من جديد.', icon: FileText },
+  { id: 'roadmap', href: '/start#project-path', title: 'خارطة المشروع', detail: 'ارجع للمرحلة اللي كنت تشتغل عليها.', icon: Compass },
+  { id: 'faq', href: '/faq', title: 'الأسئلة الشائعة', detail: 'شوف خطوات عملية للمشاكل الشائعة.', icon: CircleHelp },
 ] as const;
 
 export default function NotFound() {
@@ -43,12 +43,12 @@ export default function NotFound() {
       <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} aliases={aliases} groups={groups} /></div>
       <nav aria-label="روابط تساعدك تكمل" className="mt-4">
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {recoveryLinks.map(({ href, title, detail, icon: Icon }) => <li key={href}>
-            <Link href={href} className="block h-full min-h-[44px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {recoveryLinks.map(({ id, href, title, detail, icon: Icon }) => <li key={id}>
+            <a href={href} aria-labelledby={`recovery-${id}-title`} aria-describedby={`recovery-${id}-detail`} className="block h-full min-h-[44px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               <span className="flex items-center justify-between gap-2 text-[var(--primary)]"><Icon className="h-5 w-5" aria-hidden="true" /><ArrowUpLeft className="h-4 w-4 shrink-0" aria-hidden="true" /></span>
-              <span className="mt-2 block text-sm font-black text-[var(--text-main)]">{title}</span>
-              <span className="mt-1 block text-xs leading-6 text-[var(--text-muted)]">{detail}</span>
-            </Link>
+              <span id={`recovery-${id}-title`} className="mt-2 block text-sm font-black text-[var(--text-main)]">{title}</span>
+              <span id={`recovery-${id}-detail`} className="mt-1 block text-xs leading-6 text-[var(--text-muted)]">{detail}</span>
+            </a>
           </li>)}
         </ul>
       </nav>
