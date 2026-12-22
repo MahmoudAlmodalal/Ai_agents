@@ -62,6 +62,10 @@ const concepts = [
   label, description, anchor: COURSE_GLOSSARY.find(entry => entry.term === term)?.anchor,
 }));
 
+function StartRouteReturn({ routeId }: { routeId: string }) {
+  return <a href={`#shortcut-${routeId}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس المسار بقائمة البداية</a>;
+}
+
 export default function StartPage() {
   const groups = getAllProposedGroups();
   const session = getLearningSession('stitch-to-frontend');
@@ -157,6 +161,7 @@ export default function StartPage() {
                     <a href="/templates#starter-project-context" className="my-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اكتب الافتراض اللي بدك تتحقّق منه في المسودة</a>
                   </details>
                 </section>
+                <StartRouteReturn routeId="start-idea-route" />
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-requirements-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك متطلبات متفق عليها ولسه ما صمّمت الشاشات؟</h3>
@@ -173,6 +178,7 @@ export default function StartPage() {
                   </div>
                   <a href="#shortcut-start-draft-prd" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختيار البداية</a>
                 </section>
+                <StartRouteReturn routeId="start-requirements-route" />
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-design-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">الشاشات معتمدة ولسه ما بلّشت التنفيذ؟</h3>
@@ -193,6 +199,7 @@ export default function StartPage() {
                   <a href="/templates#starter-design-evidence" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة أدلة التصميم وسجّل نطاق الموافقة</a>
                   <a href="#shortcut-start-partial-design" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختيار البداية</a>
                 </section>
+                <StartRouteReturn routeId="start-design-route" />
               </article>
               <article className="flex flex-col items-start gap-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">
                 <h3 id="start-working-route" tabIndex={-1} className="scroll-mt-28 rounded-md font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك ميزة بتشتغل على جهازك؟</h3>
@@ -215,6 +222,7 @@ export default function StartPage() {
                   <p>ثبّت رقم النسخة، واكتب خطوات تشغيلها، وخلي زميل يجرّبها من مجلد جديد ببيانات تجريبية. إذا احتاج منك تلميحًا، سجّل «اشتغل بمساعدة» بدل «الدليل كافي». إذا ما جرّبها زميل، سجّل إن تجربة التسليم لسه ما صارت.</p>
                   <a href="/learn/production/17#clean-start-assisted" className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال تشغيل المشروع بمساعدة</a>
                 </div>
+                <StartRouteReturn routeId="start-working-route" />
               </article>
             </div>
             <section aria-labelledby="start-existing-code-route" className="mt-3 space-y-2 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4">

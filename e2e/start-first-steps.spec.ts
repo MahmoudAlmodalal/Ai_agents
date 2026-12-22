@@ -877,3 +877,48 @@ test('a next action that needs a decision reaches the blank decision log without
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each primary entry returns to its exact choice on a phone (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/start#start-route-title');
+      const choices = page.getByRole('navigation', { name: 'اختصارات حسب مرحلة مشروعك', exact: true });
+      const links = choices.getByRole('link');
+      await expect(links).toHaveCount(5);
+      const paths = [
+        ['start-idea-route', 'docs/PROJECT_CONTEXT.md'],
+        ['start-requirements-route', 'docs/user-flow.md'],
+        ['start-design-route', 'docs/FRONTEND_TASKS.md'],
+        ['start-existing-code-route', 'local-deployment.md'],
+        ['start-working-route', 'qa-evidence.md'],
+      ] as const;
+      for (const [i, [id, file]] of paths.entries()) {
+        const choice = links.nth(i);
+        const cardHeading = page.locator('#' + id);
+        await choice.press('Enter');
+        await expect(page).toHaveURL('/start#' + id);
+        await expect(cardHeading).toBeFocused();
+        const card = cardHeading.locator('..');
+        await expect(card.getByText(file, { exact: true })).toBeVisible();
+        const back = card.getByRole('link', { name: id === 'start-existing-code-route' ? 'ارجع لنفس اختيار البداية' : 'ارجع لنفس المسار بقائمة البداية', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/start#shortcut-' + id);
+        await expect(choice).toBeFocused();
+        await expect(choice).toBeInViewport();
+        if (i < paths.length - 1) {
+          await page.keyboard.press('Tab');
+          await expect(links.nth(i + 1)).toBeFocused();
+        }
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
