@@ -30,7 +30,7 @@ test('lab zoom waits for the actual diagram and gives keyboard focus and feedbac
   await zoomIn.press('Enter');
   await expect(zoomIn).toBeFocused();
   await expect(status).toContainText('120%');
-  await expect(svg.locator('..')).toHaveAttribute('style', /scale\(1\.2\)/);
+  await expect(svg.locator('..')).toHaveAttribute('style', /width:\s*120%/);
   await page.keyboard.press('Tab');
   await expect(zoomOut).toBeFocused();
   await zoomOut.press('Enter');
@@ -57,4 +57,52 @@ test.describe('lab preview without scripts', () => {
     for (const button of await controls.getByRole('button').all()) await expect(button).toBeDisabled();
     await expect(preview.getByRole('status', { name: 'مقياس المعاينة', exact: true })).toBeEmpty();
   });
+});
+
+test('all four SVG edges can be reached inside the lab viewport at maximum zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/learn/diagram-lab#diagram-user-flow');
+  const preview = page.locator('article#diagram-user-flow').getByRole('tabpanel', { name: /المعاينة البصرية/ });
+  const plus = preview.getByRole('button', { name: 'تكبير المخطط', exact: true });
+  const reset = preview.getByRole('button', { name: 'إعادة ضبط المقياس', exact: true });
+  await plus.scrollIntoViewIfNeeded();
+  await expect(plus).toBeEnabled();
+  for (let i = 0; i < 8; i++) await plus.press('Enter');
+  await expect(preview.getByRole('status', { name: 'مقياس المعاينة', exact: true })).toContainText('250%');
+  const canvas = preview.getByRole('region', { name: 'مساحة تمرير المخطط', exact: true });
+  await expect(canvas).toHaveAccessibleDescription(/بالسحب أو بأسهم الكيبورد/);
+  await reset.focus();
+  await page.keyboard.press('Tab');
+  await expect(canvas).toBeFocused();
+  const edges = () => canvas.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    const svg = node.querySelector('svg[id^="mermaid-"]')!.getBoundingClientRect();
+    return {
+      left: svg.left - rect.left,
+      top: svg.top - rect.top,
+      right: rect.left + node.clientWidth - svg.right,
+      bottom: rect.top + node.clientHeight - svg.bottom,
+      maxX: node.scrollWidth - node.clientWidth,
+      maxY: node.scrollHeight - node.clientHeight,
+      x: node.scrollLeft,
+      y: node.scrollTop,
+    };
+  });
+  const start = await edges();
+  expect(start.left).toBeGreaterThanOrEqual(0);
+  expect(start.top).toBeGreaterThanOrEqual(0);
+  expect(start.maxX).toBeGreaterThan(0);
+  expect(start.maxY).toBeGreaterThan(0);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(async () => Math.min((await edges()).x, (await edges()).y)).toBeGreaterThan(0);
+  await expect(canvas).toBeFocused();
+  await canvas.evaluate(node => node.scrollTo(node.scrollWidth, node.scrollHeight));
+  const end = await edges();
+  expect(end.right).toBeGreaterThanOrEqual(-1);
+  expect(end.bottom).toBeGreaterThanOrEqual(-1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await reset.press('Enter');
+  await expect(preview.getByRole('status', { name: 'مقياس المعاينة', exact: true })).toContainText('100%');
+  expect((await edges()).maxX).toBe(0);
 });

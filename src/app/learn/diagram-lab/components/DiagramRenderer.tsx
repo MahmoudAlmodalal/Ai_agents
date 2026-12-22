@@ -66,6 +66,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const copyInFlight = useRef(false);
   const sourceGuideId = React.useId();
   const previewZoomHintId = React.useId();
+  const previewScrollHintId = React.useId();
   const copied = copyStatus?.outcome === 'copied';
   const manualCopy = copyStatus?.outcome === 'manual';
 
@@ -389,6 +390,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                     <p id={previewZoomHintId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
                       {svgContent ? 'التكبير بيغيّر عرض الرسم فقط، مش كود المصدر.' : renderError ? 'التكبير غير متاح لأن المعاينة ما ظهرت.' : 'التكبير متاح بعد ظهور المعاينة.'}
                     </p>
+                    {svgContent && <p id={previewScrollHintId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">إذا ما بان كل الرسم، مرّر داخل المعاينة بالسحب أو بأسهم الكيبورد.</p>}
                     <noscript><p className="text-xs leading-6 text-[var(--text-muted)]">المعاينة والتكبير يحتاجان JavaScript.</p></noscript>
                     <span role="status" aria-label="مقياس المعاينة" className="sr-only">
                       {svgContent && <>مقياس المعاينة: <bdi dir="ltr">{Math.round(zoomLevel * 100)}%</bdi></>}
@@ -397,7 +399,11 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
                   {/* Canvas Area */}
                   <div
-                    className="w-full min-h-[320px] max-h-[500px] overflow-auto p-6 flex items-center justify-center select-none"
+                    className="w-full min-w-0 min-h-[320px] max-h-[500px] overflow-auto p-6 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                    role="region"
+                    aria-label="مساحة تمرير المخطط"
+                    aria-describedby={svgContent ? previewScrollHintId : undefined}
+                    tabIndex={svgContent ? 0 : undefined}
                     dir="ltr"
                   >
                     {!hasApproachedPreview ? (
@@ -418,11 +424,8 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
                       </div>
                     ) : (
                       <div
-                        className="transition-transform duration-150 ease-out origin-center flex items-center justify-center w-full"
-                        style={{
-                          transform: `scale(${zoomLevel})`,
-                          transformOrigin: 'center center',
-                        }}
+                        className="mx-auto [&>svg]:block [&>svg]:h-auto [&>svg]:w-full [&>svg]:!max-w-none"
+                        style={{ width: `${Math.round(zoomLevel * 100)}%` }}
                         dangerouslySetInnerHTML={{ __html: svgContent }}
                       />
                     )}
