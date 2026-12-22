@@ -38,7 +38,7 @@ function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 }
 
-export type CurrentReaderPlaces = Record<string, { version: number; sections: ReaderSection[] }>;
+export type CurrentReaderPlaces = Record<string, { title: string; version: number; sections: ReaderSection[] }>;
 
 const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
@@ -192,6 +192,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
 
   const missingLinkedCopy = !loading && !!linkedLesson && readStatus === 'ready'
     && canSaveOffline === true && !savedTopics.some(topic => topic.slug === linkedLesson);
+  const linkedCatalogTopic = linkedLesson && Object.prototype.hasOwnProperty.call(currentPlaces, linkedLesson)
+    ? currentPlaces[linkedLesson] : undefined;
   const searchTerm = query.trim();
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
@@ -748,12 +750,15 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           }
         }}>
         {missingLinkedCopy && linkedLesson && (
-          <div ref={missingCopyNotice} tabIndex={-1} role="region" aria-labelledby="saved-missing-copy-title" aria-describedby="saved-missing-copy-notice"
+          <div ref={missingCopyNotice} tabIndex={-1} role="region" aria-labelledby="saved-missing-copy-title" aria-describedby={linkedCatalogTopic ? "saved-missing-copy-notice saved-missing-copy-catalog" : "saved-missing-copy-notice"}
             className="mb-4 scroll-mt-28 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             <h2 id="saved-missing-copy-title" className="font-black text-[var(--text-main)]">النسخة المطلوبة مش موجودة هون</h2>
             <p id="saved-missing-copy-notice">ما في نسخة محفوظة تطابق هذا الرابط في ملف المتصفح الحالي. إذا حفظته في ملف ثاني أو على جهاز آخر، ارجع للمكان اللي حفظت منه. الرابط بحدّ ذاته ما بينقل النسخة.</p>
+            {linkedCatalogTopic && <p id="saved-missing-copy-catalog" className="mt-1">
+              عنوان الدرس حسب الفهرس المفتوح: <bdi dir="auto" className="font-bold">{linkedCatalogTopic.title}</bdi>. ظهور العنوان ما يعني إن في نسخة محفوظة هون.
+            </p>}
             {!isOnline && <p role="status" className="mt-1 text-xs">أنت بدون اتصال. إذا بدك تفتح الدرس من الموقع أو تحفظه هون، ارجع للاتصال أولًا.</p>}
-            {isOnline && Object.prototype.hasOwnProperty.call(currentPlaces, linkedLesson) && <>
+            {isOnline && linkedCatalogTopic && <>
               <Link href={`/learn/${linkedLesson}`} prefetch={false} aria-describedby="saved-missing-copy-help"
                 className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 افتح نفس الدرس على الموقع

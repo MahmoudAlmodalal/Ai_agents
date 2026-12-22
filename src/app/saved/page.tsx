@@ -4,13 +4,14 @@ import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { SavedTopicsExperience, type CurrentReaderPlaces } from './SavedTopicsExperience';
 
 export default function SavedTopicsPage() {
-  // The browser gets only current versions and safe destination labels.
+  // The browser gets current titles, versions and safe destination labels.
   // Older saved lessons still take their headings from their verified bundle.
   const currentPlaces: CurrentReaderPlaces = {};
   for (const topic of getAllTopics()) {
     const content = getTopicLearningContent(topic.slug);
     if (!content) continue;
     currentPlaces[topic.slug] = {
+      title: topic.title,
       version: content.contentVersion,
       sections: readerPlacesForTopic(topic, true),
     };

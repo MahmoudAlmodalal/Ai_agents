@@ -2022,6 +2022,9 @@ test.describe('production offline bundles', () => {
     const notice = page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false });
     await expect(notice).toBeVisible();
     const recovery = page.getByRole('region', { name: 'النسخة المطلوبة مش موجودة هون' });
+    const catalogTitle = recovery.locator('#saved-missing-copy-catalog');
+    await expect(catalogTitle.locator('bdi[dir="auto"]')).toHaveText('نمذجة مسارات تدفق المستخدم (User Flow)');
+    await expect(recovery).toHaveAccessibleDescription(/عنوان الدرس حسب الفهرس المفتوح.*ظهور العنوان ما يعني إن في نسخة محفوظة هون/);
     await expect(recovery).toBeFocused();
     await expect(recovery).toBeInViewport();
     await expect(page.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
@@ -2042,6 +2045,7 @@ test.describe('production offline bundles', () => {
     await expect(read).toHaveCount(0);
     await expect(setup).toHaveCount(0);
     await expect(recovery.getByRole('status')).toContainText('أنت بدون اتصال');
+    await expect(catalogTitle).toBeVisible();
     await expect(recovery).toBeFocused();
     await context.setOffline(false);
     await expect(setup).toBeFocused();
@@ -2070,6 +2074,7 @@ test.describe('production offline bundles', () => {
   test('an unknown saved-lesson fragment never creates a dead online destination', async ({ page }) => {
     await page.goto('/saved#saved-lesson-constructor');
     await expect(page.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toBeVisible();
+    await expect(page.locator('#saved-missing-copy-catalog')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'افتح نفس الدرس على الموقع', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'افتح أدوات حفظ نفس الدرس', exact: true })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true })).toBeVisible();
@@ -2090,6 +2095,7 @@ test.describe('production offline bundles', () => {
       await expect(other.locator('#saved-lesson-user-flow-modeling')).toHaveCount(0);
       await expect(other.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toContainText('ملف المتصفح الحالي');
       await expect(other.getByText('ما في نسخة محفوظة تطابق هذا الرابط', { exact: false })).toContainText('الرابط بحدّ ذاته ما بينقل النسخة');
+      await expect(other.locator('#saved-missing-copy-catalog')).toContainText('نمذجة مسارات تدفق المستخدم');
       await expect(page.locator('#saved-lesson-user-flow-modeling')).toBeVisible();
     } finally {
       await separateProfile.close();
