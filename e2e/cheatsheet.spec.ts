@@ -331,6 +331,13 @@ test('a multi-prompt topic offers its additional prompts without changing the qu
   await expect(summary).toBeFocused();
   const list = card.getByRole('list', { name: 'برومبتات مرتبطة في المكتبة' });
   await expect(list.getByRole('link')).toHaveCount(2);
+  const benefits = [];
+  for (const link of await list.getByRole('link').all()) {
+    const benefit = (await link.locator('..').locator('p').innerText()).trim();
+    benefits.push(benefit);
+    await expect(link).toHaveAccessibleDescription(benefit);
+  }
+  expect(benefits[0]).not.toBe(benefits[1]);
   await expect(card).toContainText('للنسخ السريع: خطة Next.js للواجهة فقط');
   await expect(list.getByRole('link', { name: 'اختيار مرحلة التنفيذ التالية' })).toHaveAttribute('href', '/prompts/prompt-26-select-next-implementation-phase');
   const contents = await card.locator('pre').textContent();

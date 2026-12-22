@@ -232,10 +232,10 @@ export default function CheatsheetPage() {
                       <h3 className="text-sm font-black">برومبتات مرتبطة في المكتبة</h3>
                       <ul className="mt-1 space-y-2" aria-label="برومبتات مرتبطة في المكتبة">
                         {additionalPrompts.map((item) => <li key={item.slug} className="min-w-0">
-                          <Link href={`/prompts/${item.slug}`} data-cheatsheet-reference={item.slug} prefetch={false} className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                          <Link href={`/prompts/${item.slug}`} data-cheatsheet-reference={item.slug} prefetch={false} aria-describedby={`cheatsheet-benefit-${topic.slug}-${item.slug}`} className="inline-flex min-h-11 items-center gap-1 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                             {item.titleAr}<span aria-hidden="true">←</span>
                           </Link>
-                          <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">{item.benefit}</p>
+                          <p id={`cheatsheet-benefit-${topic.slug}-${item.slug}`} className="px-1 text-xs leading-6 text-[var(--text-muted)]">{item.benefit}</p>
                         </li>)}
                       </ul>
                     </div>}
