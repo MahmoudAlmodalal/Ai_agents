@@ -301,6 +301,10 @@ test('equal total traffic does not prove recovery during the required peak', asy
     await expect(example).toContainText('٠ فشل من ١٢٠ محاولة موزّعة ٦٠ + ٦٠');
     await expect(example).toContainText('التعافي عند ١٠٠ محاولة في الدقيقة لم يُفحص');
     await expect(example).toContainText('ما صار فحص أداء حقيقي');
+    const builds = details.getByRole('region', { name: 'الإجمالي تحت الحد. هل تعافت كل نسخة واجهة مدعومة؟' });
+    await expect(builds).toContainText('الإجمالي ١ من ١٢٠، حوالي ٠٫٨٣٪');
+    await expect(builds).toContainText('الأقدم سجلت ٥٪');
+    await expect(builds).toContainText('الشرط ما تحقق للنسخة الأقدم');
     const link = example.getByRole('link', { name: 'افتح قالب توثيق التوزيع وقت الذروة' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
@@ -310,6 +314,7 @@ test('equal total traffic does not prove recovery during the required peak', asy
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/إذا اشترط التعافي حجمًا في وقت الذروة: .*إجمالي كل فترة وتوزيع المحاولات داخلها/);
+    await expect(source).toHaveValue(/إذا شمل التعافي أكثر من نسخة واجهة مدعومة:.*العدد والفشل والحدّ لكل نسخة/);
     await expect(source).not.toHaveValue(/١٢٠|٦٠ \+ ٦٠/);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
