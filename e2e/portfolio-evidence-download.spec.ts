@@ -406,3 +406,26 @@ test('reviewer access does not establish that portfolio evidence can be public',
     await context.close();
   }
 });
+
+test('the before-and-after test links to the precise evidence handoff without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-baseline-failures');
+    const question = page.locator('#qa-proof-baseline-failures');
+    if (await question.locator('..').getAttribute('open') === null) await question.press('Enter');
+    const link = question.locator('..').getByRole('link', { name: 'شوف كيف توثّق نتيجة قبل وبعد الإصلاح في ملف الإنجاز', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production#portfolio-retest-evidence');
+    const example = page.locator('#portfolio-retest-evidence');
+    await expect(example).toBeFocused();
+    await expect(example).toBeInViewport();
+    if (await example.locator('..').getAttribute('open') === null) await example.press('Enter');
+    await expect(example.locator('..')).toContainText('التفعيل والحفظ لم يُفحصا في الإعادة');
+    await expect(example.locator('..')).toContainText('نتيجة الإعادة ما بتمسح الفشل الأول');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

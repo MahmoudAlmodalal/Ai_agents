@@ -379,6 +379,7 @@ export function TestLevelPractice() {
         <p><strong>لو نفس المعرّف فشل مرتين؟</strong> قارن نقطة التوقّف والنتيجة المشاهَدة. لو المرشّحة وقفت بخطوة أبكر، لا تقل إن نفس الفشل تكرّر؛ الخطوة الأصلية ممكن ما انشغّلت عليها. ولو رصدت نفس الفشل على النسختين، اذكر إنه كان موجود قبل التعديل ضمن نفس الفحص، مش إنه انحل أو صار آمن تتجاهله.</p>
         <p>التقارير والنتائج هون للتعلّم؛ ما انشغّل فحص على مشروعك.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب المقارنة لكل حالة اختبار</a>
+        <a href="/learn/production#portfolio-retest-evidence" className={`${styles.secondary} no-print mt-2`}>شوف كيف توثّق نتيجة قبل وبعد الإصلاح في ملف الإنجاز</a>
         <BackToQaExamples id="qa-proof-baseline-failures" />
       </details>
       <details className={styles.releaseAnswer}>

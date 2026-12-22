@@ -83,7 +83,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <a href={productionWorksheetPath(18, 'release-report-row-scope')} className={styles.secondary}>راجع فحص صفوف التصدير في محاضرة ١٨</a>
           </details>
           <details className={styles.workshopHelp}>
-            <summary className={styles.jumpTarget}>أعدت الفحص بعد الإصلاح. شو أعرض عن النتيجتين؟</summary>
+            <summary id="portfolio-retest-evidence" className={styles.jumpTarget}>أعدت الفحص بعد الإصلاح. شو أعرض عن النتيجتين؟</summary>
             <p><strong>مثال افتراضي:</strong> الفريق اختبر الوصول لزر «تأكيد» بالكيبورد، بنفس المتصفح ونفس العرض <bdi dir="ltr">320px</bdi> ومن زر فتح المراجعة. في النسخة «أ»، التركيز طلع من المراجعة قبل ما يوصل لـ«تأكيد». في النسخة «ب»، وصل للزر وصار التركيز ظاهر، بس الفريق ما ضغط <kbd dir="ltr">Enter</kbd> وما فحص الحفظ.</p>
             <dl className={styles.concepts}>
               <div><dt>قبل الإصلاح · <bdi dir="ltr"><code>FOCUS-01-A</code></bdi></dt><dd>الوصول لزر «تأكيد» فشل على النسخة «أ». اربط تقرير الفحص الأول بسطر مستقل.</dd></div>
