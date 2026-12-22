@@ -246,3 +246,36 @@ test('Back from a suggested prompt result still offers undo with the exact origi
   await expect(search).toHaveValue('');
   await expect(undo).toHaveCount(0);
 });
+
+test('an exact hidden step can remove only incompatible filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/prompts');
+  const search = page.getByRole('searchbox', { name: 'ابحث في البرومبتات' });
+  const operation = page.getByRole('combobox', { name: 'صفِّ حسب نوع العملية' });
+  const source = page.getByRole('combobox', { name: 'صفِّ حسب نوع المصدر' });
+  const availability = page.getByRole('combobox', { name: 'صفِّ حسب توفر الموضوع المرتبط' });
+  const grid = page.getByRole('button', { name: 'شبكة', exact: true });
+  await grid.press('Enter');
+  await source.selectOption('supplementary');
+  await availability.selectOption('pending');
+  await operation.selectOption('توليد مخطط');
+  await search.fill('٢٦');
+  const reveal = page.getByRole('button', { name: 'شيل الفلاتر اللي مخبّية النتيجة بس', exact: true });
+  await expect(reveal).toHaveAccessibleDescription('الفلاتر اللي مخبّية النتيجة: نوع العملية، توفر الموضوع المرتبط. تقدر تشيلها وتخلي باقي الفلاتر زي ما هي.');
+  expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await search.press('Enter');
+  await expect(reveal).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('٢٦');
+  await expect(operation).toHaveValue('all');
+  await expect(source).toHaveValue('supplementary');
+  await expect(availability).toHaveValue('all');
+  await expect(grid).toHaveAttribute('aria-pressed', 'true');
+  const result = page.locator('#prompt-catalog a[href="/prompts/prompt-31-frontend-phased-implementation-plan"]');
+  await expect(result).toBeVisible();
+  await search.press('Enter');
+  await expect(result).toBeFocused();
+  await expect(page).toHaveURL('/prompts');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

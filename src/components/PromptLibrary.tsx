@@ -171,16 +171,19 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
 
   const searchIndex = useMemo(() => buildPromptSearchIndex(prompts), [prompts]);
   const matchesQuery = useMemo(() => createPromptSearchMatcher(query, searchIndex), [query, searchIndex]);
-  const matchesSelectedFilters = useMemo(() => (prompt: PromptLibraryRecord) => {
-    if (category !== 'all' && prompt.category !== category) return false;
-    if (operation !== 'all' && prompt.operation !== operation) return false;
-    if (sourceGroup !== 'all' && prompt.sourceGroup !== sourceGroup) return false;
-    const hasTopicPage = prompt.topicRefs.some((topic) => topic.availability !== 'pending');
-    const hasPendingTopic = prompt.topicRefs.some((topic) => topic.availability === 'pending');
-    if (topicFilter === 'available' && !hasTopicPage) return false;
-    if (topicFilter === 'pending' && !hasPendingTopic) return false;
-    return true;
+  const selectedFilters = useMemo(() => {
+    const filters: { label: string; matches: (prompt: PromptLibraryRecord) => boolean; clear: () => void }[] = [];
+    if (category !== 'all') filters.push({ label: 'التصنيف', matches: prompt => prompt.category === category, clear: () => setCategory('all') });
+    if (operation !== 'all') filters.push({ label: 'نوع العملية', matches: prompt => prompt.operation === operation, clear: () => setOperation('all') });
+    if (sourceGroup !== 'all') filters.push({ label: 'نوع المصدر', matches: prompt => prompt.sourceGroup === sourceGroup, clear: () => setSourceGroup('all') });
+    if (topicFilter !== 'all') filters.push({
+      label: 'توفر الموضوع المرتبط',
+      matches: prompt => prompt.topicRefs.some(topic => topicFilter === 'pending' ? topic.availability === 'pending' : topic.availability !== 'pending'),
+      clear: () => setTopicFilter('all'),
+    });
+    return filters;
   }, [category, operation, sourceGroup, topicFilter]);
+  const matchesSelectedFilters = useMemo(() => (prompt: PromptLibraryRecord) => selectedFilters.every(filter => filter.matches(prompt)), [selectedFilters]);
   const matchesFilters = useMemo(() => (prompt: PromptLibraryRecord) => matchesQuery(prompt) && matchesSelectedFilters(prompt), [matchesQuery, matchesSelectedFilters]);
 
   const visibleSteps = useMemo(() => buildSteps.filter(matchesFilters), [buildSteps, matchesFilters]);
@@ -189,9 +192,12 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
   const visibleExamples = visibleSupporting.filter((prompt) => prompt.sourceGroup !== 'cheatsheet-core');
   const visibleCount = visibleSteps.length + visibleSupporting.length;
   const hasVisibleSteps = visibleSteps.length > 0;
-  const hasActiveFilters = [category, operation, sourceGroup, topicFilter].some(filter => filter !== 'all');
-  const hiddenMatchCount = visibleCount === 0 && hasActiveFilters && query.trim() ? prompts.filter(matchesQuery).length : 0;
+  const hasActiveFilters = selectedFilters.length > 0;
+  const hiddenMatches = visibleCount === 0 && hasActiveFilters && query.trim() ? prompts.filter(matchesQuery) : [];
+  const hiddenMatchCount = hiddenMatches.length;
   const queryHiddenByFilters = hiddenMatchCount > 0;
+  const blockingFilters = hiddenMatchCount === 1 ? selectedFilters.filter(filter => !filter.matches(hiddenMatches[0])) : [];
+  const canKeepSomeFilters = blockingFilters.length > 0 && blockingFilters.length < selectedFilters.length;
   const suggestions = visibleCount === 0 && !queryHiddenByFilters && query.trim()
     ? ['٢٦', 'SRS', 'ERD'].filter(phrase => {
         const matchesSuggestion = createPromptSearchMatcher(phrase, searchIndex);
@@ -556,7 +562,12 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
             {suggestions.map(phrase => <button key={phrase} type="button" data-prompt-search-recovery="" onClick={() => trySuggestion(phrase)}
               className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] px-3 font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{phrase}</bdi></button>)}
           </div>}
+          {canKeepSomeFilters && <p id="prompt-blocking-filters" className="mt-3 text-sm leading-6 text-[var(--text-muted)]">الفلاتر اللي مخبّية النتيجة: {blockingFilters.map(filter => filter.label).join('، ')}. تقدر تشيلها وتخلي باقي الفلاتر زي ما هي.</p>}
           <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {canKeepSomeFilters && <button type="button" data-prompt-search-recovery="" onClick={() => {
+              blockingFilters.forEach(filter => filter.clear());
+              searchInput.current?.focus();
+            }} aria-describedby="prompt-blocking-filters" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">شيل الفلاتر اللي مخبّية النتيجة بس</button>}
             {queryHiddenByFilters && <button type="button" data-prompt-search-recovery="" onClick={clearFilters} aria-describedby="prompt-no-results-help" className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">اعرض نتائج البحث بدون تصفية</button>}
             {hasActiveFilters && query.trim() && <button type="button" onClick={clearQuery} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">امسح عبارة البحث فقط</button>}
             <button type="button" onClick={resetFilters} className="min-h-[44px] rounded-lg border border-[var(--border-color)] px-4 py-2 text-sm font-bold text-[var(--text-main)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">إعادة ضبط البحث والتصفية</button>
