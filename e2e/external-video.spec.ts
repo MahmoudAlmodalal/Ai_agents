@@ -41,9 +41,11 @@ test.describe('External video resources on Topic reading surfaces', () => {
   });
 
   test('Quick preview modal renders identical honest video candidate and connectivity requirements', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/');
     const card = page.locator('article.topic-card').filter({ hasText: topicTitle }).first();
-    await card.getByRole('button', { name: 'معاينة سريعة' }).click();
+    const preview = card.getByRole('button', { name: 'معاينة سريعة' });
+    await preview.press('Enter');
 
     const modal = page.locator('.modal-container-box');
     await expect(modal).toBeVisible();
@@ -54,6 +56,15 @@ test.describe('External video resources on Topic reading surfaces', () => {
     await expect(videoSection.getByRole('status')).toContainText('مرشح — بانتظار المراجعة');
     await expect(videoSection.getByTestId('external-video-source')).toContainText('YouTube');
     await expect(videoSection.locator('a')).toHaveCount(0);
+    const textLink = modal.getByRole('link', { name: 'تابع للشرح المكتوب بدل الفيديو', exact: true });
+    await expect(textLink).toHaveAttribute('href', topicPath + '#reader-explanation');
+    await expect(textLink).toHaveAccessibleDescription(/مش موقع الفيديو/);
+    expect((await textLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await textLink.press('Enter');
+    await expect(page).toHaveURL(topicPath + '#reader-explanation');
+    await expect(page.locator('#reader-explanation')).toBeFocused();
+    await page.goBack();
+    await expect(preview).toBeFocused();
   });
 
   for (const width of VIEWPORT_WIDTHS) {

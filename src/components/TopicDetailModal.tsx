@@ -564,7 +564,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 
           {/* Rendered HTML Content */}
           <TopicHtmlContent key={topic.slug} html={topic.htmlContent} topic={topic} />
-          {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} />}
+          {learningContent && <TopicLearningActivities key={`${topic.slug}:${learningContent.contentVersion}`} topic={topic} content={learningContent} onOpenFullLesson={onOpenFullLesson} />}
         </div>
 
         {/* Preview neighbors use the course order, not the filtered cards beneath the dialog. */}

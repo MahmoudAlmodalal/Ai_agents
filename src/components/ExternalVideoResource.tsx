@@ -82,7 +82,7 @@ export function ExternalVideoResource({
       </p>
       {unavailable && (
         <p className="mt-1 text-xs text-[var(--text-muted)]">
-          الدرس النصي والتمارين مكتملة ومتاحة دون الحاجة إلى هذا المورد.
+          الفيديو مش شرط لقراءة الشرح المكتوب أو تجربة التمارين المتاحة.
         </p>
       )}
       {state === 'approved' && (

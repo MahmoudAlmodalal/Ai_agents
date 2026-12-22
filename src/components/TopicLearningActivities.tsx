@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ExternalVideoResource } from '@/src/components/ExternalVideoResource';
 import {
   getPracticalAssessment,
@@ -53,10 +54,11 @@ function oldRubricRatings(record: PracticalAssessmentRecord | null, content: Top
   ];
 }
 
-export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false }: {
+export function TopicLearningActivities({ topic, content: authoredContent, readerAnchors = false, onOpenFullLesson }: {
   topic: TopicItem;
   content: TopicLearningContent;
   readerAnchors?: boolean;
+  onOpenFullLesson?: () => void;
 }) {
   // E2E-only injection point that affects only what this browser renders
   // (it never changes the server-rendered content, a saved record, or an award).
@@ -129,15 +131,16 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   React.useEffect(() => {
     if (!ready || !readerAnchors) return;
 
-    // Saved quiz feedback can expand above the rubric or mobile checklist
-    // after the browser's initial fragment jump. Align once after hydration,
-    // without moving focus away from a learner who already started interacting.
+    // Initial client navigation may scroll without moving focus. Saved feedback
+    // can also move a later fragment after hydration. Align only if the reader
+    // has not already focused a different control.
     const fragment = window.location.hash.slice(1);
-    if (fragment !== READER_ANCHORS.quiz && fragment !== READER_ANCHORS.rubric && fragment !== READER_ANCHORS.checklist) return;
+    if (fragment !== READER_ANCHORS.explanation && fragment !== READER_ANCHORS.quiz && fragment !== READER_ANCHORS.rubric && fragment !== READER_ANCHORS.checklist) return;
     const frame = window.requestAnimationFrame(() => {
       if (window.location.hash !== `#${fragment}`) return;
       const target = document.getElementById(fragment);
-      if (!target || (document.activeElement !== document.body && document.activeElement !== target)) return;
+      const active = document.activeElement;
+      if (!target || (active !== document.body && active !== target && active?.id !== 'main-content')) return;
       target.focus({ preventScroll: true });
       target.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'nearest' });
     });
@@ -341,6 +344,16 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             {content.candidateVideos.length > 0 && <a href={`#${READER_ANCHORS.contents}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس الدرس</a>}
           </div>
         </nav>}
+        {!readerAnchors && onOpenFullLesson && content.candidateVideos.length > 0 && (
+          <div className="no-print rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+            <p id={`${instanceId}-video-preview-text`} className="text-sm leading-6 text-[var(--text-muted)]">الفيديو اختياري. الرابط بيفتح الشرح المكتوب في صفحة الدرس، مش موقع الفيديو.</p>
+            <Link href={`/learn/${encodeURIComponent(topic.slug)}#${READER_ANCHORS.explanation}`} prefetch={false} onNavigate={onOpenFullLesson}
+              aria-describedby={`${instanceId}-video-preview-text`}
+              className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              تابع للشرح المكتوب بدل الفيديو
+            </Link>
+          </div>
+        )}
         {content.candidateVideos.length > 0 ? <>
           <p className="text-xs leading-6 text-[var(--text-muted)]">مصادر الفيديو الخارجية تتطلب اتصالاً بالإنترنت ولا تتوفر دون اتصال.</p>
           {content.candidateVideos.map((video) => <ExternalVideoResource

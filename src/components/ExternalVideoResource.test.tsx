@@ -155,7 +155,8 @@ test('unavailable and missing resources have clear states and no outbound action
   const unavailableMarkup = html(unavailable);
   assert.match(unavailableMarkup, /غير متاح/);
   assert.match(unavailableMarkup, /تم تسجيل هذا المورد على أنه غير متاح/);
-  assert.match(unavailableMarkup, /الدرس النصي والتمارين مكتملة ومتاحة دون الحاجة إلى هذا المورد/);
+  assert.match(unavailableMarkup, /الفيديو مش شرط لقراءة الشرح المكتوب أو تجربة التمارين المتاحة/);
+  assert.doesNotMatch(unavailableMarkup, /مكتملة/);
   assert.doesNotMatch(unavailableMarkup, /<a\b/);
 
   assert.equal(getExternalVideoDisplayState(undefined), 'missing');
