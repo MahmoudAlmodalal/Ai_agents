@@ -112,7 +112,17 @@ test('recent lesson cards offer one keyboard stop to read each lesson and a name
   await expect(recent.getByRole('article').getByRole('link')).toHaveCount(2);
   await expect(openSecond).toHaveAttribute('href', '/learn/user-flow-modeling');
   await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'false');
-  await favoriteFirst.press('Enter');
+  await favoriteFirst.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.down('Enter');
+      await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'true');
+    }
+  } finally {
+    await page.keyboard.up('Enter');
+  }
   await expect(favoriteFirst).toBeFocused();
   await expect(favoriteFirst).toHaveAttribute('aria-pressed', 'true');
   await expect(favoriteSecond).toHaveAttribute('aria-pressed', 'false');

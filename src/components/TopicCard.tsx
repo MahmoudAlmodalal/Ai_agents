@@ -65,6 +65,9 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 e.stopPropagation();
                 onToggleBookmark(topic.id, e.currentTarget);
               }}
+              onKeyDown={event => {
+                if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
+              }}
               type="button"
               className={`size-[44px] shrink-0 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative z-10 ${
                 isBookmarked

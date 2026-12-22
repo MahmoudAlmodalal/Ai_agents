@@ -384,7 +384,20 @@ test('favorite buttons identify their own lessons and do not switch the neighbor
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(button).toHaveAttribute('aria-pressed', 'false');
   }
+  await firstFavorite.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(firstFavorite).toHaveAttribute('aria-pressed', 'true');
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.down('Enter');
+      await expect(firstFavorite).toHaveAttribute('aria-pressed', 'true');
+    }
+  } finally {
+    await page.keyboard.up('Enter');
+  }
   await firstFavorite.press('Enter');
+  await expect(firstFavorite).toHaveAttribute('aria-pressed', 'false');
+  await firstFavorite.press('Space');
   await expect(firstFavorite).toHaveAttribute('aria-pressed', 'true');
   await expect(firstFavorite).toBeFocused();
   await expect(firstFavorite).toHaveAccessibleDescription(`${firstTitle} ${scope}`);

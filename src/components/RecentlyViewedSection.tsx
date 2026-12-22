@@ -180,6 +180,9 @@ export const RecentlyViewedSection: React.FC<RecentlyViewedSectionProps> = ({
 
                   <button
                     onClick={() => onToggleBookmark(topic.slug || topic.id)}
+                    onKeyDown={event => {
+                      if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
+                    }}
                     type="button"
                     title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
                     aria-label={`المفضلة: ${topic.title}`}
