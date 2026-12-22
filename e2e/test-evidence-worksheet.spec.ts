@@ -1037,3 +1037,30 @@ test('the sort direction label does not establish the order of displayed records
     await context.close();
   }
 });
+
+test('a longer diagnostic wait does not turn a missed deadline into a pass', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-retry');
+    const summary = page.locator('#qa-proof-retry');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'زدنا وقت الانتظار وظهر الصف. هل نجح نفس الشرط؟' });
+    await expect(example).toContainText('ظهر بعد أربع ثوانٍ');
+    await expect(example).toContainText('شرط الثانيتين لم يتحقّق');
+    await expect(example).toContainText('فحص وجود السجل في التخزين غير منفّذ');
+    const jump = example.getByRole('link', { name: 'افتح قالب توثيق المهلة ووقت الرصد' });
+    expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await jump.press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا مدّدت مدة الرصد للتشخيص:.*حدّ القبول المعتمد.*وحكم الشرط الأصلي منفصلًا/);
+    await expect(field).not.toHaveValue(/ظهر بعد أربع ثوانٍ/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
