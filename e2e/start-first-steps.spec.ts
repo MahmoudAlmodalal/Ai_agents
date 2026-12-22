@@ -922,3 +922,41 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a blocked first action keeps its verdict unset and leads to the exact QA example (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#start-next-action');
+      const summary = page.locator('#start-next-action');
+      const card = summary.locator('..');
+      if (!javaScriptEnabled && await card.getAttribute('open') === null) await summary.press('Enter');
+      const example = card.getByRole('region', { name: 'المحاولة وقفت قبل ما تجرّب الإجراء؟', exact: true });
+      await expect(example).toContainText('إرسال الطلب لم يُنفّذ');
+      await expect(example).toContainText('نتيجة الإرسال لسه غير معروفة');
+      await expect(example).toContainText('مش تبديله بحساب مشرف أو استخدام حساب حقيقي');
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        card.getByRole('link', { name: 'نزّل بطاقة خطوتك الجاية', exact: true }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('course-next-action.txt');
+      const source = readFileSync(await download.path(), 'utf8');
+      expect(source).toContain('إذا توقّفت قبل الفحص: آخر خطوة تمت، العائق، وما يلزم لإعادة المحاولة: ____________________');
+      expect(source).toContain('ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد');
+      expect(source).not.toContain('حساب الطالب التجريبي');
+      const link = example.getByRole('link', { name: 'شوف مثال توثيق عائق قبل الفحص', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-blocked-setup');
+      const target = page.locator('#qa-proof-blocked-setup');
+      await expect(target).toBeFocused();
+      const panel = target.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await target.press('Enter');
+      await expect(panel.getByText(/النتيجة غير معروفة، مش «الحفظ فشل» ولا «نجح»/)).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}

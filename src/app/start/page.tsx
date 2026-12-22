@@ -10,7 +10,7 @@ import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
 import { getLearningSession } from '@/src/lib/learningSessions';
 import { getLearningStageSummaries, projectGroupAnchor } from '@/src/lib/learningStageMap';
-import { CLEAN_START_WORKSHEET_ID, productionWorksheetPath, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { CLEAN_START_WORKSHEET_ID, productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 
 export const metadata = coursePageMetadata(
@@ -41,6 +41,7 @@ const nextActionCard = [
   'الدليل اللي رح أراجعه بعدها: ____________________',
   'إذا الخطوة قرار: السؤال أو القرار، ومصدر الموافقة إن وُجد: ____________________',
   'ما شاهدته فعلًا: لم تُنفّذ الخطوة بعد',
+  'إذا توقّفت قبل الفحص: آخر خطوة تمت، العائق، وما يلزم لإعادة المحاولة: ____________________',
   '',
 ].join('\n');
 
@@ -306,6 +307,12 @@ export default function StartPage() {
                   <a href="/templates#starter-decisions-log" aria-describedby="start-action-decision-scope" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجل القرارات للخطوة الجاية</a>
                 </li>
               </ul>
+              <section aria-labelledby="start-next-action-blocker" className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+                <h3 id="start-next-action-blocker" className="font-bold text-[var(--text-main)]">المحاولة وقفت قبل ما تجرّب الإجراء؟</h3>
+                <p className="mt-1"><strong>مثال تدريبي:</strong> فتحت صفحة الدخول في بيئة الاختبار، بس حساب الطالب التجريبي ما كان جاهز. ما وصلت لنموذج الطلب ولا ضغطت «إرسال».</p>
+                <p className="mt-1">سجّل «تعذّر تجهيز الحساب؛ إرسال الطلب لم يُنفّذ». صفحة الدخول هي آخر خطوة شفتها؛ نتيجة الإرسال لسه غير معروفة. الخطوة الجاية تأمين حساب اختبار بالدور المطلوب، مش تبديله بحساب مشرف أو استخدام حساب حقيقي. إذا جرّبت بعدها، سجّل الفحص الجديد منفصلًا.</p>
+                <a href={productionWorksheetPath(15, QA_BLOCKED_SETUP_EXAMPLE_ID)} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال توثيق عائق قبل الفحص</a>
+              </section>
             </div>
           </details>
         </section>
