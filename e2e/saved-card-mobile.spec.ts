@@ -182,6 +182,14 @@ test('long saved titles and offline actions fit phones, tablets and desktop', as
   await expect(search).toHaveValue('ai-coding-agent');
   await expect(sort).toHaveValue('course');
   await expect(version.locator('bdi')).toHaveText(versionNumber);
+  await library.getByRole('link', { name: 'ليش رابط «تابع من» مش ظاهر؟', exact: true }).press('Enter');
+  const readingGuide = page.locator('#saved-reading-place-guide');
+  await expect(readingGuide).toBeFocused();
+  await readingGuide.locator('..').getByRole('link', { name: 'ارجع لقائمة الدروس بعد شرح موضع القراءة', exact: true }).press('Enter');
+  await expect(library).toBeFocused();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue('ai-coding-agent');
+  await expect(sort).toHaveValue('course');
   await search.focus();
   await page.keyboard.down('Enter');
   await expect(read).toBeFocused();

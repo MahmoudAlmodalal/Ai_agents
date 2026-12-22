@@ -41,6 +41,17 @@ for (const mode of ['disabled', 'blocked files'] as const) {
       await offlineGuide.locator('..').getByRole('link', { name: 'ارجع لقائمة المحفوظات', exact: true }).press('Enter');
       await expect(page).toHaveURL('/saved#saved-local-library');
       await expect(area).toBeFocused();
+      const readingGuideLink = area.getByRole('link', { name: 'ليش رابط «تابع من» مش ظاهر؟', exact: true });
+      expect((await readingGuideLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await readingGuideLink.press('Enter');
+      await expect(page).toHaveURL('/saved#saved-reading-place-guide');
+      const readingGuide = page.locator('#saved-reading-place-guide');
+      await expect(readingGuide).toBeFocused();
+      const readingPanel = readingGuide.locator('..');
+      if (await readingPanel.getAttribute("open") === null) await readingGuide.press("Enter");
+      await expect(readingPanel.getByText(/غياب الاختصار لحاله ما يعني إن الموضع انمسح/)).toBeVisible();
+      await readingPanel.getByRole('link', { name: 'ارجع لقائمة الدروس بعد شرح موضع القراءة', exact: true }).press('Enter');
+      await expect(area).toBeFocused();
       await expect(area).toHaveAttribute('aria-busy', 'false');
       await expect(area.getByRole('heading', { name: 'فحص المحفوظات ما بلّش بعد' })).toBeVisible();
       await expect(area).toContainText('عرض القائمة يحتاج JavaScript');

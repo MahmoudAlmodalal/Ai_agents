@@ -45,6 +45,7 @@ const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 const SAVED_LIBRARY_ID = 'saved-local-library';
 const SAVED_OFFLINE_GUIDE_ID = 'saved-offline-guide';
 const SAVED_VERSION_GUIDE_ID = 'saved-version-guide';
+const SAVED_READING_PLACE_GUIDE_ID = 'saved-reading-place-guide';
 const savedTimeFormat = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
 
 function SavedCopyTime({ timestamp, verified }: { timestamp: number; verified: boolean }) {
@@ -671,9 +672,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبطاقات الدروس وقارن الإصدار</a>
             </details>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
-              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
+              <summary id={SAVED_READING_PLACE_GUIDE_ID} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
               <p className="leading-6">الاختصار بيظهر لما تكون حافظ موضع قراءة، ونقدر نتأكّد إن القسم موجود في النسخة اللي بتفتحها. عند الاتصال ممكن يختفي إذا إصدار الموقع مختلف عن المحفوظ. غياب الاختصار لحاله ما يعني إن الموضع انمسح. بتقدر تختار «قراءة الدرس» وتلاقي القسم من فهرسه.</p>
               <p className="mt-2 pb-3 leading-6">لتغيّر الموضع، افتح الدرس، اختَر قسمًا واضغط «احفظ الموضع». الاختيار بدون حفظ ما بيغيّر الرابط. إذا حفظته من تبويب ثاني في نفس ملف المتصفح، الاختصار هون بيتحدّث بدون ما يمسح بحثك.</p>
+              <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لقائمة الدروس بعد شرح موضع القراءة</a>
             </details>
             <div ref={connectionStatus} tabIndex={-1} role="status" aria-label="حالة الاتصال للمساعدة" className="mt-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
               {!isOnline && <p className="text-sm leading-6 text-[var(--text-muted)]">المتصفح حالياً بدون اتصال. بتقدر تقرأ النسخ اللي ظهرت كمحفوظة؛ صفحات المساعدة وحفظ درس جديد أو تحديث نسخته تحتاج اتصالًا.</p>}
@@ -898,6 +900,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         )}
         <a href={`#${SAVED_OFFLINE_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح دليل تجربة الدرس بدون نت</a>
         <a href={`#${SAVED_VERSION_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 ms-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح أرقام الإصدار</a>
+        <a href={`#${SAVED_READING_PLACE_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 ms-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش رابط «تابع من» مش ظاهر؟</a>
         {!localCheckStarted ? (
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
             <h2 className="font-black text-[var(--text-main)]">فحص المحفوظات ما بلّش بعد</h2>
