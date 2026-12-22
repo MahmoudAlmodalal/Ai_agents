@@ -2347,3 +2347,24 @@ test('tool search examples replace the phrase without resetting the selected sta
   await expect(page).toHaveURL('/tools');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('the empty agent list lets learners edit the current phrase without clearing filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  const design = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  await cli.press('Enter');
+  await design.press('Enter');
+  await search.fill('no-agent-example-xyz');
+  const edit = page.locator('#agent-directory-results').getByRole('button', { name: 'عدّل عبارة البحث بدون مسحها', exact: true });
+  expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await edit.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await expect(search).toHaveValue('no-agent-example-xyz');
+  await expect(cli).toHaveAttribute('aria-pressed', 'true');
+  await expect(design).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/tools');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

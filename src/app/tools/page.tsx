@@ -273,6 +273,7 @@ export default function ToolsPage() {
                   : <>اقتراح الخطوة التالية: ما في نتائج مطابقة حتى في الفئات الأخرى. جرّب تعديل عبارة البحث أو امسحها.</>}
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-3">
+                {queryWords.length > 0 && <ToolsSearchReturn searchRef={directorySearch} resultList="الوكلاء" edit />}
                 {queryWords.length > 0 && (
                   <button
                     type="button"
