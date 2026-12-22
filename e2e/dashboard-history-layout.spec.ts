@@ -69,7 +69,8 @@ test('historical dashboard records remain readable on a 320px phone', async ({ p
   await olderRecord.press('Enter');
   await expect(rubric).toBeFocused();
   await expect(rubric).toContainText('لا توجد أحكام حالية على المعايير');
-  const history = rubric.getByText('أحكام محفوظة لإصدارات أقدم (1)', { exact: true });
+  const history = rubric.locator('summary').filter({ hasText: 'أحكام محفوظة لإصدارات أقدم (1)' });
+  await expect(history).toHaveAccessibleName(/^أحكام محفوظة لإصدارات أقدم \(1\)\s*:\s*اختيار فكرة المشروع/);
   expect((await history.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await history.press('Enter');
   await expect(history).toBeFocused();
@@ -429,5 +430,37 @@ test('the dashboard orders practical self-assessments by instant and keeps origi
   await expect(rows.first().locator('time')).toHaveAttribute('datetime', later.updatedAt);
   await expect(rows.last().locator('time')).toHaveAttribute('datetime', earlier.updatedAt);
   expect(await page.evaluate(key => localStorage.getItem(key) === Reflect.get(window, 'expectedAssessmentFixture'), key)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('two historical assessment controls identify which lesson they open and leave records unchanged', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const key = 'ai-agents-practical-assessments-v1';
+  const slugs = ['project-idea-mvp', 'discovery-grill-me'];
+  const date = '2026-10-19T12:00:00.000Z';
+  const source = JSON.stringify({ schemaVersion: 1, byTopic: Object.fromEntries(slugs.map(slug => [slug, {
+    topicSlug: slug, assessmentId: 'previous-practice-assessment', assessmentVersion: 1, scaleId: 'old-judgment-scale', scaleVersion: 1,
+    criteria: [{ criterionId: `old-criterion-${slug}`, criterionVersion: 1 }],
+    ratings: [], history: [{ criterionId: `old-criterion-${slug}`, criterionVersion: 1, scaleId: 'old-judgment-scale', scaleVersion: 1, ratingId: 'needs-evidence', ratedAt: date }],
+    updatedAt: date, selfAssessment: true, previewOnly: true,
+  }])) });
+  await page.addInitScript(({ key, source }) => localStorage.setItem(key, source), { key, source });
+  await page.goto('/dashboard');
+  const rows = page.getByTestId('practical-assessment-row');
+  await expect(rows).toHaveCount(2);
+  const controls = rows.locator('summary');
+  await expect(controls).toHaveCount(2);
+  for (const slug of slugs) {
+    const row = rows.filter({ has: page.locator(`a[href="/learn/${slug}"]`) });
+    const title = await row.locator(`a[href="/learn/${slug}"]`).innerText();
+    const control = row.locator('summary');
+    await expect(control).toHaveAccessibleName(`أحكام محفوظة لإصدارات أقدم (1) : ${title.trim()}`);
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await control.press('Enter');
+    await expect(control).toBeFocused();
+    await expect(row.getByText(`old-criterion-${slug}`, { exact: true })).toBeVisible();
+    await expect(row.getByText(`old-criterion-${slugs.find(other => other !== slug)}`, { exact: true })).toHaveCount(0);
+  }
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(source);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
