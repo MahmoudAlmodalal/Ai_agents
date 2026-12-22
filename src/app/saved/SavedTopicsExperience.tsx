@@ -153,6 +153,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const searchInput = useRef<HTMLInputElement>(null);
   const searchRetry = useRef<HTMLButtonElement>(null);
   const noMatchReset = useRef<HTMLButtonElement>(null);
+  const noMatchPanel = useRef<HTMLDivElement>(null);
+  const noMatchNetworkNotice = useRef<HTMLParagraphElement>(null);
+  const displacedNoMatchHref = useRef<string | null>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const clearDialog = useRef<HTMLDialogElement>(null);
   const clearCancel = useRef<HTMLButtonElement>(null);
@@ -363,6 +366,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
       if (active instanceof HTMLAnchorElement) {
         if (!online && connectionHelp.current?.contains(active)) displacedHelpHref.current = active.getAttribute('href');
         if (!online && missingCopyNotice.current?.contains(active)) displacedMissingCopyHref.current = active.getAttribute('href');
+        if (!online && noMatchPanel.current?.contains(active) && active.hasAttribute('data-saved-no-match-online')) {
+          displacedNoMatchHref.current = active.getAttribute('href');
+        }
         const part = savedReadingParts.find(kind => active.hasAttribute(savedReadingAttribute(kind)));
         const shortcutSlug = part ? active.getAttribute(savedReadingAttribute(part)) : null;
         displacedLessonSlug.current = (online
@@ -409,6 +415,20 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         if (active === missingCopyNotice.current) {
           Array.from(missingCopyNotice.current?.querySelectorAll('a') ?? [])
             .find(link => link.getAttribute('href') === missingCopyHref)?.focus();
+        }
+      }
+    }
+    const noMatchHref = displacedNoMatchHref.current;
+    if (noMatchHref) {
+      if (!isOnline) {
+        if (active === document.body || active === document.documentElement) noMatchNetworkNotice.current?.focus();
+        else displacedNoMatchHref.current = null;
+      } else {
+        displacedNoMatchHref.current = null;
+        if (active === noMatchNetworkNotice.current) {
+          const destination = Array.from(noMatchPanel.current?.querySelectorAll<HTMLAnchorElement>('a[data-saved-no-match-online]') ?? [])
+            .find(link => link.getAttribute('href') === noMatchHref);
+          destination?.focus();
         }
       }
     }
@@ -920,7 +940,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             )}
           </div>
         ) : matchedTopics.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
+          <div ref={noMatchPanel} className="rounded-2xl border border-dashed border-[var(--border-color)] bg-[var(--bg-surface)] p-6 text-center">
             <h2 className="font-bold text-[var(--text-main)]">
               {readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
             </h2>
@@ -940,20 +960,22 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 <p id="saved-exact-lesson-help" className="text-xs leading-6 text-[var(--text-muted)]">{isOnline
                   ? 'الرابط بيفتح أدوات الحفظ فقط؛ لازم تضغط «حفظ للمطالعة بدون إنترنت» وتنتظر التأكيد.'
                   : 'اتصل بالإنترنت عشان تفتح أدوات حفظ هذا الدرس. ظهور اسمه هون مش معناه إنك تقدر تقرأه بدون نت.'}</p>
-                {isOnline && <a href={`/learn/${encodeURIComponent(exactUnsavedCatalogLesson[0])}#${READER_ANCHORS.saveTools}`}
+                {isOnline && <a data-saved-no-match-online href={`/learn/${encodeURIComponent(exactUnsavedCatalogLesson[0])}#${READER_ANCHORS.saveTools}`}
                   aria-describedby="saved-exact-lesson-help"
                   className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح أدوات حفظ الدرس المطابق
                 </a>}
               </div>
             )}
-            {isOnline ? (
-              <a href="/learn" className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+            {isOnline && (
+              <a data-saved-no-match-online href="/learn" className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 تصفّح فهرس الدورة على الموقع
               </a>
-            ) : (
-              <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">لفتح فهرس الدورة، اتصل بالإنترنت أولًا.</p>
             )}
+            <p ref={noMatchNetworkNotice} tabIndex={-1}
+              className={isOnline ? 'sr-only focus:not-sr-only' : 'mt-3 rounded-md text-xs leading-6 text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]'}>
+              {isOnline ? 'رجع الاتصال. تقدر تفتح روابط الموقع.' : 'لفتح فهرس الدورة، اتصل بالإنترنت أولًا.'}
+            </p>
           </div>
         ) : (
           <div className="grid gap-4">

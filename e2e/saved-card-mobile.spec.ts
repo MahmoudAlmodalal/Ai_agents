@@ -413,7 +413,31 @@ test('an exact unsaved lesson number points to save tools only while online', as
   expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(search).toHaveValue('درس ۰۳۱');
 
+  const notice = page.getByText('لفتح فهرس الدورة، اتصل بالإنترنت أولًا.', { exact: true });
+  await direct.focus();
   await context.setOffline(true);
+  await expect(notice).toBeFocused();
+  await expect(notice).toBeInViewport();
+  await context.setOffline(false);
+  await expect(direct).toBeFocused();
+
+  const catalog = page.getByRole('link', { name: 'تصفّح فهرس الدورة على الموقع', exact: true });
+  await catalog.focus();
+  await context.setOffline(true);
+  await expect(notice).toBeFocused();
+  await context.setOffline(false);
+  await expect(catalog).toBeFocused();
+
+  await direct.focus();
+  await context.setOffline(true);
+  await expect(notice).toBeFocused();
+  await search.focus();
+  await context.setOffline(false);
+  await expect(direct).toBeVisible();
+  await expect(search).toBeFocused();
+  await context.setOffline(true);
+  await expect(notice).toBeVisible();
+  await expect(search).toBeFocused();
   expect((await page.reload())?.fromServiceWorker()).toBe(true);
   await expect(page.locator(id)).toBeVisible();
   await search.fill('درس ۰۳۱');
