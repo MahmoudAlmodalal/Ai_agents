@@ -178,7 +178,7 @@ for (const javaScriptEnabled of [true, false]) {
       const target = page.locator('#step-verify');
       await expect(target).toBeFocused();
       const step = target.locator('..');
-      if (await step.getAttribute('open') === null) await target.press('Enter');
+      if (!javaScriptEnabled && await step.getAttribute('open') === null) await target.press('Enter');
       await expect(step.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد نفس التجربة بعد التعديل/);
       if (javaScriptEnabled) await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -262,4 +262,38 @@ test('a required second device is part of the first scope, not a promise based o
   } finally {
     await context.close();
   }
+});
+
+test('the retest link opens its step before a delayed fragment notification', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    window.addEventListener('hashchange', event => {
+      if (location.hash !== '#step-verify' || document.documentElement.dataset.releaseVerifyHash === 'yes') return;
+      event.stopImmediatePropagation();
+      document.documentElement.dataset.verifyHashDelayed = 'yes';
+    }, true);
+  });
+  await page.goto('/learn/production/start#starter-same-title-wrong-deadline');
+  const progress = page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' });
+  await expect(progress).toHaveAttribute('value', '0');
+  const question = page.locator('#starter-same-title-wrong-deadline');
+  await question.press('Enter');
+  const action = question.locator('..').getByRole('link', { name: 'طبّق إعادة الاختبار على ميزتك', exact: true });
+  await action.press('Enter');
+  await expect(page).toHaveURL('/learn/production/start#step-verify');
+  await expect(page.locator('html')).toHaveAttribute('data-verify-hash-delayed', 'yes');
+  const heading = page.locator('#step-verify');
+  await expect(heading).toBeFocused();
+  const step = heading.locator('..');
+  await expect(step).toHaveAttribute('open', '');
+  const text = step.getByRole('textbox', { name: 'نص البرومبت' });
+  await expect(text).toHaveValue(/أعد نفس التجربة بعد التعديل/);
+  await text.focus();
+  await page.evaluate(() => {
+    document.documentElement.dataset.releaseVerifyHash = 'yes';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  });
+  await expect(text).toBeFocused();
+  await expect(progress).toHaveAttribute('value', '0');
+  await expect(page.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).not.toBeChecked();
 });

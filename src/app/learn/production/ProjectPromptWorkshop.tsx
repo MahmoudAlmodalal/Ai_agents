@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, WORKSHOP_MARK_SCOPE, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
@@ -203,12 +204,28 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         }
       });
     };
+    function openStepBeforeAnchorNavigation(event: MouseEvent) {
+      if (!ready || event.defaultPrevented || event.button !== 0 ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+      const destination = new URL(link.href);
+      if (destination.origin !== window.location.origin || destination.pathname !== window.location.pathname ||
+          destination.search !== window.location.search) return;
+      const id = beginnerIds.find(item => destination.hash === `#step-${item}`);
+      if (!id) return;
+      // Native fragment navigation may focus a summary before hashchange runs.
+      // Open the linked step while preserving native history and focus.
+      flushSync(() => setActive(id));
+    }
+    document.addEventListener('click', openStepBeforeAnchorNavigation);
     window.addEventListener('hashchange', followStepLink);
     return () => {
+      document.removeEventListener('click', openStepBeforeAnchorNavigation);
       window.removeEventListener('hashchange', followStepLink);
       window.cancelAnimationFrame(frame);
     };
-  }, [guided]);
+  }, [guided, ready]);
 
   useEffect(() => {
     if (!guided) return;
