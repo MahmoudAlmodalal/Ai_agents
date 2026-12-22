@@ -1004,3 +1004,47 @@ test('a saved configuration value does not prove that both report paths applied 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`release drill shortcuts focus the question without revealing its answer (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18');
+      const nav = page.getByRole('navigation', { name: 'اختصارات حالات تمرين الإصدار', exact: true });
+      const links = nav.getByRole('link');
+      await expect(links).toHaveCount(4);
+      await expect(links).toHaveText(['1. اختبار الحفظ', '2. فتح الرئيسية', '3. خطة التراجع', '4. اختبار مستبعَد']);
+      for (const [index, link] of (await links.all()).entries()) {
+        const fragment = (await link.getAttribute('href'))!;
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL('/learn/production/18' + fragment);
+        const heading = page.locator(fragment);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        const card = heading.locator('..');
+        const disclosure = card.locator('details');
+        await expect(disclosure).not.toHaveAttribute('open');
+        await page.keyboard.press('Tab');
+        await expect(disclosure.locator('summary')).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(disclosure).toHaveAttribute('open', '');
+        const back = card.getByRole('link', { name: 'ارجع لاختصار الحالة', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(link).toBeFocused();
+        await expect(disclosure).toHaveAttribute('open', '');
+        if (index < 3) {
+          await page.keyboard.press('Tab');
+          await expect(links.nth(index + 1)).toBeFocused();
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(nav).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

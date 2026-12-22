@@ -7,24 +7,32 @@ import styles from './production.module.css';
 
 const cases = [
   {
+    id: 'release-exercise-build-save',
+    shortcut: 'اختبار الحفظ',
     title: 'البناء نجح لكن اختبار الحفظ فشل',
     evidence: 'تقرير التشغيل يقول إن البناء نجح، بس اختبار إضافة الواجب فشل قبل النشر على بيئة التجربة.',
     decision: 'أوقف الإصدار قبل النشر.',
     reasoning: 'راجع فشل الاختبار، صحّح السبب، وأعد تشغيل البناء والاختبارات على النسخة المصحّحة.',
   },
   {
+    id: 'release-exercise-home-only',
+    shortcut: 'فتح الرئيسية',
     title: 'الرئيسية تفتح لكن الواجب لا يظهر',
     evidence: 'نجح البناء والاختبار، وفتحت الرئيسية في Staging. بعد الضغط على «حفظ»، الواجب التجريبي ما ظهر بالقائمة.',
     decision: 'لا تنقل النسخة إلى الإنتاج.',
     reasoning: 'فتح الصفحة يثبت الوصول إلها. الفحص المطلوب هو إكمال الرحلة: حفظ واجب وظهوره بالقائمة بدون تحديث يدوي.',
   },
   {
+    id: 'release-exercise-journey-rollback',
+    shortcut: 'خطة التراجع',
     title: 'الرحلة نجحت وخطة التراجع محددة',
     evidence: 'على نفس النسخة المرشّحة نجح البناء والاختبارات. ظهر الواجب بعد الحفظ في Staging، وموثّق لأي نسخة نرجع وكيف نفحصها.',
     decision: 'النسخة جاهزة لمراجعة قرار النشر.',
     reasoning: 'سجّل رقم النسخة ونتيجة الفحص وخطة التراجع. خلي قرار النشر النهائي منفصل عن نجاح التمرين.',
   },
   {
+    id: 'release-exercise-excluded-journey',
+    shortcut: 'اختبار مستبعَد',
     title: 'التشغيل أخضر لكن اختبار الرحلة ما انشغّل',
     evidence: 'على النسخة المرشّحة نجح البناء ونجح اختبارا وحدة. فلتر التشغيل استبعد اختبار حفظ الواجب وظهوره بالقائمة. آخر تشغيل ناجح للرحلة كان على نسخة أقدم.',
     decision: 'خلّي قرار النشر معلّقًا.',
@@ -98,14 +106,24 @@ export function ReleaseDecisionPractice() {
       <p className={styles.eyebrow}>تمرين قرار · حالات افتراضية</p>
       <h2 id="release-practice-title">ننشر النسخة ولا نوقف؟</h2>
       <p>في تطبيق الواجبات، نجاح الرحلة يعني إن الطالب يضيف واجبًا تجريبيًا ويشوفه فورًا بالقائمة. اقرأ الدليل بكل حالة وخذ قرارك قبل ما تفتح الإجابة.</p>
+      <nav className={`${styles.lessonContents} no-print`} aria-label="اختصارات حالات تمرين الإصدار">
+        <ul>
+          {cases.map((item, index) => <li key={item.id}>
+            <a id={`${item.id}-shortcut`} className={styles.jumpTarget} href={`#${item.id}`}>
+              {index + 1}. {item.shortcut}
+            </a>
+          </li>)}
+        </ul>
+      </nav>
       <ol className={`${styles.starterCards} ${styles.releaseCases}`}>
-        {cases.map(item => <li key={item.title}>
-          <h3>{item.title}</h3>
+        {cases.map(item => <li key={item.id}>
+          <h3 id={item.id} tabIndex={-1} className={styles.jumpTarget}>{item.title}</h3>
           <p>{item.evidence}</p>
           <details className={styles.releaseAnswer}>
             <summary aria-label={`راجع القرار: ${item.title}`}>راجع القرار</summary>
             <p><strong>{item.decision}</strong> {item.reasoning}</p>
           </details>
+          <a href={`#${item.id}-shortcut`} className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار الحالة</a>
         </li>)}
       </ol>
       <div className={styles.traceTakeaways}>
