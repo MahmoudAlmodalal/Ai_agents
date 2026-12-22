@@ -249,9 +249,17 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
       </div>
 
       <button type="button" onClick={swapDiagrams} disabled={diagramAId === diagramBId}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
+        }}
         className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60">
         <ArrowLeftRight className="h-4 w-4" aria-hidden="true" /> بدّل ترتيب المخططين
       </button>
+
+      <p role="status" aria-label="ترتيب المخططين الحالي" className="flex flex-wrap gap-x-4 gap-y-1 text-xs leading-6 text-[var(--text-muted)]">
+        <span>الأول: <bdi dir="ltr">{diagramA.name}</bdi></span>
+        <span>الثاني: <bdi dir="ltr">{diagramB.name}</bdi></span>
+      </p>
 
       <div role="group" aria-label="انتقل لنتائج المقارنة" className="flex flex-wrap gap-2">
         <button type="button" className={resultJumpClass} aria-describedby="diagram-comparison-result-first"

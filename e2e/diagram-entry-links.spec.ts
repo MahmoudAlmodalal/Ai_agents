@@ -738,3 +738,36 @@ test('a person acting in two roles does not resolve self-review by diagram alone
     await context.close();
   }
 });
+
+test('held Enter swaps the diagram order once and reports both positions without moving focus', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/learn/diagram-lab#compare-domain-class');
+  const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+  const left = panel.getByRole('combobox', { name: 'المخطط الأول:' });
+  const right = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
+  const swap = panel.getByRole('button', { name: 'بدّل ترتيب المخططين', exact: true });
+  const order = panel.getByRole('status', { name: 'ترتيب المخططين الحالي', exact: true });
+  const contents = order.locator('bdi[dir="ltr"]');
+  await expect(contents).toHaveText(['Domain Model', 'Class']);
+  expect((await swap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await swap.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(contents).toHaveText(['Class', 'Domain Model']);
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.down('Enter');
+      await expect(left).toHaveValue('class');
+      await expect(right).toHaveValue('domain-model');
+    }
+    await expect(swap).toBeFocused();
+    await expect(panel.getByRole('status').filter({ hasText: 'تحويل كل مفهوم إلى كلاس مستقل مش شرط' })).toBeVisible();
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await expect(contents).toHaveText(['Domain Model', 'Class']);
+  await right.selectOption('domain-model');
+  await expect(swap).toBeDisabled();
+  await expect(contents).toHaveText(['Domain Model', 'Domain Model']);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
