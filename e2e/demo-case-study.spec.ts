@@ -1471,3 +1471,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the demo worksheet records a blank color-independent readability check (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      const route = '/learn/production/20';
+      await page.goto(route + '#demo-case-study-worksheet');
+      const worksheet = page.locator('#demo-case-study-worksheet');
+      await expect(worksheet).toBeFocused();
+      if (!javaScriptEnabled) await worksheet.press('Enter');
+      const panel = worksheet.locator('..');
+      const draft = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      const blankField = '- إذا اللون بيميّز حالات في ملخّص العرض: [نسخة الملف النهائي، النص بجانب كل حالة، شو بقي ملتبسًا عند القراءة بدون الاعتماد على اللون / لم يُفحص / لا ينطبق]';
+      await expect(draft).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
+      expect((await draft.inputValue()).split('\n')).toContain(blankField);
+      const exampleLink = panel.getByRole('link', { name: 'راجع مثال قراءة حالات العرض بدون لون', exact: true });
+      expect((await exampleLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await exampleLink.press('Enter');
+      await expect(page).toHaveURL(route + '#demo-status-without-color');
+      const example = page.getByRole('region', { name: 'إذا اختفى اللون، بتقدر تميّز النتيجتين؟', exact: true });
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading')).toBeInViewport();
+      const back = example.getByRole('link', { name: 'ارجع للقالب وسجّل فحص وضوح الحالات', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#demo-case-study-worksheet');
+      await expect(worksheet).toBeFocused();
+      await expect(draft).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
+      await expect(draft).not.toHaveValue(/النتيجة النهائية غير معروفة|نقطة خضراء/);
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

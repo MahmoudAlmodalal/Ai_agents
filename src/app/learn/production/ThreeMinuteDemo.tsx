@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import { productionLessonPath } from '@/src/data/productionTrack';
@@ -346,14 +346,15 @@ export function ThreeMinuteDemo() {
           <p>الكلام نفسه صحيح، بس النص تأخّر عشر ثوانٍ عن الإجراء اللي بوصفه. فحص النسخة الأولى ما بكفّي. على الملف أو الرابط النهائي، اكتم الصوت وقارن وقت ظهور الرسالة بوقت النص، وراجع كمان إن جملة «الحفظ في قاعدة البيانات لم يُفحص» ما انشالت مع القص.</p>
           <p>دوّن معرّف التسجيل النهائي ورابط البديل المكتوب المسموح للجمهور بفتحه، والمواضع اللي فحصتها. إذا البديل وحده جاهز، اذكر إنه متاح وما تعتبر تزامن النص بالفيديو مجرّب. ما راجعنا تسجيلًا فعليًا بالمثال.</p>
         </section>
-        <section className={styles.traceTakeaways} aria-labelledby="demo-status-without-color">
-          <h3 id="demo-status-without-color">إذا اختفى اللون، بتقدر تميّز النتيجتين؟</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={DEMO_STATUS_WITHOUT_COLOR_ID}>
+          <h3 id={DEMO_STATUS_WITHOUT_COLOR_ID} tabIndex={-1} className={styles.jumpTarget}>إذا اختفى اللون، بتقدر تميّز النتيجتين؟</h3>
           <p><strong>مثال افتراضي منفصل:</strong> ملخّص العرض حطّ نقطة خضراء جنب المحاولة الأولى ونقطة برتقالية جنب الثانية، من غير أسماء للحالات. في نسخة مطبوعة بتدرّج رمادي، الألوان ما عاد تكفي لنعرف أي واجب ظهر وأي واحد ظلّ قيد الانتظار.</p>
           <dl className={styles.concepts}>
             <div><dt>المحاولة الأولى</dt><dd>ظهر الواجب بالقائمة. الحفظ في قاعدة البيانات لم يُفحص.</dd></div>
             <div><dt>المحاولة الثانية</dt><dd>ظلّ طلب الحفظ قيد الانتظار عند انتهاء العرض. النتيجة النهائية غير معروفة، مش فشل مؤكّد.</dd></div>
           </dl>
           <p>اكتب الوصف جنب كل حالة؛ خَلّي اللون إشارة إضافية مش المعلومة الوحيدة. جرّب النسخة النهائية بدون الاعتماد على اللون وعلى شاشة صغيرة، وشوف إذا كل وصف لسه واضح ومربوط بمحاولته. هذا فحص لقراءة ملخّص العرض، مش اختبار للحفظ. ما فحصنا ملفًا حقيقيًا في المثال.</p>
+          <a href={`#${DEMO_CASE_STUDY_ID}`} className={styles.secondary}>ارجع للقالب وسجّل فحص وضوح الحالات</a>
         </section>
         <p>المثال للتدريب؛ فحص التسجيل الفعلي لسه «لم يُنفّذ» لحد ما تجرّب نسختك.</p>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب العرض وسجّل رابط البديل النصي</a>

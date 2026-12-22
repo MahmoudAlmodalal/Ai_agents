@@ -44,6 +44,7 @@ export const DEMO_REHEARSAL_ID = 'demo-rehearsal-title';
 export const HANDOFF_ACCESS_EXAMPLE_ID = 'handoff-access-example';
 export const HANDOFF_ACCESS_EXAMPLE_PATH = `/templates#${HANDOFF_ACCESS_EXAMPLE_ID}`;
 export const DEMO_CASE_STUDY_ID = 'demo-case-study-worksheet';
+export const DEMO_STATUS_WITHOUT_COLOR_ID = 'demo-status-without-color';
 export const PORTFOLIO_EVIDENCE_ID = 'portfolio-evidence';
 export const PORTFOLIO_EVIDENCE_PATH = `/learn/production#${PORTFOLIO_EVIDENCE_ID}`;
 export const productionLessonCardId = (number: number) => `production-lecture-${number}`;
