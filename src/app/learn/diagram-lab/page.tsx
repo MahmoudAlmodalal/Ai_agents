@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 
 const cardsIndexId = 'diagram-lab-cards-index';
+const diagramIndexRowId = (id: string) => `diagram-lab-index-${id}`;
 
 export default function DiagramLabPage() {
   const allItems = getAllDiagramLabItems();
@@ -330,14 +331,14 @@ export default function DiagramLabPage() {
                 <p className="mt-1 text-sm leading-6 text-[var(--text-muted)]">اختَر بطاقة من العرض الحالي لتقرأ مدخلاتها وتشوف مصدر المخطط. فتح البطاقة ما بيغيّر تصفية الصيغة.</p>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                   {filteredItems.map(item => <li key={item.id} className="min-w-0">
-                    <a href={`#diagram-${item.id}`} className="flex min-h-[44px] items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <a id={diagramIndexRowId(item.id)} href={`#diagram-${item.id}`} className="flex min-h-[44px] scroll-mt-28 items-center rounded-lg px-2 py-1.5 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                       <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={item.title} /></span>
                     </a>
                   </li>)}
                 </ul>
               </nav>
               <div className="grid grid-cols-1 gap-6">
-                {filteredItems.map((item) => <DiagramCard key={item.id} item={item} indexHref={`#${cardsIndexId}`} />)}
+                {filteredItems.map((item) => <DiagramCard key={item.id} item={item} indexHref={`#${diagramIndexRowId(item.id)}`} />)}
               </div>
             </>
           )}

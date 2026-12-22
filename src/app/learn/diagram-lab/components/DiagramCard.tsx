@@ -94,9 +94,9 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => 
           <HelpCircle className="w-5 h-5" />
         </div>
         <div className="space-y-1">
-          <span className="text-xs font-black text-emerald-800 dark:text-emerald-300">
+          <h4 id={`diagram-question-${item.id}`} tabIndex={-1} className="scroll-mt-28 rounded-sm text-xs font-black text-emerald-800 dark:text-emerald-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             السؤال المحوري الذي يجيب عنه المخطط:
-          </span>
+          </h4>
           <p className="text-base sm:text-lg font-black text-emerald-950 dark:text-emerald-100">
             «{item.coreQuestion}»
           </p>
@@ -185,8 +185,11 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => 
             <ArrowRight className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
           </Link>
         )}
+        <a href={`#diagram-question-${item.id}`} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          ارجع لسؤال هذا المخطط
+        </a>
         <a href={indexHref} className="inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-          ارجع لفهرس بطاقات المختبر
+          ارجع لنفس البطاقة في الفهرس
         </a>
       </div>
     </article>

@@ -1036,14 +1036,31 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(card).toBeFocused();
       await expect(card).toBeInViewport();
       await expect(card.locator('h3')).toBeInViewport();
-      const back = card.getByRole('link', { name: 'ارجع لفهرس بطاقات المختبر', exact: true });
+      const codeTab = card.getByRole('tab', { name: /كود المصدر/ });
+      if (javaScriptEnabled) {
+        await codeTab.press('Enter');
+        await expect(codeTab).toHaveAttribute('aria-selected', 'true');
+      }
+      const questionLink = card.getByRole('link', { name: 'ارجع لسؤال هذا المخطط', exact: true });
+      expect((await questionLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await questionLink.press('Enter');
+      const question = card.getByRole('heading', { name: 'السؤال المحوري الذي يجيب عنه المخطط:', exact: true });
+      await expect(question).toBeFocused();
+      await expect(question).toBeInViewport();
+      const back = card.getByRole('link', { name: 'ارجع لنفس البطاقة في الفهرس', exact: true });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
-      await expect(page).toHaveURL('/learn/diagram-lab#diagram-lab-cards-index');
-      await expect(index.getByRole('heading')).toBeFocused();
-      await expect(index.getByRole('heading')).toBeInViewport();
+      await expect(page).toHaveURL('/learn/diagram-lab#diagram-lab-index-' + id.slice('diagram-'.length));
+      await expect(jump).toBeFocused();
+      await expect(jump).toBeInViewport();
+      await page.keyboard.press('Tab');
+      const next = index.locator(`a[href="#${javaScriptEnabled ? 'diagram-state' : 'diagram-activity'}"]`);
+      await expect(next).toBeFocused();
       await expect(links).toHaveCount(javaScriptEnabled ? 6 : 8);
-      if (javaScriptEnabled) await expect(filter).toHaveAttribute('aria-pressed', 'true');
+      if (javaScriptEnabled) {
+        await expect(filter).toHaveAttribute('aria-pressed', 'true');
+        await expect(codeTab).toHaveAttribute('aria-selected', 'true');
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
@@ -1365,7 +1382,7 @@ test('the lab card footer has usable lesson and external editor targets on a nar
     const cards = page.locator('article[id^="diagram-"]');
     await expect(cards).toHaveCount(8);
     for (const card of await cards.all()) {
-      const footer = card.getByRole('link', { name: 'ارجع لفهرس بطاقات المختبر', exact: true }).locator('..');
+      const footer = card.getByRole('link', { name: 'ارجع لنفس البطاقة في الفهرس', exact: true }).locator('..');
       const editor = footer.locator('a[target="_blank"]');
       const lesson = footer.getByRole('link', { name: /^انتقل للموضوع التفصيلي:/ });
       for (const link of [editor, lesson]) {
