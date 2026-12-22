@@ -137,7 +137,14 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
       {!interactive && <p className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
         إذا البحث مش متاح، كل الدروس موجودة بالقائمة أدناه. افتح عنوان الدرس لتشوف ملف المخرج والبرومبت المرتبط إذا وُجد.
       </p>}
-      {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}>{content}</div>)}
+      {entries.map(({ slug, content }) => <div key={slug} data-cheatsheet-result hidden={!hits.has(slug)}
+        onKeyDownCapture={interactive ? event => {
+          if (event.key !== 'Enter' || !event.repeat || event.nativeEvent.isComposing ||
+              event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          // A held Enter can move from the finder to the native disclosure.
+          // Only a fresh press should open or close that result.
+          if (event.target instanceof HTMLElement && event.target.closest('summary')) event.preventDefault();
+        } : undefined}>{content}</div>)}
     </div>
   );
 }
