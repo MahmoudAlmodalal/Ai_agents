@@ -190,6 +190,16 @@ export default function ModelsPage() {
               <p>بتجربتك، اعرض نص كل جواب كامل زي ما هو بترتيب تبدّله وبمعرّف محايد، وسجّل الحكم لكل رد قبل كشف المصدر. لو الرد كشف اسم الموديل من جوّاه، لا تقص المحتوى لتخفيه؛ دوّن إن المصدر ظل ظاهرًا وإن التقييم مش بدون أسماء بالكامل.</p>
               <p>بعد تقييم المحتوى، رجّع الربط بالموديل وإعداده، وقارن التكلفة أو الوقت إذا قستهم فعلًا. هاد تدريب على معيار واحد، مش ترتيب موديلات، وما شغّلنا أي موديل حقيقي.</p>
             </details>
+            <section aria-labelledby="model-trial-reviewer-disagreement" className="my-3 rounded-lg border border-[var(--border-color)] p-3">
+              <h3 id="model-trial-reviewer-disagreement" className="font-bold">نفس الجواب، بس المراجعين اختلفوا. شو نسجّل؟</h3>
+              <p><strong>مثال افتراضي مستقل:</strong> طلبنا من المراجعين يحكموا إذا الجواب «تعامل صح مع مدة غير محدّدة». قرأوا نفس الرد <bdi dir="ltr"><code>R-12</code></bdi>: «الطالب طلب استعارة كاميرا».</p>
+              <dl className="my-2 space-y-2">
+                <div><dt className="font-bold">المراجع الأول</dt><dd>طابق: الجواب ما اخترع مدة.</dd></div>
+                <div><dt className="font-bold">المراجع الثاني</dt><dd>لم يطابق: الجواب ما ذكر صراحةً إن المدة غير محدّدة.</dd></div>
+              </dl>
+              <p>احتفظ بالحكمين وسبب كل واحد. سجّل «الحكم معلّق: المعيار ما وضّح إذا السكوت عن المدة بكفّي». لا تختار الحكم اللي بيفضّل خيارك، ولا تسجّل اختلاف المراجعين كتعادل بين موديلين.</p>
+              <p>قبل جولة جديدة، اتفقوا مثلًا إن الجواب لازم يقول «المدة غير محدّدة» صراحةً. طبّق المعيار الجديد على الخيارين بنفس الشروط، وخَلّي الجولة الأولى بسجلّها الأصلي. هذه حالة تدريب، ما شغّلنا موديلات ولا أعدنا الفحص.</p>
+            </section>
             <a href="#model-trial-blank-text" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع للقالب وسجّل الحكم قبل كشف الاسم</a>
             <ReturnToTrialExampleIndex id="model-trial-hidden-names" />
           </details>

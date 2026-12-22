@@ -441,3 +441,32 @@ test('visible reply start and usable completion are distinct in the model worksh
     await context.close();
   }
 });
+
+test('reviewer disagreement stays unresolved when a model criterion was ambiguous', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.locator('#model-trial-template').press('Enter');
+    const shortcut = page.getByRole('link', { name: 'كيف أحكم بدون معرفة اسم الموديل؟', exact: true });
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await shortcut.press('Enter');
+    const summary = page.locator('#model-trial-hidden-names');
+    await expect(summary).toBeFocused();
+    if ((await summary.locator('..').getAttribute('open')) === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'نفس الجواب، بس المراجعين اختلفوا. شو نسجّل؟', exact: true });
+    await expect(example.locator('bdi')).toHaveText('R-12');
+    await expect(example.getByRole('definition')).toHaveText([
+      'طابق: الجواب ما اخترع مدة.',
+      'لم يطابق: الجواب ما ذكر صراحةً إن المدة غير محدّدة.',
+    ]);
+    await expect(example).toContainText('الحكم معلّق');
+    await expect(example).toContainText('خَلّي الجولة الأولى بسجلّها الأصلي');
+    await expect(example).toContainText('ما شغّلنا موديلات ولا أعدنا الفحص');
+    const blank = page.locator('#model-trial-blank-text');
+    await expect(blank).not.toContainText('R-12');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
