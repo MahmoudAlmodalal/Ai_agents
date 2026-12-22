@@ -514,6 +514,10 @@ test('a matching export row count does not hide one missing and one unexpected r
     await expect(totals).toContainText('فحص الصفوف نجح، وفحص الملخّص فشل');
     await expect(totals).toContainText('السبب غير مؤكّد');
     await expect(totals).toContainText('الشاشة لم تُفحص');
+    const empty = example.getByRole('region', { name: 'الفلتر الصحيح ما إله نتائج. هل التقرير الفارغ فشل؟', exact: true });
+    await expect(empty).toContainText('فحص حالة الصفر نجح');
+    await expect(empty).toContainText('عدم تنزيل ملف أو تنزيل ملف ما بيفتح مش نفس حالة الصفر');
+    await expect(empty).toContainText('بيانات البداية تؤكّد وجود سجل مطابق، ملف قابل للفتح بدون صفوف بيخالف شرط المحتوى');
     await example.getByRole('link', { name: 'افتح قالب توثيق صفوف التصدير' }).press('Enter');
     const summarySheet = page.locator('#release-decision-worksheet');
     await expect(summarySheet).toBeFocused();
@@ -523,6 +527,7 @@ test('a matching export row count does not hide one missing and one unexpected r
     await expect(field).toHaveValue(/نطاق صفوف التصدير شرطًا:.*الفلتر والصفحة عند الطلب.*مصدر المعرّفات المتوقّعة.*ما نقص أو زاد أو تكرّر/);
     await expect(field).toHaveValue(/حقل الوقت المتفق عليه والمنطقة الزمنية، البداية والنهاية وأيهما يدخل/);
     await expect(field).toHaveValue(/إذا كان ملخّص التقرير شرطًا:.*نطاقه ووحدته.*مصدر المتوقّع المستقل.*نتيجة الصفوف ونتيجة الملخّص.*الملف والشاشة/);
+    await expect(field).toHaveValue(/إذا أعاد الفلتر صفر نتائج:.*مصدر الصفر المتوقع.*هل فُتح الملف وما ظهر فيه.*حالة مقابلة فيها سجل/);
     await expect(field).not.toHaveValue(/HW-13|HW-99|DAY-START|DAY-END|٤٠ دقيقة|٦٠ دقيقة/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
