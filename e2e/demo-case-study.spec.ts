@@ -1564,3 +1564,30 @@ test('a clickable evidence link does not prove the file was included in the deli
     await context.close();
   }
 });
+
+test('a clean replacement recording does not make an old caption file shareable', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-sharing-check');
+    const summary = page.locator('#demo-sharing-check');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الفيديو الجديد ببيانات تدريب. هل النص المصاحب من نفس النسخة؟', exact: true });
+    await expect(example).toContainText('استبدال الفيديو وحده ما بيحدّث النص');
+    await expect(example).toContainText('النص المصاحب غير صالح للمشاركة');
+    await expect(example).toContainText('لا تقل إن العرض متاح بالنص');
+    await expect(example).toContainText('ما فحصنا أو شاركنا ملفات حقيقية');
+    const link = example.getByRole('link', { name: 'افتح قالب مراجعة النص قبل المشاركة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+    const sheet = page.locator('#demo-case-study-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/الصورة الجديدة روجعت/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
