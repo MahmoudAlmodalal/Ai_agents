@@ -65,12 +65,13 @@ export default function CourseToolsGuide({
 }: CourseToolsGuideProps) {
   const resultsHeading = useRef<HTMLHeadingElement>(null);
 
-  function clearSearch() {
-    onSearchChange('');
+  function replaceSearch(query: string) {
+    onSearchChange(query);
     searchRef.current?.focus({ preventScroll: true });
     searchRef.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
 
+  const clearSearch = () => replaceSearch('');
   const normQuery = normalizeArabic(searchQuery.trim());
   const queryWords = normQuery ? normQuery.split(' ').filter(Boolean) : [];
 
@@ -390,6 +391,17 @@ export default function CourseToolsGuide({
             اقتراح الخطوة التالية: جرب كلمة بحث بديلة مثل «Git» أو «Stitch» أو «طرفية»، أو امسح البحث لمشاهدة جميع أدوات المسار.
             {hiddenMatches > 0 && <strong className="mt-2 block">عدد النتائج في المراحل الأخرى: {hiddenMatches}. تقدر تعرضها بدون مسح عبارة البحث.</strong>}
           </p>
+          {interactive && queryWords.length > 0 && hiddenMatches === 0 && <div className="mt-3">
+            <p className="text-xs leading-6 text-[var(--text-muted)]">الأمثلة بتغيّر عبارة البحث فقط، وبتترك المرحلة زي ما هي.</p>
+            <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="أمثلة بحث في الأدوات">
+              {['Git', 'Stitch'].map(sample => <li key={sample}>
+                <button type="button" onClick={() => replaceSearch(sample)}
+                  className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${resultCardFocusClass}`}>
+                  جرّب <bdi dir="ltr">{sample}</bdi>
+                </button>
+              </li>)}
+            </ul>
+          </div>}
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             {queryWords.length > 0 && (
               <button

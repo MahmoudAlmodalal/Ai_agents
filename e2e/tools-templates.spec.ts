@@ -2325,3 +2325,25 @@ test('template matches let keyboard users edit the search without losing the sug
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('tool search examples replace the phrase without resetting the selected stage', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const design = guide.getByRole('button', { name: /^التصميم \(/ });
+  await design.press('Enter');
+  await search.fill('missing-tool-example-xyz');
+  const samples = guide.getByRole('list', { name: 'أمثلة بحث في الأدوات', exact: true });
+  await expect(samples.getByRole('button')).toHaveCount(2);
+  const stitch = samples.getByRole('button', { name: 'جرّب Stitch', exact: true });
+  expect((await stitch.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await stitch.press('Enter');
+  await expect(search).toHaveValue('Stitch');
+  await expect(search).toBeFocused();
+  await expect(design).toHaveAttribute('aria-pressed', 'true');
+  await expect(guide.getByRole('heading', { name: 'Google Stitch', exact: true })).toBeVisible();
+  await expect(samples).toHaveCount(0);
+  await expect(page).toHaveURL('/tools');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
