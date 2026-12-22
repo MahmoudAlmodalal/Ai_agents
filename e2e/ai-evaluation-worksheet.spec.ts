@@ -319,6 +319,12 @@ test('improved results from a two-change comparison do not identify the cause', 
     await expect(missingCase).toContainText('نفس الحالات الثلاث طابقت في الجولتين');
     await expect(missingCase).toContainText('لم تُختبر: خارج قائمة التشغيل');
     await expect(missingCase).toContainText('ما بنعتبر الشرط مستوفى في ب قبل فحص الحالة الناقصة');
+    const revisedCase = example.getByRole('region', { name: 'المعرّفات نفسها، بس نص الحالة اتغيّر', exact: true });
+    await expect(revisedCase.locator('bdi[dir="ltr"] code')).toHaveText('AI-N04');
+    await expect(revisedCase).toContainText('لا تحسب ب إصلاحًا لحالة الموعد المجهول');
+    await expect(revisedCase).toContainText('طابق معرّف الحالة ونسخة نصها');
+    await expect(revisedCase).toContainText('لا توجد مقارنة على المدخل نفسه');
+    await expect(revisedCase).toContainText('الإعادة لم تُنفّذ');
     await example.getByRole('link', { name: 'افتح قالب توثيق شو تغيّر بين الجولتين' }).press('Enter');
     const worksheet = page.locator('#ai-evaluation-worksheet');
     await expect(worksheet).toBeFocused();
@@ -328,7 +334,7 @@ test('improved results from a two-change comparison do not identify the cause', 
     await expect(source).toHaveValue(/إذا قارنت جولتين.*نسخة النموذج والبرومبت.*ما تغيّر؛ وما بقي بلا مقارنة/);
     await expect(source).toHaveValue(/إذا اختلفت قائمة الحالات.*معرّفات الحالات المشتركة.*سبب غيابها أو غير مؤكّد.*أثر النقص على قرار القبول/);
     await expect(source).toHaveValue(/الحالة: لم تُختبر/);
-    await expect(source).not.toHaveValue(/٦ اقتراحات|٨ من ١٠|٣ من ٤|خَمَّن يومًا/);
+    await expect(source).not.toHaveValue(/٦ اقتراحات|٨ من ١٠|٣ من ٤|خَمَّن يومًا|AI-N04/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
