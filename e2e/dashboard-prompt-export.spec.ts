@@ -1813,6 +1813,8 @@ test('both dashboard ZIP actions ask the browser but do not confirm a suppressed
     await expect(page.locator('body')).toHaveAttribute('data-suppressed-zip', new RegExp('^' + filePrefix));
     await expect(status).toContainText(requested);
     await expect(status).toContainText('تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.');
+    await expect(status).toContainText('اسم الملف المقترح ممكن يتكرّر بنفس اليوم');
+    await expect(status).toContainText('طابِق وقت المحاولة بدل الاعتماد على وجود ملف أقدم بالاسم نفسه');
     const filename = await page.locator('body').getAttribute('data-suppressed-zip');
     await expect(status).toContainText(filename!);
     await expect(status.locator('bdi[dir="ltr"] code').first()).toHaveText(filename!);
@@ -1837,6 +1839,8 @@ test('both dashboard ZIP actions ask the browser but do not confirm a suppressed
   expect(actual.suggestedFilename()).toMatch(/^ai-agents-learning-[0-9]+\.zip$/);
   expect(inspectWithPythonZipfile(await actual.path()).has('learner-data/records.json')).toBe(true);
   await expect(status).toContainText('تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.');
+  await expect(status).toContainText('طابِق وقت المحاولة');
+  await expect(status).toContainText('طلبت تنزيل حزمة سجلاتك الخاصة');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

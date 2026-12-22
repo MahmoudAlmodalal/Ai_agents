@@ -189,7 +189,7 @@ function ActivitySection({ title, icon: Icon, children, description, testId }: {
   </section>;
 }
 
-const CHECK_BROWSER_DOWNLOADS = 'تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح.';
+const CHECK_BROWSER_DOWNLOADS = 'تأكّد من اكتمال التنزيل في قائمة تنزيلات المتصفح. اسم الملف المقترح ممكن يتكرّر بنفس اليوم؛ طابِق وقت المحاولة بدل الاعتماد على وجود ملف أقدم بالاسم نفسه.';
 
 type DashboardArchiveModule = typeof import('@/src/lib/dashboardArchive');
 let pendingArchiveModule: Promise<DashboardArchiveModule> | null = null;
