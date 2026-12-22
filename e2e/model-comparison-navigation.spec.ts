@@ -541,3 +541,23 @@ test('model comparison applies required checks before preferences and downloads 
     await context.close();
   }
 });
+
+test('the blank model comparison download shows its filename before downloading', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models#model-trial-template');
+    const summary = page.locator('#model-trial-template');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const hint = page.locator('#model-trial-download-help');
+    await expect(hint.locator('bdi[dir="ltr"] code')).toHaveText('model-comparison.md');
+    const downloadLink = page.getByRole('link', { name: /تنزيل قالب المقارنة/ });
+    await expect(downloadLink).toHaveAccessibleDescription(/model-comparison\.md.*القالب الفارغ.*ما فيه نتائج تجارب أو بيانات محفوظة/);
+    expect((await downloadLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('model-comparison.md');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

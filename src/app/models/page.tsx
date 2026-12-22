@@ -291,8 +291,11 @@ export default function ModelsPage() {
         </div>
       </details>
       <pre id="model-trial-blank-text" tabIndex={0} aria-label="نص قالب مقارنة الموديلات" className="my-3 max-h-80 scroll-mt-28 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-lg bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" dir="auto">{trialTemplate}</pre>
+      <p id="model-trial-download-help" className="mb-2 text-xs leading-6 text-[var(--text-muted)]">
+        اسم الملف: <bdi dir="ltr"><code>{trialTemplateFilename}</code></bdi>. نزّل القالب الفارغ وافتحه بمحرّر نصوص للتعبئة؛ ما فيه نتائج تجارب أو بيانات محفوظة من المتصفح.
+      </p>
       <div className="flex min-w-0 flex-wrap gap-2">
-        <a href={trialTemplateDownload} download={trialTemplateFilename}
+        <a href={trialTemplateDownload} download={trialTemplateFilename} aria-describedby="model-trial-download-help"
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[var(--border-color)] px-3 py-1.5 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           تنزيل قالب المقارنة <bdi dir="ltr">Markdown</bdi>
         </a>
