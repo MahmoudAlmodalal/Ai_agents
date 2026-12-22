@@ -479,3 +479,35 @@ test('no-match template search suggests three real files without downloading or 
     expect(downloads).toBe(0);
   }
 });
+
+test('lecture number shortcuts reach the exact worksheet card without opening or downloading it', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/templates#production-worksheets');
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    const quick = page.getByRole('navigation', { name: 'انتقل لبطاقة القالب حسب رقم المحاضرة', exact: true });
+    await expect(quick.getByRole('link')).toHaveCount(7);
+    for (const [, , lecture] of cards) {
+      const link = quick.getByRole('link', { name: 'انتقل لبطاقة المحاضرة ' + lecture, exact: true });
+      const size = (await link.boundingBox())!;
+      expect(size.width).toBeGreaterThanOrEqual(44);
+      expect(size.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const id = 'production-worksheet-card-' + lecture;
+      await expect(page).toHaveURL('/templates#' + id);
+      const card = page.locator('#' + id);
+      await expect(card).toBeFocused();
+      await expect(card).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(card.locator('..').getByRole('link', { name: /مثال|أمثلة/ })).toBeFocused();
+    }
+    expect(downloads).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await page.emulateMedia({ media: 'print' });
+    await expect(quick).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});

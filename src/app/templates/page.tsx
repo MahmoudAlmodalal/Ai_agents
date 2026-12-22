@@ -351,6 +351,19 @@ export default function TemplatesPage() {
       <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
         <h2 id="production-worksheets-title" className="text-xl font-black">قوالب مسار الإنتاج داخل المحاضرات</h2>
         <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. نزّل ملف Markdown فارغ مباشرة من البطاقة، أو افتح القالب داخل المحاضرة لتقرأه وتنسخه. إذا بدك تعرف شو تكتب فيه، شوف أمثلة المحاضرة.</p>
+        <nav aria-labelledby="production-worksheet-jumps" className="no-print mt-3">
+          <h3 id="production-worksheet-jumps" className="text-sm font-bold">انتقل لبطاقة القالب حسب رقم المحاضرة</h3>
+          <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">الاختصار يوصّلك للبطاقة هون، وما بيفتح المحاضرة ولا بينزّل الملف.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {PRODUCTION_WORKSHEETS.map(item => (
+              <a key={item.lesson} href={`#${productionWorksheetCardId(item.lesson)}`}
+                aria-label={`انتقل لبطاقة المحاضرة ${item.lesson}`}
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
+                <bdi dir="ltr">{item.lesson}</bdi>
+              </a>
+            ))}
+          </div>
+        </nav>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {PRODUCTION_WORKSHEETS.map(item => <li key={item.id} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)]">
             <a id={productionWorksheetCardId(item.lesson)} href={productionWorksheetPath(item.lesson, item.id)} className={`flex min-h-[44px] flex-1 scroll-mt-28 flex-col gap-1 rounded-t-xl p-3 hover:bg-[var(--bg-surface)] ${focusRing}`}>
