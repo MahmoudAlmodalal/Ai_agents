@@ -792,3 +792,29 @@ test('renaming a listed attachment does not verify its suggested download name',
     await context.close();
   }
 });
+
+test('canceling an unconfirmed attachment replacement keeps the original relationship as the expected result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#integration-review-template');
+    const worksheet = page.locator('#integration-review-template');
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const summary = panel.locator('#integration-unlink-shared-attachment');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الملف البديل صار جاهزًا. شو بيضل بعد إلغاء التعديل؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['ATT-21', 'ATT-22', 'ATT-21', 'ATT-22']);
+    await expect(example).toContainText('ما بكفي ترجع تفتح القائمة وتشوف نفس اسم الملف');
+    await expect(example).toContainText('عدم ربط البديل ما بيثبت إن الملف المؤقّت انحذف');
+    await expect(example).toContainText('لم يُنفّذا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الإلغاء والمرفق الباقي', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(worksheet).toBeFocused();
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/ATT-21|ATT-22/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
