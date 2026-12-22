@@ -1215,3 +1215,30 @@ test('Arabic CSV evidence distinguishes viewer decoding from text missing in the
     await context.close();
   }
 });
+
+test('a resumed migration can complete while duplicating one already-migrated row', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-migration-preview');
+    const summary = page.locator('#release-migration-preview');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'استكملنا الترحيل بعد توقّف. هل ظهر كل سجل مرة وحدة؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['HW-41', 'HW-42', 'HW-41', 'HW-42']);
+    await expect(example).toContainText('شرط سجل واحد لكل واجب فشل');
+    await expect(example).toContainText('العثور على أول موعد صحيح لكل واجب');
+    await expect(example).toContainText('ما نفّذنا ترحيلًا فعليًا');
+    const link = example.getByRole('link', { name: 'افتح قالب فحص استكمال الترحيل', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+    const sheet = page.locator('#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/HW-41|HW-42/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
