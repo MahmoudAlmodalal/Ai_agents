@@ -528,6 +528,20 @@ test('a matching export row count does not hide one missing and one unexpected r
     await expect(field).toHaveValue(/حقل الوقت المتفق عليه والمنطقة الزمنية، البداية والنهاية وأيهما يدخل/);
     await expect(field).toHaveValue(/إذا كان ملخّص التقرير شرطًا:.*نطاقه ووحدته.*مصدر المتوقّع المستقل.*نتيجة الصفوف ونتيجة الملخّص.*الملف والشاشة/);
     await expect(field).toHaveValue(/إذا أعاد الفلتر صفر نتائج:.*مصدر الصفر المتوقع.*هل فُتح الملف وما ظهر فيه.*حالة مقابلة فيها سجل/);
+    const exportLinks = panel.getByRole('navigation', { name: 'أمثلة توثيق ملف التصدير', exact: true });
+    const emptyLink = exportLinks.getByRole('link', { name: 'راجع مثال تقرير بلا نتائج', exact: true });
+    expect((await emptyLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await emptyLink.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-report-empty-filter');
+    await expect(page.locator('#release-report-empty-filter')).toBeFocused();
+    await example.getByRole('link', { name: 'افتح قالب توثيق صفوف التصدير' }).press('Enter');
+    const pdfLink = exportLinks.getByRole('link', { name: 'راجع مثال اكتمال الصف بين صفحتين', exact: true });
+    expect((await pdfLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await pdfLink.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-pdf-page-boundary');
+    await expect(page.locator('#release-pdf-page-boundary')).toBeFocused();
+    await page.getByRole('link', { name: 'افتح قالب توثيق الصف عند انتقال الصفحة' }).press('Enter');
+    await expect(summarySheet).toBeFocused();
     await expect(field).not.toHaveValue(/HW-13|HW-99|DAY-START|DAY-END|٤٠ دقيقة|٦٠ دقيقة/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),

@@ -235,7 +235,7 @@ export function ReleaseDecisionPractice() {
           <p>إذا البحث أو النسخ شرط للإصدار، افحص النص من نفس الملف النهائي وبعارض مدعوم. سجّل العبارة الاصطناعية المطلوبة ونتيجة البحث. وللنسخ، الصق المعرّف والعنوان في محرّر نص عادي وقارنهم بالمصدر، مش بصورة الصفحة. لا تفترض من فشل البحث وحده إن الملف كله صور أو إن كل العارضات رح تعطي نفس النتيجة. المثال ما استخدم ملفًا حقيقيًا.</p>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="release-pdf-page-boundary">
-          <h3 id="release-pdf-page-boundary">البحث لقى المعرّف. هل الصف كامل عند آخر الصفحة؟</h3>
+          <h3 id="release-pdf-page-boundary" tabIndex={-1} className={styles.jumpTarget}>البحث لقى المعرّف. هل الصف كامل عند آخر الصفحة؟</h3>
           <p><strong>مثال افتراضي منفصل:</strong> المصدر فيه واجب بمعرّف <bdi dir="ltr"><code>HW-18/B</code></bdi> وتعليمات من سطرين. عارض ملف <bdi dir="ltr">PDF</bdi> لقى المعرّف في آخر الصفحة الأولى، لكن السطر الثاني من التعليمات ما ظهر لا في نهاية الصفحة الأولى ولا في بداية الثانية.</p>
           <p><strong>شو تسجّل؟</strong> البحث عن المعرّف نجح؛ اكتمال الصف المقروء عند انتقال الصفحة فشل. ما ثبت سبب نقص النص، والطباعة على ورق لم تُفحص. إذا اكتمال الصف شرط للإصدار، نجاح البحث ما بيسمح تتجاوز الفشل.</p>
           <p>في اختبارك استخدم صفًا اصطناعيًا طويلًا يصل لحدّ الصفحة فعلًا. طابق أول وآخر النص مع المصدر واقرأ الصفحتين. لو كمل الصف على الصفحة التالية وضل واضح لأي معرّف بينتمي، الانقسام وحده مش فشل ما لم يشترط الإصدار بقاء الصف كاملًا في صفحة واحدة. ملف حقيقي ما اتفحص بهالمثال.</p>
@@ -310,7 +310,7 @@ export function ReleaseDecisionPractice() {
           </dl>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="release-report-empty-filter">
-          <h3 id="release-report-empty-filter">الفلتر الصحيح ما إله نتائج. هل التقرير الفارغ فشل؟</h3>
+          <h3 id="release-report-empty-filter" tabIndex={-1} className={styles.jumpTarget}>الفلتر الصحيح ما إله نتائج. هل التقرير الفارغ فشل؟</h3>
           <p><strong>مثال افتراضي مستقل:</strong> بيانات الاختبار ما فيها واجبات مفتوحة ضمن الفترة المطلوبة. المواصفة بتطلب ملفًا قابلًا للفتح فيه الفترة وعبارة «لا توجد نتائج»، بدون صفوف واجبات. إذا الملف اتنزّل وظهر فيه المطلوب، فحص حالة الصفر نجح؛ ما لازم تعبي صفوفًا افتراضية لتبيّن إن التصدير اشتغل.</p>
           <p>عدم تنزيل ملف أو تنزيل ملف ما بيفتح مش نفس حالة الصفر. ولو بيانات البداية تؤكّد وجود سجل مطابق، ملف قابل للفتح بدون صفوف بيخالف شرط المحتوى، حتى لو كتب «لا توجد نتائج».</p>
           <p>في مشروعك حضّر حالتين: فلتر بلا نتائج وفلتر فيه سجل اصطناعي معروف. حدّد شكل الحالة الفارغة حسب المواصفة قبل الفحص. سجّل فتح الملف والفترة وعدد الصفوف أو رسالة الصفر لكل حالة. ما جرّبنا تصديرًا فعليًا هنا.</p>
@@ -624,6 +624,13 @@ export function ReleaseDecisionPractice() {
 
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
         <MarkdownTemplateCopy practiceHref="#lab-title" id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
+        <nav aria-label="أمثلة توثيق ملف التصدير" className={`${styles.traceTakeaways} no-print mt-3`}>
+          <p>اختَر مثال حسب الشي اللي بدك تثبته في الملف الفعلي.</p>
+          <div className={styles.actions}>
+            <a href="#release-report-empty-filter" className={styles.secondary}>راجع مثال تقرير بلا نتائج</a>
+            <a href="#release-pdf-page-boundary" className={styles.secondary}>راجع مثال اكتمال الصف بين صفحتين</a>
+          </div>
+        </nav>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${observedBuildId}`} className={styles.secondary}>راجع مثال النسخة اللي فحصتها فعلًا</a>
           <a href={`#${RELEASE_FLAG_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال الدور وإعداد التفعيل</a>
