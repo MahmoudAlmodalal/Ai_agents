@@ -1560,10 +1560,18 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example.getByText(/22:00:00 UTC.*متوقّع الرفض، لأن الشرط/)).toBeVisible();
       await expect(example.getByText(/22:00:01 UTC.*متوقّع الرفض/)).toBeVisible();
       await expect(example.getByText(/مش نتائج اختبار منفّذ/)).toBeVisible();
+      const arrival = example.getByRole('region', { name: 'ضغط قبل الموعد، بس الطلب وصل متأخّر. أي وقت نحسب؟', exact: true });
+      await expect(arrival).toContainText('الطلب وصل بعد الموعد بثانية. المتوقّع رفضه');
+      await expect(arrival).toContainText('المتوقّع يجتاز شرط الموعد؛ هذا ما بيضمن القبول');
+      await expect(arrival).toContainText('وقت الاستلام غير مؤكّد');
+      await arrival.getByRole('link', { name: 'افتح قالب توثيق توقيت التسليم' }).press('Enter');
       const worksheet = page.locator('#qa-evidence-worksheet');
-      await worksheet.press('Enter');
+      await expect(worksheet).toBeFocused();
+      if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
       const template = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(template).toHaveValue(/المنطقة الزمنية.*قبل الحدّ وعنده وبعده/);
+      await expect(template).toHaveValue(/إذا اختلف وقت الضغط والاستلام والمعالجة:.*أي وقت تعتمد القاعدة.*حكم الموعد منفصلًا عن الحفظ/);
+      await expect(template).not.toHaveValue(/ضغط قبل الموعد بثانيتين|وقت الاستلام غير مؤكّد/);
       await expect(template).toHaveValue(/الحالة: لم يُنفّذ/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
