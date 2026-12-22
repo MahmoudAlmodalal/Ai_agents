@@ -15,6 +15,8 @@ import {
   Loader2,
 } from 'lucide-react';
 import type { TopicItem } from '@/src/types/topic';
+import { READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { SPEECH_START_DEADLINE_MS } from '@/src/lib/speechPlayback';
 import type { DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import {
@@ -91,9 +93,14 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     };
   }, []);
   const [storageStatus, setStorageStatus] = React.useState<TopicStorageStatus>('loading');
-  const [audioState, setAudioState] = React.useState<'stopped' | 'pending' | 'playing' | 'paused'>('stopped');
+  const [audioState, setAudioState] = React.useState<'stopped' | 'pending' | 'playing' | 'paused' | 'start-timeout'>('stopped');
   const [audioSupported, setAudioSupported] = React.useState(false);
   const currentUtterance = React.useRef<SpeechSynthesisUtterance | null>(null);
+  const audioStartTimer = React.useRef<number | undefined>(undefined);
+  const clearAudioStartTimer = React.useCallback(() => {
+    window.clearTimeout(audioStartTimer.current);
+    audioStartTimer.current = undefined;
+  }, []);
   const audioToggleRef = React.useRef<HTMLButtonElement>(null);
   const audioStopRef = React.useRef<HTMLButtonElement>(null);
   const { showToast } = useToast();
@@ -162,9 +169,10 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
       unsub();
       window.removeEventListener('storage', update);
       currentUtterance.current = null;
+      clearAudioStartTimer();
       window.speechSynthesis?.cancel();
     };
-  }, [topic.slug]);
+  }, [topic.slug, clearAudioStartTimer]);
 
   const toggleBookmark = () => {
     const saved = readSavedBookmarks();
@@ -174,12 +182,13 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     setIsBookmarked(updated.includes(topic.slug));
   };
 
-  const finishAudio = () => {
+  const finishAudio = (next: 'stopped' | 'start-timeout' = 'stopped') => {
     currentUtterance.current = null;
+    clearAudioStartTimer();
     if (audioStopRef.current === document.activeElement) {
       audioToggleRef.current?.focus({ preventScroll: true });
     }
-    setAudioState('stopped');
+    setAudioState(next);
   };
 
   const toggleAudio = () => {
@@ -201,6 +210,7 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     utterance.onstart = () => {
       if (currentUtterance.current !== utterance) return;
       utterance.onstart = null;
+      clearAudioStartTimer();
       setAudioState('playing');
     };
     utterance.onend = () => {
@@ -215,6 +225,11 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     };
     currentUtterance.current = utterance;
     setAudioState('pending');
+    audioStartTimer.current = window.setTimeout(() => {
+      if (currentUtterance.current !== utterance) return;
+      finishAudio('start-timeout');
+      window.speechSynthesis.cancel();
+    }, SPEECH_START_DEADLINE_MS);
     try {
       window.speechSynthesis.speak(utterance);
     } catch {
@@ -444,16 +459,18 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
         <>
           <button ref={audioToggleRef} type="button" onClick={toggleAudio} aria-disabled={audioState === 'pending' || undefined} className={buttonClass}>
             {audioState === 'playing' ? <Pause className="h-4 w-4" aria-hidden="true" /> : audioState === 'paused' ? <Play className="h-4 w-4" aria-hidden="true" /> : <Headphones className="h-4 w-4" aria-hidden="true" />}
-            {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : audioState === 'pending' ? 'بانتظار بدء المقدمة' : 'الاستماع للمقدمة'}
+            {audioState === 'playing' ? 'إيقاف مؤقت' : audioState === 'paused' ? 'استئناف الاستماع' : audioState === 'pending' ? 'بانتظار بدء المقدمة' : audioState === 'start-timeout' ? 'جرّب الاستماع للمقدمة مرة ثانية' : 'الاستماع للمقدمة'}
           </button>
-          {audioState !== 'stopped' && (
+          {audioState !== 'stopped' && audioState !== 'start-timeout' && (
             <button ref={audioStopRef} type="button" onClick={() => { finishAudio(); window.speechSynthesis.cancel(); }} className={buttonClass}>
               <Square className="h-4 w-4" aria-hidden="true" /> إيقاف القراءة
             </button>
           )}
-          <p role="status" aria-label="حالة صوت المقدمة" className={audioState === 'pending' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
-            {audioState === 'pending' ? 'بانتظار المتصفح يبدأ القراءة الصوتية.' : ''}
+          <p role="status" aria-label="حالة صوت المقدمة" className={audioState === 'pending' || audioState === 'start-timeout' ? 'basis-full text-xs leading-6 text-[var(--text-muted)]' : 'sr-only'}>
+            {audioState === 'pending' ? 'بانتظار المتصفح يبدأ القراءة الصوتية.'
+              : audioState === 'start-timeout' ? 'المتصفح ما أكّد بدء صوت المقدمة خلال المهلة. جرّب مرة ثانية أو تابع بالشرح المكتوب.' : ''}
           </p>
+          {audioState === 'start-timeout' && <a href={`#${READER_ANCHORS.explanation}`} className={buttonClass}>تابع بالشرح المكتوب</a>}
         </>
       )}
       <LearnerPersistenceNotice status={storageStatus} showExplanation={false} className="mt-2 w-full" />

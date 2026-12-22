@@ -21,6 +21,7 @@ import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
 import { AudioPlayerBar } from '@/src/components/AudioPlayerBar.tsx';
+import { SPEECH_START_DEADLINE_MS } from '@/src/lib/speechPlayback';
 import { showGlobalToast } from '@/src/components/Toast';
 import { RecentlyViewedSection } from '@/src/components/RecentlyViewedSection.tsx';
 import Link from 'next/link';
@@ -711,7 +712,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       clearAudioStartTimer();
       setTTSStatus('start-timeout');
       window.speechSynthesis.cancel();
-    }, 12_000);
+    }, SPEECH_START_DEADLINE_MS);
 
     try {
       const synthesis = window.speechSynthesis;

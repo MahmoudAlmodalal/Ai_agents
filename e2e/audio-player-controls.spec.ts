@@ -578,3 +578,55 @@ test('unconfirmed catalog audio times out without losing the written lesson or r
   await expect(page).toHaveURL(new RegExp(href! + '$'));
   await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
 });
+
+test('the lesson introduction offers manual retry and a native text link when startup is not confirmed', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const jobs: SpeechSynthesisUtterance[] = [];
+    Reflect.set(window, 'lessonSpeechJobs', jobs);
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      speak(item: SpeechSynthesisUtterance) { jobs.push(item); },
+      cancel() { jobs.at(-1)?.dispatchEvent(new Event('error')); },
+      pause() {},
+      resume() {},
+    } });
+  });
+  await page.goto('/learn/project-idea-mvp#reader-save-tools');
+  const toolbar = page.getByRole('group', { name: 'أدوات قراءة الموضوع' });
+  const play = toolbar.getByRole('button', { name: 'الاستماع للمقدمة', exact: true });
+  const stop = toolbar.getByRole('button', { name: 'إيقاف القراءة', exact: true });
+  const status = toolbar.getByRole('status', { name: 'حالة صوت المقدمة' });
+  const retry = toolbar.getByRole('button', { name: 'جرّب الاستماع للمقدمة مرة ثانية' });
+  const written = toolbar.getByRole('link', { name: 'تابع بالشرح المكتوب', exact: true });
+  const jobsCount = () => page.evaluate(() => Reflect.get(window, 'lessonSpeechJobs').length);
+  const emit = (index: number, name: string) => page.evaluate(([index, name]) => Reflect.get(window, 'lessonSpeechJobs')[index].dispatchEvent(new Event(name)), [index, name] as const);
+
+  await play.press('Enter');
+  await stop.focus();
+  await expect(status).toHaveText('بانتظار المتصفح يبدأ القراءة الصوتية.');
+  await page.clock.fastForward(13_000);
+  await expect(status).toContainText('ما أكّد بدء صوت المقدمة');
+  await expect(retry).toBeFocused();
+  await expect(stop).toHaveCount(0);
+  expect((await written.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await jobsCount()).toBe(1);
+  await emit(0, 'start');
+  await expect(status).toContainText('ما أكّد بدء صوت المقدمة');
+  await retry.press('Enter');
+  await expect(status).toHaveText('بانتظار المتصفح يبدأ القراءة الصوتية.');
+  await emit(1, 'start');
+  await page.clock.fastForward(13_000);
+  await expect(toolbar.getByRole('button', { name: 'إيقاف مؤقت', exact: true })).toBeFocused();
+  await expect(status).toBeEmpty();
+  await stop.press('Enter');
+  await expect(play).toBeFocused();
+  await play.press('Enter');
+  await page.clock.fastForward(13_000);
+  await expect(written).toHaveAttribute('href', '#reader-explanation');
+  await written.press('Enter');
+  await expect(page).toHaveURL(/#reader-explanation$/);
+  await expect(page.getByRole('region', { name: 'الشرح الكامل', exact: true })).toBeFocused();
+  expect(await jobsCount()).toBe(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
