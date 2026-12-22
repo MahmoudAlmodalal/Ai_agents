@@ -787,6 +787,7 @@ test('the list order practice separates membership from order and leaves its evi
     const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(template).toHaveValue(/تسلسل المعرّفات المتوقع والمشاهَد قبل إعادة الترتيب.*نتيجة الوجود ونتيجة الترتيب منفصلتين/);
     await expect(template).toHaveValue(/إذا تساوت قيم الفرز: \[معرّفات السجلات الاصطناعية المتساوية، قاعدة ترتيبها ومصدرها أو غير محدّدة، ترتيب العرض الفعلي، وحكم الفرز الأساسي منفصلًا عن ترتيب المتساويين/);
+    await expect(template).toHaveValue(/إذا كان ثبات ترتيب المتساويين بعد التحديث شرطًا:.*مرجع الشرط.*هل بقيت البيانات والفلتر والفرز نفسها.*تسلسل المعرّفات قبل التحديث وبعده.*حكم الثبات منفصلًا عن ترتيب البداية.*لم يُفحص/);
     await expect(template).not.toHaveValue(/Q-(10|20|30)|T-[ABC]|R-[XY]/);
     const [file] = await Promise.all([
       page.waitForEvent('download'),
