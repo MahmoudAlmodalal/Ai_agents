@@ -132,6 +132,11 @@ test('a low pooled failure rate does not prove consecutive recovery windows', as
     await expect(example).toContainText('أول فترة مؤهّلة بعد الانقطاع');
     await expect(example).toContainText('لا تغلق الحادث بناءً على الإجمالي');
     await expect(example).toContainText('مش توصية عامة أو مراقبة نفّذناها');
+    const low = example.getByRole('region', { name: 'ما فشلت ولا محاولة. ليش الفترة ما تأهّلت؟', exact: true });
+    await expect(low).toContainText('٠ فشل من ١٠');
+    await expect(low).toContainText('مش فترة بلا بيانات');
+    await expect(low).toContainText('الأولى والثالثة مؤهّلتان، بس مش متتاليتين');
+    await expect(low).toContainText('خلّي الإغلاق معلّق');
     await example.getByRole('link', { name: 'افتح قالب توثيق فترات التعافي' }).press('Enter');
     const worksheet = page.locator('#incident-runbook-worksheet');
     const panel = worksheet.locator('..');
@@ -139,7 +144,8 @@ test('a low pooled failure rate does not prove consecutive recovery windows', as
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا اشترطت فترات تعافٍ متتالية:.*الحد الأدنى للقياس.*نتيجة كل فترة.*هل بقيت متتالية/);
-    await expect(field).not.toHaveValue(/٤ من ٣٠٠|١٫٣٣٪/);
+    await expect(field).toHaveValue(/إذا لم تتأهّل فترة:.*تجاوز الحد أم قلة المحاولات أم قياس ناقص.*أثر الفترة على التسلسل/);
+    await expect(field).not.toHaveValue(/٤ من ٣٠٠|١٫٣٣٪|٠ فشل من ١٠/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
