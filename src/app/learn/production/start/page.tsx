@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ClipboardCheck, Lightbulb, Target } from 'lucide-react';
 import { BEGINNER_PROMPTS } from '@/src/data/projectPrompts';
 import { productionLessonPath } from '@/src/data/productionTrack';
-import { productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, productionWorksheetPath, QA_BLOCKED_SETUP_EXAMPLE_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { ProjectPromptWorkshop } from '../ProjectPromptWorkshop';
 import styles from '../production.module.css';
@@ -164,7 +164,11 @@ export default function ProjectStarterPage() {
       <ProjectPromptWorkshop prompts={BEGINNER_PROMPTS} guided />
       <footer className={styles.lessonNav}>
         <p>جرّبت أول ميزة ووثّقت تشغيلها؟ الآن طبّق مراجعة الكود والاختبار والنشر على نفس مشروعك.</p>
-        <div className={styles.actions}><Link className={styles.primary} href={productionLessonPath(14)}>تابع إلى المحاضرة ١٤ <ArrowLeft size={16} aria-hidden="true" /></Link></div>
+        <p id="starter-next-worksheet-guide">إذا بدك تبدأ بتوثيق كيف وصلت النتيجة من الواجهة، افتح قالب مراجعة الربط الفارغ. القالب ما بياخد ملاحظاتك من الورشة، وبيفتح بتبويب جديد حتى تضل مسودتك هون.</p>
+        <div className={styles.actions}>
+          <Link className={styles.primary} href={productionLessonPath(14)}>تابع إلى المحاضرة ١٤ <ArrowLeft size={16} aria-hidden="true" /></Link>
+          <a href={productionWorksheetPath(14, INTEGRATION_WORKSHEET_ID)} className={`${styles.secondary} no-print`} target="_blank" rel="noopener" aria-describedby="starter-next-worksheet-guide">افتح قالب مراجعة الربط (تبويب جديد)</a>
+        </div>
       </footer>
     </div>
   );

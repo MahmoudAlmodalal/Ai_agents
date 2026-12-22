@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 
 for (const javaScriptEnabled of [true, false]) {
   test(`the starter distinguishes expected results and opens the blank evidence worksheet (JavaScript ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
@@ -584,3 +585,39 @@ test('a reviewed note reaches the next prompt without marking or carrying the re
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the starter footer opens the blank integration worksheet in a separate tab (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start');
+      const note = page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
+      const fixture = 'ملاحظة خاصة في تبويب الورشة';
+      if (javaScriptEnabled) await note.fill(fixture);
+      const link = page.getByRole('link', { name: 'افتح قالب مراجعة الربط (تبويب جديد)', exact: true });
+      await expect(link).toHaveAccessibleDescription(/القالب ما بياخد ملاحظاتك من الورشة/);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [reference] = await Promise.all([page.waitForEvent('popup'), link.press('Enter')]);
+      await expect(reference).toHaveURL('/learn/production/14#integration-review-worksheet');
+      const heading = reference.locator('#integration-review-worksheet');
+      await expect(heading).toBeInViewport();
+      const panel = heading.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await heading.press('Enter');
+      const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(worksheet).toBeVisible();
+      await expect(worksheet).toHaveValue(PRODUCTION_WORKSHEET_TEXT[14]);
+      await expect(worksheet).not.toHaveValue(new RegExp(fixture));
+      expect(await reference.evaluate(() => window.opener)).toBeNull();
+      await reference.close();
+      await expect(page).toHaveURL('/learn/production/start');
+      if (javaScriptEnabled) {
+        await expect(note).toHaveValue(fixture);
+        await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
