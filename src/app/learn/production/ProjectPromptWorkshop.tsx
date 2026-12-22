@@ -24,7 +24,9 @@ type GuidedStep = {
   complete: () => void;
 };
 
-function Step({ item, context, openFirst, ready, guide, showHandoffExample }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep; showHandoffExample: boolean }) {
+function Step({ item, context, openFirst, ready, guide, starter }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep; starter: boolean }) {
+  const showHandoffExample = starter && item.id === 'handoff';
+  const showBuildExample = starter && item.id === 'build';
   const [feedback, setFeedback] = useState<{ revision: object; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const [copying, setCopying] = useState<object | null>(null);
   const pending = useRef(false);
@@ -106,6 +108,9 @@ function Step({ item, context, openFirst, ready, guide, showHandoffExample }: { 
             <Download size={16} aria-hidden="true" /> تنزيل النص المخصّص بتفاصيل مشروعك
           </a>}
           {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
+          {showBuildExample && <a href="#starter-first-task" className={`${styles.secondary} no-print`} aria-describedby="starter-build-example-note">
+            شوف كيف تفحص أول تعديل
+          </a>}
           {showHandoffExample && <a href={`${productionLessonPath(17)}#clean-start-assisted`} target="_blank" rel="noopener" className={`${styles.secondary} no-print`} aria-describedby="handoff-example-note">
             شوف مثال التشغيل بمساعدة (تبويب جديد)
           </a>}
@@ -113,6 +118,7 @@ function Step({ item, context, openFirst, ready, guide, showHandoffExample }: { 
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
           </button>}
         </div>
+        {showBuildExample && <p id="starter-build-example-note" className="no-print text-sm">المثال بيفصل رسالة الاسم الفارغ عن التحقّق من إجراء الحفظ.</p>}
         {showHandoffExample && <p id="handoff-example-note" className="no-print text-sm">المثال بيفتح بعيد عن الورشة حتى يضل النص اللي كتبته في تبويبك.</p>}
         <span role="status" className={styles.copyStatus}>{
           copying !== null ? (copying === revision ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : outcome === 'copied' ? 'تم النسخ'
@@ -465,7 +471,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         </ul>
       </details>}
       <div ref={stepsRef} className={styles.promptSteps}>
-        {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} showHandoffExample={guided && item.id === 'handoff'} guide={guided && ready ? {
+        {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} starter={guided} guide={guided && ready ? {
           open: active === item.id,
           completed: completed.includes(item.id),
           toggle: () => setActive(active === item.id ? null : item.id),
