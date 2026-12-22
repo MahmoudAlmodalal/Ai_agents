@@ -363,6 +363,16 @@ export function ReleaseDecisionPractice() {
             <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق السجلات والحقول</a>
           </div>
         </details>
+        <section className={styles.traceTakeaways} aria-labelledby="release-csv-arabic-encoding">
+          <h3 id="release-csv-arabic-encoding">العنوان العربي ظهر رموز. هل ضاع النص من الملف؟</h3>
+          <p><strong>حالتان افتراضيتان مستقلتان:</strong> العنوان المتوقع لنفس المعرّف التدريبي هو «واجب الشبكات». افحص نسخة الملف الأصلية قبل أي إعادة حفظ، وافتحها بالترميز المتفق عليه للتصدير، <bdi dir="ltr"><code>UTF-8</code></bdi> في هذا المثال.</p>
+          <dl className={styles.concepts}>
+            <div><dt>الملف الأصلي صحيح، وطريقة الفتح لا</dt><dd>برنامج الفريق أظهر رموزًا في الفتح المباشر، لكن قراءة نفس الملف بالترميز المطلوب أعادت «واجب الشبكات». النص موجود في الملف؛ طريقة العرض المجرّبة لم تنجح. إذا الفتح المباشر شرط تسليم، ما بتعتبره مستوفى من فحص محرّر النصوص.</dd></div>
+            <div><dt>الملف الأصلي يحتوي علامات استفهام فعلًا</dt><dd>قراءة الملف الأصلي بالترميز المطلوب أعادت <bdi dir="ltr"><code>????</code></bdi> بدل العنوان. تغيير إعداد الفتح مش دليل إن النص الأصلي ممكن يرجع. سجّل إن محتوى الملف خالف العنوان المتوقع، ولا تنسب السبب لمرحلة التصدير قبل مقارنة القيمة التي دخلتها.</dd></div>
+          </dl>
+          <p>دوّن معرّف الصف، والترميز المطلوب، والقيمة المقروءة في الملف، والقيمة اللي عرضها برنامج المراجع. إذا ما قدرت تتحقق من الأصل، اترك سبب الاختلاف غير مؤكّد. ما فتحنا ملفًا فعليًا ببرنامج جداول في هالحالتين.</p>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق قراءة النص العربي</a>
+        </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(sampleCsv)}`} download="assignment-id-sample.csv" className={styles.secondary}>نزّل عينة CSV للتجربة</a>
           <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق فحص المعرّف</a>

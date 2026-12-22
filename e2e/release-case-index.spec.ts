@@ -1187,3 +1187,31 @@ test('a restored attachment reference does not prove the file is readable', asyn
     await context.close();
   }
 });
+
+test('Arabic CSV evidence distinguishes viewer decoding from text missing in the delivered file', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-csv-id-preview');
+    const summary = page.locator('#release-csv-id-preview');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'العنوان العربي ظهر رموز. هل ضاع النص من الملف؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['UTF-8', '????']);
+    await expect(example).toContainText('النص موجود في الملف؛ طريقة العرض المجرّبة لم تنجح');
+    await expect(example).toContainText('محتوى الملف خالف العنوان المتوقع');
+    await expect(example).toContainText('اترك سبب الاختلاف غير مؤكّد');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق قراءة النص العربي', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+    const sheet = page.locator('#release-decision-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/واجب الشبكات|\?\?\?\?/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
