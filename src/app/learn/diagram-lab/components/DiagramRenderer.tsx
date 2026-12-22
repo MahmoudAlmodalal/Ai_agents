@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   ZoomIn,
   ZoomOut,
-  RotateCcw,
   Check,
   Copy,
   Download,
@@ -66,6 +65,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const copyAttempt = useRef(0);
   const copyInFlight = useRef(false);
   const sourceGuideId = React.useId();
+  const previewZoomHintId = React.useId();
   const copied = copyStatus?.outcome === 'copied';
   const manualCopy = copyStatus?.outcome === 'manual';
 
@@ -85,6 +85,7 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
   const result = diagramKey === renderResult?.key ? renderResult : null;
   const renderError = result && 'error' in result ? result.error : null;
   const svgContent = result && 'svg' in result ? result.svg : '';
+  const zoomButtonClass = 'inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-2 text-xs font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-60';
 
   useEffect(() => () => { copyAttempt.current += 1; }, []);
 
@@ -373,32 +374,25 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
             <>
               {isCurrentMermaid ? (
                 <div className="relative w-full h-full flex flex-col">
-                  {/* Zoom Controls Overlay for Mermaid */}
-                  <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-[var(--bg-surface)]/90 backdrop-blur-xs p-1 rounded-xl border border-[var(--border-color)] shadow-2xs">
-                    <button
-                      onClick={handleZoomIn}
-                      className="w-7 h-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-xs cursor-pointer"
-                      title="تكبير"
-                      aria-label="تكبير المخطط"
-                    >
-                      <ZoomIn className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={handleResetZoom}
-                      className="h-7 px-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-mono text-xs cursor-pointer"
-                      title="إعادة ضبط 100%"
-                      aria-label="إعادة ضبط المقياس"
-                    >
-                      {Math.round(zoomLevel * 100)}%
-                    </button>
-                    <button
-                      onClick={handleZoomOut}
-                      className="w-7 h-7 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-muted)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-xs cursor-pointer"
-                      title="تصغير"
-                      aria-label="تصغير المخطط"
-                    >
-                      <ZoomOut className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2">
+                    <div role="group" aria-label="أدوات تكبير المعاينة" aria-describedby={previewZoomHintId} className="flex flex-wrap items-center gap-1.5">
+                      <button type="button" onClick={handleZoomIn} disabled={!svgContent} className={zoomButtonClass} aria-label="تكبير المخطط">
+                        <ZoomIn className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button type="button" onClick={handleZoomOut} disabled={!svgContent} className={zoomButtonClass} aria-label="تصغير المخطط">
+                        <ZoomOut className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                      <button type="button" onClick={handleResetZoom} disabled={!svgContent} className={zoomButtonClass} aria-label="إعادة ضبط المقياس">
+                        <bdi dir="ltr" className="font-mono">{Math.round(zoomLevel * 100)}%</bdi>
+                      </button>
+                    </div>
+                    <p id={previewZoomHintId} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+                      {svgContent ? 'التكبير بيغيّر عرض الرسم فقط، مش كود المصدر.' : renderError ? 'التكبير غير متاح لأن المعاينة ما ظهرت.' : 'التكبير متاح بعد ظهور المعاينة.'}
+                    </p>
+                    <noscript><p className="text-xs leading-6 text-[var(--text-muted)]">المعاينة والتكبير يحتاجان JavaScript.</p></noscript>
+                    <span role="status" aria-label="مقياس المعاينة" className="sr-only">
+                      {svgContent && <>مقياس المعاينة: <bdi dir="ltr">{Math.round(zoomLevel * 100)}%</bdi></>}
+                    </span>
                   </div>
 
                   {/* Canvas Area */}
