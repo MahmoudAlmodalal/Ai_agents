@@ -459,6 +459,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           <li><strong>بعد التجربة:</strong> «الواجب ظهر مرة بعد الحفظ؛ ظهوره بعد التحديث لم يُفحص».</li>
           <li><strong>قبل التجربة:</strong> «حفظ الواجب لم يُفحص؛ الخطوة الجاية أجربه بعنوان تجريبي وأقرأ نفس السجل».</li>
         </ul>
+        <p className="mb-2"><strong>إذا فتحت محادثة جديدة:</strong> البرومبت المخصّص بياخد بس الفكرة والتقنيات وآخر خطوة من الخانات، مش المحادثة السابقة. اكتب قرارًا واحدًا أو ملاحظة واحدة بتحتاجها الخطوة الجاية. لو بتستخدم النص الأصلي، ضيف الملخّص يدويًا عند اللصق.</p>
         <a href="#starter-test-account-blocker" className={`${styles.secondary} no-print mb-2`}>شوف مثال لما ما قدرت تبدأ الفحص</a>
       </section>}
       {guided && ready && <WorkshopSnapshot context={context} completed={completed} prompts={prompts} summaryRef={snapshotSummary} />}

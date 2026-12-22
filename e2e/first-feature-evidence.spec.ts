@@ -348,6 +348,8 @@ for (const javaScriptEnabled of [true, false]) {
       const guide = page.getByRole('region', { name: 'شو تكتب في «آخر خطوة أنجزتها»؟', exact: true });
       await expect(guide).toContainText('ظهوره بعد التحديث لم يُفحص');
       await expect(guide).toContainText('حفظ الواجب لم يُفحص؛ الخطوة الجاية أجربه');
+      await expect(guide).toContainText('مش المحادثة السابقة');
+      await expect(guide).toContainText('لو بتستخدم النص الأصلي، ضيف الملخّص يدويًا عند اللصق');
       if (javaScriptEnabled) {
         const field = page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
         await expect(field).toHaveAccessibleDescription(/اذكر شو جرّبت وشو شفت/);
@@ -553,3 +555,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a reviewed note reaches the next prompt without marking or carrying the rest of the conversation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/start#workshop-verification-note-title');
+    const note = page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
+    const observed = 'الواجب ظهر بعد الحفظ؛ ظهوره بعد التحديث لم يُفحص';
+    await note.fill(observed);
+    const setup = page.locator('#step-setup');
+    await setup.press('Enter');
+    await expect(setup.locator('..').getByRole('textbox', { name: 'نص البرومبت', exact: true })).toHaveValue(new RegExp(observed));
+    const build = page.locator('#step-build');
+    await build.press('Enter');
+    const step = build.locator('..');
+    const source = step.getByRole('textbox', { name: 'نص البرومبت', exact: true });
+    await expect(source).toHaveValue(new RegExp(`ما أنجزته حتى الآن: ${observed}`));
+    await expect(source).not.toHaveValue(/إذا أعطيتك مستودعًا قائمًا/);
+    const original = step.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ });
+    const [file] = await Promise.all([page.waitForEvent('download'), original.press('Enter')]);
+    const text = readFileSync(await file.path(), 'utf8');
+    expect(text).not.toContain(observed);
+    expect(text).toContain('[أضف ملخص آخر خطوة، أو اكتب: أبدأ من الصفر]');
+    await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
