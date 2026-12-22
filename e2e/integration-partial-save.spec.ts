@@ -767,3 +767,28 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('renaming a listed attachment does not verify its suggested download name', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#integration-review-worksheet');
+    const worksheet = page.locator('#integration-review-worksheet');
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    const summary = page.locator('#integration-attachment-rename');
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await summary.press('Enter');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['draft-notes.txt', 'final-notes.txt', 'final-notes (1).txt']);
+    await expect(example).toContainText('اسم التنزيل المقترح خالف المتوقع');
+    await expect(example).toContainText('الاسم المحفوظ لحاله ما بيحسم شو اقترح التطبيق');
+    await example.getByRole('link', { name: 'سجّل نتيجة فحص اسم التنزيل في القالب' }).press('Enter');
+    await expect(page).toHaveURL(/#integration-review-worksheet$/);
+    await expect(worksheet).toBeFocused();
+    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/draft-notes|final-notes/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

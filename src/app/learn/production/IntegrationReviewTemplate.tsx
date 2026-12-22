@@ -57,6 +57,16 @@ export function IntegrationReviewTemplate() {
         <a href="#integration-review-template" className={styles.secondary}>سجّل دليل محتوى المرفق في القالب</a>
       </details>
       <details className={styles.releaseAnswer}>
+        <summary id="integration-attachment-rename" className={styles.jumpTarget}>اسم المرفق تغيّر بالقائمة. هل تغيّر اسم التنزيل كمان؟</summary>
+        <p><strong>مثال افتراضي مستقل:</strong> قاعدة المشروع بتقول إن إعادة تسمية المرفق تغيّر اسمه في القائمة واسم التنزيل المقترح، بدون تبديل الملف. غيّر الطالب <bdi dir="ltr"><code>draft-notes.txt</code></bdi> إلى <bdi dir="ltr"><code>final-notes.txt</code></bdi>. قراءة جديدة لنفس الواجب عرضت الاسم الجديد لنفس معرّف المرفق. التنزيل اقترح الاسم القديم، مع إن المحتوى طابق النص الاصطناعي الأصلي.</p>
+        <dl className={styles.concepts}>
+          <div><dt>سجّل كل شرط لحاله</dt><dd>اسم القائمة طابق، ومحتوى الملف بقي نفسه، لكن اسم التنزيل المقترح خالف المتوقع. لا تحكي إن إعادة التسمية نجحت بالكامل، ولا تستنتج إن محتوى الملف تبدّل.</dd></div>
+          <div><dt>فرّق بين الاسم المقترح والاسم على جهازك</dt><dd>لو ظهر <bdi dir="ltr"><code>final-notes (1).txt</code></bdi> في مجلد فيه تنزيل سابق بنفس الاسم، الاسم المحفوظ لحاله ما بيحسم شو اقترح التطبيق. جرّب تنزيل الملف في مجلد اختبار فارغ، وسجّل الاسم الذي اقترحه المتصفح قبل تعديله يدويًا. لا تمسح تنزيلاتك الحقيقية عشان تجرّب.</dd></div>
+        </dl>
+        <p>اربط الفحص بمعرّف المرفق والواجب نفسه، وسجّل اسم القائمة واسم التنزيل والمحتوى كأدلة منفصلة. هاي قاعدة المثال، مش سلوك إلزامي لكل تطبيق. ما نزّلنا ملفًا حقيقيًا في هالحالة.</p>
+        <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>سجّل نتيجة فحص اسم التنزيل في القالب</a>
+      </details>
+      <details className={styles.releaseAnswer}>
         <summary id="integration-upload-not-linked" className={styles.jumpTarget}>رفع الملف نجح، بس هل انربط بالواجب؟</summary>
         <p><strong>مثال افتراضي منفصل:</strong> خدمة الرفع في بيئة الاختبار أكّدت تخزين ملف اصطناعي مؤقّت بمعرّف <bdi dir="ltr"><code>FILE-19</code></bdi>. طلب ربطه بالواجب <bdi dir="ltr"><code>HW-27</code></bdi> رجع برفض صريح. بعدها قرأنا مرفقات نفس الواجب وكانت فاضية.</p>
         <p><strong>شو ثبت؟</strong> رفع الملف المؤقّت نجح، وربطه بالواجب فشل في المثال. وجود الملف مش دليل إن الطالب بيقدر يفتحه من الواجب، وقائمة الواجب الفاضية مش دليل إن الملف المؤقّت انحذف.</p>
