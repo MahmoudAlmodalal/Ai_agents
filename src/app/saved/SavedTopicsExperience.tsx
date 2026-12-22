@@ -726,7 +726,8 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         <h2 id="remove-saved-title" className="text-lg font-black">إزالة النسخة المحفوظة لهذا الدرس؟</h2>
         <div id="remove-saved-scope" className="mt-2 space-y-2 text-sm leading-7 text-[var(--text-muted)]">
           <p className="font-bold [overflow-wrap:anywhere]">{removeCandidate?.title}</p>
-          <p>بتنحذف النسخ المحلية لهذا الدرس فقط. المفضلة وموضع القراءة وإجاباتك ما بتنحذف. لقراءته بدون نت مرة ثانية، احفظه وأنت متصل.</p>
+          <p>بتنحذف كل النسخ المحلية لهذا الدرس من هذا المتصفح، بما فيها أي نسخة سابقة كانت متاحة للاستعادة. نسخة الموقع مش جزء من الحذف.</p>
+          <p>المفضلة وموضع القراءة وإجاباتك ما بتنحذف. لقراءته بدون نت مرة ثانية، احفظه وأنت متصل.</p>
         </div>
         {removing && <p role="status" className="mt-2 text-sm">جارٍ إزالة النسخة…</p>}
         {removeFailed && <p role="alert" className="mt-2 text-sm">لم تتأكد إزالة النسخة. راجع القائمة بعد إغلاق النافذة.</p>}

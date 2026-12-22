@@ -3070,6 +3070,31 @@ test.describe('production offline bundles', () => {
     await expect(fresh).toHaveURL(new RegExp(`${TOPIC}$`));
     await expect(fresh.locator('[aria-label="المخطط الهندسي التفاعلي"] .mermaid-zoombox svg')).toBeVisible();
     await expect(fresh.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible();
+
+    // This isolated browser has both bundles even after restoration.
+    const beforeRemoval = await fresh.evaluate(() => caches.keys());
+    expect(beforeRemoval).toContain(before!.pointer.cacheName);
+    expect(beforeRemoval).toContain(after!.pointer.cacheName);
+    await fresh.goto('/saved');
+    const card = fresh.locator(`#saved-lesson-${TOPIC_SLUG}`).locator('xpath=ancestor::article');
+    const remove = card.getByRole('button', { name: /^إزالة موضوع/ });
+    await remove.press('Enter');
+    const dialog = fresh.getByRole('dialog', { name: 'إزالة النسخة المحفوظة لهذا الدرس؟' });
+    await expect(dialog).toHaveAccessibleDescription(/نسخة سابقة كانت متاحة للاستعادة.*نسخة الموقع مش جزء من الحذف/);
+    const cancel = dialog.getByRole('button', { name: 'إلغاء', exact: true });
+    await expect(cancel).toBeFocused();
+    await cancel.press('Enter');
+    await expect(remove).toBeFocused();
+    expect((await activeBundle(fresh))?.pointer.bundleId).toBe(originalBundleId);
+    expect(await fresh.evaluate(() => caches.keys())).toContain(after!.pointer.cacheName);
+    await remove.press('Enter');
+    await dialog.getByRole('button', { name: 'إزالة نسخة هذا الدرس', exact: true }).press('Enter');
+    await expect(card).toHaveCount(0);
+    expect(await activeBundle(fresh)).toBeNull();
+    const afterRemoval = await fresh.evaluate(() => caches.keys());
+    expect(afterRemoval).not.toContain(before!.pointer.cacheName);
+    expect(afterRemoval).not.toContain(after!.pointer.cacheName);
+    expect(await fresh.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe(bookmark);
   });
 
   test('an evicted rollback candidate refreshes the saved card without replacing its active copy', async ({ page }) => {
