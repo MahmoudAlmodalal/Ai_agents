@@ -21,6 +21,7 @@ export function FaqDirectory() {
   const [returnSource, setReturnSource] = useState<string | null>(null);
   const matches = useMemo(() => faqMatches(query), [query]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const firstSearchSuggestion = useRef<HTMLButtonElement>(null);
   const frame = useRef(0);
   function focusSearch() {
     const input = inputRef.current;
@@ -129,11 +130,12 @@ export function FaqDirectory() {
               }
               if (event.key === 'Enter' && query.trim()) {
                 const id = matches.values().next().value;
-                const question = id && document.getElementById(`faq-question-${id}`);
-                if (!question) return;
+                const destination = (id && document.getElementById(`faq-question-${id}`)) || firstSearchSuggestion.current;
+                if (!destination) return;
                 event.preventDefault();
-                question.focus({ preventScroll: true });
-                question.scrollIntoView({ behavior: 'instant', block: 'center' });
+                if (event.repeat) return;
+                destination.focus({ preventScroll: true });
+                destination.scrollIntoView({ behavior: 'instant', block: 'center' });
               }
             }} placeholder="مثال: متابعة القراءة أو API Key"
             className={`min-h-[44px] min-w-0 grow basis-48 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-sm ${focusRing}`} />
@@ -148,7 +150,7 @@ export function FaqDirectory() {
             استرجع البحث السابق
           </button>
         </div>}
-        <p id="faq-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول سؤال مطابق بدون فتحه. اضغطه مرة ثانية لفتح الإجابة. و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+        <p id="faq-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لأول سؤال مطابق أو لأول اقتراح بدون تفعيله. اضغط مرة جديدة للفتح أو التطبيق. و<bdi dir="ltr">Escape</bdi> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن داخل الخانة بيمسح النص.</p>
         <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
           {query.trim() ? (matches.size ? `${matches.size} من ${totalQuestions} سؤالًا` : 'ما لقينا سؤال مطابق.') : `${totalQuestions} سؤالًا في أربع مجموعات.`}
         </p>
@@ -186,10 +188,18 @@ export function FaqDirectory() {
         </ul>
       </nav>
 
-      {ready && matches.size === 0 && <section className="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7" aria-labelledby="faq-search-suggestions">
+      {ready && matches.size === 0 && <section className="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7" aria-labelledby="faq-search-suggestions"
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+          if (event.key === 'Enter' && event.repeat) event.preventDefault();
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            focusSearch();
+          }
+        }}>
         <h2 id="faq-search-suggestions" className="font-black">جرّب عبارة أقصر</h2>
         <div className="mt-2 flex flex-wrap gap-2">
-          {['حفظ بدون نت', 'متابعة القراءة', 'API Key'].map(suggestion => <button key={suggestion} type="button" dir="auto"
+          {['حفظ بدون نت', 'متابعة القراءة', 'API Key'].map((suggestion, index) => <button key={suggestion} ref={index === 0 ? firstSearchSuggestion : undefined} type="button" dir="auto"
             onClick={() => { setQuery(suggestion); inputRef.current?.focus(); }}
             className={`min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 font-bold text-[var(--primary)] ${focusRing}`}>
             {suggestion}

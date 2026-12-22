@@ -107,12 +107,28 @@ test('a missing FAQ result offers a working suggested query and returns keyboard
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/faq');
   const search = page.getByRole('searchbox', { name: 'ابحث في الأسئلة الشائعة' });
-  await search.fill('zzXQ سؤال غريب جدًا');
-  await search.press('Enter');
-  await expect(search).toBeFocused();
+  const original = 'zzXQ سؤال غريب جدًا';
+  await search.fill(original);
   const choices = page.getByRole('region', { name: 'جرّب عبارة أقصر' });
-  const suggestion = choices.getByRole('button', { name: 'متابعة القراءة' });
-  await expect(suggestion).toBeVisible();
+  const first = choices.getByRole('button', { name: 'حفظ بدون نت', exact: true });
+  const suggestion = choices.getByRole('button', { name: 'متابعة القراءة', exact: true });
+  await page.keyboard.down('Enter');
+  try {
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport();
+    await page.keyboard.down('Enter');
+    await expect(search).toHaveValue(original);
+    await expect(first).toBeFocused();
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await first.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue(original);
+  await search.press('Enter');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(suggestion).toBeFocused();
   expect((await suggestion.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await suggestion.press('Enter');
   await expect(search).toBeFocused();
