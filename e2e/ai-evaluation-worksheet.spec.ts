@@ -354,6 +354,9 @@ test('a short draft title is not an omitted requirement if the description retai
     await expect(fields).toContainText('فالشرط موجود بالمسودة حتى لو مش ظاهر في العنوان');
     await expect(fields).toContainText('المراجعة بتكشف الحذف، لكنها ما بتصلحه لحالها');
     await expect(fields).toContainText('بقاءه بعد الحفظ لم يُختبر');
+    const misplaced = example.getByRole('region', { name: 'الشرط موجود، بس هل بقي على المخرج الصحيح؟', exact: true });
+    await expect(misplaced).toContainText('العنوانان طابقا؛ نطاق شرط الصور خالف النص في المسودتين');
+    await expect(misplaced).toContainText('بقاء القيد بعد الحفظ لم يُفحص');
     const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق بقاء الشرط', exact: true });
     expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await worksheetLink.press('Enter');
@@ -364,6 +367,7 @@ test('a short draft title is not an omitted requirement if the description retai
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/الشرط الأصلي، الحقل الذي احتفظ به، ما ظهر بعد قراءة المهمة المحفوظة/);
+    await expect(field).toHaveValue(/إذا اختلف القيد حسب المخرج:.*المخرج والقيد في المصدر.*في الردّ وفي البطاقة/);
     await expect(field).not.toHaveValue(/بدون أسماء طلاب|جهّز ٣ شرائح/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
