@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
@@ -284,7 +285,14 @@ for (const javaScriptEnabled of [true, false]) {
       if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
       const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toBeVisible();
+      await expect(field).toHaveValue(/إذا وصل رد فرز أقدم بعد الرد الحالي:.*ترتيب إرسال الطلبين ووصولهما.*خيار الفرز الظاهر وتسلسل معرّفات الصفوف بعد كل رد.*لم يُفحص/);
       await expect(field).not.toHaveValue(/L-A|L-B/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('qa-evidence.md');
+      expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
