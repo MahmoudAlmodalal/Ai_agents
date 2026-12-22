@@ -88,6 +88,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
   // Guard synchronous repeat submits before React commits the updated button.
   const submittedAnswers = React.useRef(false);
   const quizResultRef = React.useRef<HTMLDivElement>(null);
+  const quizReviewReturn = React.useRef<{ index: number; attemptId: string; button: HTMLButtonElement } | null>(null);
   const [showSavedFeedback, setShowSavedFeedback] = React.useState(true);
   const [ratings, setRatings] = React.useState<Record<string, string>>({});
   const instanceId = React.useId().replace(/:/gu, '');
@@ -454,9 +455,13 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
                 </div>
                 {feedback.correctness !== 'correct' && (
                   <button type="button" onClick={() => {
-                    const result = quizResultRef.current;
-                    result?.focus({ preventScroll: true });
-                    result?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+                    const entry = quizReviewReturn.current;
+                    const sameReview = entry?.index === questionIndex && entry.attemptId === displayedAttempt?.attemptId
+                      && entry.button.isConnected;
+                    const destination = sameReview ? entry.button : quizResultRef.current;
+                    quizReviewReturn.current = null;
+                    destination?.focus({ preventScroll: true });
+                    destination?.scrollIntoView({ block: 'center', behavior: 'instant' });
                   }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     ارجع لملخّص نتيجة الفحص
                   </button>
@@ -517,7 +522,8 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
             <ul aria-label="الأسئلة اللي تحتاج مراجعة" className="mt-3 flex flex-wrap gap-2">
               {answersToReview.map(({ index, correctness }) => (
                 <li key={index} className="max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-1">
-                  <button type="button" aria-describedby={`${quizResultId}-review-${index}`} onClick={() => {
+                  <button type="button" aria-describedby={`${quizResultId}-review-${index}`} onClick={(event) => {
+                    quizReviewReturn.current = { index, attemptId: displayedAttempt.attemptId, button: event.currentTarget };
                     const question = document.getElementById(quizQuestionId(index));
                     question?.focus({ preventScroll: true });
                     question?.scrollIntoView({ block: 'start', behavior: 'instant' });

@@ -73,7 +73,12 @@ test.describe('objective quiz and practical self-assessment', () => {
       await expect(question).toBeFocused();
       await expect(question.getByRole('status')).toContainText(feedback);
       await question.getByRole('button', { name: 'ارجع لملخّص نتيجة الفحص', exact: true }).press('Enter');
-      await expect(result).toBeFocused();
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
+      if (number === 1) {
+        await page.keyboard.press('Tab');
+        await expect(review.getByRole('button', { name: 'راجع السؤال 2', exact: true })).toBeFocused();
+      }
     }
     expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(snapshot);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -104,6 +109,10 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(selected).toBeChecked();
     const returnToResult = journey.getByRole('button', { name: 'ارجع لملخّص نتيجة الفحص', exact: true });
     expect((await returnToResult.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await returnToResult.press('Enter');
+    await expect(review).toBeFocused();
+    await expect(review).toBeInViewport();
+    // Without an originating review shortcut, use the summary as the fallback.
     await returnToResult.press('Enter');
     await expect(result).toBeFocused();
     await expect(result).toBeInViewport();
