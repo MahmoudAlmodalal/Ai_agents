@@ -429,6 +429,14 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         <p>لو التخصيص مش متاح، اكتب بسطر عندك مين المستخدم وشو المشكلة. بتقدر تبدأ بالبرومبت الأول وتضيف له السطر يدويًا.</p>
         <a href="#step-idea" className={styles.secondary}>افتح نص البرومبت الأول</a>
       </div>}
+      {guided && <section className={`${styles.workshopHelp} mb-3`} aria-labelledby="workshop-verification-note-title">
+        <h3 id="workshop-verification-note-title">شو تكتب في «آخر خطوة أنجزتها»؟</h3>
+        <p id="workshop-verification-note-guide">اذكر شو جرّبت وشو شفت، وخلي الخطوة اللي ما نفّذتها واضحة. إذا ما جرّبتها بعد، اكتب «لم يُفحص» وحدّد أول تحقق ممكن تعمله.</p>
+        <ul className="list-disc ps-5">
+          <li><strong>بعد التجربة:</strong> «الواجب ظهر مرة بعد الحفظ؛ ظهوره بعد التحديث لم يُفحص».</li>
+          <li><strong>قبل التجربة:</strong> «حفظ الواجب لم يُفحص؛ الخطوة الجاية أجربه بعنوان تجريبي وأقرأ نفس السجل».</li>
+        </ul>
+      </section>}
       {ready && <fieldset className={styles.context}>
         <legend>خصّص البرومبتات</legend>
         <label>فكرة المشروع
@@ -438,7 +446,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
           <input maxLength={PROJECT_FIELD_LIMITS.stack} placeholder="اتركها فارغة إذا ما اخترت" value={context.stack} onChange={event => setContext(current => ({ ...current, stack: event.target.value }))} />
         </label>
         <label>آخر خطوة أنجزتها
-          <textarea rows={2} maxLength={PROJECT_FIELD_LIMITS.status} placeholder="مثال: حدّدت المستخدم والمشكلة، ولسه ما كتبت كود" value={context.status} onChange={event => setContext(current => ({ ...current, status: event.target.value }))} />
+          <textarea aria-describedby={guided ? "workshop-verification-note-guide" : undefined} rows={2} maxLength={PROJECT_FIELD_LIMITS.status} placeholder="مثال: حدّدت المستخدم والمشكلة، ولسه ما كتبت كود" value={context.status} onChange={event => setContext(current => ({ ...current, status: event.target.value }))} />
         </label>
       </fieldset>}
       {guided && ready && <WorkshopSnapshot context={context} completed={completed} prompts={prompts} summaryRef={snapshotSummary} />}

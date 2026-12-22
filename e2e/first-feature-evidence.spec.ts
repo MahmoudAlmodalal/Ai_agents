@@ -334,3 +334,25 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the starter explains how to log a verification without filling or marking it (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start#project-prompts');
+      const guide = page.getByRole('region', { name: 'شو تكتب في «آخر خطوة أنجزتها»؟', exact: true });
+      await expect(guide).toContainText('ظهوره بعد التحديث لم يُفحص');
+      await expect(guide).toContainText('حفظ الواجب لم يُفحص؛ الخطوة الجاية أجربه');
+      if (javaScriptEnabled) {
+        const field = page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
+        await expect(field).toHaveAccessibleDescription(/اذكر شو جرّبت وشو شفت/);
+        await expect(field).toHaveValue('');
+        await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      } else await expect(page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
