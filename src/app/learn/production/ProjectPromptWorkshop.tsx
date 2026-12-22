@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { ArrowLeft, Check, Copy, Download } from 'lucide-react';
 import { BEGINNER_PROMPTS, formatProjectPrompt, type ProjectContext, type ProjectPrompt } from '@/src/data/projectPrompts';
 import { BEGINNER_WORKSHOP_KEY, EMPTY_PROJECT_CONTEXT, nextBeginnerStep, PROJECT_FIELD_LIMITS, WORKSHOP_MARK_SCOPE, readBeginnerWorkshop } from '@/src/lib/beginnerWorkshop';
+import { productionLessonPath } from '@/src/data/productionTrack';
 import { WorkshopSnapshot } from './WorkshopSnapshot';
 import styles from './production.module.css';
 
@@ -23,7 +24,7 @@ type GuidedStep = {
   complete: () => void;
 };
 
-function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep }) {
+function Step({ item, context, openFirst, ready, guide, showHandoffExample }: { item: ProjectPrompt; context: ProjectContext; openFirst: boolean; ready: boolean; guide?: GuidedStep; showHandoffExample: boolean }) {
   const [feedback, setFeedback] = useState<{ revision: object; outcome: 'copied' | 'manual' | 'selected' } | null>(null);
   const [copying, setCopying] = useState<object | null>(null);
   const pending = useRef(false);
@@ -105,10 +106,14 @@ function Step({ item, context, openFirst, ready, guide }: { item: ProjectPrompt;
             <Download size={16} aria-hidden="true" /> تنزيل النص المخصّص بتفاصيل مشروعك
           </a>}
           {(outcome === 'manual' || outcome === 'selected') && <button type="button" className={styles.secondary} onClick={selectManually}>تحديد البرومبت للنسخ</button>}
+          {showHandoffExample && <a href={`${productionLessonPath(17)}#clean-start-assisted`} target="_blank" rel="noopener" className={`${styles.secondary} no-print`} aria-describedby="handoff-example-note">
+            شوف مثال التشغيل بمساعدة (تبويب جديد)
+          </a>}
           {guide && <button type="button" data-workshop-mark="" className={guide.completed ? styles.secondary : styles.primary} onClick={guide.complete}>
             {guide.completed ? 'إلغاء علامة التحقق' : 'تحققت من النتيجة، كمّل'}
           </button>}
         </div>
+        {showHandoffExample && <p id="handoff-example-note" className="no-print text-sm">المثال بيفتح بعيد عن الورشة حتى يضل النص اللي كتبته في تبويبك.</p>}
         <span role="status" className={styles.copyStatus}>{
           copying !== null ? (copying === revision ? 'جارٍ نسخ البرومبت…' : 'جارٍ إنهاء محاولة النسخ السابقة…') : outcome === 'copied' ? 'تم النسخ'
             : outcome === 'selected' ? 'النص محدّد لتنسخه يدويًا.'
@@ -460,7 +465,7 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
         </ul>
       </details>}
       <div ref={stepsRef} className={styles.promptSteps}>
-        {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} guide={guided && ready ? {
+        {prompts.map((item, index) => <Step key={item.id} item={item} context={context} openFirst={index === 0} ready={ready} showHandoffExample={guided && item.id === 'handoff'} guide={guided && ready ? {
           open: active === item.id,
           completed: completed.includes(item.id),
           toggle: () => setActive(active === item.id ? null : item.id),
