@@ -44,3 +44,13 @@ test('starter scope preserves agreed requirements and asks about unresolved deci
   assert.match(text, /اسأل سؤالًا واحدًا بدل اتخاذ القرار عني/);
   assert.match(text, /بدون اختلاق نتيجة فحص/);
 });
+
+test('starter design chooses storage from the required lifetime and access', () => {
+  const design = BEGINNER_PROMPTS.find(item => item.id === 'design');
+  assert.ok(design);
+  const text = formatProjectPrompt(design, { idea: '', stack: '', status: '' });
+  assert.match(text, /نتيجة مؤقتة.*نفس الجهاز.*جهاز ثاني/);
+  assert.match(text, /أبسط خيار يلبّي الشرط المُتّفق عليه، ووضّح شو ما بيدعمه/);
+  assert.match(text, /لا تضف خادمًا لمجرد وجود نموذج إدخال، ولا تعتبر تخزين هذا الجهاز مزامنة/);
+  assert.match(text, /إذا لسه القرار مفتوح، ولا تدّعِ تنفيذها/);
+});
