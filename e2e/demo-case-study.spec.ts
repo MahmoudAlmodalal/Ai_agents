@@ -603,12 +603,20 @@ test('the muted-demo example gives a text alternative without claiming database 
     await expect(summary).toBeFocused();
     const example = summary.locator('..');
     if (await example.getAttribute('open') === null) await summary.press('Enter');
-    await expect(example.locator('dd').filter({ hasText: 'الحفظ في قاعدة البيانات لم يُفحص' })).toBeVisible();
+    await expect(example.locator('dd').filter({ hasText: /^صف الإجراء والنتيجة المرئية.*الحفظ في قاعدة البيانات لم يُفحص/ })).toBeVisible();
     await expect(example.getByText('فحص التسجيل الفعلي لسه «لم يُنفّذ»', { exact: false })).toBeVisible();
     const edited = example.getByRole('region', { name: 'النص كان مضبوط قبل القص. هل ظلّ متزامن بعده؟' });
     await expect(edited.locator('bdi')).toHaveText(['00:45', '00:35', '00:45']);
     await expect(edited).toContainText('النص تأخّر عشر ثوانٍ');
     await expect(edited).toContainText('ما راجعنا تسجيلًا فعليًا');
+    const withoutColor = example.getByRole('region', { name: 'إذا اختفى اللون، بتقدر تميّز النتيجتين؟', exact: true });
+    await expect(withoutColor.getByRole('term')).toHaveText(['المحاولة الأولى', 'المحاولة الثانية']);
+    await expect(withoutColor.getByRole('definition')).toHaveText([
+      'ظهر الواجب بالقائمة. الحفظ في قاعدة البيانات لم يُفحص.',
+      'ظلّ طلب الحفظ قيد الانتظار عند انتهاء العرض. النتيجة النهائية غير معروفة، مش فشل مؤكّد.',
+    ]);
+    await expect(withoutColor).toContainText('هذا فحص لقراءة ملخّص العرض، مش اختبار للحفظ');
+    await expect(withoutColor).toContainText('ما فحصنا ملفًا حقيقيًا في المثال');
     await example.getByRole('link', { name: 'افتح قالب العرض وسجّل رابط البديل النصي' }).press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
     await expect(worksheet).toBeFocused();
@@ -616,7 +624,7 @@ test('the muted-demo example gives a text alternative without claiming database 
     const draft = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(draft).toHaveValue(PRODUCTION_WORKSHEET_TEXT[20]);
     await expect(draft).toHaveValue(/رابط البديل المسموح، مواضع النص التي فُحص تزامنها عند كتم الصوت/);
-    await expect(draft).not.toHaveValue(/00:35|00:45/);
+    await expect(draft).not.toHaveValue(/00:35|00:45|ظلّ طلب الحفظ قيد الانتظار/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
