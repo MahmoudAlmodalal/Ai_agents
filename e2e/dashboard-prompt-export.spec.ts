@@ -1985,3 +1985,34 @@ test('personal export explains duplicate private text and links to the separate 
   expect(downloads).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a personal archive link offers a separate shareable option without downloading (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/dashboard#dashboard-personal-archive');
+      const personal = page.getByRole('heading', { name: 'نسخة لسجلاتك الخاصة', exact: true });
+      const alternate = personal.locator('..').getByRole('link', { name: 'افتح خيار المشاركة بدون سجلاتك', exact: true });
+      await expect(alternate).toHaveAccessibleDescription(/بدون سجلاتك أو تخصيصاتك/);
+      expect((await alternate.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await alternate.press('Enter');
+      await expect(page).toHaveURL('/dashboard#course-materials-download');
+      const materials = page.getByRole('heading', { name: 'مواد للمشاركة', exact: true });
+      await expect(materials).toBeFocused();
+      await expect(materials).toBeInViewport();
+      const download = materials.locator('..').getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true });
+      if (javaScriptEnabled) {
+        await expect(download).toBeEnabled();
+        await page.keyboard.press('Tab');
+        await expect(download).toBeFocused();
+      } else await expect(download).toBeDisabled();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
