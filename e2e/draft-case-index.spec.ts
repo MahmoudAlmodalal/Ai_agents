@@ -11,7 +11,7 @@ for (const javaScriptEnabled of [true, false]) {
       const index = page.getByRole('navigation', { name: 'أمثلة مراجعة اقتراح الذكاء' });
       const groups = [
         ['هل الاقتراح مستند للمصدر؟', 8, 'draft-case-source-access'],
-        ['شو تغيّر قبل التأكيد؟', 6, 'draft-case-cancelled'],
+        ['شو تغيّر قبل التأكيد؟', 7, 'draft-case-task-cancelled'],
         ['شو أكّد الطالب وشو انحفظ؟', 4, 'draft-case-saved-value'],
         ['كيف نقارن جودة الردود؟', 6, 'draft-case-review-disagreement'],
       ] as const;
@@ -22,8 +22,9 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(group.locator(`a[href="#${sample}"]`)).toBeVisible();
       }
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(24);
-      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(24);
+      const total = groups.reduce((sum, [, count]) => sum + count, 0);
+      await expect(links).toHaveCount(total);
+      expect(new Set(await links.evaluateAll(items => items.map(link => link.getAttribute('href')))).size).toBe(total);
       for (const [position, link] of (await links.all()).entries()) {
         const fragment = (await link.getAttribute('href'))!;
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -44,7 +45,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(link).toBeFocused();
         await expect(link).toBeInViewport();
         await expect(details).toHaveAttribute('open', '');
-        if (position + 1 < 23) {
+        if (position + 1 < total) {
           await page.keyboard.press('Tab');
           await expect(links.nth(position + 1)).toBeFocused();
         }
@@ -652,6 +653,34 @@ test('a truncated request fails the app contract but leaves the full-input model
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter'),
     ]);
     expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a cancelled source task is not an active draft, while postponement is not deletion', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-task-cancelled');
+    const summary = page.locator('#draft-case-task-cancelled');
+    const example = summary.locator('..');
+    await expect(summary).toBeInViewport();
+    if (!await example.evaluate((element: HTMLDetailsElement) => element.open)) await summary.press('Enter');
+    await expect(example.getByText(/مهمة إضافية لا يلزم تسليمها/)).toBeVisible();
+    await expect(example.getByText(/واجب الشبكات يبقى ضمن المطلوب، لكن موعده غير محدّد/)).toBeVisible();
+    await expect(example.getByText(/مش إذن لحذفه أو تغيير حالته/)).toBeVisible();
+    await expect(example.getByText(/ما شغّلنا نموذجًا ولا فحصنا سجلًا محفوظًا/)).toBeVisible();
+    expect(await example.locator('bdi[dir="ltr"]').allTextContents()).toEqual(['T-31', 'T-32', 'T-31']);
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الإلغاء والتأجيل' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL(/#ai-evaluation-worksheet$/);
+    const target = page.locator('#ai-evaluation-worksheet');
+    await expect(target).toBeFocused();
+    if (!await target.locator('..').evaluate((element: HTMLDetailsElement) => element.open)) await target.press('Enter');
+    await expect(target.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/T-31|T-32/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

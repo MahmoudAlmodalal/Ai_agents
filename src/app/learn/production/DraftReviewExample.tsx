@@ -46,6 +46,7 @@ const draftCaseGroups = [
     cases: [
       [DRAFT_STALE_RESPONSE_ID, 'نص تغيّر قبل وصول الرد'],
       ['draft-case-cancelled', 'رد وصل بعد الإلغاء'],
+      ['draft-case-task-cancelled', 'مهمة ملغاة أو مؤجّلة دون موعد'],
       ['draft-case-omission', 'شرط مفقود من الاقتراح'],
       ['draft-case-ambiguous', 'موعد لسه مش محسوم'],
       ['draft-case-relative-date', '«بكرا» وتاريخ كتابة الملاحظة'],
@@ -253,6 +254,18 @@ export function DraftReviewExample() {
         </dl>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الإلغاء والرد المتأخر</a>
         <DraftExampleReturn id="draft-case-cancelled" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="draft-case-task-cancelled" className={styles.jumpTarget}>المصدر ذكر واجبًا ملغى. هل نقترحه كمهمة للتسليم؟</summary>
+        <p><strong>مثال افتراضي:</strong> الملاحظة بتقول «واجب الشبكات <bdi dir="ltr"><code>T-31</code></bdi> ملغى، وواجب البرمجة <bdi dir="ltr"><code>T-32</code></bdi> تسليمه الخميس». حسب قاعدة هالتطبيق، قائمة المسودات تعرض الواجبات المطلوب تسليمها. الاقتراح رجّع الواجبين كمهمتين نشطتين.</p>
+        <dl className={styles.concepts}>
+          <div><dt>ليش الاقتراح غلط؟</dt><dd>عنوان الشبكات موجود في المصدر، بس تحويله لمهمة نشطة عكس حالة الإلغاء. سجّل «مهمة إضافية لا يلزم تسليمها»، مش «مهمة غير مذكورة». البرمجة تضلّ مسودة للتأكيد، وما تنحفظ لحالها.</dd></div>
+          <div><dt>ولو كان مؤجّلًا؟</dt><dd>غيّر فقط «ملغى» إلى «مؤجّل، والموعد الجديد لسه غير محدّد». حسب قاعدة المثال، واجب الشبكات يبقى ضمن المطلوب، لكن موعده غير محدّد. ما تاخد له الخميس من مهمة البرمجة، وما تعامل التأجيل كأنه إلغاء.</dd></div>
+          <div><dt>شو ما بيسمح به المصدر؟</dt><dd>لو في سجل محفوظ أصلًا بمعرّف <bdi dir="ltr"><code>T-31</code></bdi>، عدم اقتراحه كمهمة جديدة مش إذن لحذفه أو تغيير حالته. خلّي أي تعديل على سجل قائم خطوة منفصلة بقرار صريح، مش أثرًا جانبيًا لاستخراج المسودات.</dd></div>
+        </dl>
+        <p>اختبر النصّين بنفس الشروط وببيانات اصطناعية: قارن هويّة المسودات وحالتها وموعدها، مش عددها بس. إذا بدك تتحقّق إن السجل القديم ما تغيّر، اقرأ السجل نفسه قبل وبعد الاستخراج في بيئة اختبار. ما شغّلنا نموذجًا ولا فحصنا سجلًا محفوظًا في المثال.</p>
+        <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الإلغاء والتأجيل</a>
+        <DraftExampleReturn id="draft-case-task-cancelled" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="draft-case-omission" className={styles.jumpTarget}>الاقتراح ما اخترع معلومة، بس أسقط شرطًا. هل هو كامل؟</summary>
