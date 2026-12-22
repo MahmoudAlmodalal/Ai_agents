@@ -399,6 +399,17 @@ test('Demo Day separates fictional input from a mocked service and keeps the wor
     await expect(example).toContainText('ما جرّبنا الحفظ بالخادم هون');
     await expect(example).toContainText('النتيجة ما بتثبت نشرًا أو حفظًا على الإنتاج');
     await expect(example).toContainText('مش نتائج تشغيل حقيقية');
+    const configCase = example.getByRole('region', { name: 'اشتغل بالعرض على نفس نسخة الكود. هل صار جاهز للإصدار؟', exact: true });
+    await expect(configCase).toContainText('قراءة مستقلة أكّدت السجلين بمعرّفيهما');
+    await expect(configCase).toContainText('فحصه بإعداد التفعيل المقصود للإصدار لم يُنفّذ');
+    await expect(configCase).toContainText('ما غيّرنا إعدادًا فعليًا');
+    const releaseLink = configCase.getByRole('link', { name: 'راجع قرار التفعيل في محاضرة الإصدار', exact: true });
+    expect((await releaseLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await releaseLink.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-feature-flag');
+    await expect(page.locator('#release-feature-flag')).toBeFocused();
+    await page.goBack();
+    if (!(await example.evaluate(el => (el as HTMLDetailsElement).open))) await summary.press('Enter');
     const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق الأجزاء المتّصلة' });
     await worksheetLink.press('Enter');
     const worksheet = page.locator('#demo-case-study-worksheet');
@@ -408,7 +419,8 @@ test('Demo Day separates fictional input from a mocked service and keeps the wor
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/الأجزاء المتّصلة في العرض.*وما الذي قرأته فعلًا بعد الحفظ/);
     await expect(field).toHaveValue(/طريقة العرض: لم يُعرض بعد/);
-    await expect(field).not.toHaveValue(/واجب برمجة تجريبي|هاي معاينة للواجهة/);
+    await expect(field).toHaveValue(/إذا اختلف إعداد العرض عن إعداد الإصدار:.*البيئة والدور والإعداد المرصود.*حالة فحص إعداد الإصدار/);
+    await expect(field).not.toHaveValue(/واجب برمجة تجريبي|هاي معاينة للواجهة|الطالب حفظ واجبين/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: case-study.md' }).press('Enter'),

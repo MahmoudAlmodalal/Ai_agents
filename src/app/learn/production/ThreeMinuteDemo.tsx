@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, QA_STUB_EXAMPLE_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import { productionLessonPath } from '@/src/data/productionTrack';
@@ -163,6 +163,13 @@ export function ThreeMinuteDemo() {
           <div><dt>كيف تكتبه؟</dt><dd>اذكر تحت الرحلة شو كان متّصلًا وشو استبدلته، واربط وصف النتيجة بالقراءة اللي عملتها فعليًا. إذا ما قرأت السجل أو ما قدرت تتحقّق من المسار، اكتب شو بقي غير متحقّق منه.</dd></div>
         </dl>
         <p>هاي طريقتان لوصف عرض افتراضي، مش نتائج تشغيل حقيقية.</p>
+        <section className={styles.traceTakeaways} aria-labelledby="demo-preview-release-config">
+          <h3 id="demo-preview-release-config">اشتغل بالعرض على نفس نسخة الكود. هل صار جاهز للإصدار؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> في بيئة العرض المعزولة، الفريق فعّل الحفظ الجماعي لحساب طالب تجريبي. الطالب حفظ واجبين، وقراءة مستقلة أكّدت السجلين بمعرّفيهما. في بيئة فحص الإصدار، نفس نسخة الكود لكن الحفظ الجماعي مطفّى حسب الإعداد المقروء هناك. ما انجرّب الحفظ الجماعي في بيئة فحص الإصدار.</p>
+          <p><strong>الجملة الدقيقة:</strong> «الحفظ الجماعي نجح في بيئة العرض بالإعداد المفعّل؛ فحصه بإعداد التفعيل المقصود للإصدار لم يُنفّذ». ما تسجّل فشل للميزة لأنها كانت مطفّية، ولا تعتبر نجاح العرض موافقة على التفعيل.</p>
+          <p>إذا التفعيل جزء من قرار الإصدار، جهّز فحصًا منفصلًا في بيئة اختبار معزولة ومخوّلة بالإعداد والدور المقصودين. سجّل معرّفات السجلات ونتيجة القراءة بعد الحفظ. ما غيّرنا إعدادًا فعليًا في المثال.</p>
+          <a href={`${productionLessonPath(18)}#${RELEASE_FLAG_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع قرار التفعيل في محاضرة الإصدار</a>
+        </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
         <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
         <DemoExampleReturn caseId="demo-mocked-service" />
