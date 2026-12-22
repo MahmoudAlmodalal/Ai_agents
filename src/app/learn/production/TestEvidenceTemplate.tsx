@@ -29,6 +29,7 @@ export function TestEvidenceTemplate() {
     </section>
     <p>إذا الحالة تسليم بين دورين، خصّص بطاقة لكل مسار. سجّل نفس رقم الطلب، ومين كان فاتح كل قائمة، وشو ظهر قبل الاستكمال وبعده. إذا ما فتحت قائمة المراجع، اكتب «استلام المراجع لم يُفحص» بدل ما تستنتجه من رسالة الطالب.</p>
     <a href="/diagrams#diagram-guide-handoff-criteria" className={`${styles.secondary} mt-2`}>ارجع لشرط قبول تسليم الطلب في دليل المخططات</a>
+    <a href="#test-level-title" className={`${styles.secondary} no-print mt-2`}>ارجع لتمرين اختيار نوع الاختبار</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
     <details className={styles.releaseAnswer}>
       <summary>غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟</summary>

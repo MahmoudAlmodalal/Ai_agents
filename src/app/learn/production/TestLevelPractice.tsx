@@ -148,6 +148,10 @@ export function TestLevelPractice() {
           </article>)}
         </div>
       </div>
+      <div className={`${styles.traceTakeaways} no-print mt-3`}>
+        <p>بعد ما تختار نوع الاختبار، وثّق تجربة مشروعك في القالب. إجابتك على التمرين ما بتنحسب نتيجة اختبار.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الاختبار بعد التمرين</a>
+      </div>
       <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
         <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>
         <CollapseDraftExamples ids={qaExampleIds} closedMessage="انطوت أمثلة أدلة الاختبار فقط. ورقة العمل والتمرين ما تغيّروا." />
