@@ -335,7 +335,9 @@ test('hidden catalog matches can be revealed without losing the query or favorit
   await page.goto('/');
   const toggle = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
   await toggle.press('Enter');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
   await diagrams.press('Enter');
@@ -361,7 +363,9 @@ test('searching outside favorites preserves the query, current content filter an
   await page.goto('/');
   const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
   await favorites.press('Enter');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
   const outside = page.getByRole('button', { name: 'اعرض النتائج خارج المفضلة', exact: true });
@@ -480,7 +484,9 @@ test('a blocked search link selection can be retried or dismissed without resett
     };
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   await search.fill('user-flow');
   const diagrams = page.getByRole('button', { name: 'مخططات', exact: true });
@@ -600,7 +606,9 @@ test('manual search sharing stays usable across clipboard retries and a dismissa
   }, { index, success });
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   await search.fill('user-flow');
   const diagrams = page.getByRole('button', { name: 'مخططات', exact: true });
@@ -660,7 +668,9 @@ test('holding Enter on share writes a search link once until a new key press', a
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   await search.fill('user-flow');
   const bar = page.getByRole('group', { name: 'نتائج تصفية المواضيع' });

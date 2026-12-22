@@ -69,7 +69,9 @@ test('arrow keys scroll long code inside the preview instead of changing lessons
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('درس ٩');
   const card = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="conceptual-domain-model:read"]') });
   const opener = card.getByRole('button', { name: 'معاينة سريعة' });

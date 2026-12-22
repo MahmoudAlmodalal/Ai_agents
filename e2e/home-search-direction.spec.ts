@@ -198,3 +198,61 @@ for (const width of [320, 1024]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
 }
+
+for (const width of [320, 1024]) {
+  test(`the learning map opens the catalog search without a preset query at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/learn');
+    const entry = page.getByRole('link', { name: 'ابحث باسم الدرس أو المصطلح', exact: true });
+    expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await entry.press('Enter');
+    await expect(page).toHaveURL('/#catalog-topic-search');
+    const header = page.locator('.site-header-sub');
+    const title = header.getByRole('heading', { name: 'فهرس الموضوعات', exact: true });
+    await expect(title).toBeFocused();
+    await expect(title).toBeInViewport();
+    const input = header.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
+    if (width === 320) {
+      await expect(input).toHaveCount(0);
+      const toggle = header.getByRole('button', { name: 'البحث', exact: true });
+      await expect(toggle).toBeEnabled();
+      const box = (await toggle.boundingBox())!;
+      expect(Math.min(box.height, box.width)).toBeGreaterThanOrEqual(44);
+      await page.keyboard.press('Tab');
+      await expect(toggle).toBeFocused();
+      await toggle.press('Enter');
+    } else {
+      await expect(input).toBeEnabled();
+      await page.keyboard.press('Tab');
+    }
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+    await input.fill('user-flow');
+    await expect(page.locator('article.topic-card h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
+    await expect(page).toHaveURL('/#catalog-topic-search');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
+
+test.describe('opening the catalog from the map without scripts', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+
+  test('the learning map leads to a working list of titles when search is inactive', async ({ page }) => {
+    await page.goto('/learn');
+    await page.getByRole('link', { name: 'ابحث باسم الدرس أو المصطلح', exact: true }).press('Enter');
+    await expect(page).toHaveURL('/#catalog-topic-search');
+    const header = page.locator('.site-header-sub');
+    await expect(header.getByRole('heading', { name: 'فهرس الموضوعات', exact: true })).toBeFocused();
+    await expect(header.getByRole('button', { name: 'البحث', exact: true })).toBeDisabled();
+    await expect(header.getByText(/البحث التفاعلي بحاجة إلى JavaScript/)).toBeVisible();
+    const browse = header.getByRole('link', { name: 'استعرض عناوين المواضيع', exact: true });
+    expect((await browse.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await browse.press('Enter');
+    await expect(page).toHaveURL('/#topics');
+    const topics = page.getByRole('group', { name: 'المواضيع', exact: true });
+    await expect(topics).toBeFocused();
+    const topic = topics.locator('h3 a[href="/learn/project-idea-mvp"]');
+    await topic.press('Enter');
+    await expect(page).toHaveURL('/learn/project-idea-mvp');
+  });
+});

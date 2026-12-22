@@ -152,7 +152,9 @@ test('a filter that hides the output lesson can be removed without resetting the
 test('mobile no-match recovery reopens the original search without clearing it', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const searchOpener = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(searchOpener).toBeEnabled();
+  await searchOpener.press('Enter');
   const query = page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true });
   await query.fill('zz-no-matching-lesson-zz');
   await query.press('Enter');

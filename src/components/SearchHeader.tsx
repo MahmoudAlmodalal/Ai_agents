@@ -2,6 +2,7 @@ import Link from 'next/link';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Headphones, Sun, Moon, Printer, Heart, BookOpen } from 'lucide-react';
+import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 
 interface SearchHeaderProps {
   searchQuery: string;
@@ -90,9 +91,9 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <BookOpen className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <span className="catalog-heading-title text-sm sm:text-base font-extrabold text-[var(--text-main)] truncate block leading-tight">
+              <h2 id={HOME_TOPIC_SEARCH_ID} tabIndex={-1} className="catalog-heading-title scroll-mt-28 rounded-sm text-sm sm:text-base font-extrabold text-[var(--text-main)] truncate block leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 فهرس الموضوعات
-              </span>
+              </h2>
               <span className="hidden sm:block text-xs text-[var(--text-muted)] font-medium truncate">
                 ابحث في الدروس والمفاهيم والتطبيقات
               </span>
@@ -111,6 +112,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 aria-label="ابحث في المواضيع"
                 aria-describedby="topic-search-query-help"
                 aria-keyshortcuts={shortcutReady ? "Alt+/" : undefined}
+                disabled={!shortcutReady}
                 onKeyDown={(event) => {
                   if (event.key === 'Escape' && searchQuery) {
                     event.preventDefault();
@@ -158,7 +160,8 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               aria-expanded={isMobileSearchOpen}
               aria-controls={isMobileSearchOpen ? 'mobile-topic-search' : undefined}
               aria-keyshortcuts={shortcutReady ? "Alt+/" : undefined}
-              className={`md:hidden w-9 h-9 rounded-lg border transition-colors flex items-center justify-center text-sm cursor-pointer ${
+              disabled={!shortcutReady}
+              className={`md:hidden size-[44px] rounded-lg border transition-colors flex items-center justify-center text-sm cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] disabled:cursor-default disabled:opacity-60 ${
                 isMobileSearchOpen || searchQuery
                   ? 'bg-[var(--primary-light)] border-[var(--primary-border)] text-[var(--primary)]'
                   : 'bg-[var(--bg-card-subtle)] border-[var(--border-color)] text-[var(--text-main)]'
@@ -258,6 +261,11 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             )}
           </div>
         </div>
+
+        <noscript>
+          <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">البحث التفاعلي بحاجة إلى JavaScript. بتقدر تتصفّح العناوين أو تلاقي كلمة فيها باستخدام البحث في الصفحة.</p>
+          <a href="#topics" className="inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">استعرض عناوين المواضيع</a>
+        </noscript>
 
         {/* Collapsible Mobile Search Bar (Only shown on mobile when toggled or search has text) */}
         <AnimatePresence>
