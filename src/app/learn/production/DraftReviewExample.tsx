@@ -1,6 +1,6 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
@@ -445,11 +445,12 @@ export function DraftReviewExample() {
           </dl>
           <p>طابِق معرّفات الحالات قبل مقارنة الأرقام، وسجّل سبب غياب أي حالة. اعرض نتائج الحالات المشتركة والنتائج الناقصة، ولا تستبدل التقرير الأول. تشغيل ب للحالة الرابعة مقترح، وما استُدعي نموذج في المثال.</p>
         </section>
-        <section className={styles.traceTakeaways} aria-labelledby="draft-comparison-input-revision">
-          <h3 id="draft-comparison-input-revision">المعرّفات نفسها، بس نص الحالة اتغيّر</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={AI_COMPARISON_INPUT_REVISION_ID}>
+          <h3 id={AI_COMPARISON_INPUT_REVISION_ID} tabIndex={-1} className={styles.jumpTarget}>المعرّفات نفسها، بس نص الحالة اتغيّر</h3>
           <p><strong>مثال افتراضي منفصل:</strong> الحالة <bdi dir="ltr"><code>AI-N04</code></bdi> موجودة في الجولتين. في أ كان النص «جهّز ملخّص الشبكات. موعد التسليم لسه مش محدّد»، فاقتراح الخميس كان تخمينًا. في ب حُرّر النص ليقول «التسليم الخميس»، فاقتراح الخميس صار مطابقًا لهذا المدخل.</p>
           <p><strong>شو بنقدر نقارن؟</strong> المعرّف ما تغيّر، لكن ب اختبرت الحفاظ على موعد صريح، مش التعامل مع موعد مجهول. سجّل نتيجتين لمُدخلين مختلفين؛ لا تحسب ب إصلاحًا لحالة الموعد المجهول.</p>
           <p>في مشروعك طابق معرّف الحالة ونسخة نصها قبل المقارنة. إذا النسخة القديمة متاحة ومصرّح باستخدامها، أعد المقارنة على نفس النص وبنفس المعيار. إذا مش متاحة، سجّل «لا توجد مقارنة على المدخل نفسه». الإعادة لم تُنفّذ وما استُدعي نموذج في المثال.</p>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لقالب توثيق نسخة المدخل</a>
         </section>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق شو تغيّر بين الجولتين</a>

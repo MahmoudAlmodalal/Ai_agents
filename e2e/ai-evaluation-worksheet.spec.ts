@@ -627,3 +627,38 @@ test('a paraphrased tuning input checks wording without becoming independent eva
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the AI worksheet links to the revised-input example and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16#ai-evaluation-worksheet');
+      const worksheet = page.locator('#ai-evaluation-worksheet');
+      const panel = worksheet.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown', exact: true });
+      const blank = await source.inputValue();
+      const link = panel.getByRole('link', { name: 'راجع مثال حالة تغيّر نصّها بين جولتين', exact: true });
+      await expect(link).toHaveAccessibleDescription(/تطابق رقم الحالة ما بكفي/);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#draft-comparison-input-revision');
+      const heading = page.locator('#draft-comparison-input-revision');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      const example = heading.locator('..');
+      await expect(example).toContainText('لا توجد مقارنة على المدخل نفسه');
+      const back = example.getByRole('link', { name: 'ارجع لقالب توثيق نسخة المدخل', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+      await expect(worksheet).toBeFocused();
+      await expect(source).toHaveValue(blank);
+      expect(blank).not.toContain('AI-N04');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
