@@ -1269,3 +1269,6 @@ html:has(#borrowhub-scenario-lab:target, h3[id^="borrowhub-case-"]:target, li[id
 .glossary-index-return { display: none; }
 .glossary-definition:has(h2:target) .glossary-index-return { display: inline-flex; }
 html:has(#glossary-name-index:target, a[id^="glossary-index-entry-"]:target) { scroll-behavior: auto; }
+
+/* Native returns to a tool or agent should not animate across the long directory. */
+html:has(a[id^="tools-result-index-entry-"]:target) { scroll-behavior: auto; }

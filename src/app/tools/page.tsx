@@ -8,7 +8,7 @@ import { normalizeArabic } from '@/src/utils/searchUtils';
 import CourseToolsGuide from './CourseToolsGuide';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
 import { ToolsSearchReturn } from './ToolsSearchReturn';
-import { ResultCardIndex, resultCardFocusClass, resultCardLinkClass } from './ResultCardIndex';
+import { ResultCardIndex, resultCardFocusClass, resultCardIndexEntryId, resultCardLinkClass } from './ResultCardIndex';
 
 type AgentFilter = 'all' | AgentCategory;
 type StageFilter = 'all' | ToolUsageStage;
@@ -384,7 +384,7 @@ export default function ToolsPage() {
                   {!a.setupNotice && <a href={a.officialUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-bold text-emerald-600" dir="ltr">
                     {a.officialUrl} ← الموقع الرسمي
                   </a>}
-                  <a href={`#${agentCardIndexId}`} className={`mt-2 ${resultCardLinkClass}`}>ارجع لفهرس الوكلاء</a>
+                  <a href={`#${resultCardIndexEntryId(agentCardId(a.slug))}`} className={`mt-2 ${resultCardLinkClass}`}>ارجع لنفس الوكيل في الفهرس</a>
                 </article>
               ))}
             </div>

@@ -12,7 +12,7 @@ import {
 import { normalizeArabic } from '@/src/utils/searchUtils';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
 import { ToolsSearchReturn } from './ToolsSearchReturn';
-import { ResultCardIndex, resultCardFocusClass, resultCardLinkClass } from './ResultCardIndex';
+import { ResultCardIndex, resultCardFocusClass, resultCardIndexEntryId, resultCardLinkClass } from './ResultCardIndex';
 
 const toolCardIndexId = 'course-tool-card-index';
 const toolCardId = (name: string) => 'course-tool-card-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
@@ -519,7 +519,7 @@ export default function CourseToolsGuide({
                       <span>افتح برومبت توثيق <bdi dir="ltr"><code>DESIGN.md</code></bdi></span>
                     </Link>
                   </div>}
-                  <a href={`#${toolCardIndexId}`} className={resultCardLinkClass}>ارجع لفهرس البطاقات</a>
+                  <a href={`#${resultCardIndexEntryId(toolCardId(tool.name))}`} className={resultCardLinkClass}>ارجع لنفس الأداة في الفهرس</a>
                 </div>
               </article>
             );

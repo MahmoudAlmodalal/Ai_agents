@@ -1,5 +1,6 @@
 export const resultCardLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 export const resultCardFocusClass = 'scroll-mt-32 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+export const resultCardIndexEntryId = (cardId: string) => 'tools-result-index-entry-' + cardId;
 
 export function ResultCardIndex({ id, title, label, note, items }: {
   id: string;
@@ -16,7 +17,7 @@ export function ResultCardIndex({ id, title, label, note, items }: {
       <p className="text-xs leading-6 text-[var(--text-muted)]">{note}</p>
       <ul className="mt-1 flex flex-wrap gap-x-2">
         {items.map(item => <li key={item.id} className="min-w-0">
-          <a href={`#${item.id}`} className={resultCardLinkClass}><bdi dir="auto">{item.name}</bdi></a>
+          <a id={resultCardIndexEntryId(item.id)} href={`#${item.id}`} className={`${resultCardLinkClass} scroll-mt-32`}><bdi dir="auto">{item.name}</bdi></a>
         </li>)}
       </ul>
     </nav>

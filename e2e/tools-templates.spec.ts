@@ -1918,11 +1918,17 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeFocused();
       await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top >=
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
-      const back = guide.getByRole('article').filter({ has: heading }).getByRole('link', { name: 'ارجع لفهرس البطاقات', exact: true });
+      const back = guide.getByRole('article').filter({ has: heading }).getByRole('link', { name: 'ارجع لنفس الأداة في الفهرس', exact: true });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await back.press('Enter');
-      await expect(page).toHaveURL('/tools#course-tool-card-index');
-      await expect(summary).toBeFocused();
+      await expect(page).toHaveURL('/tools#tools-result-index-entry-course-tool-card-google-stitch');
+      await expect(jump).toBeFocused();
+      await expect(jump).toBeInViewport();
+      const next = jump.locator('xpath=../following-sibling::li[1]/a');
+      if (await next.count()) {
+        await page.keyboard.press('Tab');
+        await expect(next).toBeFocused();
+      }
       if (javaScriptEnabled) {
         await expect(search).toHaveValue('stitch');
         await expect(guide.getByRole('button', { name: /^التصميم \(/ })).toHaveAttribute('aria-pressed', 'true');
@@ -1930,6 +1936,16 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(summary).toHaveCount(0);
         await search.fill('stitch');
         await expect(summary).toBeVisible();
+      }
+      if (!javaScriptEnabled) {
+        const fresh = await context.newPage();
+        await fresh.goto('/tools#course-tool-card-google-stitch');
+        const freshIndex = fresh.getByRole('navigation', { name: 'روابط بطاقات الأدوات المعروضة', exact: true });
+        await expect(freshIndex).toBeHidden();
+        const freshCard = fresh.locator('#course-tool-card-google-stitch').locator('xpath=ancestor::article[1]');
+        await freshCard.getByRole('link', { name: 'ارجع لنفس الأداة في الفهرس', exact: true }).press('Enter');
+        await expect(freshIndex.getByRole('link', { name: 'Google Stitch', exact: true })).toBeFocused();
+        await fresh.close();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
@@ -1970,15 +1986,31 @@ for (const javaScriptEnabled of [true, false]) {
       const details = article.getByText('المميزات والحدود والسعر والتثبيت والأنسب', { exact: true });
       await expect(details).toBeFocused();
       expect((await details.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      await article.getByRole('link', { name: 'ارجع لفهرس الوكلاء', exact: true }).press('Enter');
-      await expect(page).toHaveURL('/tools#agent-directory-card-index');
-      await expect(summary).toBeFocused();
+      await article.getByRole('link', { name: 'ارجع لنفس الوكيل في الفهرس', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/tools#tools-result-index-entry-agent-directory-card-opencode');
+      await expect(jump).toBeFocused();
+      await expect(jump).toBeInViewport();
+      const next = jump.locator('xpath=../following-sibling::li[1]/a');
+      if (await next.count()) {
+        await page.keyboard.press('Tab');
+        await expect(next).toBeFocused();
+      }
       if (javaScriptEnabled) {
         await expect(search).toHaveValue('opencode');
         await expect(stage).toHaveAttribute('aria-pressed', 'true');
         await expect(category).toHaveAttribute('aria-pressed', 'true');
         await search.fill('no-agent-card-xyz');
         await expect(summary).toHaveCount(0);
+      }
+      if (!javaScriptEnabled) {
+        const fresh = await context.newPage();
+        await fresh.goto('/tools#agent-directory-card-opencode');
+        const freshIndex = fresh.getByRole('navigation', { name: 'روابط بطاقات الوكلاء المعروضة', exact: true });
+        await expect(freshIndex).toBeHidden();
+        const freshCard = fresh.locator('#agent-directory-card-opencode').locator('xpath=ancestor::article[1]');
+        await freshCard.getByRole('link', { name: 'ارجع لنفس الوكيل في الفهرس', exact: true }).press('Enter');
+        await expect(freshIndex.getByRole('link', { name: 'OpenCode', exact: true })).toBeFocused();
+        await fresh.close();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
