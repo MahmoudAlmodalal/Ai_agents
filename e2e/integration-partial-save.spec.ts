@@ -187,8 +187,13 @@ test('a bodyless success is distinct from a frontend parse failure in the blank 
   await expect(example).toContainText('لا تعِد إرسال التعديل');
   await expect(example).toContainText('القيمة النهائية غير مؤكّدة بالفحص');
   await expect(example).toContainText('قراءة السجل المقترحة لم تُنفّذ');
+  const accepted = example.getByRole('region', { name: 'الخدمة ردّت «استلمنا الطلب». هل انحفظ الواجب؟' });
+  await expect(accepted).toContainText('الطلب مستلَم؛ الحفظ لم يتأكّد');
+  await expect(accepted).toContainText('ردّ الاستلام مش مثل غياب الرد');
+  await expect(accepted).toContainText('النتيجة غير مؤكّدة ضمن المهلة');
   const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
   await expect(worksheet).toHaveValue(/إذا الرد ناجح بدون جسم.*حالة الرد واتفاق العقد.*ما قرأته من السجل نفسه/);
+  await expect(worksheet).toHaveValue(/إذا الرد يؤكّد استلام الطلب فقط:.*مهلة المتابعة.*آخر نتيجة معروفة/);
   await expect(worksheet).not.toHaveValue(/HW-204|تعذّر الحفظ/);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
