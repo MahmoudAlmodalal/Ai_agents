@@ -437,3 +437,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the handoff prompt separates assisted startup from a guide-only run (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start#step-handoff');
+      const summary = page.locator('#step-handoff');
+      const step = summary.locator('..');
+      const fixture = 'كتبنا دليلًا تجريبيًا ولم نجربه مع زميل';
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
+        await page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true }).fill(fixture);
+      }
+      if (await step.getAttribute('open') === null) await summary.press('Enter');
+      const preview = step.getByRole('textbox', { name: 'نص البرومبت', exact: true });
+      await expect(preview).toBeVisible();
+      const expected = ['من نسخة نظيفة باتّباع الدليل وحده', 'تلميحًا خارج الدليل، سجّل أين توقف', 'لا تسمّها تجربة مستقلة ناجحة، ولا تدّعِ أن الإعادة تمت', 'إذا لم يجرّب أحد بعد، سجّل «لم يُنفّذ»'];
+      for (const phrase of expected) await expect(preview).toHaveValue(new RegExp(phrase));
+      if (javaScriptEnabled) await expect(preview).toHaveValue(new RegExp(fixture));
+      const original = step.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ });
+      expect((await original.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [file] = await Promise.all([page.waitForEvent('download'), original.press('Enter')]);
+      expect(file.suggestedFilename()).toBe('workshop-prompt-handoff-original.txt');
+      const originalText = readFileSync(await file.path(), 'utf8');
+      for (const phrase of expected) expect(originalText).toContain(phrase);
+      expect(originalText).not.toContain(fixture);
+      if (javaScriptEnabled) {
+        const custom = step.getByRole('link', { name: /^تنزيل النص المخصّص بتفاصيل مشروعك:/ });
+        const [modified] = await Promise.all([page.waitForEvent('download'), custom.press('Enter')]);
+        expect(modified.suggestedFilename()).toBe('workshop-prompt-handoff.txt');
+        expect(readFileSync(await modified.path(), 'utf8')).toBe(await preview.inputValue());
+        await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      } else expect(originalText).toBe(await preview.inputValue());
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
