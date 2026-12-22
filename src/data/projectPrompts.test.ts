@@ -24,3 +24,13 @@ test('prompt preview includes the chosen idea, stack and progress without invent
   assert.match(copy, /ما أنجزته حتى الآن: الهيكل يعمل/);
   assert.doesNotMatch(copy, /\[اختياري/);
 });
+
+test('starter setup asks for startup evidence from the intended project, not a feature pass', () => {
+  const setup = BEGINNER_PROMPTS.find(item => item.id === 'setup');
+  assert.ok(setup);
+  const text = formatProjectPrompt(setup, { idea: '', stack: '', status: '' });
+  assert.match(text, /أمرًا واحدًا في كل مرة.*انتظر نتيجتي/);
+  assert.match(text, /اربط عنوان الصفحة بمخرجات التشغيل من مجلد المشروع المقصود/);
+  assert.match(text, /إذا تعذّر بدء النسخة الجديدة لكن العنوان ردّ، لا تعتبر الصفحة دليلًا على تشغيلها ولا توقف خدمة مجهولة/);
+  assert.match(text, /سجّل فتح الصفحة منفصلًا عن اختبار أول ميزة، واكتب «لم تُختبر»/);
+});
