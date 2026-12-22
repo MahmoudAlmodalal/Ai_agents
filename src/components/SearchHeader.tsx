@@ -25,6 +25,14 @@ const searchInput = 'h-[44px] min-w-0 flex-1 appearance-none border-0 bg-transpa
 const clearSearch = 'size-[44px] shrink-0 rounded-lg text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--border-color)] hover:text-[var(--text-main)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const searchIcon = 'size-3.5 shrink-0 text-slate-400';
 
+type SearchSelection = { start: number; end: number; direction: 'forward' | 'backward' | 'none' };
+
+function focusSearchInput(input: HTMLInputElement | null, selection?: SearchSelection) {
+  if (!input) return;
+  input.focus();
+  if (selection) input.setSelectionRange(selection.start, selection.end, selection.direction);
+}
+
 export const SearchHeader: React.FC<SearchHeaderProps> = ({
   searchQuery,
   onSearchChange,
@@ -44,12 +52,37 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
   const mobileInput = React.useRef<HTMLInputElement>(null);
   const mobileToggle = React.useRef<HTMLButtonElement>(null);
   const [shortcutReady, setShortcutReady] = React.useState(false);
+  const pendingMobileSelection = React.useRef<SearchSelection | undefined>(undefined);
 
   React.useEffect(() => {
-    if (isMobileSearchOpen && !window.matchMedia('(min-width: 48rem)').matches) {
-      mobileInput.current?.focus();
-    }
+    if (!isMobileSearchOpen) return;
+    const selection = pendingMobileSelection.current;
+    pendingMobileSelection.current = undefined;
+    if (window.matchMedia('(min-width: 48rem)').matches) return;
+    if (selection && document.activeElement !== document.body && document.activeElement !== desktopInput.current) return;
+    focusSearchInput(mobileInput.current, selection);
   }, [isMobileSearchOpen]);
+
+  React.useEffect(() => {
+    const breakpoint = window.matchMedia('(min-width: 48rem)');
+    function transferFocusedSearch(event: MediaQueryListEvent) {
+      const from = event.matches ? mobileInput.current : desktopInput.current;
+      if (!from || document.activeElement !== from) return;
+      const selection: SearchSelection = {
+        start: from.selectionStart ?? from.value.length,
+        end: from.selectionEnd ?? from.value.length,
+        direction: from.selectionDirection ?? 'none',
+      };
+      if (event.matches) focusSearchInput(desktopInput.current, selection);
+      else if (isMobileSearchOpen) focusSearchInput(mobileInput.current, selection);
+      else {
+        pendingMobileSelection.current = selection;
+        onToggleMobileSearch();
+      }
+    }
+    breakpoint.addEventListener('change', transferFocusedSearch);
+    return () => breakpoint.removeEventListener('change', transferFocusedSearch);
+  }, [isMobileSearchOpen, onToggleMobileSearch]);
 
   React.useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {

@@ -256,3 +256,48 @@ test.describe('opening the catalog from the map without scripts', () => {
     await expect(page).toHaveURL('/learn/project-idea-mvp');
   });
 });
+
+test('resizing the catalog keeps editing the focused search with the same selection', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.goto('/');
+  const desktop = page.locator('#catalog-search-desktop');
+  const mobile = page.locator('#catalog-search-mobile');
+  const toggle = page.locator('.site-header-sub').getByRole('button', { name: 'البحث', exact: true });
+  await expect(desktop).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await desktop.fill('user-flow');
+  await desktop.evaluate((input: HTMLInputElement) => input.setSelectionRange(0, 4, 'backward'));
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(mobile).toBeFocused();
+  await expect(mobile).toHaveValue('user-flow');
+  const selection = (input: HTMLInputElement) => [input.selectionStart, input.selectionEnd, input.selectionDirection];
+  expect(await mobile.evaluate(selection)).toEqual([0, 4, 'backward']);
+  await page.keyboard.insertText('data');
+  await expect(mobile).toHaveValue('data-flow');
+  await mobile.evaluate((input: HTMLInputElement) => input.setSelectionRange(5, 9, 'forward'));
+
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await expect(desktop).toBeFocused();
+  await expect(desktop).toHaveValue('data-flow');
+  expect(await desktop.evaluate(selection)).toEqual([5, 9, 'forward']);
+  await page.keyboard.insertText('model');
+  await expect(desktop).toHaveValue('data-model');
+  await expect(page).toHaveURL('/');
+});
+
+test('resizing with focus outside the search does not open it or move focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.goto('/');
+  const header = page.locator('.site-header-sub');
+  const desktop = header.locator('#catalog-search-desktop');
+  await expect(desktop).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await desktop.fill('user-flow');
+  const favorite = header.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await favorite.focus();
+  await page.setViewportSize({ width: 320, height: 820 });
+  await expect(header.getByRole('button', { name: 'البحث', exact: true })).toHaveAttribute('aria-expanded', 'false');
+  await expect(favorite).toBeFocused();
+  await expect(header.getByRole('searchbox')).toHaveCount(0);
+  await expect(desktop).toHaveValue('user-flow');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
