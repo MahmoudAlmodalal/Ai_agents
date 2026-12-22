@@ -1162,3 +1162,30 @@ test('an expected-failure label does not confirm a known defect when setup stopp
     await context.close();
   }
 });
+
+test('archiving the last row on a later page does not make the active list empty', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-paged-list');
+    const summary = page.locator('#qa-proof-paged-list');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'أرشفنا آخر صف بالصفحة الثانية. هل كل القائمة صارت فاضية؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['PAGE-D', 'PAGE-E', 'PAGE-F']);
+    await expect(example).toContainText('الأرشفة نجحت، لكن التنقّل بعد الأرشفة فشل');
+    await expect(example).toContainText('الفلتر نفسه بقي إله نتيجتان نشطتان');
+    await expect(example).toContainText('وما شغّلناه في المثال');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الصفحة بعد الأرشفة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+    const sheet = page.locator('#qa-evidence-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/PAGE-[DEF]/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
