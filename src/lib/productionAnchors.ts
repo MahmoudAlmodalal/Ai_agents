@@ -10,6 +10,7 @@ export const QA_STUB_EXAMPLE_ID = 'qa-proof-stubbed-response';
 export const QA_BLOCKED_SETUP_EXAMPLE_ID = 'qa-proof-blocked-setup';
 export const QA_STUB_GLOSSARY_ID = 'term-test-stub';
 export const QA_CASE_INDEX_ID = 'qa-evidence-example-index';
+export const QA_SORT_LATE_RESULT_ID = 'qa-proof-sort-late-result';
 export const TEST_EVIDENCE_WORKSHEET_ID = 'qa-evidence-worksheet';
 export const QA_ASSERTION_EXAMPLE_ID = 'qa-proof-unreached-assertion';
 export const QA_ASSERTION_GLOSSARY_ID = 'term-test-assertion';

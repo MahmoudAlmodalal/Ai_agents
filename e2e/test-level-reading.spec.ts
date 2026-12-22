@@ -292,7 +292,19 @@ for (const javaScriptEnabled of [true, false]) {
         worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
       ]);
       expect(download.suggestedFilename()).toBe('qa-evidence.md');
-      expect(await readFile(await download.path(), 'utf8')).toBe(await field.inputValue());
+      const blank = await field.inputValue();
+      expect(await readFile(await download.path(), 'utf8')).toBe(blank);
+      const back = worksheet.locator('..').getByRole('link', { name: 'ارجع لمثال نجاح ردّ الفرز القديم', exact: true });
+      await expect(back).toHaveAccessibleDescription(/غير فحص رسالة خطأ فلتر قديم/);
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-sort-late-result');
+      const title = example.getByRole('heading');
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport();
+      await link.press('Enter');
+      await expect(worksheet).toBeFocused();
+      await expect(field).toHaveValue(blank);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

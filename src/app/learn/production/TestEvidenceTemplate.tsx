@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_SORT_LATE_RESULT_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -39,6 +39,10 @@ export function TestEvidenceTemplate() {
       <p>المثال المكتوب في تمرين React بيبدأ بردّ نجاح متأخر. في المحاكاة بتقدر توصل خطأ بدل النجاح وتقارن السلوك. سجّل فحص الخطأ في مشروعك بحالة مستقلة؛ تشغيل المحاكاة ما بيثبت نتيجة مشروعك.</p>
       <a href="/learn/react-components-state#react-search-practice" className={`${styles.secondary} mt-2`}>جرّب ترتيب الردود في تمرين React</a>
     </details>
+    <div className={`${styles.traceTakeaways} no-print mt-3`}>
+      <p id="qa-worksheet-late-sort-scope">إذا الردّ الأقدم نجح، برضه ما لازم يرجّع ترتيب القائمة للخيار الأول. سجّل خيار الفرز والصفوف بعد كل ردّ؛ هذا غير فحص رسالة خطأ فلتر قديم.</p>
+      <a href={`#${QA_SORT_LATE_RESULT_ID}`} aria-describedby="qa-worksheet-late-sort-scope" className={styles.secondary}>ارجع لمثال نجاح ردّ الفرز القديم</a>
+    </div>
     <a href="/learn/production/17#clean-start-filter-practice" className={`${styles.secondary} mt-3`}>راجع تمرين تعذّر التحميل بعد تغيير الفلتر</a>
   </details>;
 }

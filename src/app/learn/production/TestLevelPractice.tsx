@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import styles from './production.module.css';
 
@@ -553,8 +553,8 @@ export function TestLevelPractice() {
           <p>في مشروعك استخدم موعدين مختلفين ونفس الفلتر، وانتظر علامة اكتمال التحديث اللي اتفقتم عليها بدل مهلة عشوائية. سجّل التسمية وتسلسل المعرّفات بعد كل اختيار. إذا ما قدرت تتحقّق من اكتمال التحديث، اكتب وين توقّفت بدل ما تحكم على ترتيب نهائي ما شفته.</p>
         </section>
         <p>هاي نتائج افتراضية للتوضيح، مش اختبارًا شغّلناه على مشروعك.</p>
-        <section className={styles.traceTakeaways} aria-labelledby="qa-proof-sort-late-result">
-          <h3 id="qa-proof-sort-late-result">تغيّر الفرز صح، وبعدين وصل رد الخيار الأول</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={QA_SORT_LATE_RESULT_ID}>
+          <h3 id={QA_SORT_LATE_RESULT_ID} tabIndex={-1} className={styles.jumpTarget}>تغيّر الفرز صح، وبعدين وصل رد الخيار الأول</h3>
           <p><strong>مثال افتراضي مستقل:</strong> أرسل الطالب «الأقرب أولًا»، وبعدها اختار «الأبعد أولًا» قبل وصول الرد الأول. ردّ «الأبعد» وصل أول وعرض <bdi dir="ltr"><code>L-B → L-A</code></bdi> كما هو متوقّع. بعدها وصل الرد الأقدم بنجاح وبنفس السجلين، لكن بترتيب <bdi dir="ltr"><code>L-A → L-B</code></bdi>.</p>
           <p><strong>شو لازم يضل ظاهر؟</strong> تسمية «الأبعد أولًا» والصفوف <bdi dir="ltr"><code>L-B → L-A</code></bdi> بعد الردّين. لو رجعت الصفوف للترتيب الأول مع بقاء التسمية، يفشل شرط مطابقة الصفوف للخيار الحالي حتى لو ظل العدد اثنين.</p>
           <p><strong>كيف تفحصها؟</strong> في اختبار واجهة ببيانات اصطناعية، تحكّم بترتيب الردّين وسجّل التسمية ومعرّفات الصفوف بعد كل ردّ. الفحص اللي انتهى بعد أول رد واصل ما غطّى الرد المتأخّر. سجّل هذا كفحص لترتيب العرض، مش دليلًا على تخزين تفضيل الفرز؛ التخزين لم يُفحص في المثال.</p>
