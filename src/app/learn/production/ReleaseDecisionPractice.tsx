@@ -520,13 +520,14 @@ export function ReleaseDecisionPractice() {
           <p>خلّي قرار التوسيع معلّق لحد ما يوجَد دليل من حالة النشر ورحلة جديدة على المسار المقصود بعد الانتقال. سجّل كل نتيجة ومعرّف نسختها المثبت. ما صار نشر أو فحص خدمة حقيقي في المثال.</p>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="release-reviewer-preview-access">
-          <h3 id="release-reviewer-preview-access">المعاينة فتحت عند صاحب المشروع. هل المراجع بقدر يفحصها؟</h3>
+          <h3 id="release-reviewer-preview-access" tabIndex={-1} className={styles.jumpTarget}>المعاينة فتحت عند صاحب المشروع. هل المراجع بقدر يفحصها؟</h3>
           <p><strong>مثال افتراضي مستقل:</strong> تعديل <bdi dir="ltr"><code>REV-B</code></bdi> موجود على الفرع. صاحب المشروع فتح رابط المعاينة وشاف معرّف النسخة نفسه. المراجع المقصود فتح نفس الرابط بحسابه، فظهرت له صفحة تسجيل الدخول بدل التطبيق.</p>
           <dl className={styles.concepts}>
             <div><dt>شو ثبت؟</dt><dd>الكود موجود على الفرع، والمعاينة عرضت النسخة المطلوبة لصاحب المشروع. وصول المراجع لم يُتحقّق منه؛ ما شاف التطبيق ولا جرّب رحلة الحفظ.</dd></div>
             <div><dt>شو نعمل بعدين؟</dt><dd>خلّي مراجعة النسخة «معلّقة» إذا وصول المراجع شرط. اطلب من مسؤول المعاينة ترتيب الوصول المسموح، وبعدها خَلّي المراجع يعيد الفحص بحسابه. لا تشارك حساب صاحب المشروع ولا تفتح الرابط للعامة من غير إذن.</dd></div>
           </dl>
           <p>صفحة الدخول ما بتثبت إن البناء فشل، وفتح المعاينة ما يعني إن التطبيق نُشر للعامة. ما تغيّرت صلاحيات فعلية وما صار فحص نشر حقيقي هون.</p>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>ارجع للقالب وسجّل وصول المراجع وفحصه</a>
         </section>
         <a href={`#${RELEASE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق النسخة المشاهَدة</a>
         <ReleaseExampleReturn caseId={observedBuildId} />
@@ -648,6 +649,7 @@ export function ReleaseDecisionPractice() {
         </nav>
         <div className={styles.evidenceSheetActions}>
           <a href={`#${observedBuildId}`} className={styles.secondary}>راجع مثال النسخة اللي فحصتها فعلًا</a>
+          <a href="#release-reviewer-preview-access" className={styles.secondary}>راجع مثال وصول المراجع للمعاينة</a>
           <a href={`#${RELEASE_FLAG_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال الدور وإعداد التفعيل</a>
           <a href="#release-cohort-expansion" className={styles.secondary}>راجع مثال قرار توسيع التجربة</a>
         </div>

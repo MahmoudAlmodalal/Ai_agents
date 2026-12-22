@@ -1123,3 +1123,42 @@ test('an owner preview does not establish reviewer access or a completed feature
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the release worksheet records reviewer access separately from actual feature evidence (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      const route = '/learn/production/18';
+      await page.goto(route + '#release-decision-worksheet');
+      const worksheet = page.locator('#release-decision-worksheet');
+      const panel = worksheet.locator('..');
+      if (!javaScriptEnabled && (await panel.getAttribute('open')) === null) await worksheet.press('Enter');
+      const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toHaveValue(/دور المراجع، نتيجة فتح الرابط والنسخة التي ظهرت أو غير مؤكّدة، نتيجة رحلته أو لم تُفحص، والعائق إن وُجد/);
+      await expect(source).not.toHaveValue(/REV-B|ظهرت له صفحة تسجيل الدخول/);
+      const reference = panel.getByRole('link', { name: 'راجع مثال وصول المراجع للمعاينة', exact: true });
+      expect((await reference.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await reference.press('Enter');
+      await expect(page).toHaveURL(route + '#release-reviewer-preview-access');
+      const example = page.getByRole('region', { name: 'المعاينة فتحت عند صاحب المشروع. هل المراجع بقدر يفحصها؟', exact: true });
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading')).toBeInViewport();
+      await example.getByRole('link', { name: 'ارجع للقالب وسجّل وصول المراجع وفحصه', exact: true }).press('Enter');
+      await expect(page).toHaveURL(route + '#release-decision-worksheet');
+      await expect(worksheet).toBeFocused();
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter'),
+      ]);
+      expect(readFileSync(await download.path(), 'utf8')).toBe(await source.inputValue());
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
