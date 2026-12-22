@@ -730,3 +730,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a cached value for a different record does not fill the unread record (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/14#save-read-unavailable');
+      const summary = page.locator('#save-read-unavailable');
+      if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+      const example = page.getByRole('region', { name: 'طيب لو القيمة القديمة لسجل غير اللي فتحته؟', exact: true });
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-81', 'HW-82']);
+      await expect(example).toContainText('ما بنعرف موعد الواجب الثاني، وموعد الأول مش بديل عنه');
+      await expect(example).toContainText('آخر قراءة ناجحة');
+      await expect(example).toContainText('تعذّر القراءة مش سجلًا غير موجود');
+      await expect(example).toContainText('قراءة الواجب الثاني بعد رجوع الخدمة لم تُنفّذ');
+      const link = example.getByRole('link', { name: 'وثّق معرّفي السجلين ومصدر القراءة', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-review-worksheet');
+      const worksheet = page.locator('#integration-review-worksheet');
+      await expect(worksheet).toBeFocused();
+      if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+      const field = worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toBeVisible();
+      await expect(field).not.toHaveValue(/HW-81|HW-82/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
