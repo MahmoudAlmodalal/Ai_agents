@@ -65,3 +65,13 @@ test('starter problem discovery asks about a real situation without fabricating 
   assert.match(text, /بدون طلب أسماء أو معلومات خاصة/);
   assert.match(text, /لا تخترع كلامًا على لسان مستخدم، ولا تكتب كودًا بعد/);
 });
+
+test('starter build waits for approval on one change and asks again before widening it', () => {
+  const build = BEGINNER_PROMPTS.find(item => item.id === 'build');
+  assert.ok(build);
+  const text = formatProjectPrompt(build, { idea: '', stack: '', status: '' });
+  assert.match(text, /مراجعة الملفات المعنيّة دون تعديلها/);
+  assert.match(text, /السلوك المتوقّع، وفحصًا واحدًا.*انتظر موافقتي على التغيير المحدد/);
+  assert.match(text, /ملف ما كان ضمن الخطة أو احتجت تغيّر شرطًا اتفقنا عليه، توقّف واشرح السبب واطلب موافقة جديدة/);
+  assert.match(text, /افصل بين شو تغيّر وشو انجرّب فعلًا/);
+});
