@@ -398,10 +398,19 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
       {guided && ready && <div className={styles.workshopProgress}>
         <p tabIndex={-1} ref={summaryRef} role="status">
           <strong>{arabicNumber.format(completed.length)} من {arabicNumber.format(prompts.length)} خطوات عليها علامة تحقق</strong>
-          {!next && ' · راجع تعليمات التشغيل ثم تابع إلى المحاضرة ١٤.'}
+          {!next && ' · هاي علامات ذاتية، مش نتيجة اختبار.'}
         </p>
         <progress value={completed.length} max={prompts.length} aria-label="تقدّمك في مسار المبتدئين" aria-describedby="workshop-marks-scope" />
         <p id="workshop-marks-scope" className="text-sm leading-6">{WORKSHOP_MARK_SCOPE}</p>
+        {!next && <div className={styles.workshopNext}>
+          <div>
+            <strong>راجع دليل آخر تجربة قبل ما تكمّل</strong>
+            <p id="workshop-after-marks-guide" className="text-sm">تأكّد شو جرّبت فعليًا، وعلى أي نسخة، وشو لسه ما اتفحص. افتح الملخّص إذا بدك تراجع ملاحظتك أو توثّق نتيجة بقالب الاختبار.</p>
+          </div>
+          <button type="button" className={styles.secondary} aria-describedby="workshop-after-marks-guide" onClick={openSnapshot}>
+            راجع الملخّص بعد آخر علامة
+          </button>
+        </div>}
         {nextPrompt && <div className={styles.workshopNext}>
           <div>
             <span>الخطوة المقترحة الآن</span>

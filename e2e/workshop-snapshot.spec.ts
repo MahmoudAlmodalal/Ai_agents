@@ -213,7 +213,13 @@ test('all workshop marks leave an evidence review, not a readiness claim, in the
   await page.addInitScript(({ key, record }) => localStorage.setItem(key, record), { key, record });
   const { workshop, summary, panel } = await openWorkshop(page);
   await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '7');
-  await summary.press('Enter');
+  const review = workshop.getByRole('button', { name: 'راجع الملخّص بعد آخر علامة', exact: true });
+  await expect(review).toHaveAccessibleDescription(/شو جرّبت فعليًا، وعلى أي نسخة، وشو لسه ما اتفحص/);
+  expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await review.press('Enter');
+  await expect(summary).toBeFocused();
+  await expect(summary).toBeInViewport();
+  await expect(panel).toHaveAttribute('open', '');
   const preview = panel.getByRole('textbox', { name: 'نص ملخّص الورشة' });
   await expect(preview).toHaveValue(/إعادة الحفظ بعد التحديث لم تُفحص/);
   await expect(preview).toHaveValue(/كل الخطوات عليها علامة ذاتية\. راجع دليل آخر تجربة وما لم يُفحص قبل التسليم/);
@@ -229,6 +235,7 @@ test('all workshop marks leave an evidence review, not a readiness claim, in the
 test('the snapshot resumes the first unmarked prompt without marking or saving it', async ({ page }) => {
   const { workshop, remember, summary, panel } = await openWorkshop(page);
   const note = workshop.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
+  await expect(workshop.getByRole('button', { name: 'راجع الملخّص بعد آخر علامة', exact: true })).toHaveCount(0);
   await note.fill('مثال مسودة: وصفت المشكلة');
   await workshop.getByRole('button', { name: 'تحققت من النتيجة، كمّل', exact: true }).press('Enter');
   await summary.press('Enter');
