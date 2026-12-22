@@ -9,7 +9,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/learn/production/17');
       const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
       const links = index.getByRole('link');
-      await expect(links).toHaveCount(17);
+      await expect(links).toHaveCount(18);
       const seen = new Set<string>();
       for (const link of await links.all()) {
         const hash = (await link.getAttribute('href'))!;
@@ -32,7 +32,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(details).toHaveAttribute('open', '');
         await expect(details.getByRole('term').first()).toBeVisible();
       }
-      expect(seen.size).toBe(17);
+      expect(seen.size).toBe(18);
       const worksheet = page.locator('#clean-start-worksheet');
       await worksheet.press('Enter');
       const draft = worksheet.locator('..');
@@ -823,7 +823,7 @@ test('each startup example returns the keyboard to its own index link without cl
     await page.goto('/learn/production/17#clean-start-cases');
     const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(17);
+    await expect(links).toHaveCount(18);
     for (const [i, link] of (await links.all()).entries()) {
       const hash = (await link.getAttribute('href'))!;
       const linkId = (await link.getAttribute('id'))!;
@@ -841,7 +841,7 @@ test('each startup example returns the keyboard to its own index link without cl
       await expect(link).toBeFocused();
       await expect(link).toBeInViewport();
       if (await target.evaluate(el => el.tagName) === 'SUMMARY') await expect(example).toHaveAttribute('open', '');
-      if (i + 1 < 15) {
+      if (i + 1 < 18) {
         await page.keyboard.press('Tab');
         await expect(links.nth(i + 1)).toBeFocused();
       }
@@ -1122,6 +1122,35 @@ test('a successful clean database setup does not verify upgrade of older data', 
     const source = sheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/إذا لزم دعم بدء جديد وترقية نسخة قديمة:.*نسخة المخطط عند البداية لكل مسار.*قراءة السجل القديم وحفظ الجديد/);
     await expect(source).not.toHaveValue(/نجحوا في قاعدة فارغة|النسخة «ب»/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a delivered setup file can exist without being directly executable', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17');
+    const index = page.getByRole('navigation', { name: 'أمثلة أدلة التشغيل' });
+    await index.getByRole('link', { name: 'الملف موجود بس مش قابل للتنفيذ مباشرة' }).press('Enter');
+    await expect(page).toHaveURL(/#clean-start-script-mode$/);
+    const summary = page.locator('#clean-start-script-mode');
+    await expect(summary).toBeFocused();
+    const example = summary.locator('..');
+    if (await example.getAttribute('open') === null) await summary.press('Enter');
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText([
+      './scripts/setup-demo', 'Permission denied', 'git ls-files --stage -- scripts/setup-demo', '100644', '100755',
+    ]);
+    await expect(example).toContainText('الرسالة لحالها ما بتثبت السبب');
+    await expect(example).toContainText('تشغيل الميزة وحفظ واجب تجريبي لم يُنفّذا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق عائق تشغيل الملف' }).press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/scripts\/setup-demo/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

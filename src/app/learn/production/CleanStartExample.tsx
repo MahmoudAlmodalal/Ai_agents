@@ -33,6 +33,7 @@ const caseLinks = [
   ['clean-start-runtime-version', 'إصدار الأداة المثبّت مش اللي اشتغل'],
   ['clean-start-missing-fixture', 'ملف موجود على جهازك بس مش في النسخة'],
   ['clean-start-path-case', 'الملف موجود بس كتابة المسار مختلفة'],
+  ['clean-start-script-mode', 'الملف موجود بس مش قابل للتنفيذ مباشرة'],
   ['clean-start-effective-config', 'الإعداد الفعلي'],
   ['clean-start-filter-practice', 'تمرين: تعذّر التحميل بعد تغيير الفلتر'],
   ['clean-start-reset-scope', 'حدود إعادة التهيئة'],
@@ -325,6 +326,17 @@ export function CleanStartExample() {
         </section>
         <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق المسار المستخدم</a>
         <ReturnToCleanStartCase id="clean-start-path-case" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="clean-start-script-mode" className={styles.jumpTarget}>ملف التجهيز موجود، ليش ما اشتغل عند زميلك؟</summary>
+        <p><strong>مثال افتراضي على Linux:</strong> دليل مشروع الواجبات يشغّل الملف مباشرةً بالأمر <bdi dir="ltr"><code>./scripts/setup-demo</code></bdi>. زميلك استخدم نفس نسخة الكود، والملف موجود بالمسار، لكن الخطوة وقفت عند <bdi dir="ltr"><code>Permission denied</code></bdi> قبل ما تبدأ تجهيز البيانات. عند المطوّر الملف قابل للتنفيذ في نسخة العمل المحلية.</p>
+        <dl className={styles.concepts}>
+          <div><dt>افحص شو تسلّم الزميل</dt><dd>من نسخة اختبار نظيفة، <bdi dir="ltr"><code className="[overflow-wrap:anywhere]">git ls-files --stage -- scripts/setup-demo</code></bdi> يعرض طريقة تسجيل الملف في Git بدون تشغيله. في المثال ظهر <bdi dir="ltr"><code>100644</code></bdi> (ملف عادي بلا علامة تنفيذ)، بدل <bdi dir="ltr"><code>100755</code></bdi> (ملف عادي معلَّم للتنفيذ). الرسالة لحالها ما بتثبت السبب؛ قارن العلامة وصلاحية الملف الفعلية في النسخة المستلَمة.</dd></div>
+          <div><dt>طابِق الإصلاح مع الدليل</dt><dd>إذا التشغيل المباشر مقصود، صحّح علامة التنفيذ لنفس الملف في النسخة اللي رح تسلّمها وجرّب الأمر من جديد. إذا المشروع مصمَّم يستدعي مفسّرًا صراحةً، اختبر الأمر الموثّق مع المفسّر المطلوب. ما تعطي صلاحيات لكل المجلّد، ولا تسجّل إن الدليل اشتغل إذا نجح عندك بأمر غير المكتوب.</dd></div>
+          <div><dt>سجّل نقطة الوقوف</dt><dd>«الملف موجود؛ تعذّر تشغيل خطوة التجهيز في النسخة المستلَمة». تشغيل الميزة وحفظ واجب تجريبي لم يُنفّذا. بعد تصحيح التجهيز، افحص رحلة الحفظ منفصلة في قاعدة اختبار معزولة. هذا مثال قراءة دليل، مش تشغيلًا حقيقيًا.</dd></div>
+        </dl>
+        <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق عائق تشغيل الملف</a>
+        <ReturnToCleanStartCase id="clean-start-script-mode" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="clean-start-effective-config" className={styles.jumpTarget}>نفس النسخة ونفس الدليل، ليش القائمة مختلفة؟</summary>
