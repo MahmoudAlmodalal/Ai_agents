@@ -92,7 +92,11 @@ function Step({ item, context, openFirst, ready, guide, starter }: { item: Proje
         <label htmlFor={`prompt-${item.id}`}>نص البرومبت</label>
         <textarea id={`prompt-${item.id}`} ref={textArea} value={text} readOnly rows={8} dir="auto" />
         <div className={styles.stepActions}>
-          {ready && <button ref={copyButton} type="button" className={styles.secondary} onClick={copy} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
+          {ready && <button ref={copyButton} type="button" className={styles.secondary} onClick={copy}
+            onKeyDown={event => {
+              // The clipboard promise can settle while Enter is still held.
+              if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
+            }} aria-disabled={copying !== null || undefined} aria-label={`نسخ البرومبت: ${item.title}`}>
             <Copy size={16} aria-hidden="true" /> نسخ البرومبت
           </button>}
           <a className={styles.secondary}

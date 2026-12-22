@@ -5,8 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 type Attempt = { text: string; finish: (success: boolean) => void };
 type ClipboardTestWindow = Window & { workshopCopyAttempts?: Attempt[] };
 
-async function openWorkshop(page: Page) {
-  await page.setViewportSize({ width: 360, height: 800 });
+async function openWorkshop(page: Page, route = '/learn/production/start', width = 360) {
+  await page.setViewportSize({ width, height: 800 });
   await page.addInitScript(() => {
     const state = window as ClipboardTestWindow;
     const attempts: Attempt[] = [];
@@ -22,9 +22,13 @@ async function openWorkshop(page: Page) {
       },
     });
   });
-  await page.goto('/learn/production/start');
+  await page.goto(route);
   const workshop = page.getByRole('region', { name: 'برومبتات تطبّقها على مشروعك' });
-  await expect(workshop.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
+  if (route === '/learn/production/start') {
+    await expect(workshop.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
+  } else {
+    await expect(workshop.getByRole('button', { name: /^نسخ البرومبت:/ })).toBeVisible();
+  }
   return {
     idea: workshop.getByRole('textbox', { name: 'فكرة المشروع' }),
     copy: workshop.getByRole('button', { name: /^نسخ البرومبت:/ }),
@@ -318,3 +322,34 @@ test('a workshop step address leaves the sender draft and marks in the sender br
     await sender.close();
   }
 });
+
+for (const route of ['/learn/production/start', '/learn/production/14']) {
+  test(`holding Enter copies just once after the clipboard settles at ${route}`, async ({ page }) => {
+    const { idea, copy, details } = await openWorkshop(page, route, 320);
+    await idea.fill('متابعة حجز المختبر');
+    const expected = await details.getByRole('textbox', { name: 'نص البرومبت' }).inputValue();
+    const queued = () => page.evaluate(() => (window as ClipboardTestWindow).workshopCopyAttempts?.length);
+    expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await copy.focus();
+    await page.keyboard.down('Enter');
+    try {
+      await page.keyboard.down('Enter');
+      expect(await finish(page, true)).toBe(expected);
+      await expect(details.getByRole('status')).toHaveText('تم النسخ');
+      await expect(copy).toBeFocused();
+      await page.keyboard.down('Enter');
+      await page.keyboard.down('Enter');
+      expect(await queued()).toBe(0);
+      await expect(details.getByRole('status')).toHaveText('تم النسخ');
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await copy.press('Enter');
+    expect(await finish(page, false)).toBe(expected);
+    const field = details.getByRole('textbox', { name: 'نص البرومبت' });
+    await expect(field).toBeFocused();
+    expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(expected);
+    expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}
