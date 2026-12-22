@@ -24,6 +24,7 @@ const trialTemplate = `# مقارنة موديلين على نفس المهمة
 - المهمة والمدخلات الاصطناعية المشتركة:
 - نسخة مادة الاختبار المسموح بمشاركتها: [المعرّف أو اسم الملف الاصطناعي وما حافظ عليه من بنية المهمة؛ لا تُدرج بيانات شخصية أو أسرارًا]
 - معيار القبول قبل التجربة: [ما الذي يجب أن يفعله الجواب أو الكود؟]
+- الشروط الإلزامية والتفضيلات: [شرط يمنع قبول الجواب إذا خالفه، وتفضيل يساعد في الاختيار بين أجوبة مقبولة / لا ينطبق]
 - إذا راجعت الأجوبة بدون أسماء: [معرّفات الردود، ما حُجب وما بقي ظاهرًا، الحكم قبل كشف المصدر ومرجعه / لم تُفحص / لا ينطبق]
 - ما الذي أقارنه؟ [الموديل / البرومبت / إعدادان كاملان؛ وما الذي سأثبّته؟]
 - شروط المقارنة: [نفس الطلب والملفات والصلاحيات؛ اذكر أي اختلاف بقي]
@@ -86,6 +87,7 @@ const trialExamples = [
   ['model-trial-unconfirmed-version', 'كيف أوثّق إصدارًا غير مؤكّد؟'],
   ['model-trial-accepted-cost', 'كم كلّفني الجواب المقبول؟'],
   ['model-trial-reply-timing', 'أول نص أو جواب كامل: أيهما أسرع؟'],
+  ['model-trial-required-check', 'شرط لازم أو تفضيل في الجواب؟'],
 ] as const;
 
 const trialExampleLinkId = (id: (typeof trialExamples)[number][0]) => `model-example-link-${id}`;
@@ -259,6 +261,17 @@ export default function ModelsPage() {
               <p>إذا بدك تقارن التجربة اللي عاشها الطالب، سجّل الزمن ومصدر كل جواب. إذا بدك تقارن زمن التوليد، ما تقارن جوابًا محفوظًا بتوليد جديد. قارن محاولات متماثلة فقط بعد تأكّدك من مصدرها؛ وإذا ما في دليل، اكتب «المصدر غير مؤكّد». ما في داعي تمسح بياناتك عشان تفحص الحالة. ما قسنا موديلًا أو خدمة حقيقية في المثال.</p>
             </section>
             <ReturnToTrialExampleIndex id="model-trial-reply-timing" />
+          </details>
+          <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
+            <summary id="model-trial-required-check" className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جواب مرتب بس خالف شرطًا أساسيًا. هل نحسبه مقبولًا؟</summary>
+            <p><strong>مثال افتراضي:</strong> في ملف طلبات اصطناعي، <bdi dir="ltr"><code>LOAN-41</code></bdi> طلب كاميرا، و<bdi dir="ltr"><code>LOAN-42</code></bdi> طلب حامل كاميرا. قبل التجربة اتفقنا إن ربط كل معرّف بمعدّته الصحيحة شرط إلزامي؛ جدول واضح وعناوين قصيرة تفضيلات.</p>
+            <dl className="mt-2 space-y-2">
+              <div><dt className="font-bold">الخيار أ</dt><dd>رجّع المعرّفين والمعدّتين بجدول واضح وعناوين قصيرة، بس بدّل المعدّتين بين الطلبين. تحقّقت تفضيلات العرض، لكن شرط ربط البيانات ما طابق؛ الجواب غير مقبول لهذه المهمة.</dd></div>
+              <div><dt className="font-bold">الخيار ب</dt><dd>رجّع كل معرّف مع معدّته في نقطتين نصّيتين. طابق الشرط الإلزامي؛ سجّل إن الجدول المفضّل غاب، بدل رفض جواب صحيح على شرط ما كان إلزاميًا.</dd></div>
+            </dl>
+            <p>لا تجمع الشرط والتفضيلات في متوسط يخلي جواب أ يمرّ. لو الجدول ضروري لأداة بتقرأ المخرجات، اعتبره شرطًا إلزاميًا قبل الجولة الجاية وجرّب الخيارين من جديد. ما تغيّر الحكم القديم بعد ما تشوف النتائج. ما شغّلنا موديلًا في المثال.</p>
+            <a href="#model-trial-blank-text" className={trialJumpClass}>ارجع للقالب واكتب شروط القبول والتفضيلات</a>
+            <ReturnToTrialExampleIndex id="model-trial-required-check" />
           </details>
           <details className="mt-3 rounded-lg border border-[var(--border-color)] p-3">
             <summary className="min-h-[44px] cursor-pointer rounded-md py-2 font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟</summary>

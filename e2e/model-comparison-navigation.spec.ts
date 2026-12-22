@@ -367,7 +367,7 @@ for (const javaScriptEnabled of [true, false]) {
       await root.press('Enter');
       const nav = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة', exact: true });
       const links = nav.getByRole('link');
-      const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost', 'model-trial-reply-timing'];
+      const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost', 'model-trial-reply-timing', 'model-trial-required-check'];
       await expect(links).toHaveCount(targets.length);
       const downloads: string[] = [];
       page.on('download', download => downloads.push(download.suggestedFilename()));
@@ -508,3 +508,36 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('model comparison applies required checks before preferences and downloads a blank rubric', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/models');
+    await page.locator('#model-trial-template').press('Enter');
+    const nav = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة' });
+    await nav.getByRole('link', { name: 'شرط لازم أو تفضيل في الجواب؟' }).press('Enter');
+    const summary = page.locator('#model-trial-required-check');
+    await expect(summary).toBeFocused();
+    const answer = summary.locator('..');
+    if (await answer.getAttribute('open') === null) await summary.press('Enter');
+    await expect(answer).toContainText('الجواب غير مقبول لهذه المهمة');
+    await expect(answer).toContainText('سجّل إن الجدول المفضّل غاب');
+    await expect(answer).toContainText('جرّب الخيارين من جديد');
+    await answer.getByRole('link', { name: 'ارجع للقالب واكتب شروط القبول والتفضيلات' }).press('Enter');
+    const blank = page.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
+    await expect(blank).toBeFocused();
+    await expect(blank).toContainText('الشروط الإلزامية والتفضيلات: [');
+    await expect(blank).not.toContainText(/LOAN-41|LOAN-42/);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: /تنزيل قالب المقارنة/ }).press('Enter'),
+    ]);
+    const { readFile } = await import('node:fs/promises');
+    expect(download.suggestedFilename()).toBe('model-comparison.md');
+    expect(await readFile(await download.path(), 'utf8')).toBe(await blank.textContent());
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
