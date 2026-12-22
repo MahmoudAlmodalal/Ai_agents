@@ -124,7 +124,7 @@ export function TestLevelPractice() {
   return (
     <section className={styles.workedTrace} aria-labelledby="test-level-title">
       <p className={styles.eyebrow}>تمرين قصير</p>
-      <h2 id="test-level-title">أي اختبار يعطيك الدليل اللي بدك إياه؟</h2>
+      <h2 id="test-level-title" tabIndex={-1} className={styles.jumpTarget}>أي اختبار يعطيك الدليل اللي بدك إياه؟</h2>
       <p>نفس ميزة الواجبات، لكن كل حالة بدها تثبت إشي مختلف. اختَر أقل مستوى يكفي لإثبات المطلوب، واقرأ السبب. التمرين للتعلّم وما بحفظ إجاباتك.</p>
       {ready && <button type="button" aria-pressed={reading} onClick={() => setReading(value => !value)}
         className={`${styles.secondary} mt-3 aria-pressed:underline aria-pressed:underline-offset-4`}>وضع القراءة بدون تصحيح</button>}

@@ -1407,3 +1407,37 @@ test('rehearsal phase markers follow the allotted time without claiming evidence
   await page.emulateMedia({ media: 'print' });
   await expect(phases).toBeHidden();
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the demo introduction has touch-sized evidence links (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const intro = '/learn/production/20#three-minute-demo';
+      await page.goto(intro);
+      const guide = page.getByRole('region', { name: 'اعرض مشروعك في ثلاث دقائق', exact: true });
+      const practice = guide.getByRole('link', { name: 'تمرين اختيار نوع الاختبار', exact: true });
+      const portfolio = guide.getByRole('link', { name: 'افتح قالب أدلة ملف الإنجاز', exact: true });
+      for (const link of [practice, portfolio]) {
+        const bounds = (await link.boundingBox())!;
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        expect(bounds.width).toBeGreaterThanOrEqual(44);
+        await link.focus();
+        await expect(link).toBeFocused();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await practice.focus();
+      await page.keyboard.press('Tab');
+      await expect(portfolio).toBeFocused();
+      await portfolio.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-evidence');
+      await expect(page.locator('#portfolio-evidence')).toBeFocused();
+      await page.goto(intro);
+      await practice.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#test-level-title');
+      await expect(page.locator('#test-level-title')).toBeFocused();
+    } finally {
+      await context.close();
+    }
+  });
+}

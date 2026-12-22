@@ -996,7 +996,8 @@ test('lecture 20 presents a three-minute flow, evidence and offline fallback', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await plan.getByRole('link', { name: 'تمرين اختيار نوع الاختبار' }).click();
-  await expect(page).toHaveURL(/\/learn\/production\/15$/);
+  await expect(page).toHaveURL('/learn/production/15#test-level-title');
+  await expect(page.locator('#test-level-title')).toBeFocused();
 });
 
 test('lecture 17 distinguishes successful assisted startup from untested standalone instructions', async ({ browser, baseURL }) => {

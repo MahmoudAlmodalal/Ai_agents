@@ -2,7 +2,6 @@ import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, QA_STUB_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
-import Link from 'next/link';
 import { productionLessonPath } from '@/src/data/productionTrack';
 import styles from './production.module.css';
 
@@ -74,7 +73,11 @@ export function ThreeMinuteDemo() {
       <DemoRehearsalTimer phases={demoSteps} />
       <div className={styles.traceTakeaways}>
         <p><strong>إذا العرض الحي تعطّل:</strong> اعرض تسجيلًا محفوظًا أو لقطات من تجربة نفّذتها مسبقًا وقل إنها مسجّلة. إذا ما عندك دليل، وضّح شو تعطّل وإيش تحتاج تفحص لاحقًا.</p>
-        <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. ارجع إلى <Link href={productionLessonPath(15)}>تمرين اختيار نوع الاختبار</Link> لو بدك تختار دليل أقوى، أو <Link href="/learn/production#portfolio-evidence">افتح قالب أدلة ملف الإنجاز</Link> لترتّب أدلة المحاضرات.</p>
+        <p><strong>رتّب ملف الإنجاز:</strong> في <code dir="ltr">case-study.md</code> اكتب المشكلة، الرحلة، قرارك، الدليل، وحدود المشروع. تمرين الاختبار بيساعدك تختار الدليل المناسب، وقالب ملف الإنجاز بيساعدك ترتّب روابطه.</p>
+        <div className={styles.actions}>
+          <a href={`${productionLessonPath(15)}#test-level-title`} className={styles.secondary}>تمرين اختيار نوع الاختبار</a>
+          <a href="/learn/production#portfolio-evidence" className={styles.secondary}>افتح قالب أدلة ملف الإنجاز</a>
+        </div>
       </div>
       {demoCaseGroups.map(group => group.cases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} />))}
       <nav className={styles.lessonContents} aria-labelledby={DEMO_EXAMPLES_ID}>
