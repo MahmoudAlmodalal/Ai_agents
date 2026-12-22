@@ -25,6 +25,11 @@ export function IntegrationReviewTemplate() {
     <summary id={INTEGRATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق رحلة الحفظ</summary>
     <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">integration-review.md</code>. اكتب هل الرد تمثيلي أو من خدمة الاختبار؛ محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك.</p>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-first-observation">
+      <h3 id="integration-first-observation">شو أكتب إذا شفت القيمة على الشاشة بس؟</h3>
+      <p>اكتب اللي ظهر ومتى ظهر، مثل: «ظهر الأربعاء في القائمة بعد الضغط». إذا ما فحصت مصدر القيمة بعد تحديث الصفحة، سجّل «الحفظ لم يتأكد» بدل «انحفظ». وإذا رجّعت قراءة لاحقة نفس القيمة بدون ما تربطها بمحاولتك، سجّل القراءة ونتيجة المحاولة كل واحدة لحالها.</p>
+      <a href={`#${SAVE_VALUE_WITHOUT_REQUEST_ID}`} className={`${styles.secondary} no-print`}>شوف مثال قراءة القيمة بدون تأكيد المحاولة</a>
+    </section>
     <nav className={`${styles.lessonContents} no-print`} aria-labelledby={INTEGRATION_TEMPLATE_EXAMPLES_ID}>
       <h3 id={INTEGRATION_TEMPLATE_EXAMPLES_ID} tabIndex={-1} className={styles.jumpTarget}>أمثلة داخل قالب التكامل</h3>
       <ul>{integrationExampleIndex.map(([target, label]) => (

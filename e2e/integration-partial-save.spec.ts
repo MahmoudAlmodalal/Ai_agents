@@ -695,3 +695,38 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the integration template starts from the observed value, not an inferred save (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/14#integration-review-worksheet');
+      const summary = page.locator('#integration-review-worksheet');
+      const template = summary.locator('..');
+      if (!javaScriptEnabled && await template.getAttribute('open') === null) await summary.press('Enter');
+      const guide = page.getByRole('region', { name: 'شو أكتب إذا شفت القيمة على الشاشة بس؟', exact: true });
+      await expect(guide).toBeVisible();
+      await expect(guide).toContainText('الحفظ لم يتأكد');
+      await expect(guide).toContainText('سجّل القراءة ونتيجة المحاولة كل واحدة لحالها');
+      const blank = template.getByRole('textbox', { name: 'قالب Markdown', exact: true });
+      const source = await blank.inputValue();
+      expect(source).not.toContain('ظهر الأربعاء في القائمة بعد الضغط');
+      const link = guide.getByRole('link', { name: 'شوف مثال قراءة القيمة بدون تأكيد المحاولة', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#save-value-without-request');
+      const example = page.locator('#save-value-without-request');
+      await expect(example).toBeFocused();
+      if (!javaScriptEnabled && await example.locator('..').getAttribute('open') === null) await example.press('Enter');
+      const back = example.locator('..').getByRole('link', { name: 'افتح قالب فصل القيمة عن نتيجة الطلب', exact: true });
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-review-worksheet');
+      await expect(summary).toBeFocused();
+      await expect(blank).toHaveValue(source);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
