@@ -511,3 +511,44 @@ test('lecture number shortcuts reach the exact worksheet card without opening or
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the template header distinguishes reading and downloadable resources (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/templates');
+      const chooser = page.getByRole('navigation', { name: 'شو بدك تستخدم؟', exact: true });
+      const links = chooser.getByRole('link');
+      await expect(links).toHaveCount(3);
+      const choices = [
+        ['بطاقات مرجعية', /ما إلها ملف للتنزيل/, 'template-stages-heading', false],
+        ['ملفات تبدأ فيها مشروعك', /مسودات Markdown فارغة للتعبئة/, 'template-starters', true],
+        ['قوالب لتطبيق المحاضرات', /ملفات Markdown فارغة لتوثيق تمرين/, 'production-worksheets', true],
+      ] as const;
+      for (const [i, [title, description, id, downloadable]] of choices.entries()) {
+        const link = links.nth(i);
+        await expect(chooser.getByRole('heading', { name: title, exact: true })).toBeVisible();
+        await expect(link).toHaveAccessibleDescription(description);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(link).not.toHaveAttribute('download');
+        await link.press('Enter');
+        await expect(page).toHaveURL('/templates#' + id);
+        const target = page.locator('#' + id);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        if (downloadable) {
+          expect(await target.locator('a[download]').count()).toBeGreaterThan(0);
+        } else {
+          await expect(page.locator('article a[download]')).toHaveCount(0);
+        }
+      }
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

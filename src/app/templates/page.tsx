@@ -2,6 +2,7 @@ import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
 import { ArrowDownLeft, Download, FileText } from 'lucide-react';
 import { CopyTextWithFallback } from '@/src/components/CopyTextWithFallback';
+import { BidiText } from '@/src/components/BidiText';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_CONTEXT_EXAMPLE_ID, PROJECT_SKETCH_EVIDENCE_ID, PROJECT_DESIGN_EVIDENCE_DRAFT, PROJECT_HANDOFF_DRAFT, PROJECT_STARTER_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
@@ -60,14 +61,24 @@ export default function TemplatesPage() {
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-6 sm:p-10">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><FileText className="h-4 w-4" aria-hidden="true" /> مراجع لبناء مخرجات مشروعك</span>
         <h1 className="mt-4 text-3xl font-black sm:text-5xl">القوالب المرجعية الأربعة عشر</h1>
-        <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر المرحلة التي تعمل عليها الآن، وليس كل القوالب دفعة واحدة. افتح موضوع الاستخدام لمعرفة الخطوات، وانسخ الحقول المرجعية لتبدأ ملفّك الخاص.</p>
-        <p className="mt-4 max-w-3xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">المتاح هنا أوصاف وحقول مرجعية، وليست ملفات قوالب كاملة. الملفات المرجعية الأربعة عشر غير مرفوعة حاليًا؛ ما في تنزيل لها من هاي البطاقات.</p>
+        <p className="mt-4 max-w-3xl leading-8 text-[var(--text-muted)]">اختَر حسب اللي بدك تعمله هلا: تقرأ الحقول، تبدأ ملف لمشروعك، أو توثّق تمرين محاضرة.</p>
+        <nav aria-labelledby="template-resource-chooser" className="mt-5">
+          <h2 id="template-resource-chooser" className="text-base font-black">شو بدك تستخدم؟</h2>
+          <ul className="mt-2 grid gap-3 md:grid-cols-3">
+            {[
+              { id: 'reference', title: 'بطاقات مرجعية', description: 'اقرأ الحقول أو انسخها. البطاقات نفسها ما إلها ملف للتنزيل.', href: '#template-stages-heading', label: 'اختَر القوالب حسب المرحلة' },
+              { id: 'draft', title: 'ملفات تبدأ فيها مشروعك', description: 'مسودات Markdown فارغة للتعبئة، بتقدر تنسخها أو تنزّلها من قسم المسودات.', href: '#template-starters', label: 'ابدأ بمسودة قابلة للنسخ ↓' },
+              { id: 'lecture', title: 'قوالب لتطبيق المحاضرات', description: 'ملفات Markdown فارغة لتوثيق تمرين. شوف مثال المحاضرة أو اختَر ملفها للتنزيل.', href: `#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`, label: 'قوالب مسار الإنتاج ↓' },
+            ].map(({ id, title, description, href, label }) => <li key={id} className="flex min-w-0 flex-col rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
+              <h3 className="text-sm font-black">{title}</h3>
+              <p id={`template-resource-${id}`} className="mb-1 flex-1 text-xs leading-6 text-[var(--text-muted)]"><BidiText text={description} /></p>
+              <a href={href} aria-describedby={`template-resource-${id}`} className={`inline-flex min-h-[44px] items-center self-start rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>{label}</a>
+            </li>)}
+          </ul>
+        </nav>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-          <a href="#template-stages-heading" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>اختَر القوالب حسب المرحلة</a>
-          <a href="#template-starters" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ابدأ بمسودة قابلة للنسخ ↓</a>
           <a href="#starter-test-results" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة نتائج الاختبارات ↓</a>
           <a href="#starter-handoff" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>افتح مسودة تسليم المشروع ↓</a>
-          <a href={`#${PRODUCTION_WORKSHEET_DIRECTORY_ID}`} className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>قوالب مسار الإنتاج ↓</a>
           <Link href="/tools" className={`inline-flex min-h-[44px] items-center font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>دليل الأدوات ووقت استخدامها ←</Link>
         </div>
       </header>
