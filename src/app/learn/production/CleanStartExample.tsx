@@ -415,6 +415,13 @@ export function CleanStartExample() {
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
         <MarkdownTemplateCopy practiceHref="#lab-title" id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
+        <nav className={`${styles.traceTakeaways} no-print mt-3`} aria-label="أمثلة فحص حزمة التسليم">
+          <p>إذا بتسلّم حزمة، افصل فحص تشغيل النسخة المسلّمة عن فحص الملفات المسموح بمشاركتها.</p>
+          <div className={styles.actions}>
+            <a href="#clean-start-delivered-archive" className={styles.secondary}>راجع تجربة تشغيل الحزمة المسلّمة</a>
+            <a href="#clean-start-extra-archive-file" className={styles.secondary}>راجع مثال الملف الزائد داخل الحزمة</a>
+          </div>
+        </nav>
         <a href="#clean-start-fresh-install" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بدون تثبيت جديد</a>
         {' '}<a href="#clean-start-assisted" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بمساعدة</a>
         {' '}<a href="#clean-start-fixture-content" className={`${styles.secondary} mt-3`}>راجع مثال مطابقة بيانات البداية</a>

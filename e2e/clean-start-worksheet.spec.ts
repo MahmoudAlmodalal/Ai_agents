@@ -796,6 +796,20 @@ test('opening a delivery archive and running from Git are separate handoff check
     const field = details.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/نتيجة الوصول وفك الضغط، أول عائق أو آخر خطوة تحققت منها، ودليل أي مسار بديل منفصل/);
     await expect(field).not.toHaveValue(/handoff\.zip/);
+    const examples = details.getByRole('navigation', { name: 'أمثلة فحص حزمة التسليم', exact: true });
+    const content = examples.getByRole('link', { name: 'راجع مثال الملف الزائد داخل الحزمة', exact: true });
+    expect((await content.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await content.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-extra-archive-file');
+    await expect(page.locator('#clean-start-extra-archive-file')).toBeFocused();
+    await expect(example).toHaveAttribute('open', '');
+    await page.getByRole('link', { name: 'افتح قالب مراجعة ملفات الحزمة', exact: true }).press('Enter');
+    await expect(worksheet).toBeFocused();
+    const run = examples.getByRole('link', { name: 'راجع تجربة تشغيل الحزمة المسلّمة', exact: true });
+    expect((await run.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await run.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-delivered-archive');
+    await expect(summary).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
