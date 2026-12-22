@@ -54,3 +54,14 @@ test('starter design chooses storage from the required lifetime and access', () 
   assert.match(text, /لا تضف خادمًا لمجرد وجود نموذج إدخال، ولا تعتبر تخزين هذا الجهاز مزامنة/);
   assert.match(text, /إذا لسه القرار مفتوح، ولا تدّعِ تنفيذها/);
 });
+
+test('starter problem discovery asks about a real situation without fabricating user evidence', () => {
+  const idea = BEGINNER_PROMPTS.find(item => item.id === 'idea');
+  assert.ok(idea);
+  const text = formatProjectPrompt(idea, { idea: 'تطبيق واجبات', stack: '', status: '' });
+  assert.match(text, /سؤالًا واحدًا في كل مرة عن آخر موقف/);
+  assert.match(text, /ارجع للموقف بدل افتراض أن الناس تحتاج الحل/);
+  assert.match(text, /إذا ما عندي مثال مشاهد، سمِّ المشكلة فرضية/);
+  assert.match(text, /بدون طلب أسماء أو معلومات خاصة/);
+  assert.match(text, /لا تخترع كلامًا على لسان مستخدم، ولا تكتب كودًا بعد/);
+});
