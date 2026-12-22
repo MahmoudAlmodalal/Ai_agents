@@ -848,3 +848,37 @@ test('a newer GitHub branch tip does not mean the older commit is absent', async
   await expect(question.locator('..')).toContainText('فتح رابط الـcommit وحده ما بيثبت إنه ضمن الفرع المقصود');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`FAQ sharing controls describe their own question (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/faq');
+      const ids = ['faq-question-offline', 'faq-question-model-vs-agent'];
+      for (const id of ids) {
+        const summary = page.locator(`#${id}`);
+        const answer = summary.locator('..');
+        await summary.press('Enter');
+        const title = (await summary.innerText()).trim();
+        const link = answer.getByRole('link', { name: 'رابط هذا السؤال', exact: true });
+        await expect(link).toHaveAttribute('href', `#${id}`);
+        await expect(link).toHaveAccessibleDescription(title);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        const copy = answer.getByRole('button', { name: 'نسخ رابط السؤال', exact: true });
+        if (javaScriptEnabled) {
+          await expect(copy).toHaveAccessibleDescription(title);
+        } else {
+          await expect(copy).toHaveCount(0);
+        }
+      }
+      const target = page.locator(`#${ids[1]}`);
+      await target.locator('..').getByRole('link', { name: 'رابط هذا السؤال', exact: true }).press('Enter');
+      await expect(page).toHaveURL(`/faq#${ids[1]}`);
+      await expect(target).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

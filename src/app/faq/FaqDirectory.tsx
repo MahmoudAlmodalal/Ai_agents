@@ -225,10 +225,11 @@ export function FaqDirectory() {
                   <p className="max-w-3xl text-sm leading-7 text-[var(--text-muted)]"><BidiText text={faq.answer} /></p>
                   <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                     <Link href={faq.href} data-faq-reference onClick={event => rememberReference(event, questionId)} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}><span><BidiText text={faq.label} /></span><span aria-hidden="true">←</span></Link>
-                    <a href={`#${questionId}`} onClick={revisitCurrentFragment} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:underline ${focusRing}`}><Link2 className="h-4 w-4" aria-hidden="true" /> رابط هذا السؤال</a>
+                    <a href={`#${questionId}`} onClick={revisitCurrentFragment} aria-describedby={questionId} className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:underline ${focusRing}`}><Link2 className="h-4 w-4" aria-hidden="true" /> رابط هذا السؤال</a>
                     {ready && matches.has(faq.id) && <CopyPageLink
                       path={`/faq#${questionId}`}
                       label="رابط السؤال"
+                      describedBy={questionId}
                       buttonClass={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}
                     />}
                     <a href={'#' + group.id} onClick={revisitCurrentFragment} className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-xs font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>
