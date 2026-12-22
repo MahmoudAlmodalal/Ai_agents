@@ -1162,3 +1162,28 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('a restored attachment reference does not prove the file is readable', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-restore-missing-write');
+    const summary = page.locator('#release-restore-missing-write');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'رجع الواجب ورابط مرفقه. هل رجع الملف نفسه؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['10:00', '09:00', '09:30', 'ATT-39']);
+    await expect(example).toContainText('فحص فتح الملف من النسخة المستعادة فشل');
+    await expect(example).toContainText('لا تستنتج إن الملف انحذف من النظام الأصلي');
+    await expect(example).toContainText('محتوى المرفق لم يُفحص');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق استعادة السجل والمرفق', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#release-decision-worksheet');
+    await expect(worksheet).toBeFocused();
+    if (await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+    await expect(worksheet.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/ATT-39/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
