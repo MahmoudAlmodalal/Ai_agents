@@ -1597,8 +1597,15 @@ test('the learner sees a sharing choice before the private archive on a 320px ph
   await expect(personal).toHaveAccessibleDescription(/ai-agents-learning-/);
   await expect(choices.locator('bdi[dir="ltr"]')).toHaveText(['ai-agents-course-materials-', 'ai-agents-learning-']);
   await materials.focus();
-  await page.keyboard.press('Tab');
-  await expect(personal).toBeFocused();
+  for (const next of [
+    choices.getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true }),
+    choices.getByRole('link', { name: 'ارجع لفهرس الدروس', exact: true }),
+    choices.getByRole('link', { name: 'افتح خيار المشاركة بدون سجلاتك', exact: true }),
+    personal,
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(next).toBeFocused();
+  }
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -1631,29 +1638,43 @@ test.describe('dashboard exports without JavaScript', () => {
     await expect(page).toHaveURL(/\/#topics$/);
     await expect(page.locator('#topics')).toBeVisible();
   });
-
-  test('the scriptless archive fallback leads to an exact individual worksheet without automatic downloads', async ({ page }) => {
-    await page.goto('/dashboard');
-    let downloads = 0;
-    page.on('download', () => { downloads += 1; });
-    const templates = page.getByTestId('archive-readiness').getByRole('link', { name: 'افتح فهرس القوالب المنفردة' });
-    expect((await templates.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await templates.press('Enter');
-    await expect(page).toHaveURL('/templates#production-worksheets');
-    const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
-    await expect(directory).toBeFocused();
-    await directory.getByRole('link', { name: /توثيق أدلة الاختبار/ }).press('Enter');
-    await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
-    const worksheet = page.locator('#qa-evidence-worksheet');
-    await worksheet.press('Enter');
-    expect(downloads).toBe(0);
-    const [download] = await Promise.all([page.waitForEvent('download'), worksheet.locator('..').getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter')]);
-    expect(download.suggestedFilename()).toBe('qa-evidence.md');
-    expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
-    expect(downloads).toBe(1);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-  });
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`individual worksheet navigation (scripts ${javaScriptEnabled})`, () => {
+    test.use({ javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    test('the materials card leads to an exact individual worksheet without automatic downloads', async ({ page }) => {
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/dashboard#course-materials-download');
+      const materials = page.getByRole('heading', { name: 'مواد للمشاركة', exact: true });
+      await expect(materials).toBeFocused();
+      const templates = materials.locator('..').getByRole('link', { name: 'افتح فهرس القوالب المنفردة', exact: true });
+      await expect(templates).toHaveAccessibleDescription(/قالب واحد.*بدل الحزمة الكاملة/);
+      expect((await templates.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await templates.press('Enter');
+      await expect(page).toHaveURL('/templates#production-worksheets');
+      const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+      await expect(directory).toBeFocused();
+      await directory.getByRole('link', { name: /توثيق أدلة الاختبار/ }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      const worksheet = page.locator('#qa-evidence-worksheet');
+      await expect(worksheet).toBeFocused();
+      const panel = worksheet.locator('..');
+      if (!javaScriptEnabled) await worksheet.press('Enter');
+      await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).toBeVisible();
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 15000 }),
+        panel.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('qa-evidence.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(PRODUCTION_WORKSHEET_TEXT[15]);
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    });
+  });
+}
 
 test.describe('dashboard handoff exercises without scripts', () => {
   test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });

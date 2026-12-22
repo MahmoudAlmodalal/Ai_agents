@@ -477,7 +477,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-4 py-2 text-sm font-bold text-[var(--text-main)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] aria-disabled:cursor-wait aria-disabled:opacity-60">
             <Download className="h-4 w-4" aria-hidden="true" /> تنزيل مواد المسار فقط
             </button>
-            <div><a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a></div>
+            <div className="mt-2 border-t border-[var(--border-color)] pt-2">
+              <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} aria-describedby="individual-worksheet-option" className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
+              <p id="individual-worksheet-option" className="text-xs leading-6 text-[var(--text-muted)]">إذا بدك قالب واحد، اختَره من المحاضرات ونزّل ملفه بدل الحزمة الكاملة.</p>
+              <a href={`/learn#${LEARN_MATERIALS_LINK_ID}`} className={storageStatusLinkClass}>ارجع لفهرس الدروس</a>
+            </div>
           </div>
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
             <h3 id={PERSONAL_ARCHIVE_ID} tabIndex={-1} className="scroll-mt-28 rounded-sm text-sm font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخة لسجلاتك الخاصة</h3>
@@ -488,11 +492,8 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
           </div>
           <p id="archive-readiness" data-testid="archive-readiness" className="text-xs leading-6 text-[var(--text-muted)]">
             {archiveReadiness === 'script-required'
-              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، بتقدر تفتح الدروس أو تنزّل قالبًا واحدًا من المحاضرة بدل الحزمة.
-                <span className="flex flex-wrap gap-x-3">
-                  <Link href="/#topics" className={storageStatusLinkClass}>تفتح فهرس الدروس</Link>
-                  <a href={PRODUCTION_WORKSHEET_DIRECTORY_PATH} className={storageStatusLinkClass}>افتح فهرس القوالب المنفردة</a>
-                </span></>
+              ? <>تنزيل الحزم يحتاج JavaScript. مع وجود اتصال، استخدم فهرس القوالب في بطاقة «مواد للمشاركة» لتنزيل قالب واحد.
+                <span className="flex"><Link href="/#topics" className={storageStatusLinkClass}>تفتح فهرس الدروس</Link></span></>
               : archiveReadiness === 'ready' ? 'الحزمتان جاهزتان للتجهيز حتى لو انقطع النت وأبقيت هذه الصفحة مفتوحة.'
               : archiveReadiness === 'unavailable' ? 'ملفات تجهيز الحزم غير جاهزة. تحتاج اتصالاً لتحميلها أول مرة في هذه الصفحة.'
                 : 'جارٍ تحميل ملفات تجهيز الحزم في الخلفية؛ سجلاتك لا تُرفع.'}
