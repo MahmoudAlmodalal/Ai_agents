@@ -80,6 +80,8 @@ test('changing the project retains manual marks and includes their scope in the 
   const preview = panel.getByRole('textbox', { name: 'نص ملخّص الورشة' });
   await expect(preview).toHaveValue(/مشروع باء: قائمة قراءة/);
   await expect(preview).not.toHaveValue(/مشروع ألف/);
+  await expect(preview).toHaveValue(/خطوة الاستئناف المقترحة حسب العلامات الظاهرة: ٢\. حدّد أول نسخة صغيرة/);
+  await expect(preview).toHaveValue(/مش تقييمًا لجهوزية مشروعك/);
   await expect(preview).toHaveValue(/راجع العلامات المعنيّة وألغِ اللي ما عاد ينطبق\.[\s\S]*\[✓\]/);
   const [file] = await Promise.all([
     page.waitForEvent('download'),
@@ -202,4 +204,23 @@ test('held Enter marks one workshop step without closing the next step', async (
   await expect(remember).not.toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('all workshop marks leave an evidence review, not a readiness claim, in the note', async ({ page }) => {
+  const key = 'ai-agents:beginner-workshop:v1';
+  const record = JSON.stringify({ context: { idea: 'مشروع تجريبي', stack: '', status: 'إعادة الحفظ بعد التحديث لم تُفحص' },
+    completed: ['idea', 'scope', 'design', 'setup', 'build', 'verify', 'handoff'] });
+  await page.addInitScript(({ key, record }) => localStorage.setItem(key, record), { key, record });
+  const { workshop, summary, panel } = await openWorkshop(page);
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '7');
+  await summary.press('Enter');
+  const preview = panel.getByRole('textbox', { name: 'نص ملخّص الورشة' });
+  await expect(preview).toHaveValue(/إعادة الحفظ بعد التحديث لم تُفحص/);
+  await expect(preview).toHaveValue(/كل الخطوات عليها علامة ذاتية\. راجع دليل آخر تجربة وما لم يُفحص قبل التسليم/);
+  await expect(preview).not.toHaveValue(/خطوة الاستئناف المقترحة حسب العلامات الظاهرة:/);
+  const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'تنزيل الملخّص النصي' }).press('Enter')]);
+  const parts: Uint8Array[] = [];
+  for await (const part of await file.createReadStream()) parts.push(part);
+  expect(Buffer.concat(parts).toString('utf8')).toBe(await preview.inputValue());
+  expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(record);
 });
