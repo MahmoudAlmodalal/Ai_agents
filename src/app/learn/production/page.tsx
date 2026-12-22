@@ -79,7 +79,8 @@ export default function ProductionTrackPage() {
         <div className={styles.sectionHead}>
           <p className={styles.eyebrow}>٧ محاضرات · ١٤ ساعة</p>
           <h2 id="lectures-title">سبع خطوات لتسليم منتج</h2>
-          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك. للمراجعة السريعة، «أمثلة المحاضرة» بيفتح الشرح التطبيقي، و«طبّق المحاضرة» بيفتح خطوات التطبيق. رابط القالب بيفتح نسخة فارغة تكتب فيها، بدون تنزيل تلقائي.</p>
+          <p>ابدأ من الربط إذا عندك تطبيق يعمل محليًا. تابع بالترتيب حتى تجمع أدلة الاختبار والنشر والتشغيل في عرضك النهائي. كل بطاقة بتوضح الملف اللي رح تكتبه بنفسك. للمراجعة السريعة، «أمثلة المحاضرة» بيفتح الشرح التطبيقي، و«طبّق المحاضرة» بيفتح خطوات التطبيق.</p>
+          <p id="production-index-worksheet-help">رابط القالب بيفتح نسخة فارغة تكتب فيها، بدون تنزيل تلقائي.</p>
         </div>
         <a className={`${styles.secondary} mb-3`} href={CORE_TOPIC_NUMBER_INDEX_PATH}>قصدي رقم موضوع أساسي: افتح فهرس المواضيع</a>
         <ol className={styles.lessonList}>
@@ -109,14 +110,14 @@ export default function ProductionTrackPage() {
                     <span id={`${cardId}-action`} className={styles.cardLink}>افتح المحاضرة <ArrowLeft size={15} aria-hidden="true" /></span>
                   </div>
                 </Link>
-                <a className={styles.secondary} href={`${productionLessonPath(lesson.number)}#${PRODUCTION_LAB_ID}`}>
+                <a className={styles.secondary} href={`${productionLessonPath(lesson.number)}#${PRODUCTION_LAB_ID}`} aria-describedby={`${cardId}-title`}>
                   طبّق المحاضرة <bdi dir="ltr">{lesson.number}</bdi>
                 </a>
                 {worksheet && <>
-                  <a className={styles.secondary} href={productionWorksheetPath(lesson.number, worksheet.examplesId)}>
+                  <a className={styles.secondary} href={productionWorksheetPath(lesson.number, worksheet.examplesId)} aria-describedby={`${cardId}-title`}>
                     أمثلة المحاضرة <bdi dir="ltr">{lesson.number}</bdi>
                   </a>
-                  <a className={`${styles.secondary} min-w-0 flex-wrap`} href={productionWorksheetPath(lesson.number, worksheet.id)}>
+                  <a className={`${styles.secondary} min-w-0 flex-wrap`} href={productionWorksheetPath(lesson.number, worksheet.id)} aria-describedby={`${cardId}-title production-index-worksheet-help`}>
                     <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
                   </a>
                 </>}

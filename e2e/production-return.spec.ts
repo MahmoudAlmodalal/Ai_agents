@@ -199,6 +199,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(practice).toHaveAttribute('href', route + '#lab-title');
         await expect(example).toHaveAttribute('href', route + '#' + examplesId);
         await expect(sheet).toHaveAttribute('href', route + '#' + id);
+        const title = (await card.getByRole('heading', { level: 3 }).innerText()).trim();
+        await expect(practice).toHaveAccessibleDescription(title);
+        await expect(example).toHaveAccessibleDescription(title);
+        await expect(sheet).toHaveAccessibleDescription(`${title} رابط القالب بيفتح نسخة فارغة تكتب فيها، بدون تنزيل تلقائي.`);
         await expect(example).not.toHaveAttribute('download');
         expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await practice.focus();
