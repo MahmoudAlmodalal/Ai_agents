@@ -1536,3 +1536,31 @@ test('a portrait crop of a desktop recording is not narrow viewport evidence', a
     await context.close();
   }
 });
+
+test('a clickable evidence link does not prove the file was included in the delivered archive', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-pin-evidence');
+    const summary = page.locator('#demo-pin-evidence');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الرابط موجود، بس هل ملف الدليل ضمن حزمة التسليم؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['evidence/save-check.pdf', 'case-study.md', 'QA-24']);
+    await expect(example).toContainText('الرابط قابل للضغط، بس ملف الدليل نفسه مش ضمن الحزمة');
+    await expect(example).toContainText('هذا مش دليل إن نتيجة الاختبار غلط');
+    await expect(example).toContainText('ما استخرجنا حزمة فعلية');
+    await expect(example.getByRole('link', { name: 'راجع مثال الفحص من الحزمة بدل مجلد العمل' })).toHaveAttribute('href', '/learn/production/17#clean-start-delivered-archive');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق دليل الحزمة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+    const sheet = page.locator('#demo-case-study-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/QA-24|evidence\/save-check\.pdf/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
