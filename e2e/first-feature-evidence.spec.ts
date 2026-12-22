@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 for (const javaScriptEnabled of [true, false]) {
@@ -92,7 +93,7 @@ for (const javaScriptEnabled of [true, false]) {
       const disclosure = step.locator('..');
       if (!await disclosure.evaluate((element: HTMLDetailsElement) => element.open)) await step.press('Enter');
       await expect(disclosure).toHaveAttribute('open', '');
-      await expect(disclosure.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد نفس التجربة بعد التعديل/);
+      await expect(disclosure.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد الحالة بنفس المدخلات والتوقّع/);
       if (javaScriptEnabled) await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
@@ -179,7 +180,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(target).toBeFocused();
       const step = target.locator('..');
       if (!javaScriptEnabled && await step.getAttribute('open') === null) await target.press('Enter');
-      await expect(step.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد نفس التجربة بعد التعديل/);
+      await expect(step.getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/أعد الحالة بنفس المدخلات والتوقّع/);
       if (javaScriptEnabled) await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
@@ -287,7 +288,7 @@ test('the retest link opens its step before a delayed fragment notification', as
   const step = heading.locator('..');
   await expect(step).toHaveAttribute('open', '');
   const text = step.getByRole('textbox', { name: 'نص البرومبت' });
-  await expect(text).toHaveValue(/أعد نفس التجربة بعد التعديل/);
+  await expect(text).toHaveValue(/أعد الحالة بنفس المدخلات والتوقّع/);
   await text.focus();
   await page.evaluate(() => {
     document.documentElement.dataset.releaseVerifyHash = 'yes';
@@ -389,6 +390,47 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(field).toHaveValue('ملاحظة تجريبية غير محفوظة');
         await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
       } else await expect(field).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the retest prompt download distinguishes a blocker from a failed result (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start#step-verify');
+      const summary = page.locator('#step-verify');
+      const step = summary.locator('..');
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).toBeEnabled();
+        await page.getByRole('textbox', { name: 'فكرة المشروع', exact: true }).fill('فكرة تجريبية لا تدخل في النص الأصلي');
+      }
+      if (await step.getAttribute('open') === null) await summary.press('Enter');
+      const source = step.getByRole('textbox', { name: 'نص البرومبت', exact: true });
+      await expect(source).toBeVisible();
+      const download = step.getByRole('link', { name: /^تنزيل النص الأصلي بدون تفاصيل مشروعك:/ });
+      expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+      expect(file.suggestedFilename()).toBe('workshop-prompt-verify-original.txt');
+      const text = readFileSync(await file.path(), 'utf8');
+      for (const evidence of [
+        'اترك النتيجة الفعلية فارغة قبل التنفيذ',
+        'وانتظر ما شاهدته',
+        'سجّل «لم يُنفّذ» مع السبب، لا «فشل»',
+        'أعد الحالة بنفس المدخلات والتوقّع',
+        'سجّل الإعادة في سطر مستقل بدل استبدال الملاحظة الأولى',
+      ]) {
+        expect(text).toContain(evidence);
+        await expect(source).toHaveValue(new RegExp(evidence));
+      }
+      expect(text).not.toContain('فكرة تجريبية لا تدخل في النص الأصلي');
+      if (javaScriptEnabled) {
+        await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      } else expect(text).toBe(await source.inputValue());
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
