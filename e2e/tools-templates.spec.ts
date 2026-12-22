@@ -1111,6 +1111,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(timingDetails.getByRole('link', { name: 'ارجع لنفس المثال في الفهرس', exact: true })).toBeFocused();
       const privacy = example.getByText('ملف التجربة فيه بيانات طلاب حقيقية. شو نرسل للموديلين؟', { exact: true });
       await page.keyboard.press('Tab');
+      await expect(example.locator('#model-trial-required-check')).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(privacy).toBeFocused();
       expect((await privacy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await page.keyboard.press('Enter');
@@ -1845,9 +1847,9 @@ test('manual template copy can be dismissed and a delayed failed retry cannot re
   });
   await page.goto('/templates#template-modeling');
   const sequence = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'Sequence Template', exact: true }) });
-  const copy = sequence.getByRole('button', { name: 'نسخ الحقول المرجعية', exact: true });
-  const select = sequence.getByRole('button', { name: 'تحديد نص الحقول المرجعية', exact: true });
-  const close = sequence.getByRole('button', { name: /^إغلاق النسخ اليدوي\s*:\s*الحقول المرجعية$/ });
+  const copy = sequence.getByRole('button', { name: 'نسخ الحقول المرجعية: Sequence Template', exact: true });
+  const select = sequence.getByRole('button', { name: /^تحديد نص الحقول المرجعية\s*:\s*Sequence Template$/ });
+  const close = sequence.getByRole('button', { name: /^إغلاق النسخ اليدوي\s*:\s*الحقول المرجعية، Sequence Template$/ });
   const status = sequence.getByRole('status');
   const field = sequence.getByRole('textbox', { name: 'نص الحقول المرجعية للنسخ اليدوي' });
   const rejectAttempt = async (index: number) => {
@@ -2366,5 +2368,42 @@ test('the empty agent list lets learners edit the current phrase without clearin
   await expect(cli).toHaveAttribute('aria-pressed', 'true');
   await expect(design).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL('/tools');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('reference template actions identify their card, including two open manual copy fields', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: () => Promise.reject(new DOMException('Denied', 'NotAllowedError')),
+    } });
+  });
+  await page.goto('/templates');
+  const cards = page.locator('article[id^="reference-"]');
+  await expect(cards).toHaveCount(14);
+  const names = new Set<string>();
+  for (const card of await cards.all()) {
+    const title = (await card.getByRole('heading').textContent())!.trim();
+    names.add(title);
+    const copy = card.getByRole('button', { name: `نسخ الحقول المرجعية: ${title}`, exact: true });
+    const topic = card.getByRole('link', { name: `موضوع الاستخدام: ${title}`, exact: true });
+    await expect(copy).toBeEnabled();
+    await expect(topic).toHaveAttribute('href', /^\/learn\//);
+  }
+  expect(names.size).toBe(14);
+  const copyFor = (name: string) => page.getByRole('button', { name: `نسخ الحقول المرجعية: ${name}`, exact: true });
+  const fieldFor = (name: string) => page.getByRole('textbox', { name: new RegExp(`^نص الحقول المرجعية للنسخ اليدوي\\s*:\\s*${name.replace('.', '\\.')}$`) });
+  await copyFor('Sequence Template').press('Enter');
+  await copyFor('DESIGN.md Template').press('Enter');
+  const sequence = fieldFor('Sequence Template');
+  const design = fieldFor('DESIGN.md Template');
+  await expect(sequence).toHaveValue('Sequence Template\nParticipants + Messages + Alternatives.');
+  await expect(design).toHaveValue(/^DESIGN\.md Template\n/);
+  await page.getByRole('button', { name: /^تحديد نص الحقول المرجعية\s*:\s*DESIGN\.md Template$/ }).press('Enter');
+  await expect(design).toBeFocused();
+  await design.press('Escape');
+  await expect(copyFor('DESIGN.md Template')).toBeFocused();
+  await expect(design).toHaveCount(0);
+  await expect(sequence).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

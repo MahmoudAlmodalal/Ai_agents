@@ -424,8 +424,8 @@ export default function TemplatesPage() {
                 <div><dt className="inline font-bold">متى تستخدمه؟ </dt><dd className="inline">{template.lifecycle}</dd></div>
               </dl>
               <div className="mt-4 flex flex-wrap gap-2">
-                <CopyTextWithFallback text={`${template.name}\n${template.fields}`} kind="fields" />
-                <Link href={`/learn/${template.topic}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
+                <CopyTextWithFallback text={`${template.name}\n${template.fields}`} kind="fields" contextLabel={template.name} />
+                <Link href={`/learn/${template.topic}`} aria-label={`موضوع الاستخدام: ${template.name}`} className={`inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold hover:border-[var(--primary)] ${focusRing}`}>موضوع الاستخدام</Link>
                 <a href="#reference-template-finder-title" className={`inline-flex min-h-11 items-center rounded-xl px-2 text-sm font-bold text-[var(--primary)] underline-offset-4 hover:underline ${focusRing}`}>ارجع لفهرس القوالب <span aria-hidden="true" className="ms-1">↑</span></a>
               </div>
               <RelatedReferenceDraft referenceId={template.id} />
