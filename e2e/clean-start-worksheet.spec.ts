@@ -280,6 +280,11 @@ test('a responding local address does not prove the new app started', async ({ b
     await expect(oldTab).toContainText('ما حصلنا على ردّ من الخدمة في المحاولة الجديدة');
     await expect(oldTab).toContainText('محتوى محلي، مش ردّ جديد من الخادم');
     await expect(oldTab).toContainText('فحص الحفظ في المثال لم يُنفّذ');
+    const other = example.getByRole('region', { name: 'بعثت لزميلي عنوان localhost. ليش ما فتح؟', exact: true });
+    await expect(other).toContainText('يشير للجهاز اللي عليه المتصفح، مش لجهاز المؤلّف');
+    await expect(other).toContainText('تشغيل الزميل وحفظه لم يُفحصا');
+    await expect(other).toContainText('مش «تشغيل من الدليل على جهاز الزميل»');
+    await expect(other.getByRole('link')).toHaveCount(0);
     await expect(example).toContainText('لا توقف برنامجًا ما بتعرف مين صاحبه');
     await example.getByRole('link', { name: 'افتح قالب توثيق عنوان التشغيل' }).press('Enter');
     const worksheet = page.locator('#clean-start-worksheet');
@@ -289,6 +294,7 @@ test('a responding local address does not prove the new app started', async ({ b
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/عند التباس عنوان التشغيل:.*العنوان المقصود.*النسخة اللذان ردّا فعليًا.*لم يُفحص/);
     await expect(field).toHaveValue(/إذا بقي تبويب قديم مفتوحًا:.*نتيجة الطلب الجديد ومصدره/);
+    await expect(field).toHaveValue(/إذا جرّب زميل عنوان التشغيل:.*على أي جهاز بدأ التطبيق.*معاينة مأذونة.*الوصول والتشغيل والحفظ/);
     await expect(field).not.toHaveValue(/EADDRINUSE|3100|ما حصلنا على ردّ/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
