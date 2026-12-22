@@ -1002,7 +1002,9 @@ for (const javaScriptEnabled of [true, false]) {
       const bridge = page.getByRole('region', { name: 'شو بتنقل من العرض لفهرس أدلة المشروع؟' });
       await expect(bridge).toContainText('لم تُعرض');
       await expect(bridge).toContainText('لم تُفحص');
-      const link = bridge.getByRole('link', { name: 'افتح فهرس أدلة المشروع ومثال تحديد موضع الدليل' });
+      const direct = bridge.getByRole('link', { name: 'راجع مثال تحديد موضع الدليل داخل التقرير', exact: true });
+      expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const link = bridge.getByRole('link', { name: 'افتح قالب فهرس أدلة المشروع', exact: true });
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await link.press('Enter');
       await expect(page).toHaveURL('/learn/production#portfolio-sheet-source');
@@ -1014,6 +1016,14 @@ for (const javaScriptEnabled of [true, false]) {
       const source = index.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toBeVisible();
       await expect(source).not.toHaveValue(/QA-11|QA-12/);
+      await page.goBack();
+      if (!javaScriptEnabled && await worksheet.locator('..').getAttribute('open') === null) await worksheet.press('Enter');
+      await direct.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-exact-evidence');
+      const exampleTitle = page.locator('#portfolio-exact-evidence');
+      await expect(exampleTitle).toBeFocused();
+      await expect(exampleTitle).toBeInViewport();
+      await expect(exampleTitle.locator('..')).toContainText('فتح التقرير لحاله ما بيثبت كل الحالات');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

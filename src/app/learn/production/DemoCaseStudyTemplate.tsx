@@ -24,7 +24,10 @@ export function DemoCaseStudyTemplate() {
     <section className={styles.traceTakeaways} aria-labelledby="demo-evidence-index-bridge">
       <h3 id="demo-evidence-index-bridge">شو بتنقل من العرض لفهرس أدلة المشروع؟</h3>
       <p>انقل النتيجة اللي عندك دليل عليها، ومعها نسخة التطبيق وموضع الدليل في الملف: مثل رقم الحالة أو عنوان القسم. إذا خطوة كانت بالخطة بس ما ظهرت بالعرض، سجّل «لم تُعرض». وإذا ما اختبرتها أصلًا، سجّل «لم تُفحص» بدل نسب نتيجة إلها.</p>
-      <a className={styles.secondary} href={PORTFOLIO_SHEET_PATH}>افتح فهرس أدلة المشروع ومثال تحديد موضع الدليل</a>
+      <div className={styles.evidenceSheetActions}>
+        <a className={styles.secondary} href={PORTFOLIO_SHEET_PATH}>افتح قالب فهرس أدلة المشروع</a>
+        <a className={styles.secondary} href="/learn/production#portfolio-exact-evidence">راجع مثال تحديد موضع الدليل داخل التقرير</a>
+      </div>
     </section>
     <section aria-labelledby="demo-contribution-example">
       <h3 id="demo-contribution-example">مثال افتراضي: عرضت الميزة، بس مين نفّذها؟</h3>
