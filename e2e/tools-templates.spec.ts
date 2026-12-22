@@ -1158,14 +1158,14 @@ for (const javaScriptEnabled of [true, false]) {
       expect(text).not.toContain('٧ أيام');
       expect(text).not.toContain('عائق الصلاحيات');
       expect(text).toContain('عدد المحاولات المخطّط لكل خيار قبل البدء');
-      expect(text).toContain('اذكر المتعذّرة منفصلة');
-      expect(text).toContain('طابق المعيار / لم يطابقه / تعذّرت المقارنة / لم تبدأ');
+      expect(text).toContain('اذكر المعلّقة والمتعذّرة وغير المبدوءة منفصلة');
+      expect(text).toContain('طابق المعيار / لم يطابقه / الحكم معلّق / تعذّرت المقارنة / لم تبدأ');
       expect(text).toContain('ما الذي أقارنه؟ [الموديل / البرومبت / إعدادان كاملان؛ وما الذي سأثبّته؟]');
       expect(text.match(/نسخة البرومبت: \[/g)).toHaveLength(2);
       expect(text).toContain('لا تستبدل نتيجة المحاولة السابقة');
       expect(text).toContain('| الخيار ورقم المحاولة | نسخة الموديل والبرومبت | الحالة | الدليل أو السبب |\n| --- | --- | --- | --- |\n| ___ | ___ | ___ | ___ |');
       expect(text).not.toContain('لخّص الملاحظة');
-      expect(text.match(/المخطّط ___؛ القابل للمقارنة ___؛ المطابق ___؛ المتعذّر ___؛ لم يبدأ ___\./g)).toHaveLength(2);
+      expect(text.match(/المخطّط ___؛ القابل للمقارنة ___؛ المطابق ___؛ الحكم معلّق ___؛ المتعذّر ___؛ لم يبدأ ___\./g)).toHaveLength(2);
       expect(text).toContain('معرّف المحاولة الأولى ونتيجتها: [القيمة والدليل]');
       expect(text).toContain('نتيجة الرد بعد المساعدة: [المشاهَد والدليل / لم يُفحص]');
       expect(text).toContain('لا تحسب التصحيح بدل الرد الأول في الخلاصة');

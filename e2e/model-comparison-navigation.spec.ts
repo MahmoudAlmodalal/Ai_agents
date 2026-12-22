@@ -470,3 +470,41 @@ test('reviewer disagreement stays unresolved when a model criterion was ambiguou
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the model worksheet keeps pending judgments out of scored attempts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/models');
+      await page.locator('#model-trial-template').press('Enter');
+      const text = page.locator('#model-trial-blank-text');
+      await expect(text).toContainText('معرّف الرد، المعيار وقت الفحص، حكم كل مراجع وسببه، ما بقي معلّقًا');
+      await expect(text).toContainText('القابلة للمقارنة التي حُسم حكمها');
+      await expect(text).toContainText('اترك النسبة غير محسوبة');
+      await expect(text).not.toContainText('R-12');
+      const exampleLink = page.getByRole('link', { name: 'راجع مثال اختلاف الحكم بين المراجعين', exact: true });
+      expect((await exampleLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await exampleLink.press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-reviewer-disagreement');
+      const example = page.getByRole('region', { name: 'نفس الجواب، بس المراجعين اختلفوا. شو نسجّل؟', exact: true });
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading')).toBeInViewport();
+      await example.getByRole('link', { name: 'ارجع للقالب وسجّل سبب اختلاف الحكم', exact: true }).press('Enter');
+      await expect(text).toBeFocused();
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('link', { name: /تنزيل قالب المقارنة/ }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('model-comparison.md');
+      expect(readFileSync(await download.path(), 'utf8')).toBe(await text.textContent());
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
