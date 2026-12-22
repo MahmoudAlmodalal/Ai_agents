@@ -347,6 +347,7 @@ test('returning from a filtered topic restores the lookup and exact keyboard ope
   await page.goto('/');
   const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   const button = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(button).toBeEnabled();
   await button.press('Enter');
   await expect(input).toBeVisible();
   await input.fill('discovery-grill-me');

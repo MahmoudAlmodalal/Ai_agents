@@ -463,7 +463,9 @@ test('arrow keys scroll the wide preview table instead of changing lessons', asy
   await page.setViewportSize({ width: 320, height: 800 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(search).toBeEnabled();
+  await search.press('Enter');
   await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('interactive-prototype');
   const card = page.locator('article.topic-card').filter({ has: page.locator('a[data-catalog-result="interactive-prototype:read"]') });
   const opener = card.getByRole('button', { name: 'معاينة سريعة' });
