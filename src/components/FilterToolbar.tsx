@@ -53,6 +53,34 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
   categoryCounts,
 }) => {
   const [showAllOptions, setShowAllOptions] = React.useState(false);
+  const toggleOptions = React.useRef<HTMLButtonElement>(null);
+  const firstCategory = React.useRef<HTMLButtonElement>(null);
+  const moveFocusOnExpand = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!showAllOptions || !moveFocusOnExpand.current) return;
+    moveFocusOnExpand.current = false;
+    if (document.activeElement !== toggleOptions.current || !toggleOptions.current?.getClientRects().length) return;
+    firstCategory.current?.focus({ preventScroll: true });
+    firstCategory.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [showAllOptions]);
+
+  function handleFilterKey(event: React.KeyboardEvent) {
+    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !(event.target instanceof Element)) return;
+    if (!event.target.closest('#topic-category-options button, #topic-content-type-options button') &&
+        event.target !== toggleOptions.current) return;
+    if (event.key === 'Enter' && event.repeat) {
+      // Do not select a filter with the key that moved focus into the options.
+      event.preventDefault();
+    }
+    if (event.key === 'Escape' && showAllOptions && toggleOptions.current?.getClientRects().length) {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleOptions.current.focus();
+      setShowAllOptions(false);
+    }
+  }
   const isFiltered =
     selectedCategory !== 'all' ||
     selectedContentType !== 'all' ||
@@ -60,7 +88,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
     showFavoritesOnly;
 
   return (
-    <div data-options-expanded={showAllOptions} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
+    <div data-options-expanded={showAllOptions} onKeyDown={handleFilterKey} className="filter-toolbar bg-[var(--bg-surface)] border-b border-[var(--border-color)] py-2.5 px-3 sm:px-6 lg:px-8 transition-colors no-print">
       <div className="max-w-7xl mx-auto space-y-2">
         {/* Row 1: Categories & Favorites Swipeable Chips */}
         <div id="topic-category-options" role="group" aria-label="تصفية حسب قسم الموضوع" className="category-row flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5 -mx-1 px-1">
@@ -69,6 +97,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             type="button"
             aria-pressed={showFavoritesOnly}
             aria-label="المفضلة"
+            ref={firstCategory}
             aria-describedby="catalog-filter-bookmarks-count"
             onClick={onToggleFavoritesOnly}
             className={`min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
@@ -171,7 +200,11 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
               type="button"
               aria-expanded={showAllOptions}
               aria-controls="topic-category-options topic-content-type-options"
-              onClick={() => setShowAllOptions(value => !value)}
+              ref={toggleOptions}
+              onClick={event => {
+                moveFocusOnExpand.current = !showAllOptions && event.detail === 0;
+                setShowAllOptions(value => !value);
+              }}
               className="min-h-11 shrink-0 rounded-lg border border-[var(--border-color)] px-2 text-xs font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)] sm:hidden"
             >
               {showAllOptions ? 'طي الفلاتر' : 'إظهار كل الفلاتر'}

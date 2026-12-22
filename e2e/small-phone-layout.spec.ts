@@ -80,6 +80,8 @@ test('long titles and code panels stay within a 320px screen', async ({ page }) 
     await expect.poll(() => code.evaluate(el => el.scrollLeft), { timeout: 500 }).toBe(0);
   }).toPass({ timeout: 5000 });
   await page.keyboard.press('Tab');
+  await expect(handoff.locator('summary')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(handoff.getByRole('link', { name: /كيف تتحقّق إن نفس النسخة/ })).toBeFocused();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 });
@@ -118,9 +120,20 @@ test('320px filter layout can show every option without swiping and keeps select
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(await categories.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   expect(await types.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
-  await toggle.press('Enter');
+  const first = categories.getByRole('button', { name: 'المفضلة', exact: true });
+  await toggle.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(first).toBeFocused();
+    await page.keyboard.down('Enter');
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await page.keyboard.up('Enter');
+  }
   const collapse = page.getByRole('button', { name: 'طي الفلاتر' });
-  await expect(collapse).toBeFocused();
+  await page.keyboard.press('Tab');
+  const afterFavorite = categories.getByRole('button').nth(1);
+  await expect(afterFavorite).toBeFocused();
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(() => categories.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true);
   await expect.poll(() => types.evaluate(el => el.scrollWidth === el.clientWidth)).toBe(true);
@@ -131,10 +144,16 @@ test('320px filter layout can show every option without swiping and keeps select
   const qa = categories.getByRole('button', { name: /الجودة والتحقق/ });
   await qa.press('Enter');
   await expect(qa).toHaveAttribute('aria-pressed', 'true');
-  await collapse.press('Enter');
+  await qa.press('Escape');
   await expect(toggle).toBeFocused();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(qa).toHaveAttribute('aria-pressed', 'true');
+  await toggle.click();
+  await expect(collapse).toBeFocused();
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await collapse.press('Enter');
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 });
 
