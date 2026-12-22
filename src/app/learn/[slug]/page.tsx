@@ -459,17 +459,18 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
                       <Link
                         href={`/prompts/${prompt.slug}`}
                         data-reader-prompt-reference=""
+                        aria-describedby={`reader-prompt-purpose-${prompt.slug} reader-prompt-connection`}
                         prefetch={false}
                         className="flex min-h-[44px] items-center gap-2 rounded-lg py-1 text-sm font-bold leading-6 text-[var(--text-main)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         <FileText aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--primary)]" />
                         <span dir="auto">{prompt.titleAr}</span>
                       </Link>
-                      <p className="pb-2 text-xs leading-6 text-[var(--text-muted)]">{prompt.purpose}</p>
+                      <p id={`reader-prompt-purpose-${prompt.slug}`} className="pb-2 text-xs leading-6 text-[var(--text-muted)]">{prompt.purpose}</p>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.</p>
+                <p id="reader-prompt-connection" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.</p>
               </ReaderPromptReferences>
             )}
             {linkedPrompts.length > 1 && !!topic.steps?.length && (

@@ -13,6 +13,13 @@ test('browser Back restores the exact selected prompt link in the lesson referen
   await expect(choices).toHaveCount(2);
   const first = choices.nth(0);
   const second = choices.nth(1);
+  const purposes = [];
+  for (const link of [first, second]) {
+    const purpose = (await link.locator('..').locator('p').innerText()).trim();
+    purposes.push(purpose);
+    await expect(link).toHaveAccessibleDescription(`${purpose} فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.`);
+  }
+  expect(purposes[0]).not.toBe(purposes[1]);
   await page.keyboard.press('Tab');
   await expect(first).toBeFocused();
   await page.keyboard.press('Tab');
@@ -46,6 +53,9 @@ test('the lesson keeps ordinary authored prompt links without JavaScript', async
     await expect(nav.getByRole('heading')).toBeFocused();
     const second = nav.getByRole('link').nth(1);
     await expect(second).toHaveAttribute('href', '/prompts/prompt-03-prd-review');
+    const purpose = (await second.locator('..').locator('p').innerText()).trim();
+    await expect(second).toHaveAccessibleDescription(`${purpose} فتح صفحات البرومبتات يحتاج اتصالًا بالإنترنت. استخدم زر الرجوع في المتصفح للعودة للدرس.`);
+
     await second.press('Enter');
     await expect(page).toHaveURL('/prompts/prompt-03-prd-review');
     await page.goBack();

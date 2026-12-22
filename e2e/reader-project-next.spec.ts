@@ -124,7 +124,9 @@ test('mobile lesson paths stay left to right with exact source text, even withou
 test('the quick preview keeps the same file spelling and direction as the full reader', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'البحث', exact: true }).press('Enter');
+  const search = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(search).toBeEnabled();
+  await search.press('Enter');
   await page.getByRole('searchbox', { name: 'ابحث في المواضيع', exact: true }).fill('درس ٤٧');
   const card = page.locator('article.topic-card').filter({ has: page.locator(`a[data-catalog-result="${reportSlug}:read"]`) });
   await card.getByRole('button', { name: 'معاينة سريعة' }).press('Enter');
