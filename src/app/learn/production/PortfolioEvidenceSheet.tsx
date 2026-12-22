@@ -19,7 +19,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
         <nav aria-labelledby="portfolio-section-index" className={styles.lessonContents}>
           <h3 id="portfolio-section-index" tabIndex={-1} className={styles.jumpTarget}>اختصارات فهرس الأدلة</h3>
           <ul>
-            <li><a href="#portfolio-blank-template">انتقل للقالب الفارغ</a></li>
+            <li><a id="portfolio-shortcut-blank-template" className={styles.jumpTarget} href="#portfolio-blank-template">انتقل للقالب الفارغ</a></li>
             <li><a id="portfolio-shortcut-exact-evidence" className={styles.jumpTarget} href="#portfolio-exact-evidence">حدّد مكان الدليل داخل التقرير</a></li>
             <li><a id="portfolio-shortcut-claim-scope" className={styles.jumpTarget} href="#portfolio-claim-scope">اضبط الجملة حسب اللي فُحص</a></li>
             <li><a id="portfolio-shortcut-reviewer-access" className={styles.jumpTarget} href="#portfolio-reviewer-access">تأكّد شو بيقدر المراجع يفتح</a></li>
@@ -123,8 +123,8 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
         <section aria-labelledby="portfolio-blank-template" className={styles.traceTakeaways}>
           <h3 id="portfolio-blank-template" tabIndex={-1} className={styles.jumpTarget}>القالب الفارغ لأدلة ملف الإنجاز</h3>
           <MarkdownTemplateCopy id="portfolio-evidence-template" template={template} filename={PORTFOLIO_SHEET_FILENAME} />
+          <a href="#portfolio-shortcut-blank-template" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار القالب الفارغ</a>
         </section>
-        <a href="#portfolio-section-index" className={`${styles.secondary} mt-2`}>ارجع لاختصارات فهرس الأدلة</a>
       </details>
       <nav className="mt-4" aria-label="ارجع إلى مخرجات المحاضرات">
         <p className="mb-2 text-sm font-bold">محتار شو تحط بالفهرس؟ راجع المخرج لتعرف شو مطلوب، أو افتح القالب الفارغ لتوثّق تجربة مشروعك. فتح القالب ما بيبدأ تنزيل.</p>

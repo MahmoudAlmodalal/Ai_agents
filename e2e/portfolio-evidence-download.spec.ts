@@ -301,8 +301,18 @@ for (const javaScriptEnabled of [true, false]) {
       await context.setOffline(true);
       const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
       expect(await readFile(await download.path(), 'utf8')).toBe(await template.inputValue());
-      await panel.getByRole('link', { name: 'ارجع لاختصارات فهرس الأدلة' }).press('Enter');
-      await expect(index.getByRole('heading')).toBeFocused();
+      const back = panel.getByRole('link', { name: 'ارجع لاختصار القالب الفارغ', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(back).toHaveAttribute('href', '#portfolio-shortcut-blank-template');
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-shortcut-blank-template');
+      await expect(links.first()).toBeFocused();
+      await expect(links.first()).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(links.nth(1)).toBeFocused();
+      await page.emulateMedia({ media: 'print' });
+      await expect(back).toBeHidden();
+      await page.emulateMedia({ media: 'screen' });
       expect(downloads).toEqual(['portfolio-evidence.md']);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
