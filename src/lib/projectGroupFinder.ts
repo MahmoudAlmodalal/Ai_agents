@@ -4,8 +4,12 @@ export type ProjectGroupLink = {
   anchor: string;
   title: string;
   number: string;
-  lessons: readonly { number: string; title: string }[];
+  lessons: readonly { number: string; title: string; slug: string }[];
 };
+
+export function projectLessonAnchor(groupAnchor: string, lessonSlug: string) {
+  return `${groupAnchor}-lesson-${lessonSlug}`;
+}
 
 export function projectGroupIndex(groups: readonly ProjectGroupLink[]) {
   return groups.map(group => ({

@@ -249,7 +249,7 @@ test('project map search finds the group containing a lesson without hiding deep
   await expect(query).toBeVisible();
   await expect(links).toHaveCount(count);
   await query.fill('درس ۰۳۱');
-  await expect(links).toHaveCount(1);
+  await expect(links).toHaveCount(2);
   expect((await links.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   const anchor = (await links.first().getAttribute('href'))!;
@@ -339,13 +339,56 @@ test('a bare number only suggests a lesson when that exact lesson exists and the
   await expect(query).toHaveValue('درس ۰۳۱');
   await expect(query).toBeFocused();
   await expect(page).toHaveURL('/start#project-path');
-  await expect(group).toHaveCount(1);
-  const href = (await group.getAttribute('href'))!;
+  await expect(group).toHaveCount(2);
+  const href = (await group.first().getAttribute('href'))!;
   await query.press('Enter');
-  await expect(group).toBeFocused();
-  await group.press('Enter');
+  await expect(group.first()).toBeFocused();
+  await group.first().press('Enter');
   const heading = page.locator(href);
   await expect(heading).toBeFocused();
   await expect(heading.locator('xpath=ancestor::article').getByRole('link', { name: /^31\./ })).toHaveAttribute('href', '/learn/react-components-state');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('exact lesson search keeps the group link and can focus the lesson card before opening it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/start#project-path');
+  await page.locator('#project-group-index').press('Enter');
+  const index = page.getByRole('navigation', { name: 'فهرس مجموعات خارطة المشروع', exact: true });
+  const query = index.getByRole('searchbox');
+  await query.fill('درس ۰۳۱');
+  const openCard = index.getByRole('link', { name: /^اذهب لبطاقة درس 31:/ });
+  await expect(openCard).toBeVisible();
+  expect((await openCard.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await query.press('Enter');
+  await expect(index.getByRole('link').first()).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(openCard).toBeFocused();
+  await openCard.press('Enter');
+  await expect(page).toHaveURL(/#project-group-\d+-lesson-react-components-state$/);
+  const target = page.locator('a[id$="-lesson-react-components-state"]');
+  await expect(target).toBeFocused();
+  await expect(target).toBeInViewport();
+  await expect(target).toHaveAttribute('href', '/learn/react-components-state');
+  expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(query).toHaveValue('درس ۰۳۱');
+  await target.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state');
+});
+
+test('a bookmarked project lesson card opens without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/start#project-path');
+    const card = page.locator('a[id$="-lesson-react-components-state"]');
+    const id = await card.getAttribute('id');
+    expect(id).toMatch(/^project-group-\d+-lesson-react-components-state$/);
+    await page.goto('/start#' + id);
+    await expect(card).toBeInViewport();
+    await expect(card).toHaveAttribute('href', '/learn/react-components-state');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
 });

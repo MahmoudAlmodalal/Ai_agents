@@ -3,8 +3,8 @@ import test from 'node:test';
 import { findProjectGroups, projectGroupIndex } from './projectGroupFinder';
 
 const groups = [
-  { anchor: 'project-group-03', title: 'كتابة المواصفات', number: '03', lessons: [{ number: '04', title: 'مواصفات متطلبات النظام SRS' }] },
-  { anchor: 'project-group-11', title: 'حزمة الفرونت إند', number: '11', lessons: [{ number: '31', title: 'React: المكونات والحالة' }] },
+  { anchor: 'project-group-03', title: 'كتابة المواصفات', number: '03', lessons: [{ number: '04', slug: 'srs', title: 'مواصفات متطلبات النظام SRS' }] },
+  { anchor: 'project-group-11', title: 'حزمة الفرونت إند', number: '11', lessons: [{ number: '31', slug: 'react-components-state', title: 'React: المكونات والحالة' }] },
 ];
 const index = projectGroupIndex(groups);
 const hits = (query: string) => findProjectGroups(query, index).map(group => group.anchor);

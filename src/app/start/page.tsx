@@ -5,6 +5,7 @@ import { EntryQuestion } from '@/src/components/EntryQuestion';
 import { InteractiveWorkflowExample } from '@/src/components/InteractiveWorkflowExample.tsx';
 import { BidiText } from '@/src/components/BidiText';
 import { ProjectGroupIndex } from '@/src/components/ProjectGroupIndex';
+import { projectLessonAnchor } from '@/src/lib/projectGroupFinder';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import { getAllTopics, getTopicBySlug } from '@/src/lib/topicRegistry';
 import { getAllProposedGroups, getGroupStatusPresentation, getTopicImprovementStatus } from '@/src/lib/educationalRoadmap';
@@ -405,7 +406,7 @@ export default function StartPage() {
               number: group.number,
               lessons: group.topicSlugs.flatMap(slug => {
                 const topic = getTopicBySlug(slug);
-                return topic ? [{ number: topic.number, title: topic.title }] : [];
+                return topic ? [{ number: topic.number, title: topic.title, slug: topic.slug }] : [];
               }),
             }))} />
           </details>
@@ -475,10 +476,11 @@ export default function StartPage() {
                           <div>
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <Link
+                                id={projectLessonAnchor(projectGroupAnchor(group.id), topic.slug)}
                                 href={`/learn/${topic.slug}`}
-                                className="min-w-0 break-words font-bold text-sm sm:text-base text-[var(--primary)] hover:underline"
+                                className="flex min-h-[44px] min-w-0 scroll-mt-28 flex-wrap items-center gap-x-1 rounded-md break-words font-bold text-sm sm:text-base text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                               >
-                                {topic.number}. <BidiText text={topic.title} />
+                                <bdi dir="ltr">{topic.number}.</bdi> <BidiText text={topic.title} className="min-w-0 break-words" />
                               </Link>
                             </div>
                             <div className="flex flex-wrap items-center gap-1.5 mb-2">

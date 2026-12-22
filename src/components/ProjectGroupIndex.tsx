@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { BidiText } from '@/src/components/BidiText';
-import { normalizeTopicNumber } from '@/src/utils/searchUtils';
-import { findProjectGroups, projectGroupIndex, type ProjectGroupLink } from '@/src/lib/projectGroupFinder';
+import { normalizeTopicNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { findProjectGroups, projectGroupIndex, projectLessonAnchor, type ProjectGroupLink } from '@/src/lib/projectGroupFinder';
 
 const focus = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
@@ -25,6 +25,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   const suggestion = useRef<HTMLButtonElement>(null);
   const index = useMemo(() => projectGroupIndex(groups), [groups]);
   const results = query.trim() ? findProjectGroups(query, index) : groups;
+  const exactLessonNumber = parseTopicNumberQuery(query);
   const bareNumber = results.length === 0 ? normalizeTopicNumber(query.trim()) : null;
   const lessonSuggestion = bareNumber !== null && index.some(({ numbers }) => numbers.has(bareNumber))
     ? `درس ${query.trim()}`
@@ -34,6 +35,15 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   function clearQuery() {
     setQuery('');
     focusInView(field.current);
+  }
+
+  function handleResultKey(event: KeyboardEvent<HTMLAnchorElement>) {
+    if (!isPlainKey(event)) return;
+    if (event.key === 'Enter' && event.repeat) event.preventDefault();
+    if (event.key === 'Escape' && field.current) {
+      event.preventDefault();
+      focusInView(field.current);
+    }
   }
 
   return <nav aria-label="فهرس مجموعات خارطة المشروع" className="border-t border-[var(--border-color)] p-3 sm:p-4">
@@ -85,19 +95,22 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
       </button>}
     </div>}
     <ul ref={resultList} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      {results.map(group => <li key={group.anchor} className="min-w-0">
-        <a href={`#${group.anchor}`} onKeyDown={event => {
-          if (!isPlainKey(event)) return;
-          if (event.key === 'Enter' && event.repeat) event.preventDefault();
-          if (event.key === 'Escape' && field.current) {
-            event.preventDefault();
-            focusInView(field.current);
-          }
-        }} className={`flex min-h-[44px] h-full items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-semibold leading-6 text-[var(--text-main)] hover:underline ${focus}`}>
-          <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-xs font-bold text-[var(--primary)]"><bdi dir="ltr">{group.number}</bdi></span>
-          <BidiText text={group.title} className="min-w-0 break-words" />
-        </a>
-      </li>)}
+      {results.map(group => {
+        const lesson = exactLessonNumber === null ? undefined :
+          group.lessons.find(item => normalizeTopicNumber(item.number) === exactLessonNumber);
+        return <li key={group.anchor} className="min-w-0">
+          <a href={`#${group.anchor}`} onKeyDown={handleResultKey}
+            className={`flex min-h-[44px] ${lesson ? '' : 'h-full'} items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-semibold leading-6 text-[var(--text-main)] hover:underline ${focus}`}>
+            <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-xs font-bold text-[var(--primary)]"><bdi dir="ltr">{group.number}</bdi></span>
+            <BidiText text={group.title} className="min-w-0 break-words" />
+          </a>
+          {lesson && <a href={`#${projectLessonAnchor(group.anchor, lesson.slug)}`} onKeyDown={handleResultKey}
+            className={`mt-1 flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 ${focus}`}>
+            <span>اذهب لبطاقة درس <bdi dir="ltr">{lesson.number}</bdi>:</span>
+            <BidiText text={lesson.title} className="min-w-0 break-words" />
+          </a>}
+        </li>;
+      })}
     </ul>
   </nav>;
 }
