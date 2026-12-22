@@ -1920,8 +1920,17 @@ for (const javaScriptEnabled of [true, false]) {
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBe(true);
       const back = guide.getByRole('article').filter({ has: heading }).getByRole('link', { name: 'ارجع لنفس الأداة في الفهرس', exact: true });
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (javaScriptEnabled) await page.evaluate(() => {
+        window.addEventListener('hashchange', () => {
+          requestAnimationFrame(() => {
+            window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+            document.body.dataset.toolReturnScrollReset = 'true';
+          });
+        }, { once: true });
+      });
       await back.press('Enter');
       await expect(page).toHaveURL('/tools#tools-result-index-entry-course-tool-card-google-stitch');
+      if (javaScriptEnabled) await expect(page.locator('body')).toHaveAttribute('data-tool-return-scroll-reset', 'true');
       await expect(jump).toBeFocused();
       await expect(jump).toBeInViewport();
       const next = jump.locator('xpath=../following-sibling::li[1]/a');
