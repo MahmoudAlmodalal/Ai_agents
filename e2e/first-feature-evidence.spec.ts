@@ -258,7 +258,10 @@ test('a required second device is part of the first scope, not a promise based o
     const step = page.locator('summary#step-scope');
     await expect(step).toBeFocused();
     if (await step.locator('..').getAttribute('open') === null) await step.press('Enter');
-    await expect(step.locator('..').getByRole('textbox', { name: 'نص البرومبت' })).toHaveValue(/اكتب معيار قبول لحالة نجاح وحالة غير مكتملة/);
+    const prompt = step.locator('..').getByRole('textbox', { name: 'نص البرومبت' });
+    await expect(prompt).toHaveValue(/إذا كان الوصول من جهازين شرطًا، لا تستبدله بتحديث الصفحة على نفس الجهاز/);
+    await expect(prompt).toHaveValue(/ضيّق الرحلة مع إبقاء الشرط، أو اطلب موافقتي على تغيير النطاق/);
+    await expect(prompt).toHaveValue(/اكتب معيار قبول لحالة نجاح وحالة غير مكتملة، بدون اختلاق نتيجة فحص/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

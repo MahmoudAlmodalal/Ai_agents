@@ -34,3 +34,13 @@ test('starter setup asks for startup evidence from the intended project, not a f
   assert.match(text, /إذا تعذّر بدء النسخة الجديدة لكن العنوان ردّ، لا تعتبر الصفحة دليلًا على تشغيلها ولا توقف خدمة مجهولة/);
   assert.match(text, /سجّل فتح الصفحة منفصلًا عن اختبار أول ميزة، واكتب «لم تُختبر»/);
 });
+
+test('starter scope preserves agreed requirements and asks about unresolved decisions', () => {
+  const scope = BEGINNER_PROMPTS.find(item => item.id === 'scope');
+  assert.ok(scope);
+  const text = formatProjectPrompt(scope, { idea: '', stack: '', status: '' });
+  assert.match(text, /شرط اتفقنا عليه، وميزة اختيارية يمكن تأجيلها، وسؤال لسه ما حسمناه/);
+  assert.match(text, /ضيّق الرحلة مع إبقاء الشرط، أو اطلب موافقتي على تغيير النطاق/);
+  assert.match(text, /اسأل سؤالًا واحدًا بدل اتخاذ القرار عني/);
+  assert.match(text, /بدون اختلاق نتيجة فحص/);
+});
