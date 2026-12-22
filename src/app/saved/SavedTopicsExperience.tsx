@@ -44,6 +44,7 @@ const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
 const SAVED_LIBRARY_ID = 'saved-local-library';
 const SAVED_OFFLINE_GUIDE_ID = 'saved-offline-guide';
+const SAVED_VERSION_GUIDE_ID = 'saved-version-guide';
 const savedTimeFormat = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
 
 function SavedCopyTime({ timestamp, verified }: { timestamp: number; verified: boolean }) {
@@ -631,13 +632,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لقائمة المحفوظات</a>
             </details>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
-              <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟</summary>
+              <summary id={SAVED_VERSION_GUIDE_ID} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شو الفرق بين الإصدار المحفوظ وإصدار الفهرس؟</summary>
               <dl className="space-y-2 pb-3 leading-6">
                 <div><dt className="font-bold text-[var(--text-main)]">الإصدار المحفوظ</dt><dd>رقم النسخة اللي بتقرأها بدون نت من هذا المتصفح. فتح الدرس ما بيستبدلها.</dd></div>
                 <div><dt className="font-bold text-[var(--text-main)]">إصدار الفهرس المفتوح</dt><dd>رقم من الفهرس اللي فتحته، مش فحص مباشر لآخر نسخة على الموقع. ممكن يكون الفهرس نفسه أقدم من النسخة اللي حفظتها.</dd></div>
                 <div><dt className="font-bold text-[var(--text-main)]">إذا اختلف الرقم أو ما ظهر</dt><dd>إذا الفهرس بيعرض رقم أعلى، بتقدر تكمّل بالنسخة المحفوظة أو تختار تحديثها وأنت متصل. إذا رقم الفهرس أقل أو مش معروف، ما في داعي تحذف نسختك عشان المقارنة.</dd></div>
               </dl>
               <p className="pb-3 leading-6"><strong>مثال لو انقطع التحديث:</strong> كان المحفوظ <bdi dir="ltr">3</bdi> والفهرس يعرض <bdi dir="ltr">4</bdi>. إذا ما شفت تأكيد الحفظ، ارجع لبطاقة الدرس وشوف شو بتعرض كإصدار محفوظ. لو البطاقة لسه بتعرض <bdi dir="ltr">3</bdi> كنسخة جاهزة، هاي النسخة اللي بتقدر تفتحها بدون نت؛ ظهور <bdi dir="ltr">4</bdi> بالفهرس مش تأكيد إنها انحفظت. ما تحذف النسخة الجاهزة عشان تتحقّق.</p>
+              <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبطاقات الدروس وقارن الإصدار</a>
             </details>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
               <summary className="min-h-[44px] cursor-pointer rounded-md py-2.5 font-bold leading-6 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش أحيانًا ما بيظهر «تابع من»؟</summary>
@@ -862,6 +864,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           </div>
         )}
         <a href={`#${SAVED_OFFLINE_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح دليل تجربة الدرس بدون نت</a>
+        <a href={`#${SAVED_VERSION_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 ms-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح أرقام الإصدار</a>
         {!localCheckStarted ? (
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
             <h2 className="font-black text-[var(--text-main)]">فحص المحفوظات ما بلّش بعد</h2>
