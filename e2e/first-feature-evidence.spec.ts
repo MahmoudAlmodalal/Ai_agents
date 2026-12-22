@@ -297,3 +297,40 @@ test('the retest link opens its step before a delayed fragment notification', as
   await expect(progress).toHaveAttribute('value', '0');
   await expect(page.getByRole('checkbox', { name: 'احفظ تقدّمي وفكرتي على هذا المتصفح' })).not.toBeChecked();
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`starter examples return to their own shortcuts (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start');
+      const index = page.getByRole('navigation', { name: 'اختَر مثال حسب سؤالك', exact: true });
+      const shortcuts = index.getByRole('link');
+      await expect(shortcuts).toHaveCount(6);
+      for (const [position, link] of (await shortcuts.all()).entries()) {
+        await link.press('Enter');
+        const fragment = (await link.getAttribute('href'))!;
+        const question = page.locator(fragment);
+        await expect(question).toBeFocused();
+        const example = question.locator('..');
+        if (await example.getAttribute('open') === null) await question.press('Enter');
+        const back = example.getByRole('link', { name: 'ارجع لنفس المثال في اختصارات الورشة', exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/learn/production/start' + fragment + '-shortcut');
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
+        await expect(example).toHaveAttribute('open', '');
+        if (position < 5) {
+          await page.keyboard.press('Tab');
+          await expect(shortcuts.nth(position + 1)).toBeFocused();
+        }
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.getByRole('link', { name: 'ارجع لنفس المثال في اختصارات الورشة', exact: true })).toHaveCount(0);
+    } finally {
+      await context.close();
+    }
+  });
+}

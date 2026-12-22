@@ -13,6 +13,21 @@ export const metadata = coursePageMetadata(
   'ورشة البداية: من الفكرة إلى أول ميزة شغّالة',
 );
 
+const starterExamples = [
+  ['starter-first-task', 'كيف أختار أول مهمة؟'],
+  ['starter-first-scope', 'شو أأجّل من أول نسخة؟'],
+  ['starter-persistence-proof', 'وين انحفظ الواجب؟'],
+  ['starter-duplicate-save', 'ليش الواجب ظهر مرتين؟'],
+  ['starter-same-title-wrong-deadline', 'شو لو الموعد تغيّر؟'],
+  ['starter-test-account-blocker', 'شو لو حساب الاختبار مش متاح؟'],
+] as const;
+
+const starterExampleShortcut = (id: (typeof starterExamples)[number][0]) => `${id}-shortcut`;
+
+function StarterExampleReturn({ id }: { id: (typeof starterExamples)[number][0] }) {
+  return <a href={`#${starterExampleShortcut(id)}`} className={`${styles.secondary} no-print mt-2`}>ارجع لنفس المثال في اختصارات الورشة</a>;
+}
+
 export default function ProjectStarterPage() {
   return (
     <div className={styles.shell}>
@@ -52,14 +67,9 @@ export default function ProjectStarterPage() {
           <h3 id="starter-example-index" tabIndex={-1} className={styles.jumpTarget}>اختَر مثال حسب سؤالك</h3>
           <p>الرابط بيوصلك للسؤال. افتحه لتقرأ المثال.</p>
           <ul className={styles.actions}>
-            {([
-              ['starter-first-task', 'كيف أختار أول مهمة؟'],
-              ['starter-first-scope', 'شو أأجّل من أول نسخة؟'],
-              ['starter-persistence-proof', 'وين انحفظ الواجب؟'],
-              ['starter-duplicate-save', 'ليش الواجب ظهر مرتين؟'],
-              ['starter-same-title-wrong-deadline', 'شو لو الموعد تغيّر؟'],
-              ['starter-test-account-blocker', 'شو لو حساب الاختبار مش متاح؟'],
-            ] as const).map(([id, label]) => <li key={id}><a href={`#${id}`} className={styles.secondary}>{label}</a></li>)}
+            {starterExamples.map(([id, label]) => <li key={id}>
+              <a id={starterExampleShortcut(id)} href={`#${id}`} className={`${styles.secondary} ${styles.jumpTarget}`}>{label}</a>
+            </li>)}
           </ul>
         </nav>
         <details className={styles.releaseAnswer}>
@@ -77,6 +87,7 @@ export default function ProjectStarterPage() {
             <a href="#step-build" className={styles.secondary}>افتح خطوة بناء الميزة وحدّد أول مهمة</a>
             <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>سجّل دليل أول مهمة في قالب الاختبار</a>
           </div>
+          <StarterExampleReturn id="starter-first-task" />
         </details>
         <details className={styles.releaseAnswer}>
           <summary id="starter-first-scope" className={styles.jumpTarget}>ليش نأجّل الإشعارات والمزامنة؟</summary>
@@ -87,6 +98,7 @@ export default function ProjectStarterPage() {
           </dl>
           <p>قبل البرمجة، اكتب شو داخل النسخة وشو مؤجّل، وحوّل الشرط المهم لتجربة واضحة. هاي خيارات افتراضية، مش نتائج اختبار.</p>
           <a href="#step-scope" className={`${styles.secondary} mt-2`}>طبّق قرار النطاق على مشروعك</a>
+          <StarterExampleReturn id="starter-first-scope" />
         </details>
         <details className={styles.releaseAnswer}>
           <summary id="starter-persistence-proof" className={styles.jumpTarget}>الواجب بقي بعد تحديث الصفحة. وين انحفظ؟</summary>
@@ -97,6 +109,7 @@ export default function ProjectStarterPage() {
           </dl>
           <p>حتى القراءة من متصفح جديد ما بتحدّد لحالها نوع التخزين عند الخادم. إذا معيارك يطلب إثبات كتابة في قاعدة البيانات، افحص السجل نفسه بمصدر التخزين في بيئة اختبار معزولة.</p>
           <a href={`${productionLessonPath(17)}#clean-start-browser-storage`} className={`${styles.secondary} mt-2`}>شوف مثال الفرق بين حفظ المتصفح والخادم</a>
+          <StarterExampleReturn id="starter-persistence-proof" />
         </details>
         <details className={styles.releaseAnswer}>
           <summary id="starter-duplicate-save" className={styles.jumpTarget}>ضغطت «حفظ» مرة وطلع الواجب مرتين. شو أطلب من الوكيل؟</summary>
@@ -108,6 +121,7 @@ export default function ProjectStarterPage() {
           </dl>
           <p>ما تحتاج تغيّر مشروعك كله حتى تشرح المشكلة. اكتب دليلًا واحدًا يقدر شخص ثاني يعيده، وما تمسح سجلات حقيقية حتى تجهّز التجربة.</p>
           <a href="#step-verify" className={`${styles.secondary} mt-2`}>انتقل لخطوة جرّب وأصلح خطأ واحدًا</a>
+          <StarterExampleReturn id="starter-duplicate-save" />
         </details>
         <details className={styles.releaseAnswer}>
           <summary id="starter-same-title-wrong-deadline" className={styles.jumpTarget}>الواجب بقي بعد التحديث، بس الموعد تغيّر. هل الميزة جاهزة؟</summary>
@@ -121,6 +135,7 @@ export default function ProjectStarterPage() {
             <a href="#step-verify" className={styles.secondary}>طبّق إعادة الاختبار على ميزتك</a>
             <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق فرق الموعد</a>
           </div>
+          <StarterExampleReturn id="starter-same-title-wrong-deadline" />
         </details>
         <details className={styles.releaseAnswer}>
           <summary id="starter-test-account-blocker" className={styles.jumpTarget}>وصلت لشاشة الدخول بس ما معي حساب اختبار. هل فشل الحفظ؟</summary>
@@ -131,6 +146,7 @@ export default function ProjectStarterPage() {
             <div><dt>شو ممكن توثّق هلق؟</dt><dd>دوّن النسخة وآخر خطوة والعائق، واترك تحقق الحفظ مفتوحًا. إذا جرّبت فحصًا مختلفًا بدل الحفظ، سجّل نتيجته لحاله. المثال مش نتيجة تشغيل لمشروعك.</dd></div>
           </dl>
           <a href={`${productionLessonPath(15)}#${QA_BLOCKED_SETUP_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف توثّق عائق التجهيز</a>
+          <StarterExampleReturn id="starter-test-account-blocker" />
         </details>
         <div className={styles.actions}>
           <a href={productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID)} className={styles.secondary}>افتح قالب توثيق نتائج الاختبار</a>
