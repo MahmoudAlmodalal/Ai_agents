@@ -38,7 +38,7 @@ function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
   if (event.key === 'Enter' && event.repeat) event.preventDefault();
 }
 
-export type CurrentReaderPlaces = Record<string, { title: string; version: number; sections: ReaderSection[] }>;
+export type CurrentReaderPlaces = Record<string, { title: string; number: string; version: number; sections: ReaderSection[] }>;
 
 const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 
@@ -206,6 +206,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     ? [...filteredTopics].sort((a, b) => numberForOrder(a) - numberForOrder(b))
     : filteredTopics;
   const readableMatches = matchedTopics.filter(item => !unverifiedSlugs.includes(item.slug));
+  // An exact catalog result is guidance, not a saved search hit. Only say
+  // that it is absent here after a complete read and a slug check.
+  const exactUnsavedCatalogLesson = !loading && readStatus === 'ready' && canSaveOffline === true
+    && queryNumber !== null && matchedTopics.length === 0
+    ? Object.entries(currentPlaces).find(([slug, topic]) =>
+      normalizeTopicNumber(topic.number) === queryNumber && !savedTopics.some(item => item.slug === slug))
+    : undefined;
 
   useEffect(() => {
     const restore = () => {
@@ -927,6 +934,19 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             >
               امسح البحث واعرض القائمة
             </button>
+            {exactUnsavedCatalogLesson && (
+              <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
+                <p>في فهرس الدورة: درس <bdi dir="ltr">{exactUnsavedCatalogLesson[1].number}</bdi>، <bdi dir="auto" className="font-bold">{exactUnsavedCatalogLesson[1].title}</bdi>. ما إله نسخة محفوظة في هذا المتصفح.</p>
+                <p id="saved-exact-lesson-help" className="text-xs leading-6 text-[var(--text-muted)]">{isOnline
+                  ? 'الرابط بيفتح أدوات الحفظ فقط؛ لازم تضغط «حفظ للمطالعة بدون إنترنت» وتنتظر التأكيد.'
+                  : 'اتصل بالإنترنت عشان تفتح أدوات حفظ هذا الدرس. ظهور اسمه هون مش معناه إنك تقدر تقرأه بدون نت.'}</p>
+                {isOnline && <a href={`/learn/${encodeURIComponent(exactUnsavedCatalogLesson[0])}#${READER_ANCHORS.saveTools}`}
+                  aria-describedby="saved-exact-lesson-help"
+                  className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  افتح أدوات حفظ الدرس المطابق
+                </a>}
+              </div>
+            )}
             {isOnline ? (
               <a href="/learn" className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 تصفّح فهرس الدورة على الموقع

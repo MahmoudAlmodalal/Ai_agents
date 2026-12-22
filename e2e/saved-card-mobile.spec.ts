@@ -391,3 +391,42 @@ test('same-day offline saves display distinct local times and can still be sorte
     await context.close();
   }
 });
+
+test('an exact unsaved lesson number points to save tools only while online', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(lesson);
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
+  await page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true }).press('Enter');
+  await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toBeVisible({ timeout: 45_000 });
+  await page.goto('/saved');
+  await expect(page.locator(id)).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'ابحث في الدروس المحفوظة' });
+  const help = page.locator('#saved-exact-lesson-help');
+  const direct = page.getByRole('link', { name: 'افتح أدوات حفظ الدرس المطابق', exact: true });
+  await search.fill('درس ۹۹۹');
+  await expect(help).toHaveCount(0);
+  await search.fill('درس ۰۳۱');
+  await expect(page.getByText(/في فهرس الدورة: درس 31،/)).toContainText('ما إله نسخة محفوظة في هذا المتصفح');
+  await expect(direct).toHaveAttribute('href', '/learn/react-components-state#reader-save-tools');
+  await expect(direct).toHaveAccessibleDescription(/الرابط بيفتح أدوات الحفظ فقط/);
+  expect((await direct.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(search).toHaveValue('درس ۰۳۱');
+
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(page.locator(id)).toBeVisible();
+  await search.fill('درس ۰۳۱');
+  await expect(help).toContainText('ظهور اسمه هون مش معناه إنك تقدر تقرأه بدون نت');
+  await expect(direct).toHaveCount(0);
+  await search.press('Enter');
+  await expect(page.getByRole('button', { name: 'امسح البحث واعرض القائمة', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await context.setOffline(false);
+  await expect(search).toHaveValue('درس ۰۳۱');
+  await direct.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state#reader-save-tools');
+  const save = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
+  await expect(save).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toHaveCount(0);
+});

@@ -12,6 +12,7 @@ export default function SavedTopicsPage() {
     if (!content) continue;
     currentPlaces[topic.slug] = {
       title: topic.title,
+      number: topic.number,
       version: content.contentVersion,
       sections: readerPlacesForTopic(topic, true),
     };
