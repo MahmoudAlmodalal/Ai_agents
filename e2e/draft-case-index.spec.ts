@@ -229,6 +229,12 @@ test('an explicit date correction must leave unchanged details intact', async ({
     await expect(scope).toContainText('قارن الموعد والعدد والموضوع وشرط عدم ذكر الأسماء');
     await expect(scope).toContainText('خلي الحفظ بعد اختيار الطالب وتأكيده');
     await expect(scope).toContainText('ما شغّلنا نموذج عليها');
+    const condition = example.getByRole('region', { name: 'الموعد مربوط بشرط. هل منقدر نختار يوم هلق؟', exact: true });
+    await expect(condition).toContainText('اعرض الاحتمالين مع شرط كل واحد');
+    await expect(condition).toContainText('خَلّي الموعد غير محدّد');
+    await expect(condition).toContainText('اقتراح الخميس صار مستندًا للتوضيح');
+    await expect(condition).toContainText('تأكيد حالة الجلسة مش تأكيد حفظ الواجب');
+    await expect(condition).toContainText('ما استدعينا نموذجًا أو شغّلنا حفظًا أو تذكيرًا');
     await example.getByRole('link', { name: 'افتح قالب توثيق حدود التصحيح' }).press('Enter');
     const worksheet = page.locator('#ai-evaluation-worksheet');
     await expect(worksheet).toBeFocused();
@@ -236,7 +242,8 @@ test('an explicit date correction must leave unchanged details intact', async ({
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/الحقل المطلوب، تفاصيل لازم تظل ثابتة، فرق ظهر بدون طلب/);
-    await expect(field).not.toHaveValue(/٤ شرائح بدل ٣|الثلاثاء/);
+    await expect(field).toHaveValue(/إذا ارتبط الموعد بشرط:.*دليل حالة الشرط أو أنها غير محسومة.*قبل التوضيح وبعده.*الحفظ أو التذكير قبل الموافقة/);
+    await expect(field).not.toHaveValue(/٤ شرائح بدل ٣|الثلاثاء|جلسة المختبر|اقتراح الخميس/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
