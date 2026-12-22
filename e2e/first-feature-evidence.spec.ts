@@ -356,3 +356,42 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the verification note links to the exact blocked-check example and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/start#workshop-verification-note-title');
+      const heading = page.getByRole('heading', { name: 'شو تكتب في «آخر خطوة أنجزتها»؟', exact: true });
+      const guide = heading.locator('..');
+      const field = page.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
+      if (javaScriptEnabled) await field.fill('ملاحظة تجريبية غير محفوظة');
+      const shortcut = guide.getByRole('link', { name: 'شوف مثال لما ما قدرت تبدأ الفحص', exact: true });
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(page).toHaveURL('/learn/production/start#starter-test-account-blocker');
+      const summary = page.locator('#starter-test-account-blocker');
+      await expect(summary).toBeFocused();
+      const example = summary.locator('..');
+      await expect(example).not.toHaveAttribute('open', '');
+      await summary.press('Enter');
+      await expect(example).toContainText('حفظ الواجب: لم يُنفّذ');
+      const back = example.getByRole('link', { name: 'ارجع لدليل «آخر خطوة أنجزتها»', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/start#workshop-verification-note-title');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(shortcut).toBeFocused();
+      if (javaScriptEnabled) {
+        await expect(field).toHaveValue('ملاحظة تجريبية غير محفوظة');
+        await expect(page.getByRole('progressbar', { name: 'تقدّمك في مسار المبتدئين' })).toHaveAttribute('value', '0');
+      } else await expect(field).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

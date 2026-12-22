@@ -145,7 +145,10 @@ export default function ProjectStarterPage() {
             <div><dt>شو الخطوة الجاية؟</dt><dd>جهّز حساب طالب اصطناعي بالطريقة المصرّح بها في بيئة اختبار. أعِد نفس الحالة وسجّل شو ظهر بعد الحفظ. لا تستخدم بيانات شخص حقيقي ولا تطفّي تسجيل الدخول بس عشان تكمّل الاختبار.</dd></div>
             <div><dt>شو ممكن توثّق هلق؟</dt><dd>دوّن النسخة وآخر خطوة والعائق، واترك تحقق الحفظ مفتوحًا. إذا جرّبت فحصًا مختلفًا بدل الحفظ، سجّل نتيجته لحاله. المثال مش نتيجة تشغيل لمشروعك.</dd></div>
           </dl>
-          <a href={`${productionLessonPath(15)}#${QA_BLOCKED_SETUP_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف توثّق عائق التجهيز</a>
+          <div className={styles.actions}>
+            <a href={`${productionLessonPath(15)}#${QA_BLOCKED_SETUP_EXAMPLE_ID}`} className={styles.secondary}>شوف كيف توثّق عائق التجهيز</a>
+            <a href="#workshop-verification-note-title" className={`${styles.secondary} no-print`}>ارجع لدليل «آخر خطوة أنجزتها»</a>
+          </div>
           <StarterExampleReturn id="starter-test-account-blocker" />
         </details>
         <div className={styles.actions}>
