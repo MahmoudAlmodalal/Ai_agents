@@ -99,6 +99,10 @@ export function SavePreviewPractice() {
     </div>
     {phase !== 'idle' && <p id="save-preview-reset-scope" className="mt-2 text-sm">الرجوع بيمسح حالة التمرين بس. ما بيلغي طلبًا حقيقيًا ولا بيعيد إرساله.</p>}
     </>}
+    <div className={`${styles.traceTakeaways} no-print mt-3`}>
+      <p>المحاكاة بتدرّبك على قراءة الحالات، مش دليل إن مشروعك حفظ واجبًا. في القالب سجّل اللي شفته في اختبار مشروعك، أو اتركه «لم يُشغّل».</p>
+      <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب الحفظ الفارغ بعد المحاكاة</a>
+    </div>
     <div className={styles.traceTakeaways}>
       <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>
       <a href="/glossary#term-request-id" className={styles.secondary}>افتح تعريف معرّف الطلب</a>

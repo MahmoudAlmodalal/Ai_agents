@@ -653,3 +653,36 @@ test('a stale offline value does not establish a failed current save', async ({ 
   expect(readFileSync(await download.path(), 'utf8')).toBe(await field.inputValue());
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the save practice opens a blank worksheet without logging a result (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/14#save-preview-title');
+      if (javaScriptEnabled) {
+        await page.getByRole('button', { name: 'حاكِ ضغط زر الحفظ', exact: true }).press('Enter');
+        await page.getByRole('button', { name: 'حاكِ انقطاع الرد', exact: true }).press('Enter');
+      }
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      const jump = page.getByRole('link', { name: 'افتح قالب الحفظ الفارغ بعد المحاكاة', exact: true });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-review-worksheet');
+      const summary = page.locator('#integration-review-worksheet');
+      await expect(summary).toBeFocused();
+      const worksheet = summary.locator('..');
+      if (!javaScriptEnabled && await worksheet.getAttribute('open') === null) await summary.press('Enter');
+      const field = worksheet.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(PRODUCTION_WORKSHEET_TEXT[14]);
+      await worksheet.getByRole('link', { name: 'راجع مثال تأكيد الحفظ', exact: true }).press('Enter');
+      await expect(page.locator('#save-preview-title')).toBeFocused();
+      if (javaScriptEnabled) await expect(page.getByRole('button', { name: 'حاكِ تعذّر قراءة المتابعة', exact: true })).toBeVisible();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
