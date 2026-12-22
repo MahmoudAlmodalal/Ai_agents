@@ -71,7 +71,11 @@ export function CopyPageLink({ path, label, buttonClass, describedBy, afterHydra
 
   return (
     <>
-      <button ref={button} type="button" onClick={copy} aria-disabled={pending || undefined} aria-describedby={describedBy} className={buttonClass}>
+      <button ref={button} type="button" onClick={copy} onKeyDown={event => {
+        // A held Enter must not write again after the first clipboard promise
+        // settles, or when manual dismissal returns focus to this button.
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+      }} aria-disabled={pending || undefined} aria-describedby={describedBy} className={buttonClass}>
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ {label}
       </button>
       <div role="status" className={!pending && state.kind === 'idle' ? 'sr-only' : 'basis-full text-xs leading-6 text-[var(--text-muted)]'}>

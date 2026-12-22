@@ -375,3 +375,56 @@ test('successful delayed public-link retries preserve the manual selection and k
   await expect(page).toHaveURL(route + '?learner=synthetic-private-marker#' + section);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const label of ['رابط الدرس', 'رابط القسم'] as const) {
+  test(`holding Enter copies ${label} only once, including across manual dismissal`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.addInitScript(() => {
+      const writes: string[] = [];
+      Reflect.set(window, 'shareWrites', writes);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText(url: string) {
+          writes.push(url);
+          return writes.length === 1 ? Promise.reject(new DOMException('Denied', 'NotAllowedError')) : Promise.resolve();
+        },
+      } });
+    });
+    await page.goto(`${route}?learner=private-marker#${section}`);
+    const tools = page.getByLabel('أدوات قراءة الموضوع');
+    const copy = tools.getByRole('button', { name: `نسخ ${label}`, exact: true });
+    const manual = tools.getByRole('textbox', { name: `${label} للنسخ اليدوي`, exact: true });
+    const close = tools.getByRole('button', { name: `إغلاق النسخ اليدوي: ${label}`, exact: true });
+    const expected = new URL(page.url()).origin + route + (label === 'رابط القسم' ? '#' + section : '');
+    const writes = () => page.evaluate(() => Reflect.get(window, 'shareWrites') as string[]);
+
+    await copy.focus();
+    await page.keyboard.down('Enter');
+    try {
+      await expect(manual).toHaveValue(expected);
+      await page.keyboard.down('Enter');
+      expect(await writes()).toEqual([expected]);
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await close.focus();
+    await page.keyboard.down('Enter');
+    try {
+      await expect(copy).toBeFocused();
+      await expect(manual).toHaveCount(0);
+      await page.keyboard.down('Enter');
+      expect(await writes()).toEqual([expected]);
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await page.keyboard.down('Enter');
+    try {
+      await expect(tools.getByRole('status').filter({ hasText: `تم نسخ ${label}.` })).toBeVisible();
+      await page.keyboard.down('Enter');
+      expect(await writes()).toEqual([expected, expected]);
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await expect(copy).toBeFocused();
+    await expect(manual).toHaveCount(0);
+  });
+}
