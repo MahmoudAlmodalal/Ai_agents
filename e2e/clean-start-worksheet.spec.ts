@@ -1156,3 +1156,31 @@ test('a delivered setup file can exist without being directly executable', async
     await context.close();
   }
 });
+
+test('restarting the same container does not verify persistence after replacement', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-restart-value');
+    const summary = page.locator('#clean-start-restart-value');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'أعدنا تشغيل نفس الحاوية. هل جرّبنا استبدالها؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText(['HW-51', 'WEB-A']);
+    await expect(example).toContainText('الحفظ بقي بعد إعادة تشغيل نفس الحاوية');
+    await expect(example).toContainText('ما بنقدر نقول إن البيانات رح تضيع');
+    await expect(example).toContainText('فحص الاستبدال لم يُنفّذ');
+    const link = example.getByRole('link', { name: 'افتح قالب فصل إعادة التشغيل عن الاستبدال', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/17#clean-start-worksheet');
+    const sheet = page.locator('#clean-start-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/HW-51|WEB-A/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
