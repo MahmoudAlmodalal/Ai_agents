@@ -27,11 +27,12 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   const firstResult = useRef<HTMLAnchorElement>(null);
   const firstAdditionalResult = useRef<HTMLAnchorElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
-  function clearQuery() {
-    setQuery('');
+  function replaceQuery(value: string) {
+    setQuery(value);
     setExpanded(false);
     searchInput.current?.focus();
   }
+  const clearQuery = () => replaceQuery('');
   useEffect(() => {
     setFailedPath(window.location.pathname);
     const previous = recoveryReturn.take(window.location.href);
@@ -66,6 +67,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   const legacyLesson = !promptLookup && !lectureLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
   const legacyGroup = !promptLookup && !lectureLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
   const results = promptLookup || lectureLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !promptLookup && !lectureLookup && !legacyGroup && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
   const status = promptLookup
@@ -130,6 +132,17 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها. من النتيجة أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
+    {showExamples && <div className="mt-3">
+      <p id="recovery-try-examples" className="text-xs leading-6 text-[var(--text-muted)]">أو جرّب مثالًا يوضّح الفرق بين رقم الدرس ورقم محاضرة الإنتاج. المثال يغيّر نص البحث فقط، وما بيفتح صفحة.</p>
+      <ul aria-labelledby="recovery-try-examples" className="mt-1 flex flex-wrap gap-2">
+        {['درس ٢٠', 'محاضرة ٢٠'].map(example => <li key={example}>
+          <button type="button" data-recovery-result-control onClick={() => replaceQuery(example)}
+            className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
+            جرّب «{example}»
+          </button>
+        </li>)}
+      </ul>
+    </div>}
     {promptLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult}
       href={promptLookup.prompt ? `/prompts/${promptLookup.prompt.slug}` : `/prompts#${PROMPT_CATALOG_ID}`}
       className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>

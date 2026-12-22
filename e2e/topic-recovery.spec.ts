@@ -463,3 +463,34 @@ test('a broad recovery query can show more than five matches and return to the c
   await expect(links).toHaveCount(5);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('no-match examples teach the difference between a core lesson and a production lecture', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const path = '/learn/missing-example-lookup';
+  expect((await page.goto(path))?.status()).toBe(404);
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  for (const example of [
+    { input: 'درس ٢٠', href: '/learn/screen-inventory' },
+    { input: 'محاضرة ٢٠', href: '/learn/production/20' },
+  ]) {
+    await search.fill('no-course-match-xyz');
+    await search.press('Enter');
+    await expect(search).toBeFocused();
+    await page.keyboard.press('Tab'); // Clear search.
+    await page.keyboard.press('Tab'); // First example.
+    if (example.input === 'محاضرة ٢٠') await page.keyboard.press('Tab');
+    const button = page.getByRole('button', { name: 'جرّب «' + example.input + '»' });
+    await expect(button).toBeFocused();
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press('Space');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(example.input);
+    await expect(button).toHaveCount(0);
+    await expect(page).toHaveURL(path);
+    await search.press('Enter');
+    await expect(page.locator('a[data-recovery-result]')).toBeFocused();
+    await expect(page.locator('a[data-recovery-result]')).toHaveAttribute('href', example.href);
+    await expect(page).toHaveURL(path);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
