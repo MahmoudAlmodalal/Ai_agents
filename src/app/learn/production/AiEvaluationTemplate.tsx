@@ -55,6 +55,10 @@ export function AiEvaluationTemplate() {
       </dl>
       <p>جرّب نفس النص الاصطناعي مرتين في خطة التقييم: مرة بدون تاريخ الرسالة، ومرة مع تاريخ تسليم صريح ومعتمد من الطالب. وثّق شو ظهر قبل التوضيح وبعده، وما اعتمد على الموعد. المثال لم يُشغّل على نموذج أو تطبيق.</p>
     </details>
+    <div className={`${styles.traceTakeaways} no-print`}>
+      <p>إذا بتوثّق أكثر من مسودة، سجّل شو حدّد الطالب وشو انحفظ بعد التأكيد. فتح المثال ما بيسجّل نتيجة في القالب.</p>
+      <a href="#draft-case-selection" className={styles.secondary}>راجع مثال حفظ المسودة المحدّدة فقط</a>
+    </div>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="ai-evaluation-template" template={PRODUCTION_WORKSHEET_TEXT[16]} filename="ai-evaluation.md" />
   </details>;
 }

@@ -334,6 +334,7 @@ export function DraftReviewExample() {
           <div><dt>بعد التأكيد</dt><dd>المتوقّع حفظ «جهّز الشرائح» فقط. «راجع المثال» بتظل مسودة غير محدّدة؛ كون اقتراحها صحيحًا ما يعني إن الطالب وافق على حفظها.</dd></div>
           <div><dt>شو تفحص؟</dt><dd>ابدأ في اختبار معزول، وتأكد إن ما انضاف ولا واجب عند عرض الاقتراحين أو اختيار واحد. بعد الحفظ اقرأ القائمة من جديد وتحقّق من عنوان الواجب اللي انضاف، مش بس العدد. جرّب أيضًا التأكيد من دون تحديد أي مسودة: ما لازم ينحفظ إشي. هذه نتائج متوقّعة، مش اختبار منفّذ.</dd></div>
         </dl>
+        <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} no-print mt-2`}>افتح قالب توثيق المسودة المحدّدة</a>
         <DraftExampleReturn id="draft-case-selection" />
       </details>
       <details className={styles.releaseAnswer}>
