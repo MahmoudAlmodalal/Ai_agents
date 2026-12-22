@@ -282,3 +282,39 @@ test('a direct step link opens the linked prompt without disclosing or changing 
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(saved);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a workshop step address leaves the sender draft and marks in the sender browser', async ({ browser, baseURL }) => {
+  const sender = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 } });
+  const reader = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await sender.newPage();
+    const key = 'ai-agents:beginner-workshop:v1';
+    const privateIdea = 'مسودة تجريبية للمرسل فقط';
+    const saved = JSON.stringify({ context: { idea: privateIdea, stack: 'تجريبي', status: 'ملاحظة للمرسل فقط' }, completed: ['idea'] });
+    await page.addInitScript(({ key, saved }) => localStorage.setItem(key, saved), { key, saved });
+    await page.goto('/learn/production/start');
+    const idea = page.getByRole('textbox', { name: 'فكرة المشروع', exact: true });
+    await expect(idea).toHaveValue(privateIdea);
+    await page.getByText('افتح فهرس خطوات الورشة', { exact: true }).press('Enter');
+    const index = page.getByRole('navigation', { name: 'أسماء خطوات الورشة' });
+    await expect(index).toHaveAccessibleDescription(/الرابط ما بينقل فكرتك ولا ملاحظاتك ولا علامات التحقق/);
+    await expect(index).toHaveAccessibleDescription(/مش بيانات الشخص اللي أرسل الرابط/);
+    await index.locator('a[href="#step-design"]').press('Enter');
+    await expect(page).toHaveURL('/learn/production/start#step-design');
+    const url = new URL(page.url());
+    expect(url.search).toBe('');
+    expect(url.hash).toBe('#step-design');
+    const recipientPage = await reader.newPage();
+    await recipientPage.goto(url.href);
+    const prompt = recipientPage.locator('#step-design').locator('..').getByRole('textbox', { name: 'نص البرومبت', exact: true });
+    await expect(prompt).toBeVisible();
+    await expect(prompt).not.toHaveValue(/مسودة تجريبية للمرسل فقط|ملاحظة للمرسل فقط/);
+    await expect(recipientPage.getByRole('progressbar')).toHaveAttribute('value', '0');
+    await expect(page.getByRole('progressbar')).toHaveAttribute('value', '1');
+    await expect(idea).toHaveValue(privateIdea);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await reader.close();
+    await sender.close();
+  }
+});

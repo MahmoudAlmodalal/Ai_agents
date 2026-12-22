@@ -381,7 +381,8 @@ export function ProjectPromptWorkshop({ prompts, guided = false }: { prompts: re
       {guided && <details className={`${styles.workshopHelp} no-print`}>
         <summary>افتح فهرس خطوات الورشة</summary>
         <p className="pb-2 text-sm leading-6">اختَر خطوة لترجع لها من رابط الصفحة. فتح البرومبت ما بيضيف علامة تحقق.</p>
-        <nav aria-label="أسماء خطوات الورشة" className="grid gap-1 pb-3 sm:grid-cols-2">
+        <p id="workshop-step-link-scope" className="pb-2 text-sm leading-6">إذا شاركت رابط الخطوة، الجزء اللي بعد <bdi dir="ltr"><code>#</code></bdi> بيدلّ على الخطوة بس. الرابط ما بينقل فكرتك ولا ملاحظاتك ولا علامات التحقق. إذا فتحت الرابط على متصفح فيه نسخة محفوظة، ممكن تشوف بيانات هالمتصفح، مش بيانات الشخص اللي أرسل الرابط.</p>
+        <nav aria-label="أسماء خطوات الورشة" aria-describedby="workshop-step-link-scope" className="grid gap-1 pb-3 sm:grid-cols-2">
           {prompts.map((item, index) => (
             <a key={item.id} href={'#step-' + item.id} onClick={event => {
               if (!ready || window.location.hash !== `#step-${item.id}`
