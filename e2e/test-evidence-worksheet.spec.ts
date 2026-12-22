@@ -1070,3 +1070,38 @@ test('a longer diagnostic wait does not turn a missed deadline into a pass', asy
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the QA worksheet reaches the exact sort-stability example and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#qa-evidence-worksheet');
+      const worksheet = page.locator('#qa-evidence-worksheet');
+      const panel = worksheet.locator('..');
+      if (!javaScriptEnabled && await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      const original = await field.inputValue();
+      const jump = panel.getByRole('link', { name: 'راجع مثال ثبات الترتيب بعد التحديث', exact: true });
+      await expect(jump).toHaveAccessibleDescription(/البيانات والفلتر والفرز ما تغيّروا/);
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-sort-tie-reload');
+      const target = page.locator('#qa-proof-sort-tie-reload');
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport();
+      const example = target.locator('..');
+      await expect(example).toContainText('ثبات الترتيب بعد التحديث فشل');
+      const back = example.getByRole('link', { name: 'ارجع لقالب توثيق ثبات الترتيب', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      await expect(worksheet).toBeFocused();
+      await expect(field).toHaveValue(original);
+      expect(original).not.toMatch(/R-X|R-Y/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

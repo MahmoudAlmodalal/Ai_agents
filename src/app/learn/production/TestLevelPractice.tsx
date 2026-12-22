@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import styles from './production.module.css';
 
@@ -546,11 +546,12 @@ export function TestLevelPractice() {
           <p><strong>إذا القاعدة بس «الأقرب أولًا»:</strong> ترتيب المواعيد طابق. فشل المقارنة الحرفية كشف فرقًا بين الاختبار والشاشة، مش مخالفة لقاعدة المواعيد. طريقة ترتيب المتساويين غير محدّدة؛ سجّلها كسؤال مفتوح إذا ترتيبهم بيفرق للمستخدم.</p>
           <p><strong>إذا القاعدة كمان تنصّ «عند التساوي، الأقدم إنشاءً أولًا»:</strong> لو بيانات المثال بتثبت إن <bdi dir="ltr"><code>T-A</code></bdi> أقدم من <bdi dir="ltr"><code>T-B</code></bdi>، سجّل حكمين منفصلين: ترتيب المواعيد طابق، وترتيب المتساويين فشل. سجّل مصدر القاعدة والنتيجتين بدل ما تعتمد على ترتيب واحد اخترعه الاختبار.</p>
         </section>
-        <section className={styles.traceTakeaways} aria-labelledby="qa-proof-sort-tie-reload">
-          <h3 id="qa-proof-sort-tie-reload">ما حدّدنا مين أولًا، بس اتفقنا إن الترتيب ما يتغيّر بعد التحديث</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={QA_SORT_STABILITY_ID}>
+          <h3 id={QA_SORT_STABILITY_ID} tabIndex={-1} className={styles.jumpTarget}>ما حدّدنا مين أولًا، بس اتفقنا إن الترتيب ما يتغيّر بعد التحديث</h3>
           <p><strong>مثال افتراضي مستقل:</strong> للواجبين نفس الموعد. ممكن يبدأ العرض بأي واحد، لكن الشرط يطلب نفس الترتيب بعد إعادة تحميل القائمة إذا ما تغيّرت البيانات أو الفلتر أو الفرز. العرض الأول كان <bdi dir="ltr"><code>R-X → R-Y</code></bdi>، وبعد التحديث صار <bdi dir="ltr"><code>R-Y → R-X</code></bdi> ببيانات الاختبار نفسها.</p>
           <p><strong>شو الحكم؟</strong> ما في مخالفة لترتيب المواعيد. ثبات الترتيب بعد التحديث فشل، حتى لو ما حددنا أي واجب لازم يظهر أول مرة. المقارنة مع العرض الأول تختبر الثبات فقط؛ ما بتثبت إن الترتيب الأول هو الصحيح حسب قاعدة ثانية.</p>
           <p>إذا شرط الثبات مش متفق عليه، سجّل التبدّل كملاحظة بدل ما تعتبره فشلًا. وإذا تغيّرت البيانات بين العرضين أو ما تحققت إنها نفسها، سجّل إن فحص الثبات ما اكتمل. هذا مثال توثيق، مش فحصًا شغّلناه على مشروعك.</p>
+          <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لقالب توثيق ثبات الترتيب</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="qa-proof-sort-direction">
           <h3 id="qa-proof-sort-direction">زر الفرز صار «الأبعد أولًا». هل الصفوف تبدّلت؟</h3>
