@@ -750,3 +750,31 @@ test('fallback acknowledgment does not meet a missed primary-route delivery goal
     await context.close();
   }
 });
+
+test('the final request latency is not the learner wait across linked attempts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-latency');
+    const summary = page.locator('#incident-example-latency');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'آخر طلب ردّ بسرعة. قديش انتظر الطالب من أول ضغطة؟', exact: true });
+    await expect(example).toContainText('٥ ثوانٍ من أول ضغطة لظهور التأكيد');
+    await expect(example).toContainText('فشل شرط الزمن رغم ظهور رسالة نجاح بالنهاية');
+    await expect(example).toContainText('ما تجمع المدد بالتخمين');
+    await expect(example).toContainText('ما بيثبت عدد السجلات المحفوظة');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الانتظار من أول ضغطة', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-runbook-worksheet');
+    const sheet = page.locator('#incident-runbook-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/٥ ثوانٍ من أول ضغطة/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
