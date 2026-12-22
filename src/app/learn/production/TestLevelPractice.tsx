@@ -353,6 +353,7 @@ export function TestLevelPractice() {
           <p>احتفظ بالتقرير الأول، وشغّل الحالات المتبقية بتجهيز مستقل إذا ممكن. سجّل النتائج الجديدة تحت تشغيل منفصل، ولا تغيّر نتيجة التشغيل الأول. إعادة الحالات لسه مقترحة، مش منفّذة في المثال.</p>
         </section>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب تسجيل الحالة اللي ما انشغّلت</a>
+        <a href="/learn/production/18#release-exercise-excluded-journey" className={`${styles.secondary} no-print mt-2`}>طبّق نتيجة الاختبار المستبعَد على قرار الإصدار</a>
         <BackToQaExamples id="qa-proof-test-not-run" />
       </details>
       <details className={styles.releaseAnswer}>

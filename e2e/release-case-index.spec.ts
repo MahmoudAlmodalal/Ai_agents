@@ -1067,3 +1067,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the excluded release test links directly to QA evidence and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 780 } });
+    try {
+      const page = await context.newPage();
+      const release = '/learn/production/18#release-exercise-excluded-journey';
+      await page.goto(release);
+      const card = page.locator('#release-exercise-excluded-journey').locator('..');
+      await card.locator('summary').press('Enter');
+      const qa = card.getByRole('link', { name: 'راجع كيف توثّق اختبارًا ما انشغّل', exact: true });
+      expect((await qa.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await qa.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-proof-test-not-run');
+      const summary = page.locator('#qa-proof-test-not-run');
+      await expect(summary).toBeFocused();
+      const details = summary.locator('..');
+      if (!javaScriptEnabled && await details.getAttribute('open') === null) await summary.press('Enter');
+      const back = details.getByRole('link', { name: 'طبّق نتيجة الاختبار المستبعَد على قرار الإصدار', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(release);
+      await expect(page.locator('#release-exercise-excluded-journey')).toBeFocused();
+      await expect(card.locator('details')).not.toHaveAttribute('open');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

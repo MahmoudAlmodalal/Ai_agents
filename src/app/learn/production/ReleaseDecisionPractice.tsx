@@ -122,6 +122,7 @@ export function ReleaseDecisionPractice() {
           <details className={styles.releaseAnswer}>
             <summary aria-label={`راجع القرار: ${item.title}`}>راجع القرار</summary>
             <p><strong>{item.decision}</strong> {item.reasoning}</p>
+            {item.id === 'release-exercise-excluded-journey' && <a href="/learn/production/15#qa-proof-test-not-run" className={`${styles.secondary} no-print mt-2`}>راجع كيف توثّق اختبارًا ما انشغّل</a>}
           </details>
           <a href={`#${item.id}-shortcut`} className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار الحالة</a>
         </li>)}
