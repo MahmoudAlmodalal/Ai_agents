@@ -445,8 +445,31 @@ for (const javaScriptEnabled of [true, false]) {
       await page.keyboard.press('Tab');
       await expect(production).toBeFocused();
       await expect(production).toBeInViewport();
+      const ranges = index.getByRole('list', { name: 'اقفز لنطاق الأرقام' }).getByRole('link');
+      await expect(ranges).toHaveCount(6);
       await page.keyboard.press('Tab');
-      await expect(links.first()).toBeFocused();
+      await expect(ranges.first()).toBeFocused();
+      const expectedRanges = ['01–10', '11–20', '21–30', '31–40', '41–50', '51–58'];
+      for (const [i, range] of expectedRanges.entries()) {
+        const shortcut = ranges.nth(i);
+        const start = range.slice(0, 2);
+        await expect(shortcut).toHaveAccessibleName(`انتقل إلى الأرقام ${range}`);
+        await expect(shortcut.locator('bdi')).toHaveAttribute('dir', 'ltr');
+        const box = (await shortcut.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL(`/learn#learn-numbered-topic-${start}`);
+        const target = links.nth(i * 10);
+        await expect(target).toBeFocused();
+        await expect(target).toBeInViewport();
+        await page.keyboard.press('Tab');
+        await expect(links.nth(i * 10 + 1)).toBeFocused();
+      }
+      const returnToRanges = index.getByRole('link', { name: 'ارجع لاختصارات الأرقام', exact: true });
+      await returnToRanges.press('Enter');
+      await expect(index.getByRole('heading', { name: 'اقفز لنطاق الأرقام' })).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(ranges.first()).toBeFocused();
       await expect(links.first()).toHaveAccessibleName(/^الموضوع 01\s*: .+/);
       const canonical = await page.locator('a[id^="overview-topic-"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
       const numbered = await links.evaluateAll(nodes => nodes.map(node => ({

@@ -42,6 +42,9 @@ const starterFileLessons = [
   { file: 'qa-evidence.md', type: 'worksheet', href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), purpose: 'فتح قالب المحاضرة ١٥ لتوثيق فحص واحد' },
 ] as const;
 
+const numberedTopicAnchor = (number: string) => `learn-numbered-topic-${number}`;
+const NUMBERED_RANGE_SIZE = 10;
+
 function StageDeliverable({ text }: { text: string }) {
   // Only a real document path is code. Keep learner-facing prose in RTL and
   // isolate the English filename or technical terms instead of flipping the row.
@@ -60,6 +63,10 @@ export default function LearnOverviewPage() {
   const topics = getAllTopics();
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const topicCount = topics.length;
+  const numberedRanges = topics.flatMap((topic, index) => index % NUMBERED_RANGE_SIZE === 0 ? [{
+    start: topic.number,
+    end: topics[Math.min(index + NUMBERED_RANGE_SIZE, topicCount) - 1].number,
+  }] : []);
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-3 sm:px-6 lg:px-8 py-8 sm:py-12" dir="rtl">
       <div className="max-w-6xl mx-auto">
@@ -125,14 +132,24 @@ export default function LearnOverviewPage() {
               <p className="px-1 text-sm leading-6 text-[var(--text-muted)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
               <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} aria-describedby="learn-numbered-lecture-scope" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
               <p id="learn-numbered-lecture-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">مثال: الموضوع ٢٠ عن جرد الشاشات، والمحاضرة ٢٠ عن يوم العرض. اختَر الفهرس حسب نوع الرقم.</p>
-              <ol className="mt-2 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
+              <h3 id="learn-numbered-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 rounded-md px-1 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقفز لنطاق الأرقام</h3>
+              <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">الاختصار بيوصّلك لأول رقم في النطاق هون، بدون ما يفتح الدرس.</p>
+              <ul aria-labelledby="learn-numbered-ranges" className="mt-1 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                {numberedRanges.map(({ start, end }) => <li key={start} className="min-w-0">
+                  <a href={`#${numberedTopicAnchor(start)}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <span className="sr-only">انتقل إلى الأرقام </span><bdi dir="ltr">{start}–{end}</bdi>
+                  </a>
+                </li>)}
+              </ul>
+              <ol className="mt-3 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
                 {topics.map(topic => <li key={topic.slug} className="min-w-0">
-                  <a href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <a id={numberedTopicAnchor(topic.number)} href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] scroll-mt-28 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi>
                     <span className="sr-only">: {topic.title}</span>
                   </a>
                 </li>)}
               </ol>
+              <a href="#learn-numbered-ranges" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأرقام</a>
             </nav>
           </details>
 
