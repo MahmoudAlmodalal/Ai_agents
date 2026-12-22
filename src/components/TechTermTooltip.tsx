@@ -173,9 +173,9 @@ export const TechTermTooltip: React.FC<TechTermTooltipProps> = ({
           setMode(current => current === 'open' ? 'closed' : 'open');
         }}
         onKeyDown={(event) => {
-          if (interactive && event.key === ' ' && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-          }
+          if (!interactive || event.nativeEvent.isComposing) return;
+          // Closing by Enter restores focus here before that key is released.
+          if (event.key === ' ' || (event.key === 'Enter' && event.repeat)) event.preventDefault();
         }}
         onKeyUp={(event) => {
           if (interactive && event.key === ' ' && !event.nativeEvent.isComposing) {

@@ -1035,3 +1035,35 @@ test('a term definition closes when scrolling leaves its trigger offscreen witho
   await expect(dialog).toHaveCount(0);
   await expect(term).toBeFocused();
 });
+
+test('held Enter after dismissing a term definition does not reopen it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/');
+  const term = page.locator('.home-lesson-card').getByRole('button', { name: 'MVP', exact: true }).first();
+  const dialog = page.getByRole('dialog', { name: /MVP/ });
+  await expect(term).toHaveAttribute('aria-expanded', 'false');
+  await term.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'إغلاق التلميح' })).toBeFocused();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(dialog).toHaveCount(0);
+    await expect(term).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await expect(term).toHaveAttribute('aria-expanded', 'false');
+    await expect(term).toBeFocused();
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(term).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(dialog).toBeFocused();
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
