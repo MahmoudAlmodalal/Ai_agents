@@ -26,6 +26,7 @@ export function IncidentRunbookTemplate() {
         <a href={`#${INCIDENT_COVERAGE_EXAMPLE_ID}`} className={styles.secondary}>ارجع لمثال تغطية القياس</a>
         <a href={`#${INCIDENT_VISIBILITY_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال غياب قياس العرض في المتصفح</a>
         <a href="#incident-example-recovery-consecutive" className={styles.secondary}>راجع مثال فترتين قبل إغلاق الحادث</a>
+        <a href="#incident-recovery-client-builds" className={styles.secondary}>راجع مثال التعافي لكل نسخة واجهة</a>
       </div>
     </section>
   </details>;

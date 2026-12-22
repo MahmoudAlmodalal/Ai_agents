@@ -316,6 +316,14 @@ test('equal total traffic does not prove recovery during the required peak', asy
     await expect(source).toHaveValue(/إذا اشترط التعافي حجمًا في وقت الذروة: .*إجمالي كل فترة وتوزيع المحاولات داخلها/);
     await expect(source).toHaveValue(/إذا شمل التعافي أكثر من نسخة واجهة مدعومة:.*العدد والفشل والحدّ لكل نسخة/);
     await expect(source).not.toHaveValue(/١٢٠|٦٠ \+ ٦٠/);
+    const versions = panel.getByRole('link', { name: 'راجع مثال التعافي لكل نسخة واجهة', exact: true });
+    expect((await versions.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await versions.press('Enter');
+    await expect(page).toHaveURL('/learn/production/19#incident-recovery-client-builds');
+    await expect(page.locator('#incident-recovery-client-builds')).toBeFocused();
+    await builds.getByRole('link', { name: 'افتح قالب توثيق التعافي لكل نسخة', exact: true }).press('Enter');
+    await expect(worksheet).toBeFocused();
+    await expect(details).toHaveAttribute('open', '');
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       panel.getByRole('link', { name: 'تنزيل القالب: runbook.md' }).press('Enter'),
