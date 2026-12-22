@@ -818,3 +818,28 @@ test('canceling an unconfirmed attachment replacement keeps the original relatio
     await context.close();
   }
 });
+
+test('the save example validates a whitespace-only title after applying the explicit trim rule', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#integration-review-template');
+    const sheet = page.locator('#integration-review-template');
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const example = page.getByRole('region', { name: 'العنوان فيه أحرف مسافة فقط. هل يُقبل كعنوان؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('␠␠␠');
+    await expect(example).toContainText('المتوقّع رفضه برسالة واضحة وعدم إنشاء سجل');
+    await expect(example).toContainText('العنوان الثاني متوقّع ينحفظ بقيمة «قراءة»');
+    await expect(example).toContainText('فحص الحفظ ما انشغّل');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق العنوان بعد التحويل', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/14#integration-review-template');
+    await expect(sheet).toBeFocused();
+    await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/␠␠␠/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
