@@ -696,3 +696,28 @@ test('known failures with unknown device class remain in the total', async ({ br
     await context.close();
   }
 });
+
+test('final save success does not close an incident when one operation produced two records', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-close');
+    const close = page.locator('#incident-example-close');
+    if (await close.locator('..').getAttribute('open') === null) await close.press('Enter');
+    const example = page.getByRole('region', { name: 'كل عملية انتهت برسالة نجاح. هل حفظنا مرة واحدة لكل عملية؟', exact: true });
+    await expect(example).toContainText('٢٠ من ٢٠ ظهر إلها تأكيد نهائي، لكن عملية واحدة من ٢٠ أنشأت سجلّين');
+    await expect(example).toContainText('ما نغلق الحادث لأن شرط عدم التكرار فشل');
+    await expect(example).toContainText('بدون مطابقة لكل عملية، سجّل الاشتباه');
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-71', 'HW-72', 'OP-17']);
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق التعافي بدون تكرار' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const target = page.locator('#incident-runbook-worksheet');
+    await expect(target).toBeFocused();
+    if (await target.locator('..').getAttribute('open') === null) await target.press('Enter');
+    await expect(target.locator('..').getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/HW-71|HW-72|OP-17/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
