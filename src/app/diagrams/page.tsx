@@ -18,6 +18,7 @@ const diagramExampleLinks = [
   ['diagram-guide-active-versus-total', 'سجل الطلبات ولا حدّ النشط منها؟'],
   ['diagram-guide-undocumented-clock', 'مهلة بدايتها مش موثّقة'],
   ['diagram-guide-role-or-flow', 'مين بيعمل الإجراء؟ ولا كيف بيمشي؟'],
+  ['diagram-guide-two-roles', 'نفس الشخص يقدّم طلب ويراجع طلبات'],
   ['diagram-guide-domain-or-class', 'مفاهيم الاستعارة ولا مسؤوليات الكود؟'],
   ['diagram-guide-type-or-unit', 'طلب نوع الكاميرا ولا تعيين قطعة محدّدة؟'],
   ['diagram-guide-unconfirmed-save', 'الصف ظهر قبل تأكيد الحفظ'],
@@ -213,6 +214,26 @@ export default function DiagramsPage() {
               <p><strong>في <bdi dir="ltr">User Flow</bdi>:</strong> ارسم المسارين: يظهر تأكيد الإلغاء للطلب الأول، ويظهر سبب عدم السماح للطلب الموافق عليه. الرسم يوضح شو المفروض يصير؛ ما بيثبت إن التطبيق نفّذه.</p>
             </div>
           </details>
+          <BackToDiagramExamples />
+        </section>
+
+        <section aria-labelledby="diagram-guide-two-roles" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)] sm:p-5">
+          <h2 id="diagram-guide-two-roles" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نفس الشخص طالب ومساعد مختبر. هل نرسمه بدور واحد؟</h2>
+          <p className="mt-2"><strong>مثال تدريبي من BorrowHub:</strong> الطالب «أ» بيقدّم طلب استعارة لنفسه، وبوقت آخر بيساعد المختبر بمراجعة طلبات. المهم في مخطط <bdi dir="ltr">Use Case</bdi> هو الدور اللي بيؤدّيه في كل تفاعل، مش اسم الشخص أو عدد حساباته.</p>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]">ارسم الدورين</dt>
+              <dd>اربط «طالب» بتقديم طلب، و«مراجع» بمراجعة الطلبات وفق القاعدة المعتمدة. كون الشخص نفسه ممكن يقوم بالدورين ما يعني إن كل طالب مراجع، ولا إن المصمّم لازم ينشئ حسابين لنفس الشخص.</dd>
+            </div>
+            <div className="rounded-xl border border-[var(--border-color)] p-3">
+              <dt className="font-bold text-[var(--text-main)]">افصل قرار مراجعة الطلب الشخصي</dt>
+              <dd>هل المراجع يقدر يراجع طلبًا قدّمه بنفسه؟ خلّيها نقطة قرار لحد ما صاحب القاعدة يحسمها. وبعد اعتمادها، خلّي اختبار الطالب يفرّق بين طلبه وطلب شخص آخر، بدل الاكتفاء بتجربة طلب واحد. الرسم مش دليل إن التطبيق نفّذ القاعدة.</dd>
+            </div>
+          </dl>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <a href="#diagram-guide-use-case" className={exampleLinkClass}>راجع مدخلات مخطط حالات الاستخدام</a>
+            <a href="/templates#starter-decisions-log" className={exampleLinkClass}>افتح سجل قرار مراجعة الطلب الشخصي</a>
+          </div>
           <BackToDiagramExamples />
         </section>
 

@@ -713,3 +713,28 @@ test('an interactive diagram learner can read explanations and return to both un
   await expect(page).toHaveURL('/learn/diagram-lab#diagram-choice-title');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('a person acting in two roles does not resolve self-review by diagram alone', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/diagrams#diagram-guide-example-index');
+    const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط', exact: true });
+    const link = index.getByRole('link', { name: 'نفس الشخص يقدّم طلب ويراجع طلبات', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/diagrams#diagram-guide-two-roles');
+    const example = page.getByRole('region', { name: 'نفس الشخص طالب ومساعد مختبر. هل نرسمه بدور واحد؟', exact: true });
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example).toContainText('ما يعني إن كل طالب مراجع');
+    await expect(example).toContainText('خلّيها نقطة قرار');
+    await expect(example).toContainText('الرسم مش دليل إن التطبيق نفّذ القاعدة');
+    await expect(example.getByRole('link', { name: 'راجع مدخلات مخطط حالات الاستخدام' })).toHaveAttribute('href', '#diagram-guide-use-case');
+    await example.getByRole('link', { name: 'افتح سجل قرار مراجعة الطلب الشخصي' }).press('Enter');
+    await expect(page).toHaveURL('/templates#starter-decisions-log');
+    await expect(page.locator('#starter-decisions-log')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
