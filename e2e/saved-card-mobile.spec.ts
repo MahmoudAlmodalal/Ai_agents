@@ -74,7 +74,13 @@ test('long saved titles and offline actions fit phones, tablets and desktop', as
   await expect(versionHelp.locator('..').locator('dl')).toBeVisible();
   await expect(versionHelp.locator('..')).toContainText('فتح الدرس ما بيستبدلها');
   await expect(versionHelp.locator('..')).toContainText('بتقدر تكمّل بالنسخة المحفوظة');
+  const interrupted = versionHelp.locator('..').getByText('مثال لو انقطع التحديث:', { exact: true }).locator('..');
+  await expect(interrupted).toBeVisible();
+  await expect(interrupted.locator('bdi[dir="ltr"]')).toHaveText(['3', '4', '3', '4']);
+  await expect(interrupted).toContainText('ارجع لبطاقة الدرس وشوف شو بتعرض كإصدار محفوظ');
+  await expect(interrupted).toContainText('مش تأكيد إنها انحفظت');
   await versionHelp.press('Enter');
+  await expect(interrupted).toBeHidden();
   await expect(versionHelp.locator('..').locator('dl')).toBeHidden();
 
   const card = title.locator('xpath=ancestor::article[1]');
