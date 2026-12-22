@@ -476,7 +476,7 @@ for (const javaScriptEnabled of [true, false]) {
       const panel = summary.locator('..');
       const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل' });
       const entries = index.getByRole('link');
-      await expect(entries).toHaveCount(7);
+      await expect(entries).toHaveCount(8);
       for (const [position, row] of (await entries.all()).entries()) {
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const target = (await row.getAttribute('href'))!;
@@ -485,6 +485,12 @@ for (const javaScriptEnabled of [true, false]) {
         const heading = page.locator(target);
         await expect(heading).toBeFocused();
         const example = heading.locator('..');
+        if (target === '#save-cached-other-record') {
+          await expect(heading).toBeInViewport();
+          await expect(example).toContainText('موعد الأول مش بديل عنه');
+          await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-81', 'HW-82']);
+          await expect(page.locator('#save-read-unavailable').locator('..')).toHaveAttribute('open', '');
+        }
         if (target === '#integration-normalized-title') {
           await expect(example.locator('dl bdi code')).toHaveText(['␠Read␠␠chapter␠', 'Read␠␠chapter', 'Read␠chapter']);
           await expect(example).toContainText('القراءة خالفت الشرط رغم نجاح ردّ الحفظ');

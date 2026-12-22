@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_OTHER_CACHED_RECORD_INDEX_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
@@ -135,12 +135,13 @@ export function SavePreviewPractice() {
           <a href="/learn/production/17#clean-start-browser-storage" className={styles.secondary}>قارن حفظ المتصفح والخادم في المحاضرة ١٧</a>
         </div>
       </section>
-      <section className={styles.traceTakeaways} aria-labelledby="save-cached-other-record">
-        <h3 id="save-cached-other-record">طيب لو القيمة القديمة لسجل غير اللي فتحته؟</h3>
+      <section className={styles.traceTakeaways} aria-labelledby={SAVE_OTHER_CACHED_RECORD_ID}>
+        <h3 id={SAVE_OTHER_CACHED_RECORD_ID} tabIndex={-1} className={styles.jumpTarget}>طيب لو القيمة القديمة لسجل غير اللي فتحته؟</h3>
         <p><strong>مثال افتراضي مستقل:</strong> آخر قراءة ناجحة كانت للواجب <RequestId value="HW-81" /> وموعده الاثنين. الطالب فتح الواجب <RequestId value="HW-82" />، وقراءته تعذّرت. ما بنعرف موعد الواجب الثاني، وموعد الأول مش بديل عنه.</p>
         <p>على شاشة الواجب الثاني اعرض «تعذّرت قراءة هذا الواجب» بدل تعبئة حقوله من الواجب الأول. إذا رجع الطالب للأول، ممكن يشوف قيمته تحت تسمية «آخر قراءة ناجحة»، إذا كانت ما زالت متاحة ومسموحًا له يشوفها.</p>
         <p>في قالبك، سجّل معرّف السجل اللي قرأته قبل العطل ومعرّف السجل المطلوب هلق. تعذّر القراءة مش سجلًا غير موجود. ما تعِد إرسال حفظ بسبب بقاء قيمة قديمة؛ قراءة الواجب الثاني بعد رجوع الخدمة لم تُنفّذ في المثال.</p>
         <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.secondary} no-print`}>وثّق معرّفي السجلين ومصدر القراءة</a>
+        <a href={`#${SAVE_OTHER_CACHED_RECORD_INDEX_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لنفس المثال في فهرس القالب</a>
       </section>
       <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق تعذّر القراءة</a>
     </details>

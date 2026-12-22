@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -12,6 +12,7 @@ const integrationExampleIndex = [
   ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
   ['integration-save-accepted-not-complete', 'استلام الطلب قبل اكتمال الحفظ'],
   ['integration-normalized-title', 'النص تغيّر عند الحفظ: هل هذا مسموح؟'],
+  [SAVE_OTHER_CACHED_RECORD_ID, 'القيمة القديمة لسجل مختلف'],
 ] as const;
 
 const exampleEntryId = (target: string) => `integration-entry-${target}`;
