@@ -218,9 +218,38 @@ test('all workshop marks leave an evidence review, not a readiness claim, in the
   await expect(preview).toHaveValue(/إعادة الحفظ بعد التحديث لم تُفحص/);
   await expect(preview).toHaveValue(/كل الخطوات عليها علامة ذاتية\. راجع دليل آخر تجربة وما لم يُفحص قبل التسليم/);
   await expect(preview).not.toHaveValue(/خطوة الاستئناف المقترحة حسب العلامات الظاهرة:/);
+  await expect(panel.getByRole('link', { name: /^افتح خطوة الاستئناف:/ })).toHaveCount(0);
   const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'تنزيل الملخّص النصي' }).press('Enter')]);
   const parts: Uint8Array[] = [];
   for await (const part of await file.createReadStream()) parts.push(part);
   expect(Buffer.concat(parts).toString('utf8')).toBe(await preview.inputValue());
   expect(await page.evaluate(key => localStorage.getItem(key), key)).toBe(record);
+});
+
+test('the snapshot resumes the first unmarked prompt without marking or saving it', async ({ page }) => {
+  const { workshop, remember, summary, panel } = await openWorkshop(page);
+  const note = workshop.getByRole('textbox', { name: 'آخر خطوة أنجزتها', exact: true });
+  await note.fill('مثال مسودة: وصفت المشكلة');
+  await workshop.getByRole('button', { name: 'تحققت من النتيجة، كمّل', exact: true }).press('Enter');
+  await summary.press('Enter');
+  const resume = panel.getByRole('link', { name: 'افتح خطوة الاستئناف: ٢. حدّد أول نسخة صغيرة', exact: true });
+  await expect(resume).toHaveAccessibleDescription(/ما بيغيّر النص ولا بيسجّل تحقق/);
+  expect((await resume.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const target = workshop.locator('#step-scope');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await resume.press('Enter');
+    await expect(page).toHaveURL('/learn/production/start#step-scope');
+    await expect(target).toBeFocused();
+    await expect(target).toBeInViewport();
+    await expect(target.locator('..').getByRole('textbox', { name: 'نص البرومبت', exact: true })).toHaveValue(/مثال مسودة: وصفت المشكلة/);
+    if (!attempt) {
+      await target.press('Enter');
+      await expect(target.locator('..')).not.toHaveAttribute('open', '');
+    }
+  }
+  await expect(remember).not.toBeChecked();
+  await expect(workshop.getByRole('progressbar')).toHaveAttribute('value', '1');
+  await expect(note).toHaveValue('مثال مسودة: وصفت المشكلة');
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents:beginner-workshop:v1'))).toBeNull();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
