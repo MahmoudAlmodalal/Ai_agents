@@ -841,7 +841,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 {`المعروض: ${matchedTopics.length} من ${savedTopics.length}${readStatus !== 'ready' ? ' · القائمة غير مكتملة' : ''}`}
                 {searchTerm && readableMatches.length < matchedTopics.length &&
                   <span className="mt-1 block leading-6">{readableMatches.length === 0
-                    ? 'في نتائج مطابقة، بس ما في منها نسخة جاهزة للقراءة. أعد الفحص من هون عشان تتأكد.'
+                    ? 'في عناوين مطابقة من آخر بيانات محفوظة، بس ما في منها نسخة جاهزة للقراءة. أعد الفحص بدون مسح البحث؛ هذا مش دليل إن النسخ انحذفت.'
                     : `الجاهز للقراءة من النتائج: ${readableMatches.length} من ${matchedTopics.length}.`}</span>}
               </>}
             </p>
@@ -911,6 +911,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             <h2 className="font-bold text-[var(--text-main)]">
               {readStatus === 'ready' ? 'ما في درس محفوظ مطابق' : 'ما في درس مطابق في القائمة المتاحة'}
             </h2>
+            {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
             <button
               ref={noMatchReset}
