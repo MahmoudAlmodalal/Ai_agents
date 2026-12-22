@@ -10,6 +10,7 @@ const integrationExampleIndex = [
   ['integration-archived-during-edit', 'أُرشف الواجب أثناء تعديل مسودته'],
   ['integration-optional-date', 'تعديل العنوان مع إبقاء الموعد'],
   ['integration-no-content-edit', 'نجاح التعديل بردّ بلا جسم'],
+  ['integration-save-accepted-not-complete', 'استلام الطلب قبل اكتمال الحفظ'],
   ['integration-normalized-title', 'النص تغيّر عند الحفظ: هل هذا مسموح؟'],
 ] as const;
 
@@ -125,17 +126,18 @@ export function IntegrationReviewTemplate() {
         <div><dt>اقرأ نفس السجل بدل إعادة الكتابة</dt><dd>لا تعِد إرسال التعديل لمجرد ظهور الرسالة. من بيئة اختبار معزولة، اقرأ الواجب بمعرّفه للتأكد من عنوانه، وافحص شو ظهر بالقائمة بعد ما الواجهة تعاملت مع الرد بشكل صحيح. إذا القراءة تعذّرت، سجّل إن القيمة النهائية غير مؤكّدة بالفحص.</dd></div>
       </dl>
       <p>إذا عقد مشروعك يتوقّع ردًّا بجسم مختلف، دوّن مخالفة العقد بدل افتراض إن كل تعديل لازم يرجع <bdi dir="ltr"><code>204</code></bdi>. هذا تصميم فحص، وقراءة السجل المقترحة لم تُنفّذ.</p>
-      <section className={styles.traceTakeaways} aria-labelledby="integration-save-accepted-not-complete">
-        <h4 id="integration-save-accepted-not-complete">الخدمة ردّت «استلمنا الطلب». هل انحفظ الواجب؟</h4>
-        <p><strong>مثال افتراضي مستقل:</strong> عقد مشروع التدريب يفصل بين استلام طلب الحفظ وبين اكتماله. الخدمة رجّعت معرّف طلب وأكدت إنّه بانتظار المعالجة. قراءة حالة نفس الطلب رجّعت «بانتظار المعالجة» أيضًا. ما شفنا نتيجة نهائية أو سجلًا محفوظًا مرتبطًا بالمحاولة.</p>
-        <p>سجّل «الطلب مستلَم؛ الحفظ لم يتأكّد». ردّ الاستلام مش مثل غياب الرد، لكنه مش تأكيد حفظ. خلّي حالة الانتظار واضحة ولا تعِد إرسال الطلب تلقائيًا. إذا انتهت مهلة المتابعة بلا نتيجة نهائية، سجّل إن النتيجة غير مؤكّدة ضمن المهلة، مش إن الخدمة رفضت الحفظ.</p>
-        <p>في بيئة اختبار، اربط الرد والمتابعة بمعرّف الطلب نفسه، وإذا أكدت الخدمة الاكتمال افحص قيمة السجل بقراءة منفصلة. فحص الاكتمال والقراءة لم يُنفّذ في المثال.</p>
-      </section>
       <div className={styles.evidenceSheetActions}>
         <a href="/glossary#term-http-204" className={styles.secondary}>اقرأ تعريف نجاح بلا محتوى</a>
         <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.5" className={styles.secondary}>راجع مرجع HTTP للرد 204</a>
       </div>
       <ReturnToExample target="integration-no-content-edit" />
+    </section>
+    <section className={styles.traceTakeaways} aria-labelledby="integration-save-accepted-not-complete">
+      <h3 id="integration-save-accepted-not-complete" tabIndex={-1} className={styles.jumpTarget}>الخدمة ردّت «استلمنا الطلب». هل انحفظ الواجب؟</h3>
+      <p><strong>مثال افتراضي مستقل:</strong> عقد مشروع التدريب يفصل بين استلام طلب الحفظ وبين اكتماله. الخدمة رجّعت معرّف طلب وأكدت إنّه بانتظار المعالجة. قراءة حالة نفس الطلب رجّعت «بانتظار المعالجة» أيضًا. ما شفنا نتيجة نهائية أو سجلًا محفوظًا مرتبطًا بالمحاولة.</p>
+      <p>سجّل «الطلب مستلَم؛ الحفظ لم يتأكّد». ردّ الاستلام مش مثل غياب الرد، لكنه مش تأكيد حفظ. خلّي حالة الانتظار واضحة ولا تعِد إرسال الطلب تلقائيًا. إذا انتهت مهلة المتابعة بلا نتيجة نهائية، سجّل إن النتيجة غير مؤكّدة ضمن المهلة، مش إن الخدمة رفضت الحفظ.</p>
+      <p>في بيئة اختبار، اربط الرد والمتابعة بمعرّف الطلب نفسه، وإذا أكدت الخدمة الاكتمال افحص قيمة السجل بقراءة منفصلة. فحص الاكتمال والقراءة لم يُنفّذ في المثال.</p>
+      <ReturnToExample target="integration-save-accepted-not-complete" />
     </section>
     <section className={styles.traceTakeaways} aria-labelledby="integration-archived-during-edit">
       <h3 id="integration-archived-during-edit" tabIndex={-1} className={styles.jumpTarget}>أرشفنا الواجب في تبويب، وفي التبويب الثاني لسه مسودة تعديل</h3>

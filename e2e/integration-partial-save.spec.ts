@@ -187,7 +187,7 @@ test('a bodyless success is distinct from a frontend parse failure in the blank 
   await expect(example).toContainText('لا تعِد إرسال التعديل');
   await expect(example).toContainText('القيمة النهائية غير مؤكّدة بالفحص');
   await expect(example).toContainText('قراءة السجل المقترحة لم تُنفّذ');
-  const accepted = example.getByRole('region', { name: 'الخدمة ردّت «استلمنا الطلب». هل انحفظ الواجب؟' });
+  const accepted = panel.getByRole('region', { name: 'الخدمة ردّت «استلمنا الطلب». هل انحفظ الواجب؟' });
   await expect(accepted).toContainText('الطلب مستلَم؛ الحفظ لم يتأكّد');
   await expect(accepted).toContainText('ردّ الاستلام مش مثل غياب الرد');
   await expect(accepted).toContainText('النتيجة غير مؤكّدة ضمن المهلة');
@@ -476,7 +476,7 @@ for (const javaScriptEnabled of [true, false]) {
       const panel = summary.locator('..');
       const index = panel.getByRole('navigation', { name: 'أمثلة داخل قالب التكامل' });
       const entries = index.getByRole('link');
-      await expect(entries).toHaveCount(6);
+      await expect(entries).toHaveCount(7);
       for (const [position, row] of (await entries.all()).entries()) {
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const target = (await row.getAttribute('href'))!;
@@ -489,6 +489,10 @@ for (const javaScriptEnabled of [true, false]) {
           await expect(example.locator('dl bdi code')).toHaveText(['␠Read␠␠chapter␠', 'Read␠␠chapter', 'Read␠chapter']);
           await expect(example).toContainText('القراءة خالفت الشرط رغم نجاح ردّ الحفظ');
           await expect(example).toContainText('بدون تعديل النصّين داخل الاختبار');
+        }
+        if (target === '#integration-save-accepted-not-complete') {
+          await expect(example).toContainText('الطلب مستلَم؛ الحفظ لم يتأكّد');
+          await expect(example).not.toContainText('204 No Content');
         }
         if (target === '#integration-archived-during-edit') {
           await expect(example).toContainText('الطلب انرفض لأن الواجب مؤرشف');
