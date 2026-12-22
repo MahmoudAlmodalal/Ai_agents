@@ -1103,3 +1103,23 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('an owner preview does not establish reviewer access or a completed feature check', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18#release-observed-build');
+    const summary = page.locator('#release-observed-build');
+    await expect(summary).toBeFocused();
+    if ((await summary.locator('..').getAttribute('open')) === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'المعاينة فتحت عند صاحب المشروع. هل المراجع بقدر يفحصها؟', exact: true });
+    await expect(example.locator('bdi')).toHaveText('REV-B');
+    await expect(example).toContainText('وصول المراجع لم يُتحقّق منه؛ ما شاف التطبيق ولا جرّب رحلة الحفظ');
+    await expect(example).toContainText('خلّي مراجعة النسخة «معلّقة»');
+    await expect(example).toContainText('ولا تفتح الرابط للعامة من غير إذن');
+    await expect(example).toContainText('صفحة الدخول ما بتثبت إن البناء فشل');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
