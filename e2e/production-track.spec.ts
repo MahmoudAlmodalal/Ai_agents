@@ -1589,6 +1589,11 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example).toContainText('ما تجمع نجاح المحاولتين وتعتبره دليلًا على حالة ثالثة');
       await expect(example.getByText(/خلّي تفعيل الميزة معلّق/)).toBeVisible();
       await expect(example.getByText(/ما بحذف الواجبات اللي انحفظت قبل الإطفاء/)).toBeVisible();
+      const boundary = example.getByRole('region', { name: 'الميزة لمجموعة تجريبية. شو ظهر للطالب اللي برّاها؟', exact: true });
+      await expect(boundary).toContainText('الحفظ الجماعي نجح بالقراءة بعد الحفظ');
+      await expect(boundary).toContainText('شرط إخفاء الزر فشل');
+      await expect(boundary).toContainText('الحفظ الجماعي والحفظ الفردي لم يُفحصا');
+      await expect(boundary).toContainText('ظهور الزر ما بيثبت إن الخدمة بتقبل طلب الحفظ');
       const worksheetLink = example.getByRole('link', { name: 'سجّل الدور والإعداد مع نتيجة الفحص' });
       expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await worksheetLink.press('Enter');
@@ -1598,6 +1603,8 @@ for (const javaScriptEnabled of [true, false]) {
       const field = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
       await expect(field).toHaveValue(/إعداد تفعيل.*أي مسار جُرّب، وما ظلّ غير مفحوص/);
       await expect(field).toHaveValue(/دور الحساب الاصطناعي \+ حالة التفعيل \+ المسار الفعلي \+ المتوقع والمشاهَد \+ مرجع الدليل/);
+      await expect(field).toHaveValue(/لكل ميزة محصورة في مجموعة:.*مجموعة الحساب الاصطناعي.*الإعداد المطبّق أو غير مؤكّد.*ظهور الإجراء والحفظ في كل مسار/);
+      await expect(field).not.toHaveValue(/شرط إخفاء الزر فشل/);
       await expect(field).not.toHaveValue(/الحفظ الجماعي/);
       const [file] = await Promise.all([
         page.waitForEvent('download'),
