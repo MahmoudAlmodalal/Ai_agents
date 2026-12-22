@@ -10,6 +10,7 @@ import {
   ToolVerificationStatus,
 } from '@/src/data/course-tool-guide';
 import { normalizeArabic } from '@/src/utils/searchUtils';
+import { NO_MODEL_DECISION_PATH } from '@/src/lib/productionAnchors';
 import { ToolSearchPhrase } from './ToolSearchPhrase';
 import { ToolsSearchReturn } from './ToolsSearchReturn';
 import { ResultCardIndex, resultCardFocusClass, resultCardIndexEntryId, resultCardLinkClass } from './ResultCardIndex';
@@ -135,6 +136,18 @@ export default function CourseToolsGuide({
           <p className="mt-2"><strong>شو بيثبت الفرق؟</strong> إذا أضفت معيار «الطلب الناقص ما بيوصل للمراجعة»، قراءة الفرق بتأكد إن العبارة دخلت بالوثيقة. ما بتأكد سلوك التطبيق. لفحص السلوك، جرّب طلبًا اصطناعيًا ناقصًا في بيئة اختبار وتحقّق من قائمة المراجع. إذا راجعت الوثيقة بس، اكتب «معيار القبول روجع؛ سلوك التطبيق لم يُفحص».</p>
           <a href="/templates#starter-prd-review" className="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وثّق فرق معيار القبول في مسودة المراجعة</a>
           <a href="/learn/ai-coding-agent" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-2 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الفرق بين المحادثة ووكيل البرمجة</a>
+          <section aria-labelledby="tools-rule-first" className="my-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+            <h2 id="tools-rule-first" className="font-black text-[var(--text-main)]">إذا القاعدة واضحة، جرّبها قبل اختيار وكيل</h2>
+            <p className="mt-1">بدك تعدّ طلبات الاستعارة المكتوب عليها «بانتظار المراجعة»؟ جرّب فلتر الحالة الموجود على مثال تدريبي قبل ما تضيف أداة. الطلب اللي ما إله حالة ظلّ «غير معروف»، مش «بانتظار المراجعة».</p>
+            <dl className="mt-2 grid gap-1">
+              <div><dt className="inline font-bold"><bdi dir="ltr">B-11</bdi>: </dt><dd className="inline">بانتظار المراجعة</dd></div>
+              <div><dt className="inline font-bold"><bdi dir="ltr">B-12</bdi>: </dt><dd className="inline">مقبول</dd></div>
+              <div><dt className="inline font-bold"><bdi dir="ltr">B-13</bdi>: </dt><dd className="inline">الحالة غير معروفة</dd></div>
+            </dl>
+            <p className="mt-2"><strong>المتوقّع:</strong> طلب واحد بانتظار المراجعة، وطلب واحد حالته غير معروفة. جرّب تتأكد من معرّف الصف الظاهر، مش من العدّاد بس. نجاح هالفحص، لو نفّذته، ما بيأكد إن التصدير بيطبّق نفس الفلتر.</p>
+            <p className="mt-1">إذا الفلتر بكفّي للمهمة، ما بتحتاج وكيل. وإذا احتجت تكرارها، وثّق نفس القاعدة قبل ما تأتمتها. المثال مكتوب للتدريب؛ الفحص لم يُنفّذ.</p>
+            <a href={NO_MODEL_DECISION_PATH} className={practiceLinkClass}>راجع كيف توثّق اختيار الحل الأبسط</a>
+          </section>
         </details>
         <Link href="/templates" className="mt-4 inline-block font-bold text-[var(--primary)]">
           القوالب المرجعية وحالة توفرها ←
