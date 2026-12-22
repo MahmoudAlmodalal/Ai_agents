@@ -1105,3 +1105,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`QA separates announcement on submit from hearing field help later (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15');
+      const id = 'qa-proof-field-error-reader';
+      await page.getByRole('link', { name: 'رسالة مرئية ما وصلت عند تصحيح الحقل', exact: true }).press('Enter');
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      const question = page.locator(`#${id}`);
+      const details = question.locator('..');
+      if (!javaScriptEnabled && !await details.evaluate((element: HTMLDetailsElement) => element.open)) await question.press('Enter');
+      await expect(details).toHaveAttribute('open', '');
+      await expect(details.getByText(/سماع سبب الخطأ عند الرجوع للحقل فشل/)).toBeVisible();
+      await expect(details.getByText(/فحص الوصف خطوة تشخيص/)).toBeVisible();
+      await expect(details.getByText(/النطق لم يُفحص/)).toBeVisible();
+      await expect(details.locator('bdi')).toHaveText('aria-describedby');
+      const worksheet = details.getByRole('link', { name: 'افتح قالب توثيق رسالة الخطأ المسموعة', exact: true });
+      expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await worksheet.press('Enter');
+      await expect(page).toHaveURL(/#qa-evidence-worksheet$/);
+      await expect(page.locator('#qa-evidence-worksheet')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

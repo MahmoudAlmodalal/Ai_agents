@@ -39,6 +39,7 @@ const qaExampleGroups = [
   ] },
   { title: 'مراجعة طريقة الاختبار نفسها', examples: [
     ['qa-proof-keyboard-path', 'تفعيل الزر مش فحص الوصول إله'],
+    ['qa-proof-field-error-reader', 'رسالة مرئية ما وصلت عند تصحيح الحقل'],
     ['qa-proof-touch-input', 'عرض الموبايل مش فحص اللمس'],
     ['qa-proof-line-coverage', 'تغطية السطور مش تغطية الفروع'],
     ['qa-proof-weakened-check', 'الاختبار نجح بعد حذف شرط منه'],
@@ -450,6 +451,18 @@ export function TestLevelPractice() {
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق مسار الكيبورد</a>
         <a href="/learn/production/18#release-keyboard-save" className={`${styles.secondary} mt-2`}>شوف أثر فشل رحلة الكيبورد على قرار الإصدار</a>
         <BackToQaExamples id="qa-proof-keyboard-path" />
+      </details>
+      <details className={styles.releaseAnswer}>
+        <summary id="qa-proof-field-error-reader" className={styles.jumpTarget}>رسالة الخطأ ظهرت وانقرأت عند الإرسال. هل الطالب عرف شو يصلّح؟</summary>
+        <p><strong>مثال افتراضي:</strong> في نموذج واجب تجريبي، اتفق الفريق إن الطالب يسمع سبب الخطأ لما يرجع لحقل الموعد وهو لسه غير صالح. بعد الإرسال ظهر النص «الموعد لازم يكون اليوم أو بعده». قارئ الشاشة أعلن الرسالة وقت الإرسال، لكن لما رجع الطالب للحقل بالكيبورد، سمع اسم الحقل والقيمة فقط، بدون سبب الخطأ.</p>
+        <dl className={styles.concepts}>
+          <div><dt>شو نسجّل؟</dt><dd>ظهور الرسالة وإعلانها وقت الإرسال نجحا في هالمثال. سماع سبب الخطأ عند الرجوع للحقل فشل في الحالة المجرّبة. لا تقول «قارئ الشاشة ما قرأ الرسالة إطلاقًا»، ولا تستنتج إن المشكلة نفسها موجودة بكل قارئات الشاشة.</dd></div>
+          <div><dt>كيف نراجع السبب؟</dt><dd>افحص وصف حقل الموعد في شجرة إمكانية الوصول: هل يضمّ رسالة الخطأ الحالية؟ إذا كان الحقل يستخدم <bdi dir="ltr"><code>aria-describedby</code></bdi>، تأكّد إن المعرّف يوصل لنص الخطأ الصحيح، بدون حذف وصف التنسيق المفيد. فحص الوصف خطوة تشخيص، مش تسجيل لما نطق به قارئ الشاشة.</dd></div>
+          <div><dt>كيف نعيد الفحص؟</dt><dd>اكتب موعدًا اصطناعيًا غير صالح، أرسل النموذج، وارجع للحقل بالكيبورد. سجّل القارئ والمتصفح والعبارة اللي سمعتها عند الإرسال وعند الرجوع بشكل منفصل. صحّح الموعد وتأكد إن وصف الحقل ما عاد يعلن الخطأ القديم بعد زواله. إذا فحصت الشجرة بس، اكتب «النطق لم يُفحص».</dd></div>
+        </dl>
+        <p>هذا مثال تدريبي بمتوقّع محدّد؛ ما شغّلنا قارئ شاشة في المثال.</p>
+        <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق رسالة الخطأ المسموعة</a>
+        <BackToQaExamples id="qa-proof-field-error-reader" />
       </details>
       <details className={styles.releaseAnswer}>
         <summary id="qa-proof-touch-input" className={styles.jumpTarget}>ضيّقنا المتصفح. هل هيك جرّبنا اللمس؟</summary>
