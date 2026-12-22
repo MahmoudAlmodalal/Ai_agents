@@ -281,6 +281,11 @@ test('a valid quote from superseded instructions leaves the deadline unconfirmed
       'ما تنسب الخطأ لجلب المصدر أو للنموذج',
       'ما شغّلنا نموذج عليه',
     ]) await expect(answer).toContainText(text);
+    const changed = example.getByRole('region', { name: 'المسودة كانت صحيحة. شو إذا المصدر تغيّر قبل الحفظ؟', exact: true });
+    await expect(changed).toContainText('الثلاثاء طابق المصدر المعتمد وقت الاقتراح');
+    await expect(changed).toContainText('رجّع المسودة للمراجعة قبل أي كتابة');
+    await expect(changed).toContainText('ولا تبدّله للخميس وتحفظه بدون تأكيد جديد');
+    await expect(changed).toContainText('اعتماد المصدر وقت الحفظ غير مؤكّد');
     await example.getByRole('link', { name: 'افتح قالب توثيق نسخة المصدر', exact: true }).press('Enter');
     const worksheet = page.locator('summary#ai-evaluation-worksheet');
     await expect(worksheet).toBeFocused();
@@ -288,7 +293,8 @@ test('a valid quote from superseded instructions leaves the deadline unconfirmed
     if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
     const source = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(source).toHaveValue(/نسخة مصدر الاقتراح:.*النسخة المعتمدة.*اللي ظهرت في الاقتباس.*المرجع غير مؤكّد/);
-    await expect(source).not.toHaveValue(/١٥ يونيو|النسخة ٢/);
+    await expect(source).toHaveValue(/إذا تغيّر المصدر قبل الحفظ:.*النسخة المعتمدة وقت الاقتراح وعند التأكيد.*تأكيد جديد.*القراءة المستقلة/);
+    await expect(source).not.toHaveValue(/١٥ يونيو|النسخة ٢|الثلاثاء طابق المصدر/);
     const [file] = await Promise.all([page.waitForEvent('download'), panel.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter')]);
     expect(readFileSync(await file.path(), 'utf8')).toBe(await source.inputValue());
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
