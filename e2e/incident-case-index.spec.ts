@@ -417,6 +417,10 @@ test('an incident alert has separate trigger, delivery deadline and acknowledgem
     await expect(quiet).toContainText('٤ حالات فشل من ١٠٠ محاولة');
     await expect(quiet).toContainText('شرط التعافي لم يتحقّق في الفترة المقاسة');
     await expect(quiet).toContainText('الفحصان لم يُنفّذا');
+    const gap = answer.getByRole('region', { name: 'آخر ثلاث قراءات فشل. هل كانت ثلاث دقائق متتالية؟', exact: true });
+    await expect(gap.locator('bdi')).toHaveText(['10:00', '10:01', '10:02', '10:03']);
+    await expect(gap).toContainText('أطول سلسلة مؤكّدة دقيقتان؛ شرط التنبيه لم يتحقّق');
+    await expect(gap).toContainText('لا تحوّل القراءة المفقودة لنجاح');
     await answer.getByRole('link', { name: 'افتح قالب توثيق وصول التنبيه' }).press('Enter');
     const sheet = page.locator('#incident-runbook-worksheet');
     const panel = sheet.locator('..');
