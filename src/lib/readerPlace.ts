@@ -1,7 +1,7 @@
 import type { TopicItem } from '@/src/types/topic';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '@/src/data/localLabs';
 import { stripHtml } from '@/src/utils/searchUtils';
-import { REACT_ROW_KEY_PRACTICE, REACT_SEARCH_PRACTICE, READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
+import { FRONTEND_CATALOG_PRACTICE, REACT_ROW_KEY_PRACTICE, REACT_SEARCH_PRACTICE, READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 
 export type ReaderSection = readonly [id: string, label: string];
 
@@ -39,9 +39,11 @@ export function authoredHeadingSections(html: string): ReaderSection[] {
 
 export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
   const sections = [...readerSectionsForTopic(topic, hasLearningActivities), ...authoredHeadingSections(topic.htmlContent)];
-  if (topic.slug === 'react-components-state') {
+  const practices = topic.slug === 'react-components-state' ? [REACT_SEARCH_PRACTICE, REACT_ROW_KEY_PRACTICE]
+    : topic.slug === 'frontend-incremental-implementation' ? [FRONTEND_CATALOG_PRACTICE] : [];
+  if (practices.length) {
     const ids = new Set(Array.from(topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi), match => match[2]));
-    for (const practice of [REACT_SEARCH_PRACTICE, REACT_ROW_KEY_PRACTICE]) {
+    for (const practice of practices) {
       if (!ids.has(practice[0])) sections.push(practice);
     }
   }

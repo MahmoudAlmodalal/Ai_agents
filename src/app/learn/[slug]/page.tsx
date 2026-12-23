@@ -5,6 +5,7 @@ import { BidiText } from '@/src/components/BidiText';
 import { ApplicationChecklist } from '@/src/components/ApplicationChecklist';
 import { SearchReplyPractice } from '@/src/components/SearchReplyPractice';
 import { ReactRowKeyPractice } from '@/src/components/ReactRowKeyPractice';
+import { FrontendCatalogPractice } from '@/src/components/FrontendCatalogPractice';
 import { TopicLearningActivities } from '@/src/components/TopicLearningActivities';
 import { TopicHtmlContent } from '@/src/components/TopicHtmlContent';
 import { ReaderPlacePicker } from '@/src/components/ReaderPlacePicker';
@@ -371,6 +372,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             <TopicHtmlContent key={topic.slug} html={withReaderHeadingTargets(topic.htmlContent, exampleSections, topic.slug)} topic={topic} />
           </section>
           {topic.slug === 'react-components-state' && <><SearchReplyPractice /><ReactRowKeyPractice /></>}
+          {topic.slug === 'frontend-incremental-implementation' && <FrontendCatalogPractice />}
           {exampleSections.length > 0 && (
             <a href={`#${READER_ANCHORS.exampleIndex}`} className={`no-print ${projectActionClass}`}>ارجع لفهرس أمثلة الدرس</a>
           )}

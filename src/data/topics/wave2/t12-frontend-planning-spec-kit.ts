@@ -1155,7 +1155,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
           <h4 class="font-bold text-[var(--text-main)]">1. حالة التحميل (Loading / Skeleton State)</h4>
         </div>
         <p class="text-xs text-[var(--text-muted)] leading-6">
-          استخدام واجهات الهيكل العظمي (Skeleton Loaders) في <code>loading.tsx</code> بدل شاشات الدوران التقليدية (Spinners). تمنع هذه الواجهات القفزات البصرية الفجائية (Layout Shifts) وتمنح المستخدم إحساساً فورياً بسرعة الاستجابة.
+          استخدام واجهات الهيكل العظمي (Skeleton Loaders) في <code>loading.tsx</code> بدل شاشات الدوران التقليدية (Spinners). قد تقلل هذه الواجهات القفزات البصرية إذا حجزت مساحة تناسب المحتوى؛ افحص الانتقال فعليًا ولا تعتبر وجود Skeleton وحده إثباتًا للسرعة.
         </p>
       </div>
 
@@ -1185,7 +1185,7 @@ export const MOCK_EQUIPMENT: Equipment[] = [
           <h4 class="font-bold text-[var(--text-main)]">4. حالة الخطأ (Error Boundary State)</h4>
         </div>
         <p class="text-xs text-[var(--text-muted)] leading-6">
-          معالجة استثناءات العرض في <code>error.tsx</code>، وعرض رسالة خطأ إنسانية مفهومة مع زر "إعادة المحاولة" (Try Again)، مما يضمن بقاء باقي أجزاء الصفحة وشريط التنقل يعمل بسلاسة دون انهيار التطبيق.
+          اعرض رسالة مفهومة مع إجراء قابل لإعادة المحاولة؛ ميّز أخطاء العرض التي يعالجها <code>error.tsx</code> عن فشل جلب بيانات يعالَج في حالة المكون. افحص بقاء الإدخال والتنقل بدل افتراض نجاحهما.
         </p>
       </div>
     </div>
@@ -1206,6 +1206,8 @@ export const MOCK_EQUIPMENT: Equipment[] = [
       </li>
     </ol>
     <p><strong>دليل التطبيق:</strong> سجّل لكل حالة الاستجابة الممثّلة، النص الظاهر، والإجراء الذي يمكن للطالب استخدامه في <code dir="ltr">docs/FRONTEND_SLICE_REVIEW.md</code>. في حالة الفشل، تأكد أن «إعادة المحاولة» تحتفظ بالبحث السابق. فحص بيانات تمثيلية لا يثبت ربط API الحقيقي.</p>
+    <a href="/learn/frontend-incremental-implementation#frontend-catalog-practice" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الحالات التمثيلية في الموقع</a>
+    <!-- reader-example-return:frontend-empty-vs-failure -->
   </section>
 
   <!-- 4. The Strict Execution Loop -->

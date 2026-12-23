@@ -1619,8 +1619,18 @@ test.describe('production offline bundles', () => {
     }
     await expect(example.locator('details')).toHaveCount(3);
     await expect(example).toContainText('فحص بيانات تمثيلية لا يثبت ربط API الحقيقي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const lab = fresh.getByRole('region', { name: 'جرّب حالات تحميل الكتالوج وإعادة المحاولة' });
+    await lab.getByRole('searchbox', { name: 'كلمة البحث' }).fill('كاميرا');
+    await lab.getByRole('combobox', { name: 'التصنيف' }).selectOption('photo');
+    await lab.getByRole('button', { name: 'ابدأ التحميل التمثيلي' }).press('Enter');
+    await lab.getByRole('button', { name: 'أرسل ردًا فاشلًا تمثيليًا' }).press('Enter');
+    await expect(lab.getByRole('status')).toContainText('العدد غير معروف');
+    await lab.getByRole('button', { name: 'إعادة المحاولة لنفس البحث' }).press('Enter');
+    await lab.getByRole('button', { name: 'أرسل ردًا ناجحًا تمثيليًا' }).press('Enter');
+    await expect(lab.getByRole('list', { name: 'المعدات المطابقة' })).toContainText('BH-01');
+    await expect(lab.getByRole('searchbox', { name: 'كلمة البحث' })).toHaveValue('كاميرا');
   });
 
   test('the saved user flow keeps the same pickup clock across authored and rendered diagrams', async ({ page, context }) => {

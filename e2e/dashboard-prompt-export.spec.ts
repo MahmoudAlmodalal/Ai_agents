@@ -2358,6 +2358,7 @@ test('extracted lessons have their own authored example index with native return
       ['frontend-architecture-planning', ['frontend-task-readiness-example']],
       ['ui-ux-pro-max-review', ['ux-contrast-rounding-proof']],
       ['spec-kit-workflow', ['spec-kit-analysis-example-title', 'spec-change-impact-example']],
+      ['frontend-incremental-implementation', ['frontend-empty-vs-failure']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2376,7 +2377,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2388,6 +2389,13 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'frontend-incremental-implementation') {
+        const example = reader.locator('#frontend-empty-vs-failure').locator('..');
+        await expect(example.locator('.archive-online-reference')).toContainText('/learn/frontend-incremental-implementation#frontend-catalog-practice');
+        await expect(example.getByRole('link', { name: 'جرّب الحالات التمثيلية في الموقع' })).toHaveCount(0);
+        await example.getByText('راجع الحالة الثالثة', { exact: true }).press('Enter');
+        await expect(example.locator('details').last()).toContainText('لا تحوّل فشل الطلب إلى قائمة فارغة');
       }
       if (slug === 'spec-kit-workflow') {
         const example = reader.locator('#spec-change-impact-example').locator('..');
