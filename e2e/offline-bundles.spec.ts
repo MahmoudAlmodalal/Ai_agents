@@ -667,7 +667,17 @@ test.describe('production offline bundles', () => {
     const token = fresh.getByRole('region', { name: 'نفس اسم اللون تقريبًا، هل القيمة نفسها؟' });
     await expect(token.locator('[data-token-swatch=mapped]')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
     await expect(token.locator('[data-token-swatch=default]')).not.toHaveCSS('background-color', 'rgb(5, 150, 105)');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    const focusExample = fresh.getByRole('region', { name: 'تمرين: غيّرت ترتيب العرض، هل تغيّر ترتيب Tab؟' });
+    for (const [name, firstAtRight] of [['معكوس', false], ['متوافق', true]] as const) {
+      const nav = focusExample.getByRole('navigation', { name: 'تدريب ترتيب ' + name });
+      const first = nav.getByRole('link', { name: '١ اقرأ الطلب' });
+      const second = nav.getByRole('link', { name: '٢ اقرأ القرار' });
+      expect((await first.boundingBox())!.x > (await second.boundingBox())!.x).toBe(firstAtRight);
+      await first.focus();
+      await fresh.keyboard.press('Tab');
+      await expect(second).toBeFocused();
+    }
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 
     await fresh.evaluate(() => {

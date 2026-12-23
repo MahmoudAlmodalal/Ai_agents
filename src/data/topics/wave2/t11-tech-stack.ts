@@ -807,6 +807,38 @@ export const topic32TailwindHtml = `
 
 
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="tailwind-focus-order-proof">
+    <h4 id="tailwind-focus-order-proof" class="text-lg font-black">تمرين: غيّرت ترتيب العرض، هل تغيّر ترتيب Tab؟</h4>
+    <p class="mt-2 leading-7">في مثال قراءة طلب تدريبي، المفروض الصفحة تعرض «١ اقرأ الطلب» ثم «٢ اقرأ القرار» من اليمين لليسار. في النموذجين، ترتيب الروابط داخل HTML هو نفسه (١ ثم ٢). الفرق فقط باتجاه الصف في CSS. هاي روابط قراءة داخل المثال، مش إجراءات قبول أو حفظ.</p>
+    <p class="mt-2 leading-7"><strong>جرّب قبل كشف الجواب:</strong> قارن مكان الرابط الأول على الشاشة، ثم ركّز عليه واضغط <kbd dir="ltr">Tab</kbd> مرة واحدة. كرّر في الصف الثاني.</p>
+    <div class="mt-3 grid gap-3 md:grid-cols-2">
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        <p class="mb-2 text-sm font-bold">ترتيب مرئي معكوس · <code dir="ltr">flex-row-reverse</code></p>
+        <nav aria-label="تدريب ترتيب معكوس" dir="rtl" style="display:flex;flex-direction:row-reverse;gap:.4rem;">
+          <a href="#tailwind-order-read-request" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">١ اقرأ الطلب</a>
+          <a href="#tailwind-order-read-decision" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">٢ اقرأ القرار</a>
+        </nav>
+      </div>
+      <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-2">
+        <p class="mb-2 text-sm font-bold">ترتيب متوافق · <code dir="ltr">flex-row</code></p>
+        <nav aria-label="تدريب ترتيب متوافق" dir="rtl" style="display:flex;flex-direction:row;gap:.4rem;">
+          <a href="#tailwind-order-read-request" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">١ اقرأ الطلب</a>
+          <a href="#tailwind-order-read-decision" class="rounded-lg text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2" style="display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:44px;min-height:44px;max-width:100%;padding:.25rem;border:1px solid currentColor;overflow-wrap:anywhere;">٢ اقرأ القرار</a>
+        </nav>
+      </div>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفرق بين ترتيب العين والتركيز</summary>
+      <p class="leading-7">في الصف المعكوس، يظهر ٢ على اليمين و١ على اليسار؛ لكن في هذا المثال التنقل بالكيبورد يبدأ بالرابط ١ ثم ينتقل إلى ٢ حسب ترتيب المصدر. في الصف المتوافق يبدأ ١ من اليمين وتنقل Tab يتبعه إلى ٢. تصحيح ترتيب العرض لا يحتاج أرقام <code dir="ltr">tabindex</code> موجبة لتجاوز بنية HTML؛ اجعل ترتيب المصدر يعكس تسلسل العمل، ثم اختبر التخطيط والتركيز معًا.</p>
+    </details>
+    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><h5 id="tailwind-order-read-request" tabindex="-1" style="scroll-margin-top:7rem;" class="font-bold">١. نص الطلب التدريبي</h5><p class="text-sm leading-6">معرّف BH-041، طلب قراءة فقط.</p></div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><h5 id="tailwind-order-read-decision" tabindex="-1" style="scroll-margin-top:7rem;" class="font-bold">٢. نص القرار التدريبي</h5><p class="text-sm leading-6">لا يوجد قرار محفوظ؛ الرابط يقرأ المثال فقط.</p></div>
+    </div>
+    <p class="mt-3 text-sm leading-7"><strong>طبّقها:</strong> افحص ترتيب مواقع عناصر واجهتك ومسار Tab وShift+Tab عند العرض الضيق والعريض وفي الاتجاهين المعتمدين. نجاح هذا الصف التدريبي لا يثبت إمكانية الوصول لكل شاشات مشروعك.</p>
+    <!-- reader-example-return:tailwind-focus-order-proof -->
+  </section>
+
   <!-- 3. The 5 Official Screen Breakpoints -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. نقاط كسر التجاوب الرسمية للمسار (390، 768، 1024، 1366، 1440 بكسل)</h3>

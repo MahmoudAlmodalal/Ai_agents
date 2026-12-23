@@ -2353,6 +2353,7 @@ test('extracted lessons have their own authored example index with native return
       ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title']],
       ['postgresql-database-setup', ['postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
       ['react-components-state', ['react-search-response-order', 'react-list-key-identity', 'react-first-html-example', 'react-shortcut-readiness']],
+      ['tailwind-css-responsive', ['tailwind-token-value-title', 'direction-padding-demo', 'rtl-isolated-reference-demo', 'tailwind-clipped-control-proof', 'tailwind-focus-order-proof']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2371,7 +2372,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2382,6 +2383,21 @@ test('extracted lessons have their own authored example index with native return
           await reader.getByRole('link', { name: 'ارجع لفهرس أمثلة هذا الملف', exact: true }).press('Enter');
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
+        }
+      }
+      if (slug === 'tailwind-css-responsive') {
+        const exercise = reader.locator('#tailwind-focus-order-proof').locator('..');
+        for (const [mode, firstAtRight] of [['معكوس', false], ['متوافق', true]] as const) {
+          const nav = exercise.getByRole('navigation', { name: 'تدريب ترتيب ' + mode });
+          const first = nav.getByRole('link', { name: '١ اقرأ الطلب' });
+          const second = nav.getByRole('link', { name: '٢ اقرأ القرار' });
+          expect((await first.boundingBox())!.x > (await second.boundingBox())!.x).toBe(firstAtRight);
+          await first.focus();
+          await reader.keyboard.press('Tab');
+          await expect(second).toBeFocused();
+          await second.press('Enter');
+          await expect(reader).toHaveURL(file + '#tailwind-order-read-decision');
+          await expect(reader.locator('#tailwind-order-read-decision')).toBeFocused();
         }
       }
       if (slug === 'react-components-state') {
