@@ -457,6 +457,10 @@ test('blocked private package access stops setup but does not score the save jou
     await expect(scope).toContainText('تشغيل التطبيق وحفظ الواجب «لم يُنفّذا»');
     await expect(scope).toContainText('ولا بتثبت إن الحزمة محذوفة');
     await expect(scope).toContainText('بدون نسخ مفاتيح الوصول');
+    const exportScope = example.getByRole('region', { name: 'التثبيت خلص بتخطّي اعتماد. هل تصدير PDF جاهز؟' });
+    await expect(exportScope).toContainText('تشغيل القائمة نجح؛ تجهيز محرّك PDF لم يُنفّذ؛ التصدير لم يُفحص');
+    await expect(exportScope).toContainText('هالدليل ما بيكفي لاعتماده');
+    await expect(exportScope).toContainText('إنشاء ملف وفتحه بعد تجهيز المحرّك المعتمد');
     await scope.getByRole('link', { name: 'افتح قالب توثيق عائق تنزيل الحزمة' }).press('Enter');
     const worksheet = page.locator('#clean-start-worksheet');
     await expect(worksheet).toBeFocused();
