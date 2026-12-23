@@ -1286,3 +1286,49 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`build dependencies and runtime dependencies have separate startup evidence (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17#clean-start-fresh-install');
+      const summary = page.locator('#clean-start-fresh-install');
+      if (!(await summary.locator('..').evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      const example = summary.locator('..').getByRole('region', { name: 'البناء نجح بكل الحزم. هل حزمة التشغيل فيها اللي تحتاجه؟' });
+      await expect(example.locator('dd')).toHaveCount(3);
+      await expect(example).toContainText('نجاح البناء بالحزم اللي كانت متاحة');
+      await expect(example).toContainText('محاولة بدء الخادم التي فشلت');
+      await expect(example).toContainText('فتح الصفحة والحفظ لم يُنفّذا');
+      await expect(example).toContainText('لا تضف كل حزم التطوير إلى حزمة التشغيل');
+      await expect(example).toContainText('الإعادة المقترحة لم تُنفّذ');
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق اعتماديات البناء والتشغيل' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-worksheet');
+      const worksheet = page.locator('#clean-start-worksheet');
+      const panel = worksheet.locator('..');
+      if (!(await panel.evaluate(node => (node as HTMLDetailsElement).open))) await worksheet.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/إذا اختلفت اعتماديات البناء والتشغيل: .*ما لزم للبناء وما لزم عند التشغيل.*نتيجة بدء الحزمة المسلّمة والحفظ أو لم يُنفّذ/);
+      await expect(field).not.toHaveValue(/مكتبة معالجة العناوين|محاولة بدء الخادم التي فشلت/);
+      const blank = await field.inputValue();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('local-deployment.md');
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(blank);
+      await panel.getByRole('link', { name: 'راجع مثال اعتماديات حزمة التشغيل' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-build-runtime-deps');
+      const heading = example.getByRole('heading');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
