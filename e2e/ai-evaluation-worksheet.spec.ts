@@ -620,11 +620,18 @@ test('a paraphrased tuning input checks wording without becoming independent eva
     const example = panel.getByRole('region', { name: 'غيّرنا صياغة جملة الضبط. هل صار عندنا مصدر مستقل؟' });
     await expect(example).toContainText('الجملة الثانية ما انحطّت حرفيًا');
     await expect(example).toContainText('فحص لتغيّر الصياغة داخل نفس مجموعة المصدر');
+    await expect(example).toContainText('٨ من ٨ صياغات طابقت المعيار');
+    await expect(example).toContainText('٠ من ٢ صياغات طابقت المعيار');
+    await expect(example).toContainText('٨ من ١٠ (٨٠٪)');
+    await expect(example).toContainText('مصدر واحد من مصدرين (٥٠٪)');
+    await expect(example).toContainText('قبل الفحص');
     await expect(example).toContainText('خلي كل ملاحظة وصيغها مع بعض');
     await expect(example).toContainText('التاريخ فيها للبدء، مش للتسليم');
     await expect(example).toContainText('نتيجة الفحص لم تُختبر');
     const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toHaveValue(/إذا أعدت صياغة مدخل من مجموعة الضبط:.*معرّف مجموعة المصدر.*ما بقي مستقلًا للتقييم.*لم يُفحص/);
+    await expect(field).toHaveValue(/إذا قيّمت صياغات من مجموعات مصادر:.*عدد الصياغات المطابقة من الإجمالي.*قاعدة الحكم على المجموعة قبل التشغيل/);
+    await expect(field).not.toHaveValue(/٨٠٪|٥٠٪/);
     await expect(field).not.toHaveValue(/الخميس آخر موعد|ابدأ المسودة الخميس/);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
