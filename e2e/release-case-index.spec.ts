@@ -1322,3 +1322,54 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first release decision records an excluded journey without claiming publication (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18#release-exercise-excluded-journey');
+      const exercise = page.getByRole('region', { name: 'ننشر النسخة ولا نوقف؟' });
+      const caseHeading = page.locator('#release-exercise-excluded-journey');
+      const item = caseHeading.locator('..');
+      await item.getByText('راجع القرار', { exact: true }).press('Enter');
+      const forward = item.getByRole('link', { name: 'شوف كيف توثّق قرار النشر المعلّق', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-first-decision-card');
+      const card = page.getByRole('region', { name: 'أول بطاقة قرار: البناء نجح، والرحلة لم تُفحص' });
+      await expect(card.getByRole('heading')).toBeFocused();
+      await expect(card.getByRole('heading')).toBeInViewport();
+      await expect(card).toContainText('تقرير الرحلة الناجح يخص نسخة أقدم «أ»');
+      await expect(card).toContainText('رحلة «ب»: لم تُفحص');
+      await expect(card).toContainText('سبب غيابها هو فلتر التشغيل');
+      await expect(card).toContainText('خطة الرجوع لم تُفحص');
+      await expect(card).toContainText('النشر معلّق');
+      await expect(card).toContainText('الإعادة والرجوع والنشر لم تُنفّذ في المثال');
+      const apply = card.getByRole('link', { name: 'ابدأ قرار مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      const blank = page.getByRole('region', { name: 'نص قالب قرار الإصدار الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const template = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const before = await template.inputValue();
+      expect(before).toBe(PRODUCTION_WORKSHEET_TEXT[18]);
+      expect(before).not.toContain('رحلة «ب»: لم تُفحص');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: release-checklist.md', exact: true }).press('Enter')]);
+      expect(readFileSync((await download.path())!, 'utf8')).toBe(before);
+      await blank.getByRole('link', { name: 'ارجع لمثال أول بطاقة قرار إصدار', exact: true }).press('Enter');
+      await expect(card.getByRole('heading')).toBeFocused();
+      await card.getByRole('link', { name: 'ارجع لحالة اختبار الرحلة المستبعَد', exact: true }).press('Enter');
+      await expect(caseHeading).toBeFocused();
+      await exercise.getByRole('link', { name: 'تخطّ الأمثلة وافتح قالب الإصدار الفارغ', exact: true }).press('Enter');
+      await expect(blank.getByRole('heading')).toBeFocused();
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

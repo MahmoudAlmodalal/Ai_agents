@@ -1,7 +1,7 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH, RELEASE_MISSING_INTERVAL_ID, INCIDENT_COVERAGE_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
+import { RELEASE_CASE_INDEX_ID as decisionIndex, CODE_ROLLBACK_GLOSSARY_ID, RELEASE_CODE_ROLLBACK_ID, QA_RETEST_EXAMPLE_PATH, RELEASE_COMPATIBILITY_STATUS_ID, RELEASE_FLAG_EXAMPLE_ID, RELEASE_FLAG_GLOSSARY_ID, RELEASE_SIDE_EFFECT_ID, RELEASE_WORKSHEET_ID, RELEASE_FIRST_DECISION_ID, RELEASE_BLANK_ID, RELEASE_EXPORT_DAY_ID, QA_LOCALE_SWITCH_PATH, RELEASE_MISSING_INTERVAL_ID, INCIDENT_COVERAGE_EXAMPLE_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -104,7 +104,7 @@ export function ReleaseDecisionPractice() {
   return (
     <section className={styles.workedTrace} aria-labelledby="release-practice-title">
       <p className={styles.eyebrow}>تمرين قرار · حالات افتراضية</p>
-      <h2 id="release-practice-title">ننشر النسخة ولا نوقف؟</h2>
+      <h2 id="release-practice-title" tabIndex={-1} className={styles.jumpTarget}>ننشر النسخة ولا نوقف؟</h2>
       <p>في تطبيق الواجبات، نجاح الرحلة يعني إن الطالب يضيف واجبًا تجريبيًا ويشوفه فورًا بالقائمة. اقرأ الدليل بكل حالة وخذ قرارك قبل ما تفتح الإجابة.</p>
       <nav className={`${styles.lessonContents} no-print`} aria-label="اختصارات حالات تمرين الإصدار">
         <ul>
@@ -122,13 +122,18 @@ export function ReleaseDecisionPractice() {
           <details className={styles.releaseAnswer}>
             <summary aria-label={`راجع القرار: ${item.title}`}>راجع القرار</summary>
             <p><strong>{item.decision}</strong> {item.reasoning}</p>
-            {item.id === 'release-exercise-excluded-journey' && <a href="/learn/production/15#qa-proof-test-not-run" className={`${styles.secondary} no-print mt-2`}>راجع كيف توثّق اختبارًا ما انشغّل</a>}
+            {item.id === 'release-exercise-excluded-journey' && <>
+              <a href="/learn/production/15#qa-proof-test-not-run" className={`${styles.secondary} no-print mt-2`}>راجع كيف توثّق اختبارًا ما انشغّل</a>
+              <a href={`#${RELEASE_FIRST_DECISION_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف كيف توثّق قرار النشر المعلّق</a>
+            </>}
           </details>
           <a href={`#${item.id}-shortcut`} className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار الحالة</a>
         </li>)}
       </ol>
       <div className={styles.traceTakeaways}>
         <p><strong>طبّقها على مشروعك:</strong> اكتب في <code dir="ltr">release-checklist.md</code> رقم النسخة، البيئة، الرحلة اللي جرّبتها، النتيجة الفعلية، ومتى توقف أو ترجع لنسخة سابقة.</p>
+        <a href={`#${RELEASE_FIRST_DECISION_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف أول بطاقة قرار إصدار</a>
+        <a href={`#${RELEASE_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>تخطّ الأمثلة وافتح قالب الإصدار الفارغ</a>
         <p>إذا دليل النجاح من نسخة أقدم، ما تحسبه للنسخة المرشّحة. <Link href={QA_RETEST_EXAMPLE_PATH} className={styles.secondary}>افتح مثال توثيق إعادة الاختبار</Link></p>
         <p>إذا الإصدار يغيّر قاعدة البيانات، <Link href="/learn/backend-database-deployment#compatible-column-rename">شوف مثال تغيير اسم عمود بدون كسر النسخة القديمة</Link> قبل كتابة خطة الرجوع.</p>
       </div>
@@ -697,7 +702,29 @@ export function ReleaseDecisionPractice() {
         <summary id={RELEASE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل قرار الإصدار</summary>
 
         <p>هذا قالب فارغ، مش سجل نشر. اكتب «لم يُفحص» قدّام أي شيء ما جرّبته، ولا تضع كلمات مرور في الدليل.</p>
-        <MarkdownTemplateCopy practiceHref="#lab-title" id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
+        <details className={styles.releaseAnswer}>
+          <summary>القالب طويل؟ ابدأ بقرار إصدار واحد</summary>
+          <section className={styles.traceTakeaways} aria-labelledby={RELEASE_FIRST_DECISION_ID}>
+            <h3 id={RELEASE_FIRST_DECISION_ID} tabIndex={-1} className={styles.jumpTarget}>أول بطاقة قرار: البناء نجح، والرحلة لم تُفحص</h3>
+            <p>هاي طريقة لتحويل الحالة الرابعة من التمرين إلى قرار موثّق. النتائج افتراضية للتعلّم، وما نفّذنا نشرًا أو اختبارًا على مشروعك. في مشروعك اكتب معرّف النسخة والدليل الحقيقيين.</p>
+            <dl className="mt-2 space-y-2 text-sm leading-7">
+              <div><dt className="font-bold">المرشّحة والبيئة</dt><dd>نسخة تدريبية «ب»، والبيئة المقصودة بيئة التجربة <bdi dir="ltr">Staging</bdi>. ما في دليل إن رحلة الحفظ اتصلت فيها فعلًا على «ب»، لأن الحالة استُبعدت.</dd></div>
+              <div><dt className="font-bold">السجل الموجود</dt><dd>حسب تقرير المثال: البناء ناجح، واختبارا وحدة ناجحان على «ب». تقرير الرحلة الناجح يخص نسخة أقدم «أ». اربط كل نتيجة بمرجعها ونسختها؛ لا تنقل نتيجة «أ» للمرشّحة.</dd></div>
+              <div><dt className="font-bold">شرط السماح بالنشر</dt><dd>الطالب بحساب اختبار مأذون يحفظ واجبًا اصطناعيًا، ويظهر في القائمة بلا تحديث يدوي. إذا الحفظ عند الخادم شرط، اقرأ نفس المعرّف وقيمه بشكل مستقل.</dd></div>
+              <div><dt className="font-bold">النتيجة وحدودها</dt><dd>رحلة «ب»: لم تُفحص، مش فشلًا مرصودًا. سبب غيابها هو فلتر التشغيل، لا دليل على نجاحها أو تعطلها. تحقق من نسخة الواجهة والخدمة التي عالجت الرحلة عند الإعادة.</dd></div>
+              <div><dt className="font-bold">التراجع والإعدادات</dt><dd>في المثال خطة الرجوع لم تُفحص. إذا كانت مطلوبة، وثّق النسخة المقصودة وطريقة فحصها وسلامة البيانات في بيئة معزولة. لا تفترض إن ما في ترحيل أو ميزة مفعّلة من غياب الدليل؛ سجّل «لا ينطبق» فقط إذا تحقّقت من عدم انطباق الشرط.</dd></div>
+              <div><dt className="font-bold">القرار وخطوة المراجعة</dt><dd>النشر معلّق، لأن دليل شرط مطلوب مفقود. أعد تشغيل الاختبار المطلوب على المرشّحة في بيئة التجربة، وسجّل النتيجة والنسخة والخطوات غير المفحوصة. الإعادة والرجوع والنشر لم تُنفّذ في المثال.</dd></div>
+            </dl>
+            <p className="mt-2">لو مرّ الفحص بعد الإعادة، حدّث بطاقة القرار بدليلها الجديد. نجاح حالة واحدة ما بيثبت بقية شروط الإصدار، وقرار «جاهز للمراجعة» مش إشعار إن الموقع نُشر.</p>
+            <a href={`#${RELEASE_BLANK_ID}`} className={styles.secondary}>ابدأ قرار مشروعك في القالب الفارغ</a>
+            <a href="#release-exercise-excluded-journey" className={styles.secondary}>ارجع لحالة اختبار الرحلة المستبعَد</a>
+          </section>
+        </details>
+        <section className={styles.traceTakeaways} aria-labelledby={RELEASE_BLANK_ID}>
+          <h3 id={RELEASE_BLANK_ID} tabIndex={-1} className={styles.jumpTarget}>نص قالب قرار الإصدار الفارغ</h3>
+          <MarkdownTemplateCopy practiceHref="#lab-title" id="release-decision-template" template={PRODUCTION_WORKSHEET_TEXT[18]} filename="release-checklist.md" />
+          <a href={`#${RELEASE_FIRST_DECISION_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لمثال أول بطاقة قرار إصدار</a>
+        </section>
         <nav aria-label="أمثلة توثيق ملف التصدير" className={`${styles.traceTakeaways} no-print mt-3`}>
           <p>اختَر مثال حسب الشي اللي بدك تثبته في الملف الفعلي.</p>
           <div className={styles.actions}>
