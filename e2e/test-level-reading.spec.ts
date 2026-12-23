@@ -64,6 +64,12 @@ for (const javaScriptEnabled of [true, false]) {
         const details = summary.locator('..');
         if (!javaScriptEnabled && !(await details.evaluate(element => (element as HTMLDetailsElement).open))) await summary.press('Enter');
         await expect(details).toHaveAttribute('open', '');
+        if (target === 'qa-proof-missing-capture') {
+          const baseline = details.getByRole('region', { name: 'الصورة المرجعية موجودة. هل شفنا نتيجة النسخة الحالية؟' });
+          await expect(baseline).toContainText('التقاط النسخة الحالية ومقارنتها لم يُنفّذا');
+          await expect(baseline).toContainText('مش نتيجة اختلاف بصري');
+          await expect(baseline).toContainText('لا تنقل الصورة لعمود «المشاهَد»');
+        }
         if (target === 'qa-proof-field-error-reader') {
           const example = details.getByRole('region', { name: 'الرسالتان صح. هل كل رابط بوصل للحقل الصح؟' });
           await expect(example).toContainText('رابط العنوان وصل إلى العنوان، ورابط الموعد وصل إلى الحقل الغلط');
