@@ -3,6 +3,7 @@ import { DashboardExperience } from '@/src/components/DashboardExperience';
 import type { DashboardTopic } from '@/src/lib/dashboardCatalog';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
+import { dashboardPromptRevision } from '@/src/lib/dashboardPromptPayload';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 
@@ -36,5 +37,5 @@ export default function DashboardPage() {
       },
     };
   });
-  return <DashboardExperience topics={topics} prompts={PROMPT_LIBRARY} />;
+  return <DashboardExperience topics={topics} promptRevision={dashboardPromptRevision(JSON.stringify(PROMPT_LIBRARY))} />;
 }

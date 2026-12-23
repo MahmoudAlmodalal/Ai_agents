@@ -27,6 +27,7 @@ import { BADGE_AWARD_POLICY, BADGE_RULES, countTopicsWithSelfRatings, previewBad
 import { getBrowserBadgeAwardStore, type BadgeAwardSnapshot } from '@/src/lib/badgeAwards';
 import type { LearningExportSnapshot } from '@/src/lib/learningExport';
 import type { PromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { dashboardPromptPath, readDashboardPromptPayload } from '@/src/lib/dashboardPromptPayload';
 import type { DashboardTopic } from '@/src/lib/dashboardCatalog';
 import type { LearningRecordStorageStatus, PracticalAssessmentRecord, QuizAttemptRecord } from '@/src/types/learning';
 import type { TopicStorageStatus } from '@/src/lib/topicStorage';
@@ -203,7 +204,32 @@ function loadArchiveModule() {
   return pendingArchiveModule;
 }
 
-export function DashboardExperience({ topics, prompts }: { topics: DashboardTopic[]; prompts: PromptLibraryRecord[] }) {
+// The authored list is needed only for the ZIPs. Keep it in memory once
+// prepared, so an already-open tab can export even after disconnection.
+let pendingPrompts: { revision: string; promise: Promise<PromptLibraryRecord[]> } | null = null;
+function loadArchivePrompts(revision: string) {
+  if (pendingPrompts?.revision === revision) return pendingPrompts.promise;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 20_000);
+  const promise = fetch(dashboardPromptPath(revision), {
+    credentials: 'omit',
+    signal: controller.signal,
+  }).then(async response => {
+    if (!response.ok) throw new Error('Archive prompts unavailable');
+    return readDashboardPromptPayload(await response.text(), revision);
+  }).catch(error => {
+    if (pendingPrompts?.promise === promise) pendingPrompts = null;
+    throw error;
+  }).finally(() => window.clearTimeout(timer));
+  pendingPrompts = { revision, promise };
+  return promise;
+}
+
+function loadArchiveInputs(revision: string) {
+  return Promise.all([loadArchiveModule(), loadArchivePrompts(revision)]);
+}
+
+export function DashboardExperience({ topics, promptRevision }: { topics: DashboardTopic[]; promptRevision: string }) {
   const topicBySlug = useMemo(() => new Map(topics.map((topic) => [topic.slug, topic])), [topics]);
   const [snapshot, setSnapshot] = useState(EMPTY_DASHBOARD);
   const [exportState, setExportState] = useState<'idle' | 'working' | 'requested' | 'error'>('idle');
@@ -218,7 +244,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     let active = true;
     setArchiveReadiness('loading');
     const prepare = () => {
-      loadArchiveModule().then(
+      loadArchiveInputs(promptRevision).then(
         () => { if (active) setArchiveReadiness('ready'); },
         () => { if (active) setArchiveReadiness('unavailable'); },
       );
@@ -230,7 +256,7 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       window.clearTimeout(timer);
       window.removeEventListener('online', prepare);
     };
-  }, []);
+  }, [promptRevision]);
 
   const collect = useCallback((customizationSnapshot?: PromptCustomizationSnapshot) => {
     const learning = listLearningRecords();
@@ -344,8 +370,9 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
     setExportMessage('جارٍ تجهيز الحزمة…');
     try {
       let builder: DashboardArchiveModule;
+      let prompts: PromptLibraryRecord[];
       try {
-        builder = await loadArchiveModule();
+        [builder, prompts] = await loadArchiveInputs(promptRevision);
         setArchiveReadiness('ready');
       } catch {
         setArchiveReadiness('unavailable');

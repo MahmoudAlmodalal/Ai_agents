@@ -5,6 +5,8 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
+import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
+import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
 import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
@@ -241,6 +243,58 @@ test.describe('Learner dashboard and export', () => {
     const [download] = await Promise.all([page.waitForEvent('download'), materials.press('Enter')]);
     expect(JSON.parse(inspectWithPythonZipfile(await download.path()).get('manifest.json')!).scope).toBe('course-materials-only');
     await expect(readiness).toContainText('حتى لو انقطع النت');
+    expect(downloads).toBe(1);
+  });
+
+  test('initial dashboard omits authored prompt bodies and mismatched deferred data cannot produce a ZIP', async ({ page, request }) => {
+    const payload = JSON.stringify(PROMPT_LIBRARY);
+    const revision = dashboardPromptRevision(payload);
+    const path = dashboardPromptPath(revision);
+    const initial = await request.get('/dashboard');
+    expect(initial.ok()).toBe(true);
+    expect(await initial.text()).not.toContain('Act as a Senior Product Manager');
+    const authored = await request.get(path);
+    expect(authored.ok()).toBe(true);
+    expect(await authored.text()).toBe(payload);
+    expect((await request.get(dashboardPromptPath('wrong-edition'))).status()).toBe(404);
+
+    let wrongEdition = true;
+    let payloadRequests = 0;
+    await page.route('**/dashboard/archive-prompts/*', async route => {
+      payloadRequests += 1;
+      expect(new URL(route.request().url()).pathname).toBe(path);
+      expect(route.request().method()).toBe('GET');
+      expect(route.request().postData()).toBeNull();
+      if (wrongEdition) {
+        await route.fulfill({ contentType: 'application/json', body: JSON.stringify(PROMPT_LIBRARY.slice(1)) });
+      } else {
+        await route.continue();
+      }
+    });
+    await page.addInitScript(() => localStorage.setItem(
+      'engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp']),
+    ));
+    let downloads = 0;
+    page.on('download', () => { downloads += 1; });
+    await page.goto('/dashboard');
+    const readiness = page.getByTestId('archive-readiness');
+    await expect(readiness).toContainText('ملفات تجهيز الحزم غير جاهزة');
+    await expect(page.getByTestId('section-bookmarks').getByRole('link', { name: /اختيار فكرة المشروع/ })).toBeVisible();
+    const materials = page.getByTestId('course-materials-export');
+    await materials.press('Enter');
+    await expect(page.getByRole('status').first()).toContainText('سجلاتك لم تتغير');
+    expect(downloads).toBe(0);
+    await expect(materials).toBeFocused();
+
+    wrongEdition = false;
+    const [download] = await Promise.all([page.waitForEvent('download'), materials.press('Enter')]);
+    const files = inspectWithPythonZipfile(await download.path());
+    for (const prompt of PROMPT_LIBRARY) {
+      expect(files.get(`prompts/original/${prompt.slug}.txt`)).toBe(prompt.body);
+    }
+    expect(files.has('learner-data/records.json')).toBe(false);
+    await expect(readiness).toContainText('حتى لو انقطع النت');
+    expect(payloadRequests).toBeGreaterThanOrEqual(3);
     expect(downloads).toBe(1);
   });
 
