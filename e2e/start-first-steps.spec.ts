@@ -95,18 +95,27 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(page).toHaveURL('/start#start-first-steps');
       const region = page.getByRole('region', { name: 'خطوات الطالب الأولى', exact: true });
       await expect(region.getByRole('heading')).toBeFocused();
-      const links = region.getByRole('link');
+      const links = region.getByRole('list').getByRole('link');
       await expect(links).toHaveCount(8);
       await page.keyboard.press('Tab');
       await expect(links.first()).toBeFocused();
       for (const [index, slug] of lessons.entries()) {
         const link = links.nth(index);
         await expect(link).toHaveAttribute('href', `/learn/${slug}`);
+        const scope = region.locator(`#start-step-scope-${slug}`);
+        await expect(link).toHaveAccessibleDescription(await scope.innerText());
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const response = await context.request.get(`/learn/${slug}`);
         expect(response.status()).toBe(200);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      const back = region.getByRole('link', { name: 'ارجع لاختيار نقطة البداية', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/start#start-route-title');
+      await expect(page.locator('#start-route-title')).toBeFocused();
+      await expect(page.locator('#start-route-title')).toBeInViewport();
+      await page.getByRole('link', { name: 'خطوات الطالب الأولى', exact: true }).press('Enter');
       await links.first().press('Enter');
       await expect(page).toHaveURL('/learn/project-idea-mvp');
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();

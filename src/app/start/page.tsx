@@ -273,14 +273,15 @@ export default function StartPage() {
                   {i + 1}
                 </span>
                 <div className="min-w-0 text-sm leading-7">
-                  <p><BidiText text={description} /></p>
-                  <Link href={`/learn/${slug}`} className="mt-1 inline-flex min-h-[44px] items-center rounded text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <p id={`start-step-scope-${slug}`}><BidiText text={description} /></p>
+                  <Link href={`/learn/${slug}`} aria-describedby={`start-step-scope-${slug}`} className="mt-1 inline-flex min-h-[44px] items-center rounded text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <BidiText text={label} />
                   </Link>
                 </div>
               </li>
             ))}
           </ol>
+          <a href="#start-route-title" className="mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختيار نقطة البداية</a>
           <OpenDetailsFragment prefix={nextActionId} />
           <details className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
             <summary id={nextActionId} className="min-h-[44px] scroll-mt-28 cursor-pointer rounded-md py-2 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر خطوة وحدة بتقدر تتحقّق منها</summary>
