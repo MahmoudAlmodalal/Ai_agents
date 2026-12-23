@@ -133,7 +133,7 @@ test('a reviewed BorrowHub choice copies its draft without claiming the test ran
 });
 
 test('blocked clipboard exposes and selects the exact BorrowHub diagram source without rendering it', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 800 });
+  await page.setViewportSize({ width: 320, height: 800 });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -144,7 +144,8 @@ test('blocked clipboard exposes and selects the exact BorrowHub diagram source w
   const diagram = page.getByRole('region', { name: 'مسار الطالب الأساسي' });
   const code = diagram.locator('pre');
   await expect(code).toBeHidden();
-  await diagram.getByRole('button', { name: 'نسخ كود مسار الطالب' }).press('Enter');
+  const copyDiagram = diagram.getByRole('button', { name: 'نسخ كود مسار الطالب' });
+  await copyDiagram.press('Enter');
   await expect(diagram.getByText(/تعذّر النسخ التلقائي/)).toBeVisible();
   await expect(code).toBeVisible();
   await diagram.getByRole('button', { name: 'تحديد كود Mermaid للنسخ' }).press('Enter');
@@ -153,6 +154,12 @@ test('blocked clipboard exposes and selects the exact BorrowHub diagram source w
   expect(await copyCode.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(await code.textContent());
   await expect(diagram.getByRole('button', { name: 'عرض مخطط الاستعارة' })).toHaveAttribute('aria-expanded', 'false');
   await expect(diagram.getByRole('img', { name: 'مخطط مسار الاستعارة' })).toHaveCount(0);
+
+  await copyCode.press('Escape');
+  await expect(copyCode).toHaveCount(0);
+  await expect(copyDiagram).toBeFocused();
+  await expect(code).toBeVisible();
+  await expect(diagram.getByRole('link', { name: /نزّل مصدر المخطط/ })).toBeVisible();
 
   const copyReview = page.getByRole('button', { name: 'نسخ برومبت مراجعة BorrowHub' });
   await copyReview.press('Enter');
@@ -170,6 +177,15 @@ test('blocked clipboard exposes and selects the exact BorrowHub diagram source w
   await expect(reviewPanel.getByRole('status')).toContainText('النص محدّد');
   await copyReview.focus();
   await expect(reviewPanel.getByRole('status')).not.toContainText('النص محدّد');
+  const close = reviewPanel.getByRole('button', { name: 'إغلاق مساعدة النسخ اليدوي', exact: true });
+  expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await close.press('Enter');
+  await expect(copyReview).toBeFocused();
+  await expect(manualReview).toHaveCount(0);
+  await expect(reviewPanel.getByRole('status')).toBeEmpty();
+  await expect(review).toBeVisible();
+  await expect(reviewPanel.getByRole('link', { name: 'نزّل نص برومبت المراجعة' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('BorrowHub leaves its source usable when the optional preview cannot load', async ({ page }) => {

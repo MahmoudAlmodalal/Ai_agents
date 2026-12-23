@@ -27,6 +27,8 @@ export default function CaseStudyTools() {
   const mounted = useRef(false);
   const diagramDetails = useRef<HTMLDetailsElement>(null);
   const manualText = useRef<HTMLTextAreaElement>(null);
+  const diagramCopyButton = useRef<HTMLButtonElement>(null);
+  const reviewCopyButton = useRef<HTMLButtonElement>(null);
   const copyInFlight = useRef(false);
   const [copyStatus, setCopyStatus] = useState<{ target: CopyTarget; outcome: CopyOutcome } | null>(null);
   const copying = copyStatus?.outcome === 'pending';
@@ -96,6 +98,12 @@ export default function CaseStudyTools() {
     setCopyStatus({ target, outcome: 'selection-error' });
   }
 
+  function closeCopyHelp(target: CopyTarget) {
+    if (copyInFlight.current) return;
+    setCopyStatus(null);
+    (target === 'diagram' ? diagramCopyButton : reviewCopyButton).current?.focus();
+  }
+
   function copyFeedback(target: CopyTarget) {
     if (!interactive) return null;
     const outcome = copyStatus?.target === target ? copyStatus.outcome : null;
@@ -108,9 +116,18 @@ export default function CaseStudyTools() {
     };
     return <div className={outcome ? "mt-2 space-y-1" : "sr-only"}>
       <p role="status" className="text-sm leading-6 text-[var(--text-muted)]">{outcome ? notices[outcome] : ''}</p>
-      {outcome && outcome !== 'copied' && outcome !== 'pending' && <>
-        <button type="button" onClick={() => selectSource(target)} className="min-h-11 rounded-lg px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+      {outcome && outcome !== 'copied' && outcome !== 'pending' && <div onKeyDown={event => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing ||
+          event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeCopyHelp(target);
+      }}>
+        <button type="button" onClick={() => selectSource(target)} className="min-h-[44px] rounded-lg px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           {target === 'diagram' ? 'تحديد كود Mermaid للنسخ' : 'تحديد برومبت المراجعة للنسخ'}
+        </button>
+        <button type="button" onClick={() => closeCopyHelp(target)} className="min-h-[44px] rounded-lg px-2 text-sm font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          إغلاق مساعدة النسخ اليدوي
         </button>
         <textarea ref={manualText} readOnly rows={4} dir={target === 'diagram' ? 'ltr' : 'auto'} value={target === 'diagram' ? flow : reviewPrompt}
           onSelect={event => {
@@ -120,7 +137,7 @@ export default function CaseStudyTools() {
           onBlur={() => setCopyStatus(current =>
             current?.target === target && current.outcome === 'selected' ? { target, outcome: 'manual' } : current)}
           aria-label={target === 'diagram' ? 'كود Mermaid للنسخ اليدوي' : 'برومبت المراجعة للنسخ اليدوي'} className="block w-full min-w-0 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" />
-      </>}
+      </div>}
     </div>;
   }
 
@@ -145,7 +162,7 @@ export default function CaseStudyTools() {
         <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">هذا نص المخطط الظاهر هون، مش صورة للمخطط ولا ملف من قائمة مخرجات الحالة غير المرفوعة.</p>
         <a href={sourceDownload(flow)} download="borrowhub-student-flow.mmd" className={`mt-2 ${nativeDownload}`}>نزّل مصدر المخطط <bdi dir="ltr" className="ms-1">.mmd</bdi></a>
       </details>
-      {interactive && <button type="button" aria-disabled={copying || undefined} onClick={() => copy('diagram')} className="mt-3 min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ كود مسار الطالب</button>}
+      {interactive && <button ref={diagramCopyButton} type="button" aria-disabled={copying || undefined} onClick={() => copy('diagram')} className="mt-3 min-h-11 rounded-xl border border-[var(--border-color)] px-4 py-2 font-bold aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ كود مسار الطالب</button>}
       <a href="https://mermaid.live" target="_blank" rel="noopener noreferrer" className="mx-3 inline-block py-3 font-bold text-[var(--primary)]">فتح Mermaid Live ↗</a>
       {copyFeedback('diagram')}
     </section>
@@ -153,7 +170,7 @@ export default function CaseStudyTools() {
       <h2 id="borrowhub-review-prompt" className="text-xl font-black">برومبت مراجعة الحالة</h2><p className="mt-3 leading-7 text-[var(--text-muted)]">المدخل: PRD الذي اعتمدته ومخططات المثال. المخرج: جدول تعارضات وأسئلة قرار؛ لا تستخدم البرومبت كبديل عن المتطلبات المعتمدة.</p>
       <pre tabIndex={0} aria-label="نص برومبت المراجعة الأصلي" dir="auto" className="mt-4 max-h-80 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-slate-950 p-4 text-sm leading-7 text-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{reviewPrompt}</pre>
       <div className="mt-4 flex flex-wrap gap-2">
-        {interactive && <button type="button" aria-disabled={copying || undefined} onClick={() => copy('review')} className="min-h-[44px] rounded-xl bg-[var(--primary)] px-4 py-2 font-bold text-white aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ برومبت مراجعة BorrowHub</button>}
+        {interactive && <button ref={reviewCopyButton} type="button" aria-disabled={copying || undefined} onClick={() => copy('review')} className="min-h-[44px] rounded-xl bg-[var(--primary)] px-4 py-2 font-bold text-white aria-disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نسخ برومبت مراجعة BorrowHub</button>}
         <a href={sourceDownload(reviewPrompt)} download="borrowhub-review-prompt.txt" className={nativeDownload}>نزّل نص برومبت المراجعة</a>
       </div>
       {copyFeedback('review')}
