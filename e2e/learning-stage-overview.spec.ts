@@ -648,7 +648,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (6)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (7)' });
       await expect(directory.getByRole('heading')).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -659,6 +659,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/frontend-backend-integration#fetch-status-local-lab', '45', 'Node.js 22+', 'لا يثبت API المشروع أو جلسة المتصفح'],
         ['/learn/database-performance-engineering#db-query-count-lab', '47', 'SQLite', 'عدّ القراءة لا يثبت سرعة الشاشة'],
         ['/learn/linux-server-operations#linux-umask-local-lab', '51', 'GNU stat', 'لا يثبت وصول حساب الخدمة'],
+        ['/learn/project-operations-runbook#operations-restore-local-lab', '55', 'SQLite', 'لا يثبت تعافي التطبيق أو زمن الإنتاج'],
       ] as const;
       await expect(directory.getByRole('listitem')).toHaveCount(labs.length);
       await page.keyboard.press('Tab');

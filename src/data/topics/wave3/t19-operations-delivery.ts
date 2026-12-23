@@ -40,6 +40,72 @@ const operationsHtml = `
     </ul>
     <p class="leading-8 mt-4">في تقريرك افصل بين الأهداف المتفق عليها، وأوقات التجربة ونتائج الفحوص، وأي فرق بين بيئة الاختبار والإنتاج. إذا لم تقدر على الاستعادة في بيئة معزولة، سجّل <bdi dir="ltr">Not Run</bdi> والسبب، ولا تكتب نتيجة ناجحة بناءً على وجود نسخة فقط. <a href="https://docs.aws.amazon.com/wellarchitected/latest/framework/rel13-bp01.html" class="underline">مرجع لتعريف أهداف الاستعادة</a>.</p>
   </div>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="operations-restore-local-lab">
+    <h4 id="operations-restore-local-lab" class="text-lg font-black">مختبر الاستعادة: النسخة سليمة، بس هل رجعت كل البيانات؟</h4>
+    <p class="mt-2 leading-7">خلّينا نعمل تجربة فعلية صغيرة: سجلان تدريبيان موجودان عند أخذ النسخة الاحتياطية، وبعدها نضيف سجلًا ثالثًا إلى المصدر. نستعيد النسخة إلى ملف جديد منفصل، ونفحص محتواه وحالة المصدر. ما في انقطاع خدمة حقيقية، ولا نكتب فوق قاعدة موجودة.</p>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: هل ترجع السجلات الثلاثة كلها؟ وإذا طلع فحص سلامة ملف الاستعادة <bdi dir="ltr"><code>ok</code></bdi>، هل يعني هذا وحده إن كل بيانات المصدر الأحدث رجعت؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>restore_lab.py</code></bdi> وشغّله بـ<bdi dir="ltr"><code>python restore_lab.py</code></bdi> (Python 3.11 أو 3.12). ينشئ ثلاث قواعد SQLite تدريبية فقط في مجلّد مؤقت فريد، ويزيل مجلّد التجربة الذي أنشأه عند انتهائها. لا تضف له مسارًا لقاعدة مشروعك ولا تحتاج اتصالًا أو حزمًا أو أسرارًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python / SQLite · restore_lab.py · ملفات تدريبية فقط</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر النسخ والاستعادة المحلي">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+def rows(db):
+    return db.execute("SELECT id, title FROM items ORDER BY id").fetchall()
+
+with TemporaryDirectory(prefix="restore-training-") as folder:
+    root = Path(folder)
+    source_path = root / "source.sqlite3"
+    backup_path = root / "backup.sqlite3"
+    restored_path = root / "restored.sqlite3"
+    expected = [(1, "Training A"), (2, "Training B")]
+
+    with closing(sqlite3.connect(source_path)) as source:
+        source.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT NOT NULL)")
+        source.executemany("INSERT INTO items VALUES (?, ?)", expected)
+        source.commit()
+        assert rows(source) == expected
+
+        with closing(sqlite3.connect(backup_path)) as backup:
+            source.backup(backup)
+        assert backup_path.is_file()
+        print("Backup point:", expected)
+
+        source.execute("INSERT INTO items VALUES (3, 'Training C')")
+        source.commit()
+
+        with closing(sqlite3.connect(backup_path.as_uri() + "?mode=ro", uri=True)) as backup:
+            with closing(sqlite3.connect(restored_path)) as restored:
+                backup.backup(restored)
+
+        # Reopen the separate restored file for read-only verification.
+        with closing(sqlite3.connect(restored_path.as_uri() + "?mode=ro", uri=True)) as restored:
+            integrity = restored.execute("PRAGMA integrity_check").fetchall()
+            recovered = rows(restored)
+            print("Restored integrity:", integrity)
+            print("Restored rows:", recovered)
+            assert integrity == [("ok",)]
+            assert recovered == expected
+
+        latest = rows(source)
+        print("Source rows:", latest)
+        assert latest == expected + [(3, "Training C")]
+        print("Snapshot restored; later row not restored")</code></pre>
+    </div>
+    <ol class="grid gap-2 sm:grid-cols-3 mt-3 text-sm leading-7">
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">١. وقت النسخ</strong> نتوقّع وجود A وB؛ نأخذ نسخة مستقلة من المصدر.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">٢. بعد النسخ</strong> أتى السجل C إلى المصدر. ما صار جزءًا من النسخة الأقدم.</li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">٣. بعد الاستعادة</strong> نتوقّع أن يكون الفحص <code dir="ltr">ok</code> وترجع A وB بمعرّفاتها وقيمها؛ المصدر يحتفظ بالسجلات الثلاثة. نجاح الاستعادة من النسخة لا يثبت استعادة C.</li>
+    </ol>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> احتفظ بمخرجات تشغيلك الفعلية، وقارن المعرّفات والقيم، مش العدد وحده. إذا فشل أي شرط، سجّل الفشل. فحص SQLite هنا يفحص سلامة البنية المحلية والصفوف المحددة، لا تشغيل التطبيق أو الصلاحيات أو قاعدة PostgreSQL أو استعادة بيانات الإنتاج. لا نقيس RPO أو RTO زمنيًا في هذا التمرين؛ قارن أهداف مشروعك بنقطة البيانات التي أمكن استعادتها، وزمن الانقطاع حتى التحقق من رجوع الخدمة وفق الفحوص المتفق عليها.</p>
+    <a href="#restore-drill-title" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمثال RPO وRTO المحسوب</a>
+    <!-- reader-example-return:operations-restore-local-lab -->
+  </section>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Prompt · مراجعة خطة التشغيل</span><button class="copy-btn" type="button" aria-label="نسخ برومبت مراجعة التشغيل">نسخ البرومبت</button></div><pre class="code-content"><code>Review the actual hosting plan and project deployment settings for [PROJECT_NAME].
 Create docs/OPERATIONS_RUNBOOK.md and docs/RESTORE_DRILL.md.
 For CI/CD, logs, alerts, backup, restore, and rollback, record:
@@ -197,7 +263,7 @@ export const t19Entries: TopicItem[] = [
     category: 'architecture', categoryName: 'التشغيل والتسليم', stageTag: 'المرحلة النهائية · تشغيل المشروع',
     summary: 'أنشئ دليلًا لمسار CI/CD والسجلات والتنبيه والنسخ والاستعادة والتراجع وفق إعدادك الفعلي. افصل تراجع الكود عن استعادة البيانات، واكتب ما توفر وما لم يُختبر دون افتراض ميزات من مزود الاستضافة.',
     tags: ['CI/CD', 'Operations', 'Logs', 'Monitoring', 'Backup', 'Restore', 'Rollback', 'Hosting Capabilities'],
-    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 1, checklistCount: 6,
+    contentTypes: ['prompt', 'checklist', 'code'], diagramCount: 0, promptCount: 1, codeSnippetCount: 2, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(operationsHtml), htmlContent: operationsHtml,
     goal: 'إعداد docs/OPERATIONS_RUNBOOK.md وdocs/RESTORE_DRILL.md يميزان بين المتاح والمتحقق وغير المتاح أو غير المجرّب، ويصفان التحديث والتراجع والاستعادة وفق بيئة المشروع.',
     prerequisites: ['توثيق حالة نشر الواجهة والخادم وقاعدة البيانات (الموضوع 54).', 'نتائج فحوص واختبارات المشروع المتاحة (الموضوعان 46 و49).', 'معرفة مزود الاستضافة والخطة والإعدادات؛ إذا لم يُحسم الاختيار فسجّل أسئلة التحقق بدل افتراض الإجابات.'],

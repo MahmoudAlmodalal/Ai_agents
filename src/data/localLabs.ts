@@ -8,6 +8,7 @@ export const LOCAL_LABS = [
   { slug: 'frontend-backend-integration', anchor: 'fetch-status-local-lab', name: 'HTTP: وصول الرد وحالته وتحليل JSON', runtime: 'Node.js 22+', evidence: 'قارن ردود 200 و404 و502 وإلغاء طلب قبل إرساله.', limit: 'خادم محلي مؤقت على 127.0.0.1؛ لا يثبت API المشروع أو جلسة المتصفح.' },
   { slug: 'database-performance-engineering', anchor: 'db-query-count-lab', name: 'N+1: عدّ الاستعلامات مع JOIN', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'قِس عدد الاستعلامات وقارن الصفوف وترتيبها على 5 و20 معدّة.', limit: 'قاعدة في الذاكرة؛ عدّ القراءة لا يثبت سرعة الشاشة.' },
   { slug: 'linux-server-operations', anchor: 'linux-umask-local-lab', name: 'Linux: أوضاع إنشاء الملفات مع umask', runtime: 'Bash · Linux / GNU stat', evidence: 'قارن أوضاع الملفات والمجلدات الجديدة مع 077 و027، ثم أعد قراءة الوضع السابق.', limit: 'مجلد تدريب جديد، لا يغيّر صلاحيات النظام ولا يثبت وصول حساب الخدمة.' },
+  { slug: 'project-operations-runbook', anchor: 'operations-restore-local-lab', name: 'Backup وRestore: قارن نقطة البيانات المستعادة', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'اقرأ السجلات المستعادة وقارنها بالمصدر بعد إضافة سجل أحدث.', limit: 'ثلاث ملفات تدريب مؤقتة؛ لا يثبت تعافي التطبيق أو زمن الإنتاج.' },
 ] as const;
 
 export function includedLocalLabs(topics: readonly Pick<TopicItem, 'slug' | 'number' | 'htmlContent'>[]) {
