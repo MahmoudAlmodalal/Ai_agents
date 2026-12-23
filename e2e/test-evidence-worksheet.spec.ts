@@ -1122,7 +1122,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(details.getByText(/سماع سبب الخطأ عند الرجوع للحقل فشل/)).toBeVisible();
       await expect(details.getByText(/فحص الوصف خطوة تشخيص/)).toBeVisible();
       await expect(details.getByText(/النطق لم يُفحص/)).toBeVisible();
-      await expect(details.locator('bdi')).toHaveText('aria-describedby');
+      await expect(details.locator('bdi > code')).toHaveText('aria-describedby');
       const worksheet = details.getByRole('link', { name: 'افتح قالب توثيق رسالة الخطأ المسموعة', exact: true });
       expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await worksheet.press('Enter');

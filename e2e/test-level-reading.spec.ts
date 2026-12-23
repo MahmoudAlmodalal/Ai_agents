@@ -64,6 +64,13 @@ for (const javaScriptEnabled of [true, false]) {
         const details = summary.locator('..');
         if (!javaScriptEnabled && !(await details.evaluate(element => (element as HTMLDetailsElement).open))) await summary.press('Enter');
         await expect(details).toHaveAttribute('open', '');
+        if (target === 'qa-proof-field-error-reader') {
+          const example = details.getByRole('region', { name: 'الرسالتان صح. هل كل رابط بوصل للحقل الصح؟' });
+          await expect(example).toContainText('رابط العنوان وصل إلى العنوان، ورابط الموعد وصل إلى الحقل الغلط');
+          await expect(example).toContainText('الحقل اللي استقبل التركيز فعلًا');
+          await expect(example).toContainText('إذا بقي الموعد وحده غير صالح');
+          await expect(example).toContainText('مش نتيجة من نموذج حقيقي');
+        }
         const back = details.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الاختبار' });
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         const backFragment = `#qa-index-entry-${target}`;
