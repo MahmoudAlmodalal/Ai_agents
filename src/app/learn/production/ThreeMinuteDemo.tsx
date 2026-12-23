@@ -55,7 +55,8 @@ const demoCaseGroups: ReadonlyArray<{ id: string; title: string; cases: Readonly
 const demoIndexLinkId = (caseId: string) => `demo-index-link-${caseId}`;
 
 function DemoExampleReturn({ caseId }: { caseId: string }) {
-  return <a href={`#${demoIndexLinkId(caseId)}`} className={`${styles.secondary} mt-2`}>ارجع لنفس المثال في فهرس العرض</a>;
+  const indexEntryId = demoIndexLinkId(caseId);
+  return <a href={`#${indexEntryId}`} aria-describedby={indexEntryId} className={`${styles.secondary} mt-2`}>ارجع لنفس المثال في فهرس العرض</a>;
 }
 
 export function ThreeMinuteDemo() {

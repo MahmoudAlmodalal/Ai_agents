@@ -367,6 +367,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(back).toBeVisible();
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(back).toHaveAttribute('href', '#demo-index-link-' + fragment.slice(1));
+        await expect(back).toHaveAccessibleDescription((await link.innerText()).trim());
         await back.press('Enter');
         await expect(page).toHaveURL('/learn/production/20#demo-index-link-' + fragment.slice(1));
         await expect(link).toBeFocused();
