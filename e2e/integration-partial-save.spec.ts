@@ -499,6 +499,11 @@ for (const javaScriptEnabled of [true, false]) {
         if (target === '#integration-save-accepted-not-complete') {
           await expect(example).toContainText('الطلب مستلَم؛ الحفظ لم يتأكّد');
           await expect(example).not.toContainText('204 No Content');
+          const batch = example.getByRole('region', { name: 'الدفعة انتهت. هل كل واجباتها انحفظت؟' });
+          await expect(batch).toContainText('١ مؤكّد من رد الخدمة، ١ مرفوض، و١ نتيجته غير مؤكّدة');
+          await expect(batch).toContainText('لا تعِد إرسال الدفعة كلها');
+          await expect(batch).toContainText('معرّف كل بند');
+          await expect(batch).toContainText('ما شغّلنا استيرادًا أو قراءة فعلية');
         }
         if (target === '#integration-archived-during-edit') {
           await expect(example).toContainText('الطلب انرفض لأن الواجب مؤرشف');
