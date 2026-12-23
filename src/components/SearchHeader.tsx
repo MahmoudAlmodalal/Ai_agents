@@ -174,7 +174,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             </form>
             <Link
               href="/glossary"
-              className="h-9 px-3 rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5"
+              className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-bold transition-colors shrink-0 flex items-center gap-1.5"
               title="قاموس المصطلحات البرمجية والهندسية"
               aria-label="قاموس المصطلحات"
             >
@@ -208,7 +208,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             {/* Favorites View Toggle Button */}
             <button
               onClick={onToggleFavoritesOnly}
-              className={`h-9 px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+              className={`min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                 showFavoritesOnly
                   ? 'bg-rose-500 text-white border-rose-500 shadow-2xs'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-rose-300 hover:text-rose-600'
@@ -225,7 +225,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               >
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
               </svg>
-              <span className="hidden min-[400px]:inline text-xs">المفضلة</span>
+              <span className="hidden sm:inline text-xs">المفضلة</span>
               <span aria-hidden="true"
                 className={`text-[10px] font-mono px-1 rounded-full ${
                   showFavoritesOnly ? 'bg-white/30 text-white' : 'bg-[var(--border-color)] text-[var(--text-muted)]'
@@ -242,7 +242,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             <button
               ref={audioToggleRef}
               onClick={onToggleTTS}
-              className={`h-9 px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer ${
+              className={`min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer ${
                 isTTSActive
                   ? 'bg-[var(--action-bg)] text-[var(--action-text)] border-[var(--action-bg)] shadow-2xs'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:bg-[var(--border-color)]'
@@ -258,7 +258,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
             {/* Print as PDF Button */}
             <button
               onClick={() => window.print()}
-              className="h-9 px-2 sm:px-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] hover:text-[var(--brand-primary)] text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer no-print"
+              className="catalog-print-control min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] hover:text-[var(--brand-primary)] text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer no-print"
               title="طباعة الدليل أو حفظ كملف PDF (Ctrl+P)"
               aria-label="طباعة كملف PDF"
             >
@@ -275,7 +275,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <motion.button
                 onClick={onToggleTheme}
                 whileTap={{ scale: 0.9 }}
-                className="w-9 h-9 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center text-sm cursor-pointer overflow-hidden"
+                className="size-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center text-sm cursor-pointer overflow-hidden"
                 title="تبديل النمط النهاري / الليلي"
                 aria-label="تبديل النمط"
               >
@@ -347,7 +347,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 <button type="submit" className="min-h-[44px] rounded-lg bg-[var(--action-bg)] px-3 py-2 text-xs font-bold text-[var(--action-text)] focus-visible:outline-2 focus-visible:outline-offset-2">اعرض النتائج</button>
                 <Link
                   href="/glossary"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 px-2.5 py-1 rounded-lg border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold"
                 >
                   <BookOpen className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   <span>قاموس المصطلحات</span>

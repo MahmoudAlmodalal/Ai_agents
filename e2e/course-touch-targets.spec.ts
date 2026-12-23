@@ -208,3 +208,55 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const width of [360, 390, 400, 480, 768, 1024]) {
+  test(`catalog utility actions retain 44px targets without covering the heading at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const header = page.locator('.site-header-sub');
+    const actions = [
+      header.getByRole('button', { name: 'عرض المفضلة', exact: true }),
+      header.getByRole('button', { name: 'القارئ الصوتي', exact: true }),
+      header.getByRole('button', { name: 'تبديل النمط', exact: true }),
+    ];
+    const print = header.getByRole('button', { name: 'طباعة كملف PDF', exact: true });
+    if (width <= 390) await expect(print).toBeHidden();
+    else actions.push(print);
+    const searchToggle = header.getByRole('button', { name: 'البحث', exact: true });
+    if (width < 768) actions.push(searchToggle);
+    else actions.push(header.getByRole('link', { name: 'قاموس المصطلحات', exact: true }));
+    const heading = header.getByRole('heading', { name: 'فهرس الموضوعات', exact: true });
+    await expect(heading).toBeVisible();
+    const headingBox = (await heading.boundingBox())!;
+    const boxes = [headingBox];
+    for (const action of actions) {
+      await expectTouchTarget(action);
+      const box = (await action.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width + 0.1);
+      for (const previous of boxes) {
+        expect(box.x >= previous.x + previous.width - 0.1 || previous.x >= box.x + box.width - 0.1).toBe(true);
+      }
+      boxes.push(box);
+    }
+    if (width < 768) {
+      const headingLayout = await heading.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const bounds = node.getBoundingClientRect();
+        const textBounds = range.getBoundingClientRect();
+        return { width: node.clientWidth, scrollWidth: node.scrollWidth, height: node.clientHeight, scrollHeight: node.scrollHeight,
+          clippedHorizontally: textBounds.left < bounds.left - 1 || textBounds.right > bounds.right + 1 };
+      });
+      expect(headingLayout.clippedHorizontally, JSON.stringify(headingLayout)).toBe(false);
+      await expect(searchToggle).toBeEnabled();
+      await searchToggle.press('Enter');
+      const input = header.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+      await expect(input).toBeFocused();
+      await expectTouchTarget(header.getByRole('link', { name: 'قاموس المصطلحات', exact: true }));
+      await input.press('Escape');
+      await expect(searchToggle).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}

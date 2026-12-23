@@ -24,7 +24,7 @@ button {
     padding-inline: 0.45rem;
   }
 
-  .header-actions > button:nth-child(4) {
+  .site-header-sub .catalog-print-control {
     display: none;
   }
 
@@ -48,8 +48,8 @@ button {
   }
 }
 
-/* Keep the catalog controls fully visible on small RTL phones. */
-@media (max-width: 359px) {
+/* Give the heading sufficient room alongside 44px utility controls. */
+@media (max-width: 480px) {
   .catalog-heading > span {
     display: none;
   }
@@ -58,7 +58,9 @@ button {
     white-space: normal;
     overflow: visible;
   }
+}
 
+@media (max-width: 359px) {
   .site-header-sub .header-actions {
     gap: 0.25rem;
   }
@@ -97,7 +99,7 @@ button {
   }
 
   .header-actions > button {
-    min-width: 2.5rem;
+    min-width: 44px;
   }
 
   .header-actions > button > span:not(:first-child) {
