@@ -12,11 +12,11 @@ test('without JavaScript the test-level exercise reveals each answer by keyboard
     await expect(practice.getByRole('radio')).toHaveCount(0);
     await expect(practice.getByRole('button', { name: 'تحقّق من اختياري' })).toHaveCount(0);
     const answers = [
-      ['قاعدة الاسم', 'اختبار وحدة', 'يعزل الدالّة'],
-      ['الحفظ الفعلي', 'اختبار تكامل', 'الخدمة وقاعدة البيانات مع بعض'],
-      ['النتيجة في المتصفح', 'اختبار من طرف لطرف', 'ما بيثبت إن القائمة تحدّثت'],
+      ['قاعدة الاسم', 'اختبار وحدة', 'يعزل الدالّة', 'رسالة الخطأ وصلت للمستخدم'],
+      ['الحفظ الفعلي', 'اختبار تكامل', 'الخدمة وقاعدة البيانات مع بعض', 'القائمة تحدّثت لحالها'],
+      ['النتيجة في المتصفح', 'اختبار من طرف لطرف', 'ما بيثبت إن القائمة تحدّثت', 'ما منستنتج من ظهوره لحاله إنه انحفظ عند الخادم'],
     ] as const;
-    for (const [name, label, reasoning] of answers) {
+    for (const [name, label, reasoning, scope] of answers) {
       const card = practice.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) });
       const summary = card.locator('summary');
       await expect(summary).toHaveAccessibleName(`اقرأ نوع الاختبار المناسب ${name}`);
@@ -28,6 +28,8 @@ test('without JavaScript the test-level exercise reveals each answer by keyboard
       await expect(answer).toBeVisible();
       await expect(answer).toContainText(label);
       await expect(answer).toContainText(reasoning);
+      await expect(answer).toContainText("شو لسه ما ثبت؟");
+      await expect(answer).toContainText(scope);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
@@ -324,3 +326,29 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the live test-level feedback explains what a correct choice leaves unverified', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/production/15#test-level-title');
+  const practice = page.getByRole('region', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' });
+  const examples = [
+    ['قاعدة الاسم', 'اختبار وحدة', /طلب الحفظ المرفوض ما كتب سجلًا/],
+    ['الحفظ الفعلي', 'اختبار تكامل', /ما بتثبت إن القائمة تحدّثت/],
+    ['النتيجة في المتصفح', 'اختبار من طرف لطرف', /ما منستنتج من ظهوره لحاله إنه انحفظ عند الخادم/],
+  ] as const;
+  for (const [name, answer, scope] of examples) {
+    const group = practice.getByRole('group', { name, exact: true });
+    const form = group.locator('..');
+    const status = form.getByRole('status');
+    const check = form.getByRole('button', { name: 'تحقّق من اختياري', exact: true });
+    await expect(status).toBeEmpty();
+    await group.getByRole('radio', { name: answer, exact: true }).press('Space');
+    await expect(status).toBeEmpty();
+    await check.press('Enter');
+    await expect(check).toBeFocused();
+    await expect(status).toContainText('اختيار مناسب');
+    await expect(status).toContainText('شو لسه ما ثبت؟');
+    await expect(status).toContainText(scope);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -66,6 +66,7 @@ const scenarios = [
     goal: 'بدك تتأكد إن دالّة التحقّق ترفض اسم واجب مكوّن من مسافات فقط، بدون قاعدة بيانات أو واجهة.',
     level: 'unit',
     why: 'اختبار الوحدة بيعزل الدالّة. مرّر لها اسمًا من مسافات وتحقّق إنها ترجع نتيجة «الاسم مطلوب».',
+    scope: 'رجوع «الاسم مطلوب» من الدالّة ما بيثبت إن رسالة الخطأ وصلت للمستخدم، أو إن طلب الحفظ المرفوض ما كتب سجلًا.',
   },
   {
     id: 'save',
@@ -73,6 +74,7 @@ const scenarios = [
     goal: 'بدك تتأكد إن خدمة الحفظ توصل لقاعدة بيانات الاختبار، وإنك بتقدر تقرأ الواجب بالمعرّف اللي رجّعته الخدمة.',
     level: 'integration',
     why: 'اختبار التكامل بيفحص شغل الخدمة وقاعدة البيانات مع بعض. استرجاع الاسم والموعد من قاعدة الاختبار دليل أقوى من قراءة الرد وحده.',
+    scope: 'قراءة نفس الواجب من قاعدة الاختبار ما بتثبت إن القائمة تحدّثت لحالها من غير تحديث الصفحة.',
   },
   {
     id: 'journey',
@@ -80,8 +82,13 @@ const scenarios = [
     goal: 'بدك تمنع رجوع مشكلة المحاضرة ١٤: الطالب يضغط «حفظ»، ولازم يشوف الواجب بالقائمة بدون تحديث الصفحة.',
     level: 'e2e',
     why: 'اختبار من طرف لطرف بيكرّر خطوات الطالب في المتصفح. نجاح الحفظ لوحده ما بيثبت إن القائمة تحدّثت قدّامه.',
+    scope: 'ظهور الصف بيثبت اللي شافه الطالب بهاي الرحلة. إذا الاختبار ما قرأ السجل من مصدر التخزين، ما منستنتج من ظهوره لحاله إنه انحفظ عند الخادم.',
   },
-] as const satisfies ReadonlyArray<{ id: string; title: string; goal: string; level: Level; why: string }>;
+] as const satisfies ReadonlyArray<{ id: string; title: string; goal: string; level: Level; why: string; scope: string }>;
+
+function EvidenceScope({ text }: { text: string }) {
+  return <span className="mt-1 block"><strong>شو لسه ما ثبت؟</strong> {text}</span>;
+}
 
 function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
   const [selected, setSelected] = useState<Level | null>(null);
@@ -104,6 +111,7 @@ function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
       <p className={styles.practiceFeedback} role="status">{checked && <>
         <strong>{selected === scenario.level ? 'اختيار مناسب. ' : `الأنسب لهدف الحالة: ${choices[scenario.level]}. `}</strong>
         {scenario.why}
+        <EvidenceScope text={scenario.scope} />
       </>}</p>
     </form>
   );
@@ -144,7 +152,7 @@ export function TestLevelPractice() {
               <summary aria-labelledby={`test-level-${scenario.id}-reading-action test-level-${scenario.id}-reading-title`}>
                 <span id={`test-level-${scenario.id}-reading-action`}>اقرأ نوع الاختبار المناسب</span>
               </summary>
-              <p><strong>{choices[scenario.level]}.</strong> {scenario.why}</p>
+              <p><strong>{choices[scenario.level]}.</strong> {scenario.why}<EvidenceScope text={scenario.scope} /></p>
             </details>
           </article>)}
         </div>

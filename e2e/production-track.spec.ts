@@ -992,7 +992,8 @@ test('lecture 20 presents a three-minute flow, evidence and offline fallback', a
   await expect(timeline).toHaveCount(4);
   await expect(timeline.locator('bdi')).toHaveText(['0:00–0:25', '0:25–1:35', '1:35–2:30', '2:30–3:00']);
   await expect(plan.getByText('وقل إنها مسجّلة', { exact: false })).toBeVisible();
-  await expect(plan.getByText('case-study.md', { exact: true })).toBeVisible();
+  const deliverable = plan.locator('p').filter({ hasText: 'رتّب ملف الإنجاز:' });
+  await expect(deliverable.getByText('case-study.md', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
   await plan.getByRole('link', { name: 'تمرين اختيار نوع الاختبار' }).click();
