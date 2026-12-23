@@ -1127,7 +1127,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(details.getByText(/سماع سبب الخطأ عند الرجوع للحقل فشل/)).toBeVisible();
       await expect(details.getByText(/فحص الوصف خطوة تشخيص/)).toBeVisible();
       await expect(details.getByText(/النطق لم يُفحص/)).toBeVisible();
-      await expect(details.locator('bdi > code')).toHaveText('aria-describedby');
+      await expect(details.locator(':scope > dl bdi > code')).toHaveText('aria-describedby');
       const worksheet = details.getByRole('link', { name: 'افتح قالب توثيق رسالة الخطأ المسموعة', exact: true });
       expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await worksheet.press('Enter');
@@ -1189,6 +1189,34 @@ test('archiving the last row on a later page does not make the active list empty
     const panel = sheet.locator('..');
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/PAGE-[DEF]/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test('finding the accessible field name does not establish that its visible label remains', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/15#qa-proof-field-error-reader');
+    const summary = page.locator('#qa-proof-field-error-reader');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'اسم الحقل موجود للأدوات. هل بيضل ظاهر بعد الكتابة؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText('aria-label');
+    await expect(example).toContainText('الاسم البرمجي بقي صحيحًا. شرط بقاء التسمية ظاهرة بعد الكتابة لم يتحقّق');
+    await expect(example).toContainText('ما بنستنتج من الشجرة شو نطق قارئ شاشة فعليًا');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق تسمية الحقل بعد الكتابة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#qa-evidence-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا اختفى تلميح الحقل بعد الكتابة: .*الاسم في شجرة إمكانية الوصول.*النطق الفعلي أو لم يُفحص/);
+    await expect(blank).not.toHaveValue(/تمرين الشبكات|الاسم البرمجي بقي صحيحًا/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
