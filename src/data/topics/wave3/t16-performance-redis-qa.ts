@@ -46,6 +46,77 @@ export const topic47DatabasePerformanceHtml = `
         <li><strong>التحقق:</strong> في قاعدة اختبار، شغّل الحالتين على البيانات نفسها. تأكد أن المعرّفات وأسماء الفئات وترتيب النتائج لم تتغيّر، ثم سجّل عدد الاستعلامات. إذا أردت القول إن الشاشة أصبحت أسرع، قِس زمن الرحلة أيضًا؛ عدد أقل لا يثبت زمنًا أقل.</li>
       </ul>
       <p class="text-sm text-[var(--text-muted)]">هذه أعداد توضيحية، وليست قياس أداء لمشروع بعينه.</p>
+      <a href="#db-query-count-lab" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">جرّب عدّ الاستعلامات فعليًا في مختبر محلي</a>
+    </section>
+    <section class="my-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4" aria-labelledby="db-query-count-lab">
+      <h4 id="db-query-count-lab" class="text-lg font-black">مختبر N+1: قِس عدد الاستعلامات وقارن النتائج بنفسك</h4>
+      <p class="mt-2 leading-7">نعمل جدول فئات وثاني لـ20 معدّة ببيانات اصطناعية في SQLite بالذاكرة. نقرأ المعرّف واسم الفئة بنفس ترتيب المعرّفات، مرة باستعلام منفصل للفئة لكل معدّة ومرة بـJOIN. لا نحتاج Django أو PostgreSQL أو حسابًا خارجيًا؛ هاد نموذج للفرق في الاستعلامات، مش اختبار ORM.</p>
+      <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> عند طلب 5 و20 معدّة، شو عدد عبارات <code dir="ltr">SELECT</code> في كل أسلوب؟ هل عدد أقل بكفي إذا تغيّرت الصفوف المعروضة؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>query_count_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python query_count_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ما بده قاعدة بيانات مشروعك. نفعّل تتبّع SQL فقط أثناء القراءة، وليس عند إنشاء الجداول أو إدخال البيانات.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header">
+          <span class="code-lang">Python / SQLite · query_count_lab.py</span>
+          <button class="copy-btn" type="button" aria-label="نسخ مختبر عد الاستعلامات N+1">نسخ</button>
+        </div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("PRAGMA foreign_keys = ON")
+    db.execute("CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL)")
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY, category_id INTEGER NOT NULL REFERENCES categories(id))")
+    db.executemany("INSERT INTO categories VALUES (?, ?)", [
+        (1, "Camera"), (2, "Audio"), (3, "Sensors")
+    ])
+    db.executemany("INSERT INTO equipment VALUES (?, ?)", [
+        (i, 1 + (i % 3)) for i in range(1, 21)
+    ])
+    db.commit()
+
+    def per_row(limit):
+        items = db.execute(
+            "SELECT id, category_id FROM equipment ORDER BY id LIMIT ?",
+            (limit,)
+        ).fetchall()
+        return [
+            (item_id, db.execute(
+                "SELECT name FROM categories WHERE id = ?", (category_id,)
+            ).fetchone()[0])
+            for item_id, category_id in items
+        ]
+
+    def joined(limit):
+        return db.execute(
+            "SELECT e.id, c.name FROM equipment e "
+            "JOIN categories c ON c.id = e.category_id "
+            "ORDER BY e.id LIMIT ?", (limit,)
+        ).fetchall()
+
+    def measure(read, limit):
+        queries = []
+        db.set_trace_callback(queries.append)
+        try:
+            rows = read(limit)
+        finally:
+            db.set_trace_callback(None)
+        assert all(sql.lstrip().upper().startswith("SELECT ") for sql in queries)
+        return rows, len(queries)
+
+    for limit in (5, 20):
+        before, count_before = measure(per_row, limit)
+        after, count_after = measure(joined, limit)
+        assert len(before) == len(after) == limit
+        assert before == after
+        assert count_before == limit + 1 and count_after == 1
+        print(f"{limit} rows: {count_before} -&gt; {count_after}; same rows=True")</code></pre>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2 my-3 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">5 معدات</strong><bdi dir="ltr"><code>6 → 1</code></bdi> عبارة قراءة؛ نفس الصفوف ونفس الترتيب.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">20 معدّة</strong><bdi dir="ltr"><code>21 → 1</code></bdi> عبارة قراءة؛ نفس الصفوف ونفس الترتيب.</div>
+      </div>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> القيم أعلاه متوقعة من بيانات التدريب. انسخ سطرَي التشغيل الفعليين في تقريرك. إذا لم تتطابق الصفوف أو فشل عدّ الاستعلامات، لا تسجّل نجاح التحسين. تتبّعنا عبارات القراءة المنفّذة داخل الدالتين فقط، وليس الزمن أو استعلامات API أو الجلسات أو العدّ الكلي للصفحات. لا تستنتج سرعة شاشة أو تحسّنًا في PostgreSQL من هذا المختبر؛ قِس مشروعك الحقيقي في بيئة اختبار ممثلة.</p>
+      <a href="#db-n-plus-one-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للمثال الخاص بتحميل العلاقات في ORM</a>
+      <!-- reader-example-return:db-query-count-lab -->
     </section>
     <div class="callout tip my-4">
       <div class="callout-header"><span class="callout-icon">🔎</span><span>علامة الدليل</span></div>
@@ -287,7 +358,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 2,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic47DatabasePerformanceHtml),
     htmlContent: topic47DatabasePerformanceHtml,

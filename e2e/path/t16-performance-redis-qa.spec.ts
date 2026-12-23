@@ -38,7 +38,7 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     await expect(article).toContainText('افحص التزامن فقط عندما يظهر الاختناق تحت حمل ممثل');
     await expect(article).toContainText('docs/DATABASE_PERFORMANCE_REPORT.md');
 
-    const codeBlock = article.locator('#topic-47-database-performance .code-container');
+    const codeBlock = article.locator('#topic-47-database-performance .code-container').filter({ hasText: 'PostgreSQL · خطة استعلام قراءة' });
     await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     const copyButton = codeBlock.getByRole('button', { name: 'نسخ مثال EXPLAIN لخطة استعلام' });
     await copyButton.click();
@@ -157,3 +157,37 @@ test('a green QA run does not pass a named case that the filter excluded', async
   await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the N+1 lab compares measured query counts and equivalent ordered rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/database-performance-engineering#db-n-plus-one-example');
+      const example = page.getByRole('region', { name: 'مثال: لماذا تتحول ٢٠ معدّة إلى ٢١ استعلامًا؟' });
+      const forward = example.getByRole('link', { name: 'جرّب عدّ الاستعلامات فعليًا في مختبر محلي' });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      const lab = page.getByRole('region', { name: 'مختبر N+1: قِس عدد الاستعلامات وقارن النتائج بنفسك' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      expect(source).toContain('sqlite3.connect(":memory:")');
+      expect(source).toContain('db.set_trace_callback(queries.append)');
+      expect(source).toContain('assert before == after');
+      expect(source).toContain('assert count_before == limit + 1 and count_after == 1');
+      await expect(lab).toContainText('6 → 1');
+      await expect(lab).toContainText('21 → 1');
+      await expect(lab).toContainText('لا تستنتج سرعة شاشة أو تحسّنًا في PostgreSQL');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ مختبر عد الاستعلامات N+1', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await lab.getByRole('link', { name: 'ارجع للمثال الخاص بتحميل العلاقات في ORM' }).press('Enter');
+      await expect(example.getByRole('heading')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -1850,6 +1850,13 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('عند عرض ٥ معدات يصبح العدد ٦، وعند عرض ٢٠ يصبح ٢١');
     await expect(example).toContainText("select_related('category')");
     await expect(example).toContainText('عدد أقل لا يثبت زمنًا أقل');
+    await example.getByRole('link', { name: 'جرّب عدّ الاستعلامات فعليًا في مختبر محلي' }).press('Enter');
+    const lab = fresh.getByRole('region', { name: 'مختبر N+1: قِس عدد الاستعلامات وقارن النتائج بنفسك' });
+    await expect(lab.getByRole('heading')).toBeFocused();
+    await expect(lab.locator('pre code')).toContainText('db.set_trace_callback(queries.append)');
+    await expect(lab).toContainText('لا تستنتج سرعة شاشة أو تحسّنًا في PostgreSQL');
+    await lab.getByRole('link', { name: 'ارجع للمثال الخاص بتحميل العلاقات في ORM' }).press('Enter');
+    await expect(example.getByRole('heading')).toBeFocused();
     await expect(fresh.locator('.learning-reader-header time')).toHaveAttribute('datetime', /^PT[1-9]\d*M$/);
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
   });
