@@ -68,6 +68,16 @@ export default function LearnOverviewPage() {
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const runtimeGroups = localLabRuntimeGroups(localLabs);
   const topicCount = topics.length;
+  const quickRoutes = [
+    { id: 'learn-quick-stage', href: '#learn-stage-index', label: 'انتقل مباشرة لاختصارات المراحل', detail: 'تصفّح المراحل الست بالترتيب.' },
+    { id: 'learn-quick-start', href: '/start#start-route-title', label: 'اختَر نقطة البداية حسب مشروعك', detail: 'عندك فكرة أو مشروع بدأته؟ حدّد خطوتك الجاية.' },
+    { id: 'learn-quick-files', href: '#learn-starter-files', label: 'روح للدرس حسب اسم ملف البداية', detail: 'إذا بتعرف اسم الملف المطلوب، افتح شرحه.' },
+    { id: 'learn-quick-search', href: `/#${HOME_TOPIC_SEARCH_ID}`, label: 'ابحث باسم الدرس أو المصطلح', detail: 'إذا بتعرف الموضوع أو الكلمة، ابحث مباشرة.' },
+    { id: 'learn-local-labs-jump', href: '#learn-local-labs', label: 'جرّب مختبرات برمجية على جهازك', detail: `${localLabs.length} أمثلة بالكود حسب الأداة المتوفرة.` },
+    { id: 'learn-quick-auction', href: `#${LAB_EVIDENCE_ACTIVITY_ID}`, label: 'راجع فهمك بمزاد الدليل', detail: 'ثلاث حالات ومفاتيح إجابة منفصلة.' },
+    { id: 'learn-quick-production', href: '#production-callout-title', label: 'انتقل لخيارات مسار الإنتاج', detail: 'المحاضرات ١٤–٢٠: من الربط إلى العرض.' },
+  ] as const;
+
   const numberedRanges = topics.flatMap((topic, index) => index % NUMBERED_RANGE_SIZE === 0 ? [{
     start: topic.number,
     end: topics[Math.min(index + NUMBERED_RANGE_SIZE, topicCount) - 1].number,
@@ -102,11 +112,19 @@ export default function LearnOverviewPage() {
                 خارطة طريق تعليمية عملية منظمة عبر <strong className="text-[var(--text-main)]">{stages.length} مراحل عامة</strong> تغطي <strong className="text-[var(--text-main)]">{topicCount} موضوعًا</strong>. تبدأ معك من صياغة المشكلة وتحديد نطاق النسخة الأولى (MVP)، مروراً بالنمذجة المعمارية وتصميم قواعد البيانات وبناء واجهات المستخدم والخادم، وانتهاءً بضمان الجودة والنشر السحابي وملف الإنجاز.
               </p>
               <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--text-muted)]">المراحل الست نظرة عامة. في خارطة المشروع ستجد {groupCount} مجموعة تفصيلية للمواضيع نفسها، مع مخرجات كل درس وترتيب الاعتماديات. الروابط متاحة من أي مرحلة؛ الترتيب إرشادي وليس شرطًا للفتح.</p>
-              <a href="#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل مباشرة لاختصارات المراحل</a>
-              <a href="/start#start-route-title" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</a>
-              <a href="#learn-starter-files" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">روح للدرس حسب اسم ملف البداية</a>
-              <a href={`/#${HOME_TOPIC_SEARCH_ID}`} className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ابحث باسم الدرس أو المصطلح</a>
-              <a id="learn-local-labs-jump" href="#learn-local-labs" className="mt-2 ms-2 inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مختبرات برمجية على جهازك</a>
+              <nav aria-labelledby="learn-quick-routes" className="mt-5 border-t border-[var(--border-color)] pt-4">
+                <h2 id="learn-quick-routes" tabIndex={-1} className="scroll-mt-28 rounded-md text-base font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">وين بدك تروح؟</h2>
+                <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختَر حسب هدفك الآن. ما في شرط إنك تبدأ من أول درس.</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {quickRoutes.map(route => <div key={route.id} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2">
+                    <a id={route.id} href={route.href} aria-describedby={`${route.id}-help`} className="flex min-h-[44px] scroll-mt-28 items-center justify-between gap-2 rounded-md text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{route.label}</span>
+                      <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                    </a>
+                    <p id={`${route.id}-help`} className="text-xs leading-6 text-[var(--text-muted)]">{route.detail}</p>
+                  </div>)}
+                </div>
+              </nav>
               <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
                 <a id={LEARN_MATERIALS_LINK_ID} href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
                 <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
@@ -188,6 +206,8 @@ export default function LearnOverviewPage() {
           </div>
         </header>
 
+        <ProductionTrackCallout returnToLearnOverview />
+
         <section aria-labelledby="learn-starter-files" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
           <h2 id="learn-starter-files" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">دروس ملفات البداية الأربعة</h2>
           <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">اختَر اسم الملف لتوصل للشرح، أو روح مباشرة لمخرجات الدرس إذا بتعرف الفكرة وبدك تعرف شو تكتب. الثلاثة الأولى ملفات بتجهّزها بمشروعك، والأخيرة قالب فارغ لمحاضرة. فتح أي رابط ما بينشئ ملف ولا ببلّش تنزيل.</p>
@@ -205,6 +225,7 @@ export default function LearnOverviewPage() {
               )}
             </li>)}
           </ul>
+          <a href="#learn-quick-files" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار ملفات البداية</a>
         </section>
 
         <section aria-labelledby="learn-local-labs" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
@@ -261,7 +282,6 @@ export default function LearnOverviewPage() {
         </section>
 
         <LabEvidenceAuction />
-        <ProductionTrackCallout />
 
         {/* The 6 Stages Grid */}
         <section aria-label="المراحل الست للمسار">
@@ -280,6 +300,7 @@ export default function LearnOverviewPage() {
             {stages.map((stage) => <a key={stage.overviewId} id={`learn-stage-shortcut-${stage.stageNumber}`} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
           </nav>
           <a href={`#${CORE_TOPIC_NUMBER_INDEX_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
+          <a href="#learn-quick-stage" className="mb-5 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المراحل أعلى الصفحة</a>
           <div className="space-y-6">
             {stages.map((stage) => {
               const resource = stageWorkingResources[stage.stageNumber];

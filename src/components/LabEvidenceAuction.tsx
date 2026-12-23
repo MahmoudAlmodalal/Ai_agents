@@ -43,5 +43,6 @@ export function LabEvidenceAuction() {
     <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LAB_EVIDENCE_HOST_TEXT)}`} download={LAB_EVIDENCE_ACTIVITY_FILENAME}
       className={actionClass}>نزّل بطاقة المدرب (تشمل مفتاح الإجابة)</a>
     <a href="#learn-local-labs" className={actionClass}>ارجع لفهرس المختبرات</a>
+    <a href="#learn-quick-auction" className={actionClass}>ارجع لاختصار المراجعة أعلى الصفحة</a>
   </section>;
 }

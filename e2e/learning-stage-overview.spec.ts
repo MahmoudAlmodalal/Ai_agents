@@ -832,3 +832,51 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true]] as const) {
+  test(`quick routes offer purpose, working destinations and exact return at ${width}px (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn');
+      const routes = page.getByRole('navigation', { name: 'وين بدك تروح؟' });
+      await expect(routes.getByRole('link')).toHaveCount(7);
+      await expect(routes.locator('#learn-quick-start')).toHaveAttribute('href', '/start#start-route-title');
+      await expect(routes.locator('#learn-quick-search')).toHaveAttribute('href', '/#catalog-topic-search');
+      for (const link of await routes.getByRole('link').all()) {
+        const box = (await link.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        await expect(link).toHaveAccessibleDescription(/.+/);
+      }
+      const destinations = [
+        ['learn-quick-stage', 'learn-stage-index', 'ارجع لاختصار المراحل أعلى الصفحة'],
+        ['learn-quick-files', 'learn-starter-files', 'ارجع لاختصار ملفات البداية'],
+        ['learn-local-labs-jump', 'learn-local-labs', 'ارجع لاختصار المختبرات'],
+        ['learn-quick-auction', 'learn-lab-evidence-auction', 'ارجع لاختصار المراجعة أعلى الصفحة'],
+        ['learn-quick-production', 'production-callout-title', 'ارجع لاختصار الإنتاج أعلى الصفحة'],
+      ] as const;
+      for (const [id, target, backName] of destinations) {
+        const entry = routes.locator('#' + id);
+        await entry.press('Enter');
+        await expect(page).toHaveURL('/learn#' + target);
+        const destination = page.locator('#' + target);
+        await expect(destination).toBeFocused();
+        await expect(destination).toBeInViewport();
+        const back = page.getByRole('link', { name: backName, exact: true });
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/learn#' + id);
+        await expect(entry).toBeFocused();
+        await expect(entry).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      }
+      const production = page.getByRole('complementary', { name: 'ابنِ مشروعك خطوة بخطوة، ثم جهّزه للإطلاق' });
+      await expect(production.getByRole('link', { name: 'افتح مسار الإنتاج', exact: true })).toHaveAttribute('href', '/learn/production');
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
