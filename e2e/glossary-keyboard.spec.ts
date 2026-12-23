@@ -24,7 +24,8 @@ test('Enter focuses the first matching glossary definition, including supplement
   }
   await search.fill('غير موجود zzyxx');
   await search.press('Enter');
-  await expect(search).toBeFocused();
+  await expect(page.getByRole('button', { name: 'PK/FK', exact: true })).toBeFocused();
+  await expect(search).toHaveValue('غير موجود zzyxx');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 

@@ -70,6 +70,23 @@ test('glossary no-result suggestions run a real search and Escape returns to all
   await search.fill('مصطلح غير موجود ذذذ');
   const suggestions = page.getByRole('group', { name: 'جرّب بحثًا جاهزًا' });
   await expect(suggestions).toBeVisible();
+  const first = suggestions.getByRole('button', { name: 'PK/FK', exact: true });
+  await search.press('Control+Enter');
+  await expect(search).toBeFocused();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport();
+    await page.keyboard.down('Enter');
+    await expect(search).toHaveValue('مصطلح غير موجود ذذذ');
+    await expect(first).toBeFocused();
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await first.press('Enter');
+  await expect(search).toHaveValue('PK/FK');
+  await expect(search).toBeFocused();
+  await search.fill('مصطلح غير موجود ذذذ');
   await suggestions.getByRole('button', { name: 'توكن التصميم' }).press('Enter');
   await expect(search).toHaveValue('توكن التصميم');
   await expect(search).toBeFocused();

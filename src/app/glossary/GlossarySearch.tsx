@@ -42,6 +42,7 @@ export default function GlossarySearch() {
   const [{ query, displaced }, setLookup] = useState<{ query: string; displaced: { query: string; anchor: string } | null }>({ query: '', displaced: null });
   const [ready, setReady] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const firstSuggestion = useRef<HTMLButtonElement>(null);
   const section = useRef<HTMLElement>(null);
   const [returnAnchor, setReturnAnchor] = useState<string | null>(null);
   const visible = COURSE_GLOSSARY.filter(item => glossaryMatches(query, primaryFields(item)));
@@ -168,16 +169,17 @@ export default function GlossarySearch() {
             changeLookup('');
           }
           if (event.key === 'Enter' && query.trim()) {
-            const heading = firstMatchAnchor && document.getElementById(firstMatchAnchor);
-            if (!heading || !section.current?.contains(heading)) return;
+            const target = firstMatchAnchor ? document.getElementById(firstMatchAnchor) : firstSuggestion.current;
+            if (!target || !section.current?.contains(target)) return;
             event.preventDefault();
-            heading.focus({ preventScroll: true });
-            heading.scrollIntoView({ behavior: 'instant', block: 'center' });
+            if (event.repeat) return;
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ behavior: 'instant', block: 'center' });
           }
         }} className="min-h-12 min-w-0 grow basis-52 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]" placeholder="مثال: مفاتيح أو ERD" />
         {query && <button type="button" onClick={() => changeLookup('')} className="min-h-[44px] rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)]">امسح البحث</button>}
       </div>
-      <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك للاسم المطابق أولًا، أو لأول تعريف إذا ما في تطابق تام. و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
+      <p id="glossary-search-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك للاسم المطابق أولًا، أو لأول تعريف إذا ما في تطابق تام. إذا ما في نتائج، بينقلك لأول اقتراح بدون ما يطبّقه. و<bdi dir="ltr">Escape</bdi> يمسح النص.</p>
 
     </div> : <p className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 text-[var(--text-muted)]">
       التعريفات وروابط الدروس موجودة تحت. إذا البحث التفاعلي مش ظاهر، اختَر «بحث في الصفحة» من قائمة المتصفّح وابحث عن المصطلح بالعربي أو بالإنجليزي.
@@ -203,7 +205,12 @@ export default function GlossarySearch() {
     {noMatches && <div className="mb-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" role="group" aria-label="جرّب بحثًا جاهزًا">
       <p className="text-sm font-bold">جرّب واحد من هالأمثلة:</p>
       <div className="mt-2 flex flex-wrap gap-2">
-        {exampleQueries.map(example => <button key={example} type="button" dir="auto" onClick={() => changeLookup(example)}
+        {exampleQueries.map((example, index) => <button key={example} ref={index === 0 ? firstSuggestion : undefined} type="button" dir="auto"
+          onKeyDown={event => {
+            if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
+                !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
+          }}
+          onClick={() => changeLookup(example)}
           className="min-h-[44px] min-w-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-1 text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           {example}
         </button>)}
