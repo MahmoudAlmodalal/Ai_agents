@@ -673,6 +673,11 @@ test('a cancelled source task is not an active draft, while postponement is not 
     await expect(example.getByText(/مش إذن لحذفه أو تغيير حالته/)).toBeVisible();
     await expect(example.getByText(/ما شغّلنا نموذجًا ولا فحصنا سجلًا محفوظًا/)).toBeVisible();
     expect(await example.locator('bdi[dir="ltr"]').allTextContents()).toEqual(['T-31', 'T-32', 'T-31']);
+    const groupScope = example.getByRole('region', { name: 'الإلغاء لمجموعة أ بس. شو نقترح لمجموعة ب؟' });
+    await expect(groupScope).toContainText('للمجموعة أ ما نقترح واجب الشبكات كمهمة نشطة');
+    await expect(groupScope).toContainText('للمجموعة ب نقترحه بمسودة موعدها الخميس');
+    await expect(groupScope).toContainText('اترك النتيجة غير محسومة');
+    await expect(groupScope).toContainText('ما بيغيّر سجلًا محفوظًا لحاله');
     const link = example.getByRole('link', { name: 'افتح قالب توثيق الإلغاء والتأجيل' });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
