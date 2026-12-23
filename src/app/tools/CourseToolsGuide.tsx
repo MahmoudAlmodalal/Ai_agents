@@ -65,6 +65,7 @@ export default function CourseToolsGuide({
   onTopicClick,
 }: CourseToolsGuideProps) {
   const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const toolsResultsJump = useRef<HTMLAnchorElement>(null);
 
   function replaceSearch(query: string) {
     onSearchChange(query);
@@ -160,7 +161,7 @@ export default function CourseToolsGuide({
           ابحث في الأدوات ودليل الوكلاء
         </label>
         <p id="unified-tools-search-hint" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا. <kbd dir="ltr">Escape</kbd> يمسح عبارة البحث ويُبقي المرحلة والفئة المحددتين.
+          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا. <kbd dir="ltr">Enter</kbd> ينقلك لأول رابط نتائج بدون فتحه؛ استخدم <kbd dir="ltr">Tab</kbd> لاختيار القائمة الثانية. <kbd dir="ltr">Escape</kbd> يمسح عبارة البحث ويُبقي المرحلة والفئة المحددتين.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
@@ -171,13 +172,21 @@ export default function CourseToolsGuide({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             onKeyDown={(event) => {
-              if (event.key !== 'Escape' || event.nativeEvent.isComposing || !searchQuery) return;
-              event.preventDefault();
-              clearSearch();
+              if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+              if (event.key === 'Escape' && searchQuery) {
+                event.preventDefault();
+                if (!event.repeat) clearSearch();
+              } else if (event.key === 'Enter' && toolsResultsJump.current) {
+                event.preventDefault();
+                if (event.repeat) return;
+                toolsResultsJump.current.focus({ preventScroll: true });
+                toolsResultsJump.current.scrollIntoView({ behavior: 'instant', block: 'center' });
+              }
             }}
             placeholder="مثال: Git، طرفية، Next.js"
             className="min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-body)] px-3 py-2 text-sm text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-[var(--primary)] [&::-webkit-search-cancel-button]:appearance-none"
             aria-describedby="unified-tools-search-hint"
+            aria-keyshortcuts="Enter Escape"
           />
           {searchQuery && (
             <button
@@ -193,8 +202,12 @@ export default function CourseToolsGuide({
       </div> : <p className="mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)]">البحث والتصفية بحاجة إلى JavaScript. تقدر تقرأ جدول القرار وكل بطاقات الأدوات والوكلاء من الروابط أدناه.</p>}
 
       {(!interactive || queryWords.length > 0) && (
-        <nav aria-label={interactive ? "انتقل لنتائج البحث" : "تصفّح أدلة الأدوات والوكلاء"} className="mt-3 flex flex-wrap gap-2">
-          <a href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
+        <nav aria-label={interactive ? "انتقل لنتائج البحث" : "تصفّح أدلة الأدوات والوكلاء"} className="mt-3 flex flex-wrap gap-2"
+          onKeyDown={interactive ? event => {
+            if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
+                !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
+          } : undefined}>
+          <a ref={toolsResultsJump} href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
           <a href="#agent-directory-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</a>
         </nav>
       )}

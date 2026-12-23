@@ -980,6 +980,21 @@ test('one tools search jumps by keyboard to either result list without putting t
   await expect(quickLinks).toHaveCount(0);
   const query = 'no-tool-match-zz';
   await input.fill(query);
+  const first = quickLinks.getByRole('link', { name: 'نتائج أدوات المسار', exact: true });
+  await input.press('Control+Enter');
+  await expect(input).toBeFocused();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport();
+    await page.keyboard.down('Enter');
+    await expect(page).toHaveURL('/tools');
+    await expect(input).toHaveValue(query);
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await page.keyboard.press('Tab');
+  await expect(quickLinks.getByRole('link', { name: 'نتائج دليل الوكلاء', exact: true })).toBeFocused();
   for (const [label, fragment, empty] of [
     ['نتائج أدوات المسار', 'course-tool-results-heading', 'لا توجد أدوات تطابق البحث الحالي'],
     ['نتائج دليل الوكلاء', 'agent-directory-results-heading', 'لا يوجد وكلاء يطابقون'],
