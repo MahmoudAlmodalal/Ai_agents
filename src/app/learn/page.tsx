@@ -43,6 +43,15 @@ const starterFileLessons = [
   { file: 'qa-evidence.md', type: 'worksheet', href: productionWorksheetPath(15, TEST_EVIDENCE_WORKSHEET_ID), purpose: 'فتح قالب المحاضرة ١٥ لتوثيق فحص واحد' },
 ] as const;
 
+// A curated subset of exercises with complete copyable, locally runnable source.
+const localLabs = [
+  { slug: 'github-docs-collaboration', anchor: 'github-local-remote-lab', name: 'Git: الفرق بين Commit وPush', runtime: 'Bash · Git 2.32+', evidence: 'قارن معرّف التعديل المحلي ومعرّف المستودع التدريبي قبل الدفع وبعده.', limit: 'مستودع مؤقت على نفس الجهاز؛ لا يرفع إلى GitHub.' },
+  { slug: 'python-backend-foundation', anchor: 'python-type-hints-lab', name: 'Python: التلميح النوعي وفحص المدخل', runtime: 'Python 3.11+', evidence: 'قارن تلميح النوع وحده بفحص سبع قيم JSON وفق قاعدة الحقل.', limit: 'ملف تدريبي فقط، دون حزم أو قاعدة بيانات.' },
+  { slug: 'services-selectors', anchor: 'services-transaction-rollback-lab', name: 'Rollback: حفظ عمليتين معًا', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'اقرأ الكمية وسجلات الحركة قبل الفشل وبعد التراجع وبعد النجاح.', limit: 'قاعدة في الذاكرة؛ لا يثبت قفل الصفوف أو التزامن.' },
+  { slug: 'frontend-backend-integration', anchor: 'fetch-status-local-lab', name: 'HTTP: وصول الرد وحالته وتحليل JSON', runtime: 'Node.js 22+', evidence: 'قارن ردود 200 و404 و502 وإلغاء طلب قبل إرساله.', limit: 'خادم محلي مؤقت على 127.0.0.1؛ لا يثبت API المشروع أو جلسة المتصفح.' },
+  { slug: 'database-performance-engineering', anchor: 'db-query-count-lab', name: 'N+1: عدّ الاستعلامات مع JOIN', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'قِس عدد الاستعلامات وقارن الصفوف وترتيبها على 5 و20 معدّة.', limit: 'قاعدة في الذاكرة؛ عدّ القراءة لا يثبت سرعة الشاشة.' },
+] as const;
+
 const numberedTopicAnchor = (number: string) => `learn-numbered-topic-${number}`;
 const NUMBERED_RANGE_SIZE = 10;
 
@@ -102,6 +111,7 @@ export default function LearnOverviewPage() {
               <a href="/start#start-route-title" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اختَر نقطة البداية حسب مشروعك</a>
               <a href="#learn-starter-files" className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">روح للدرس حسب اسم ملف البداية</a>
               <a href={`/#${HOME_TOPIC_SEARCH_ID}`} className="mt-2 ms-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ابحث باسم الدرس أو المصطلح</a>
+              <a id="learn-local-labs-jump" href="#learn-local-labs" className="mt-2 ms-2 inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مختبرات برمجية على جهازك</a>
               <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-1">
                 <a id={LEARN_MATERIALS_LINK_ID} href={COURSE_MATERIALS_DOWNLOAD_PATH} aria-describedby="learn-materials-scope" className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح خيار مواد المسار للمشاركة</a>
                 <p id="learn-materials-scope" className="px-1 pb-2 text-xs leading-6 text-[var(--text-muted)]">حزمة الدروس والبرومبتات الأصلية والقوالب، بدون محاولاتك أو مفضّلتك أو تخصيصاتك. الرابط بيفتح الخيار؛ التنزيل ما ببلّش لحاله.</p>
@@ -200,6 +210,32 @@ export default function LearnOverviewPage() {
               )}
             </li>)}
           </ul>
+        </section>
+
+        <section aria-labelledby="learn-local-labs" className="mb-8 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
+          <h2 id="learn-local-labs" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مختبرات برمجية للتشغيل المحلي ({localLabs.length})</h2>
+          <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">هاي مجموعة مختارة من أمثلة فيها كود كامل قابل للتشغيل خارج الموقع، باستخدام ملفات تدريبية جديدة. اختَر المختبر حسب الأداة الموجودة عندك والفكرة اللي بدك تفهمها. الروابط بتفتح الشرح والكود فقط؛ ما بتشغّل أو تنزّل إشي تلقائيًا.</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {localLabs.map(lab => {
+              const topic = topicBySlug.get(lab.slug);
+              if (!topic) throw new Error(`Unknown local-lab topic: ${lab.slug}`);
+              const scope = `learn-lab-scope-${topic.number}`;
+              return <li key={lab.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+                <a href={`/learn/${topic.slug}#${lab.anchor}`} aria-describedby={scope}
+                  className="flex min-h-[44px] min-w-0 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi></span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span>
+                </a>
+                <div id={scope} className="space-y-1 px-1 text-xs leading-6 text-[var(--text-muted)]">
+                  <p><strong className="text-[var(--text-main)]">البيئة:</strong> <bdi dir="ltr" className="[overflow-wrap:anywhere]">{lab.runtime}</bdi></p>
+                  <p><strong className="text-[var(--text-main)]">شو تقيس:</strong> {lab.evidence}</p>
+                  <p><strong className="text-[var(--text-main)]">حدود الدليل:</strong> {lab.limit}</p>
+                </div>
+              </li>;
+            })}
+          </ul>
+          <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">بعد التشغيل سجّل المخرجات اللي ظهرت عندك. نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي. استخدم زرّ رجوع المتصفح للرجوع للفهرس بعد قراءة المختبر.</p>
+          <a href="#learn-local-labs-jump" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المختبرات</a>
         </section>
 
         <ProductionTrackCallout />

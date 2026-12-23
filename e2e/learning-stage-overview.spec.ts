@@ -635,3 +635,56 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the directory of local labs opens each exact exercise, without starting or downloading anything (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn');
+      const jump = page.getByRole('link', { name: 'جرّب مختبرات برمجية على جهازك' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-local-labs');
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (5)' });
+      await expect(directory.getByRole('heading')).toBeFocused();
+      await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
+      await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
+      const labs = [
+        ['/learn/github-docs-collaboration#github-local-remote-lab', '06', 'Git 2.32+', 'لا يرفع إلى GitHub'],
+        ['/learn/python-backend-foundation#python-type-hints-lab', '38', 'Python 3.11+', 'دون حزم أو قاعدة بيانات'],
+        ['/learn/services-selectors#services-transaction-rollback-lab', '44', 'SQLite', 'لا يثبت قفل الصفوف أو التزامن'],
+        ['/learn/frontend-backend-integration#fetch-status-local-lab', '45', 'Node.js 22+', 'لا يثبت API المشروع أو جلسة المتصفح'],
+        ['/learn/database-performance-engineering#db-query-count-lab', '47', 'SQLite', 'عدّ القراءة لا يثبت سرعة الشاشة'],
+      ] as const;
+      await expect(directory.getByRole('listitem')).toHaveCount(labs.length);
+      await page.keyboard.press('Tab');
+      await expect(directory.getByRole('listitem').first().getByRole('link')).toBeFocused();
+      for (const [href, number, runtime, limit] of labs) {
+        const link = directory.locator(`a[href="${href}"]`);
+        await expect(link).toHaveAccessibleName(new RegExp(number));
+        await expect(link).toHaveAccessibleDescription(new RegExp(runtime.replaceAll('+', '\\+')));
+        await expect(link).toHaveAccessibleDescription(new RegExp(limit));
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(href);
+        const target = page.locator(href.slice(href.indexOf('#')));
+        await expect(target).toBeFocused();
+        await expect(target.locator('..').locator('pre code')).toBeVisible();
+        await expect(target).toBeInViewport();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.goBack();
+        await expect(page).toHaveURL('/learn#learn-local-labs');
+        await expect(directory).toBeVisible();
+      }
+      await directory.getByRole('link', { name: 'ارجع لاختصار المختبرات' }).press('Enter');
+      await expect(jump).toBeFocused();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
