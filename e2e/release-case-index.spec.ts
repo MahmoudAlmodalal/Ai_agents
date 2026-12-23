@@ -681,6 +681,10 @@ test('a read-only rollback separates read success, write rejection, and independ
     await expect(example).toContainText('بدل تأكيد مضلّل');
     await expect(example).toContainText('اقرأ نفس السجل من جديد بشكل مستقل');
     await expect(example).toContainText('بقاء القيمة غير مؤكّد');
+    const report = example.getByRole('region', { name: 'نزلنا تقريرًا موجودًا. هل جرّبنا منع إنشاء تقرير جديد؟' });
+    await expect(report).toContainText('تنزيل الملف الموجود نجح؛ منع إنشاء مهمة جديدة لم يُفحص');
+    await expect(report).toContainText('سجّل هالاستثناء صراحة');
+    await expect(report).toContainText('عدم إنشاء مهمة مرتبطة بمحاولة الاختبار');
     const link = example.getByRole('link', { name: 'افتح قالب فحص الرجوع للقراءة فقط', exact: true });
     expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await link.press('Enter');
