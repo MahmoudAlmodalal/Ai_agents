@@ -1177,6 +1177,10 @@ test.describe('production offline bundles', () => {
     const scope = fresh.getByRole('region', { name: 'المجلد محدّد. هل صار للقراءة فقط؟' });
     await scope.getByText('افتح قرار حدود الوصول', { exact: true }).press('Enter');
     await expect(scope.getByText('المجلد يحدد أين، والقراءة فقط تحدد ماذا.', { exact: true })).toBeVisible();
+    const lab = fresh.locator('#mcp-tool-result-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('return "unknown-outcome"');
+    await expect(lab).toContainText('اتصال MCP الحقيقي «لم يُشغّل»');
+    await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     await expect(fresh.locator('.code-container').filter({ hasText: 'Illustrative JSON placeholders — not runnable' })).toContainText('PLACEHOLDER_VERIFIED_EXECUTABLE');
     await expect(fresh.getByText('اخترت المسار اليدوي', { exact: true })).toBeVisible();
     await expect(fresh.locator('.learning-activities')).toContainText('Not Run لا يلغي المخرج اليدوي');

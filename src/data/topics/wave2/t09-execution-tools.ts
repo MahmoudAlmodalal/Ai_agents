@@ -1096,6 +1096,73 @@ export const topic27McpHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="mcp-tool-result-local-lab">
+    <h4 id="mcp-tool-result-local-lab" class="text-lg font-black">مختبر MCP: الأداة موجودة، بس هل حصلنا على البيانات المطلوبة؟</h4>
+    <p class="mt-2 leading-7">نفترض خادمًا تدريبيًا يعلن أداة قراءة اسمها <code dir="ltr">read_design_note</code>. مجرد ظهورها في القائمة <code dir="ltr">tools/list</code> لا يثبت أن طلب <code dir="ltr">tools/call</code> نُفّذ. نريد ملاحظة الشاشة التدريبية A على نسخة V2، وعندنا قيمة معروفة للمقارنة. سجلّنا المصغّر يحتفظ بمعرّف الطلب والرد وحالة التنفيذ ومحتوى النتيجة. الأمثلة ليست استجابات حقيقية من خادم.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بتكتب لو ما وصل رد؟ ولو وصل رد لطلب ثاني؟ ولو كانت الاستجابة من نوع <code dir="ltr">result</code> لكن فيها <code dir="ltr">isError: true</code> أو طلب مدخل إضافي؟ وهل رد ناجح لشاشة B يثبت قراءة A؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>mcp_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python mcp_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). الكود يفحص حقولًا مختارة من سجلات اصطناعية في الذاكرة مستوحاة من صيغة MCP <bdi dir="ltr">2026-07-28</bdi>؛ ليس عميل MCP ولا مدققًا كاملًا للرسائل، ولا يرسل طلبات أو يطلب بيانات اعتماد.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · mcp_evidence_lab.py · selected trace fields</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تقييم رد أداة MCP">نسخ</button></div>
+      <pre class="code-content"><code>request_id = 7
+expected = {"screen": "A", "revision": "V2", "note": "Review pending"}
+
+def complete(data, error=False, reply_id=request_id):
+    return {"id": reply_id, "result": {
+        "resultType": "complete", "isError": error,
+        "structuredContent": data
+    }}
+
+def assess(sent, reply):
+    if not sent:
+        return "not-run"
+    if reply is None:
+        return "unknown-outcome"
+    if reply.get("id") != request_id:
+        return "wrong-request"
+    if "error" in reply:
+        return "protocol-error"
+    result = reply.get("result") or {}
+    if result.get("resultType") == "input_required":
+        return "pending-input"
+    if result.get("resultType") != "complete":
+        return "incomplete-record"
+    if result.get("isError") is True:
+        return "tool-error"
+    if result.get("isError") is not False:
+        return "incomplete-record"
+    if result.get("structuredContent") != expected:
+        return "content-mismatch"
+    return "matches-fixture"
+
+fixtures = [
+    ("Listed only", False, None, "not-run"),
+    ("Sent no reply", True, None, "unknown-outcome"),
+    ("Wrong request", True, complete(expected, reply_id=6), "wrong-request"),
+    ("Protocol error", True, {"id": 7, "error": {"code": -32602}}, "protocol-error"),
+    ("Tool error", True, complete({"reason": "Note unavailable"}, True), "tool-error"),
+    ("Input needed", True, {"id": 7, "result": {
+        "resultType": "input_required"}}, "pending-input"),
+    ("Incomplete", True, {"id": 7, "result": {
+        "resultType": "complete"}}, "incomplete-record"),
+    ("Other screen", True, complete({**expected, "screen": "B"}), "content-mismatch"),
+    ("Older revision", True, complete({**expected, "revision": "V1"}), "content-mismatch"),
+    ("Matching read", True, complete(expected), "matches-fixture"),
+]
+
+for label, sent, reply, expected_status in fixtures:
+    actual = assess(sent, reply)
+    assert actual == expected_status
+    print(label, actual)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">ما وصل رد أو بدّه مدخل إضافي</strong> بعد الإرسال بلا رد النتيجة مجهولة، مش فشل قطعي ولا نجاح. طلب المدخل يعني أن العملية ما اكتملت؛ راجع صلاحية المدخل مع المستخدم بدل الإرسال تلقائيًا.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">وصل رد</strong> افصل خطأ البروتوكول عن خطأ الأداة؛ ثم راجع معرّف الطلب ضمن سجل نفس التشغيل، والشاشة والنسخة والملاحظة. الرد المكتمل لا يضمن تطابق المطلوب.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارِن النتائج العشر بالمخرجات الفعلية للمقطع، وهي تصنيف سجلات وهمية فقط. نشترط ظهور <code dir="ltr">isError</code> صراحة في سجلّنا المصغّر، وليس قاعدة عامة لرفض رسائل MCP؛ تفاصيل الحقول تعتمد على الإصدار ومخطط الأداة. لا تفسّر محتوى الأداة كأوامر تنفيذ، ولا تستدعِ أداة خارج الإذن للمراجعة. كذلك لا تكرر عملية كتابة لم يُعرف مصيرها بصمت؛ هذا المختبر قراءة فقط.</p>
+    <p class="mt-2 leading-7">في مشروعك افحص الأداة المأذون بها على عينة معروفة ومنقّحة، وقارن الرد بمرجعها بدل قبول عبارة نجاح فقط. إذا اكتفيت بالمثال أو اخترت التصدير اليدوي، اتصال MCP الحقيقي «لم يُشغّل». <a class="underline" href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">مرجع الأدوات ومعالجة الأخطاء في مواصفة MCP 2026-07-28</a>.</p>
+    <!-- reader-example-return:mcp-tool-result-local-lab -->
+  </section>
+
   <!-- 4. Security & Configuration -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. أمان التكوين وحماية الأسرار في MCP</h3>

@@ -266,7 +266,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('Why we built—and donated—the Model Context Protocol (MCP)');
 
     // Navigation bounds: Prev -> Topic 26 (agent-skills)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('link', { name: /^الموضوع السابق رقم 26/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/agent-skills');
   });
 
@@ -571,6 +571,30 @@ test('the skills fingerprint lab keeps source evidence separate from rule adhere
   expect(source).toContain('("Current but write", current, wrote, ("match", "mismatch"))');
   expect(source).toContain('("Current no observation", current, None, ("match", "not-run"))');
   const copy = lab.getByRole('button', { name: 'نسخ مختبر بصمة المهارة' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the MCP result lab does not mistake a listed tool or complete response for verified content', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/mcp-protocol#mcp-tool-result-local-lab');
+  const heading = page.locator('#mcp-tool-result-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('بعد الإرسال بلا رد النتيجة مجهولة');
+  await expect(lab).toContainText('الرد المكتمل لا يضمن تطابق المطلوب');
+  await expect(lab).toContainText('ليس عميل MCP ولا مدققًا كاملًا');
+  await expect(lab).toContainText('اتصال MCP الحقيقي «لم يُشغّل»');
+  await expect(lab.getByRole('link', { name: /مرجع الأدوات ومعالجة الأخطاء/ })).toHaveAttribute('href', 'https://modelcontextprotocol.io/specification/2026-07-28/server/tools');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('return "unknown-outcome"');
+  expect(source).toContain('return "tool-error"');
+  expect(source).toContain('return "content-mismatch"');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر تقييم رد أداة MCP' });
   expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await copy.press('Enter');
   await expect(copy).toContainText('✓ تم النسخ!');
