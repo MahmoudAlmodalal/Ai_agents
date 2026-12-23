@@ -520,6 +520,10 @@ test('a matching export row count does not hide one missing and one unexpected r
     await expect(totals).toContainText('فحص الصفوف نجح، وفحص الملخّص فشل');
     await expect(totals).toContainText('السبب غير مؤكّد');
     await expect(totals).toContainText('الشاشة لم تُفحص');
+    const rounding = example.getByRole('region', { name: 'الصفّان بيقولوا دقيقة ودقيقة. ليش الملخّص بيقول ثلاث؟', exact: true });
+    await expect(rounding).toContainText('المجموع قبل التقريب ٢٫٨ دقيقة؛ الملخّص المتوقع ٣ دقائق');
+    await expect(rounding).toContainText('المتوقع وقتها ٢');
+    await expect(rounding).toContainText('سجّل الاختلاف كسؤال قبل قبول الملف أو رفضه');
     const empty = example.getByRole('region', { name: 'الفلتر الصحيح ما إله نتائج. هل التقرير الفارغ فشل؟', exact: true });
     await expect(empty).toContainText('فحص حالة الصفر نجح');
     await expect(empty).toContainText('عدم تنزيل ملف أو تنزيل ملف ما بيفتح مش نفس حالة الصفر');
