@@ -45,6 +45,66 @@ const response = await fetch(apiUrl, {
 // Decode the success or error shape documented for this endpoint.
 const outcome = await mapResponseUsingContract(response, endpointContract);`;
 
+const fetchStatusLab = `import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const seen = [];
+const server = createServer((request, response) => {
+  seen.push(request.url);
+  if (request.url === "/ok") {
+    response.writeHead(200, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ id: "DEMO-01" }));
+  } else if (request.url === "/missing") {
+    response.writeHead(404, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ error: "Not found" }));
+  } else {
+    response.writeHead(502, { "Content-Type": "text/html" });
+    response.end("<h1>Bad gateway</h1>");
+  }
+});
+
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+const origin = "http://127.0.0.1:" + server.address().port;
+
+try {
+  for (const [path, expected] of [
+    ["/ok", [200, true, "json"]],
+    ["/missing", [404, false, "json"]],
+    ["/gateway", [502, false, "parse-error"]],
+  ]) {
+    const response = await fetch(origin + path, {
+      signal: AbortSignal.timeout(5000),
+    });
+    let bodyKind;
+    // Deliberate diagnostic, not production error handling.
+    try {
+      await response.json();
+      bodyKind = "json";
+    } catch (error) {
+      assert.equal(error.name, "SyntaxError");
+      bodyKind = "parse-error";
+    }
+    const result = [response.status, response.ok, bodyKind];
+    assert.deepEqual(result, expected);
+    console.log(path + ": " + result.join(" | "));
+  }
+
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    fetch(origin + "/ok", { signal: controller.signal }),
+    { name: "AbortError" }
+  );
+  assert.deepEqual(seen, ["/ok", "/missing", "/gateway"]);
+  console.log("Pre-aborted: AbortError; no additional request");
+} finally {
+  await new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+}`;
+
 export const topic45FrontendApiHtml = `
 <section id="topic-45-frontend-api-integration" class="topic-section">
   <div class="step-badge-group">
@@ -106,6 +166,23 @@ export const topic45FrontendApiHtml = `
     <p class="leading-8 text-[var(--text-muted)]">المقتطف التالي مخطط ربط يوضح أين يطبّق العقد. أسماء المتغيرات دلالية وليست أسماء حقول في API؛ استبدلها بما هو موجود في مشروعك، ولا تنسخها كمسار أو envelope جاهز.</p>
     ${copyableCode(requestPattern, 'نسخ نمط طلب الواجهة', 'TypeScript · نمط توضيحي يعتمد على عقد مشروعك')}
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="fetch-status-local-lab">
+    <h4 id="fetch-status-local-lab" class="text-lg font-black">مختبر HTTP: وصل الرد، بس هل الطلب نجح؟</h4>
+    <p class="mt-2 leading-7">نفترض ثلاث استجابات تدريبية لطلبات قراءة فقط: سجل موجود، سجل غير موجود، وصفحة خطأ من وسيط. بدنا نميّز بين اكتمال <code dir="ltr">fetch</code>، حالة <code dir="ltr">response.ok</code> وإمكانية تحليل الجسم كـJSON. هذا خادم مصغّر يرسل ردودًا ثابتة، مش Backend مشروعك.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> هل <code dir="ltr">fetch</code> يرفض الوعد عند <code dir="ltr">404</code> أو <code dir="ltr">502</code>؟ وهل إذا نجح <code dir="ltr">response.json()</code> معناها أن العملية نجحت؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف جديد <bdi dir="ltr"><code>fetch_lab.mjs</code></bdi> وشغّله بـ<bdi dir="ltr"><code>node fetch_lab.mjs</code></bdi> (Node.js 22 أو أحدث). ينشئ خادم HTTP تجريبيًا بعنوان <bdi dir="ltr"><code>127.0.0.1</code></bdi> ومنفذ يختاره النظام، ثم يغلقه عند انتهاء التمرين. لا يرسل طلبًا للإنترنت، ولا يحتاج حزمًا أو أسرارًا أو قاعدة بيانات.</p>
+    ${copyableCode(fetchStatusLab, 'نسخ مختبر استجابات fetch', 'JavaScript · fetch_lab.mjs · HTTP محلي فقط')}
+    <ul class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>200 | true | json</code></bdi><p>وصل رد نجاح ويمكن قراءة الجسم. في التطبيق الحقيقي افحص أيضًا مطابقته للعقد.</p></li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>404 | false | json</code></bdi><p>وصل رد HTTP وجسم JSON صالح، لكنه رد خطأ، مش نجاح العملية.</p></li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>502 | false | parse-error</code></bdi><p>وصل رد خطأ HTML. فشل التحليل لا يعني أن الرد ضاع؛ نعرف حالة HTTP فعلًا.</p></li>
+      <li class="rounded-lg border border-[var(--border-color)] p-3"><bdi dir="ltr"><code>AbortError</code></bdi><p>ألغينا الطلب الرابع قبل إرساله، لذلك لا يصل طلب إضافي للخادم التجريبي. هاد إلغاء محلي، مش إثبات عطل شبكة.</p></li>
+    </ul>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> السطور أعلاه متوقعة؛ قارنها بمخرجات تشغيلك الفعلية. حلّل JSON هنا عمدًا حتى نرى الفرق، لكن في واجهة مشروعك افحص الحالة ونوع الجسم والعقد قبل تحليله، ولا تعرض HTML الخام أو تفاصيل داخلية للمستخدم. هذا الاختبار لعميل Node وخادم ردود ثابتة؛ لا يثبت CORS أو جلسات المتصفح أو التنفيذ الفعلي لميزة أو كتابة في قاعدة البيانات.</p>
+    <a href="/learn/backend-architecture-api-contracts#api-no-content-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">قارن بحالة النجاح 204 بدون جسم في موضوع العقود</a>
+    <!-- reader-example-return:fetch-status-local-lab -->
+  </section>
 
   <div class="callout tip my-6">
     <div class="callout-header"><span class="callout-icon">🔎</span><span>مثال BorrowHub اختياري</span></div>
@@ -313,7 +390,7 @@ export const t15Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic45FrontendApiHtml),
     htmlContent: topic45FrontendApiHtml,
