@@ -338,3 +338,34 @@ test('equal total traffic does not prove recovery during the required peak', asy
     await context.close();
   }
 });
+
+test('the latency example checks the deadline share rather than treating the median as a recovery result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-latency');
+    const summary = page.locator('#incident-example-latency');
+    await expect(summary).toBeFocused();
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'الوسيط نصف ثانية. هل ٩٥٪ من المحاولات خلصت خلال ثانيتين؟', exact: true });
+    await expect(example.getByText('p95', { exact: true }).locator('..')).toHaveAttribute('dir', 'ltr');
+    await expect(example).toContainText('الترتيب ١٩ من ٢٠. هون هي ٤ ثوانٍ');
+    await expect(example).toContainText('١٥ من ٢٠ خلال الحدّ، أي ٧٥٪');
+    await expect(example).toContainText('شرط ٩٥٪ لم يتحقّق');
+    await expect(example).toContainText('شرط ٩٥٪ غير مؤكّد');
+    const worksheetLink = example.getByRole('link', { name: 'افتح قالب توثيق زمن أغلب المحاولات' });
+    expect((await worksheetLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const target = (await worksheetLink.getAttribute('href'))!;
+    await worksheetLink.press('Enter');
+    const worksheet = page.locator(target);
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(field).toHaveValue(/إذا قست الوسيط أو المئين: .*طريقة الحساب.*عدد المحاولات التي أنجزت ضمن الحدّ المعلن/);
+    await expect(field).not.toHaveValue(/١٥ من ٢٠|شرط ٩٥٪ لم يتحقّق/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
