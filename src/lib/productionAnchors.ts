@@ -24,6 +24,7 @@ export const DRAFT_CASE_INDEX_ID = 'draft-case-index';
 export const AI_COMPARISON_INPUT_REVISION_ID = 'draft-comparison-input-revision';
 export const DRAFT_STALE_RESPONSE_ID = 'draft-case-stale';
 export const NO_MODEL_DECISION_ID = 'draft-no-model-decision';
+export const NO_MODEL_ATTACHMENT_ID = 'no-model-attachment-routing';
 export const AI_EVALUATION_WORKSHEET_ID = 'ai-evaluation-worksheet';
 export const CLEAN_START_CASE_INDEX_ID = 'clean-start-cases';
 export const CLEAN_START_WORKSHEET_ID = 'clean-start-worksheet';

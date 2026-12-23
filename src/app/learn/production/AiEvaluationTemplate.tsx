@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID, NO_MODEL_ATTACHMENT_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -15,6 +15,10 @@ export function AiEvaluationTemplate() {
         <div><dt>لا ينطبق</dt><dd>فحص ردّ النموذج مش مطلوب بهالنسخة لأنها ما بتستخدم نموذجًا أصلًا. اكتب السبب.</dd></div>
         <div><dt>لم يُختبر</dt><dd>حفظ الموعد المدخل يدويًا مطلوب، لكن لو ما شغّلت رحلة الحفظ، سجّل إنها لم تُختبر. اختيار حل أبسط مش دليل إنه اشتغل.</dd></div>
       </dl>
+    </div>
+    <div className={`${styles.traceTakeaways} no-print`}>
+      <p>إذا اخترت قاعدة توجيه بدل نموذج، اكتب مصدر الحدث ونقطة الفحص ودليل وصول النتيجة، مش مجرد نجاح تجربة بمدخل مباشر.</p>
+      <a href={`#${NO_MODEL_ATTACHMENT_ID}`} className={styles.secondary}>راجع مثال توجيه المرفق بدون نموذج</a>
     </div>
     <div className={`${styles.traceTakeaways} no-print`}>
       <p id="ai-evaluation-revised-input-scope">بمقارنة جولتين، سجّل مرجع النص في كل جولة. إذا تغيّر النص، تطابق رقم الحالة ما بكفي حتى تعتبر النتيجتين مقارنة مباشرة.</p>

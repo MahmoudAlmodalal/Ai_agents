@@ -790,3 +790,49 @@ test('a paraphrase can pass for the title and fail for an exact reference', asyn
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`a model-free attachment routing exercise keeps all observations unrun (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16#draft-no-model-decision');
+      const example = page.getByRole('region', { name: 'نحوّل صورة لقناة اختبار. هل نحتاج نموذجًا؟' });
+      await expect(example).toContainText('قاعدة برمجية تكفي');
+      await expect(example.locator('dt')).toHaveCount(3);
+      await expect(example.locator('dd').nth(0)).toContainText('نفس الصورة في قناة الاختبار المصرّح بها');
+      await expect(example.locator('dd').nth(1)).toContainText('ما يطلع أي إرسال');
+      await expect(example.locator('dd').nth(2)).toContainText('لا تخلط الحقل الغائب مع حدث نصي معروف');
+      await expect(example).toContainText('ما بيثبت إن صندوق الرسائل الحقيقي بيوصل منه نفس البيانات');
+      await expect(example).toContainText('النتائج الثلاث توقّعات لفحص، لم تُنفّذ');
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق قاعدة التوجيه وحدود التكامل' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-evaluation-worksheet');
+      const summary = page.locator('#ai-evaluation-worksheet');
+      await expect(summary).toBeFocused();
+      const details = summary.locator('..');
+      if (!(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      const field = details.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/إذا الحل قاعدة توجيه: \[مصدر الحدث الاصطناعي أو نقطة إدخاله.*ما رُصد في الوجهة المصرّح بها أو لم يُفحص.*تكامل المصدر لم يُختبر/);
+      await expect(field).toHaveValue(/الحالة: لم تُختبر/);
+      await expect(field).not.toHaveValue(/تظهر نفس الصورة|صندوق الرسائل الحقيقي/);
+      const blank = await field.inputValue();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        details.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md' }).press('Enter'),
+      ]);
+      expect(download.suggestedFilename()).toBe('ai-evaluation.md');
+      expect(await readFile((await download.path())!, 'utf8')).toBe(blank);
+      const back = details.getByRole('link', { name: 'راجع مثال توجيه المرفق بدون نموذج' });
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#no-model-attachment-routing');
+      const heading = example.getByRole('heading');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

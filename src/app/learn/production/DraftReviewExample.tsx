@@ -1,6 +1,6 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
@@ -604,6 +604,18 @@ export function DraftReviewExample() {
         <p>مثال افتراضي: أبقينا حقلي العنوان والموعد. في تجربة المثال، ظهر الواجب بعد إدخال القيم، وما سمحت واجهة الإدخال بالحفظ بدون عنوان. حدّ الحل: ما بيستخرج موعدًا من نص حر.</p>
         <p><strong>فحوص النموذج اللغوي: لا تنطبق</strong> على هاي النسخة لأنها ما بتستخدم نموذجًا. <strong>بقاء الواجب بعد إعادة التحميل: لم يُختبر</strong> في المثال، مع إنه فحص ممكن ينطبق على الحل اليدوي. ظهور الواجب بالقائمة لحاله مش دليل على بقائه.</p>
         <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق قرار الحل الأبسط</a>
+        <section aria-labelledby={NO_MODEL_ATTACHMENT_ID} className={`${styles.traceTakeaways} mt-3`}>
+          <h4 id={NO_MODEL_ATTACHMENT_ID} tabIndex={-1} className={styles.jumpTarget}>نحوّل صورة لقناة اختبار. هل نحتاج نموذجًا؟</h4>
+          <p><strong>مثال افتراضي مستقل:</strong> في أتمتة صندوق رسائل تجريبي، المطلوب إرسال الصور الواردة فقط إلى قناة اختبار محدّدة ومصرّح بها، وليس تصنيف محتوى الصور. إذا الحدث يحمل نوع المرفق ومرجعًا صالحًا لقراءته، قاعدة برمجية تكفي؛ ما في داعي لاستدعاء نموذج.</p>
+          <dl className={styles.concepts}>
+            <div><dt>صورة اصطناعية قابلة للقراءة</dt><dd>المتوقّع: تظهر نفس الصورة في قناة الاختبار المصرّح بها. افحص المحتوى المستلَم، مش بس ردّ قبول طلب الإرسال.</dd></div>
+            <div><dt>رسالة نصية من غير صورة، حسب الحدث</dt><dd>المتوقّع: ما يطلع أي إرسال. سجّل سبب عدم الإرسال كحالة مقصودة.</dd></div>
+            <div><dt>النوع صورة لكن الملف غير متاح، أو بيانات المرفق ناقصة</dt><dd>المتوقّع: سجّل تعذّر المعالجة وسببه بدون ادّعاء تسليم. لا تخلط الحقل الغائب مع حدث نصي معروف، ولا تستخدم نموذجًا لتخمين ملف مش موجود.</dd></div>
+          </dl>
+          <p><strong>حدود الفحص:</strong> إرسال حدث اصطناعي مباشرة لمُستقبِل الأتمتة يختبر القاعدة من هاي النقطة؛ ما بيثبت إن صندوق الرسائل الحقيقي بيوصل منه نفس البيانات. قبل اعتماد التكامل، جرّب من صندوق وقناة اختبار مخوّلين بملف اصطناعي. إذا المصدر ما بيوفّر المرفق المطلوب، راجع نطاق الميزة بدل ما توعد إن الذكاء الاصطناعي يحلّ الغياب.</p>
+          <p><strong>الحالة:</strong> النتائج الثلاث توقّعات لفحص، لم تُنفّذ. ما اتصلنا بخدمة رسائل وما أرسلنا صورة أو استدعينا نموذجًا.</p>
+          <a href={`#${AI_EVALUATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق قاعدة التوجيه وحدود التكامل</a>
+        </section>
       </aside>
     </section>
   );
