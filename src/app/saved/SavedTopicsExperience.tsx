@@ -869,7 +869,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت الدرس أو أدوات تحديثه من نتيجة البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -963,7 +963,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 <p id="saved-exact-lesson-help" className="text-xs leading-6 text-[var(--text-muted)]">{isOnline
                   ? 'الرابط بيفتح أدوات الحفظ فقط؛ لازم تضغط «حفظ للمطالعة بدون إنترنت» وتنتظر التأكيد.'
                   : 'اتصل بالإنترنت عشان تفتح أدوات حفظ هذا الدرس. ظهور اسمه هون مش معناه إنك تقدر تقرأه بدون نت.'}</p>
-                {isOnline && <a data-saved-no-match-online href={`/learn/${encodeURIComponent(exactUnsavedCatalogLesson[0])}#${READER_ANCHORS.saveTools}`}
+                {isOnline && <a data-saved-no-match-online href={`/learn/${encodeURIComponent(exactUnsavedCatalogLesson[0])}#${READER_ANCHORS.saveTools}`} onClick={rememberSearchBeforeReading}
                   aria-describedby="saved-exact-lesson-help"
                   className="mt-1 inline-flex min-h-[44px] items-center rounded-lg px-2 font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   افتح أدوات حفظ الدرس المطابق
@@ -971,7 +971,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               </div>
             )}
             {isOnline && (
-              <a data-saved-no-match-online href="/learn" className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              <a data-saved-no-match-online href="/learn" onClick={rememberSearchBeforeReading} className="mx-2 mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                 تصفّح فهرس الدورة على الموقع
               </a>
             )}

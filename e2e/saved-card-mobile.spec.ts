@@ -456,9 +456,30 @@ test('an exact unsaved lesson number points to save tools only while online', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await context.setOffline(false);
   await expect(search).toHaveValue('درس ۰۳۱');
+  const order = page.getByRole('combobox', { name: 'رتّب الدروس' });
+  await order.selectOption('course');
   await direct.press('Enter');
   await expect(page).toHaveURL('/learn/react-components-state#reader-save-tools');
   const save = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
   await expect(save).toBeEnabled();
   await expect(page.getByRole('button', { name: 'إزالة النسخة المحفوظة بدون إنترنت', exact: true })).toHaveCount(0);
+
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue('درس ۰۳۱');
+  await expect(order).toHaveValue('course');
+  await expect(direct).toHaveAttribute('href', '/learn/react-components-state#reader-save-tools');
+
+  await search.fill('درس ۹۹۹');
+  await order.selectOption('recent');
+  await catalog.press('Enter');
+  await expect(page).toHaveURL('/learn');
+  await page.goBack();
+  await expect(page).toHaveURL('/saved');
+  await expect(search).toHaveValue('درس ۹۹۹');
+  await expect(order).toHaveValue('recent');
+  await expect(page.locator(id)).toHaveCount(0);
+  await expect(page.getByText('ما في درس محفوظ مطابق', { exact: true })).toBeVisible();
+  await search.press('Escape');
+  await expect(page.locator(id)).toBeVisible();
 });
