@@ -410,6 +410,11 @@ test('Demo Day separates fictional input from a mocked service and keeps the wor
     await expect(configCase).toContainText('قراءة مستقلة أكّدت السجلين بمعرّفيهما');
     await expect(configCase).toContainText('فحصه بإعداد التفعيل المقصود للإصدار لم يُنفّذ');
     await expect(configCase).toContainText('ما غيّرنا إعدادًا فعليًا');
+    const role = example.getByRole('region', { name: 'المقدّم حفظ بحساب مشرف. هل انعرضت رحلة الطالب؟', exact: true });
+    await expect(role).toContainText('إنشاء الواجب من حساب الطالب وظهوره في قائمته لم يُعرضا');
+    await expect(role).toContainText('افصل العمليتين');
+    await expect(role).toContainText('المتابعة لم تُنفّذ');
+    await expect(role.getByRole('link', { name: 'راجع مثال فحص دور الطالب قبل الإصدار' })).toHaveAttribute('href', '/learn/production/18#release-student-role');
     const releaseLink = configCase.getByRole('link', { name: 'راجع قرار التفعيل في محاضرة الإصدار', exact: true });
     expect((await releaseLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await releaseLink.press('Enter');

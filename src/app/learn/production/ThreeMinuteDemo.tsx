@@ -179,6 +179,13 @@ export function ThreeMinuteDemo() {
           <p>إذا التفعيل جزء من قرار الإصدار، جهّز فحصًا منفصلًا في بيئة اختبار معزولة ومخوّلة بالإعداد والدور المقصودين. سجّل معرّفات السجلات ونتيجة القراءة بعد الحفظ. ما غيّرنا إعدادًا فعليًا في المثال.</p>
           <a href={`${productionLessonPath(18)}#${RELEASE_FLAG_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع قرار التفعيل في محاضرة الإصدار</a>
         </section>
+        <section className={styles.traceTakeaways} aria-labelledby="demo-presenter-account-role">
+          <h3 id="demo-presenter-account-role">المقدّم حفظ بحساب مشرف. هل انعرضت رحلة الطالب؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> في بيئة عرض معزولة، المقدّم حفظ واجبًا باسم طالب من حساب مشرف تجريبي، وقرأ نفس السجل بمعرّفه. الجمهور شاف الحفظ من واجهة المشرف، من غير ما يدخل حساب طالب أو يشوف قائمته.</p>
+          <p>قل «عرضنا الحفظ من حساب المشرف. إنشاء الواجب من حساب الطالب وظهوره في قائمته لم يُعرضا». قراءة المشرف ما بتثبت إن الطالب بيقدر ينفّذ نفس الخطوة. وإذا المسار المقصود أصلًا أن المشرف ينشئ والطالب يقرأ، افصل العمليتين بدل تسميتهما حفظًا من الطالب.</p>
+          <p>لو بدك تتحقّق من دور الطالب، اعمل متابعة مستقلة ببيانات تدريب وحساب طالب مأذون، وسجّل شو عمل وشو ظهر في حسابه. لا تغيّر دوره لمشرف حتى يمرّ العرض. المتابعة لم تُنفّذ بالمثال.</p>
+          <a href="/learn/production/18#release-student-role" className={`${styles.secondary} mt-2`}>راجع مثال فحص دور الطالب قبل الإصدار</a>
+        </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الأجزاء المتّصلة</a>
         <a href={`${productionLessonPath(15)}#${QA_STUB_EXAMPLE_ID}`} className={`${styles.secondary} mt-2`}>راجع مثال فحص الردّ التمثيلي</a>
         <DemoExampleReturn caseId="demo-mocked-service" />
