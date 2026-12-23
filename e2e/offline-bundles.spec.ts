@@ -949,7 +949,20 @@ test.describe('production offline bundles', () => {
     await expect(tls).toContainText('يتحقّق من الشهادة واسم الخادم');
     const provider = fresh.getByRole('region', { name: 'كيف تختار اتصال التشغيل أو الترحيل في Supabase؟' });
     await expect(provider).toContainText('Session pooler');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    const lab = fresh.locator('#migration-unique-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('assert rows() == before and unique_indexes() == []');
+    await expect(lab.locator('pre code')).toContainText('assert rows() == corrected');
+    await expect(lab).toContainText('لا تختَر رقمًا عشوائيًا');
+    await expect(lab).toContainText('لا يثبت ترحيل PostgreSQL أو Django أو Alembic');
+    await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
+    await lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#reader-outputs');
+    const outputs = fresh.getByRole('region', { name: 'المخرجات المطلوبة:' });
+    await expect(outputs).toContainText('docs/MIGRATION_STRATEGY.md');
+    await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#migration-unique-local-lab');
+    await expect(fresh.locator('#migration-unique-local-lab')).toBeFocused();
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

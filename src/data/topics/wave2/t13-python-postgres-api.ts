@@ -729,6 +729,83 @@ class DatabaseConfig:
       </details>
     </section>
 
+    <section class="callout note my-6" aria-labelledby="migration-unique-local-lab">
+      <h4 id="migration-unique-local-lab" class="text-lg font-black">جرّب قيدًا فريدًا على بيانات قديمة قبل اعتماد الترحيل</h4>
+      <p class="mt-2 leading-7">افترض في عينة تدريبية من BorrowHub أنّ سياسة المشروع المعتمدة تطلب رقمًا تسلسليًا فريدًا لكل معدّة. في البيانات القديمة، سجلّا 101 و102 يحملان نفس الرقم DEMO-A. نجاح توليد ملف الترحيل لا يعني أن البيانات الموجودة ستقبل القيد الجديد.</p>
+      <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا حاولنا إنشاء فهرس فريد على البيانات الموجودة، ماذا يحدث؟ هل اختفى أي سجل؟ وهل يمكن فرض القيد بعد تصحيح الرقم من مصدر موثوق؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>unique_migration_lab.py</code></bdi> ثم شغّله بـ <bdi dir="ltr"><code>python unique_migration_lab.py</code></bdi> (Python 3.11 أو 3.12 دون <code dir="ltr">-O</code>). يستخدم SQLite في الذاكرة فقط؛ لا يقرأ قاعدة مشروعك ولا يحتاج كلمة مرور أو خادم PostgreSQL.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header">
+          <span class="code-lang">Python / SQLite · unique_migration_lab.py · قاعدة في الذاكرة</span>
+          <button class="copy-btn" type="button" aria-label="نسخ مختبر ترحيل القيد الفريد">نسخ</button>
+        </div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    with db:
+        db.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, serial TEXT NOT NULL)")
+        db.executemany("INSERT INTO items VALUES (?, ?)", [
+            (101, "DEMO-A"), (102, "DEMO-A"), (103, "DEMO-C")
+        ])
+
+    def rows():
+        return db.execute("SELECT id, serial FROM items ORDER BY id").fetchall()
+
+    def duplicates():
+        return db.execute(
+            "SELECT serial, COUNT(*) FROM items "
+            "GROUP BY serial HAVING COUNT(*) &gt; 1 ORDER BY serial"
+        ).fetchall()
+
+    def unique_indexes():
+        return [r[1] for r in db.execute("PRAGMA index_list(items)") if r[2]]
+
+    before = rows()
+    print("Before:", before)
+    print("Duplicates:", duplicates())
+    assert duplicates() == [("DEMO-A", 2)]
+
+    try:
+        with db:
+            db.execute("CREATE UNIQUE INDEX serial_unique ON items(serial)")
+    except sqlite3.IntegrityError:
+        print("Unique index rejected")
+    else:
+        raise AssertionError("Expected existing duplicate rejection")
+    print("After rejected migration:", rows(), unique_indexes())
+    assert rows() == before and unique_indexes() == []
+
+    # Fictional reviewed source confirms the serial for item 102 only.
+    with db:
+        db.execute("UPDATE items SET serial = ? WHERE id = ?", ("DEMO-B", 102))
+        assert duplicates() == []
+        db.execute("CREATE UNIQUE INDEX serial_unique ON items(serial)")
+    corrected = [(101, "DEMO-A"), (102, "DEMO-B"), (103, "DEMO-C")]
+    print("After reviewed correction:", rows(), unique_indexes())
+    assert rows() == corrected and unique_indexes() == ["serial_unique"]
+
+    try:
+        with db:
+            db.execute("INSERT INTO items VALUES (104, 'DEMO-A')")
+    except sqlite3.IntegrityError:
+        print("New duplicate rejected")
+    else:
+        raise AssertionError("Expected rejection")
+    print("Final:", rows())
+    assert rows() == corrected</code></pre>
+      </div>
+      <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">١. قبل القيد</strong> نقرأ الصفوف الثلاثة ونكتشف أن DEMO-A مكرر مرتين. محاولة الفهرس تفشل، وتبقى الصفوف والفهارس كما كانت.</li>
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٢. تصحيح بمصدر معتمد</strong> في العينة فقط، مصدر تدريبي مراجع يؤكد أن السجل 102 رقمه DEMO-B. نغيّر القيمة المحددة، ونقرأ المكررات قبل الفهرس؛ لا نحذف أي سجل.</li>
+        <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٣. بعد القيد</strong> الفهرس موجود، ومحاولة إضافة رقم DEMO-A للسجل 104 ترفض. نعيد قراءة المعرفات والقيم، مش بس عدد الصفوف.</li>
+      </ol>
+      <p class="mt-2 leading-7"><strong>إذا المصدر مش معروف:</strong> لا تختَر رقمًا عشوائيًا، ولا تحذف أقدم سجل لتنجح العملية. اكتب المكررات المتأثرة وقرار التصحيح غير المحسوم، وأجّل القيد حتى يصير القرار معتمدًا.</p>
+      <p class="mt-2 leading-7"><strong>حدّ الدليل:</strong> هذا مختبر قيد فريد في SQLite، لا يثبت ترحيل PostgreSQL أو Django أو Alembic أو سلوك الأقفال مع التزامن. في مشروعك اختبر مسار الترحيل الفعلي على قاعدة اختبار معزولة وبيانات اصطناعية تمثّل الحالات القديمة؛ سجّل الإصدار، والصفوف قبل وبعد، وفحص رفض التكرار، وخطة التعافي. لا تطبّق DDL يدويًا على الإنتاج.</p>
+      <a href="/learn/production/18" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 18: مراجعة الترحيل قبل الإصدار</a>
+      <!-- reader-example-return:migration-unique-local-lab -->
+    </section>
+
     <p class="leading-8 text-[var(--text-muted)]"><strong>لاحقًا فقط:</strong> بعد اختيار الإطار وتجهيز النماذج، افتح بديلًا واحدًا للرجوع لأوامره. توليد ملف ترحيل ليس تطبيقه؛ اقرأ الملف الناتج وتحقق من بيئة التطوير قبل أمر التطبيق. هذا ليس مسار نشر للإنتاج.</p>
 
     <div class="my-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1321,7 +1398,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic39PostgreSqlHtml),
     htmlContent: topic39PostgreSqlHtml,

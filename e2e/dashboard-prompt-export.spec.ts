@@ -424,6 +424,7 @@ test.describe('Learner dashboard and export', () => {
       ['mcp-protocol', 'mcp-tool-result-local-lab', 'unknown-outcome'],
       ['typescript-types', 'ts-json-list-local-lab', 'JSON.parse(raw)'],
       ['python-backend-foundation', 'python-type-hints-lab', 'def validate_quantity'],
+      ['postgresql-database-setup', 'migration-unique-local-lab', 'CREATE UNIQUE INDEX serial_unique ON items(serial)'],
       ['backend-architecture-api-contracts', 'api-pagination-tie-local-lab', 'Composite second'],
       ['auth-permissions', 'auth-current-role-local-lab', 'actual = read_request(identity, request_id)'],
       ['services-selectors', 'services-transaction-rollback-lab', 'sqlite3.connect'],
@@ -464,7 +465,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (15)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (16)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -475,7 +476,7 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([10, 3, 2][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([11, 3, 2][index]);
       const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
       await expect(commands).toBeHidden();
       await group.locator('summary').press('Enter');

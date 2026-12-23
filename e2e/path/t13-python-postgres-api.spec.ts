@@ -141,6 +141,12 @@ test.describe('Sequential Project Path - Ticket 13: Python, PostgreSQL, and API 
     await expect(content).toContainText('بديل الإطار الذي تختاره');
     await expect(content).toContainText('makemigrations');
     await expect(content).toContainText('alembic');
+    const lab = content.locator('#migration-unique-local-lab').locator('..');
+    await expect(lab).toContainText('لا تحذف أقدم سجل');
+    await expect(lab.locator('pre code')).toContainText('CREATE UNIQUE INDEX serial_unique ON items(serial)');
+    await expect(lab.locator('pre code')).toContainText('assert rows() == before and unique_indexes() == []');
+    await expect(lab).toContainText('لا يثبت ترحيل PostgreSQL أو Django أو Alembic');
+
 
     // Educational boundary check: Ticket does NOT build a backend for the educational site itself
     await expect(content).toContainText('تنبيه هندسي للحدود التعليمية');
