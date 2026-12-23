@@ -73,6 +73,74 @@ function parseEquipmentCard(value: unknown): EquipmentSummary | null {
     <p class="leading-7 text-[var(--text-muted)]">جرّب رقمًا صحيحًا بما فيه الصفر، ونصًا مثل <code dir="ltr">"3"</code>، وحقلًا ناقصًا. إذا رجعت الدالة <code dir="ltr">null</code>، اعرض خطأ في بيانات البطاقة بدل التخمين أن المخزون صفر. هذا الفحص يغطي الحقول الثلاثة الظاهرة، لا كيان المعدّة الكامل، ولا يثبت أن تكامل API يعمل.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ts-json-list-local-lab">
+    <h4 id="ts-json-list-local-lab" class="text-lg font-black">مختبر عقود الواجهة: JSON صالح مش بالضرورة قائمة صالحة</h4>
+    <p class="mt-2 leading-7">المثال السابق يفحص شكل بطاقة واحدة. هون بنجرّب طبقة القراءة لقائمة كاملة: أولًا هل النص JSON صالح؟ ثانيًا هل القيمة قائمة وبطاقاتها تطابق العقد؟ وأخيرًا هل القائمة فارغة أو فيها عناصر؟ نفترض عقدًا تدريبيًا صارمًا لهذه الشاشة: لا نسقط بطاقة غير صالحة بصمت. إذا عنا عقد حقيقي يسمح بنتائج جزئية، لازم يوضّح كيف تظهر النتيجة والتحذير.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل القائمة الفارغة <code dir="ltr">[]</code> مثل القيمة <code dir="ltr">null</code>؟ ولو كانت الكمية صفرًا في بطاقة صحيحة، هل يعني أن القائمة فارغة؟ ولو بطاقة واحدة بالقائمة خالفت نوع الكمية، ماذا تعرض الشاشة وفق العقد التدريبي؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>json_list_lab.mjs</code></bdi> وشغّله بـ <bdi dir="ltr"><code>node json_list_lab.mjs</code></bdi> (Node.js 22 أو أحدث). هذا JavaScript يوضح الفحص وقت التشغيل، لا فحص مترجم TypeScript. لا API أو حزم إضافية أو اتصال بالشبكة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">JavaScript / Node.js · json_list_lab.mjs</span><button class="copy-btn" type="button" aria-label="نسخ مختبر فحص قائمة JSON">نسخ</button></div>
+      <pre class="code-content"><code>import assert from "node:assert/strict";
+
+function isCard(value) {
+  return value !== null &amp;&amp; typeof value === "object" &amp;&amp;
+    !Array.isArray(value) &amp;&amp;
+    typeof value.id === "string" &amp;&amp;
+    typeof value.name === "string" &amp;&amp;
+    Number.isSafeInteger(value.availableQuantity) &amp;&amp;
+    value.availableQuantity &gt;= 0;
+}
+
+function classify(raw) {
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch (error) {
+    if (error instanceof SyntaxError) return { kind: "invalid-json" };
+    throw error;
+  }
+  if (!Array.isArray(value) || !value.every(isCard)) {
+    return { kind: "contract-error" };
+  }
+  const cards = value.map(({ id, name, availableQuantity }) =>
+    ({ id, name, availableQuantity }));
+  return { kind: cards.length ? "ready" : "empty", cards };
+}
+
+const zero = { id: "A", name: "Camera", availableQuantity: 0 };
+const good = { id: "B", name: "Tripod", availableQuantity: 3 };
+const wrong = { ...good, availableQuantity: "3" };
+const missing = { id: "B", name: "Tripod" };
+
+const fixtures = [
+  ["Malformed", "[{", { kind: "invalid-json" }],
+  ["Null", "null", { kind: "contract-error" }],
+  ["Wrong envelope", '{"items":[]}', { kind: "contract-error" }],
+  ["Empty", "[]", { kind: "empty", cards: [] }],
+  ["Zero stock", JSON.stringify([zero]), { kind: "ready", cards: [zero] }],
+  ["Mixed invalid", JSON.stringify([zero, wrong]), { kind: "contract-error" }],
+  ["Missing field", JSON.stringify([missing]), { kind: "contract-error" }],
+  ["Two valid", JSON.stringify([zero, good]), { kind: "ready", cards: [zero, good] }],
+];
+
+for (const [label, raw, expected] of fixtures) {
+  const actual = classify(raw);
+  assert.deepEqual(actual, expected);
+  const rows = actual.cards?.map(card =>
+    [card.id, card.availableQuantity]);
+  console.log(label, actual.kind,
+    rows === undefined ? "no list" : JSON.stringify(rows));
+}</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">خطأ القراءة أو العقد</strong> النص الناقص يختلف عن JSON صالح بشكله الخاطئ. القائمة المختلطة لا تتحوّل إلى قائمة تظهر عنصر A وحده.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قائمة صحيحة</strong> <code dir="ltr">[]</code> فارغة؛ البطاقة A بكمية 0 حالة جاهزة للعرض. ما بنحوّل الكمية المجهولة لصفر.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن الحالات الثماني بالمخرجات الفعلية، والمعرّفات والكميات عند النجاح، وليس عدد البطاقات وحده. إذا ما شغّلت المثال سجّل «لم يُنفّذ». الكود يرسم قرارًا فقط، لا واجهة ولا يرسل طلبًا. ما أثبتنا صلاحيات API أو اكتمال مخطط بيانات المشروع أو أن شاشة React تعرض الحالات. افحصها في مشروعك بشكل مستقل.</p>
+    <a href="#ts-runtime-input-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لفحص النوع وقت التشغيل لبطاقة واحدة</a>
+    <!-- reader-example-return:ts-json-list-local-lab -->
+  </section>
+
   <div class="callout tip my-6"><p class="leading-7">المواضيع 30–32 تجهز عقود البيانات وأمثلة المكونات وخريطة التنسيق قبل إنشاء التطبيق. اكتب المسودات الآن؛ بعد تهيئة مشروع Next.js في الموضوع 33 انقلها إلى ملفات المشروع وشغّل فحص الأنواع والعرض. لا تفترض وجود npm scripts أو Tailwind مهيأ قبل ذلك.</p></div>
 
   <!-- 2. Converting ERD & Domain Model to TS Interfaces -->

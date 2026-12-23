@@ -1292,6 +1292,10 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('افتراض النوع فقط');
     await expect(example.locator('pre code')).toContainText('availableQuantity < 0');
     await expect(example).toContainText('بدل التخمين أن المخزون صفر');
+    const lab = fresh.locator('#ts-json-list-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('value.every(isCard)');
+    await expect(lab).toContainText('لا فحص مترجم TypeScript');
+    await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });

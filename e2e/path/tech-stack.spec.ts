@@ -48,10 +48,10 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
 
     // Steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Navigation bounds: Next -> Topic 31 (react-components-state)
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم 31/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/react-components-state');
   });
@@ -426,4 +426,26 @@ test.describe('React first-render example without JavaScript', () => {
     await expect(example.getByRole('link', { name: /مرجع Next.js 15/ })).toHaveAttribute('href', 'https://nextjs.org/docs/15/app/getting-started/server-and-client-components');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
+});
+
+test('the JSON list lab separates malformed input, contract mismatch, empty and zero stock', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/typescript-types#ts-json-list-local-lab');
+  const heading = page.locator('#ts-json-list-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('القائمة المختلطة لا تتحوّل إلى قائمة تظهر عنصر A وحده');
+  await expect(lab).toContainText('البطاقة A بكمية 0 حالة جاهزة للعرض');
+  await expect(lab).toContainText('لا فحص مترجم TypeScript');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('value.every(isCard)');
+  expect(source).toContain('["Mixed invalid"');
+  expect(source).toContain('assert.deepEqual(actual, expected)');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر فحص قائمة JSON' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
