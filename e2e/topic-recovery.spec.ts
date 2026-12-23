@@ -532,3 +532,79 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const [query, href] of [
+  ['درس ٣١', '/learn/react-components-state'],
+  ['محاضرة ٢٠', '/learn/production/20'],
+  ['/prompts/prompt-03-prd-review', '/prompts/prompt-03-prd-review'],
+] as const) {
+  test(`holding Enter after recovery focus never opens a result: ${query}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 780 });
+    const missing = '/learn/missing-held-enter-example';
+    await page.goto(missing);
+    const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+    const result = page.locator(`[data-recovery-result][href="${href}"]`);
+    await search.fill(query);
+    await expect(result).toBeVisible();
+    await page.evaluate(() => {
+      Reflect.set(window, 'recoveryActivations', 0);
+      document.addEventListener('click', event => {
+        if (event.target instanceof Element && event.target.closest('[data-recovery-result]')) {
+          Reflect.set(window, 'recoveryActivations', Reflect.get(window, 'recoveryActivations') + 1);
+        }
+      }, true);
+    });
+    await page.keyboard.down('Enter');
+    try {
+      await expect(result).toBeFocused();
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.down('Enter');
+        expect(await page.evaluate(() => Reflect.get(window, 'recoveryActivations'))).toBe(0);
+        await expect(page).toHaveURL(missing);
+        await expect(result).toBeFocused();
+        await expect(search).toHaveValue(query);
+      }
+    } finally {
+      await page.keyboard.up('Enter');
+    }
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(href);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+}
+
+test('holding Enter on the recovery expansion only changes the number of shown results once', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  const missing = '/learn/missing-recovery-expansion';
+  await page.goto(missing);
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  const list = page.getByRole('list', { name: 'الدروس المطابقة', exact: true });
+  const links = list.getByRole('link');
+  const open = page.getByRole('button', { name: 'اعرض كل الدروس المطابقة' });
+  const close = page.getByRole('button', { name: 'اعرض أول خمس نتائج فقط' });
+  await search.fill('project');
+  await expect(links).toHaveCount(5);
+  await open.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(close).toHaveAttribute('aria-expanded', 'true');
+    await expect(close).toBeFocused();
+    const fullCount = await links.count();
+    expect(fullCount).toBeGreaterThan(5);
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.down('Enter');
+      await expect(close).toHaveAttribute('aria-expanded', 'true');
+      await expect(links).toHaveCount(fullCount);
+      await expect(close).toBeFocused();
+    }
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await page.keyboard.press('Enter');
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(open).toBeFocused();
+  await expect(links).toHaveCount(5);
+  await expect(search).toHaveValue('project');
+  await expect(page).toHaveURL(missing);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

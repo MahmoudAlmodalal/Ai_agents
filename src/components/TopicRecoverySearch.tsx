@@ -12,8 +12,9 @@ const MAX_SHOWN = 5;
 const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-function isPlainEscape(event: KeyboardEvent) {
-  return event.key === 'Escape' && !event.nativeEvent.isComposing &&
+function isPlainKey(event: KeyboardEvent, key: 'Enter' | 'Escape') {
+  return event.key === key && !event.defaultPrevented && !event.nativeEvent.isComposing &&
+    event.nativeEvent.keyCode !== 229 &&
     !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
 }
 
@@ -90,8 +91,14 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
 
   return <section ref={panel} aria-labelledby="recovery-search-title" className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5"
     onKeyDown={event => {
-      if (!ready || !isPlainEscape(event) || !(event.target instanceof Element) ||
+      if (!ready || !(event.target instanceof Element) ||
           !event.target.closest('[data-recovery-result], [data-recovery-result-control]')) return;
+      // Holding Enter must not oscillate the expansion or activate a newly focused result.
+      if (event.repeat && isPlainKey(event, 'Enter')) {
+        event.preventDefault();
+        return;
+      }
+      if (!isPlainKey(event, 'Escape')) return;
       event.preventDefault();
       if (event.repeat) return;
       searchInput.current?.focus({ preventScroll: true });
@@ -120,7 +127,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
           aria-describedby="recovery-search-hint" aria-keyshortcuts="Enter Escape"
           onChange={(event) => { setQuery(event.target.value); setExpanded(false); }}
           onKeyDown={(event) => {
-            if (!isPlainEscape(event) || !query) return;
+            if (!isPlainKey(event, 'Escape') || !query) return;
             event.preventDefault();
             // A held Escape that just returned from a result must not clear the query.
             if (!event.repeat) clearQuery();
@@ -129,7 +136,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
-      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها. من النتيجة أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
+      <p id="recovery-search-hint" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><kbd dir="ltr">Enter</kbd> ينقلك لأول نتيجة بدون ما يفتحها؛ اضغطه من جديد على النتيجة حتى تفتحها. من النتيجة أو زرّ العرض، <kbd dir="ltr">Escape</kbd> يرجّعك لخانة البحث بدون تغييرها. من الخانة نفسها، ضغطة جديدة على <kbd dir="ltr">Escape</kbd> بتمسح البحث.</p>
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     {showExamples && <div className="mt-3">
