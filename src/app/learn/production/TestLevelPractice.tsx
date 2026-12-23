@@ -97,9 +97,9 @@ function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
   return (
     <form className={styles.practiceCard} onSubmit={event => { event.preventDefault(); if (selected) setChecked(true); }}>
       <fieldset>
-        <legend>{scenario.title}</legend>
+        <legend id={`test-level-${scenario.id}-title`}>{scenario.title}</legend>
         <p id={`test-level-${scenario.id}-goal`}>{scenario.goal}</p>
-        <div role="radiogroup" aria-label="نوع الاختبار" aria-describedby={`test-level-${scenario.id}-goal`} className={styles.practiceChoices}>
+        <div role="radiogroup" aria-label={`نوع الاختبار: ${scenario.title}`} aria-describedby={`test-level-${scenario.id}-goal`} className={styles.practiceChoices}>
           {(Object.keys(choices) as Level[]).map(level => <label key={level}>
             <input type="radio" name={`test-level-${scenario.id}`} value={level} checked={selected === level}
               onChange={() => { setSelected(level); setChecked(false); }} />
@@ -107,7 +107,11 @@ function Scenario({ scenario }: { scenario: (typeof scenarios)[number] }) {
           </label>)}
         </div>
       </fieldset>
-      <button type="submit" className={styles.secondary} aria-describedby={`test-level-${scenario.id}-goal`} disabled={!selected}>تحقّق من اختياري</button>
+      <button type="submit" className={styles.secondary}
+        aria-labelledby={`test-level-${scenario.id}-check-label test-level-${scenario.id}-title`}
+        aria-describedby={`test-level-${scenario.id}-goal`} disabled={!selected}>
+        <span id={`test-level-${scenario.id}-check-label`}>تحقّق من اختياري</span>
+      </button>
       <p className={styles.practiceFeedback} role="status">{checked && <>
         <strong>{selected === scenario.level ? 'اختيار مناسب. ' : `الأنسب لهدف الحالة: ${choices[scenario.level]}. `}</strong>
         {scenario.why}

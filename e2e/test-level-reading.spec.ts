@@ -340,9 +340,15 @@ test('the live test-level feedback explains what a correct choice leaves unverif
     const group = practice.getByRole('group', { name, exact: true });
     const form = group.locator('..');
     const status = form.getByRole('status');
-    const check = form.getByRole('button', { name: 'تحقّق من اختياري', exact: true });
+    const choiceGroup = practice.getByRole('radiogroup', { name: `نوع الاختبار: ${name}`, exact: true });
+    const check = practice.getByRole('button', { name: `تحقّق من اختياري ${name}`, exact: true });
+    await expect(check).toBeDisabled();
+    await expect(check).toHaveAccessibleDescription(await group.locator('p').textContent() ?? '');
+    await expect(choiceGroup).toHaveAccessibleDescription(await group.locator('p').textContent() ?? '');
+    await expect(choiceGroup.getByRole('radio')).toHaveCount(3);
+    expect((await check.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(status).toBeEmpty();
-    await group.getByRole('radio', { name: answer, exact: true }).press('Space');
+    await choiceGroup.getByRole('radio', { name: answer, exact: true }).press('Space');
     await expect(status).toBeEmpty();
     await check.press('Enter');
     await expect(check).toBeFocused();
