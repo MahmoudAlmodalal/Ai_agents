@@ -1535,6 +1535,10 @@ test.describe('production offline bundles', () => {
     await expect(example).toContainText('يسمح بـ NULL في PostgreSQL');
     await expect(example.locator('pre')).toContainText('INTEGER NOT NULL CHECK (available_count >= 0)');
     await expect(example).toContainText('لا تعبّيه بصفر');
+    const lab = fresh.locator('#erd-foreign-key-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('assert rows == expected_rows');
+    await expect(lab).toContainText('لا نفترض إعداد SQLite الافتراضي');
+    await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });

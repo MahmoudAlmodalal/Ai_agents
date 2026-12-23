@@ -509,3 +509,27 @@ test.describe('Ticket 06: ERD, DBML, Sequence & Class Diagrams E2E Journey', () 
     expect(modalNoOverflow, 'Modal box had horizontal overflow on 390px viewport').toBe(true);
   });
 });
+
+test('the ERD foreign key lab distinguishes enforcement and nullable relations', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/relational-erd-design#erd-foreign-key-local-lab');
+  const heading = page.locator('#erd-foreign-key-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('لا تغيّر إعداد قاعدة مشروعك');
+  await expect(lab).toContainText('رقم 99 يُرفض في الجدولين');
+  await expect(lab).toContainText('NULL تدخل بالاختياري فقط');
+  await expect(lab).toContainText('ليس قرارًا بجعل فئة المعدّة اختيارية');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('sqlite3.connect(":memory:")');
+  expect(source).toContain('assert db.execute("PRAGMA foreign_keys").fetchone()');
+  expect(source).toContain('assert rows == expected_rows');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر المفتاح الأجنبي' });
+  await expect(copy).toBeVisible();
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

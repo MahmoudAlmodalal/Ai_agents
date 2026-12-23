@@ -363,6 +363,7 @@ test.describe('Learner dashboard and export', () => {
 
     const localLabs = [
       ['github-docs-collaboration', 'github-local-remote-lab', 'git init --bare'],
+      ['relational-erd-design', 'erd-foreign-key-local-lab', 'trial(True)'],
       ['python-backend-foundation', 'python-type-hints-lab', 'def validate_quantity'],
       ['services-selectors', 'services-transaction-rollback-lab', 'sqlite3.connect'],
       ['frontend-backend-integration', 'fetch-status-local-lab', 'server.listen(0, "127.0.0.1")'],
@@ -398,7 +399,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (8)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (9)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const labLog = labDirectory.getByRole('complementary', { name: 'سجّل دليل مختبر واحد' });

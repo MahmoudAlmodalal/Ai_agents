@@ -46,7 +46,7 @@ export const topic14Html = `
           <tr>
             <td><strong>المفاتيح (PK / FK)</strong></td>
             <td>ممنوع منعاً باتاً: لا مفاتيح أساسية ولا أجنبية</td>
-            <td>إلزامي: كل جدول يملك مفتاحاً أساسياً (PK) ومفاتيح أجنبية (FK) للربط</td>
+            <td>حدّد مفتاحًا أساسيًا (PK) لكل جدول في تصميم المسار، وأضف FK عند الحاجة لتمثيل علاقة؛ الجدول المرجعي لا يحتاج FK لمجرد أن غيره يشير إليه.</td>
           </tr>
           <tr>
             <td><strong>أنواع البيانات والقيود</strong></td>
@@ -81,7 +81,7 @@ export const topic14Html = `
       </div>
       <div class="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
         <h4 class="font-black text-[var(--brand-primary)] mb-1">المفتاح الأجنبي (Foreign Key - FK)</h4>
-        <p class="text-sm text-[var(--text-muted)] leading-relaxed">حقل يشير إلى المفتاح الأساسي في جدول آخر لإنشاء العلاقة العلائقية وفرض السلامة المرجعية (Referential Integrity).</p>
+        <p class="text-sm text-[var(--text-muted)] leading-relaxed">حقل أو مجموعة حقول تشير إلى مفتاح مرجعي فريد، وقد تكون العلاقة مع الجدول نفسه. تعريف القيد ليس بديلًا عن فحص تطبيقه فعليًا. إذا كان الارتباط إلزاميًا، حدّد عدم السماح بالقيمة المجهولة أيضًا.</p>
       </div>
       <div class="p-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)]">
         <h4 class="font-black text-[var(--brand-primary)] mb-1">درجات العلاقة (Cardinality)</h4>
@@ -130,6 +130,70 @@ INSERT INTO demo_count_known VALUES (0);
     </div>
     <p><strong>قرار قبل الترحيل:</strong> إذا في مخزون قديم كميته مجهولة، لا تعبّيه بصفر حتى تمر التهيئة. سجّل سبب غياب الكمية وطريقة التحقق منها. جرّب <code dir="ltr">NULL</code> و<code dir="ltr">0</code> و<code dir="ltr">-1</code> في قاعدة تدريب معزولة، ووثّق الفرق في مخططك؛ المثال لا يغيّر قاعدة مشروعك.</p>
     <a href="https://www.postgresql.org/docs/current/ddl-constraints.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL لقيود الأعمدة</a>
+  </section>
+
+  <section class="callout note" aria-labelledby="erd-foreign-key-local-lab">
+    <h4 id="erd-foreign-key-local-lab" class="text-lg font-black">مختبر ERD: وجود مفتاح أجنبي لا يكفي لفحص العلاقة</h4>
+    <p class="mt-2 leading-7">في مخطط تدريبي بسيط، عندنا فئة رقم 1، ومعدّة تحتاج فئة موجودة. خلّينا نختبر قيدين: هل الفئة المشار إليها موجودة؟ وهل يمكن ترك الفئة مجهولة؟ بنستخدم SQLite داخل الذاكرة فقط لتوضيح الفكرة، قبل تطبيق مخطط مشروعنا الفعلي في PostgreSQL.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> شو بصير إذا كتبنا رقم فئة 99 وما في هيك فئة؟ وإذا كانت القيمة <code dir="ltr">NULL</code>؟ قارن مفتاحًا أجنبيًا وحده مع نفس المفتاح مضافًا إليه <code dir="ltr">NOT NULL</code>.</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريب جديد <bdi dir="ltr"><code>fk_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python fk_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). ننشئ اتصالًا جديدًا مستقلًا لكل حالة ونقرأ قيمة تفعيل القيد قبل أي إدخال. تعطيل المفتاح مقصود فقط في قاعدة الذاكرة الجديدة للمقارنة؛ لا تغيّر إعداد قاعدة مشروعك ولا تستخدم بياناتها.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / SQLite · fk_lab.py · two isolated memory databases</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المفتاح الأجنبي">نسخ</button></div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+def trial(enabled):
+    with closing(sqlite3.connect(":memory:")) as db:
+        # Set and verify enforcement before transactions.
+        db.execute("PRAGMA foreign_keys = " + ("ON" if enabled else "OFF"))
+        assert db.execute("PRAGMA foreign_keys").fetchone() == (int(enabled),)
+        db.executescript("""
+            CREATE TABLE categories (id INTEGER PRIMARY KEY);
+            INSERT INTO categories VALUES (1);
+            CREATE TABLE optional_items (
+                id INTEGER PRIMARY KEY,
+                category_id INTEGER REFERENCES categories(id)
+            );
+            CREATE TABLE required_items (
+                id INTEGER PRIMARY KEY,
+                category_id INTEGER NOT NULL REFERENCES categories(id)
+            );
+        """)
+        print("Foreign keys:", int(enabled))
+        for table in ("optional_items", "required_items"):
+            statuses = []
+            for item_id, category_id in [(1, 1), (2, 99), (3, None)]:
+                try:
+                    with db:
+                        db.execute(f"INSERT INTO {table} VALUES (?, ?)",
+                                   (item_id, category_id))
+                    statuses.append("accepted")
+                except sqlite3.IntegrityError:
+                    statuses.append("rejected")
+            rows = db.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+            expected_statuses = ["accepted",
+                                 "rejected" if enabled else "accepted",
+                                 "rejected" if table == "required_items"
+                                 else "accepted"]
+            expected_rows = [(1, 1)]
+            if not enabled:
+                expected_rows.append((2, 99))
+            if table == "optional_items":
+                expected_rows.append((3, None))
+            assert statuses == expected_statuses
+            assert rows == expected_rows
+            print(table, statuses, rows)
+
+trial(False)
+trial(True)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القيد غير مفعّل في اتصال التدريب</strong> رقم 99 يدخل رغم وجود تعريف FK؛ الجدول الإلزامي يرفض NULL بسبب NOT NULL مستقلًا عن المفتاح.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القيد مفعّل ومقروء</strong> رقم 1 يدخل، ورقم 99 يُرفض في الجدولين. NULL تدخل بالاختياري فقط.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> هاي توقعات. اقرأ حالة التفعيل، والثلاث محاولات، ومعرّفات الصفوف وقيمها التي بقيت فعليًا في كل جدول. لا تكتفِ بأن الإدخال رجّع خطأ. لو ما شغّلت المثال، اكتب «لم يُنفّذ». لا نفترض إعداد SQLite الافتراضي؛ نضبطه ونقرأه في كل اتصال تدريبي.</p>
+    <p class="mt-2 leading-7">المثال الاختياري لتوضيح الفرق فقط، وليس قرارًا بجعل فئة المعدّة اختيارية في BorrowHub. نجاح التجربة لا يثبت تطبيق الترحيل أو قيود PostgreSQL الحقيقية أو سياسة حذف الفئات أو الصلاحيات والتزامن. نفّذ فحوصًا مستقلة على قاعدة اختبار مشروعك المتفق عليها بعد مراجعة المخطط.</p>
+    <!-- reader-example-return:erd-foreign-key-local-lab -->
   </section>
 
   <!-- 3. Critical Audit Questions & Concurrency / Race Conditions -->
