@@ -34,6 +34,25 @@ export const LOCAL_LABS = [
   { slug: 'project-operations-runbook', family: 'python', anchor: 'operations-restore-local-lab', name: 'Backup وRestore: قارن نقطة البيانات المستعادة', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'اقرأ السجلات المستعادة وقارنها بالمصدر بعد إضافة سجل أحدث.', limit: 'ثلاث ملفات تدريب مؤقتة؛ لا يثبت تعافي التطبيق أو زمن الإنتاج.', projectOutput: 'docs/RESTORE_DRILL.md', projectNext: 'في بيئة معزولة ومخوّلة استعد نسخة تدريبية إلى هدف جديد منفصل. قارن سجلّات نقطة النسخ والمصدر، واختبر رحلة التطبيق واحسب الزمن الفعلي فقط إذا قسته. لا تستعد فوق الإنتاج.' },
 ] as const;
 
+// A short problem-first entry point, not a second catalog or a runtime detector.
+export const LOCAL_LAB_STARTING_QUESTIONS = [
+  { slug: 'github-docs-collaboration', question: 'عملت Commit، ليش التعديل مش موجود على الفرع البعيد؟' },
+  { slug: 'ai-coding-agent', question: 'كيف أراجع تغييرات الوكيل بدون ما أخلطها مع شغلي السابق؟' },
+  { slug: 'mcp-protocol', question: 'كيف أميّز رد أداة MCP من دليل إن القراءة تمت فعلًا؟' },
+  { slug: 'typescript-types', question: 'وصلني JSON، كيف أتأكد إن شكل البيانات صحيح؟' },
+  { slug: 'postgresql-database-setup', question: 'الترحيل رفض قيدًا جديدًا، كيف أفحص البيانات القديمة؟' },
+  { slug: 'auth-permissions', question: 'المستخدم مسجّل، هل يحق له قراءة هذا الطلب؟' },
+  { slug: 'database-performance-engineering', question: 'القائمة بتعمل استعلامات كثيرة، كيف أعدّها وأقارن النتائج؟' },
+  { slug: 'project-operations-runbook', question: 'عندي نسخة احتياطية، شو لازم أقرأ بعد استعادتها؟' },
+] as const satisfies readonly { slug: typeof LOCAL_LABS[number]['slug']; question: string }[];
+
+export function localLabStartingQuestions<T extends { slug: string }>(labs: readonly T[]) {
+  return LOCAL_LAB_STARTING_QUESTIONS.flatMap(item => {
+    const lab = labs.find(lab => lab.slug === item.slug);
+    return lab ? [{ question: item.question, lab }] : [];
+  });
+}
+
 export function includedLocalLabs(topics: readonly Pick<TopicItem, 'slug' | 'number' | 'htmlContent'>[]) {
   // The archive can contain a subset of lessons. Only list actual authored targets.
   return LOCAL_LABS.flatMap(lab => {

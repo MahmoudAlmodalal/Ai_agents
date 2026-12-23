@@ -2,7 +2,7 @@ import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS } from '../src/data/localLabs';
 
 const targetGroups = [
   ['01', '01', '01–06'],
@@ -743,6 +743,52 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await directory.getByRole('link', { name: 'ارجع لاختصار المختبرات' }).press('Enter');
       await expect(jump).toBeFocused();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`problem-first lab shortcuts focus the matching card without executing anything (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn#learn-local-labs');
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (16)' });
+      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (8)', { exact: true });
+      const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
+      await expect(nav).toBeHidden();
+      await expect(toggle).toHaveCSS('cursor', 'pointer');
+      await toggle.press('Enter');
+      await expect(toggle).toBeFocused();
+      await expect(nav.getByRole('link')).toHaveCount(8);
+      for (const { slug, question } of LOCAL_LAB_STARTING_QUESTIONS) {
+        const targetId = 'learn-lab-' + slug;
+        const shortcut = nav.locator(`a[href="#${targetId}"]`);
+        // Bidi isolation can introduce spaces before sentence punctuation in the accessible name.
+        await expect(shortcut).toHaveAccessibleName(question.replace(/([a-zA-Z]+)،/g, '$1 ،'));
+        await expect(shortcut).toHaveAttribute('href', '#' + targetId);
+        expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await shortcut.scrollIntoViewIfNeeded();
+        await expect(shortcut).toBeInViewport();
+        await shortcut.press('Enter');
+        await expect(page).toHaveURL('/learn#' + targetId);
+        const target = directory.locator('#' + targetId);
+        await expect(target).toBeFocused();
+        await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+        await expect(target).toBeInViewport();
+        const lab = LOCAL_LABS.find(lab => lab.slug === slug)!;
+        await expect(target.locator('..')).toContainText(lab.runtime);
+        await expect(target).toHaveAttribute('href', `/learn/${slug}#${lab.anchor}`);
+        await page.goBack();
+        await expect(page).toHaveURL('/learn#learn-local-labs');
+        await expect(nav).toBeVisible();
+      }
       expect(downloads).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {

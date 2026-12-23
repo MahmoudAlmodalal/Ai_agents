@@ -442,6 +442,12 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const materials = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [git, python], [], [], []);
   const index = readTextFile(materials, 'index.html');
   assert.match(index, /مختبرات التشغيل المحلي \(2\)/);
+  assert.match(index, /عندك مشكلة محددة؟ اختَر سؤالًا من \(1\)/);
+  assert.match(index, /href="#archive-lab-github-docs-collaboration"/);
+  assert.doesNotMatch(index, /href="#archive-lab-auth-permissions"/);
+  const noSuggested = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [python], [], [], []);
+  assert.doesNotMatch(readTextFile(noSuggested, 'index.html'), /اختَر المختبر من المشكلة/);
+
   assert.match(index, /id="archive-lab-runtime-python"/);
   assert.match(index, /id="archive-lab-runtime-bash"/);
   assert.doesNotMatch(index, /archive-lab-runtime-node/);

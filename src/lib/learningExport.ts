@@ -5,7 +5,7 @@ import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/da
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_TEXT, hasAgentTaskReviewLabs } from '@/src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -579,6 +579,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const runtimeGroups = localLabRuntimeGroups(labs);
+  const startingQuestions = localLabStartingQuestions(labs);
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
   const corePromptLinks = prompts.filter(prompt => prompt.sourceGroup === 'cheatsheet-core').map(prompt =>
     `<li><a class="back-link worksheet-file-link" href="./prompts/original/${encodeURIComponent(prompt.slug)}.txt"><bdi dir="ltr">Prompt ${escapeHtmlText(prompt.number)}</bdi> · ${escapeHtmlText(prompt.titleAr)}</a></li>`,
@@ -693,6 +694,12 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
 <p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة، وليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد. لازم تكون الأداة المطلوبة مثبّتة على جهازك. فتح الرابط لا يشغّل شيئًا ولا يثبت إنك اختبرت مشروعك.</p>
 <nav aria-label="اختَر بيئة المختبر">${runtimeGroups.map(group => `<a class="back-link" href="#archive-lab-runtime-${group.id}"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</a>`).join('')}</nav>
 <p>الفهرس لا يفحص الجهاز. أوامر الإصدارات للقراءة فقط، شغّل المناسب وقارن بالمتطلبات. إذا تعذّر التشغيل اقرأ الشرح وسجّل «لم يُنفّذ».</p>
+${startingQuestions.length ? `<details>
+<summary>عندك مشكلة محددة؟ اختَر سؤالًا من (${startingQuestions.length})</summary>
+<p>هاي اقتراحات بداية للمختبرات المرفقة، مش كل المختبرات. اقرأ البطاقة أولًا لمعرفة البيئة وحدود الدليل؛ ما بيفحص جهازك أو يشغّل الكود.</p>
+<nav aria-label="اختَر المختبر من المشكلة" class="group-links">${startingQuestions.map(({ question, lab }) => `<a class="back-link" href="#${escapeHtmlAttribute(archiveLabRowId(lab.slug))}">${escapeHtmlText(question)}</a>`).join('')}</nav>
+</details>` : ''}
+
 ${runtimeGroups.map(group => `<section aria-labelledby="archive-lab-runtime-${group.id}">
 <h3 id="archive-lab-runtime-${group.id}" tabindex="-1"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</h3>
 <p>${escapeHtmlText(group.note)}</p>

@@ -9,7 +9,7 @@ import { PROMPT_LIBRARY } from '../src/lib/promptLibrary';
 import { dashboardPromptPath, dashboardPromptRevision } from '../src/lib/dashboardPromptPayload';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
-import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, LOCAL_LAB_STARTING_QUESTIONS } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -485,6 +485,28 @@ test.describe('Learner dashboard and export', () => {
       await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
       await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     }
+    const labProblemToggle = labDirectory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (8)', { exact: true });
+    const problemNav = labDirectory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
+    await expect(problemNav).toBeHidden();
+    await labProblemToggle.press('Enter');
+    await expect(labProblemToggle).toBeFocused();
+    await expect(problemNav.getByRole('link')).toHaveCount(8);
+    for (const { slug, question } of LOCAL_LAB_STARTING_QUESTIONS) {
+      const shortcut = problemNav.getByRole('link', { name: question, exact: true });
+      const hash = 'archive-lab-' + slug;
+      await expect(shortcut).toHaveAttribute('href', '#' + hash);
+      expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await shortcut.press('Enter');
+      await expect(reader).toHaveURL(new RegExp('index\\.html#' + hash + '$'));
+      const card = labDirectory.locator('#' + hash);
+      await expect(card).toBeFocused();
+      const lab = LOCAL_LABS.find(lab => lab.slug === slug)!;
+      await expect(card).toHaveAttribute('href', `./course/topics/${slug}/lesson.html#${lab.anchor}`);
+    }
+    await labProblemToggle.press('Enter');
+    await expect(problemNav).toBeHidden();
+    await labDirectory.getByRole('link', { name: 'ارجع لاختيار البيئة' }).first().press('Enter');
+    await expect(reader).toHaveURL(/index\.html#archive-local-labs$/);
     const labLog = labDirectory.getByRole('complementary', { name: 'سجّل دليل مختبر واحد' });
     await expect(labLog.getByRole('link', { name: `افتح سجل المختبر المرفق: ${LOCAL_LAB_LOG_FILENAME}` })).toHaveAttribute('href', './' + labLogPath);
     await expect(labLog.locator('pre')).toBeHidden();

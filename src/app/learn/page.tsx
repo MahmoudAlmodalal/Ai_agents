@@ -24,7 +24,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { LOCAL_LABS as localLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups } from '@/src/data/localLabs';
+import { LOCAL_LABS as localLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId, localLabRuntimeGroups, localLabStartingQuestions } from '@/src/data/localLabs';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -69,6 +69,7 @@ export default function LearnOverviewPage() {
   const topics = getAllTopics();
   const topicBySlug = new Map(topics.map(topic => [topic.slug, topic]));
   const runtimeGroups = localLabRuntimeGroups(localLabs);
+  const startingQuestions = localLabStartingQuestions(localLabs);
   const topicCount = topics.length;
   const quickRoutes = [
     { id: 'learn-quick-stage', href: '#learn-stage-index', label: 'انتقل مباشرة لاختصارات المراحل', detail: 'تصفّح المراحل الست بالترتيب.' },
@@ -237,6 +238,13 @@ export default function LearnOverviewPage() {
             {runtimeGroups.map(group => <a key={group.id} href={`#learn-lab-runtime-${group.id}`} className="inline-flex min-h-[44px] items-center gap-1 rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</a>)}
           </nav>
           <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">الفهرس ما بفحص جهازك تلقائيًا. أوامر الإصدارات للقراءة فقط؛ شغّل المناسب بنفسك وقارن بمتطلبات البطاقة. إذا الأداة مش موجودة، اختَر مختبرًا ثانيًا أو اقرأ الشرح وسجّل «لم يُنفّذ».</p>
+          <details className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3">
+            <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">عندك مشكلة محددة؟ اختَر سؤالًا من ({startingQuestions.length})</summary>
+            <p className="border-t border-[var(--border-color)] pt-2 text-xs leading-6 text-[var(--text-muted)]">هاي اقتراحات بداية، مش كل المختبرات. الرابط بيوصلك للبطاقة أولًا حتى تعرف بيئة التشغيل وحدود الدليل؛ ما بيفحص جهازك أو يشغّل الكود.</p>
+            <nav aria-label="اختَر المختبر من المشكلة" className="grid gap-2 py-3 sm:grid-cols-2">
+              {startingQuestions.map(({ question, lab }) => <a key={lab.slug} href={`#${localLabDirectoryLinkId(lab.slug)}`} className="flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><BidiText text={question} /></a>)}
+            </nav>
+          </details>
           {runtimeGroups.map(group => <section key={group.id} aria-labelledby={`learn-lab-runtime-${group.id}`} className="mt-4 rounded-xl border border-[var(--border-color)] p-3">
             <h3 id={`learn-lab-runtime-${group.id}`} tabIndex={-1} className="scroll-mt-28 text-sm font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr">{group.label}</bdi> ({group.members.length})</h3>
             <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">{group.note}</p>
@@ -251,7 +259,7 @@ export default function LearnOverviewPage() {
               const scope = `learn-lab-scope-${topic.number}`;
               return <li key={lab.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
                 <a id={localLabDirectoryLinkId(lab.slug)} href={`/learn/${topic.slug}#${lab.anchor}`} aria-describedby={scope}
-                  className="flex min-h-[44px] min-w-0 scroll-mt-28 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  className="flex min-h-[44px] min-w-0 scroll-mt-28 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi></span>
                   <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span>
                 </a>
