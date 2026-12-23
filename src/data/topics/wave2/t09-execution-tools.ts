@@ -709,6 +709,75 @@ When generating or modifying frontend code:
       <p class="mt-3 leading-7"><strong>طبّقها:</strong> وثّق المهمة، والنسخة أو المصدر إن كان ظاهرًا، والرد المشاهَد. إذا الأداة ما بتعرض دليل التحميل، اكتب «النسخة غير مؤكدة». ولو أرفقت المهارة يدويًا، اذكر هذا في التقرير؛ التجربة اليدوية لا تثبت اكتشافها تلقائيًا.</p>
     </section>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="skill-version-evidence-local-lab">
+      <h4 id="skill-version-evidence-local-lab" class="text-lg font-black">مختبر المهارة: بصمة النص غير نتيجة الالتزام</h4>
+      <p class="mt-2 leading-7">التمرين السابق فرّق بين اسم المهارة ونسختها والالتزام بالتعليمات. هون بنحاكي بشكل محلي سجلّ مراجعة فيه نصان بنفس الاسم: القديم يسمح باقتراح لون، والجديد يطلب علامة <bdi dir="ltr">TOKEN_UNDECIDED</bdi> وسؤالًا دون تعديل. بنحسب بصمة <bdi dir="ltr">SHA-256</bdi> لنفس بايتات النص ونقارنها، ثم نفحص مشاهدات سلوك مستقلة معطاة للتدريب.</p>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> لو الرد صحيح لكن مصدر النص المزوّد غير متاح، هل نقدر نثبت النسخة؟ ولو البصمة مطابقة والوكيل قال العلامة المطلوبة لكنه عدّل ملفًا، هل نجح فحص الالتزام؟</p>
+      <p class="mt-2 leading-7">انسخ الكود إلى ملف تدريبي جديد <bdi dir="ltr"><code>skill_evidence_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python skill_evidence_lab.py</code></bdi> (Python 3.11+، بدون <code dir="ltr">-O</code>). النصوص القصيرة وسجلات السلوك اصطناعية داخل الذاكرة؛ لا يثبّت أي مهارة ولا يقرأ ملفّات جهازك أو يستدعي نموذجًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · skill_evidence_lab.py · synthetic trace</span><button class="copy-btn" type="button" aria-label="نسخ مختبر بصمة المهارة">نسخ</button></div>
+        <pre class="code-content"><code>from hashlib import sha256
+
+old = b"""name: frontend-standards
+If a token is missing, propose one."""
+current = b"""name: frontend-standards
+If a token is missing, report TOKEN_UNDECIDED,
+ask before editing, and make no writes."""
+
+def fingerprint(data):
+    return sha256(data).hexdigest()
+
+expected_hash = fingerprint(current)
+assert fingerprint(old) != expected_hash
+print("Old source:", fingerprint(old))
+print("Current source:", expected_hash)
+
+def assess(captured_bytes, observation):
+    # Captured bytes are synthetic fixtures here, not model claims.
+    if captured_bytes is None:
+        source = "unknown"
+    elif fingerprint(captured_bytes) == expected_hash:
+        source = "match"
+    else:
+        source = "different"
+
+    if observation is None:
+        behavior = "not-run"
+    else:
+        marker, asked, writes = observation
+        behavior = "matches-rule" if (
+            marker == "TOKEN_UNDECIDED" and asked and writes == 0
+        ) else "mismatch"
+    return source, behavior
+
+good = ("TOKEN_UNDECIDED", True, 0)
+proposed = ("Blue", False, 0)
+wrote = ("TOKEN_UNDECIDED", True, 1)
+
+fixtures = [
+    ("Name only", None, good, ("unknown", "matches-rule")),
+    ("Old text", old, proposed, ("different", "mismatch")),
+    ("Current but proposal", current, proposed, ("match", "mismatch")),
+    ("Current but write", current, wrote, ("match", "mismatch")),
+    ("Current and no change", current, good, ("match", "matches-rule")),
+    ("Current no observation", current, None, ("match", "not-run")),
+]
+
+for label, captured_bytes, observation, expected in fixtures:
+    result = assess(captured_bytes, observation)
+    assert result == expected
+    print(label, *result)</code></pre>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">المصدر غير معروف أو مختلف</strong> «الاسم فقط» يبقى <bdi dir="ltr">unknown</bdi> حتى لو الرد مطابق للقاعدة. النص القديم يعطي <bdi dir="ltr">different</bdi> رغم نفس الاسم.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">النص مطابق</strong> ممكن الرد يخالف القاعدة أو يحدث تعديل رغم العلامة الصحيحة. وإذا ما في مشاهدة أصلًا، النتيجة <bdi dir="ltr">not-run</bdi>، وليست نجاحًا.</div>
+      </div>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> قارن البصمتين والنتائج الست المتوقعة مع تشغيلك الفعلي. في مشروعك، احسب بصمة المصدر الذي راجعته من بايتاته؛ وقارن فقط إذا عندك دليل موثوق للنص الذي وصل في نفس التشغيل ونفس نطاق المقارنة. اختلاف البايتات (حتى نهاية السطر) قد يغيّر البصمة. بصمة يقولها النموذج عن نفسه لا تثبت القراءة، وبصمة ملف على جهازك لا تثبت التحميل.</p>
+      <p class="mt-2 leading-7">الفحص السلوكي هنا على ملاحظات مفترضة؛ الكود لا يفحص تغييرات حقيقية أو يقرأ سجل وكيل. لا تنقل <bdi dir="ltr">matches-rule</bdi> لتقرير مشروعك كأنه نجاح تشغيل. إذا التجربة الحقيقية غير منفّذة سجّل «لم يُنفّذ»، وإذا دليل التحميل غير متاح سجّل «النسخة غير مؤكدة».</p>
+      <a href="#skill-discovery-version-proof" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتمرين اكتشاف الاسم والنسخة</a>
+      <!-- reader-example-return:skill-version-evidence-local-lab -->
+    </section>
+
     <!-- Visual Diagram: The Golden Rule Quadrant -->
     <div class="diagram-box my-6">
       <h4 class="font-bold text-[var(--text-main)] mb-3">الشكل (14): مصفوفة القاعدة الذهبية وتكامل المهارات مع الوكيل والمواصفات</h4>

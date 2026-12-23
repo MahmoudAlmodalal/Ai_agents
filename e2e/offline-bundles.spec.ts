@@ -1126,8 +1126,12 @@ test.describe('production offline bundles', () => {
     await expect(solution.locator('li').nth(1)).toContainText('النسخة الخطأ');
     await expect(solution.locator('li').nth(2)).toContainText('النسخة الجديدة وصلت');
     await expect(example).toContainText('التجربة اليدوية لا تثبت اكتشافها تلقائيًا');
+    const lab = fresh.locator('#skill-version-evidence-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('sha256(data).hexdigest()');
+    await expect(lab).toContainText('بصمة ملف على جهازك لا تثبت التحميل');
+    await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     await expect(fresh.getByRole('heading', { name: '2. البرومبت، قاعدة المشروع، ولا مهارة؟', exact: true })).toBeVisible();
-    const skill = fresh.locator('.code-container').filter({ hasText: 'name: frontend-standards' });
+    const skill = fresh.locator('.code-container').filter({ hasText: 'SKILL.md (source; host loading is separate)' });
     await skill.getByRole('button', { name: 'نسخ المهارة' }).click();
     await skill.getByRole('button', { name: 'تحديد الكود للنسخ' }).click();
     const selected = await fresh.evaluate(() => window.getSelection()?.toString());

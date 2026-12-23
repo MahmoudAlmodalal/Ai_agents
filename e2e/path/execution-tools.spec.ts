@@ -176,7 +176,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     // Content: Frontend standards skill snippet
     await expect(content).toContainText('مهارة معايير الفرونت إند لمشروع الطالب');
     await expect(content).toContainText('docs/skills/frontend-standards/SKILL.md');
-    await expect(content.locator('.code-container').filter({ hasText: 'name: frontend-standards' })).toContainText('Do not use for database-only or documentation-only tasks');
+    await expect(content.locator('.code-container').filter({ hasText: 'SKILL.md (source; host loading is separate)' })).toContainText('Do not use for database-only or documentation-only tasks');
     await expect(content.getByRole('link', { name: 'مواصفة Agent Skills' })).toHaveAttribute('href', 'https://agentskills.io/specification');
 
     // SVG Golden Rule Quadrant diagram
@@ -200,10 +200,10 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('Agent Skills: Transform Claude from Assistant to Specialized Agent');
 
     // Navigation bounds: Prev -> Topic 25 (google-ai-studio), Next -> Topic 27 (mcp-protocol)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('link', { name: /^الموضوع السابق رقم 25/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/google-ai-studio');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم 27/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/mcp-protocol');
   });
 
@@ -548,6 +548,29 @@ test('the agent Git review lab preserves staged work and exposes unexpected unst
   expect(source).toContain('MM card.txt');
   expect(source).toContain('?? notes.txt');
   const copy = lab.getByRole('button', { name: 'نسخ مختبر مراجعة تغييرات الوكيل' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('the skills fingerprint lab keeps source evidence separate from rule adherence', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/agent-skills#skill-version-evidence-local-lab');
+  const heading = page.locator('#skill-version-evidence-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('حتى لو الرد مطابق للقاعدة');
+  await expect(lab).toContainText('بصمة يقولها النموذج عن نفسه لا تثبت القراءة');
+  await expect(lab).toContainText('الكود لا يفحص تغييرات حقيقية');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('sha256(data).hexdigest()');
+  expect(source).toContain('("Name only", None, good, ("unknown", "matches-rule"))');
+  expect(source).toContain('("Current but write", current, wrote, ("match", "mismatch"))');
+  expect(source).toContain('("Current no observation", current, None, ("match", "not-run"))');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر بصمة المهارة' });
   expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await copy.press('Enter');
   await expect(copy).toContainText('✓ تم النسخ!');
