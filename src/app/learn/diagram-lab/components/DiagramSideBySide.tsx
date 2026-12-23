@@ -181,6 +181,10 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
             ? 'أنت تقارن المخطط نفسه. اختَر مخططًا ثانيًا مختلفًا لتشوف الفرق.'
             : 'هذه مقارنة من اختيارك. ابدأ بالسؤال الذي يجيب عنه كل مخطط، ثم قارن ما يظهر في أحدهما ولا يظهر في الثاني.')}
         </p>
+        {diagramA.id === diagramB.id && <button type="button" className={resultJumpClass}
+          aria-controls="select-diagram-b" onClick={() => focusComparisonPart(secondSelector.current)}>
+          انتقل لاختيار مخطط ثانٍ مختلف
+        </button>}
         {activePreset?.id === 'state-vs-erd' && <Link href={STATE_ERD_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين طلب الاستعارة في دليل المخططات

@@ -557,7 +557,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     const preset = panel.getByRole('button', { name: 'Sequence مقابل State', exact: true });
     const first = panel.getByRole('combobox', { name: 'المخطط الأول:' });
     const second = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
-    const takeaway = panel.getByRole('status');
+    const takeaway = panel.getByRole('status', { name: '', exact: true });
     await preset.press('Enter');
     await expect(preset).toHaveAttribute('aria-pressed', 'true');
     await expect(preset).toBeFocused();
@@ -580,7 +580,9 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
   test('the State and ERD preset opens both questions and links to the worked example', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/learn/diagram-lab');
-    await page.getByRole('tab', { name: /المقارنة المزدوجة/ }).press('Enter');
+    const comparator = page.getByRole('tab', { name: /المقارنة المزدوجة/ });
+    await expect(comparator).toBeEnabled();
+    await comparator.press('Enter');
     const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
     const preset = panel.getByRole('button', { name: 'State مقابل ERD', exact: true });
     const exercise = panel.getByRole('link', { name: 'افتح تمرين طلب الاستعارة في دليل المخططات' });
@@ -593,7 +595,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     const second = panel.getByRole('combobox', { name: 'المخطط الثاني:' });
     await expect(first).toHaveValue('state');
     await expect(second).toHaveValue('erd');
-    const takeaway = panel.getByRole('status');
+    const takeaway = panel.getByRole('status', { name: '', exact: true });
     await expect(takeaway).toContainText('وجود حقل حالة ما بيثبت حفظ تاريخ الانتقالات');
     const swap = panel.getByRole('button', { name: 'بدّل ترتيب المخططين', exact: true });
     expect((await swap.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -611,7 +613,7 @@ test.describe('Ticket 21 / 25: Diagram Lab (مختبر المخططات الثم
     await expect(swap).toBeDisabled();
     await second.selectOption('class');
     await expect(exercise).toHaveCount(0);
-    await expect(panel.getByRole('status')).not.toContainText('تاريخ الانتقالات');
+    await expect(takeaway).not.toContainText('تاريخ الانتقالات');
     await preset.press('Enter');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await exercise.press('Enter');
@@ -1101,7 +1103,7 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(first).toHaveValue('sequence');
         await expect(second).toHaveValue('activity');
         await expect(preset).toHaveAttribute('aria-pressed', 'true');
-        await expect(panel.getByRole('status')).toContainText('شرط القرار والمسارات الناتجة');
+        await expect(panel.getByRole('status', { name: '', exact: true })).toContainText('شرط القرار والمسارات الناتجة');
         await panel.getByRole('link', { name: 'افتح تمرين تفرّع المسارات في دليل المخططات' }).press('Enter');
       } else {
         const fallback = comparisonNavigation.getByRole('link', { name: 'تمرين Activity وSequence في الدليل' });

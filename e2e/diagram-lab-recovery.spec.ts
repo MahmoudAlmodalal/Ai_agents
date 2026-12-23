@@ -72,3 +72,34 @@ test.describe('native lab source without scripts', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 });
+
+
+test('an identical diagram pair offers a keyboard jump to change only the second diagram', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto('/learn/diagram-lab#compare-state-erd');
+  const first = page.getByRole('combobox', { name: 'المخطط الأول:', exact: true });
+  const second = page.getByRole('combobox', { name: 'المخطط الثاني:', exact: true });
+  const recovery = page.getByRole('button', { name: 'انتقل لاختيار مخطط ثانٍ مختلف', exact: true });
+  const swap = page.getByRole('button', { name: 'بدّل ترتيب المخططين', exact: true });
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('erd');
+  await expect(recovery).toHaveCount(0);
+  await second.selectOption('state');
+  await expect(swap).toBeDisabled();
+  await expect(recovery).toHaveAttribute('aria-controls', 'select-diagram-b');
+  expect((await recovery.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const before = page.url();
+  await recovery.press('Enter');
+  await expect(second).toBeFocused();
+  await expect(second).toBeInViewport();
+  await expect(first).toHaveValue('state');
+  await expect(second).toHaveValue('state');
+  await expect(page).toHaveURL(before);
+  await second.selectOption('erd');
+  await expect(second).toBeFocused();
+  await expect(first).toHaveValue('state');
+  await expect(recovery).toHaveCount(0);
+  await expect(swap).toBeEnabled();
+  await expect(page.getByRole('link', { name: 'افتح تمرين طلب الاستعارة في دليل المخططات' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
