@@ -52,7 +52,20 @@ export const standaloneLessonCss = `
   }
   pre { background: var(--paper); padding: .75rem; tab-size: 2; }
   code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
-  pre code { white-space: pre; overflow-wrap: normal; }
+  pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .archive-code-wrap { display: none; }
+  @supports selector(label:has(input:checked)) {
+    .archive-code-wrap {
+      display: flex; align-items: center; gap: .5rem;
+      min-block-size: 44px; margin-block-start: .5rem; padding: .3rem .65rem;
+      border: 1px solid var(--line); border-radius: .5rem;
+      cursor: pointer; color: var(--text); font: .9rem/1.6 system-ui, sans-serif;
+    }
+    .archive-code-wrap input { inline-size: 1.125rem; block-size: 1.125rem; flex: none; accent-color: var(--accent); }
+    .archive-code-wrap:focus-within { outline: 2px solid var(--accent); outline-offset: .2rem; }
+    .archive-code-wrap:not(:has(input:checked)) + pre,
+    .archive-code-wrap:not(:has(input:checked)) + pre code { white-space: pre; overflow-wrap: normal; }
+  }
   :not(pre) > code { overflow-wrap: anywhere; }
   table { border-collapse: collapse; min-inline-size: 100%; }
   table:has(tr > :nth-child(4)) { min-inline-size: max(100%, 32rem); }
@@ -65,17 +78,18 @@ export const standaloneLessonCss = `
     :root { color-scheme: light; --paper: #fff; --surface: #fff; --text: #111; --muted: #333; --line: #888; --accent: #111; --soft: #eee; }
     main { max-inline-size: none; padding: 0; }
     table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
-    pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy { display: none; }
+    pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
+    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap { display: none; }
   }
 `;
 
-function addKeyboardCopyField(block: string, codeHtml: string) {
+function addKeyboardCopyField(block: string, codeHtml: string, position: number) {
   // Authored inline highlighting is presentation only. Keep entities intact:
   // the textarea and the rendered code decode the same escaped characters.
   const text = codeHtml.replace(/<br\b[^>]*>/gi, '\n').replace(/<!--[\s\S]*?-->|<\/?[a-z][^>]*>/gi, '').replace(/</g, '&lt;');
   if (!text.trim()) return block;
-  return `${block}<details class="archive-keyboard-copy" dir="rtl">
+  // A native checkbox changes presentation only, including in extracted file URLs.
+  return `<label class="archive-code-wrap" dir="rtl"><input type="checkbox" checked><span>لفّ سطور المقطع ${position} للقراءة</span></label>${block}<details class="archive-keyboard-copy" dir="rtl">
 <summary>تحديد المقطع للنسخ بالكيبورد</summary>
 <p>انتقل للحقل واضغط اختصار تحديد الكل، ثم اختصار النسخ المعتاد. النص للقراءة فقط.</p>
 <textarea readonly rows="5" dir="auto" aria-label="نص المقطع للنسخ اليدوي">
@@ -86,13 +100,14 @@ ${text}</textarea>
 // Published lesson snippets are authored HTML. This adapts their known controls,
 // not a sanitizer for arbitrary imported markup. Keep native details and inline SVG.
 export function prepareStandaloneLessonMarkup(html: string) {
+  let codePosition = 0;
   return html
     .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '')
     .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .replace(/<button\b(?=[^>]*\bclass=(?:"[^"]*\bcopy-btn\b[^"]*"|'[^']*\bcopy-btn\b[^']*'))[^>]*>[\s\S]*?<\/button\s*>/gi,
       '<span class="archive-copy-note" dir="rtl">حدّد النص لنسخه يدويًا</span>')
     .replace(/<pre\b(?![^>]*\btabindex\s*=)([^>]*)>/gi, '<pre tabindex="0"$1>')
-    .replace(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, addKeyboardCopyField)
+    .replace(/<pre\b[^>]*>\s*<code\b[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi, (block, codeHtml) => addKeyboardCopyField(block, codeHtml, ++codePosition))
     .replace(/<table\b[^>]*>[\s\S]*?<\/table\s*>/gi, table =>
       `<div class="archive-table-scroll" tabindex="0" role="region" aria-label="جدول قابل للتمرير">${table}</div>`);
 }

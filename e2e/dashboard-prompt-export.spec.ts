@@ -1472,11 +1472,33 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
         await table.press('ArrowLeft');
         await expect.poll(() => table.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
         const code = reader.locator('pre').filter({ hasText: 'page.route' }).first();
-        await code.focus();
+        const original = await code.locator('code').textContent();
+        const control = code.locator('xpath=preceding-sibling::label[1]');
+        const toggle = control.getByRole('checkbox');
+        await expect(toggle).toHaveAccessibleName(/لفّ سطور المقطع \d+ للقراءة/);
+        await expect(toggle).toBeChecked();
+        expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(code.locator('code')).toHaveCSS('white-space', 'pre-wrap');
+        expect(await code.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await toggle.press('Space');
+        await expect(toggle).toBeFocused();
+        await expect(toggle).not.toBeChecked();
+        await expect(code.locator('code')).toHaveCSS('white-space', 'pre');
+        await reader.keyboard.press('Tab');
         await expect(code).toBeFocused();
         expect(await code.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
         await code.press('ArrowRight');
         await expect.poll(() => code.evaluate(el => Math.abs(el.scrollLeft))).toBeGreaterThan(0);
+        await toggle.press('Space');
+        await expect(toggle).toBeChecked();
+        expect(await code.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        expect(await code.locator('code').textContent()).toBe(original);
+        await toggle.press('Space');
+        await reader.emulateMedia({ media: 'print' });
+        await expect(control).toBeHidden();
+        await expect(code.locator('code')).toHaveCSS('white-space', 'pre-wrap');
+        await reader.emulateMedia({ media: 'screen' });
+        await toggle.press('Space');
         const keyboardCopy = reader.locator('.archive-keyboard-copy').first();
         const field = keyboardCopy.getByRole('textbox', { name: 'نص المقطع للنسخ اليدوي' });
         await expect(field).toBeHidden();
@@ -1496,6 +1518,11 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
         await expect(answer).toBeVisible();
       } else {
         await expect(reader.getByRole('img', { name: 'مخطط تدفق عقود TypeScript' })).toBeVisible();
+        const lab = reader.locator('#ts-json-list-local-lab').locator('..');
+        const pre = lab.locator('pre').first();
+        await expect(pre.locator('code')).toHaveCSS('white-space', 'pre-wrap');
+        expect(await pre.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await expect(lab.getByRole('checkbox')).toBeChecked();
       }
     }
     await reader.emulateMedia({ colorScheme: 'dark' });

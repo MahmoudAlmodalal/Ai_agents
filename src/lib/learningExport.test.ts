@@ -379,6 +379,8 @@ test('offline keyboard fields retain escaped code, line breaks and actual text w
   const code = '<pre dir="ltr"><code>\n<span>const</span> closing = &quot;&lt;/textarea&gt;&quot;;<br>النتيجة &amp; السجل</code></pre>';
   const html = prepareStandaloneLessonMarkup(code);
   assert.match(html, /<span>const<\/span>/);
+  assert.match(html, /<label class="archive-code-wrap" dir="rtl"><input type="checkbox" checked><span>لفّ سطور المقطع 1 للقراءة<\/span><\/label><pre/);
+  assert.match(prepareStandaloneLessonMarkup(code + code), /لفّ سطور المقطع 2 للقراءة/);
   assert.match(html, /<details class="archive-keyboard-copy" dir="rtl">/);
   assert.ok(html.includes('aria-label="نص المقطع للنسخ اليدوي">\n\nconst closing = &quot;&lt;/textarea&gt;&quot;;\nالنتيجة &amp; السجل</textarea>'));
   assert.equal(Array.from(html.matchAll(/<\/textarea>/g)).length, 1);
