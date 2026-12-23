@@ -91,6 +91,8 @@ export function PromptCopyPanel({
       : customization
         ? 'المسودة الحالية تطابق التخصيص المحفوظ على هذا المتصفح.'
         : 'ما في تخصيص محفوظ لهذا البرومبت حتى الآن.';
+  const privateFilename = `${promptSlug}-private.txt`;
+  const originalFilename = `${promptSlug}.txt`;
   const downloadVersionLabel = mode === 'variables'
     ? 'سينزل النص بعد تعبئة المتغيّرات بقيمها الحالية.'
     : draftChanged
@@ -133,7 +135,10 @@ export function PromptCopyPanel({
   useLayoutEffect(() => {
     if (mode === 'custom' && focusManualEditorOnOpen.current) {
       focusManualEditorOnOpen.current = false;
-      manualEditor.current?.focus();
+      // The download details can move the editor farther down a narrow screen.
+      const editor = manualEditor.current;
+      editor?.focus({ preventScroll: true });
+      editor?.scrollIntoView({ block: 'center', behavior: 'instant' });
     }
   }, [mode]);
 
@@ -242,7 +247,7 @@ export function PromptCopyPanel({
       url = URL.createObjectURL(new Blob([selectedText], { type: 'text/plain;charset=utf-8' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${promptSlug}-private.txt`;
+      link.download = privateFilename;
       document.body.append(link);
       try {
         link.click();
@@ -520,17 +525,21 @@ export function PromptCopyPanel({
 
       {ready && mode !== 'original' && <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-800 px-4 py-3">
         <button type="button" disabled={!selectedText.trim()} onClick={downloadEditedText}
-          aria-describedby="prompt-private-file-version prompt-private-file-scope"
+          aria-describedby="prompt-private-file-version prompt-private-file-scope prompt-private-filename"
           className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-600 px-3 text-xs font-bold focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-60">
           <Download className="h-4 w-4 shrink-0" aria-hidden="true" /> نزّل النص المعدّل (خاص)
         </button>
-        <a download={`${promptSlug}.txt`} href={`data:text/plain;charset=utf-8,${encodeURIComponent(body)}`}
+        <a download={originalFilename} href={`data:text/plain;charset=utf-8,${encodeURIComponent(body)}`}
           aria-describedby="original-prompt-file-scope"
           className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-600 px-3 text-xs font-bold underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-emerald-300">
           نزّل الأصل بدل النص المعدّل
         </a>
         <p id="prompt-private-file-version" className="basis-full text-xs font-bold leading-6 text-slate-100">{downloadVersionLabel}</p>
         <p id="prompt-private-file-scope" className="text-xs leading-6 text-slate-300">ملف النص المعدّل يتضمن النص الحالي وقد يحتوي تفاصيل مشروعك. راجعه قبل المشاركة. التنزيل ما بيحفظ التخصيص بالمتصفح ولا بيرسله لحدا.</p>
+        <ul aria-label="أسماء ملفات التنزيل" className="basis-full min-w-0 text-xs leading-6 text-slate-300">
+          <li id="prompt-private-filename">النص المعدّل: <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{privateFilename}</bdi></li>
+          <li>النص الأصلي: <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{originalFilename}</bdi></li>
+        </ul>
       </div>}
 
       {!ready && <p className="border-b border-slate-800 px-4 py-3 text-sm leading-7 text-slate-300">

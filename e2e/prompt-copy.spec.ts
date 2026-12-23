@@ -800,6 +800,11 @@ for (const javaScriptEnabled of [true, false]) {
       await context.setOffline(true);
       const link = page.getByRole('link', { name: 'نزّل البرومبت الأصلي', exact: true });
       await expect(link).toHaveAccessibleDescription(/بدون تخصيصك/);
+      const filename = page.locator('#original-prompt-file-scope bdi');
+      await expect(filename).toBeVisible();
+      await expect(filename).toHaveText(slug + '.txt');
+      await expect(filename).toHaveAttribute('dir', 'ltr');
+      await expect(link).toHaveAccessibleDescription(new RegExp(slug + '\\.txt'));
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
       expect(download.suggestedFilename()).toBe(slug + '.txt');
@@ -829,6 +834,10 @@ test('the private prompt download uses the unsaved text without changing stored 
   const expected = 'مسودة محلية لا تُشارك تلقائيًا\nKeep exact punctuation: 1 < 2.';
   await field.fill(expected);
   await expect(downloadLink).toHaveAccessibleDescription(/سينزل تعديلك الحالي، حتى لو لسه ما حفظته.*التنزيل ما بيحفظ التخصيص بالمتصفح/);
+  const filenames = page.getByRole('list', { name: 'أسماء ملفات التنزيل', exact: true });
+  await expect(filenames.locator('bdi[dir="ltr"]')).toHaveText([slug + '-private.txt', slug + '.txt']);
+  await expect(filenames).toBeVisible();
+  await expect(downloadLink).toHaveAccessibleDescription(new RegExp(slug + '-private\\.txt'));
   await context.setOffline(true);
   const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
   expect(download.suggestedFilename()).toBe(slug + '-private.txt');
@@ -1158,7 +1167,9 @@ test('the prompt editor links to a public URL without copying or saving the unsa
   await page.setViewportSize({ width: 320, height: 800 });
   const path = '/prompts/prompt-01-grill-me-product-discovery';
   await page.goto(path);
-  await page.getByRole('button', { name: 'تخصيصي', exact: true }).press('Enter');
+  const customize = page.getByRole('button', { name: 'تخصيصي', exact: true });
+  await expect(customize).toBeEnabled();
+  await customize.press('Enter');
   const editor = page.getByRole('textbox', { name: 'تخصيص منفصل؛ يمكنك الرجوع إلى النص الأصلي في أي وقت' });
   const draft = 'تفاصيل تدريبية خاصة غير محفوظة';
   await editor.fill(draft);
