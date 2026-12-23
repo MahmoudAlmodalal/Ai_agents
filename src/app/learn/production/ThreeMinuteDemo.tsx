@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import { productionLessonPath } from '@/src/data/productionTrack';
@@ -251,11 +251,12 @@ export function ThreeMinuteDemo() {
           <a href="/learn/production/17#clean-start-delivered-archive" className={styles.secondary}>راجع مثال الفحص من الحزمة بدل مجلد العمل</a>
           <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق دليل الحزمة</a>
         </section>
-        <section className={styles.traceTakeaways} aria-labelledby="demo-final-page-number">
-          <h3 id="demo-final-page-number">أضفنا غلافًا للتقرير. على أي صفحة صار الدليل؟</h3>
+        <section className={styles.traceTakeaways} aria-labelledby={DEMO_FINAL_PAGE_NUMBER_ID}>
+          <h3 id={DEMO_FINAL_PAGE_NUMBER_ID} tabIndex={-1} className={styles.jumpTarget}>أضفنا غلافًا للتقرير. على أي صفحة صار الدليل؟</h3>
           <p><strong>مثال افتراضي منفصل:</strong> صف الحالة <bdi dir="ltr"><code>QA-31</code></bdi> كان بالصفحة الثالثة من مسودة التقرير. بعد إضافة غلاف غير مرقّم للنسخة المسلّمة، صار العارض يفتح الدليل في الصفحة الرابعة من الملف، بينما الرقم المطبوع أسفلها ظلّ ٣.</p>
           <p>اكتب المرجع من النسخة اللي رح يستلمها المراجع: «رابع صفحة في الملف (٣ مطبوعة)، قسم دليل الحفظ، الحالة QA-31». افتح الموضع في الملف النهائي وتأكد إن الصف نفسه ما انحذف. عنوان القسم ومعرّف الحالة بيساعدوا حتى لو العارض عدّ الصفحات بطريقة مختلفة. إذا البحث أو النسخ جزء من طريقة الوصول، افحصه بدل افتراضه من وضوح الصفحة. ما فتحنا ملفًا حقيقيًا في المثال.</p>
           <a href="/learn/production/18#release-pdf-text-layer" className={styles.secondary}>راجع فحص البحث والنسخ من ملف PDF</a>
+          <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} no-print`}>ارجع لقالب توثيق ترقيم الدليل</a>
         </section>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق موضع الدليل</a>
         <DemoExampleReturn caseId="demo-pin-evidence" />

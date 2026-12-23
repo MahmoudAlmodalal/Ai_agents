@@ -1631,3 +1631,43 @@ test('the demo distinguishes less hands-on work from a longer time to a correct 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the worksheet opens the exact report numbering example and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20#demo-case-study-worksheet');
+      const summary = page.locator('#demo-case-study-worksheet');
+      const panel = summary.locator('..');
+      if (javaScriptEnabled) await expect(panel).toHaveAttribute('open', '');
+      else if (await panel.getAttribute('open') === null) await summary.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      const original = await field.inputValue();
+      const exampleLink = panel.getByRole('link', { name: 'راجع مثال اختلاف رقم الصفحة في الملف والمطبوع' });
+      expect((await exampleLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await exampleLink.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-final-page-number');
+      const title = page.locator('#demo-final-page-number');
+      await expect(title).toBeFocused();
+      await expect(title).toBeInViewport();
+      const section = title.locator('..');
+      await expect(section).toContainText('رابع صفحة في الملف (٣ مطبوعة)');
+      const back = section.getByRole('link', { name: 'ارجع لقالب توثيق ترقيم الدليل' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-case-study-worksheet');
+      await expect(summary).toBeFocused();
+      await expect(field).toHaveValue(original);
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(exampleLink).toBeHidden();
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

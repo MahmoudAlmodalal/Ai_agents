@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_REHEARSAL_ID, DEMO_STATUS_WITHOUT_COLOR_ID, HANDOFF_ACCESS_EXAMPLE_PATH, PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_REHEARSAL_ID, DEMO_STATUS_WITHOUT_COLOR_ID, HANDOFF_ACCESS_EXAMPLE_PATH, PORTFOLIO_SHEET_PATH } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -29,6 +29,7 @@ export function DemoCaseStudyTemplate() {
       <div className={styles.evidenceSheetActions}>
         <a className={styles.secondary} href={PORTFOLIO_SHEET_PATH}>افتح قالب فهرس أدلة المشروع</a>
         <a className={styles.secondary} href="/learn/production#portfolio-exact-evidence">راجع مثال تحديد موضع الدليل داخل التقرير</a>
+        <a className={`${styles.secondary} no-print`} href={`#${DEMO_FINAL_PAGE_NUMBER_ID}`}>راجع مثال اختلاف رقم الصفحة في الملف والمطبوع</a>
       </div>
     </section>
     <section aria-labelledby="demo-contribution-example">
