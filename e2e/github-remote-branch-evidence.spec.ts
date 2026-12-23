@@ -62,3 +62,41 @@ test.describe('the merged PR snapshot without scripts', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`local Git lab is separate from real-remote verification (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/github-docs-collaboration#github-remote-branch-evidence');
+      const verification = page.getByRole('region', { name: 'مثال: حفظت commit، بس وين الفرع على GitHub؟' });
+      const forward = verification.getByRole('link', { name: 'جرّب الفرق بمستودع محلي معزول', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/github-docs-collaboration#github-local-remote-lab');
+      const lab = page.getByRole('region', { name: 'جرّب الفرق بين Commit وPush بدون حساب GitHub' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      await expect(lab.getByRole('heading')).toBeInViewport();
+      const script = lab.locator('pre code');
+      const code = await script.textContent();
+      expect(code).toContain('lab=$(mktemp -d)');
+      expect(code).toContain('git init --bare --initial-branch=main "$lab/remote.git"');
+      expect(code).toContain('git -C "$lab/work" remote add origin "$lab/remote.git"');
+      expect(code).toContain('test "$code" -eq 2');
+      expect(code).toContain('git -C "$lab/work" push -u origin docs/srs-specification');
+      expect(code).not.toMatch(/https?:\/\/|git push --force|rm -rf/);
+      await expect(lab).toContainText('مرجع الطرف التجريبي ما زال A');
+      await expect(lab).toContainText('نجاح هذا التمرين لا يثبت صلاحية حسابك على GitHub');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ تمرين Git المحلي المعزول', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+      }
+      await lab.getByRole('link', { name: 'ارجع للتحقّق من فرعك على GitHub', exact: true }).press('Enter');
+      await expect(verification.getByRole('heading')).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
