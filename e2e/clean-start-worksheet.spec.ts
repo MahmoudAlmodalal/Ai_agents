@@ -1184,3 +1184,30 @@ test('restarting the same container does not verify persistence after replacemen
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`clean startup distinguishes a stored instant from the calendar day shown (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17#clean-start-effective-config');
+      const summary = page.locator('summary#clean-start-effective-config');
+      await expect(summary).toBeFocused();
+      const details = summary.locator('..');
+      if (!javaScriptEnabled && await details.getAttribute('open') === null) await summary.press('Enter');
+      await expect(details).toHaveAttribute('open', '');
+      const example = details.getByRole('region', { name: 'نفس الواجب ظهر تحت يومين مختلفين. هل تغيّر موعده؟' });
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText([
+        '2027-01-05T23:30:00Z',
+        '2027-01-05 23:30 (UTC)',
+        '2027-01-06 01:30 (UTC+02:00)',
+      ]);
+      await expect(example).toContainText('القائمتان لازم تعرضا نفس يوم المقرر');
+      await expect(example).toContainText('اختلاف اليوم متوقّع');
+      await expect(example).toContainText('بدل تعديل الموعد المخزّن');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
