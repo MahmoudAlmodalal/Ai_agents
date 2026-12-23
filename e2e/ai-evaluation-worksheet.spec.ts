@@ -836,3 +836,51 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first AI review card connects the fictional source to the blank worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/16#draft-review-title');
+      const example = page.getByRole('region', { name: 'من اقتراح إلى واجب يختار الطالب حفظه' });
+      const forward = example.getByRole('link', { name: 'شوف كيف تكتب أول بطاقة تقييم اقتراح', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/16#ai-first-review-card');
+      const card = page.getByRole('region', { name: 'أول بطاقة: النص فيه مهمة، بس ما فيه موعد' });
+      await expect(card.getByRole('heading')).toBeFocused();
+      await expect(card.getByRole('heading')).toBeInViewport();
+      await expect(card).toContainText('AI-REVIEW-01');
+      await expect(card).toContainText('الموعد غير محدّد');
+      await expect(card).toContainText('لم تُختبر الحالة');
+      await expect(card).toContainText('القراءة بعده كلها لم تُفحص');
+      await expect(card).toContainText('ما في دليل أداء أو دقّة عامة من حالة واحدة');
+      const apply = card.getByRole('link', { name: 'ابدأ تقييم مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      const blank = page.getByRole('region', { name: 'نص قالب تقييم الاقتراح الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const template = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const before = await template.inputValue();
+      expect(before).not.toContain('AI-REVIEW-01');
+      expect(before).toContain('الحالة: لم تُختبر');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: ai-evaluation.md', exact: true }).press('Enter')]);
+      expect(await readFile(await download.path(), 'utf8')).toBe(before);
+      await blank.getByRole('link', { name: 'ارجع لمثال أول بطاقة تقييم', exact: true }).press('Enter');
+      await expect(card.getByRole('heading')).toBeFocused();
+      await card.getByRole('link', { name: 'ارجع لحالات مراجعة الاقتراح', exact: true }).press('Enter');
+      await expect(example.getByRole('heading', { level: 2 })).toBeFocused();
+      const panel = page.locator('#ai-evaluation-worksheet').locator('..');
+      await panel.getByRole('link', { name: 'تخطّ الأمثلة وافتح نص القالب الفارغ', exact: true }).press('Enter');
+      await expect(blank.getByRole('heading')).toBeFocused();
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

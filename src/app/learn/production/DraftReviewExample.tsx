@@ -1,6 +1,6 @@
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
+import { DRAFT_CASE_INDEX_ID as draftCaseIndex, AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_WORKSHEET_ID, DRAFT_STALE_RESPONSE_ID, NO_MODEL_ATTACHMENT_ID, NO_MODEL_DECISION_ID } from '@/src/lib/productionAnchors';
 import { REACT_SEARCH_PRACTICE } from '@/src/lib/readerAnchors';
 import styles from './production.module.css';
 
@@ -90,7 +90,7 @@ export function DraftReviewExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="draft-review-title">
       <p className={styles.eyebrow}>مثال محلول · حالات افتراضية</p>
-      <h2 id="draft-review-title">من اقتراح إلى واجب يختار الطالب حفظه</h2>
+      <h2 id="draft-review-title" tabIndex={-1} className={styles.jumpTarget}>من اقتراح إلى واجب يختار الطالب حفظه</h2>
       <p>كتب الطالب «جهّز ٣ شرائح عن الـ API». النص فيه مهمة واضحة بس ما فيه موعد. جرّب كيف المفروض تتصرف الواجهة في الحالات الثلاث.</p>
       <div className={`${styles.traceCases} ${styles.reviewCases}`}>
         {reviewCases.map(item => <div key={item.title}>
@@ -105,6 +105,7 @@ export function DraftReviewExample() {
       <div className={styles.traceTakeaways}>
         <p><strong>متى تكفي قاعدة بسيطة؟</strong> إذا المستخدم بيدخل العنوان والموعد في حقلين واضحين، خذ القيم من الحقول مباشرة. جرّب الاقتراح الذكي إذا المدخل نص حر واستخراج المهمة منه بيوفّر وقتًا فعليًا.</p>
         <p><strong>سجّل دليلك:</strong> في <code dir="ltr">ai-evaluation.md</code> اكتب المدخل والمتوقّع واللي شفته فعليًا بعد التجربة. إذا ما جرّبت حالة، اكتب «لم تُختبر» بدل ما تحسبها نجحت.</p>
+        <a href={`#${AI_FIRST_CARD_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف كيف تكتب أول بطاقة تقييم اقتراح</a>
       </div>
       <p><strong>سؤال إضافي:</strong> لو الخدمة رجّعت تاريخًا بصيغة صحيحة، بس الطالب ما كتب تاريخًا أصلًا، هل نجاح فحص الصيغة يكفي لتعبئة الحقل؟</p>
       <OpenDetailsFragment prefix="draft-case-" />

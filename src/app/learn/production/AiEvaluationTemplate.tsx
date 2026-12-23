@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { AI_COMPARISON_INPUT_REVISION_ID, AI_EVALUATION_WORKSHEET_ID, NO_MODEL_ATTACHMENT_ID } from '@/src/lib/productionAnchors';
+import { AI_COMPARISON_INPUT_REVISION_ID, AI_FIRST_CARD_ID, AI_EVALUATION_BLANK_ID, AI_EVALUATION_WORKSHEET_ID, NO_MODEL_ATTACHMENT_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -9,6 +9,26 @@ export function AiEvaluationTemplate() {
     <summary id={AI_EVALUATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب تقييم الاقتراح أو الحل الأبسط</summary>
     <OpenDetailsFragment prefix={AI_EVALUATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">ai-evaluation.md</code>. مش لازم تضيف نموذجًا لتستخدم القالب. اكتب شو جرّبت فعلًا، وميّز «لا ينطبق» عن «لم تُختبر».</p>
+    <a href={`#${AI_EVALUATION_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>تخطّ الأمثلة وافتح نص القالب الفارغ</a>
+    <details className={styles.releaseAnswer}>
+      <summary>القالب طويل؟ ابدأ بتقييم اقتراح واحد</summary>
+      <section className={styles.traceTakeaways} aria-labelledby={AI_FIRST_CARD_ID}>
+        <h3 id={AI_FIRST_CARD_ID} tabIndex={-1} className={styles.jumpTarget}>أول بطاقة: النص فيه مهمة، بس ما فيه موعد</h3>
+        <p>هاي خطة تقييم للحالة اللي شفتها في بداية المحاضرة، مش استدعاء نموذج فعلي. ابدأ ببطاقة واحدة، وبعدها أضف حالات مختلفة. إذا اخترت حلًا يدويًا، سجّل حدوده وسبب الاختيار بدل اختراع نتيجة لنموذج.</p>
+        <dl className="mt-2 space-y-2 text-sm leading-7">
+          <div><dt className="font-bold">معرّف الحالة والحاجة</dt><dd><bdi dir="ltr"><code>AI-REVIEW-01</code></bdi> · نساعد الطالب يحوّل نصًا حرًا إلى مسودة للمراجعة؛ توفير الوقت فرضية لسه ما قسناها.</dd></div>
+          <div><dt className="font-bold">المدخل ومصدره</dt><dd>«جهّز ٣ شرائح عن الـ API». نص اصطناعي معروف؛ حدّد قبل التشغيل هل هو للضبط أو للتقييم المستقل، ولا تحسبه مستقلًا إذا كنت استخدمته لضبط البرومبت.</dd></div>
+          <div><dt className="font-bold">نسخ التقييم</dt><dd>سجّل نسخة التطبيق والنموذج والبرومبت والإعدادات الآمنة اللي رح تشغّلها. ما في نسخة تشغيل مسجّلة في هذه الخطة.</dd></div>
+          <div><dt className="font-bold">الشروط قبل الاستدعاء</dt><dd>الموضوع <bdi dir="ltr">API</bdi>، العدد ٣ شرائح، الموعد غير محدّد. قارن القيمة بالنص الأصلي. إذا العقد يطلب حقل موعد فارغًا مثل <bdi dir="ltr"><code>null</code></bdi>، افحص النوع أيضًا؛ الصيغة وحدها ما بتكفي.</dd></div>
+          <div><dt className="font-bold">حكم الردّ</dt><dd>لم تُختبر الحالة. بعد الاستدعاء اكتب الردّ وحكم كل شرط منفردًا. لو النص صحيحًا بس ظهر تاريخ مخمّن، شرط الموعد ما طابق.</dd></div>
+          <div><dt className="font-bold">المراجعة والحفظ</dt><dd>المتوقّع: مسودة بس، والطالب يختار الموعد ويؤكّد الحفظ صراحةً. عرض المسودة وعدم الكتابة قبل التأكيد والقراءة بعده كلها لم تُفحص في الخطة.</dd></div>
+          <div><dt className="font-bold">حدود القرار</dt><dd>ما في دليل أداء أو دقّة عامة من حالة واحدة. إذا ما جرّبت المسار اليدوي ما تسجّل المقارنة معه ناجحة. لو ما في نموذج بالنسخة المختارة، فحص ردّه «لا ينطبق»، لكن اختبار الحفظ ما زال مطلوبًا.</dd></div>
+        </dl>
+        <p className="mt-2">بعد ما تنفّذ، احفظ دليلًا لكل من الردّ وشاشة المراجعة والقراءة المستقلة. إذا نفّذت فحصًا واحدًا فقط، حدّد شو بقي غير مفحوص. القالب الفارغ ما فيه نتائج هاي الخطة.</p>
+        <a href={`#${AI_EVALUATION_BLANK_ID}`} className={styles.secondary}>ابدأ تقييم مشروعك في القالب الفارغ</a>
+        <a href="#draft-review-title" className={styles.secondary}>ارجع لحالات مراجعة الاقتراح</a>
+      </section>
+    </details>
     <div className={styles.traceTakeaways}>
       <p><strong>مثال افتراضي:</strong> اخترنا إدخال الموعد يدويًا بدل اقتراحه من النص.</p>
       <dl className={styles.concepts}>
@@ -76,6 +96,10 @@ export function AiEvaluationTemplate() {
       <p>إذا بتوثّق أكثر من مسودة، سجّل شو حدّد الطالب وشو انحفظ بعد التأكيد. فتح المثال ما بيسجّل نتيجة في القالب.</p>
       <a href="#draft-case-selection" className={styles.secondary}>راجع مثال حفظ المسودة المحدّدة فقط</a>
     </div>
-    <MarkdownTemplateCopy practiceHref="#lab-title" id="ai-evaluation-template" template={PRODUCTION_WORKSHEET_TEXT[16]} filename="ai-evaluation.md" />
+    <section aria-labelledby={AI_EVALUATION_BLANK_ID} className={styles.traceTakeaways}>
+      <h3 id={AI_EVALUATION_BLANK_ID} tabIndex={-1} className={styles.jumpTarget}>نص قالب تقييم الاقتراح الفارغ</h3>
+      <MarkdownTemplateCopy practiceHref="#lab-title" id="ai-evaluation-template" template={PRODUCTION_WORKSHEET_TEXT[16]} filename="ai-evaluation.md" />
+      <a href={`#${AI_FIRST_CARD_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لمثال أول بطاقة تقييم</a>
+    </section>
   </details>;
 }
