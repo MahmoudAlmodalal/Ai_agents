@@ -123,6 +123,7 @@ export default function ModelsPage() {
     <details className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-5">
       <summary id="model-trial-template" className="min-h-[44px] scroll-mt-28 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح قالب تجربة موديلين على نفس المهمة</summary>
       <p className="text-sm leading-7 text-[var(--text-muted)]">جرّب مهمة صغيرة بنتيجة تقدر تفحصها. القالب فارغ؛ ما فيه مقارنة أجريت مسبقًا ولا بيانات حقيقية. نزّل الملف للتعبئة، أو انسخ النص. إذا ما اشتغل النسخ، تقدر تحدّد النص يدويًا.</p>
+      <a id="model-trial-skip-examples" href="#model-trial-blank-text" className={`mt-2 ${trialJumpClass}`}>تخطّ الأمثلة واقرأ القالب الفارغ</a>
       <nav className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3" aria-labelledby="model-examples-heading">
         <h2 id="model-examples-heading" className="font-black">اختصارات لأمثلة المقارنة</h2>
         <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">افتح الحالة اللي بتشبه سؤالك. الروابط ما بتشغّل موديل ولا بتنزل القالب.</p>
@@ -300,6 +301,7 @@ export default function ModelsPage() {
           تنزيل قالب المقارنة <bdi dir="ltr">Markdown</bdi>
         </a>
         <CopyTextWithFallback text={trialTemplate} kind="draft" />
+        <a href="#model-trial-skip-examples" className={trialJumpClass}>ارجع قبل أمثلة المقارنة</a>
         <a href="#model-trial-reviewer-disagreement" className={trialJumpClass}>راجع مثال اختلاف الحكم بين المراجعين</a>
         <a href="#model-trial-assisted-answer" className="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">شوف مثال التصحيح بعد تلميح</a>
       </div>

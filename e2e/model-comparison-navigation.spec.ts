@@ -378,12 +378,26 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto('/models');
       const root = page.locator('#model-trial-template');
       await root.press('Enter');
+      const downloads: string[] = [];
+      page.on('download', download => downloads.push(download.suggestedFilename()));
+      const skip = page.getByRole('link', { name: 'تخطّ الأمثلة واقرأ القالب الفارغ', exact: true });
+      expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await skip.press('Enter');
+      await expect(page).toHaveURL('/models#model-trial-blank-text');
+      const blank = page.getByLabel('نص قالب مقارنة الموديلات', { exact: true });
+      await expect(blank).toBeFocused();
+      await expect(blank).toBeInViewport();
+      await expect(blank).toContainText('نتيجة التجربة: لم يُختبر');
+      const returnBefore = page.getByRole('link', { name: 'ارجع قبل أمثلة المقارنة', exact: true });
+      expect((await returnBefore.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await returnBefore.press('Enter');
+      await expect(skip).toBeFocused();
+      await expect(skip).toBeInViewport();
+
       const nav = page.getByRole('navigation', { name: 'اختصارات لأمثلة المقارنة', exact: true });
       const links = nav.getByRole('link');
       const targets = ['model-trial-extracted-text', 'model-trial-hidden-names', 'model-trial-unconfirmed-version', 'model-trial-accepted-cost', 'model-trial-reply-timing', 'model-trial-required-check'];
       await expect(links).toHaveCount(targets.length);
-      const downloads: string[] = [];
-      page.on('download', download => downloads.push(download.suggestedFilename()));
       for (const [position, id] of targets.entries()) {
         const link = links.nth(position);
         await expect(link).toHaveAttribute('href', '#' + id);
