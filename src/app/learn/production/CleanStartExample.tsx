@@ -132,6 +132,16 @@ export function CleanStartExample() {
           <div><dt>حد الدليل</dt><dd>حتى لو تطابقت الصورة، الإعدادات والتخزين ممكن يختلفوا. افحص رحلة الحفظ ببيانات تجريبية في بيئة معزولة. إذا ما قدرت تحدد الصورة التي اشتغلت، اكتب «غير متحقق».</dd></div>
         </dl>
         <p><a className="underline" href="https://docs.docker.com/dhi/explore/security-concepts/digests/">مرجع Docker لوسوم الصور وبصماتها</a></p>
+        <section className={styles.traceTakeaways} aria-labelledby="clean-start-emulated-platform">
+          <h3 id="clean-start-emulated-platform" tabIndex={-1} className={styles.jumpTarget}>اشتغل على جهاز ARM. هل شغّلنا نسخة ARM الأصلية؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> الكمبيوتر معماريته <bdi dir="ltr"><code>ARM64</code></bdi>، لكن سجلّ التشغيل بيبيّن إن الحاوية اللي اشتغلت فيها نسخة <bdi dir="ltr"><code>x86-64</code></bdi> عبر محاكاة. الزميل حفظ واجبًا اصطناعيًا وقرأه بنفس المعرّف.</p>
+          <dl className={styles.concepts}>
+            <div><dt>شو ثبت؟</dt><dd>الحفظ والقراءة نجحوا باستخدام النسخة المحاكاة على هذا الجهاز. نوع الجهاز لحاله ما بيثبت شو كان جوّا الحاوية.</dd></div>
+            <div><dt>شو لسه ما انجرّب؟</dt><dd>تشغيل نسخة ARM الأصلية لم يُفحص. ونجاح الحفظ تحت المحاكاة ما بيثبت أداء النسخة الأصلية. إذا التسليم بيسمح بالمحاكاة، اذكر إن هذا المسار هو اللي فحصته.</dd></div>
+          </dl>
+          <p>سجّل معمارية الجهاز، ومعمارية الحزمة الفعلية وطريقة التشغيل، ودليل الحفظ والقراءة. إذا سجلّ التشغيل ما حدّد وجود محاكاة أو عدمها، اكتب «طريقة التشغيل غير مؤكّدة». هاي تجربة افتراضية، ما شغّلنا حاويات حقيقية.</p>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق معمارية التشغيل</a>
+        </section>
         <ReturnToCleanStartCase id="clean-start-image-digest" />
       </details>
       <details className={styles.releaseAnswer}>

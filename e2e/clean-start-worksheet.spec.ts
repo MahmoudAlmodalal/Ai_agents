@@ -1220,3 +1220,32 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+
+test('a successful emulated startup does not prove the native build ran', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/17#clean-start-image-digest');
+    const summary = page.locator('#clean-start-image-digest');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'اشتغل على جهاز ARM. هل شغّلنا نسخة ARM الأصلية؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['ARM64', 'x86-64']);
+    await expect(example).toContainText('الحفظ والقراءة نجحوا باستخدام النسخة المحاكاة');
+    await expect(example).toContainText('تشغيل نسخة ARM الأصلية لم يُفحص');
+    await expect(example).toContainText('طريقة التشغيل غير مؤكّدة');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق معمارية التشغيل' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#clean-start-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا اختلفت معمارية الجهاز عن حزمة التشغيل: .*تشغيل أصلي أو محاكاة أو غير مؤكّد/);
+    await expect(blank).not.toHaveValue(/ARM64|x86-64/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
