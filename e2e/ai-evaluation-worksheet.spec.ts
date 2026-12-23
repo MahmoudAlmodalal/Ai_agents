@@ -756,3 +756,30 @@ test('a parseable JSON date field still needs to meet the explicit null contract
     await context.close();
   }
 });
+
+test('a paraphrase can pass for the title and fail for an exact reference', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/16#draft-case-paraphrase');
+    const summary = page.locator('#draft-case-paraphrase');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'العنوان ممكن يتغيّر. هل معرّف الواجب كمان؟', exact: true });
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['NET-007', 'NET-7', 'NET-7']);
+    await expect(example).toContainText('فحص المرجع فشل رغم نجاح فحص العنوان');
+    await expect(example).toContainText('ما شغّلنا نموذجًا أو حفظنا سجلات بالمثال');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق الحقول اللي بدها تطابق حرفي' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#ai-evaluation-worksheet');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا اختلف معيار المطابقة حسب الحقل: .*الحقل المطلوب حرفيًا.*حكم كل حقل/);
+    await expect(blank).not.toHaveValue(/NET-007|NET-7/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
