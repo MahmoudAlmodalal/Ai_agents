@@ -41,7 +41,7 @@ export const topic38PythonHtml = `
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4 mt-3">
       <li><strong>لغة نظيفة وموجهة للذكاء الاصطناعي:</strong> تمتاز Python بوضوح تركيبها اللغوي وسهولة قراءتها، وتعد اللغة الأكثر دعماً من قبل وكلاء البرمجة (AI Coding Agents) ونماذج الذكاء الاصطناعي، مما يقلل احتمالية الأخطاء التركيبية.</li>
-      <li><strong>الأنواع التوثيقية (Type Hints):</strong> استخدام التلميحات النوعية الصارمة (مثل <code>str</code>, <code>int</code>, <code>UUID</code>, <code>Optional[T]</code>) لتوفير عقود بيانات داخلية واضحة تمنع هلوسة الوكيل وترفع موثوقية الكود.</li>
+      <li><strong>الأنواع التوثيقية (Type Hints):</strong> استخدام التلميحات النوعية الصارمة (مثل <code>str</code>, <code>int</code>, <code>UUID</code>, <code>Optional[T]</code>) لتوثيق عقود البيانات الداخلية وتمكين أدوات الفحص الساكن من اكتشاف بعض الأخطاء. التلميحات وحدها لا ترفض القيم وقت التشغيل ولا تضمن صحة كود الوكيل.</li>
       <li><strong>هيكلة الكود النمطي (Modular Structure):</strong> فصل الوظائف إلى حزم (Packages) ووحدات (Modules) تفصل المنطق التجاري عن نقاط النهاية وإعدادات النظام.</li>
       <li><strong>التعامل الصارم مع الاستثناءات (Error Handling):</strong> اعتراض الأخطاء غير المتوقعة ومنع انهيار الخادم، وتحويلها إلى رسائل خطأ مهيكلة ومفهومة للمستخدم.</li>
     </ul>
@@ -52,7 +52,7 @@ export const topic38PythonHtml = `
         <span>القاعدة الذهبية لـ Python في الخادم</span>
       </div>
       <p class="leading-7">
-        لا تكتب كوداً خادماً يعتمد على التخمين. اجعل كل دالة مصحوبة بنوع مدخلاتها ومخرجاتها (Type Annotations)، واستخدم بيئة افتراضية معزولة لتضمن أن كود مشروعك يعمل بنفس الدقة على حاسوبك الشخصي وعلى خوادم الإنتاج السحابية.
+        لا تكتب كوداً خادماً يعتمد على التخمين. اجعل كل دالة مصحوبة بنوع مدخلاتها ومخرجاتها (Type Annotations)، واستخدم بيئة افتراضية معزولة لتقليل تعارض الاعتماديات. افحص المدخلات وقت التشغيل واختبر الإصدارات والإعدادات الفعلية في كل بيئة.
       </p>
     </div>
 
@@ -95,6 +95,67 @@ ${BACKEND_PLAN_PHASE_LINES}
       </p>
     </div>
   </div>
+
+  <section class="callout note my-6" aria-labelledby="python-type-hints-lab">
+    <h4 id="python-type-hints-lab" class="text-lg font-black">جرّب الفرق بين Type Hint وفحص المدخل فعليًا</h4>
+    <p class="mt-2 leading-7">في BorrowHub التجريبي بدنا نعرض كمية مطلوبة. لنفترض أن عقد هالحقل هو <strong>عدد صحيح موجب بصيغة JSON</strong>، مش نصًا رقميًا ولا قيمة منطقية. هاي قاعدة تدريبية للحقل فقط، مش موافقة على طلب استعارة.</p>
+    <p class="mt-2 leading-7">توقّع قبل التشغيل: هل التلميح <bdi dir="ltr"><code>quantity: int</code></bdi> لحاله رح يمنع تمرير النص <bdi dir="ltr"><code>"abc"</code></bdi>؟ وشو الفرق بين <bdi dir="ltr"><code>2</code></bdi> و<bdi dir="ltr"><code>"2"</code></bdi> و<bdi dir="ltr"><code>true</code></bdi> بعد قراءة JSON؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد اسمه <bdi dir="ltr"><code>quantity_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python quantity_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون خيار <code dir="ltr">-O</code>). ما بده حزم إضافية أو اتصال أو قاعدة بيانات أو ملف أسرار.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python · quantity_lab.py · تمرين محلي</span>
+        <button class="copy-btn" type="button" aria-label="نسخ تمرين فحص الكمية في Python">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import json
+
+def quantity_label(quantity: int) -&gt; str:
+    return f"Quantity: {quantity}"
+
+# Deliberately wrong type: annotations alone do not reject it.
+print("Hint only:", quantity_label("abc"))
+
+def validate_quantity(raw: object) -&gt; int:
+    if type(raw) is not int or raw &lt;= 0:
+        raise ValueError("Expected a positive integer")
+    return raw
+
+cases = [
+    ("2", True),
+    ('"2"', False),
+    ("true", False),
+    ("0", False),
+    ("-1", False),
+    ("2.5", False),
+    ("null", False),
+]
+
+for literal, expected in cases:
+    try:
+        quantity_label(validate_quantity(json.loads(literal)))
+        accepted = True
+    except ValueError:
+        accepted = False
+
+    assert accepted == expected, literal
+    verdict = "accept" if accepted else "reject"
+    print(f"{literal}: {verdict}")</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 my-3 text-sm leading-7">
+      <div class="rounded-xl border border-[var(--border-color)] p-3">
+        <p class="font-bold">النتيجة المتوقّعة من التلميح فقط</p>
+        <p><bdi dir="ltr"><code>Hint only: Quantity: abc</code></bdi></p>
+        <p class="mt-1">النص مرّ رغم النوع المعلن. أداة فحص الأنواع ممكن تكشف هالاستدعاء، لكن Python ما رفضته لحالها.</p>
+      </div>
+      <div class="rounded-xl border border-[var(--border-color)] p-3">
+        <p class="font-bold">النتيجة المتوقّعة بعد الفحص</p>
+        <p><bdi dir="ltr"><code>2: accept</code></bdi></p>
+        <p class="mt-1">الست قيم الثانية مرفوضة. استخدمنا <bdi dir="ltr"><code>type(raw) is int</code></bdi> هنا لأن <code dir="ltr">bool</code> في Python نوع فرعي من <code dir="ltr">int</code>، لكن عقدنا لا يقبل <code dir="ltr">true</code> بدل العدد.</p>
+      </div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> احفظ مخرجات تشغيلك الفعلية وأي اختلاف عن المتوقع. المقطع يفحص سبع قيم JSON سليمة نحويًا فقط؛ ما اختبرنا جسم طلب تالفًا أو توفر المخزون أو الصلاحيات أو نقطة API حقيقية. في مشروعك اتفق أولًا هل النص الرقمي مسموح، ثم طبّق نفس السياسة في تحقق إطار العمل واختبر عقد API.</p>
+    <a href="/learn/backend-architecture-api-contracts" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لعقود الطلبات والأخطاء في الموضوع 40</a>
+    <!-- reader-example-return:python-type-hints-lab -->
+  </section>
 
   <!-- 2. Virtual Environments & Dependency Management -->
   <div class="content-block mt-8">
@@ -1132,7 +1193,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,
