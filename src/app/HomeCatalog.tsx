@@ -1073,9 +1073,9 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             <button
               type="button"
               onClick={() => resetFiltersAndFocusResults(false)}
-              className="px-3.5 py-1.5 rounded-lg bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] text-[var(--action-text)] text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1 shrink-0"
+              className="min-h-[44px] px-3.5 py-1.5 rounded-lg bg-[var(--action-bg)] hover:bg-[var(--action-bg-hover)] text-[var(--action-text)] text-xs font-bold transition-all shadow-2xs cursor-pointer flex items-center gap-1 shrink-0"
             >
-              إعادة ضبط الفلاتر
+              {hasSearchQuery ? 'إعادة ضبط البحث والفلاتر' : 'إعادة ضبط الفلاتر'}
             </button>
             {hasSearchQuery && !showFavoritesOnly && (
               <TopicSearchShare state={{ query: searchQuery, category: selectedCategory, contentType: selectedContentType }} />
@@ -1243,9 +1243,11 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
             <button
               type="button"
               onClick={() => resetFiltersAndFocusResults(showFavoritesOnly)}
-              className="min-h-11 rounded-xl bg-[var(--action-bg)] px-4 text-xs font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="min-h-[44px] rounded-xl bg-[var(--action-bg)] px-4 text-xs font-bold text-[var(--action-text)] transition-colors hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              {showFavoritesOnly ? 'إزالة الفلاتر وعرض المفضلة' : 'إعادة ضبط الفلاتر'}
+              {showFavoritesOnly
+                ? (hasSearchQuery ? 'مسح البحث والفلاتر وعرض المفضلة' : 'إزالة الفلاتر وعرض المفضلة')
+                : (hasSearchQuery ? 'إعادة ضبط البحث والفلاتر' : 'إعادة ضبط الفلاتر')}
             </button>
             {canSearchOutsideFavorites && <div className="mt-3">
               <p className="mb-1 text-xs leading-6 text-[var(--text-muted)]">في دروس بتطابق البحث والفلاتر الحالية خارج المفضلة. عرضها ما بيمسح عبارة البحث أو أي درس محفوظ.</p>

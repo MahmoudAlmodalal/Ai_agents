@@ -212,11 +212,11 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             {isFiltered && (
               <button
                 type="button"
-                aria-label="مسح فلاتر المواضيع"
+                aria-label={searchQuery.trim() ? "مسح بحث المواضيع والفلاتر" : "مسح فلاتر المواضيع"}
                 onClick={onResetFilters}
                 className="min-h-[44px] rounded px-1 text-red-600 dark:text-red-400 font-bold hover:underline cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--focus-ring)]"
               >
-                مسح
+                {searchQuery.trim() ? 'مسح البحث والفلاتر' : 'مسح'}
               </button>
             )}
           </div>

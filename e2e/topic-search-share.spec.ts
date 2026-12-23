@@ -40,7 +40,7 @@ test('copies only public search filters and restores the same results on a fresh
     expect(await recipient.locator('article.topic-card h3 a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual(initialResults);
     await recipient.reload();
     await expect(targetBar).toContainText('نوع: مخططات');
-    const reset = targetBar.getByRole('button', { name: 'إعادة ضبط الفلاتر' });
+    const reset = targetBar.getByRole('button', { name: 'إعادة ضبط البحث والفلاتر' });
     await reset.focus();
     await recipient.keyboard.press('Enter');
     await expect(recipient).toHaveURL(/\/$/);
@@ -154,7 +154,7 @@ test('favorites do not look empty when a search or filter merely hides saved top
   await expect(filtered).toBeVisible();
   await expect(empty).toHaveCount(0);
   await expect(page.getByText('مواضيعك المفضلة ما زالت محفوظة.', { exact: false })).toBeVisible();
-  const recover = page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة' });
+  const recover = page.getByRole('button', { name: 'مسح البحث والفلاتر وعرض المفضلة', exact: true });
   await recover.focus();
   await recover.press('Enter');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
@@ -164,7 +164,7 @@ test('favorites do not look empty when a search or filter merely hides saved top
   await page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true }).click();
   await expect(filtered).toBeVisible();
   await expect(page.getByText('لا توجد نتائج مع الفلاتر الحالية.', { exact: false })).toBeVisible();
-  await recover.click();
+  await page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة', exact: true }).click();
   await expect(card).toBeVisible();
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks')) ?? '[]')).toEqual(['project-idea-mvp']);
 });
@@ -265,7 +265,7 @@ test('a shared production lecture opens the same result without carrying private
   await expect(favorites).toHaveAttribute('aria-pressed', 'true');
   await expect(copy).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'محاضرة من مسار الإنتاج' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة' }).press('Enter');
+  await page.getByRole('button', { name: 'مسح البحث والفلاتر وعرض المفضلة', exact: true }).press('Enter');
   await expect(idea.getByRole('button', { name: 'إزالة من المفضلة' })).toBeVisible();
 });
 
@@ -326,7 +326,7 @@ test('removing the last visible favorite keeps other saved topics and the curren
   expect(saved).toHaveLength(1);
   expect(saved).not.toContain('project-idea-mvp');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'إزالة الفلاتر وعرض المفضلة', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'مسح البحث والفلاتر وعرض المفضلة', exact: true })).toBeFocused();
 });
 
 test('hidden catalog matches can be revealed without losing the query or favorites scope', async ({ page }) => {
@@ -573,7 +573,7 @@ test('toolbar reset clears a shared search and focuses the full results without 
   await expect(bar).toContainText('نوع: مخططات');
   await expect(bar).toContainText('user-flow');
   await expect(bar).toContainText('المعمارية والنمذجة');
-  const reset = page.getByRole('button', { name: 'مسح فلاتر المواضيع', exact: true });
+  const reset = page.getByRole('button', { name: 'مسح بحث المواضيع والفلاتر', exact: true });
   await reset.press('Enter');
   await expect(page).toHaveURL('/');
   await expect(bar).toHaveCount(0);

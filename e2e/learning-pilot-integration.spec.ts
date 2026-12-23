@@ -25,7 +25,7 @@ test.describe('Learning pilot integration', () => {
       await expect(page.locator('article.topic-card')).toHaveCount(1);
       await categories.getByRole('button', { name: /^قواعد البيانات والأداء/ }).click();
       await expect(page.locator('article.topic-card')).toHaveCount(0);
-      await page.getByRole('group', { name: 'نتائج تصفية المواضيع' }).getByRole('button', { name: 'إعادة ضبط الفلاتر', exact: true }).click();
+      await page.getByRole('group', { name: 'نتائج تصفية المواضيع' }).getByRole('button', { name: 'إعادة ضبط البحث والفلاتر', exact: true }).click();
       await expect(firstLesson).toBeVisible();
       await expect(page.locator('article.topic-card').first()).toContainText('اختيار فكرة المشروع');
 
