@@ -953,6 +953,80 @@ export const topic44ServicesSelectorsHtml = `
     </div>
   </div>
 
+  <section class="callout note my-6" aria-labelledby="services-transaction-rollback-lab">
+    <h4 id="services-transaction-rollback-lab" class="text-lg font-black">جرّب Rollback لما تنجح الكتابة الأولى وتفشل الثانية</h4>
+    <p class="mt-2 leading-7">تخيّل خطوة تخصيص وحدة في BorrowHub بعد الموافقة المطلوبة: بقيت وحدة واحدة، والخدمة لازم تنقص الكمية وتضيف سجل حركة بمعرّف فريد. هذا مختبر صغير لفكرة حفظ التغييرين معًا، مش تطبيق دورة الاستعارة نفسها ولا قاعدة تمنح الموافقة تلقائيًا.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> إذا صارت الكمية داخل المعاملة صفرًا، وفشل إدخال سجل الحركة لأن المعرّف موجود من قبل، هل تضل الكمية صفرًا بعد الخروج من المعاملة؟ وإذا استخدمنا معرّفًا جديدًا ونجحت الكتابتان؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع كاملًا لملف تدريبي جديد <bdi dir="ltr"><code>transaction_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python transaction_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). الاتصال بالعنوان <bdi dir="ltr"><code>:memory:</code></bdi> ينشئ قاعدة SQLite مؤقتة في الذاكرة ضمن العملية فقط؛ لا يقرأ أو يغيّر قاعدة مشروعك ولا يحتاج حسابًا أو حزمًا إضافية.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python / SQLite · transaction_lab.py · قاعدة في الذاكرة</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر المعاملة والتراجع">نسخ</button>
+      </div>
+      <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    with db:
+        db.execute("CREATE TABLE stock (available INTEGER NOT NULL)")
+        db.execute("CREATE TABLE movements (id TEXT PRIMARY KEY)")
+        db.execute("INSERT INTO stock VALUES (1)")
+        db.execute("INSERT INTO movements VALUES ('M-OLD')")
+
+    def state():
+        count = db.execute("SELECT available FROM stock").fetchone()[0]
+        ids = [row[0] for row in db.execute(
+            "SELECT id FROM movements ORDER BY id"
+        )]
+        return count, ids
+
+    def allocate(event_id):
+        with db:
+            changed = db.execute(
+                "UPDATE stock SET available = available - 1 WHERE available &gt; 0"
+            ).rowcount
+            if changed != 1:
+                raise ValueError("No available unit")
+            print("Inside:", state())
+            db.execute("INSERT INTO movements VALUES (?)", (event_id,))
+
+    print("Before:", state())
+    assert state() == (1, ["M-OLD"])
+
+    try:
+        allocate("M-OLD")  # Duplicate key: second write fails.
+    except sqlite3.IntegrityError:
+        print("Duplicate movement: rollback")
+    else:
+        raise AssertionError("Expected duplicate rejection")
+
+    print("After failure:", state())
+    assert state() == (1, ["M-OLD"])
+
+    allocate("M-NEW")
+    print("After success:", state())
+    assert state() == (0, ["M-NEW", "M-OLD"])</code></pre>
+    </div>
+    <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+      <li class="rounded-xl border border-[var(--border-color)] p-3">
+        <strong class="block">١. قبل التخصيص</strong>
+        وحدة متاحة، وسجل الحركة القديم <bdi dir="ltr"><code>M-OLD</code></bdi> موجود.
+      </li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3">
+        <strong class="block">٢. بعد الكتابة الفاشلة</strong>
+        داخل المعاملة صارت الكمية صفرًا، لكن إدخال المعرّف المكرر يفشل؛ بعد التراجع تعود الكمية إلى 1 ولا يظهر سجل جديد.
+      </li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3">
+        <strong class="block">٣. بعد الكتابة الناجحة</strong>
+        الكمية المتاحة 0 والسجل الجديد موجود إلى جانب القديم. نقرأ الحالتين بعد انتهاء المعاملة.
+      </li>
+    </ol>
+    <p class="mt-2 leading-7"><strong>ليش مو نفس الشيء مثل قيد أو قفل؟</strong> المفتاح يمنع تكرار معرّف الحركة، والمعاملة تتراجع عن نقص الكمية إذا فشلت الكتابة الثانية. فحصنا هنا اتصالًا واحدًا بترتيب متسلسل؛ لا نثبت قفل الصفوف أو طلبين متزامنين في PostgreSQL، ولا إرسال تنبيه أو صلاحية مستخدم أو استمرار البيانات بعد إغلاق القاعدة.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> انسخ حالة ما قبل التغيير وبعد الفشل وبعد النجاح من تشغيلك. لو فشل التمرين، سجّل الفشل. في مشروعك اختبر الحالة الفعلية على قاعدة اختبار معزولة: اجعل الكتابة الثانية تفشل عمدًا في اختبار محلي ثم اقرأ التغييرين بعد المعاملة، بدل الاكتفاء باستجابة HTTP.</p>
+    <a href="/learn/production/15" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 15: تسجيل أدلة الاختبار</a>
+    <!-- reader-example-return:services-transaction-rollback-lab -->
+  </section>
+
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
@@ -1409,7 +1483,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,

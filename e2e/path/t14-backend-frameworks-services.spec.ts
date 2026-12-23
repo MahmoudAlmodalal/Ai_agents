@@ -84,16 +84,16 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
 
     // Steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Navigation bounds:
     // Prev -> Topic 40 (backend-architecture-api-contracts)
     // Next -> Topic 42 (fastapi-backend)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/backend-architecture-api-contracts');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/fastapi-backend');
   });
@@ -186,11 +186,11 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     // Navigation bounds:
     // Prev -> Topic 41 (django-backend)
     // Next -> Topic 43 (auth-permissions)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/django-backend');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/auth-permissions');
   });
@@ -256,11 +256,11 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     // Navigation bounds:
     // Prev -> Topic 42 (fastapi-backend)
     // Next -> Topic 44 (services-selectors)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/fastapi-backend');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/services-selectors');
   });
@@ -334,7 +334,7 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
 
     // Navigation bounds:
     // Prev -> Topic 43 (auth-permissions)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/auth-permissions');
   });
@@ -371,3 +371,38 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
   });
 
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`transaction rollback lab keeps the observed states and explicit limits (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/services-selectors#reader-example-index');
+      const summary = page.locator('#reader-example-index');
+      await summary.press('Enter');
+      const link = page.getByRole('link', { name: 'جرّب Rollback لما تنجح الكتابة الأولى وتفشل الثانية', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const lab = page.getByRole('region', { name: 'جرّب Rollback لما تنجح الكتابة الأولى وتفشل الثانية' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      expect(source).toContain('sqlite3.connect(":memory:")');
+      expect(source).toContain('except sqlite3.IntegrityError');
+      expect(source).toContain('assert state() == (1, ["M-OLD"])');
+      expect(source).toContain('assert state() == (0, ["M-NEW", "M-OLD"])');
+      await expect(lab).toContainText('بعد التراجع تعود الكمية إلى 1 ولا يظهر سجل جديد');
+      await expect(lab).toContainText('لا نثبت قفل الصفوف أو طلبين متزامنين في PostgreSQL');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ مختبر المعاملة والتراجع', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await expect(lab.getByRole('link', { name: 'تابع لمحاضرة 15: تسجيل أدلة الاختبار' })).toHaveAttribute('href', '/learn/production/15');
+      await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
+      await expect(link).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
