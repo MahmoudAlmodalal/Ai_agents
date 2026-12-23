@@ -416,7 +416,14 @@ test.describe('production offline bundles', () => {
     const plan = fresh.getByRole('list', { name: 'مراحل خطة الباك إند' });
     await expect(plan.getByRole('listitem')).toHaveCount(7);
     await expect(plan.getByRole('listitem').nth(3)).toContainText('عقود API مع الواجهة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    const mode = fresh.locator('#python-runtime-mode-proof').locator('..');
+    await mode.locator('summary').press('Enter');
+    await expect(mode.locator('summary')).toBeFocused();
+    await expect(mode.locator('pre code')).toContainText('DEBUG must be disabled in production');
+    await expect(mode.locator('details')).toContainText('لا تستنتج الوضع الفعلي من قراءة الملف وحده');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('reopens the portfolio benchmark example offline', async ({ page, context }) => {

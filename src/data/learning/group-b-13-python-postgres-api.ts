@@ -51,7 +51,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     practicalSteps: [
       { id: 'venv', instruction: 'سجل إصدار Python وأنشئ venv محلية مستبعدة من Git.', expectedOutput: 'README يذكر النسخة والمسار؛ لا يدخل مجلد البيئة للمستودع.' },
       { id: 'dependencies', instruction: 'ثبت أقل التبعيات اللازمة واحفظ lockfile/إصدارات متوافقة.', expectedOutput: 'ملف تبعيات يعيد البيئة ونتيجة compileall أو فحص موثق.' },
-      { id: 'config', instruction: 'أنشئ إعداداً يفحص المتغيرات المطلوبة وقالباً بلا أسرار.', expectedOutput: '.env.example أسماء فقط و.gitignore يستبعد .env.' },
+      { id: 'config', instruction: 'أنشئ إعداداً يفحص المتغيرات المطلوبة وقالباً بلا أسرار.', expectedOutput: '.env.example أسماء فقط و.gitignore يستبعد .env، ودليل رفض وضع غير معروف أو DEBUG غير صالح دون أسرار.' },
     ],
     workedExample: { id: 'python-skeleton', title: 'خريطة تحضير محايدة للإطار', context: 'مشروع سيختار Django أو FastAPI لاحقاً؛ لا توجد ملفات إطار بعد.', result: 'backend/README.md (نسخة Python وتشغيل venv)؛ docs/BACKEND_RESPONSIBILITIES.md (مسؤوليات config/domain/tests مفاهيمياً)؛ .env.example بأسماء متغيرات فقط. أجّل entry point وملفات framework إلى ما بعد اختيار الإطار. هذا لا يثبت اتصال قاعدة بيانات.', caseStudy: 'learner-project' },
     questions: [
@@ -120,6 +120,6 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_13, QUESTION_IDS_GROUP_B_13, VIDEO_CANDIDATES_GROUP_B_13);
 
-LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 6;
 LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 5;

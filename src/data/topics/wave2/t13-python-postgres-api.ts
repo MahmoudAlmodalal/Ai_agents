@@ -8,6 +8,24 @@ import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
  * TOPIC 38: PYTHON BACKEND FOUNDATION (أساسيات الخادم وتهيئة البيئة)
  * Sequence Position: 38
  * ========================================================================= */
+// Both the configuration sketch and the runnable exercise use the same parser.
+const runtimeModeParserHtml = `from collections.abc import Mapping
+
+def read_runtime_mode(env: Mapping[str, str]) -&gt; tuple[str, bool]:
+    mode = env.get("ENVIRONMENT", "").strip().lower()
+    if mode not in ("development", "test", "production"):
+        raise ValueError("ENVIRONMENT must be development, test or production")
+    flag = env.get("DEBUG", "false").strip().lower()
+    if flag in ("true", "1", "yes"):
+        debug = True
+    elif flag in ("false", "0", "no"):
+        debug = False
+    else:
+        raise ValueError("DEBUG must be a recognized boolean")
+    if mode == "production" and debug:
+        raise ValueError("DEBUG must be disabled in production")
+    return mode, debug`;
+
 export const topic38PythonHtml = `
 <section id="topic-38-python" class="topic-section">
   <div class="step-badge-group">
@@ -300,7 +318,7 @@ pip freeze > requirements.txt</code></pre>
 ENVIRONMENT=development
 DEBUG=True
 PORT=8000
-HOST=0.0.0.0
+HOST=127.0.0.1
 SECRET_KEY=change-this-to-a-super-secret-random-key-at-least-32-chars
 
 # Database Configuration (PostgreSQL)
@@ -318,7 +336,7 @@ ALGORITHM=HS256</code></pre>
     </div>
 
     <p class="leading-8 text-[var(--text-muted)] mt-4">
-      ولقراءة هذه المتغيرات بطريقة آمنة برمجياً داخل كود Python دون أخطاء زمن التشغيل، نبني وحدة إعدادات موحدة <code>src/config/settings.py</code> تقوم بالتحقق من وجود المتغيرات وتحويل أنواعها (مثلاً تحويل النص <code>"True"</code> إلى قيمة منطقية حقيقية <code>True</code>):
+      ولقراءة هذه المتغيرات بطريقة آمنة برمجياً داخل كود Python دون أخطاء زمن التشغيل، نبني وحدة إعدادات موحدة <code>src/config/settings.py</code> تتحقق من المتغيرات وتحول الأنواع. في هذا المثال يجب تحديد وضع التشغيل صراحةً؛ لا يتحول خطأ إملائي في اسم البيئة إلى وضع تطوير، ولا يعمل DEBUG في الإنتاج. متغيرات العملية الموجودة مسبقًا لها الأولوية على ملف .env. هذا فحص أولي، وليس إعداد إنتاج مكتملًا أو إثبات اتصال قاعدة البيانات:
     </p>
 
     <div class="code-container my-6" dir="ltr">
@@ -328,26 +346,27 @@ ALGORITHM=HS256</code></pre>
       </div>
       <pre class="code-content"><code># =============================================================================
 # Type-Safe Application Settings Loader
-# Reads variables from .env with strict type conversion and fallback defaults
+# Educational startup checks; local defaults are not production readiness
 # =============================================================================
 
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+${runtimeModeParserHtml}
+
 # تحديد المسار الجذري للمشروع وتحميل ملف .env
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-load_dotenv(dotenv_path=BASE_DIR / ".env")
+load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
 
 
 class Settings:
     """كائن الإعدادات الموحد لمشروع خادم الطالب"""
     
     # بيئة التشغيل
-    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
-    DEBUG: bool = os.getenv("DEBUG", "False").lower() in ("true", "1", "yes")
+    ENVIRONMENT, DEBUG = read_runtime_mode(os.environ)
     PORT: int = int(os.getenv("PORT", "8000"))
-    HOST: str = os.getenv("HOST", "0.0.0.0")
+    HOST: str = os.getenv("HOST", "127.0.0.1")
 
     # مفتاح التشفير السري
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
@@ -365,11 +384,13 @@ class Settings:
 
     def validate(self) -> None:
         """فحص وجود الأسرار الإلزامية قبل بدء تشغيل الخادم"""
-        if not self.SECRET_KEY or self.SECRET_KEY == "change-this-to-a-super-secret-random-key-at-least-32-chars":
-            if self.ENVIRONMENT == "production":
-                raise ValueError("CRITICAL: SECRET_KEY must be properly configured for production!")
-        if not self.DB_PASSWORD:
-            print("WARNING: DB_PASSWORD is empty. Ensure local database permits passwordless connection.")
+        if self.ENVIRONMENT == "production":
+            if not self.SECRET_KEY.strip() or self.SECRET_KEY == "change-this-to-a-super-secret-random-key-at-least-32-chars":
+                raise ValueError("SECRET_KEY must be configured for production")
+            if not os.getenv("DATABASE_URL", "").strip():
+                raise ValueError("Provide an explicit DATABASE_URL for production")
+        elif not self.DB_PASSWORD and not os.getenv("DATABASE_URL"):
+            print("Local database credentials are not configured; connection not checked.")
 
 
 settings = Settings()
@@ -377,6 +398,50 @@ settings.validate()
 </code></pre>
     </div>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="python-runtime-mode-proof">
+    <h4 id="python-runtime-mode-proof" class="text-lg font-black">تجربة: كلمة False كنص، هل تطفئ وضع DEBUG فعلًا؟</h4>
+    <p class="mt-2 leading-7">متغيرات البيئة نصوص عند قراءتها. القيمة النصية <code dir="ltr">"False"</code> غير فارغة، لذلك <code dir="ltr">bool("False")</code> تعطي True. كمان فحص <code dir="ltr">ENVIRONMENT == "production"</code> وحده لا يكشف الخطأ الإملائي <code dir="ltr">producton</code>. في قاعدة المثال نطلب وضع التشغيل صراحةً ونقبل DEBUG من قيم معروفة فقط؛ إذا كانت القيمة غير صالحة نوقف التحضير قبل تشغيل الخادم.</p>
+    <p class="mt-2 leading-7">انسخ المثال إلى ملف تدريبي جديد <code dir="ltr">runtime_mode_lab.py</code> وشغّله بـ <code dir="ltr">python runtime_mode_lab.py</code> باستخدام Python 3.11+ دون <code dir="ltr">-O</code>. نفس دالة إعدادات الخادم أعلاه هنا تختبر تسع خرائط نصية مصطنعة، ولا تقرأ ملف .env أو متغيرات جهازك ولا تتصل بقاعدة بيانات أو تحتاج حزمًا.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · runtime_mode_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة وضع التشغيل">نسخ الكود</button></div>
+      <pre class="code-content"><code>${runtimeModeParserHtml}
+
+print("bool('False'):", bool("False"))
+cases = [
+    ("missing-mode", {}, None),
+    ("local-default-debug", {"ENVIRONMENT": "development"}, ("development", False)),
+    ("local-debug", {"ENVIRONMENT": "development", "DEBUG": "yes"}, ("development", True)),
+    ("prod-off", {"ENVIRONMENT": "production", "DEBUG": "False"}, ("production", False)),
+    ("prod-on", {"ENVIRONMENT": "production", "DEBUG": "1"}, None),
+    ("mode-typo", {"ENVIRONMENT": "producton"}, None),
+    ("debug-typo", {"ENVIRONMENT": "production", "DEBUG": "ture"}, None),
+    ("blank-debug", {"ENVIRONMENT": "test", "DEBUG": ""}, None),
+    ("normalized", {"ENVIRONMENT": " TEST ", "DEBUG": " 0 "}, ("test", False)),
+]
+for label, env, expected in cases:
+    try:
+        actual = read_runtime_mode(env)
+    except ValueError:
+        actual = None
+    assert actual == expected, label
+    if actual is None:
+        print(label, "reject")
+    else:
+        print(label, "accept", actual)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة ولماذا نرفض بعضها</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>DEV بلا DEBUG يقبل ويستخدم False؛ DEV مع yes يقبل True؛ TEST مع مسافات وأحرف كبيرة وقيمة 0 يقبل False بعد التطبيع.</li>
+        <li>Production مع False يقبل سياسة وضع التشغيل فقط؛ Production مع 1 يرفض. غياب الوضع، mode typo، debug typo وقيمة DEBUG الفارغة ترفض أيضًا. غياب DEBUG له افتراضي آمن False، أما إدخال نص غير معروف فخطأ إعداد.</li>
+        <li>أولوية العملية: إذا .env كتب development لكن متغير العملية كتب production فإن <code dir="ltr">override=False</code> يبقي production. لا تستنتج الوضع الفعلي من قراءة الملف وحده، ولا تطبع جميع متغيرات البيئة للتحقق.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">سجّل في <code dir="ltr">docs/BACKEND_SETUP.md</code> مصدر قيم التشغيل غير السرية في بيئة اختبار، وسياسة القيم المفقودة وغير الصالحة، ونتيجة تشغيلك الفعلية. نجاح اختبار الوضع لا يثبت قوة المفتاح أو صلاحية عنوان الاتصال أو وصول الخادم. لا تبدأ ترحيلات على هدف غير مؤكد؛ <a href="/learn/postgresql-database-setup#postgres-target-check" class="underline">راجع طريقة التحقق من قاعدة البيانات المستهدفة في الموضوع 39.</a></p>
+    <p class="mt-2 text-sm leading-7">مراجع: <a href="https://docs.python.org/3.12/reference/expressions.html#boolean-operations" class="underline">Python 3.12: تقييم القيم المنطقية</a> · <a href="https://saurabh-kumar.com/python-dotenv/index.html" class="underline">python-dotenv: أولوية متغيرات البيئة</a> (تحتاج اتصالًا).</p>
+    <!-- reader-example-return:python-runtime-mode-proof -->
+  </section>
 
   <!-- 4. Project Structure Preparation -->
   <div class="content-block mt-8">
@@ -1346,7 +1411,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic38PythonHtml),
     htmlContent: topic38PythonHtml,
@@ -1362,7 +1427,7 @@ export const t13Entries: TopicItem[] = [
       '2. أنشئ بيئة افتراضية معزولة خاصة بمشروع الخادم (عبر python -m venv .venv أو أداة uv) وفعلها قبل تثبيت أي مكتبة.',
       '3. أنشئ ملف .env لتخزين الأسرار الحساسة (مثل SECRET_KEY وDEBUG وبيانات الخادم) وأضف .env فوراً إلى .gitignore.',
       '4. أنشئ ملف النموذج التوضيحي .env.example محتوياً على أسماء المفاتيح فقط دون قيم حقيقية لتوثيق الإعدادات للفريق.',
-      '5. ثبت مكتبة قراءة متغيرات البيئة (مثل python-dotenv وإعدادات Pydantic) واختبر تحميل المتغيرات بنجاح.',
+      '5. ثبت مكتبة قراءة متغيرات البيئة (مثل python-dotenv وإعدادات Pydantic) واختبر مصدر القيم ورفض وضع التشغيل أو DEBUG غير الصالحين دون كشف أسرار.',
       '6. وثق هيكل مجلد الخادم ومكتباته في ملف docs/BACKEND_SETUP.md مع الالتزام بالحدود التعليمية: هذا التأسيس لمشروعك، ولا ينشئ أي كود backend للموقع التعليمي.'
     ],
     promptRefs: [
