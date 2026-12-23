@@ -89,7 +89,13 @@ export function MarkdownTemplateCopy({ id, template, filename, practiceHref }: {
       <p id={`${id}-help`} className="text-xs leading-6 text-[var(--text-muted)]">
         النص هون للقراءة والنسخ. افتح نسخة القالب بمحرّر النصوص عشان تعبّيها. إذا عندك ملف بنفس الاسم في مشروعك، أضف له الحقول اللي بتنقصه بدل ما تستبدله بالقالب الفارغ.
       </p>
-      <textarea id={id} aria-describedby={`${id}-help`} className={styles.evidenceSheetText} ref={text} dir="auto" rows={9} value={template} readOnly
+      <details className={`${styles.worksheetReading} no-print`}>
+        <summary className={styles.jumpTarget}>اقرأ القالب كاملًا على الصفحة</summary>
+        <p>نفس النص الفارغ، بدون تمرير داخل صندوق صغير. استخدم البحث في الصفحة لتلاقي الحقل اللي تحتاجه. فتح هالعرض ما بينزّل ملفًا ولا بيغيّر القالب.</p>
+        <pre dir="auto" className={styles.worksheetReadingText}>{template}</pre>
+        <a href={`#${id}`} className={styles.secondary}>ارجع لحقل نسخ القالب</a>
+      </details>
+      <textarea id={id} aria-describedby={`${id}-help`} className={`${styles.evidenceSheetText} ${styles.jumpTarget}`} ref={text} dir="auto" rows={9} value={template} readOnly
         onSelect={(event) => {
           const fullySelected = hasFullSelection(event.currentTarget);
           setStatus(current => current === 'selected' || current === 'manual'

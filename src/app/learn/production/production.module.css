@@ -305,6 +305,12 @@
 
 .evidenceSheetLabel { display: block; margin-block-start: .7rem; font-weight: 800; font-size: .88rem; }
 .evidenceSheetText { width: 100%; min-width: 0; margin-block-start: .25rem; padding: .65rem; border-radius: .55rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); line-height: 1.7; font-size: .88rem; resize: vertical; }
+.worksheetReading { min-width: 0; margin-block: .5rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--paper); }
+.worksheetReading summary { min-height: 44px; cursor: pointer; padding-block: .6rem; color: var(--accent); font-weight: 800; line-height: 1.55; }
+.worksheetReading summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.worksheetReading p { font-size: .84rem; color: var(--muted); line-height: 1.7; }
+.worksheetReadingText { margin-block: .65rem; max-width: 100%; padding: .65rem; border-radius: .45rem; background: var(--soft); color: var(--ink); font-family: inherit; font-size: .88rem; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; unicode-bidi: plaintext; overflow: visible; }
+.worksheetReading > a { margin-block-end: .65rem; }
 .evidenceSheetActions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .7rem; margin-block: .55rem .8rem; color: var(--muted); font-size: .86rem; }
 .worksheetDownload { min-width: 0; max-width: 100%; text-align: start; }
 .worksheetDownloadIcon { flex: none; }

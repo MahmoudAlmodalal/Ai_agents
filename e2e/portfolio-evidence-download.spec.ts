@@ -64,7 +64,17 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await report.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const download = sheet.getByRole('link', { name: 'تنزيل القالب: portfolio-evidence.md', exact: true });
       expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const reading = sheet.getByText('اقرأ القالب كاملًا على الصفحة', { exact: true });
+      const readingText = reading.locator('..').locator('pre');
+      await expect(readingText).toBeHidden();
       await context.setOffline(true);
+      await reading.press('Enter');
+      await expect(readingText).toBeVisible();
+      expect(await readingText.textContent()).toBe(template);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await reading.press('Enter');
+      await expect(readingText).toBeHidden();
+
       const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
       expect(file.suggestedFilename()).toBe('portfolio-evidence.md');
       expect(await readFile(await file.path(), 'utf8')).toBe(template);
@@ -294,6 +304,8 @@ for (const javaScriptEnabled of [true, false]) {
       }
       expect(downloads).toEqual([]);
       await links.first().press('Enter');
+      await page.keyboard.press('Tab');
+      await expect(panel.getByText('اقرأ القالب كاملًا على الصفحة', { exact: true })).toBeFocused();
       await page.keyboard.press('Tab');
       const template = panel.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(template).toBeFocused();
