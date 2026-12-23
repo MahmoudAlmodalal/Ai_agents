@@ -427,3 +427,36 @@ test('a bookmarked project lesson card opens without JavaScript', async ({ brows
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`touch deep links mark only the matching map card in high contrast (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, hasTouch: true, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.emulateMedia({ forcedColors: 'active' });
+      await page.goto('/learn/react-components-state');
+      await page.getByRole('link', { name: 'اذهب لبطاقة هذا الدرس في الخارطة', exact: true }).tap();
+      await expect(page).toHaveURL('/start#project-group-11-lesson-react-components-state');
+      const title = page.locator('#project-group-11-lesson-react-components-state');
+      const card = title.locator('xpath=ancestor::li[1]');
+      const marker = page.getByText('هذه بطاقة الدرس المرتبطة', { exact: true }).filter({ visible: true });
+      await expect(title).toBeInViewport();
+      await expect(marker).toHaveCount(1);
+      await expect(card.getByText('هذه بطاقة الدرس المرتبطة')).toBeVisible();
+      await expect(card).toHaveCSS('outline-style', 'solid');
+      await expect(card).toHaveCSS('outline-width', '2px');
+      await expect(title).not.toHaveAccessibleName(/هذه بطاقة الدرس المرتبطة/);
+      await page.emulateMedia({ media: 'print' });
+      await expect(marker).toHaveCount(0);
+      await expect(card).toHaveCSS('outline-style', 'none');
+      await page.emulateMedia({ media: 'screen' });
+      await expect(marker).toHaveCount(1);
+      await page.goto('/start#project-group-11');
+      await expect(marker).toHaveCount(0);
+      await expect(card).toHaveCSS('outline-style', 'none');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

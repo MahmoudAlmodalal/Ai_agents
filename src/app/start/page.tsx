@@ -472,18 +472,20 @@ export default function StartPage() {
                       return (
                         <li
                           key={topic.slug}
-                          className="min-w-0 rounded-xl border border-[var(--border-color)] p-3.5 bg-[var(--bg-surface)] hover:border-[var(--primary)] transition-colors flex flex-col justify-between"
+                          className="project-map-lesson-card min-w-0 rounded-xl border border-[var(--border-color)] p-3.5 bg-[var(--bg-surface)] hover:border-[var(--primary)] transition-colors flex flex-col justify-between"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <Link
                                 id={projectLessonAnchor(projectGroupAnchor(group.id), topic.slug)}
+                                data-project-card-link
                                 href={`/learn/${topic.slug}`}
                                 className="flex min-h-[44px] min-w-0 scroll-mt-28 flex-wrap items-center gap-x-1 rounded-md break-words font-bold text-sm sm:text-base text-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                               >
                                 <bdi dir="ltr">{topic.number}.</bdi> <BidiText text={topic.title} className="min-w-0 break-words" />
                               </Link>
                             </div>
+                            <p className="project-map-lesson-marker no-print mb-2 text-xs font-bold text-[var(--text-main)]">هذه بطاقة الدرس المرتبطة</p>
                             <div className="flex flex-wrap items-center gap-1.5 mb-2">
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                                 حالة التوفر: {status.availabilityLabel}

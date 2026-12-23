@@ -1272,3 +1272,13 @@ html:has(#glossary-name-index:target, a[id^="glossary-index-entry-"]:target) { s
 
 /* Native returns to a tool or agent should not animate across the long directory. */
 html:has(a[id^="tools-result-index-entry-"]:target) { scroll-behavior: auto; }
+
+/* Keep the deep-linked project card distinguishable without changing its link name. */
+.project-map-lesson-marker { display: none; }
+@media screen {
+  .project-map-lesson-card:has([data-project-card-link]:target) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .project-map-lesson-card:has([data-project-card-link]:target) .project-map-lesson-marker { display: block; }
+}
