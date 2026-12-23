@@ -415,6 +415,10 @@ test('matching attachment name and size do not prove that the replacement was do
     await expect(example).toContainText('FINAL-B');
     await expect(example).toContainText('رجّع DRAFT-A');
     await expect(example).toContainText('شرط الاستبدال فشل في المثال');
+    const preview = example.getByRole('region', { name: 'المعاينة عرضت النص الجديد. هل التنزيل رجّع نفس المحتوى؟' });
+    await expect(preview).toContainText('المعاينة طابقت، ومحتوى التنزيل خالف المتوقع');
+    await expect(preview).toContainText('ولا تنسب الفرق لذاكرة المتصفح أو للتخزين من غير دليل');
+    await expect(preview).toContainText('التنزيل لم يُفحص');
     await expect(example).toContainText('ما رفعنا أو نزّلنا ملفات من خدمة حقيقية');
     const fieldLink = example.getByRole('link', { name: 'سجّل دليل محتوى المرفق في القالب', exact: true });
     expect((await fieldLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
