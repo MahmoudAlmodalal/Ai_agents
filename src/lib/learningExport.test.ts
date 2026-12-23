@@ -1,3 +1,4 @@
+import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_TEXT } from '../data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../data/labEvidenceActivity';
 import { formatPortfolioEvidenceSheet } from '../data/productionTrack';
 import assert from 'node:assert/strict';
@@ -502,4 +503,23 @@ test('the evidence-auction host card is included only when all three source exam
     assert.ok(topic.htmlContent.includes(`id="${round.anchor}"`));
   }
   assert.ok(LAB_EVIDENCE_HOST_TEXT.indexOf('## مفتاح المدرب') > LAB_EVIDENCE_HOST_TEXT.indexOf(LAB_EVIDENCE_ROUNDS[2].question));
+});
+
+test('the coherent agent task review is packaged only with all three source labs', () => {
+  const all = getAllTopics();
+  const topics = AGENT_TASK_REVIEW_STEPS.map(step => all.find(item => item.slug === step.slug)!);
+  const path = 'resources/local-labs/' + AGENT_TASK_REVIEW_FILENAME;
+  const material = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics, [], [], []);
+  const personal = buildLearningExportFiles(snapshot(), topics, [], [], []);
+  for (const files of [material, personal]) {
+    assert.equal(readTextFile(files, path), AGENT_TASK_REVIEW_TEXT);
+    assert.deepEqual(JSON.parse(readTextFile(files, 'resources/availability-manifest.json')).includedAgentTaskReview,
+      { filename: AGENT_TASK_REVIEW_FILENAME, path });
+  }
+  assert.ok(readTextFile(material, 'index.html').includes(`href="./${path}"`));
+  const partial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics.slice(1), [], [], []);
+  assert.ok(!partial.some(file => file.path === path));
+  assert.equal(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedAgentTaskReview, null);
+  assert.ok(!readTextFile(partial, 'index.html').includes(path));
+  assert.ok(AGENT_TASK_REVIEW_TEXT.indexOf('## مفتاح المراجعة') > AGENT_TASK_REVIEW_TEXT.indexOf(AGENT_TASK_REVIEW_STEPS[2].question));
 });

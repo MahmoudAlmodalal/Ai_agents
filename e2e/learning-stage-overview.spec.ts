@@ -1,3 +1,4 @@
+import { AGENT_TASK_REVIEW_FILENAME, AGENT_TASK_REVIEW_STEPS, AGENT_TASK_REVIEW_TEXT, AGENT_TASK_REVIEW_TITLE } from '../src/data/agentTaskReview';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -892,6 +893,60 @@ for (const [width, javaScriptEnabled] of [[320, true], [320, false], [1280, true
       const production = page.getByRole('complementary', { name: 'ابنِ مشروعك خطوة بخطوة، ثم جهّزه للإطلاق' });
       await expect(production.getByRole('link', { name: 'افتح مسار الإنتاج', exact: true })).toHaveAttribute('href', '/learn/production');
       expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`agent task review connects three pieces of evidence and keeps the decision hidden until requested (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn#learn-local-labs');
+      const jump = page.getByRole('link', { name: 'جرّب مراجعة مهمة وكيل كاملة' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-agent-task-review');
+      const review = page.getByRole('region', { name: AGENT_TASK_REVIEW_TITLE });
+      await expect(review.getByRole('heading', { level: 2 })).toBeFocused();
+      await expect(review).toContainText('ولا يشمل دفعًا أو نشرًا');
+      await expect(review.getByRole('article')).toHaveCount(3);
+      for (const [index, step] of AGENT_TASK_REVIEW_STEPS.entries()) {
+        const card = review.getByRole('article').nth(index);
+        const link = card.getByRole('link');
+        await expect(link).toHaveAttribute('href', `/learn/${step.slug}#${step.anchor}`);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(page).toHaveURL(`/learn/${step.slug}#${step.anchor}`);
+        await expect(page.locator('#' + step.anchor)).toBeFocused();
+        await page.goBack();
+        await expect(page).toHaveURL('/learn#learn-agent-task-review');
+      }
+      const key = review.locator('details > div');
+      await expect(key).toBeHidden();
+      const reveal = review.locator('summary');
+      expect((await reveal.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await reveal.press('Enter');
+      await expect(reveal).toBeFocused();
+      await expect(key).toContainText('علّق الاعتماد والدفع');
+      await expect(key).toContainText('عدم فحص السلوك');
+      await expect(key).toContainText('لا ترجع الملف كاملًا');
+      await reveal.press('Enter');
+      await expect(key).toBeHidden();
+      await expect(review.getByRole('complementary')).toContainText('حقول فارغة');
+      expect(downloads).toBe(0);
+      const [file] = await Promise.all([page.waitForEvent('download'), review.getByRole('link', { name: 'نزّل ورقة مراجعة المهمة (تشمل الإجابة)' }).press('Enter')]);
+      expect(file.suggestedFilename()).toBe(AGENT_TASK_REVIEW_FILENAME);
+      expect(readFileSync((await file.path())!, 'utf8')).toBe(AGENT_TASK_REVIEW_TEXT);
+      expect(downloads).toBe(1);
+      await review.getByRole('link', { name: 'ارجع لاختصار مراجعة المهمة' }).press('Enter');
+      await expect(page).toHaveURL('/learn#learn-agent-task-jump');
+      await expect(jump).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }

@@ -11,6 +11,8 @@ import {
 import { getLearningStageSummaries, projectGroupAnchor, stageTopicAnchor, stageTopicListAnchor } from '@/src/lib/learningStageMap';
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { getAllTopics } from '@/src/lib/topicRegistry';
+import { AgentTaskReview } from '@/src/components/AgentTaskReview';
+import { AGENT_TASK_REVIEW_ID } from '@/src/data/agentTaskReview';
 import { LabEvidenceAuction } from '@/src/components/LabEvidenceAuction';
 import { LAB_EVIDENCE_ACTIVITY_ID } from '@/src/data/labEvidenceActivity';
 import { ProductionTrackCallout } from '@/src/components/ProductionTrackCallout';
@@ -279,8 +281,10 @@ export default function LearnOverviewPage() {
           </aside>
           <a href="#learn-local-labs-jump" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المختبرات</a>
           <a href={`#${LAB_EVIDENCE_ACTIVITY_ID}`} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مزاد الدليل: ثلاث جولات مراجعة</a>
+          <a id="learn-agent-task-jump" href={`#${AGENT_TASK_REVIEW_ID}`} className="mt-1 inline-flex min-h-[44px] scroll-mt-28 items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب مراجعة مهمة وكيل كاملة</a>
         </section>
 
+        <AgentTaskReview />
         <LabEvidenceAuction />
 
         {/* The 6 Stages Grid */}
