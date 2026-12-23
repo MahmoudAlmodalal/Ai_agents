@@ -126,7 +126,7 @@ export function FaqDirectory() {
               if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               if (event.key === 'Escape' && query) {
                 event.preventDefault();
-                clearSearch();
+                if (!event.repeat) clearSearch();
               }
               if (event.key === 'Enter' && query.trim()) {
                 const id = matches.values().next().value;
@@ -194,7 +194,7 @@ export function FaqDirectory() {
           if (event.key === 'Enter' && event.repeat) event.preventDefault();
           if (event.key === 'Escape') {
             event.preventDefault();
-            focusSearch();
+            if (!event.repeat) focusSearch();
           }
         }}>
         <h2 id="faq-search-suggestions" className="font-black">جرّب عبارة أقصر</h2>

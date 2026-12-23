@@ -122,9 +122,18 @@ test('a missing FAQ result offers a working suggested query and returns keyboard
   } finally {
     await page.keyboard.up('Enter');
   }
-  await first.press('Escape');
-  await expect(search).toBeFocused();
-  await expect(search).toHaveValue(original);
+  await page.keyboard.down('Escape');
+  try {
+    await expect(search).toBeFocused();
+    await expect(search).toBeInViewport();
+    await page.keyboard.down('Escape');
+    await expect(search).toHaveValue(original);
+  } finally {
+    await page.keyboard.up('Escape');
+  }
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await search.fill(original);
   await search.press('Enter');
   await expect(first).toBeFocused();
   await page.keyboard.press('Tab');
