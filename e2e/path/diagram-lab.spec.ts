@@ -1404,3 +1404,23 @@ test('the lab card footer has usable lesson and external editor targets on a nar
     await context.close();
   }
 });
+
+test('the production diagram lab initial scripts exclude unrelated lesson bodies', async ({ request }) => {
+  test.skip(process.env.E2E_SERVER !== 'production', 'Checks emitted production chunks only');
+  const response = await request.get('/learn/diagram-lab');
+  expect(response.ok()).toBe(true);
+  const pageHtml = await response.text();
+  const chunkPaths = [...new Set(Array.from(pageHtml.matchAll(/(?:src|href)="(\/_next\/static\/chunks\/[^"]+?\.js)"/g), entry => entry[1]))];
+  expect(chunkPaths.length).toBeGreaterThan(0);
+  const scripts = await Promise.all(chunkPaths.map(async path => {
+    const script = await request.get(path);
+    expect(script.ok(), path).toBe(true);
+    return script.text();
+  }));
+  const code = scripts.join('\n');
+  // These are unrelated authored lesson sections, not diagram data.
+  expect(code).not.toContain('agent-staged-review-local-lab');
+  expect(code).not.toContain('skill-version-evidence-local-lab');
+  expect(code).not.toContain('mcp-tool-result-local-lab');
+  expect(code).not.toContain('api-pagination-tie-local-lab');
+});

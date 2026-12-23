@@ -3,7 +3,7 @@ const { readFileSync } = require('node:fs');
 const { resolve, relative, isAbsolute, join } = require('node:path');
 const { gzipSync } = require('node:zlib');
 
-const ROUTES = ['', 'learn/project-idea-mvp', 'learn/user-flow-modeling', 'saved', 'dashboard'];
+const ROUTES = ['', 'learn/project-idea-mvp', 'learn/user-flow-modeling', 'learn/diagram-lab', 'saved', 'dashboard'];
 
 function measure(root, route) {
   const next = resolve(root, '.next');

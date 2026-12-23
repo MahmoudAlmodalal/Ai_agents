@@ -1,5 +1,3 @@
-import { getTopicBySlug } from '@/src/lib/topicRegistry.ts';
-
 export const STATE_ERD_COMPARISON_ANCHOR = 'compare-state-erd';
 export const STATE_ERD_COMPARISON_PATH = `/learn/diagram-lab#${STATE_ERD_COMPARISON_ANCHOR}`;
 export const STATE_ERD_GUIDE_PATH = '/diagrams#diagram-guide-state-or-erd';
@@ -484,29 +482,14 @@ export function getDiagramLabItemById(id: string): DiagramLabItem | undefined {
   return DIAGRAM_LAB_ITEMS.find((item) => item.id === id);
 }
 
-/**
- * Resolves the published topic for a diagram item from the topic registry.
- * Validates publication status and provides honest fallback if absent.
- */
-export function resolveDiagramTopicLink(item: DiagramLabItem) {
-  const topic = getTopicBySlug(item.topicSlug);
-  if (!topic) {
-    return {
-      isAvailable: false,
-      title: item.stageName,
-      slug: item.topicSlug,
-      sequencePosition: item.expectedSequencePosition,
-      url: '#',
-      statusText: 'الموضوع قيد الإعداد في المسار (مغلق مؤقتاً)',
-    };
-  }
-
-  return {
-    isAvailable: true,
-    title: topic.title,
-    slug: topic.slug,
-    sequencePosition: topic.sequencePosition ?? item.expectedSequencePosition,
-    url: `/learn/${topic.slug}`,
-    statusText: topic.publicationStatus === 'unified-complete' ? 'مسار موحد مكتمل ✓' : 'بانتظار استكمال التوحيد',
-  };
+/** Small link projection; authored lesson bodies are not needed by lab clients. */
+export interface DiagramTopicLink {
+  isAvailable: boolean;
+  title: string;
+  slug: string;
+  sequencePosition: number;
+  url: string;
+  statusText: string;
 }
+
+export type DiagramTopicLinks = Record<string, DiagramTopicLink>;

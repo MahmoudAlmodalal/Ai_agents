@@ -5,12 +5,13 @@ import Link from 'next/link';
 import {
   DiagramLabItem,
   DiagramFamily,
-  resolveDiagramTopicLink,
+  type DiagramTopicLinks,
 } from '@/src/data/diagram-lab.ts';
 import { ExternalLink, BookOpen, Check, X, Filter } from 'lucide-react';
 
 interface DiagramComparisonTableProps {
   items: DiagramLabItem[];
+  topicLinks: DiagramTopicLinks;
   familyFilter: 'ALL' | DiagramFamily;
   onSelectFamily: (family: 'ALL' | DiagramFamily) => void;
 }
@@ -23,7 +24,7 @@ const familyOptions = [
 ] as const;
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ items, familyFilter, onSelectFamily }) => {
+export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ items, topicLinks, familyFilter, onSelectFamily }) => {
 
   const filteredItems = items.filter((item) => {
     if (familyFilter === 'ALL') return true;
@@ -76,7 +77,7 @@ export const DiagramComparisonTable: React.FC<DiagramComparisonTableProps> = ({ 
             </thead>
             <tbody className="divide-y divide-[var(--border-color)] text-xs">
               {filteredItems.map((item) => {
-                const topicInfo = resolveDiagramTopicLink(item);
+                const topicInfo = topicLinks[item.id];
                 const familyStyle =
                   item.family === 'Mermaid'
                     ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-900'

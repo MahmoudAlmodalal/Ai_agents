@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { DiagramLabItem, resolveDiagramTopicLink } from '@/src/data/diagram-lab.ts';
+import type { DiagramLabItem, DiagramTopicLink } from '@/src/data/diagram-lab.ts';
 import { DiagramRenderer } from './DiagramRenderer.tsx';
 import {
   HelpCircle,
@@ -18,10 +18,10 @@ import {
 interface DiagramCardProps {
   item: DiagramLabItem;
   indexHref: string;
+  topicInfo: DiagramTopicLink;
 }
 
-export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => {
-  const topicInfo = resolveDiagramTopicLink(item);
+export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref, topicInfo }) => {
 
   // Badge styles based on diagram family
   const familyBadgeStyle =

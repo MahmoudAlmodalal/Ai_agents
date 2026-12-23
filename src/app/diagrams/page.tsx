@@ -1,6 +1,7 @@
+import { resolveDiagramTopicLink } from '@/src/lib/diagramLabTopicLinks';
 import { coursePageMetadata } from '@/src/app/metadata';
 import Link from 'next/link';
-import { ACTIVITY_SEQUENCE_COMPARISON_PATH, DOMAIN_CLASS_COMPARISON_PATH, getAllDiagramLabItems, resolveDiagramTopicLink, STATE_ERD_COMPARISON_PATH, USERFLOW_SEQUENCE_COMPARISON_PATH } from '@/src/data/diagram-lab';
+import { ACTIVITY_SEQUENCE_COMPARISON_PATH, DOMAIN_CLASS_COMPARISON_PATH, getAllDiagramLabItems, STATE_ERD_COMPARISON_PATH, USERFLOW_SEQUENCE_COMPARISON_PATH } from '@/src/data/diagram-lab';
 import { SAVE_PREVIEW_ID } from '@/src/lib/productionAnchors';
 import { BidiText } from '@/src/components/BidiText';
 

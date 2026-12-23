@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { diagramSourceExtensions } from './diagramSourceExtensions';
 import {
   DiagramLabItem,
-  resolveDiagramTopicLink,
+  type DiagramTopicLinks,
   STATE_ERD_GUIDE_PATH,
   ACTIVITY_SEQUENCE_GUIDE_PATH,
   DOMAIN_CLASS_GUIDE_PATH,
@@ -25,6 +25,7 @@ export type DiagramComparisonSelection = { first: string; second: string };
 
 interface DiagramSideBySideProps {
   items: DiagramLabItem[];
+  topicLinks: DiagramTopicLinks;
   initialPreset?: LinkedDiagramComparison;
   selection: DiagramComparisonSelection | null;
   onSelect: (selection: DiagramComparisonSelection) => void;
@@ -118,7 +119,7 @@ function ComparisonSourceDownload({ item, position }: { item: DiagramLabItem; po
   </a>;
 }
 
-export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, initialPreset, selection, onSelect }) => {
+export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, topicLinks, initialPreset, selection, onSelect }) => {
   const firstSelector = useRef<HTMLSelectElement>(null);
   const secondSelector = useRef<HTMLSelectElement>(null);
   const firstResult = useRef<HTMLHeadingElement>(null);
@@ -130,8 +131,8 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
   const diagramA = items.find((i) => i.id === diagramAId) || items[0];
   const diagramB = items.find((i) => i.id === diagramBId) || items[4];
 
-  const topicA = resolveDiagramTopicLink(diagramA);
-  const topicB = resolveDiagramTopicLink(diagramB);
+  const topicA = topicLinks[diagramA.id];
+  const topicB = topicLinks[diagramB.id];
   const activePreset = PRESET_COMPARISONS.find(preset =>
     (diagramAId === preset.diagramAId && diagramBId === preset.diagramBId) ||
     (diagramAId === preset.diagramBId && diagramBId === preset.diagramAId));
