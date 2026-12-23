@@ -365,6 +365,7 @@ test.describe('Learner dashboard and export', () => {
       ['services-selectors', 'services-transaction-rollback-lab', 'sqlite3.connect'],
       ['frontend-backend-integration', 'fetch-status-local-lab', 'server.listen(0, "127.0.0.1")'],
       ['database-performance-engineering', 'db-query-count-lab', 'db.set_trace_callback'],
+      ['linux-server-operations', 'linux-umask-local-lab', 'umask 027'],
     ] as const;
     expect(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug)).toEqual(localLabs.map(lab => lab[0]));
     expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs)$/.test(path))).toHaveLength(0);
@@ -383,7 +384,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (5)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (6)', exact: true });
     await expect(labDirectory.getByRole('heading')).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     for (const [slug, anchor, snippet] of localLabs) {

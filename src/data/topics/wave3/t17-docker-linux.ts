@@ -254,6 +254,53 @@ sudo chmod 0640 /etc/project-api/app.env</code></pre>
     <p class="leading-7 text-[var(--text-muted)]">هذا النمط يجعل الملف مملوكًا لـ <code>root</code> وقابلًا للقراءة من مجموعة الخدمة فقط. إذا كانت المجموعة مختلفة فلن يقرأه التطبيق؛ وقد يقطع أمر على مسار خطأ الإعداد. بديلًا، قد يملك حساب الخدمة ملفًا بصلاحية <code>0600</code>. اختر النمط من إعداد الخدمة الفعلي، لا من المثال.</p>
   </div>
 
+  <section class="callout note my-6" aria-labelledby="linux-umask-local-lab">
+    <h4 id="linux-umask-local-lab" class="text-lg font-black">جرّب umask: وضع الملف الجديد مش نفس إذن الوصول الفعلي</h4>
+    <p class="mt-2 leading-7">قبل تعديل ملف إعدادات حقيقي، جرّب كيف تؤثر <code dir="ltr">umask</code> على الصلاحيات الافتراضية عند إنشاء الملفات والمجلدات. نستخدم مجلدًا مؤقتًا جديدًا من <code dir="ltr">mktemp -d</code> ونضع نصًا تدريبيًا غير سرّي. ما رح نستخدم <code dir="ltr">sudo</code> أو نغيّر ملكية أو صلاحيات ملف موجود.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا طلب البرنامج وضع الملف المعتاد <code dir="ltr">0666</code> ووضع المجلد <code dir="ltr">0777</code>، شو ينتج مع <code dir="ltr">077</code> ومع <code dir="ltr">027</code>؟ هل تغيير القناع يغيّر وضع الملف السابق تلقائيًا؟</p>
+    <p class="mt-2 leading-7">شغّل المقطع كاملًا في Bash على Linux مع أمر <code dir="ltr">stat</code> من GNU coreutils (مثل WSL أو بيئة Linux تدريبية). الأقواس الخارجية تشغّله في عملية فرعية حتى يرجع قناع طرفيتك الأصلية كما كان. الأوامر تغيّر القناع داخل التدريب وتُنشئ ملفات جديدة فقط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Bash / Linux · مختبر ملفات جديدة</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر umask المحلي">نسخ</button>
+      </div>
+      <pre class="code-content"><code>(
+set -eu
+umask 077
+lab=$(mktemp -d)
+echo "Training folder: $lab"
+
+mkdir "$lab/private"
+echo "training, not a secret" &gt; "$lab/private/sample.txt"
+
+umask 027
+mkdir "$lab/group-read"
+echo "training, not a secret" &gt; "$lab/group-read/sample.txt"
+
+echo "077 directory: $(stat -c '%a' "$lab/private")"
+echo "077 file: $(stat -c '%a' "$lab/private/sample.txt")"
+echo "027 directory: $(stat -c '%a' "$lab/group-read")"
+echo "027 file: $(stat -c '%a' "$lab/group-read/sample.txt")"
+
+umask 077
+echo "Previously created file: $(stat -c '%a' "$lab/group-read/sample.txt")"
+
+test "$(stat -c '%a' "$lab/private")" = 700
+test "$(stat -c '%a' "$lab/private/sample.txt")" = 600
+test "$(stat -c '%a' "$lab/group-read")" = 750
+test "$(stat -c '%a' "$lab/group-read/sample.txt")" = 640
+echo "Expected creation modes matched"
+)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القناع <bdi dir="ltr"><code>077</code></bdi></strong> المجلد 700 والملف 600؛ باقي بتات المجموعة والآخرين غير متاحة.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">القناع <bdi dir="ltr"><code>027</code></bdi></strong> المجلد 750 والملف 640؛ القناع الجديد لا يغيّر ملف 600 السابق ولا يتغير الملف 640 عند إعادة القناع 077.</div>
+    </div>
+    <p class="mt-2 leading-7">هاي نتائج متوقّعة في نظام ملفات Linux يدعم أوضاع POSIX بدون قواعد ACL افتراضية تغيّر طريقتها. إذا ظهرت نتيجة مختلفة، سجّل الوضع اللي قرأته بدل توسيع الأذونات. المجلد الأب الخاص تحت عنوان التدريب يحدّ العبور؛ ظهور بتّ القراءة للمجموعة في ملف 640 لا يثبت أن مستخدم خدمة آخر يستطيع الوصول إليه.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> انسخ أوضاع الملفات والمجلدات من تشغيلك. ما اختبرنا هوية خدمة مشروعك أو عضوية مجموعتها أو ACL أو سياسة المضيف أو قراءة السر. المقطع يترك المجلد التدريبي المطبوع في البداية، ولا يحذف ملفات. لا تنقل هذه الأوضاع تلقائيًا إلى خادمك.</p>
+    <!-- reader-example-return:linux-umask-local-lab -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. إعدادات التطبيق والأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)]">مفتاح Django وبيانات PostgreSQL وJWT أسرار تخص البيئة، وليست جزءًا من Git أو Docker image أو سجل الأوامر. في التطوير استخدم ملفًا محليًا مستثنى من Git وملف <code>.env.example</code> لقيم وصفية. في الاستضافة خزّن القيم في مدير أسرار المنصة بصلاحية أقل حساب يحتاجها التطبيق. لا تطبع السر في السجلات ولا ترسله إلى Issue. صلاحية الملف تحد من قراءته على القرص لكنها لا تخفيه عن العملية التي تقرأه أو مدير النظام، ولا تحمي النسخ الاحتياطية والسجلات تلقائيًا.</p>
@@ -358,7 +405,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,

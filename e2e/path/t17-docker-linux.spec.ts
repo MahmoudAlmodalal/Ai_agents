@@ -22,7 +22,7 @@ test.describe('Sequential Project Path - Topic 17: Docker and Linux', () => {
     await expect(article).toContainText('USER app');
     await expect(article).toContainText('127.0.0.1:8000:8000');
     await expect(article).toContainText('الموقع لا يثبت Docker ولا يبني صورة ولا يشغّل حاوية');
-    await expect(page.getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/linux-server-operations');
+    await expect(page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ })).toHaveAttribute('href', '/learn/linux-server-operations');
 
     const dockerfileBlock = article.locator('.code-container').first();
     await expect(dockerfileBlock).toHaveAttribute('dir', 'ltr');
@@ -64,7 +64,7 @@ test.describe('Sequential Project Path - Topic 17: Docker and Linux', () => {
     await expect(article).toContainText('chmod -R 777');
     await expect(article).toContainText('حساب خدمة مخصص غير root');
     await expect(article).toContainText('مدير أسرار المنصة');
-    await expect(page.getByRole('link', { name: /الموضوع السابق/ })).toHaveAttribute('href', '/learn/docker-container-workflow');
+    await expect(page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ })).toHaveAttribute('href', '/learn/docker-container-workflow');
 
     const readOnlyBlock = article.locator('.code-container').first();
     await expect(readOnlyBlock).toHaveAttribute('dir', 'ltr');
@@ -133,3 +133,37 @@ test('the Docker volume example distinguishes a restart from deletion with JavaS
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`Linux local umask lab limits the exercise to new files (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/linux-server-operations#reader-example-index');
+      await page.locator('#reader-example-index').press('Enter');
+      const link = page.getByRole('link', { name: 'جرّب umask: وضع الملف الجديد مش نفس إذن الوصول الفعلي', exact: true });
+      await link.press('Enter');
+      const lab = page.getByRole('region', { name: 'جرّب umask: وضع الملف الجديد مش نفس إذن الوصول الفعلي' });
+      await expect(lab.getByRole('heading')).toBeFocused();
+      const source = await lab.locator('pre code').textContent();
+      expect(source).toContain('lab=$(mktemp -d)');
+      expect(source).toContain('umask 077');
+      expect(source).toContain('umask 027');
+      expect(source).toContain('Previously created file:');
+      expect(source).not.toMatch(/sudo|chmod|chown|rm -rf|\/etc\//);
+      await expect(lab).toContainText('المجلد 700 والملف 600');
+      await expect(lab).toContainText('المجلد 750 والملف 640');
+      await expect(lab).toContainText('لا يثبت أن مستخدم خدمة آخر يستطيع الوصول إليه');
+      if (javaScriptEnabled) {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await lab.getByRole('button', { name: 'نسخ مختبر umask المحلي', exact: true }).press('Enter');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+      }
+      await lab.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس' }).press('Enter');
+      await expect(link).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
