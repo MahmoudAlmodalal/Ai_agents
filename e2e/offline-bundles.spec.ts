@@ -1407,7 +1407,15 @@ test.describe('production offline bundles', () => {
     await practice.getByRole('button', { name: 'وصّل الخطأ للطلب 1' }).press('Enter');
     await expect(practice.getByRole('group', { name: 'مع فحص رقم الطلب' })).toContainText('لا يوجد بحث نشط');
     await expect(practice.getByRole('group', { name: 'بدون فحص رقم الطلب' })).toContainText('تعذّر تحميل نتائج «كام»');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    const rows = fresh.getByRole('region', { name: 'جرّب تبديل الصفوف مع مفتاح React مختلف' });
+    const byIndex = rows.getByRole('region', { name: 'المفتاح حسب الموقع' });
+    const byId = rows.getByRole('region', { name: 'المفتاح حسب المعرّف' });
+    for (const group of [byIndex, byId]) await group.getByRole('checkbox', { name: 'كاميرا BH-01' }).press('Space');
+    await rows.getByRole('button', { name: 'بدّل ترتيب الصفوف' }).press('Enter');
+    await expect(byIndex.getByRole('checkbox', { name: 'ميكروفون BH-02' })).toBeChecked();
+    await expect(byId.getByRole('checkbox', { name: 'كاميرا BH-01' })).toBeChecked();
+    await expect(byId.getByRole('checkbox', { name: 'ميكروفون BH-02' })).not.toBeChecked();
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

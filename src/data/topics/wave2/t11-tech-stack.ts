@@ -420,7 +420,30 @@ export const topic31ReactHtml = `
       <li><strong class="text-[var(--text-main)]">اختبر بترتيب مضبوط:</strong> حرّر الرد الجديد أولًا، ثم حرّر القديم وتأكد أن النتائج لم تتبدل. كرّر الاختبار بخطأ قديم بدل الرد، وبمسح النص قبل اكتمال الطلب. لا تعتمد على بطء الشبكة بالصدفة.</li>
     </ul>
     <p class="text-sm leading-7 text-[var(--text-muted)]">المثال يخص قراءة نتائج البحث؛ تجاهل رد قديم في الواجهة لا يلغي عملية كتابة نفّذها الخادم.</p>
-    <a href="#react-search-practice" class="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب ترتيب الردود بنفسك</a>
+    <a href="/learn/react-components-state#react-search-practice" class="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب ترتيب الردود بنفسك</a>
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="react-list-key-identity">
+    <h4 id="react-list-key-identity" class="text-lg font-black">مثال: اختياري انتقل لمعدّة ثانية بعد تغيير الترتيب</h4>
+    <p class="mt-2 leading-7">عندك صف كاميرا <bdi dir="ltr">BH-01</bdi> وصف ميكروفون <bdi dir="ltr">BH-02</bdi>. كل صف مكوّن React يحتفظ بتحديد محلي عن طريق <code>useState</code>. علّمت الكاميرا ثم بدّلت ترتيب القائمة. هل لازم يظل التحديد بالموقع الأول، أو مع معرّف الكاميرا؟</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">React TSX · داخل مكوّن القائمة</span><button class="copy-btn" type="button" aria-label="نسخ مقارنة مفاتيح صفوف React">نسخ</button></div>
+      <pre class="code-content"><code>// Counterexample: selection state follows the reused position.
+items.map((item, index) =&gt; &lt;Row key={index} item={item} /&gt;)
+
+// For reorderable entities: identity follows the same item.
+items.map(item =&gt; &lt;Row key={item.id} item={item} /&gt;)</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)]">
+      <summary class="min-h-11 cursor-pointer rounded-md px-3 py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتيجة المتوقعة بعد التبديل</summary>
+      <ul class="border-t border-[var(--border-color)] p-3 space-y-2 list-disc ps-7 leading-7">
+        <li><strong>المفتاح حسب الموقع:</strong> الموقع الأول يحتفظ بحالة التحديد، لكنه صار يعرض الميكروفون BH-02.</li>
+        <li><strong>المفتاح حسب المعرّف:</strong> نفس مكوّن الكاميرا BH-01 ينتقل مع حالته إلى الموقع الثاني. لازم تكون المفاتيح فريدة وثابتة بين عناصر القائمة؛ لا تولّدها عشوائيًا عند كل عرض.</li>
+      </ul>
+    </details>
+    <p class="mt-2 text-sm leading-7">المفتاح يستخدمه React لتحديد هوية المكوّن بين إخوته، وليس خاصية عادية تصل إلى Row. هذا المثال يوضح حالة محلية داخل الصف، وليس قاعدة أن كل استخدام للرقم يولّد الخطأ نفسه. إذا رفعت حالة التحديد للأب، اربطها بمعرّف المورد أيضًا. اختبر إعادة الترتيب والفلاتر والإزالة في مشروعك الفعلي.</p>
+    <a href="/learn/react-components-state#react-row-key-practice" class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب المفتاحين في الموقع</a>
+    <!-- reader-example-return:react-list-key-identity -->
   </section>
 
   <!-- 3. Server vs Client Components in React 19 -->
@@ -1315,7 +1338,7 @@ export const t11Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic31ReactHtml),
     htmlContent: topic31ReactHtml,

@@ -2352,7 +2352,7 @@ test('extracted lessons have their own authored example index with native return
     const cases = [
       ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title']],
       ['postgresql-database-setup', ['postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
-      ['react-components-state', ['react-search-response-order', 'react-first-html-example', 'react-shortcut-readiness']],
+      ['react-components-state', ['react-search-response-order', 'react-list-key-identity', 'react-first-html-example', 'react-shortcut-readiness']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2371,7 +2371,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2382,6 +2382,12 @@ test('extracted lessons have their own authored example index with native return
           await reader.getByRole('link', { name: 'ارجع لفهرس أمثلة هذا الملف', exact: true }).press('Enter');
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
+        }
+      }
+      if (slug === 'react-components-state') {
+        for (const id of ['react-search-practice', 'react-row-key-practice']) {
+          await expect(reader.locator(`a[href="#${id}"]`)).toHaveCount(0);
+          await expect(reader.locator('.archive-online-reference').filter({ hasText: '/learn/react-components-state#' + id })).toHaveCount(1);
         }
       }
       expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

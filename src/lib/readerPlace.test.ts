@@ -52,6 +52,8 @@ test('the separately rendered React exercise is offered only for its own lesson'
   assert.deepEqual(sections('react-components-state').filter(([id]) => id === exercise[0]), [exercise]);
   const react = topics.find(item => item.slug === 'react-components-state')!;
   assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === exercise[0]));
+  assert.ok(sections('react-components-state').some(([id]) => id === 'react-row-key-practice'));
+  assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === 'react-row-key-practice'));
   assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === exercise[0]));
 });
 

@@ -23,6 +23,7 @@ export type ReaderActivityAnchor = typeof READER_ANCHORS['quiz' | 'rubric' | 'ch
 
 /** This separately rendered exercise has a stable reader destination. */
 export const REACT_SEARCH_PRACTICE = ['react-search-practice', 'جرّب توصل ردود البحث بترتيب مختلف'] as const;
+export const REACT_ROW_KEY_PRACTICE = ['react-row-key-practice', 'جرّب تبديل الصفوف مع مفتاح React مختلف'] as const;
 
 /** Return target for an example's link, separate from its authored heading. */
 export function readerExampleIndexEntryId(exampleId: string) {

@@ -93,11 +93,11 @@ test.describe('Sequential Project Path - Ticket 11: TypeScript, React, Tailwind 
     await expect(diagramSvg).toBeVisible();
 
     // Navigation: Prev -> Topic 30 (typescript-types), Next -> Topic 32 (tailwind-css-responsive)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/typescript-types');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('navigation', { name: 'التنقل بين المواضيع' }).getByRole('link', { name: /الموضوع التالي/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/tailwind-css-responsive');
   });
