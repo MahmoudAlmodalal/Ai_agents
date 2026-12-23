@@ -290,6 +290,15 @@ export function TopicReaderTools({ topic, learningContent, diagramSources, publi
     return <div className="no-print mt-6 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3 text-sm leading-7 text-[var(--text-muted)]">
       <p>أزرار الحفظ والمفضلة والنسخ تحتاج JavaScript. الشرح والفهرس بيضلّوا متاحين.</p>
       <a href="#reader-explanation" className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل للشرح بدون JavaScript</a>
+      <noscript>
+        <div className="mt-2 border-t border-[var(--border-color)] pt-2">
+          <p id="scriptless-reader-share-help">للمشاركة، انسخ عنوان أحد الرابطين من قائمة المتصفّح. الرابط بيفتح على بداية الدرس أو على الشرح فقط؛ ما فيه استعلام الصفحة الحالية ولا موضع القراءة اللي حفظته.</p>
+          <nav aria-label="روابط مشاركة الدرس بدون JavaScript" aria-describedby="scriptless-reader-share-help" className="flex flex-wrap gap-x-3">
+            <a href={`/learn/${encodeURIComponent(topic.slug)}`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">رابط عام لبداية الدرس</a>
+            <a href={`/learn/${encodeURIComponent(topic.slug)}#reader-explanation`} className="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">رابط عام للشرح الكامل</a>
+          </nav>
+        </div>
+      </noscript>
     </div>;
   }
 

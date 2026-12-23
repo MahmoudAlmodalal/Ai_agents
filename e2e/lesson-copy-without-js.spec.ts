@@ -33,6 +33,7 @@ test('normal lesson copying still has the real button and no manual-only notice'
   await page.goto('/learn/conceptual-domain-model');
   const explanation = page.getByRole('region', { name: 'الشرح الكامل' });
   await expect(explanation.getByText(/النسخ التلقائي يحتاج/)).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'روابط مشاركة الدرس بدون JavaScript' })).toHaveCount(0);
   await explanation.getByRole('button', { name: 'نسخ كود النموذج المفاهيمي', exact: true }).press('Enter');
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('<br/>');
 });
@@ -54,6 +55,30 @@ test.describe('lesson controls without JavaScript', () => {
     await expect(content).toBeInViewport();
     await expect(content).toContainText('MVP');
   });
+  test('scriptless share links omit the current query and fragment and open the authored destination', async ({ page }) => {
+    const lesson = '/learn/project-idea-mvp';
+    await page.goto(lesson + '?learner=private-marker#local-marker');
+    const nav = page.getByRole('navigation', { name: 'روابط مشاركة الدرس بدون JavaScript' });
+    await expect(nav).toHaveAccessibleDescription(/ما فيه استعلام الصفحة الحالية ولا موضع القراءة/);
+    const start = nav.getByRole('link', { name: 'رابط عام لبداية الدرس', exact: true });
+    const explanation = nav.getByRole('link', { name: 'رابط عام للشرح الكامل', exact: true });
+    const hrefs = [lesson, lesson + '#reader-explanation'];
+    for (const [index, link] of [start, explanation].entries()) {
+      await expect(link).toHaveAttribute('href', hrefs[index]);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await explanation.press('Enter');
+    await expect(page).toHaveURL(hrefs[1]);
+    const content = page.getByRole('region', { name: 'الشرح الكامل' });
+    await expect(content).toBeFocused();
+    await expect(content).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await start.press('Enter');
+    await expect(page).toHaveURL(hrefs[0]);
+    await page.emulateMedia({ media: 'print' });
+    await expect(nav).toBeHidden();
+  });
+
 });
 
 for (const mode of ['delayed', 'blocked'] as const) {
