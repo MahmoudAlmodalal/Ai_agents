@@ -445,6 +445,9 @@ test('parallel activity checks distinguish the first result from permission to c
     await expect(section).toContainText('لو فشل واحد، ما منكمّل للتأكيد حتى لو الثاني نجح');
     await expect(section).toContainText('سجّل شرط المتابعة سؤالًا مفتوحًا بالمتطلبات');
     await expect(section).toContainText('فحص التطبيق لم يُنفّذ');
+    await expect(section).toContainText('النتيجتان ناجحتان، بس مش لنفس البيانات');
+    await expect(section).toContainText('الفحصان نجحا للنسخة الحالية');
+    await expect(section).toContainText('فحص توفّر الساعة ١١ لم يتأكّد بعد');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await page.keyboard.press('Tab');
     await expect(section.getByRole('link', { name: 'راجع مدخلات مخطط النشاط' })).toBeFocused();
@@ -460,6 +463,8 @@ test('parallel activity checks distinguish the first result from permission to c
     const draft = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
     await expect(draft).toHaveValue(/الحالة: لم يُنفّذ/);
     await expect(draft).not.toHaveValue(/توفّر القاعة/);
+    await expect(draft).toHaveValue(/إذا كان التأكيد يتطلّب فحوصًا متوازية: .*نسخة مدخلات كل فحص ونتيجته، نسخة الطلب لحظة التأكيد/);
+    await expect(draft).not.toHaveValue(/طلب الساعة ١٠|للساعة ١١/);
   } finally {
     await context.close();
   }
