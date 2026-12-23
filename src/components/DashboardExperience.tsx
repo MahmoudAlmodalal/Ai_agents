@@ -114,8 +114,8 @@ function TopicLink({ topic, prefix = '' }: { topic?: DashboardTopic; prefix?: st
   return <Link href={`/learn/${topic.slug}`} className="font-bold text-[var(--primary)] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" dir="auto">{prefix}{topic.title}</Link>;
 }
 
-function ReaderActivityLink({ topic, anchor, label }: { topic: DashboardTopic; anchor: ReaderActivityAnchor; label: string }) {
-  return <a href={`/learn/${topic.slug}#${anchor}`} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+function ReaderActivityLink({ topic, anchor, label, describedBy }: { topic: DashboardTopic; anchor: ReaderActivityAnchor; label: string; describedBy?: string }) {
+  return <a href={`/learn/${topic.slug}#${anchor}`} aria-describedby={describedBy} className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold text-[var(--primary)] hover:border-[var(--primary)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
     {label}<span className="sr-only">: {topic.title}</span><ArrowUpLeft className="h-3.5 w-3.5" aria-hidden="true" />
   </a>;
 }
@@ -653,12 +653,14 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
       </ActivitySection>
 
       <ActivitySection testId="section-quizzes" title="نتائج الاختبارات" icon={HelpCircle} description="محاولات منفصلة بإصدارات الأسئلة والنتائج المسجلة. الدرجة وصف لسياسة التصحيح المعتمدة، وليست إثباتًا للإتقان أو التحقق المستقل.">
-        {sortedAttempts.length ? <ol className="space-y-3">{sortedAttempts.map((attempt) => {
+        {sortedAttempts.length ? <ol className="space-y-3">{sortedAttempts.map((attempt, index) => {
           const topic = topicBySlug.get(attempt.topicSlug);
           const currentQuiz = topic?.quiz;
           const edition = compareQuizAttemptEdition(attempt, currentQuiz);
           const quizMatchesCurrent = edition === 'current';
           const latestKnownAttempt = topic && latestAttemptByTopic.get(topic.slug) === attempt;
+          const historicalDestinationHelp = topic && currentQuiz && (!quizMatchesCurrent || !latestKnownAttempt)
+            ? `dashboard-quiz-destination-${index}` : undefined;
           return <li key={`${attempt.topicSlug}-${attempt.quizId}-${attempt.attemptId}`} data-testid="quiz-attempt-row"
             id={latestKnownAttempt ? `dashboard-latest-quiz-${topic.slug}` : undefined} tabIndex={latestKnownAttempt ? -1 : undefined}
             className="scroll-mt-28 rounded-2xl bg-[var(--bg-card-subtle)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
@@ -670,8 +672,11 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
                 <a href={`#dashboard-visit-quiz-${topic.slug}`} aria-label={`ارجع لاختصار الزيارة: ${topic.title}`}
                   className={storageStatusLinkClass}>ارجع لاختصار الزيارة</a>
               )}
-              {topic && currentQuiz && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.quiz} label={quizMatchesCurrent ? 'افتح الفحص الذاتي' : 'افتح الإصدار الحالي من الفحص'} />}
+              {topic && currentQuiz && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.quiz} label={quizMatchesCurrent ? 'افتح الفحص الذاتي' : 'افتح الإصدار الحالي من الفحص'} describedBy={historicalDestinationHelp} />}
             </div>
+            {historicalDestinationHelp && <p id={historicalDestinationHelp} className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
+              الرابط بيفتح الفحص المعروض بالدرس، مش تفاصيل هاي المحاولة. إذا ظهر تقييم سابق هناك، ممكن يكون لمحاولة ثانية.
+            </p>}
           </li>;
         })}</ol> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.quizStatus, 'لا توجد محاولات اختبار مسجلة.', 'تعذرت قراءة نتائج الاختبارات كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">حالة التخزين: {describeStorage(snapshot.quizStatus)}.</p>

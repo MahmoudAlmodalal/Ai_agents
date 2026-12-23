@@ -348,6 +348,13 @@ test('only the newest attempt links back to its exact recent-visit shortcut with
   await expect(page).toHaveURL('/dashboard#dashboard-visit-quiz-' + slug);
   await expect(jump).toBeFocused();
   await expect(jump).toBeInViewport();
+  const oldLink = rows.last().getByRole('link', { name: /^افتح الفحص الذاتي/ });
+  await expect(oldLink).toHaveAccessibleDescription(/مش تفاصيل هاي المحاولة.*لمحاولة ثانية/);
+  await expect(newest.getByRole('link', { name: /^افتح الفحص الذاتي/ })).not.toHaveAccessibleDescription(/مش تفاصيل هاي المحاولة/);
+  await oldLink.press('Enter');
+  await expect(page).toHaveURL('/learn/' + slug + '#reader-quiz');
+  await expect(quiz.getByText(/هاي نتيجة محاولة سابقة/)).toBeVisible();
+  await expect(quiz.getByText('صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1.', { exact: false })).toBeVisible();
   expect(await saved()).toBe(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
