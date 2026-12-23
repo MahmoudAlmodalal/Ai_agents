@@ -42,7 +42,7 @@ export const standaloneLessonCss = `
   .archive-keyboard-copy textarea {
     display: block; inline-size: 100%; min-block-size: 6rem; padding: .65rem; margin-block-end: .65rem;
     background: var(--paper); color: var(--text); border: 1px solid var(--line); border-radius: .4rem;
-    font: .9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow: auto; white-space: pre;
+    font: .9rem/1.65 ui-monospace, Menlo, Consolas, monospace; overflow: auto; white-space: pre; text-align: start;
   }
   details { border: 1px solid var(--line); border-radius: .5rem; margin-block: .6rem; padding-inline: .75rem; }
   summary { cursor: pointer; min-block-size: 44px; padding-block: .45rem; font-weight: 650; }
@@ -53,16 +53,17 @@ export const standaloneLessonCss = `
   pre { background: var(--paper); padding: .75rem; tab-size: 2; }
   code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
   pre, pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .archive-code-wrap { display: none; }
+  .archive-code-wrap, .archive-copy-direction { display: none; }
   @supports selector(label:has(input:checked)) {
-    .archive-code-wrap {
+    .archive-code-wrap, .archive-copy-direction {
       display: flex; align-items: center; gap: .5rem;
       min-block-size: 44px; margin-block-start: .5rem; padding: .3rem .65rem;
       border: 1px solid var(--line); border-radius: .5rem;
       cursor: pointer; color: var(--text); font: .9rem/1.6 system-ui, sans-serif;
     }
-    .archive-code-wrap input { inline-size: 1.125rem; block-size: 1.125rem; flex: none; accent-color: var(--accent); }
-    .archive-code-wrap:focus-within { outline: 2px solid var(--accent); outline-offset: .2rem; }
+    .archive-code-wrap input, .archive-copy-direction input { inline-size: 1.125rem; block-size: 1.125rem; flex: none; accent-color: var(--accent); }
+    .archive-code-wrap:focus-within, .archive-copy-direction:focus-within { outline: 2px solid var(--accent); outline-offset: .2rem; }
+    .archive-keyboard-copy:has(.archive-copy-direction input:checked) textarea { direction: rtl; }
     .archive-code-wrap:not(:has(input:checked)) + pre,
     .archive-code-wrap:not(:has(input:checked)) + pre code { white-space: pre; overflow-wrap: normal; }
   }
@@ -79,7 +80,7 @@ export const standaloneLessonCss = `
     main { max-inline-size: none; padding: 0; }
     table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
     pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
-    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap { display: none; }
+    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction { display: none; }
   }
 `;
 
@@ -91,9 +92,10 @@ function addKeyboardCopyField(block: string, codeHtml: string, position: number)
   // A native checkbox changes presentation only, including in extracted file URLs.
   return `<label class="archive-code-wrap" dir="rtl"><input type="checkbox" checked><span>لفّ سطور المقطع ${position} للقراءة</span></label>${block}<details class="archive-keyboard-copy" dir="rtl">
 <summary>تحديد المقطع للنسخ بالكيبورد</summary>
-<p>انتقل للحقل واضغط اختصار تحديد الكل، ثم اختصار النسخ المعتاد. النص للقراءة فقط.</p>
-<textarea readonly rows="5" dir="auto" aria-label="نص المقطع للنسخ اليدوي">
+<p>انتقل للحقل واضغط اختصار تحديد الكل، ثم اختصار النسخ المعتاد. النص للقراءة فقط؛ يبدأ اتجاهه من اليسار مثل مقاطع الكود، وتغيير اتجاه العرض لا يغيّر النص المنسوخ.</p>
+<textarea readonly rows="5" dir="ltr" aria-label="نص المقطع للنسخ اليدوي">
 ${text}</textarea>
+<label class="archive-copy-direction"><input type="checkbox"><span>اعرض النص من اليمين إلى اليسار (المقطع ${position})</span></label>
 </details>`;
 }
 

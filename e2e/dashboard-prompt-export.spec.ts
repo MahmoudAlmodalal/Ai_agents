@@ -1453,7 +1453,7 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
     const reader = await context.newPage();
     const remoteRequests: string[] = [];
     reader.on('request', req => { if (/^https?:/.test(req.url())) remoteRequests.push(req.url()); });
-    for (const slug of ['full-stack-journey-testing', 'typescript-types']) {
+    for (const slug of ['full-stack-journey-testing', 'typescript-types', 'github-docs-collaboration']) {
       const file = `course/topics/${slug}/lesson.html`;
       const destination = testInfo.outputPath('offline-reader', file);
       mkdirSync(dirname(destination), { recursive: true });
@@ -1516,6 +1516,35 @@ test('extracted lessons remain readable and keyboard-friendly with network and J
         await expect(answer).toBeHidden();
         await exercise.locator('summary').first().press('Enter');
         await expect(answer).toBeVisible();
+      } else if (slug === 'github-docs-collaboration') {
+        // Arabic comment is the first strong character, but the code is LTR.
+        const code = reader.locator('pre').filter({ hasText: '# 1. ضبط اسم الفرع الافتراضي إلى main' }).first();
+        await expect(code).toHaveCSS('direction', 'ltr');
+        const keyboardCopy = code.locator('xpath=following-sibling::details[1]');
+        const summary = keyboardCopy.locator('summary');
+        await summary.press('Enter');
+        const field = keyboardCopy.getByRole('textbox', { name: 'نص المقطع للنسخ اليدوي' });
+        await expect(field).toHaveCSS('direction', 'ltr');
+        await reader.keyboard.press('Tab');
+        await expect(field).toBeFocused();
+        await field.press('Control+a');
+        const original = await code.locator('code').textContent();
+        expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(original);
+        const direction = keyboardCopy.getByRole('checkbox', { name: /^اعرض النص من اليمين إلى اليسار \(المقطع \d+\)$/ });
+        await expect(direction).not.toBeChecked();
+        await reader.keyboard.press('Tab');
+        await expect(direction).toBeFocused();
+        expect((await direction.locator('..').boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await direction.press('Space');
+        await expect(field).toHaveCSS('direction', 'rtl');
+        const second = reader.locator('.archive-keyboard-copy').nth(1);
+        await second.locator('summary').press('Enter');
+        await expect(second.getByRole('textbox')).toHaveCSS('direction', 'ltr');
+        await expect(second.getByRole('checkbox')).not.toBeChecked();
+        await field.press('Control+a');
+        expect(await field.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe(original);
+        await direction.press('Space');
+        await expect(field).toHaveCSS('direction', 'ltr');
       } else {
         await expect(reader.getByRole('img', { name: 'مخطط تدفق عقود TypeScript' })).toBeVisible();
         const lab = reader.locator('#ts-json-list-local-lab').locator('..');
