@@ -167,10 +167,11 @@ export function IntegrationReviewTemplate() {
       <p>سجّل «الطلب مستلَم؛ الحفظ لم يتأكّد». ردّ الاستلام مش مثل غياب الرد، لكنه مش تأكيد حفظ. خلّي حالة الانتظار واضحة ولا تعِد إرسال الطلب تلقائيًا. إذا انتهت مهلة المتابعة بلا نتيجة نهائية، سجّل إن النتيجة غير مؤكّدة ضمن المهلة، مش إن الخدمة رفضت الحفظ.</p>
       <p>في بيئة اختبار، اربط الرد والمتابعة بمعرّف الطلب نفسه، وإذا أكدت الخدمة الاكتمال افحص قيمة السجل بقراءة منفصلة. فحص الاكتمال والقراءة لم يُنفّذ في المثال.</p>
       <section className={styles.traceTakeaways} aria-labelledby="integration-batch-item-status">
-        <h4 id="integration-batch-item-status">الدفعة انتهت. هل كل واجباتها انحفظت؟</h4>
+        <h4 id="integration-batch-item-status" tabIndex={-1} className={styles.jumpTarget}>الدفعة انتهت. هل كل واجباتها انحفظت؟</h4>
         <p><strong>مثال افتراضي منفصل:</strong> عقد الاستيراد التدريبي بيسمح بنتيجة مختلفة لكل بند. الدفعة فيها ثلاثة بنود اصطناعية. الحالة العامة «انتهت المعالجة». الأول معه تأكيد حفظ ومعرّف سجل، والثاني معه رفض لأن عنوانه ناقص، والثالث ما رجعت له نتيجة نهائية في التقرير المتاح.</p>
         <p>اعرض نتيجة كل بند: «١ مؤكّد من رد الخدمة، ١ مرفوض، و١ نتيجته غير مؤكّدة». حالة الدفعة ما بتعوّض النتيجة الناقصة. لا تعِد إرسال الدفعة كلها؛ ممكن تكرّر الواجب الأول. خلّي تصحيح البند المرفوض قرارًا مستقلًا، وافحص حالة البند المجهول قبل أي إعادة.</p>
         <p>في اختبارك، طابق البنود بنتائجها باستخدام معرّف كل بند، واقرأ السجل المؤكّد وتحقّق من قيمته بشكل مستقل. إذا بدك تثبت إن البند المرفوض ما خلّف سجلًا، افحصه بشكل منفصل. هاي خطة تحقق؛ ما شغّلنا استيرادًا أو قراءة فعلية.</p>
+        <a href="#integration-review-template" className={`${styles.secondary} no-print`}>افتح قالب توثيق نتائج الدفعة</a>
       </section>
       <section className={styles.traceTakeaways} aria-labelledby="integration-cancellation-accepted">
         <h4 id="integration-cancellation-accepted" tabIndex={-1} className={styles.jumpTarget}>وصل طلب الإلغاء. هل الحفظ انلغى فعلًا؟</h4>
@@ -225,5 +226,6 @@ export function IntegrationReviewTemplate() {
     </details>
     <a href={`#${SAVE_VALUE_WITHOUT_REQUEST_ID}`} className={`${styles.secondary} no-print`}>راجع مثال قيمة مطابقة وطلب غير مؤكّد</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
+    <a href="#integration-batch-item-status" className={`${styles.secondary} no-print mt-2`}>راجع مثال نتائج البنود داخل الدفعة</a>
   </details>;
 }

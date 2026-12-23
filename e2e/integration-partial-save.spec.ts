@@ -880,3 +880,39 @@ test('receipt of a save cancellation request is not evidence of final cancellati
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`batch completion links to blank per-item evidence and back (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const route = '/learn/production/14';
+      await page.goto(route + '#integration-batch-item-status');
+      const batch = page.getByRole('region', { name: 'الدفعة انتهت. هل كل واجباتها انحفظت؟', exact: true });
+      await expect(batch).toContainText('١ مؤكّد من رد الخدمة، ١ مرفوض، و١ نتيجته غير مؤكّدة');
+      const jump = batch.getByRole('link', { name: 'افتح قالب توثيق نتائج الدفعة' });
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL(route + '#integration-review-template');
+      const field = page.locator('#integration-review-template');
+      await expect(field).toBeFocused();
+      const template = await field.inputValue();
+      expect(template).toMatch(/إذا انتهت معالجة دفعة: \[معرّف الدفعة وحالتها العامة، معرّف كل بند ونتيجته المعروفة أو غير مؤكّدة/);
+      expect(template).not.toContain('١ مؤكّد من رد الخدمة');
+      expect(template).toContain('النتيجة الفعلية: لم يُشغّل');
+      const panel = page.locator('#integration-review-worksheet').locator('..');
+      const download = panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' });
+      const href = (await download.getAttribute('href'))!;
+      expect(decodeURIComponent(href.split(',').slice(1).join(','))).toBe(template);
+      const back = panel.getByRole('link', { name: 'راجع مثال نتائج البنود داخل الدفعة' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL(route + '#integration-batch-item-status');
+      await expect(batch.getByRole('heading')).toBeFocused();
+      await expect(batch.getByRole('heading')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
