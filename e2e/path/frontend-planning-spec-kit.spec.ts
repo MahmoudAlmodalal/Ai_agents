@@ -130,7 +130,7 @@ test.describe('Sequential Project Path - Ticket 12: Frontend Planning, UI/UX Pro
     const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/frontend-architecture-planning');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم/ });
     await expect(nextLink).toHaveAttribute('href', '/learn/spec-kit-workflow');
   });
 

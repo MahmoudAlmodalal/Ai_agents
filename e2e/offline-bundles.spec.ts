@@ -1346,6 +1346,32 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
+  test('the saved UX audit distinguishes rounded contrast from the actual threshold', async ({ page, context }) => {
+    const slug = 'ui-ux-pro-max-review';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(2);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.locator('#ux-contrast-rounding-proof').locator('..');
+    await expect(example.locator('[data-ux-contrast-sample]')).toHaveCount(4);
+    await example.locator('summary').press('Enter');
+    await expect(example.locator('summary')).toBeFocused();
+    await expect(example.locator('details')).toContainText('4.4781:1');
+    await expect(example.locator('details')).toContainText('4.5422:1');
+    await expect(example.locator('pre code')).toContainText("ratio >= 4.5");
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved frontend plan distinguishes a green build from accepted task dependencies', async ({ page, context }) => {
     const slug = 'frontend-architecture-planning';
     const route = `/learn/${slug}`;

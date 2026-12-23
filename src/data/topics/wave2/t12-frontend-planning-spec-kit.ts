@@ -507,22 +507,81 @@ npx ui-ux-pro-max-cli init --ai antigravity</code></pre>
           </tr>
           <tr>
             <td><strong>3. إمكانية الوصول وتباين الألوان (WCAG AA)</strong></td>
-            <td>نسبة تباين النص مع الخلفية لا تقل عن <strong>4.5:1</strong> للنصوص العادية، و<strong>3:1</strong> للعناوين الكبيرة.</td>
+            <td>نسبة تباين النص مع الخلفية لا تقل عن <strong>4.5:1</strong> للنصوص العادية، و<strong>3:1</strong> للنص الكبير (18pt عادي أو 14pt عريض على الأقل، لا مجرد كونه عنوانًا).</td>
             <td>تمكين ضعاف البصر والقراءة في ظروف الإضاءة القوية ومطابقة معايير الويب العالمية.</td>
           </tr>
           <tr>
             <td><strong>4. أهداف اللمس على الهواتف (Touch Targets)</strong></td>
-            <td>حجم منطقة النقر لا يقل عن <strong>44×44 بكسل</strong> (أو <code>min-h-[44px] min-w-[44px]</code> في Tailwind).</td>
+            <td>هدف المشروع التدريبي: مساحة النقر لا تقل عن <strong>44×44 بكسل</strong> (مثل <code>min-h-[44px] min-w-[44px]</code> في Tailwind). هذا الفحص وحده لا يثبت امتثال WCAG AA.</td>
             <td>منع أخطاء النقر المزعجة عند تصفح التطبيق من الهواتف الذكية والشاشات اللمسية.</td>
           </tr>
           <tr>
             <td><strong>5. مرونة التجاوب وانعدام التمرير الأفقي (Responsive)</strong></td>
-            <td>فحص الواجهة عند 390px، و768px، و1024px، و1440px مع صفر تمرير أفقي (Zero Horizontal Overflow).</td>
+            <td>فحص الواجهة عند 320px، و390px، و768px، و1024px، و1440px دون تمرير أفقي للصفحة. إذا كان الجدول يحتاج تمريرًا محليًا، تحقق من إتاحته باللوحة واللمس.</td>
             <td>عرض مرتب على كافة الأجهزة المحمولة والشاشات الكبيرة دون خروج أي عنصر خارج الشاشة.</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="ux-contrast-rounding-proof">
+      <h4 id="ux-contrast-rounding-proof" class="text-lg font-black">تجربة: النتيجتان 4.5 في التقرير، هل نجح الاثنان؟</h4>
+      <p class="mt-2 leading-7">مراجع الواجهة اختبر وصف بطاقة BorrowHub كنص عادي 16px. هذه أربع عينات تدريبية ثابتة وغير شفافة (sRGB)، لا ألوان مقترحة لهوية المشروع. قارن العينتين A وB في الوضع الفاتح، ثم شوف ماذا يحصل عند نقل لون B إلى الخلفية الداكنة C. العينة D تستخدم توكنًا آخر للداكن. كل مربع مجرد عينة مرئية زخرفية؛ المعلومات المهمة مكتوبة تحته.</p>
+      <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">A</bdi> · فاتح قبل التصحيح</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="A" style="display:block;color:#777777;background-color:#FFFFFF;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#777777</bdi> · الخلفية <bdi dir="ltr">#FFFFFF</bdi></span></dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">B</bdi> · فاتح بعد تعديل النص</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="B" style="display:block;color:#767676;background-color:#FFFFFF;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#767676</bdi> · الخلفية <bdi dir="ltr">#FFFFFF</bdi></span></dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">C</bdi> · نقل نفس اللون للداكن</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="C" style="display:block;color:#767676;background-color:#0F172A;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#767676</bdi> · الخلفية <bdi dir="ltr">#0F172A</bdi></span></dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+          <dt class="font-bold"><bdi dir="ltr">D</bdi> · داكن بتوكن مختلف</dt>
+          <dd class="mt-2 leading-7"><span data-ux-contrast-sample="D" style="display:block;color:#CBD5E1;background-color:#0F172A;font-size:16px;font-weight:400;padding:12px;border:1px solid #64748b;border-radius:6px" aria-hidden="true">Aa · وصف</span><span class="block mt-2">النص <bdi dir="ltr">#CBD5E1</bdi> · الخلفية <bdi dir="ltr">#0F172A</bdi></span></dd>
+        </div>
+      </dl>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القياس والحكم الصحيح</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li><bdi dir="ltr">A: 4.4781:1</bdi> · تحت الحد (FAIL)، رغم أن العرض بمنزلة واحدة يظهر <bdi dir="ltr">4.5</bdi>.</li>
+          <li><bdi dir="ltr">B: 4.5422:1</bdi> · يحقق حد النص العادي (PASS)، وهو يظهر أيضًا <bdi dir="ltr">4.5</bdi> بعد التقريب.</li>
+          <li><bdi dir="ltr">C: 3.9304:1</bdi> · تحت الحد في الوضع الداكن رغم أن لون النص نفسه حقق الحد مع الأبيض.</li>
+          <li><bdi dir="ltr">D: 12.0243:1</bdi> · يحقق حد هذا الزوج الداكن.</li>
+        </ul>
+        <p class="mt-2 leading-7">لا تقرّب قبل اتخاذ القرار؛ قارن النسبة غير المقرّبة مع 4.5. لا تعمّم نجاح الوضع الفاتح على الداكن. تقارن النتائج هنا حد النص العادي فقط، لا وصولية الصفحة كلها أو توصية مهارة UI/UX.</p>
+      </details>
+      <p class="mt-3 leading-7">إذا حابب تعيد الحساب: انسخ المثال إلى ملف جديد <code dir="ltr">contrast-check.mjs</code> وشغّل <code dir="ltr">node contrast-check.mjs</code>. يستخدم أربع قيم ثابتة كما في العينات، ولا يحتاج حزمًا أو إنترنت أو تشغيل أداة UI/UX. لا يستخدمه مع صور أو خلفيات متدرجة أو شفافية دون معرفة الخلفية الفعلية.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">contrast-check.mjs</span><button type="button" class="copy-btn" aria-label="نسخ كود حساب التباين">نسخ الكود</button></div>
+        <pre class="code-content"><code>// contrast-check.mjs — opaque, fixed sRGB values only
+function luminance(hex) {
+  const [r, g, b] = hex.match(/../g).map(part =&gt; {
+    const c = parseInt(part, 16) / 255;
+    return c &lt;= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+const cases = [
+  ['A', '777777', 'FFFFFF'],
+  ['B', '767676', 'FFFFFF'],
+  ['C', '767676', '0F172A'],
+  ['D', 'CBD5E1', '0F172A'],
+];
+for (const [id, fg, bg] of cases) {
+  const a = luminance(fg), b = luminance(bg);
+  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const verdict = ratio &gt;= 4.5 ? 'PASS' : 'FAIL';
+  console.log(id, ratio.toFixed(1), ratio.toFixed(4), verdict);
+}</code></pre>
+      </div>
+      <p class="mt-2 text-sm leading-7">على مشروعك: اكتب عنصر الشاشة، الوضع، قيم النص والخلفية المطبقة فعليًا من أدوات المتصفح، النسبة غير المقرّبة والحكم، ثم إعادة القياس بعد مراجعة التوكن المعتمد. إذا ما فحصت الوضع الداكن اكتب «لم يُشغّل» بدل PASS. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" class="underline" target="_blank" rel="noopener noreferrer">مرجع W3C الرسمي لمعيار التباين 1.4.3 (يتطلب اتصالًا)</a>. <a href="/learn/design-md-spec#design-md-contrast-state" class="underline">راجع فحص التباين عند مرور المؤشر أيضًا.</a></p>
+      <!-- reader-example-return:ux-contrast-rounding-proof -->
+    </section>
 
     <!-- Visual Diagram: UI/UX Pro Max Protocol Flow -->
     <div class="diagram-box my-6">
@@ -610,8 +669,8 @@ Do not replace approved identity or modify files yet.</code></pre>
           <tr>
             <td>تباين نص الوصف</td>
             <td><span class="text-amber-500 font-bold">FIXED</span></td>
-            <td>استخدام <code>text-slate-400</code> على خلفية بيضاء يعطي تباين 3.2:1</td>
-            <td>تصحيح الكلاس إلى <code>text-slate-600 dark:text-slate-300</code> (تباين 5.1:1)</td>
+            <td>نص فاتح على خلفية بيضاء؛ يلزم تحديد زوج ألوان sRGB المطبق وقياسه.</td>
+            <td>اقتراح توكن نص أغمق في الوضع الفاتح وآخر مناسب للداكن، ثم قياس كل زوج فعليًا؛ لا تعتمد رقمًا من اسم الكلاس.</td>
           </tr>
           <tr>
             <td>مؤشر التركيز للوحة المفاتيح</td>
@@ -1296,12 +1355,12 @@ export const t12Entries: TopicItem[] = [
     category: 'frontend',
     categoryName: 'الواجهات وتطوير الفرونت إند',
     stageTag: 'مراجعة الواجهة والتجربة',
-    summary: 'توظيف أداة ومهارة UI/UX Pro Max في موضع استخدامها الطبيعي قبل بدء الكود وبعد بناء المكونات، لمراجعة خطة الواجهة وتدقيق المعايير البصرية وإمكانية الوصول (Accessibility: WCAG AA) وملاءمة اللمس وتجاوب الشاشات (390px, 768px, 1024px, 1440px). شرح التثبيت من المصدر الرسمي ومراجعة الأوامر مقابل المستودع المعتمد، وتطبيق بروتوكول المراجعة خطوة بخطوة لمنع التنافر البصري وتوليد توصيات تصحيحية دقيقة دون المساس بالهوية البصرية المعتمدة في DESIGN.md.',
+    summary: 'توظيف أداة ومهارة UI/UX Pro Max في موضع استخدامها الطبيعي قبل بدء الكود وبعد بناء المكونات، لمراجعة خطة الواجهة وتدقيق المعايير البصرية وإمكانية الوصول (Accessibility: WCAG AA) وملاءمة اللمس وتجاوب الشاشات (320px, 390px, 768px, 1024px, 1440px). شرح التثبيت من المصدر الرسمي ومراجعة الأوامر مقابل المستودع المعتمد، وتطبيق بروتوكول المراجعة خطوة بخطوة لمنع التنافر البصري وتوليد توصيات تصحيحية دقيقة دون المساس بالهوية البصرية المعتمدة في DESIGN.md.',
     tags: ['UI/UX Pro Max', 'Design Audit', 'Accessibility', 'WCAG AA', 'Responsive Design', 'Touch Targets', 'Official Sources Verification', 'Visual Polish'],
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 1,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic35UiUxProMaxHtml),
     htmlContent: topic35UiUxProMaxHtml,
@@ -1317,7 +1376,7 @@ export const t12Entries: TopicItem[] = [
       '1. راجع الأوامر مقابل المصادر الرسمية: افحص مستودع github.com/nextlevelbuilder/ui-ux-pro-max-skill واطلع على صيغ التثبيت المعتمدة رسميًا.',
       '2. ثبّت الأداة أو استدعِ المهارة: اختر بين التثبيت المعتمد (npm i -g ui-ux-pro-max-cli ثم uipro init --ai antigravity) أو التشغيل المباشر دون تثبيت عام (npx ui-ux-pro-max-cli init --ai antigravity).',
       '3. شغل بروتوكول مراجعة ما قبل الكود (Pre-Coding Audit): قارن مواصفات الشاشة الحالية في FRONTEND_PLAN.md مع DESIGN.md لضبط التباين والمسافات وهرمية الخطوط.',
-      '4. دقق معايير إمكانية الوصول (A11y): تأكد من توافق تباين الألوان مع معايير WCAG AA (نسبة 4.5:1 على الأقل) وتوفر وسوم aria-label ومؤشرات التركيز (focus-visible).',
+      '4. دقق معايير إمكانية الوصول (A11y): قس تباين النص في كل وضع (4.5:1 للنص العادي و3:1 للنص الكبير) دون تقريب قبل الحكم، وافحص الأسماء القابلة للإدراك ومؤشرات التركيز.',
       '5. افحص ملاءمة الهواتف والشاشات اللمسية: تأكد من أن جميع الأزرار وعناصر النقر تحقق الحجم الأدنى للأهداف اللمسية (44×44px على الأقل).',
       '6. وثّق نتائج المراجعة والتوصيات التصحيحية في docs/UI_UX_PRO_MAX_AUDIT.md مع وسم الأوامر والمصادر بوضوح.'
     ],
@@ -1331,8 +1390,8 @@ export const t12Entries: TopicItem[] = [
     checklist: [
       'مراجعة أوامر التثبيت والتشغيل مقابل المستودع الرسمي (github.com/nextlevelbuilder/ui-ux-pro-max-skill).',
       'تشغيل بروتوكول المراجعة الاستباقية للمكونات قبل كتابة الكود البرمجي.',
-      'التحقق من تباين النصوص والألوان وفق معيار WCAG AA (4.5:1 على الأقل).',
-      'فحص أهداف اللمس (Touch Targets >= 44x44px) وتجاوب المكونات على 390px و768px.',
+      'التحقق من تباين النص في كل وضع وفق معيار WCAG AA المناسب لحجمه ووزنه.',
+      'فحص أهداف اللمس (Touch Targets >= 44x44px) وتجاوب المكونات على 320px و390px و768px.',
       'عدم تغيير الهوية البصرية المعتمدة في DESIGN.md بل ضبط الاتساق معها.',
       'توثيق مخرجات الفحص في docs/UI_UX_PRO_MAX_AUDIT.md مع تصنيف المشكلات وإجراءات التصحيح.'
     ],

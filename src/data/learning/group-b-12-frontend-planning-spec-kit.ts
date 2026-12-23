@@ -84,7 +84,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     practicalSteps: [
       { id: 'context', instruction: 'جهز وصف الشاشة والمستخدم والمهمة والاتجاه والعروض واحذف بيانات حقيقية.', expectedOutput: 'docs/UX_REVIEW_CONTEXT.md يحدد نسخة الرموز والسياق.' },
       { id: 'triage', instruction: 'صنف كل توصية: قبول أو رفض أو اختبار/قرار مطلوب.', expectedOutput: 'docs/UX_REVIEW_DECISIONS.md يربط التوصية بعنصر الشاشة والمتطلب.' },
-      { id: 'apply-reviewed', instruction: 'حوّل المقبول فقط إلى تغييرات بقبل/بعد ومعيار تحقق.', expectedOutput: 'تغييرات لا تحتوي توصيات غير محسومة ولا ادعاء امتثال غير مفحوص.' },
+      { id: 'apply-reviewed', instruction: 'حوّل المقبول فقط إلى تغييرات بقبل/بعد ومعيار تحقق.', expectedOutput: 'تغييرات لا تحتوي توصيات غير محسومة؛ سجل تباين كل وضع قبل/بعد دون تقريب قبل الحكم، ولا تدّع امتثالاً غير مفحوص.' },
     ],
     workedExample: { id: 'ux-decision', title: 'فرز اقتراح لون ومساحة', context: 'أداة تقترح تكبير زر ثانوي وتغيير لونه.', result: 'تكبير مساحة النقر مقبول لتسهيل اللمس؛ اللون الجديد ينتظر قراراً لأنه خارج DESIGN.md. يضاف فحص contrast قبل أي تغيير لون.', caseStudy: 'learner-project' },
     questions: [
@@ -156,4 +156,5 @@ export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
 LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 2;
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 4;
 
+LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 2;
 LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 2;

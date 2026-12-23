@@ -2356,6 +2356,7 @@ test('extracted lessons have their own authored example index with native return
       ['tailwind-css-responsive', ['tailwind-token-value-title', 'direction-padding-demo', 'rtl-isolated-reference-demo', 'tailwind-clipped-control-proof', 'tailwind-focus-order-proof']],
       ['nextjs-app-router', ['next-route-group-url', 'next-equipment-route-outcomes', 'next-navigation-state-example']],
       ['frontend-architecture-planning', ['frontend-task-readiness-example']],
+      ['ui-ux-pro-max-review', ['ux-contrast-rounding-proof']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2374,7 +2375,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2386,6 +2387,14 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'ui-ux-pro-max-review') {
+        const example = reader.locator('#ux-contrast-rounding-proof').locator('..');
+        await expect(example.locator('[data-ux-contrast-sample]')).toHaveCount(4);
+        await example.locator(':scope > details > summary').press('Enter');
+        await expect(example.locator(':scope > details')).toContainText('4.4781:1');
+        await expect(example.locator(':scope > details')).toContainText('4.5422:1');
+        await expect(example.locator('pre code')).toContainText('ratio >= 4.5');
       }
       if (slug === 'frontend-architecture-planning') {
         const example = reader.locator('#frontend-task-readiness-example').locator('..');
