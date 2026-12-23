@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INCIDENT_CASE_INDEX_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, RELEASE_MISSING_INTERVAL_PATH } from '@/src/lib/productionAnchors';
+import { INCIDENT_CASE_INDEX_ID, INCIDENT_FIRST_REPORT_ID, INCIDENT_BLANK_ID, INCIDENT_COVERAGE_EXAMPLE_ID, INCIDENT_VISIBILITY_EXAMPLE_ID, INCIDENT_WORKSHEET_ID, RELEASE_MISSING_INTERVAL_PATH } from '@/src/lib/productionAnchors';
 import styles from './production.module.css';
 
 const deviceMix = [
@@ -57,7 +57,7 @@ export function IncidentRateExample() {
   return (
     <section className={styles.workedTrace} aria-labelledby="incident-rate-title">
       <p className={styles.eyebrow}>قراءة إشارة · أرقام افتراضية</p>
-      <h2 id="incident-rate-title">أخطاء أقل، بس نسبة الفشل أعلى؟</h2>
+      <h2 id="incident-rate-title" tabIndex={-1} className={styles.jumpTarget}>أخطاء أقل، بس نسبة الفشل أعلى؟</h2>
       <p>قارن محاولات حفظ الواجب خلال فترتين مدة كل وحدة ساعة، واحدة قبل إصدار تجريبي والثانية بعده. نسبة الفشل هي عدد المحاولات الفاشلة مقسومًا على كل محاولات الحفظ.</p>
       <figure className={styles.rateFigure} aria-labelledby="save-rate-chart">
         <figcaption id="save-rate-chart">نسبة فشل الحفظ لكل فترة</figcaption>
@@ -82,6 +82,10 @@ export function IncidentRateExample() {
           {[0, 0.02, scaleMax].map(value => <span key={value}>{percent.format(value)}</span>)}
         </div>
       </figure>
+      <div className={`${styles.evidenceSheetActions} no-print`}>
+        <a href={`#${INCIDENT_FIRST_REPORT_ID}`} className={styles.secondary}>حوّل أرقام الرسم إلى أول سجل مراقبة</a>
+        <a href={`#${INCIDENT_BLANK_ID}`} className={styles.secondary}>تخطّ الأمثلة وافتح قالب المراقبة الفارغ</a>
+      </div>
       <OpenDetailsFragment prefix="incident-example-" />
       <OpenDetailsFragment prefix="incident-pending-before-recovery" />
       <nav className={styles.lessonContents} aria-labelledby={INCIDENT_CASE_INDEX_ID}>

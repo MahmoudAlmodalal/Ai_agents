@@ -369,3 +369,55 @@ test('the latency example checks the deadline share rather than treating the med
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first incident report preserves the chart denominators and the closure limit (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/19#incident-rate-title');
+      const exercise = page.getByRole('region', { name: 'أخطاء أقل، بس نسبة الفشل أعلى؟' });
+      const chart = exercise.getByRole('figure', { name: 'نسبة فشل الحفظ لكل فترة' });
+      await expect(chart).toContainText(/٢٠ محاولة فاشلة من ٢[٬,]?٠٠٠ محاولة/);
+      await expect(chart).toContainText('١٢ محاولة فاشلة من ٤٠٠ محاولة');
+      const forward = exercise.getByRole('link', { name: 'حوّل أرقام الرسم إلى أول سجل مراقبة', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/19#incident-first-report');
+      const report = page.getByRole('region', { name: 'أول سجل: العدد نزل، والنسبة ارتفعت' });
+      await expect(report.getByRole('heading')).toBeFocused();
+      await expect(report.getByRole('heading')).toBeInViewport();
+      await expect(report).toContainText('٢٠ فشل من ٢٠٠٠ = ١٪');
+      await expect(report).toContainText('١٢ فشل من ٤٠٠ = ٣٪');
+      await expect(report).toContainText('ارتفعت بنقطتين مئويتين');
+      await expect(report).toContainText('الكمبيوتر ٠٫٥٪ في الفترتين، والهاتف ٥٫٥٪ في الفترتين');
+      await expect(report).toContainText('التعافي لم يُقَس');
+      await expect(report).toContainText('القراءة الثانية لا تحقق هذا الشرط');
+      await expect(report).toContainText('لا تملأ خانة نتيجة مفقودة بصفر');
+      const apply = report.getByRole('link', { name: 'ابدأ سجل مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      const blank = page.getByRole('region', { name: 'نص قالب سجل المراقبة الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const source = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const before = await source.inputValue();
+      expect(before).toContain('السبب: غير مؤكّد');
+      expect(before).not.toContain('٢٠ فشل من ٢٠٠٠');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: runbook.md', exact: true }).press('Enter')]);
+      expect(await readFile(await download.path(), 'utf8')).toBe(before);
+      await blank.getByRole('link', { name: 'ارجع لمثال أول سجل مراقبة', exact: true }).press('Enter');
+      await expect(report.getByRole('heading')).toBeFocused();
+      await report.getByRole('link', { name: 'ارجع للرسم ونسب الفشل', exact: true }).press('Enter');
+      await expect(exercise.getByRole('heading', { level: 2 })).toBeFocused();
+      await exercise.getByRole('link', { name: 'تخطّ الأمثلة وافتح قالب المراقبة الفارغ', exact: true }).press('Enter');
+      await expect(blank.getByRole('heading')).toBeFocused();
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
