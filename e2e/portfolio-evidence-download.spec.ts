@@ -429,3 +429,39 @@ test('the before-and-after test links to the precise evidence handoff without sc
     await context.close();
   }
 });
+
+
+test('each portfolio example opens the same blank worksheet directly without downloading it', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production#portfolio-sheet-source');
+    const summary = page.locator('#portfolio-sheet-source');
+    const panel = summary.locator('..');
+    if (await panel.getAttribute('open') === null) await summary.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    const original = await blank.inputValue();
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    for (const [shortcut, sectionName, label] of [
+      ['حدّد مكان الدليل داخل التقرير', 'تقرير واحد فيه أكثر من نتيجة. وين أشير داخل الملف؟', 'دوّن مكان دليلك في القالب الفارغ'],
+      ['اضبط الجملة حسب اللي فُحص', 'شو الجملة اللي بيدعمها الدليل فعلًا؟', 'اكتب حدود دليلك في القالب الفارغ'],
+      ['تأكّد شو بيقدر المراجع يفتح', 'إتاحة الدليل للمراجع', 'دوّن شو متاح للمراجع في القالب الفارغ'],
+    ]) {
+      await panel.getByRole('link', { name: shortcut, exact: true }).press('Enter');
+      await expect(panel.getByRole('heading', { name: sectionName, exact: true })).toBeFocused();
+      const apply = panel.getByRole('link', { name: label, exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await expect(apply).not.toHaveAttribute('download');
+      await apply.press('Enter');
+      await expect(page).toHaveURL('/learn/production#portfolio-blank-template');
+      await expect(panel.getByRole('heading', { name: 'القالب الفارغ لأدلة ملف الإنجاز', exact: true })).toBeFocused();
+      await expect(blank).toHaveValue(original);
+      await expect(panel).toHaveAttribute('open', '');
+    }
+    expect(downloads).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

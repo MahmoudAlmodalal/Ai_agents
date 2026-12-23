@@ -7,6 +7,10 @@ import styles from './production.module.css';
 
 const lessonNumber = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
 
+function ApplyToPortfolio({ label }: { label: string }) {
+  return <a href="#portfolio-blank-template" className={`${styles.secondary} no-print mt-2`}>{label}</a>;
+}
+
 export function PortfolioEvidenceSheet({ template }: { template: string }) {
   return (
     <section id={PORTFOLIO_EVIDENCE_ID} className={`${styles.workedTrace} ${styles.jumpTarget}`} tabIndex={-1} aria-labelledby="portfolio-evidence-title">
@@ -47,6 +51,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p>خلي وقت التشغيل ومعرّف النسخة مرتبطين بالنتيجة. إذا تاريخ الفحص مش موجود، اكتب «وقت الفحص غير مؤكّد» بدل ما تنقل تاريخ الملف. لو جرّبت «ب» لاحقًا، أضف سطرًا جديدًا بدليله وما تستبدل نتيجة «أ».</p>
           </details>
           <a href={`/templates#${PROJECT_TEST_RESULTS_DRAFT.id}`} className={styles.secondary}>افتح مسودة لتوثيق كل حالة في تقرير الاختبار</a>
+          <ApplyToPortfolio label="دوّن مكان دليلك في القالب الفارغ" />
           <a href="#portfolio-shortcut-exact-evidence" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار مكان الدليل</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="portfolio-claim-scope">
@@ -93,6 +98,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <a href={productionWorksheetPath(15, 'qa-proof-keyboard-path')} className={styles.secondary}>راجع الفرق بين الوصول للزر وتفعيله</a>
           </details>
           <a href={productionWorksheetPath(15, 'qa-proof-partial-journey')} className={styles.secondary}>راجع مثال خطوة نجحت وخطوة لم تُفحص</a>
+          <ApplyToPortfolio label="اكتب حدود دليلك في القالب الفارغ" />
           <a href="#portfolio-shortcut-claim-scope" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار حدود الدليل</a>
         </section>
         <aside className={styles.traceTakeaways} aria-labelledby="portfolio-reviewer-access">
@@ -118,6 +124,7 @@ export function PortfolioEvidenceSheet({ template }: { template: string }) {
             <p>خلّي مرجع التقرير الخاص في تسليم المراجع فقط. بالنسخة العامة، إذا مسموح، استخدم ملخّصًا منقّحًا يدعم نفس الجملة وافحص الموضع النهائي بصلاحيات الزائر. إذا ما جهّزت بديلًا، اكتب «الدليل التفصيلي غير متاح للنشر» بدون الرابط الخاص. فحص الزائر لم يُنفّذ في المثال، وما انغيّرت أي صلاحية.</p>
           </details>
           <a href={productionWorksheetPath(20, 'demo-sharing-check')} className={styles.secondary}>شوف مثال فحص الرابط بصلاحيات المشاهد</a>
+          <ApplyToPortfolio label="دوّن شو متاح للمراجع في القالب الفارغ" />
           <a href="#portfolio-shortcut-reviewer-access" className={`${styles.secondary} no-print mt-2`}>ارجع لاختصار إتاحة الدليل</a>
         </aside>
         <section aria-labelledby="portfolio-blank-template" className={styles.traceTakeaways}>
