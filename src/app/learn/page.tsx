@@ -138,19 +138,25 @@ export default function LearnOverviewPage() {
               <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">الاختصار بيوصّلك لأول رقم في النطاق هون، بدون ما يفتح الدرس.</p>
               <ul aria-labelledby="learn-numbered-ranges" className="mt-1 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
                 {numberedRanges.map(({ start, end }) => <li key={start} className="min-w-0">
-                  <a href={`#${numberedTopicAnchor(start)}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                  <a id={`learn-numbered-range-${start}`} href={`#${numberedTopicAnchor(start)}`} className="flex scroll-mt-28 min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-[var(--border-color)] px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                     <span className="sr-only">انتقل إلى الأرقام </span><bdi dir="ltr">{start}–{end}</bdi>
                   </a>
                 </li>)}
               </ul>
-              <ol className="mt-3 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
-                {topics.map(topic => <li key={topic.slug} className="min-w-0">
-                  <a id={numberedTopicAnchor(topic.number)} href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] scroll-mt-28 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    <span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi>
-                    <span className="sr-only">: {topic.title}</span>
-                  </a>
-                </li>)}
-              </ol>
+              {numberedRanges.map(({ start, end }, i) => (
+                <section key={start} aria-labelledby={`learn-numbered-group-${start}`} className="mt-3 border-t border-[var(--border-color)] pt-2">
+                  <h4 id={`learn-numbered-group-${start}`} className="px-1 text-xs font-bold">المواضيع <bdi dir="ltr">{start}–{end}</bdi></h4>
+                  <ol className="mt-2 grid grid-cols-4 gap-1.5 min-[380px]:grid-cols-5 sm:grid-cols-8 lg:grid-cols-10">
+                    {topics.slice(i * NUMBERED_RANGE_SIZE, (i + 1) * NUMBERED_RANGE_SIZE).map(topic => <li key={topic.slug} className="min-w-0">
+                      <a id={numberedTopicAnchor(topic.number)} href={`/learn/${topic.slug}`} className="flex min-h-[44px] min-w-[44px] scroll-mt-28 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-1 text-sm font-bold text-[var(--primary)] hover:border-[var(--primary)] target:outline-2 target:outline-offset-2 target:outline-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                        <span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi>
+                        <span className="sr-only">: {topic.title}</span>
+                      </a>
+                    </li>)}
+                  </ol>
+                  <a href={`#learn-numbered-range-${start}`} aria-describedby={`learn-numbered-group-${start}`} className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس اختصار النطاق</a>
+                </section>
+              ))}
               <a href="#learn-numbered-ranges" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصارات الأرقام</a>
             </nav>
           </details>

@@ -464,6 +464,15 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(target).toBeInViewport();
         await page.keyboard.press('Tab');
         await expect(links.nth(i * 10 + 1)).toBeFocused();
+        const group = index.getByRole('region', { name: `المواضيع ${range}`, exact: true });
+        await expect(group.locator('ol').getByRole('link')).toHaveCount(i === 5 ? 8 : 10);
+        const back = group.getByRole('link', { name: 'ارجع لنفس اختصار النطاق', exact: true });
+        await expect(back).toHaveAccessibleDescription(`المواضيع ${range}`);
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(`/learn#learn-numbered-range-${start}`);
+        await expect(shortcut).toBeFocused();
+        await expect(shortcut).toBeInViewport();
       }
       const returnToRanges = index.getByRole('link', { name: 'ارجع لاختصارات الأرقام', exact: true });
       await returnToRanges.press('Enter');
