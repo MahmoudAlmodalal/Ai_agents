@@ -113,3 +113,50 @@ test.describe('metadata on public learning entry routes', () => {
     }
   });
 });
+
+test.describe('public reference previews and browser-local pages', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 780 } });
+
+  test('the prompt catalog, course overview, and local libraries have distinct, non-personal previews', async ({ page }) => {
+    const entries = [
+      ['/prompts', 'مكتبة البرومبتات', 'تخصيصات النص المحفوظة تبقى في متصفحك'],
+      ['/about', 'عن الدورة', 'لا يشترط إضافة نموذج ذكاء اصطناعي للمنتج'],
+      ['/saved', 'المحتوى المحفوظ بدون إنترنت', 'مشاركة رابط الصفحة لا تنقل النسخ'],
+      ['/dashboard', 'لوحة تعلّمي', 'رابط اللوحة لا ينقل سجلاتك المحلية'],
+    ] as const;
+    const descriptions = new Set<string>();
+    for (const [path, title, detail] of entries) {
+      const response = await page.goto(path + '?example=not-part-of-preview#local-marker-example');
+      expect(response?.status()).toBe(200);
+      await expect(page).toHaveTitle(title + ' | Ai_agents');
+      const description = await page.locator('head meta[name="description"]').getAttribute('content');
+      expect(description).toContain(detail);
+      await expectLessonShare(page, title, description!);
+      descriptions.add(description!);
+      const meta = await page.locator('head meta').evaluateAll(tags => tags.map(tag => tag.getAttribute('content')).join('\n'));
+      expect(meta).not.toContain('not-part-of-preview');
+      expect(meta).not.toContain('local-marker-example');
+      await expect(page.getByRole('main')).toBeVisible();
+    }
+    expect(descriptions.size).toBe(entries.length);
+  });
+});
+
+test('hydrated dashboard and prompt catalog previews omit a saved synthetic customization', async ({ page }) => {
+  const marker = 'SYNTHETIC-PRIVATE-DRAFT-METADATA-CHECK';
+  await page.addInitScript(marker => {
+    const slug = 'prompt-01-grill-me-product-discovery';
+    localStorage.setItem('ai-agents-prompt-customizations-v1', JSON.stringify({
+      schemaVersion: 1,
+      records: { [slug]: { promptSlug: slug, text: marker, sourceRevision: 'fnv1a-example', updatedAt: '2026-12-01T00:00:00.000Z' } },
+    }));
+  }, marker);
+  await page.goto('/dashboard');
+  // Verify the record was actually read before inspecting the metadata.
+  await expect(page.getByTestId('metric-prompts').locator('strong')).toHaveText('1');
+  for (const path of ['/dashboard', '/prompts', '/saved']) {
+    if (path !== '/dashboard') await page.goto(path);
+    const head = await page.locator('head').innerHTML();
+    expect(head).not.toContain(marker);
+  }
+});

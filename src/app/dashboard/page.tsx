@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import { coursePageMetadata } from '@/src/app/metadata';
 import { DashboardExperience } from '@/src/components/DashboardExperience';
 import type { DashboardTopic } from '@/src/lib/dashboardCatalog';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
@@ -6,10 +6,10 @@ import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 
-export const metadata: Metadata = {
-  title: 'لوحة تعلّمي',
-  description: 'راجع زياراتك ونتائجك وتقييماتك الذاتية المحفوظة محليًا على هذا الجهاز.',
-};
+export const metadata = coursePageMetadata(
+  'لوحة تعلّمي',
+  'راجع نشاطك وتقييماتك الذاتية في هذا المتصفح. رابط اللوحة لا ينقل سجلاتك المحلية إلى من يفتحه.',
+);
 
 export default function DashboardPage() {
   // Only version and display fields needed to interpret local records.

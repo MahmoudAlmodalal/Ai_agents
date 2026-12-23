@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import { coursePageMetadata } from '@/src/app/metadata';
 import { PromptLibrary } from '@/src/components/PromptLibrary';
 import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 
-export const metadata = {
-  title: 'مكتبة البرومبتات',
-  description: 'ابحث وصفِّ البرومبتات الكاملة المرتبطة بمراحل بناء المشروع، وراجع مدخلاتها ومخرجاتها قبل نسخها.',
-};
+export const metadata = coursePageMetadata(
+  'مكتبة البرومبتات',
+  'ابحث وصفِّ البرومبتات الأصلية حسب مراحل بناء المشروع، وراجع مدخلاتها ومخرجاتها قبل نسخها. تخصيصات النص المحفوظة تبقى في متصفحك.',
+);
 
 export default function PromptsPage() {
   return (

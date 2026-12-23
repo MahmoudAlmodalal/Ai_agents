@@ -1,10 +1,14 @@
 import Link from 'next/link';
+import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { PRODUCTION_LESSONS } from '@/src/data/productionTrack';
 import { DEMO_CASE_STUDY_PATH, NO_MODEL_DECISION_PATH, PRODUCTION_NUMBERING_PATH, TEST_EVIDENCE_WORKSHEET_ID, productionWorksheetPath } from '@/src/lib/productionAnchors';
 import { PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { borrowHubCaseId } from '../borrowhub/scenarioLab';
-export const metadata = { title: 'عن Ai_agents', description: 'مسار تطبيقي لهندسة البرمجيات بمساعدة وكلاء الذكاء الاصطناعي.' };
+export const metadata = coursePageMetadata(
+  'عن الدورة',
+  'تعرّف على مسار هندسة البرمجيات التطبيقي، ونقاط البداية، ومخرجات المشروع. استخدام وكيل للبرمجة لا يشترط إضافة نموذج ذكاء اصطناعي للمنتج.',
+);
 
 const count = new Intl.NumberFormat('ar', { numberingSystem: 'arab' });
 const action = 'inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';

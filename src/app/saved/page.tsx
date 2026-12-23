@@ -1,7 +1,13 @@
+import { coursePageMetadata } from '@/src/app/metadata';
 import { getAllTopics } from '@/src/lib/topicRegistry';
 import { getTopicLearningContent } from '@/src/lib/learningContent';
 import { readerPlacesForTopic } from '@/src/lib/readerPlace';
 import { SavedTopicsExperience, type CurrentReaderPlaces } from './SavedTopicsExperience';
+
+export const metadata = coursePageMetadata(
+  'المحتوى المحفوظ بدون إنترنت',
+  'افتح نسخ الدروس المحفوظة في ملف هذا المتصفح. مشاركة رابط الصفحة لا تنقل النسخ إلى جهاز أو متصفح آخر.',
+);
 
 export default function SavedTopicsPage() {
   // The browser gets current titles, versions and safe destination labels.
