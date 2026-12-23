@@ -105,6 +105,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   const designDraft = !fileMatch && fileQuery === 'design.md' && results.some(result => result.id === 'design-md')
     ? projectDrafts.find(({ id }) => id === 'starter-design-evidence')
     : undefined;
+  const noMatch = Boolean(query.trim()) && results.length === 0 && !fileMatch;
   const FileLink = fileMatch?.href.startsWith('#') ? 'a' : Link;
 
   function setQueryAndFocus(value: string, previous: string | null = null) {
@@ -114,7 +115,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
   }
 
   function trySuggestion(value: string) {
-    setQueryAndFocus(value, query);
+    setQueryAndFocus(value, query.trim() ? query : null);
   }
 
   return <div role="search" aria-label="بحث القوالب المرجعية" className="mt-3"
@@ -166,13 +167,16 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
       className={`mt-2 flex min-h-[44px] flex-wrap items-center gap-x-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
       {fileMatch.label} <bdi dir="ltr" className="break-all">{fileMatch.filename}</bdi>
     </FileLink>}
-    {query.trim() && results.length === 0 && !fileMatch && <>
+    {noMatch && (
       <div role="group" aria-label="جرّب بحثًا عن مرجع معروف" className="mt-2 flex flex-wrap gap-2">
         {exampleQueries.map((example, index) => <button key={example} ref={index === 0 ? firstSuggestion : undefined} data-template-suggestion dir="auto" type="button" onClick={() => trySuggestion(example)}
           className={`min-h-[44px] rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>{example}</button>)}
       </div>
-      <div role="group" aria-labelledby="reference-file-examples" className="mt-4">
+    )}
+    {(!query.trim() || noMatch) && (
+      <div role="group" aria-labelledby="reference-file-examples" aria-describedby="reference-file-examples-help" className="mt-4">
         <p id="reference-file-examples" className="text-xs font-bold">بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح</p>
+        <p id="reference-file-examples-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">اختيار المثال بيحط اسم الملف في البحث. ما بيفتحه ولا بنزّله لحاله.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {exampleFileQueries.map(([kind, filename]) => <button key={filename} data-template-suggestion type="button" onClick={() => trySuggestion(filename)}
             className={`inline-flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1.5 rounded-xl border border-[var(--border-color)] px-3 py-1 text-start text-sm font-bold text-[var(--primary)] ${focusRing}`}>
@@ -180,7 +184,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
           </button>)}
         </div>
       </div>
-    </>}
+    )}
     {results.length > 0 && <ul ref={resultsList} className="mt-2 grid gap-2 sm:grid-cols-2" aria-label="نتائج بحث القوالب">
       {results.map(result => <li key={result.id}>
         <a href={`#${referenceCardId(result.id)}`} className={`flex min-h-[44px] flex-wrap items-center justify-between gap-x-3 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-bold ${focusRing}`}>

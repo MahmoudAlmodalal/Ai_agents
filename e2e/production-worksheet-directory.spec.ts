@@ -552,3 +552,33 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the blank template finder shows real file examples before the first search', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox');
+  const files = finder.getByRole('group', { name: 'بدك ملف تشتغل عليه؟ جرّب اسم ملف متاح' });
+  await expect(files).toHaveAccessibleDescription(/ما بيفتحه ولا بنزّله لحاله/);
+  await expect(files.getByRole('button')).toHaveCount(3);
+  await field.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('');
+  const example = files.getByRole('button', { name: 'قالب محاضرة: runbook.md', exact: true });
+  expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await example.press('Enter');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('runbook.md');
+  await expect(finder.getByRole('link', { name: 'افتح قالب المحاضرة runbook.md', exact: true }))
+    .toHaveAttribute('href', '/learn/production/19#incident-runbook-worksheet');
+  await expect(files).toHaveCount(0);
+  await expect(finder.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' })).toHaveCount(0);
+  await field.press('Escape');
+  await expect(files).toBeVisible();
+  await expect(field).toHaveValue('');
+  await expect(page).toHaveURL('/templates');
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
