@@ -132,8 +132,12 @@ test('the clean-start worksheet remains readable and keyboard-selectable without
     await page.goto('/learn/production/17#clean-start-worksheet');
     const summary = page.locator('#clean-start-worksheet');
     await summary.press('Enter');
-    await page.keyboard.press('Tab');
     const details = summary.locator('..');
+    await page.keyboard.press('Tab');
+    await expect(details.getByText('القالب طويل؟ ابدأ بتقرير محاولة واحدة', { exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(details.getByText('اقرأ القالب كاملًا على الصفحة', { exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     const field = details.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toBeFocused();
     await expect(field).toHaveAttribute('readonly', '');
@@ -1326,6 +1330,55 @@ for (const javaScriptEnabled of [true, false]) {
       const heading = example.getByRole('heading');
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first startup report separates the fictional blocker from unrun steps (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17#clean-start-title');
+      const exercise = page.getByRole('region', { name: 'هل يشتغل المشروع على جهاز زميلك؟' });
+      const forward = exercise.getByRole('link', { name: 'شوف كيف تكتب تقرير أول محاولة تشغيل', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-first-report');
+      const report = page.getByRole('region', { name: 'أول تقرير: التثبيت اكتمل والتشغيل توقّف' });
+      await expect(report.getByRole('heading')).toBeFocused();
+      await expect(report.getByRole('heading')).toBeInViewport();
+      await expect(report).toContainText('نتيجة افتراضية للتوضيح');
+      await expect(report).toContainText('مجلد جديد لحاله ما بيثبت مصدر الحزم');
+      await expect(report).toContainText('إعداد الاتصال بقاعدة الاختبار ناقص');
+      await expect(report).toContainText('كلها لم تُنفّذ في مثالنا');
+      await expect(report).toContainText('الإعادة لم تُنفّذ في المثال');
+      await expect(report).toContainText('لا تمسح قاعدة موجودة');
+      const apply = report.getByRole('link', { name: 'ابدأ تقرير مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-blank');
+      const blank = page.getByRole('region', { name: 'نص قالب دليل التشغيل الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const source = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const template = await source.inputValue();
+      expect(template).toContain('لم تُنفّذ التجربة');
+      expect(template).not.toContain('إعداد الاتصال بقاعدة الاختبار ناقص');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: local-deployment.md', exact: true }).press('Enter')]);
+      expect(readFileSync((await download.path())!, 'utf8')).toBe(template);
+      await blank.getByRole('link', { name: 'ارجع لمثال تقرير أول محاولة', exact: true }).press('Enter');
+      await expect(report.getByRole('heading')).toBeFocused();
+      await report.getByRole('link', { name: 'ارجع لخطوات تجربة التشغيل', exact: true }).press('Enter');
+      await expect(exercise.getByRole('heading', { level: 2 })).toBeFocused();
+      await exercise.getByRole('link', { name: 'تخطّ الأمثلة وافتح قالب التشغيل الفارغ', exact: true }).press('Enter');
+      await expect(blank.getByRole('heading')).toBeFocused();
+      expect(downloads).toBe(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

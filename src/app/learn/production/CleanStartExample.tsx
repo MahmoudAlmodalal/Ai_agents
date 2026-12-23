@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { CLEAN_START_CASE_INDEX_ID, CLEAN_START_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { CLEAN_START_CASE_INDEX_ID, CLEAN_START_WORKSHEET_ID, CLEAN_START_FIRST_REPORT_ID, CLEAN_START_BLANK_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -53,7 +53,7 @@ export function CleanStartExample() {
     <section className={styles.workedTrace} aria-labelledby="clean-start-title">
       <OpenDetailsFragment prefix="clean-start-" />
       <p className={styles.eyebrow}>تمرين تسليم · مثال افتراضي</p>
-      <h2 id="clean-start-title">هل يشتغل المشروع على جهاز زميلك؟</h2>
+      <h2 id="clean-start-title" tabIndex={-1} className={styles.jumpTarget}>هل يشتغل المشروع على جهاز زميلك؟</h2>
       <p>لو تطبيق الواجبات اشتغل عندك بس ما اشتغل عند زميلك، خلّيه يحكي لك عند أي خطوة وقف. هاي طريقة لتوثّق التجربة بدون افتراض إنه عنده نفس إعداداتك.</p>
       <ol className={styles.starterCards}>
         {handoffSteps.map(step => <li key={step.title}><h3>{step.title}</h3><p>{step.text}</p></li>)}
@@ -61,6 +61,8 @@ export function CleanStartExample() {
       <div className={styles.traceTakeaways}>
         <p><strong>مثال على عائق:</strong> زميلك وقف لأن تعليمات التشغيل ما ذكرت إعداد الاتصال بقاعدة الاختبار. وضّح اسم الإعداد ومكانه وإيش يعبّي محليًا، بدون رفع كلمة مرور. بعدها يعيد التجربة من نسخة نظيفة.</p>
         <p><strong>إذا ما جرّبه زميل:</strong> اكتب إنك جرّبته في بيئة نظيفة بنفسك. لا تسجّل تجربة على جهاز آخر إذا ما صارت.</p>
+        <a href={`#${CLEAN_START_FIRST_REPORT_ID}`} className={`${styles.secondary} no-print mt-2`}>شوف كيف تكتب تقرير أول محاولة تشغيل</a>
+        <a href={`#${CLEAN_START_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>تخطّ الأمثلة وافتح قالب التشغيل الفارغ</a>
       </div>
       <nav className={styles.lessonContents} aria-labelledby="clean-start-stop-point">
         <h3 id="clean-start-stop-point" className="w-full">وين وقف أول تشغيل؟</h3>
@@ -473,7 +475,29 @@ export function CleanStartExample() {
       <details className={styles.workshopHelp}>
         <summary id={CLEAN_START_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب دليل التشغيل</summary>
         <p>انسخ الحقول إلى <code dir="ltr">local-deployment.md</code> واملأها من تجربتك الفعلية.</p>
-        <MarkdownTemplateCopy practiceHref="#lab-title" id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
+        <details className={styles.releaseAnswer}>
+          <summary>القالب طويل؟ ابدأ بتقرير محاولة واحدة</summary>
+          <section className={styles.traceTakeaways} aria-labelledby={CLEAN_START_FIRST_REPORT_ID}>
+            <h3 id={CLEAN_START_FIRST_REPORT_ID} tabIndex={-1} className={styles.jumpTarget}>أول تقرير: التثبيت اكتمل والتشغيل توقّف</h3>
+            <p>خلّينا نرتّب مثال إعداد الاتصال من بداية المحاضرة. هاي نتيجة افتراضية للتوضيح، مش تشغيلًا نفّذناه. في مشروعك استبدلها بالملاحظات الفعلية، وأضف الحقول المشروطة اللي بتحتاجها.</p>
+            <dl className="mt-2 space-y-2 text-sm leading-7">
+              <div><dt className="font-bold">النسخة والدليل والمنفّذ</dt><dd>نسخة تدريبية «أ»، زميل يبدأ أول مرة من مجلد مستقل وبتعليمات النسخة نفسها. عند التطبيق سجّل معرّف النسخة الفعلي ومرجع الدليل والبيئة وإصدارات الأدوات؛ لا تكتب «زميل جرّبها» إذا جرّبتها أنت.</dd></div>
+              <div><dt className="font-bold">التثبيت</dt><dd>في المثال، خطوة تثبيت الاعتماديات اكتملت بحسب سجلها. هل كانت الحزم من تنزيل جديد أو ذاكرة مؤقتة؟ غير متحقّق منه؛ مجلد جديد لحاله ما بيثبت مصدر الحزم.</dd></div>
+              <div><dt className="font-bold">أول عائق</dt><dd>عند بدء التطبيق ظهر إن إعداد الاتصال بقاعدة الاختبار ناقص، وما وصل الزميل لفتح الصفحة. سجّل الخطوة ورسالة الخطأ المنقَّحة واسم الإعداد فقط، بدون كلمة مرور أو ملف إعدادات كامل.</dd></div>
+              <div><dt className="font-bold">شو بقي لم يُفحص؟</dt><dd>فتح الصفحة، تهيئة قاعدة اختبار جديدة، إضافة واجب اصطناعي وقراءة قيمته، وبقاؤه بعد إعادة تشغيل الخدمة. كلها لم تُنفّذ في مثالنا، فلا تحسبها فاشلة أو ناجحة لأن بدء التطبيق توقف.</dd></div>
+              <div><dt className="font-bold">الخطوة التالية والدليل</dt><dd>وضّح في دليل النسخة أين يضبط الزميل الاتصال بقاعدة اختبار مستقلة ومصرّح بها. أعد المحاولة من الدليل وحده وسجّل مرجعها منفصلًا. الإعادة لم تُنفّذ في المثال.</dd></div>
+              <div><dt className="font-bold">حدود التقرير</dt><dd>لو المشروع لا يستخدم حاويات، سجّل فحص هوية حاوية «لا ينطبق». أما إذا كان الحفظ بالخادم مطلوبًا، فبقاؤه بعد إعادة التشغيل «لم يُفحص». لا تخفِ فحصًا مطلوبًا بعبارة لا ينطبق.</dd></div>
+            </dl>
+            <p className="mt-2">احتفظ بتقرير المحاولة الأولى حتى لو نجحت الإعادة. لا تمسح قاعدة موجودة أو تستخدم بيانات حقيقية لتجاوز العائق. تقرير البداية مش شهادة جاهزية للنشر.</p>
+            <a href={`#${CLEAN_START_BLANK_ID}`} className={styles.secondary}>ابدأ تقرير مشروعك في القالب الفارغ</a>
+            <a href="#clean-start-title" className={styles.secondary}>ارجع لخطوات تجربة التشغيل</a>
+          </section>
+        </details>
+        <section className={styles.traceTakeaways} aria-labelledby={CLEAN_START_BLANK_ID}>
+          <h3 id={CLEAN_START_BLANK_ID} tabIndex={-1} className={styles.jumpTarget}>نص قالب دليل التشغيل الفارغ</h3>
+          <MarkdownTemplateCopy practiceHref="#lab-title" id="clean-start-template" template={PRODUCTION_WORKSHEET_TEXT[17]} filename="local-deployment.md" />
+          <a href={`#${CLEAN_START_FIRST_REPORT_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لمثال تقرير أول محاولة</a>
+        </section>
         <nav className={`${styles.traceTakeaways} no-print mt-3`} aria-label="أمثلة فحص حزمة التسليم">
           <p>إذا بتسلّم حزمة، افصل فحص تشغيل النسخة المسلّمة عن فحص الملفات المسموح بمشاركتها.</p>
           <div className={styles.actions}>
