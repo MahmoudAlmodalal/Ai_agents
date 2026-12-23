@@ -2293,3 +2293,65 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('extracted lessons have their own authored example index with native returns and no fictitious interactive targets', async ({ page, browser }, testInfo) => {
+  await page.goto('/dashboard');
+  const [archive] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'تنزيل مواد المسار فقط', exact: true }).click(),
+  ]);
+  const root = testInfo.outputPath('authored examples archive');
+  const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await archive.path(), root], { encoding: 'utf8' });
+  expect(extracted.status, extracted.stderr).toBe(0);
+  const context = await browser.newContext({ offline: true, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const reader = await context.newPage();
+    const requests: string[] = [];
+    reader.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
+    const lesson = (slug: string) => pathToFileURL(`${root}/course/topics/${slug}/lesson.html`).href;
+    const cases = [
+      ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title']],
+      ['postgresql-database-setup', ['postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
+      ['react-components-state', ['react-search-response-order', 'react-first-html-example', 'react-shortcut-readiness']],
+    ] as const;
+    for (const [slug, ids] of cases) {
+      const file = lesson(slug);
+      await reader.goto(file);
+      const index = reader.getByRole('complementary', { name: `أمثلة وتمارين مرفقة (${ids.length})` });
+      const nav = index.getByRole('navigation', { name: 'أمثلة هذا الملف' });
+      await expect(nav.getByRole('link')).toHaveCount(ids.length);
+      await expect(index).toContainText('فتح الرابط لا يشغّل كودًا أو يحفظ موضع القراءة');
+      const links = await nav.getByRole('link').evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+      expect(links).toEqual(ids.map(id => '#' + id));
+      for (const id of ids) {
+        const link = nav.locator(`#archive-example-link-${id}`);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await link.press('Enter');
+        await expect(reader).toHaveURL(file + '#' + id);
+        const heading = reader.locator('#' + id);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        if (slug === 'srs' || id === 'migration-unique-local-lab') {
+          const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
+          expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          await back.press('Enter');
+          await expect(reader).toHaveURL(file + '#archive-example-link-' + id);
+          await expect(link).toBeFocused();
+          await expect(link).toBeInViewport();
+        } else {
+          await reader.getByRole('link', { name: 'ارجع لفهرس أمثلة هذا الملف', exact: true }).press('Enter');
+          await expect(reader).toHaveURL(file + '#archive-example-index');
+          await expect(index.getByRole('heading')).toBeFocused();
+        }
+      }
+      expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await reader.emulateMedia({ media: 'print' });
+      await expect(index).toBeHidden();
+      await expect(reader.locator('#' + ids[0])).toBeVisible();
+      await reader.emulateMedia({ media: 'screen' });
+    }
+    expect(requests).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});

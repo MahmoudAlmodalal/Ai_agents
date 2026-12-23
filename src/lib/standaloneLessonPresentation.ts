@@ -28,6 +28,9 @@ export const standaloneLessonCss = `
   .archive-adjacent { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; }
   .archive-adjacent a { display: block; min-block-size: 44px; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); }
   .archive-group-return { margin-block-start: .75rem; }
+  .archive-example-return { display: inline-flex; align-items: center; min-block-size: 44px; padding: .25rem .5rem; }
+  .archive-example-index :is(a, h2):target { outline: 2px solid var(--accent); outline-offset: .2rem; }
+
   .archive-adjacent span { display: block; font-size: .85rem; color: var(--muted); }
   .archive-lesson-header p, .archive-copy-note { color: var(--muted); }
   .archive-label, .stage-tag, .step-pill {
@@ -80,7 +83,7 @@ export const standaloneLessonCss = `
     main { max-inline-size: none; padding: 0; }
     table:has(tr > :nth-child(4)) { min-inline-size: 100%; }
     pre, pre code { white-space: pre-wrap !important; overflow-wrap: anywhere !important; }
-    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction { display: none; }
+    .archive-copy-note, .archive-adjacent, .archive-keyboard-copy, .archive-code-wrap, .archive-copy-direction, .archive-example-index, .archive-example-return { display: none; }
   }
 `;
 

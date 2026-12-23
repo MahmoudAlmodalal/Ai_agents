@@ -13,6 +13,7 @@ import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
+import { authoredHeadingSections } from './readerPlace';
 
 const topic = getAllTopics().find((item) => item.slug === 'user-flow-modeling')!;
 
@@ -528,4 +529,29 @@ test('the coherent agent task review is packaged only with all three source labs
   assert.equal(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedAgentTaskReview, null);
   assert.ok(!readTextFile(partial, 'index.html').includes(path));
   assert.ok(AGENT_TASK_REVIEW_TEXT.indexOf('## مفتاح المراجعة') > AGENT_TASK_REVIEW_TEXT.indexOf(AGENT_TASK_REVIEW_STEPS[2].question));
+});
+
+test('extracted example indexes address only authored headings in each shipped file', () => {
+  const all = getAllTopics();
+  const topics = all.filter(item => ['srs', 'react-components-state', 'postgresql-database-setup'].includes(item.slug));
+  const archive = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  for (const topic of topics) {
+    const html = readTextFile(archive, `course/topics/${topic.slug}/lesson.html`);
+    const expected = authoredHeadingSections(topic.htmlContent).map(([id]) => id);
+    const targets = [...html.matchAll(/id="archive-example-link-([a-z0-9_-]+)" href="#([a-z0-9_-]+)"/g)];
+    assert.deepEqual(targets.map(match => match[1]), expected);
+    assert.deepEqual(targets.map(match => match[2]), expected);
+    for (const id of expected) {
+      assert.equal([...html.matchAll(new RegExp('id="' + id + '"', 'g'))].length, 1);
+      assert.match(html, new RegExp('<h[34][^>]*id="' + id + '"[^>]*tabindex="-1"'));
+    }
+    if (topic.slug === 'srs') assert.match(html, /href="#archive-example-link-srs-trace-evidence-title">ارجع لنفس المثال/);
+    if (topic.slug === 'postgresql-database-setup') assert.match(html, /href="#archive-example-link-migration-unique-local-lab">ارجع لنفس المثال/);
+    if (topic.slug === 'react-components-state') assert.doesNotMatch(html, /id="archive-example-link-react-search-practice"/);
+  }
+  const srs = topics.find(item => item.slug === 'srs')!;
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [{
+    ...srs, htmlContent: '<h3 id="dup">one</h3><div id="dup">two</div><h4>No stable ID</h4>',
+  }], [], [], []);
+  assert.doesNotMatch(readTextFile(partial, 'course/topics/srs/lesson.html'), /id="archive-example-index"/);
 });

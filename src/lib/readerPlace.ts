@@ -20,31 +20,44 @@ export function readerSectionsForTopic(
   return sections;
 }
 
-export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
-  const sections = readerSectionsForTopic(topic, hasLearningActivities);
+/** The actual stable, unique headings in authored HTML, excluding reader-only UI. */
+export function authoredHeadingSections(html: string): ReaderSection[] {
+  const sections: ReaderSection[] = [];
   const idCounts = new Map<string, number>();
-  for (const match of topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi)) {
+  for (const match of html.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi)) {
     const id = match[2];
     idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
   }
-  // Only authored h3/h4 IDs, never generated offsets or section titles that can drift.
-  for (const match of topic.htmlContent.matchAll(/<h([34])\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\2[^>]*>([\s\S]*?)<\/h\1\s*>/gi)) {
+  // Never generate destinations from offsets or titles that can drift.
+  for (const match of html.matchAll(/<h([34])\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\2[^>]*>([\s\S]*?)<\/h\1\s*>/gi)) {
     const [, , , id, content] = match;
     const label = stripHtml(content);
     if (label && idCounts.get(id) === 1 && !id.startsWith('reader-')) sections.push([id, label]);
   }
-  if (topic.slug === 'react-components-state' && !idCounts.has(REACT_SEARCH_PRACTICE[0])) {
+  return sections;
+}
+
+export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: boolean): ReaderSection[] {
+  const sections = [...readerSectionsForTopic(topic, hasLearningActivities), ...authoredHeadingSections(topic.htmlContent)];
+  if (topic.slug === 'react-components-state' && !Array.from(topic.htmlContent.matchAll(/\sid=(["'])([a-z][a-z0-9_-]*)\1/gi)).some(match => match[2] === REACT_SEARCH_PRACTICE[0])) {
     sections.push(REACT_SEARCH_PRACTICE);
   }
   return sections;
+}
+
+/** Make only actual indexed headings native, focusable fragment targets. */
+export function focusReaderHeadings(html: string, sections: readonly ReaderSection[]) {
+  const targets = new Set(sections.map(([id]) => id));
+  if (targets.size === 0) return html;
+  return html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
+    targets.has(id) && !/\stabindex\s*=/i.test(tag) ? tag.slice(0, -1) + ' tabindex="-1">' : tag);
 }
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string) {
   const targets = new Set(sections.map(([id]) => id));
   if (targets.size === 0) return html;
-  const headings = html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
-    targets.has(id) && !/\stabindex\s*=/i.test(tag) ? tag.slice(0, -1) + ' tabindex="-1">' : tag);
+  const headings = focusReaderHeadings(html, sections);
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;

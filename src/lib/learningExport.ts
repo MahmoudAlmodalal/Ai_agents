@@ -1,5 +1,6 @@
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
+import { authoredHeadingSections, focusReaderHeadings } from '@/src/lib/readerPlace';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
@@ -141,16 +142,26 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     </aside>` : '';
   const localDraftLink = (id: string) => `../../../${draftReaderPath}#${encodeURIComponent(id)}`;
   const lab = includedLocalLabs([topic])[0];
-  // A fragment in an extracted local file should land on a focusable heading.
-  let authoredMarkup = lab ? topic.htmlContent.replace(
-    new RegExp(`(<h[34]\\b[^>]*\\sid="${lab.anchor}"[^>]*)(>)`),
-    (tag, opening, ending) => /\stabindex\s*=/.test(opening) ? tag : opening + ' tabindex="-1"' + ending,
-  ) : topic.htmlContent;
+  // Index only headings actually shipped as authored HTML; reader-only
+  // interactive widgets (such as the React search simulation) are excluded.
+  const exampleSections = authoredHeadingSections(topic.htmlContent);
+  const exampleIds = new Set(exampleSections.map(([id]) => id));
+  const entryId = (id: string) => `archive-example-link-${id}`;
+  const returnToExample = (id: string) => `<a class="archive-example-return" href="#${escapeHtmlAttribute(entryId(id))}">ارجع لنفس المثال في فهرس هذا الملف</a>`;
+  const examples = exampleSections.length ? `<aside class="archive-example-index" aria-labelledby="archive-example-index">
+<h2 id="archive-example-index" tabindex="-1">أمثلة وتمارين مرفقة (${exampleSections.length})</h2>
+<p>هاي روابط داخل نفس الملف المحلي. اختَر مثالًا واقرأ الشرح؛ فتح الرابط لا يشغّل كودًا أو يحفظ موضع القراءة.</p>
+<nav class="archive-adjacent" aria-label="أمثلة هذا الملف">${exampleSections.map(([id, name]) =>
+    `<a id="${escapeHtmlAttribute(entryId(id))}" href="#${escapeHtmlAttribute(id)}">${escapeHtmlText(name)}</a>`).join('')}</nav></aside>` : '';
+  const exampleFooter = exampleSections.length ? '<a class="archive-example-return" href="#archive-example-index">ارجع لفهرس أمثلة هذا الملف</a>' : '';
+  let authoredMarkup = focusReaderHeadings(topic.htmlContent, exampleSections);
   if (lab) {
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}</nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>`);
+      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}</nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>${exampleIds.has(lab.anchor) ? returnToExample(lab.anchor) : ''}`);
   }
+  authoredMarkup = authoredMarkup.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g,
+    (slot, id: string) => exampleIds.has(id) ? returnToExample(id) : slot);
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,
       (original, lead, start, id, tail) => projectDraftResources.some(draft => draft.id === id)
@@ -159,7 +170,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const related = projectDraftResources.filter(draft => draft.topic === topic.slug);
   const drafts = related.length ? `<aside aria-label="مسودات الدرس في الحزمة"><ul>${related.map(draft =>
     `<li><a href="${localDraftLink(draft.id)}">اقرأ مسودة ${escapeHtmlText(draft.title)} من الحزمة</a></li>`).join('')}</ul></aside>` : '';
-  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${diagramSources}${drafts}<article>${content}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
+  return `<!doctype html>\n<html lang="ar" dir="rtl">\n<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtmlAttribute(topic.title)}</title><style>${standaloneLessonCss}</style></head>\n<body><main><header class="archive-lesson-header"><span class="archive-label">درس من الحزمة المحلية</span><h1>${escapeHtmlText(topic.title)}</h1><p>${escapeHtmlText(topic.summary)}</p></header>${examples}${diagramSources}${drafts}<article>${content}${exampleFooter}</article>${navigation}${groupLink}</main></body>\n</html>\n`;
 }
 
 function approvalSummary(approval: TopicLearningContent['quiz']['scoringPolicy']['approval']) {

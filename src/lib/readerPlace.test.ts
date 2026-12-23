@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '../data/localLabs';
 import { getAllTopics } from './topicRegistry';
-import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, withReaderHeadingTargets, type ReaderSection } from './readerPlace';
+import { authoredHeadingSections, readReaderPlace, readerPlaceKey, readerPlacesForTopic, withReaderHeadingTargets, type ReaderSection } from './readerPlace';
 
 const sections = [
   ['reader-explanation', 'الشرح الكامل'],
@@ -37,6 +37,7 @@ test('authored reading places keep only stable unique headings and leave the ord
   const result = readerPlacesForTopic(custom, true);
   assert.ok(result.some(([id]) => id === 'reader-explanation'));
   assert.deepEqual(result.filter(([id]) => !id.startsWith('reader-')), [['evidence-example', 'مثال API & قاعدة']]);
+  assert.deepEqual(authoredHeadingSections(custom.htmlContent), [['evidence-example', 'مثال API & قاعدة']]);
   assert.ok(!result.some(([id]) => id === 'reader-glossary-title' || id === 'dup'));
 });
 
@@ -49,6 +50,8 @@ test('the separately rendered React exercise is offered only for its own lesson'
   }
   const exercise = ['react-search-practice', 'جرّب توصل ردود البحث بترتيب مختلف'];
   assert.deepEqual(sections('react-components-state').filter(([id]) => id === exercise[0]), [exercise]);
+  const react = topics.find(item => item.slug === 'react-components-state')!;
+  assert.ok(!authoredHeadingSections(react.htmlContent).some(([id]) => id === exercise[0]));
   assert.ok(!sections('tailwind-css-responsive').some(([id]) => id === exercise[0]));
 });
 
