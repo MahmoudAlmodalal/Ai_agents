@@ -608,8 +608,9 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
               </a>
             )}
             {topicsWithSavedChecklist.has(topic.slug) && (
-              <a href={`#dashboard-saved-checklist-${topic.slug}`} aria-label={`اعرض اختيارات القائمة المحفوظة: ${topic.title}`}
-                className={storageStatusLinkClass}>اعرض اختيارات القائمة المحفوظة</a>
+              <a id={`dashboard-visit-checklist-${topic.slug}`} href={`#dashboard-saved-checklist-${topic.slug}`}
+                aria-label={`اعرض اختيارات القائمة المحفوظة: ${topic.title}`}
+                className={`scroll-mt-28 ${storageStatusLinkClass}`}>اعرض اختيارات القائمة المحفوظة</a>
             )}
             {recentAssessmentSlugs.has(topic.slug) && (
               <a id={`dashboard-visit-assessment-${topic.slug}`} href={`#dashboard-saved-assessment-${topic.slug}`}
@@ -687,7 +688,13 @@ export function DashboardExperience({ topics, prompts }: { topics: DashboardTopi
             {entry.kind === 'application-checklist' ? <ul className="mt-3 space-y-1 text-sm leading-6">{entry.selectedItems.map((item) => <li key={item} className="flex gap-2"><span aria-hidden="true">✓</span><span>{item}</span></li>)}</ul> : <ul className="mt-3 space-y-1 text-sm leading-6">{entry.historicalStates?.map((item) => <li key={item.item} className="flex gap-2"><span aria-hidden="true">{item.selected ? '✓' : '○'}</span><span>{item.item}</span></li>)}</ul>}
             {entry.sessionOnlyChanges?.length ? <p className="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">تغييرات جلسة غير مؤكدة الحفظ: {entry.sessionOnlyChanges.map(({ item, checked }) => `${checked ? 'تحديد' : 'إلغاء التحديد'} — ${item}`).join('؛ ')}</p> : null}
             <p className="mt-2 text-xs text-[var(--text-muted)]">{entry.kind === 'application-checklist' ? `${entry.selectedItems.length} اختيار ذاتي ظاهر` : 'حالة العناصر القديمة كما خُزنت؛ لا يوجد تاريخ زمني.'} · {describeStorage(entry.storageStatus)}{entry.sessionOnly ? ' · توجد تغييرات في الذاكرة فقط' : ''}</p>
-            {topic && topic.checklist.length > 0 && entry.kind === 'application-checklist' && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.checklist} label="افتح قائمة التحقق" />}
+            <div className="flex flex-wrap gap-x-3">
+              {hasSavedShortcut && topic && validRecent.some(visit => visit.slug === topic.slug) && (
+                <a href={`#dashboard-visit-checklist-${topic.slug}`} aria-label={`ارجع لاختصار قائمة التحقق في الزيارات: ${topic.title}`}
+                  className={storageStatusLinkClass}>ارجع لاختصار الزيارة</a>
+              )}
+              {topic && topic.checklist.length > 0 && entry.kind === 'application-checklist' && <ReaderActivityLink topic={topic} anchor={READER_ANCHORS.checklist} label="افتح قائمة التحقق" />}
+            </div>
           </li>;
         })}</ul> : <p className="rounded-xl bg-[var(--bg-card-subtle)] p-4 text-sm leading-6 text-[var(--text-muted)]">{emptyRecords(snapshot.checklist.storageStatus, snapshot.checklist.unresolvedHistoricalKeys.length ? 'في عناصر قديمة محفوظة، بس ما قدرنا نربطها بقائمة تحقق حالية.' : 'لا توجد اختيارات قائمة تحقق مسجلة.', 'تعذرت قراءة بيانات القوائم كاملة؛ لا يمكن تأكيد عدم وجود سجل.')}</p>}
         {snapshot.checklist.unresolvedHistoricalKeys.length > 0 && <div className="mt-3 rounded-xl border border-amber-300 p-3 text-xs leading-6 text-amber-900 dark:border-amber-800 dark:text-amber-200"><strong>مفاتيح قديمة غير محسومة:</strong> {snapshot.checklist.unresolvedHistoricalKeys.length} عنصرًا. حُفظت دون إسنادها إلى موضوع.</div>}

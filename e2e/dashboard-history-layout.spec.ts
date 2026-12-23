@@ -270,8 +270,30 @@ test('a recent visit jumps to the matching saved checklist, not to old marks or 
   await expect(exact).toBeInViewport();
   await expect(exact).toContainText('قائمة الموضوع الحالية');
   await expect(exact).toContainText('1 اختيار ذاتي ظاهر');
+  const returns = records.getByRole('link', { name: /^ارجع لاختصار قائمة التحقق في الزيارات:/ });
+  await expect(returns).toHaveCount(1);
+  const back = exact.getByRole('link', { name: /^ارجع لاختصار قائمة التحقق في الزيارات:/ });
+  await expect(back).toHaveAttribute('href', '#dashboard-visit-checklist-' + slug);
+  expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await back.press('Enter');
+  await expect(page).toHaveURL('/dashboard#dashboard-visit-checklist-' + slug);
+  await expect(shortcuts).toBeFocused();
+  await expect(shortcuts).toBeInViewport();
+  await expect.poll(() => shortcuts.evaluate(el => el.getBoundingClientRect().top >=
+    (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+  )).toBe(true);
+  await shortcuts.press('Enter');
+  await expect(exact).toBeFocused();
   expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [currentKey, legacy])).toEqual(before);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+
+  // Simulate an empty recent-visit history in this synthetic browser profile only.
+  await page.evaluate(() => localStorage.removeItem('engineering_guide_recently_viewed'));
+  await page.reload();
+  await expect(exact).toContainText('1 اختيار ذاتي ظاهر');
+  await expect(shortcuts).toHaveCount(0);
+  await expect(returns).toHaveCount(0);
+  expect(await page.evaluate(keys => keys.map(key => localStorage.getItem(key)), [currentKey, legacy])).toEqual(before);
 });
 
 test('only the newest attempt links back to its exact recent-visit shortcut without writing an attempt', async ({ page }) => {
