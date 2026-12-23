@@ -3,7 +3,7 @@ import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/st
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
-import { includedLocalLabs } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -63,6 +63,7 @@ function escapeHtmlText(text: string) {
 }
 
 const draftReaderPath = 'resources/project-drafts/read.html';
+const localLabLogResource = { filename: LOCAL_LAB_LOG_FILENAME, path: `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}` };
 const portfolioEvidenceResource = {
   filename: PORTFOLIO_SHEET_FILENAME,
   path: `resources/portfolio/${PORTFOLIO_SHEET_FILENAME}`,
@@ -437,6 +438,8 @@ function buildCourseMaterialContents(
   const files: ZipArchiveFile[] = [];
   const groupByTopic = new Map(groups.flatMap(group => group.topics.map(topic => [topic.slug, group] as const)));
   const includedTopics = new Map(topics.map(topic => [topic.slug, topic]));
+  const labs = includedLocalLabs(topics);
+  if (labs.length) files.push({ path: localLabLogResource.path, contents: LOCAL_LAB_LOG });
   for (const [index, topic] of topics.entries()) {
     files.push({
       path: `course/topics/${topic.slug}/lesson.html`,
@@ -547,7 +550,8 @@ function buildCourseMaterialContents(
     includedProjectDrafts: projectDraftResources.map(draft => ({
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
     })),
-    includedLocalLabExamples: includedLocalLabs(topics).map(lab => ({ topicSlug: lab.slug, title: lab.name, path: lab.path, anchor: lab.anchor, source: "inside-included-lesson" })),
+    includedLocalLabWorksheet: labs.length ? localLabLogResource : null,
+    includedLocalLabExamples: labs.map(lab => ({ topicSlug: lab.slug, title: lab.name, path: lab.path, anchor: lab.anchor, source: "inside-included-lesson" })),
     includedProductionWorksheets: productionWorksheetResources,
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
@@ -683,6 +687,12 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
 <p><strong>شو تقيس:</strong> ${escapeHtmlText(lab.evidence)}</p>
 <p><strong>حدود الدليل:</strong> ${escapeHtmlText(lab.limit)}</p></div>
 </li>`).join('')}</ul>
+<aside aria-labelledby="archive-lab-log-title">
+<h3 id="archive-lab-log-title">سجّل دليل مختبر واحد</h3>
+<p>قالب تدريبي فارغ؛ انسخ الملف لكل تشغيل وسجّل توقعاتك والمخرجات الفعلية والحدود. ليس تقرير مشروعك أو سجلًا شخصيًا من المتصفح.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(localLabLogResource.path)}">افتح سجل المختبر المرفق: <bdi dir="ltr">${escapeHtmlText(localLabLogResource.filename)}</bdi></a>
+<details><summary>اقرأ القالب قبل فتح الملف</summary><pre tabindex="0" dir="auto" aria-label="نص سجل المختبر الفارغ">${escapeHtmlText(LOCAL_LAB_LOG)}</pre></details>
+</aside>
 </section>` : ''}
 <section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
 <p>اضغط عنوان الدرس عشان تقرأ الشرح. «ملخص Markdown» يفتح ملفًا نصيًا فيه الهدف وخطوات التطبيق والمخرجات، مش الشرح الكامل أو سجلاتك.</p>
@@ -728,7 +738,7 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
-        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.'] : []),
+        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة. قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',

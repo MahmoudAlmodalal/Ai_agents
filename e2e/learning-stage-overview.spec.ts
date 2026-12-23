@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 const targetGroups = [
   ['01', '01', '01–06'],
@@ -649,7 +651,7 @@ for (const javaScriptEnabled of [true, false]) {
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
       const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (7)' });
-      await expect(directory.getByRole('heading')).toBeFocused();
+      await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
       const labs = [
@@ -690,3 +692,34 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('the blank local lab evidence worksheet can be previewed and downloaded without scripts', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    await page.goto('/learn#learn-local-labs');
+    const log = page.getByRole('complementary', { name: 'سجّل دليل مختبر واحد' });
+    const download = log.getByRole('link', { name: `تنزيل سجل المختبر الفارغ: ${LOCAL_LAB_LOG_FILENAME}` });
+    await expect(download).toHaveAccessibleDescription(/مش تقرير مشروعك الحقيقي/);
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(download).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
+    const toggle = log.locator('summary');
+    const preview = log.getByLabel('نص سجل المختبر الفارغ');
+    await expect(preview).toBeHidden();
+    await toggle.press('Enter');
+    await expect(toggle).toBeFocused();
+    await expect(preview).toBeVisible();
+    expect(await preview.textContent()).toBe(LOCAL_LAB_LOG);
+    expect(downloads).toBe(0);
+    const [file] = await Promise.all([page.waitForEvent('download'), download.press('Enter')]);
+    expect(file.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
+    expect(readFileSync((await file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
+    expect(downloads).toBe(1);
+    await expect(page).toHaveURL('/learn#learn-local-labs');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

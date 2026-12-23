@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
+import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -369,6 +370,10 @@ test.describe('Learner dashboard and export', () => {
       ['project-operations-runbook', 'operations-restore-local-lab', 'backup.backup(restored)'],
     ] as const;
     expect(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug)).toEqual(localLabs.map(lab => lab[0]));
+    const labLogPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;
+    expect(availability.includedLocalLabWorksheet).toEqual({ filename: LOCAL_LAB_LOG_FILENAME, path: labLogPath });
+    expect(publicFiles.get(labLogPath)).toBe(LOCAL_LAB_LOG);
+    expect(personalFiles.get(labLogPath)).toBe(LOCAL_LAB_LOG);
     expect([...publicFiles.keys()].filter(path => /\.(sh|py|mjs)$/.test(path))).toHaveLength(0);
     for (const [slug, anchor] of localLabs) {
       const path = `course/topics/${slug}/lesson.html`;
@@ -376,7 +381,7 @@ test.describe('Learner dashboard and export', () => {
       expect(personalFiles.get(path)).not.toContain('index.html#archive-lab-');
     }
     // Open the selectively extracted public files like a learner, without the app server.
-    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, ...localLabs.map(([slug]) => `course/topics/${slug}/lesson.html`)])) {
+    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, ...localLabs.map(([slug]) => `course/topics/${slug}/lesson.html`)])) {
       const destination = testInfo.outputPath('opened-materials', file);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, publicFiles.get(file)!, 'utf8');
@@ -386,8 +391,15 @@ test.describe('Learner dashboard and export', () => {
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
     const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (7)', exact: true });
-    await expect(labDirectory.getByRole('heading')).toBeFocused();
+    await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
+    const labLog = labDirectory.getByRole('complementary', { name: 'سجّل دليل مختبر واحد' });
+    await expect(labLog.getByRole('link', { name: `افتح سجل المختبر المرفق: ${LOCAL_LAB_LOG_FILENAME}` })).toHaveAttribute('href', './' + labLogPath);
+    await expect(labLog.locator('pre')).toBeHidden();
+    await labLog.locator('summary').press('Enter');
+    await expect(labLog.locator('pre')).toBeVisible();
+    expect(await labLog.locator('pre').textContent()).toBe(readFileSync(testInfo.outputPath('opened-materials', labLogPath), 'utf8'));
+    expect(await labLog.locator('pre').textContent()).toBe(LOCAL_LAB_LOG);
     for (const [slug, anchor, snippet] of localLabs) {
       const link = labDirectory.locator(`#archive-lab-${slug}`);
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

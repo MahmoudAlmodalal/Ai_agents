@@ -20,7 +20,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { LOCAL_LABS as localLabs } from '@/src/data/localLabs';
+import { LOCAL_LABS as localLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -227,6 +227,19 @@ export default function LearnOverviewPage() {
             })}
           </ul>
           <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">بعد التشغيل سجّل المخرجات اللي ظهرت عندك. نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي. استخدم زرّ رجوع المتصفح للرجوع للفهرس بعد قراءة المختبر.</p>
+          <aside aria-labelledby="learn-local-lab-log-title" className="mt-4 rounded-xl border border-[var(--border-color)] p-3">
+            <h3 id="learn-local-lab-log-title" className="text-sm font-bold text-[var(--text-main)]">سجّل دليل مختبر واحد</h3>
+            <p id="learn-local-lab-log-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملف تدريب فارغ للتوقعات والمخرجات الفعلية والحدود. نزّل نسخة لكل تجربة واحتفظ بالسابقة عند إعادة المحاولة. مش تقرير مشروعك الحقيقي ومش سجل محفوظ في الموقع.</p>
+            <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LOCAL_LAB_LOG)}`} download={LOCAL_LAB_LOG_FILENAME}
+              aria-label={`تنزيل سجل المختبر الفارغ: ${LOCAL_LAB_LOG_FILENAME}`} aria-describedby="learn-local-lab-log-help"
+              className="mt-1 inline-flex min-h-[44px] items-center gap-2 rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              نزّل سجل المختبر الفارغ <bdi dir="ltr" className="[overflow-wrap:anywhere]"><code>{LOCAL_LAB_LOG_FILENAME}</code></bdi>
+            </a>
+            <details className="mt-2 rounded-lg border border-[var(--border-color)] px-3">
+              <summary className="min-h-[44px] cursor-pointer py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقرأ القالب قبل التنزيل</summary>
+              <pre dir="auto" tabIndex={0} aria-label="نص سجل المختبر الفارغ" className="mb-3 whitespace-pre-wrap [overflow-wrap:anywhere] text-xs leading-6">{LOCAL_LAB_LOG}</pre>
+            </details>
+          </aside>
           <a href="#learn-local-labs-jump" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لاختصار المختبرات</a>
         </section>
 

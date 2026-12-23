@@ -10,6 +10,7 @@ import { PRODUCTION_WORKSHEETS } from './productionAnchors';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { AUTHORED_PROJECT_DRAFTS } from '@/src/data/projectStarterDrafts';
 import { REFERENCE_TEMPLATES } from '@/src/data/reference-templates';
+import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
 
 const topic = getAllTopics().find((item) => item.slug === 'user-flow-modeling')!;
 
@@ -442,6 +443,12 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.ok(!materials.some(file => /\.(sh|py|mjs)$/.test(file.path)));
   const availability = JSON.parse(readTextFile(materials, 'resources/availability-manifest.json'));
   assert.deepEqual(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug), [git.slug, python.slug]);
+  const worksheetPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;
+  assert.deepEqual(availability.includedLocalLabWorksheet, { filename: LOCAL_LAB_LOG_FILENAME, path: worksheetPath });
+  assert.equal(readTextFile(materials, worksheetPath), LOCAL_LAB_LOG);
+  assert.match(LOCAL_LAB_LOG, /حالة التنفيذ: لم يُنفّذ/);
+  assert.match(LOCAL_LAB_LOG, /المخرجات الفعلية: \[اتركها فارغة/);
+  assert.ok(index.includes(`href="./${worksheetPath}"`));
   for (const lab of availability.includedLocalLabExamples) {
     assert.equal(lab.source, 'inside-included-lesson');
     assert.ok(materials.some(file => file.path === lab.path));
@@ -450,9 +457,13 @@ test('local lab indexes only reference included authored lesson targets, not sta
     { ...python, htmlContent: python.htmlContent.replace('id="python-type-hints-lab"', 'id="removed-lab-target"') },
   ], [], [], []);
   assert.doesNotMatch(readTextFile(partial, 'index.html'), /archive-local-labs/);
-  assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedLocalLabExamples, []);
+  const partialAvailability = JSON.parse(readTextFile(partial, 'resources/availability-manifest.json'));
+  assert.deepEqual(partialAvailability.includedLocalLabExamples, []);
+  assert.equal(partialAvailability.includedLocalLabWorksheet, null);
+  assert.ok(!partial.some(file => file.path === worksheetPath));
   const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
   assert.ok(!personal.some(file => file.path === 'index.html'));
   assert.doesNotMatch(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html'), /index\.html#archive-lab-/);
   assert.equal(JSON.parse(readTextFile(personal, 'resources/availability-manifest.json')).includedLocalLabExamples.length, 1);
+  assert.equal(readTextFile(personal, worksheetPath), LOCAL_LAB_LOG);
 });
