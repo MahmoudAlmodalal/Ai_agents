@@ -1,5 +1,5 @@
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { DEMO_CASE_STUDY_ID, DEMO_EXAMPLES_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
+import { DEMO_CASE_STUDY_ID, DEMO_FIRST_CARD_ID, DEMO_BLANK_ID, DEMO_EXAMPLES_ID, DEMO_FINAL_PAGE_NUMBER_ID, DEMO_STATUS_WITHOUT_COLOR_ID, QA_STUB_EXAMPLE_ID, RELEASE_FLAG_EXAMPLE_ID } from '@/src/lib/productionAnchors';
 import { DEMO_TIME_RANGES } from '@/src/lib/demoTiming';
 import { DemoRehearsalTimer } from './DemoRehearsalTimer';
 import { productionLessonPath } from '@/src/data/productionTrack';
@@ -78,6 +78,8 @@ export function ThreeMinuteDemo() {
         <div className={styles.actions}>
           <a href={`${productionLessonPath(15)}#test-level-title`} className={styles.secondary}>تمرين اختيار نوع الاختبار</a>
           <a href="/learn/production#portfolio-evidence" className={styles.secondary}>افتح قالب أدلة ملف الإنجاز</a>
+          <a href={`#${DEMO_FIRST_CARD_ID}`} className={`${styles.secondary} no-print`}>شوف كيف تكتب أول ملخّص عرض</a>
+          <a href={`#${DEMO_BLANK_ID}`} className={`${styles.secondary} no-print`}>تخطّ الأمثلة وافتح قالب العرض الفارغ</a>
         </div>
       </div>
       {demoCaseGroups.map(group => group.cases.map(([id]) => <OpenDetailsFragment key={id} prefix={id} />))}
@@ -119,6 +121,7 @@ export function ThreeMinuteDemo() {
         </section>
         <a href="#demo-viewer-scope" className={`${styles.secondary} mt-2`}>افتح مثال شاشة المشاهد</a>
         <a href={`#${DEMO_CASE_STUDY_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق ما لم يُعرض</a>
+        <a href={`#${DEMO_FIRST_CARD_ID}`} className={`${styles.secondary} no-print mt-2`}>راجع الملخّص بعد انتهاء وقت العرض</a>
         <DemoExampleReturn caseId="demo-planned-not-shown" />
       </details>
       <details className={styles.releaseAnswer}>

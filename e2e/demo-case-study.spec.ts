@@ -71,7 +71,12 @@ test('without JavaScript the demo worksheet downloads blank and its contribution
     const summary = page.locator('#demo-case-study-worksheet');
     await summary.press('Enter');
     await page.keyboard.press('Tab');
-    const field = summary.locator('..').getByRole('textbox', { name: 'قالب Markdown' });
+    const panel = summary.locator('..');
+    await expect(panel.getByText('القالب طويل؟ ابدأ بملخّص رحلة واحدة', { exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(panel.getByText('اقرأ القالب كاملًا على الصفحة', { exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
     await expect(field).toBeFocused();
     await expect(field).toHaveValue(/لم يُعرض بعد/);
     await expect(field).toHaveAttribute('readonly', '');
@@ -194,7 +199,7 @@ test('the demo timeline remains readable when the optional timer cannot run with
     const rehearsal = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
     await expect(rehearsal).toContainText('المؤقّت يحتاج JavaScript');
     await expect(rehearsal.getByRole('button')).toHaveCount(0);
-    await expect(page.getByText('2:30–3:00', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'اعرض مشروعك في ثلاث دقائق' }).getByRole('list').first().getByText('2:30–3:00', { exact: true })).toBeVisible();
   } finally {
     await ctx.close();
   }
@@ -1680,6 +1685,62 @@ for (const javaScriptEnabled of [true, false]) {
       await page.emulateMedia({ media: 'print' });
       await expect(exampleLink).toBeHidden();
       await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first demo summary aligns with the timeline and does not claim an unshown result (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/20#three-minute-demo');
+      const exercise = page.getByRole('region', { name: 'اعرض مشروعك في ثلاث دقائق' });
+      const timeline = exercise.getByRole('list').first();
+      const phases = await timeline.locator('li > bdi').allTextContents();
+      expect(phases).toHaveLength(4);
+      const forward = exercise.getByRole('link', { name: 'شوف كيف تكتب أول ملخّص عرض', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-first-case-study');
+      const card = page.getByRole('region', { name: 'أول ملخّص: من خطة العرض إلى ما ظهر للجمهور' });
+      await expect(card.getByRole('heading')).toBeFocused();
+      await expect(card.getByRole('heading')).toBeInViewport();
+      expect(await card.locator('ol li strong bdi').allTextContents()).toEqual(phases);
+      await expect(card).toContainText('بطاقة افتراضية للتعلّم');
+      await expect(card).toContainText('الرفض مخطّط، لم يُعرض');
+      await expect(card).toContainText('إذا ما عندك قراءة مستقلة');
+      await expect(card).toContainText('كدليل منفصل لم يُعرض');
+      await expect(card).toContainText('ما قسنا زمن عرض فعلي');
+      const apply = card.getByRole('link', { name: 'ابدأ ملخّص مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      await expect(page).toHaveURL('/learn/production/20#demo-case-study-blank');
+      const blank = page.getByRole('region', { name: 'نص قالب عرض المشروع الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const field = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const template = await field.inputValue();
+      expect(template).toContain('طريقة العرض: لم يُعرض بعد');
+      expect(template).not.toContain('الرفض مخطّط، لم يُعرض');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: case-study.md', exact: true }).press('Enter')]);
+      expect(readFileSync((await download.path())!, 'utf8')).toBe(template);
+      await blank.getByRole('link', { name: 'ارجع لمثال أول ملخّص عرض', exact: true }).press('Enter');
+      await expect(card.getByRole('heading')).toBeFocused();
+      await card.getByRole('link', { name: 'ارجع لمثال ما لم يُعرض', exact: true }).press('Enter');
+      const planned = page.locator('#demo-planned-not-shown');
+      await expect(planned).toBeFocused();
+      if (await planned.locator('..').getAttribute('open') === null) await planned.press('Enter');
+      await planned.locator('..').getByRole('link', { name: 'راجع الملخّص بعد انتهاء وقت العرض', exact: true }).press('Enter');
+      await expect(card.getByRole('heading')).toBeFocused();
+      await exercise.getByRole('link', { name: 'تخطّ الأمثلة وافتح قالب العرض الفارغ', exact: true }).press('Enter');
+      await expect(blank.getByRole('heading')).toBeFocused();
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }
