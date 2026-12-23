@@ -45,6 +45,7 @@ const SAVED_SEARCH_HISTORY_KEY = 'aiAgentsSavedSearch';
 const SAVED_LIBRARY_ID = 'saved-local-library';
 const SAVED_OFFLINE_GUIDE_ID = 'saved-offline-guide';
 const SAVED_VERSION_GUIDE_ID = 'saved-version-guide';
+const savedVersionHelpLinkId = (slug: string) => savedLessonFragment(slug) + '-version-help';
 const SAVED_READING_PLACE_GUIDE_ID = 'saved-reading-place-guide';
 const savedTimeFormat = new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -147,6 +148,7 @@ const savedReadingAttribute = (part: SavedReadingPart) => part === 'site'
 
 export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: CurrentReaderPlaces }) {
   const [query, setQuery] = useState('');
+  const [versionGuideSlug, setVersionGuideSlug] = useState<string | null>(null);
   const [order, setOrder] = useState<'recent' | 'course'>('recent');
   const [linkedLesson, setLinkedLesson] = useState<string | null>(null);
   const [returnToReader, setReturnToReader] = useState<{ slug: string; part?: SavedReadingPart; resumeAnchor?: string } | null>(null);
@@ -210,6 +212,13 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     ? [...filteredTopics].sort((a, b) => numberForOrder(a) - numberForOrder(b))
     : filteredTopics;
   const readableMatches = matchedTopics.filter(item => !unverifiedSlugs.includes(item.slug));
+  const versionGuideCard = versionGuideSlug && !loading
+    ? readableMatches.find(item => item.slug === versionGuideSlug)
+    : undefined;
+  const openVersionGuide = (event: React.MouseEvent<HTMLAnchorElement>, slug: string | null) => {
+    jumpToSavedPanel(event);
+    if (event.defaultPrevented) setVersionGuideSlug(slug);
+  };
   // An exact catalog result is guidance, not a saved search hit. Only say
   // that it is absent here after a complete read and a slug check.
   const exactUnsavedCatalogLesson = !loading && readStatus === 'ready' && canSaveOffline === true
@@ -669,6 +678,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 <div><dt className="font-bold text-[var(--text-main)]">إذا اختلف الرقم أو ما ظهر</dt><dd>إذا الفهرس بيعرض رقم أعلى، بتقدر تكمّل بالنسخة المحفوظة أو تختار تحديثها وأنت متصل. إذا رقم الفهرس أقل أو مش معروف، ما في داعي تحذف نسختك عشان المقارنة.</dd></div>
               </dl>
               <p className="pb-3 leading-6"><strong>مثال لو انقطع التحديث:</strong> كان المحفوظ <bdi dir="ltr">3</bdi> والفهرس يعرض <bdi dir="ltr">4</bdi>. إذا ما شفت تأكيد الحفظ، ارجع لبطاقة الدرس وشوف شو بتعرض كإصدار محفوظ. لو البطاقة لسه بتعرض <bdi dir="ltr">3</bdi> كنسخة جاهزة، هاي النسخة اللي بتقدر تفتحها بدون نت؛ ظهور <bdi dir="ltr">4</bdi> بالفهرس مش تأكيد إنها انحفظت. ما تحذف النسخة الجاهزة عشان تتحقّق.</p>
+              {versionGuideCard && <a href={`#${savedVersionHelpLinkId(versionGuideCard.slug)}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                ارجع لنفس بطاقة الدرس<span className="sr-only">: {versionGuideCard.title}</span>
+              </a>}
               <a href={`#${SAVED_LIBRARY_ID}`} onClick={jumpToSavedPanel} className="mb-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لبطاقات الدروس وقارن الإصدار</a>
             </details>
             <details className="mt-2 max-w-2xl rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm text-[var(--text-muted)]">
@@ -899,7 +911,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           </div>
         )}
         <a href={`#${SAVED_OFFLINE_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح دليل تجربة الدرس بدون نت</a>
-        <a href={`#${SAVED_VERSION_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 ms-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح أرقام الإصدار</a>
+        <a href={`#${SAVED_VERSION_GUIDE_ID}`} onClick={event => openVersionGuide(event, null)} className="mb-3 ms-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح شرح أرقام الإصدار</a>
         <a href={`#${SAVED_READING_PLACE_GUIDE_ID}`} onClick={jumpToSavedPanel} className="mb-3 ms-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ليش رابط «تابع من» مش ظاهر؟</a>
         {!localCheckStarted ? (
           <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
@@ -1042,6 +1054,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                   </div>
                   {verified ? <>
                     <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} onOpen={rememberSearchBeforeReading} />
+                    <a id={savedVersionHelpLinkId(item.slug)} href={`#${SAVED_VERSION_GUIDE_ID}`} onClick={event => openVersionGuide(event, item.slug)}
+                      className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded-lg px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                      كيف أقرأ رقم الإصدار؟<span className="sr-only"> {item.title}</span>
+                    </a>
                     {rollbackTarget && rollbackBundleId && (
                       <p id={rollbackDescriptionId} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">
                         النسخة السابقة حُفظت بتاريخ <bdi>{new Date(rollbackTarget.savedAt).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</bdi>.
