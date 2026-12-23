@@ -261,3 +261,38 @@ for (const focusElsewhere of [false, true]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`both SRS examples return to their own index rows (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      for (const id of ['srs-last-unit-example', 'srs-trace-evidence-title']) {
+        const page = await context.newPage();
+        await page.goto('/learn/srs#' + id);
+        const example = page.locator('section[aria-labelledby="' + id + '"]');
+        const heading = example.getByRole('heading');
+        await expect(heading).toBeFocused();
+        const back = example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس الدرس', exact: true });
+        const index = page.locator('summary#reader-example-index').locator('..');
+        const entry = index.locator('a[href="#' + id + '"]');
+        await expect(index).not.toHaveAttribute('open', '');
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL('/learn/srs#reader-example-index-link-' + id);
+        await expect(index).toHaveAttribute('open', '');
+        await expect(entry).toBeFocused();
+        await expect(entry).toBeInViewport();
+        await entry.press('Enter');
+        await expect(heading).toBeFocused();
+        await expect(page).toHaveURL('/learn/srs#' + id);
+        expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:srs'))).toBeNull();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+        await page.emulateMedia({ media: 'print' });
+        await expect(back).toBeHidden();
+        await page.close();
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}

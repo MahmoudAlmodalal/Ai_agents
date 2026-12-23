@@ -1,6 +1,6 @@
 import type { TopicItem } from '@/src/types/topic';
 import { stripHtml } from '@/src/utils/searchUtils';
-import { REACT_SEARCH_PRACTICE, READER_ANCHORS } from '@/src/lib/readerAnchors';
+import { REACT_SEARCH_PRACTICE, READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 
 export type ReaderSection = readonly [id: string, label: string];
 
@@ -38,12 +38,18 @@ export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: bo
   return sections;
 }
 
-/** Give known authored heading links a native focus target before hydration. */
+/** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[]) {
   const targets = new Set(sections.map(([id]) => id));
   if (targets.size === 0) return html;
-  return html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
+  const headings = html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
     targets.has(id) && !/\stabindex\s*=/i.test(tag) ? tag.slice(0, -1) + ' tabindex="-1">' : tag);
+  // Preview uses the original HTML: comments stay invisible when the index isn't present.
+  return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
+    if (!targets.has(id)) return slot;
+    return '<div class="no-print mt-2"><a href="#' + readerExampleIndexEntryId(id) +
+      '" class="inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس المثال في فهرس الدرس</a></div>';
+  });
 }
 
 export function readerPlaceKey(slug: string) {

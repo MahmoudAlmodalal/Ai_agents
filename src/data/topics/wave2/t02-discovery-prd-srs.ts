@@ -450,6 +450,7 @@ export const topic04SrsHtml = `
         </li>
       </ol>
       <p><strong>شو بتثبت؟</strong> نجاح الحالة الأولى يثبت التعامل مع عرض قديم، لكنه لا يثبت سلامة التزامن. في الثانية تحقّق من الردّين ومن بقاء حجز واحد في السجل بعد انتهاء العمليتين، مش من ترتيب وصول الردود.</p>
+    <!-- reader-example-return:srs-last-unit-example -->
     </section>
   </div>
 
@@ -487,6 +488,7 @@ export const topic04SrsHtml = `
     <p class="text-sm leading-7">انسخ الصف لقسم التتبّع في <code dir="ltr">docs/SRS.md</code>. بعد تشغيل الاختبار، اربطه بنتيجة مفصّلة بدل وضع «نجح» على السطر بدون دليل.</p>
     <p class="no-print mt-2 text-sm leading-7">صف التتبّع بيوصلك للحالة، بس سجلّ الاختبار هو اللي فيه المحاولة والنتيجة. إذا عندك اتصال، افتح المسودة الفارغة واربط معرّف الحالة ومعيارها؛ اترك النتيجة «لم يُشغّل» لحد ما تجرّبها.</p>
     <a href="/templates#starter-test-results" class="no-print mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مسودة سجلّ نتيجة الاختبار</a>
+    <!-- reader-example-return:srs-trace-evidence-title -->
   </section>
 
   <h3>5. برومبت استخراج مواصفات السلوك ومعايير القبول (SRS Generation)</h3>

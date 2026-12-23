@@ -56,3 +56,11 @@ test('native focus is added only to indexed authored headings without changing t
   assert.equal(withReaderHeadingTargets(html, [['example', 'مثال'], ['already', 'قائم'], ['exercise', 'تمرين']]),
     `<h3 id="example" tabindex="-1">مثال</h3><h4 id='already' tabindex="-1">قائم</h4><h4 id="other">غير مفهرس</h4><section id="exercise">تمرين</section>`);
 });
+
+test('only opt-in slots for indexed examples produce reader returns', () => {
+  const html = '<h4 id="example">مثال</h4><!-- reader-example-return:example --><!-- reader-example-return:unknown -->';
+  const result = withReaderHeadingTargets(html, [['example', 'مثال']]);
+  assert.match(result, /href="#reader-example-index-link-example"/);
+  assert.doesNotMatch(result, /href="#reader-example-index-link-unknown"/);
+  assert.equal(withReaderHeadingTargets(html, []), html);
+});
