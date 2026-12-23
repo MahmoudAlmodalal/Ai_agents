@@ -49,7 +49,7 @@ export default function ProductionTrackPage() {
             <p className={styles.arcHint}>أول مرة؟ امشِ بالترتيب. للمراجعة، اختَر مرحلة لتشوف أول محاضرة فيها والملف اللي رح تكتبه.</p>
             <ol className={styles.arc}>
               {arc.map(([title, numbers, first]) => <li key={first}>
-                <a href={`#${productionLessonCardId(first)}`}><i aria-hidden="true" /><span>{title}</span><bdi dir="ltr">{numbers}</bdi></a>
+                <a id={`production-map-step-${first}`} href={`#${productionLessonCardId(first)}`} className={styles.jumpTarget}><i aria-hidden="true" /><span>{title}</span><bdi dir="ltr">{numbers}</bdi></a>
               </li>)}
             </ol>
           </nav>
@@ -88,6 +88,7 @@ export default function ProductionTrackPage() {
             const Icon = icons[index];
             const worksheet = PRODUCTION_WORKSHEETS.find(item => item.lesson === lesson.number);
             const cardId = productionLessonCardId(lesson.number);
+            const stage = arc.find(step => step[2] === lesson.number);
             return (
               <li key={lesson.number} className={styles.lessonEntry}>
                 <Link id={cardId} href={productionLessonPath(lesson.number)} className={styles.lessonCard}
@@ -121,6 +122,8 @@ export default function ProductionTrackPage() {
                     <span>قالب المحاضرة:</span> <bdi dir="ltr" className="min-w-0 break-all">{worksheet.artifact}</bdi>
                   </a>
                 </>}
+                {stage && <a className={styles.secondary} href={`#production-map-step-${stage[2]}`}
+                  aria-describedby={`production-map-step-${stage[2]}`}>ارجع لنفس المرحلة بخريطة الرحلة</a>}
               </li>
             );
           })}

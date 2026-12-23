@@ -30,10 +30,13 @@ for (const javaScriptEnabled of [true, false]) {
           (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
         )).toBe(true);
         await expect(card.locator('code')).toHaveText(artifact);
-        if (number !== 20) {
-          await page.goBack();
-          await expect(page).toHaveURL('/learn/production');
-        }
+        const back = card.locator('..').getByRole('link', { name: 'ارجع لنفس المرحلة بخريطة الرحلة' });
+        await expect(back).toHaveAccessibleDescription(await link.innerText());
+        expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await back.press('Enter');
+        await expect(page).toHaveURL(`/learn/production#production-map-step-${number}`);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
       await page.locator('#production-lecture-20').press('Enter');
@@ -62,7 +65,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect.poll(() => heading.evaluate(el => el.getBoundingClientRect().top -
         (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0))).toBeGreaterThanOrEqual(0);
       const returnToTopics = index.getByRole('link', { name: 'قصدي رقم موضوع أساسي: افتح فهرس المواضيع' });
-      await expect(index.getByRole('link')).toHaveCount(1 + 4 * PRODUCTION_WORKSHEETS.length);
+      await expect(index.getByRole('link')).toHaveCount(1 + 4 * PRODUCTION_WORKSHEETS.length + steps.length);
       await page.keyboard.press('Tab');
       await expect(returnToTopics).toBeFocused();
       await page.keyboard.press('Tab');
