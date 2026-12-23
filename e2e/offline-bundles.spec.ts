@@ -1342,6 +1342,30 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('the saved frontend plan distinguishes a green build from accepted task dependencies', async ({ page, context }) => {
+    const slug = 'frontend-architecture-planning';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(4);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.locator('#frontend-task-readiness-example').locator('..');
+    await expect(example.locator('details')).not.toHaveAttribute('open', '');
+    await example.locator('summary').press('Enter');
+    await expect(example.locator('details')).toContainText('المهمة 03 غير جاهزة.');
+    await expect(example.locator('details ul')).toContainText('لم يُشغّل');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved TypeScript lesson shows a runtime data check without requiring an API', async ({ page, context }) => {
     const slug = 'typescript-types';
     const route = `/learn/${slug}`;

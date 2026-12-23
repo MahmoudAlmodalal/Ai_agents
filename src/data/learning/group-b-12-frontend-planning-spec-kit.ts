@@ -58,7 +58,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     ],
     practicalSteps: [
       { id: 'screen-map', instruction: 'صنف كل شاشة إلى route ومكونات مشتركة وبيانات تقرؤها أو تعدلها.', expectedOutput: 'docs/FRONTEND_ARCHITECTURE.md يحوي جدول شاشة/route/component/data source.' },
-      { id: 'vertical-task', instruction: 'اختر رحلة واقطعها إلى مهام صغيرة تبدأ بسطح المستخدم وتنتهي بمخرج قابل للتجربة.', expectedOutput: 'قائمة مهام فيها empty/success states وقبول ملاحظ، لا مهمة واحدة بعنوان "ابن التطبيق".' },
+      { id: 'vertical-task', instruction: 'اختر رحلة واقطعها إلى مهام صغيرة تبدأ بسطح المستخدم وتنتهي بمخرج قابل للتجربة.', expectedOutput: 'قائمة مهام فيها empty/success states وقبول ملاحظ، مع دليل قبول الاعتماديات، لا مهمة واحدة بعنوان "ابن التطبيق".' },
       { id: 'unknowns', instruction: 'سجل الاختلاف بين PRD وERD أو الشاشة مع مصدر القرار المطلوب.', expectedOutput: 'docs/FRONTEND_OPEN_QUESTIONS.md يذكر السؤال والمراجع والمالك.' },
     ],
     workedExample: { id: 'route-map-example', title: 'خريطة فهرس المعدات', context: 'BorrowHub SCREEN_INVENTORY.md وroute-spec يحددان فهرس المعدات والتفاصيل.', result: 'Route /equipment → SearchBar + EquipmentList؛ route /equipment/[id] → EquipmentDetail. الرابط يحمل id، وبقية الحقول مصدرها محدد في الخريطة.', caseStudy: 'learner-project' },
@@ -154,6 +154,6 @@ export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
 LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 4;
 
 LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 2;

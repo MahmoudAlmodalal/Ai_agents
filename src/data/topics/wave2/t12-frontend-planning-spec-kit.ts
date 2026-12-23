@@ -244,7 +244,7 @@ export interface LoanRequestViewModel {
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">5. استراتيجية التفكيك إلى مهام ذرية صغيرة قابلة للتحقق (Small Verifiable Tasks)</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      الركيزة الجوهرية لمنهجية سلاح العصر هي <strong>«المهام الذرية الصغيرة القابلة للتحقق الفوري»</strong>. لا يُكلف الوكيل ببناء صفحة كاملة أو ميزة مجمعة، بل يتم تقسيم خطة التنفيذ إلى مهام لا تتجاوز الواحدة منها تعديل ملف أو ملفين، مع تحديد الشروط التالية لكل مهمة:
+      الركيزة الجوهرية لمنهجية سلاح العصر هي <strong>«المهام الذرية الصغيرة القابلة للتحقق الفوري»</strong>. لا يُكلف الوكيل ببناء صفحات كثيرة دفعة واحدة، بل يتم تقسيم خطة التنفيذ إلى مهام صغيرة ذات سلوك واحد قابل للمراجعة. ملف أو ملفان هدف مفيد لتقليل النطاق، وليس شرط قبول بحد ذاته؛ فقد تحتاج المهمة مكونًا وبيانات اختبار واختبارًا واحدًا. حدد الملفات المسموح بتعديلها صراحةً قبل التنفيذ، مع الشروط التالية:
     </p>
 
     <div class="table-container my-4">
@@ -289,12 +289,34 @@ export interface LoanRequestViewModel {
           </tr>
           <tr>
             <td><strong>أمر التحقق الفوري (Verification)</strong></td>
-            <td>أمر طرفية سريع يتأكد من سلامة الشيفرة</td>
-            <td><code>npx tsc --noEmit && npm run build</code></td>
+            <td>أوامر وفحوص سلوكية ترتبط بمعايير القبول</td>
+            <td><code>npx tsc --noEmit && npm run build</code> ثم فحص حالات البطاقة ببيانات تمثيلية وعلى الهاتف؛ البناء وحده لا يتحقق من هذا السلوك.</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="frontend-task-readiness-example">
+      <h4 id="frontend-task-readiness-example" class="text-lg font-black">مثال: هل المهمة الثالثة جاهزة لمجرد أن البناء نجح؟</h4>
+      <p class="mt-2 leading-7">في سيناريو تدريبي قبل التنفيذ، الطالب يريد رؤية توفر المعدة من فهرس BorrowHub. في الخطة نربط <bdi dir="ltr">SCR-02</bdi> من جرد الشاشات بمسار <code dir="ltr">/equipment</code>، ثم بمكون <code dir="ltr">EquipmentCard</code>، ثم بحقلَي <code dir="ltr">status</code> و<code dir="ltr">availableQuantity</code> في عقد البيانات. الثلاث مهام التالية تستخدم أرقام الجدول السابق، لا أرقامًا جديدة لمتطلبات المشروع.</p>
+      <ol class="mt-3 space-y-2 list-none p-0">
+        <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7"><strong><bdi dir="ltr">TASK-FE-01</bdi> · المكونات القاعدية</strong><br/>في السيناريو: تمت مراجعة Button وBadge واعتمادهما.</li>
+        <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7"><strong><bdi dir="ltr">TASK-FE-02</bdi> · عقد البيانات</strong><br/>تم وضع علامة مكتمل لأن البناء نجح، لكن مسودة العقد لا تتضمن <code dir="ltr">status</code>، ولم تُقارن بحالات التوفر في المرجع المعتمد.</li>
+        <li class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7"><strong><bdi dir="ltr">TASK-FE-03</bdi> · بطاقة المعدة</strong><br/>تنتظر اعتماد المهمتين السابقتين. اقترح الوكيل البدء بها وعرض كل معدة على أنها متاحة ما دام الحقل ناقصًا.</li>
+      </ol>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف القرار وخطة الاختبار</summary>
+        <p class="leading-7"><strong>المهمة 03 غير جاهزة.</strong> أعد فتح 02 لمواءمة العقد مع <a href="/learn/typescript-types" class="underline">الموضوع 30</a> ومرجع الشاشة. لا تخترع قيمة توفر لمجرد أن البناء يقبل الكود. بعد مراجعة العقد واعتماده، أنجز البطاقة كخطوة واحدة بسلوك قابل للفحص.</p>
+        <ul class="mt-2 list-disc ps-6 space-y-2 leading-7">
+          <li>معطى تمثيلي لوحدة واحدة <bdi dir="ltr">BH-01 / available</bdi> والكمية المتاحة 1: المتوقع شارة «متاحة» وإجراء فتح التفاصيل.</li>
+          <li>معطى تمثيلي لوحدة واحدة <bdi dir="ltr">BH-02 / borrowed</bdi> والكمية المتاحة 0: المتوقع شارة «مستعارة»، وعدم إظهار إجراء يوحي بأنها قابلة للاستعارة الآن. لا تخلط عرض التفاصيل بصلاحية تقديم طلب.</li>
+          <li>افحص القيمتين في الواجهة نفسها، ثم افحص التنقل باللوحة وعرض 320px وحجم هدف اللمس. اكتب النتيجة المشاهدة منفصلة عن المتوقع.</li>
+          <li>في هذا السيناريو لم تُنفّذ اختبارات البطاقة: سجلها «لم يُشغّل». هذه خطة قبول للواجهة التمثيلية، وليست إثبات حجز أو صلاحيات أو قاعدة بيانات حقيقية.</li>
+        </ul>
+      </details>
+      <p class="mt-3 text-sm leading-7">على مشروعك: اختر شاشة واحدة، واذكر مصدرها ومسارها ومكونها وحقل البيانات المطلوب وأرقام الاعتماديات. إذا اكتشفت أن مدخلًا ناقص، سجّل المهمة كغير جاهزة بدل تعديل النطاق بصمت. <a href="/learn/spec-kit-workflow#spec-kit-analysis-example-title" class="underline">في الموضوع 36 ستراجع اتساق المواصفة والخطة والمهام قبل التنفيذ.</a></p>
+      <!-- reader-example-return:frontend-task-readiness-example -->
+    </section>
 
     <!-- Visual Diagram: Frontend Planning Flow -->
     <div class="diagram-box my-6">
