@@ -2160,7 +2160,47 @@ test('the extracted archive index opens the selected summary separately from the
     const availability = JSON.parse(await reader.locator('pre').innerText());
     expect(availability.renderedDiagramFilesIncluded).toBe(false);
     expect(availability.includedTopicSummaries.some((item: { topicSlug: string }) => item.topicSlug === 'project-idea-mvp')).toBe(true);
-    await reader.goto(index + '#group-01');
+    await reader.goto(index);
+    const quickNumber = reader.getByRole('navigation', { name: 'أقسام الحزمة' }).getByRole('link', { name: 'أرقام المواضيع', exact: true });
+    await quickNumber.press('Enter');
+    await expect(reader).toHaveURL(index + '#archive-number-index');
+    const numberSummary = reader.locator('#archive-number-index');
+    await expect(numberSummary).toBeFocused();
+    const numberNav = reader.getByRole('navigation', { name: 'اختصارات أرقام المواضيع المرفقة', includeHidden: true });
+    await expect(numberNav).toBeHidden();
+    await numberSummary.press('Enter');
+    await expect(numberNav.getByRole('link')).toHaveCount(58);
+    await expect(numberNav).toHaveAccessibleDescription(/مش أرقام محاضرات الإنتاج/);
+    const shortcutChecks = await numberNav.getByRole('link').evaluateAll(links => links.map(link => ({
+      number: link.textContent?.trim(),
+      exists: document.querySelectorAll(link.getAttribute('href')!).length === 1,
+      card: document.querySelector(link.getAttribute('href')!)?.closest('.archive-lesson-links') !== null,
+    })));
+    expect(shortcutChecks).toEqual(Array.from({ length: 58 }, (_, i) => ({
+      number: String(i + 1).padStart(2, '0'), exists: true, card: true,
+    })));
+    for (const [number, slug] of [
+      ['06', 'github-docs-collaboration'], ['20', 'screen-inventory'],
+      ['39', 'postgresql-database-setup'], ['43', 'auth-permissions'], ['58', 'project-portfolio-entry'], ['01', 'project-idea-mvp'],
+    ] as const) {
+      const link = numberNav.getByRole('link', { name: new RegExp('^موضوع ' + number + ':') });
+      const box = (await link.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(reader).toHaveURL(index + '#archive-lesson-' + slug);
+      const row = reader.locator('#archive-lesson-' + slug);
+      await expect(row).toBeFocused();
+      await expect(row).toBeInViewport();
+      await expect(row).toHaveAttribute('href', 'course/topics/' + slug + '/lesson.html');
+      if (number !== '01') {
+        await row.locator('xpath=ancestor::section[1]').getByRole('link', { name: 'ارجع لفهرس أرقام المواضيع' }).press('Enter');
+        await expect(reader).toHaveURL(index + '#archive-number-index');
+        await expect(numberSummary).toBeFocused();
+        await expect(numberNav).toBeVisible();
+      }
+    }
+    expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     const group = reader.locator('section[aria-labelledby="group-01"]');
     const path = 'course/topics/project-idea-mvp';
     const full = group.locator(`a[href="${path}/lesson.html"]`);

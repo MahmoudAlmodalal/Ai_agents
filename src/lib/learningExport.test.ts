@@ -555,3 +555,25 @@ test('extracted example indexes address only authored headings in each shipped f
   }], [], [], []);
   assert.doesNotMatch(readTextFile(partial, 'course/topics/srs/lesson.html'), /id="archive-example-index"/);
 });
+
+test('archive number shortcuts jump to real included lesson cards, never guessing duplicate numbers', () => {
+  const topics = getAllTopics();
+  const files = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  const index = readTextFile(files, 'index.html');
+  const shortcuts = (html: string) => [...html.matchAll(/<a href="#archive-lesson-([^"]+)" aria-label="موضوع ([^:]+):/g)]
+    .map(match => [match[1], match[2]]);
+  assert.deepEqual(shortcuts(index), topics.map(topic => [topic.slug, topic.number]));
+  assert.match(index, /بعرف رقم الموضوع \(58\)/);
+  for (const [slug] of shortcuts(index)) assert.match(index, new RegExp('id="archive-lesson-' + slug + '"'));
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[39], topics[5]], [], [], []);
+  assert.deepEqual(shortcuts(readTextFile(partial, 'index.html')), [[topics[5].slug, topics[5].number], [topics[39].slug, topics[39].number]]);
+  const duplicate = { ...topics[0], id: 'duplicate-number', slug: 'duplicate-number', number: '٠١' };
+  const collision = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[0], duplicate, topics[5]], [], [], []);
+  const collisionIndex = readTextFile(collision, 'index.html');
+  assert.deepEqual(shortcuts(collisionIndex), [[topics[5].slug, topics[5].number]]);
+  // Both ambiguous cards are still readable in their own groups.
+  assert.match(collisionIndex, /id="archive-lesson-project-idea-mvp"/);
+  assert.match(collisionIndex, /id="archive-lesson-duplicate-number"/);
+  const onlyCollision = buildCourseMaterialsExportFiles(snapshot().generatedAt, [topics[0], duplicate], [], [], []);
+  assert.doesNotMatch(readTextFile(onlyCollision, 'index.html'), /id="archive-number-index"/);
+});

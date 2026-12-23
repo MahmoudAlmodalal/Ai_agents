@@ -1,6 +1,7 @@
 import { getAllProposedGroups } from '@/src/lib/educationalRoadmap';
 import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/standaloneLessonPresentation';
 import { authoredHeadingSections, focusReaderHeadings } from '@/src/lib/readerPlace';
+import { normalizeTopicNumber } from '@/src/utils/searchUtils';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
@@ -591,6 +592,22 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const runtimeGroups = localLabRuntimeGroups(labs);
   const startingQuestions = localLabStartingQuestions(labs);
+  // Only actual included topics with unambiguous numbers get shortcuts.
+  // Keep all lesson cards in the group index even if numbers conflict.
+  const numberedTopics = groups.flatMap(group => group.topics)
+    .map(topic => ({ topic, number: normalizeTopicNumber(topic.number) }))
+    .filter((entry): entry is { topic: TopicItem; number: string } => entry.number !== null);
+  const numberCounts = new Map<string, number>();
+  for (const entry of numberedTopics) numberCounts.set(entry.number, (numberCounts.get(entry.number) ?? 0) + 1);
+  const numberLinks = numberedTopics.filter(entry => numberCounts.get(entry.number) === 1)
+    .sort((a, b) => Number(a.number) - Number(b.number));
+  const numberIndex = numberLinks.length ? `<details class="archive-number-index">
+<summary id="archive-number-index">بعرف رقم الموضوع (${numberLinks.length})</summary>
+<p id="archive-number-help">هاي أرقام مواضيع المسار الأساسية المرفقة ذات الرقم غير المكرر، مش أرقام محاضرات الإنتاج. الرقم بيوصلك لبطاقة الدرس حتى تختار الشرح أو الملخص؛ ما بيفتح ملف لحاله.</p>
+<nav aria-label="اختصارات أرقام المواضيع المرفقة" aria-describedby="archive-number-help" class="archive-number-grid">${numberLinks.map(({ topic }) =>
+    `<a href="#${escapeHtmlAttribute(archiveLessonRowId(topic.slug))}" aria-label="موضوع ${escapeHtmlAttribute(topic.number)}: ${escapeHtmlAttribute(topic.title)}"><bdi dir="ltr">${escapeHtmlText(topic.number)}</bdi></a>`).join('')}</nav>
+</details>` : '';
+
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
   const corePromptLinks = prompts.filter(prompt => prompt.sourceGroup === 'cheatsheet-core').map(prompt =>
     `<li><a class="back-link worksheet-file-link" href="./prompts/original/${encodeURIComponent(prompt.slug)}.txt"><bdi dir="ltr">Prompt ${escapeHtmlText(prompt.number)}</bdi> · ${escapeHtmlText(prompt.titleAr)}</a></li>`,
@@ -605,6 +622,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
 </li>`;
   }).join('\n')}</ul>
 <a class="back-link" href="#lessons">ارجع لفهرس المجموعات ↑</a>
+${numberIndex ? '<a class="back-link" href="#archive-number-index">ارجع لفهرس أرقام المواضيع</a>' : ''}
 </section>`).join('\n');
   const drafts = projectDraftResources.map(draft => `
 <details>
@@ -644,6 +662,10 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   .archive-group ul { padding-inline-start: 1.25rem; }
   .archive-lesson-links { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem .6rem; padding: .1rem 0; }
   .archive-lesson-links a { display: inline-flex; align-items: center; min-block-size: 44px; max-inline-size: 100%; gap: .25rem; }
+  .archive-number-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: .4rem; padding-block-end: .75rem; }
+  .archive-number-grid a { display: flex; align-items: center; justify-content: center; min-block-size: 44px; min-inline-size: 44px; border: 1px solid GrayText; border-radius: .45rem; font-weight: 700; }
+  .archive-lesson-links a[id]:target { outline: 2px solid currentColor; outline-offset: .2rem; }
+
   :target { scroll-margin-block-start: .5rem; }
   :focus-visible, h3:target, summary:target { outline: 2px solid currentColor; outline-offset: .2rem; }
   details { border: 1px solid GrayText; border-radius: .6rem; padding-inline: .75rem; margin-block: .5rem; }
@@ -655,7 +677,8 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
 <body><main><h1>فهرس مواد المسار</h1>
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
-<nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${labs.length ? ' · <a href="#archive-local-labs">مختبرات التشغيل المحلي</a>' : ''}${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a></nav>
+<nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${labs.length ? ' · <a href="#archive-local-labs">مختبرات التشغيل المحلي</a>' : ''}${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a>${numberIndex ? ' · <a href="#archive-number-index">أرقام المواضيع</a>' : ''}</nav>
+${numberIndex}
 <aside class="archive-group" aria-labelledby="archive-resource-scope">
 <h2 id="archive-resource-scope" tabindex="-1">شو بيفتح بدون نت؟</h2>
 <ul>
