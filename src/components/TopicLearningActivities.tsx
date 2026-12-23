@@ -406,6 +406,9 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
         ) : <form onSubmit={submitQuiz} className="space-y-4">
           {content.quiz.questions.map((question, questionIndex) => {
             const feedback = displayedAttempt?.answers.find((answer) => answer.questionId === question.id && answer.questionVersion === question.version);
+            const recordedOption = feedback?.selectedOptionId
+              ? question.options.find(option => option.id === feedback.selectedOptionId)
+              : undefined;
             return <fieldset id={quizQuestionId(questionIndex)} tabIndex={-1} key={`${question.id}-${question.version}`} className="scroll-mt-28 space-y-3 rounded-xl border border-[var(--border-color)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" disabled={!ready}>
               <legend className="max-w-full px-1 text-sm font-bold leading-7 text-[var(--text-main)]" dir="auto">{questionIndex + 1}. {question.prompt}</legend>
               <div className="space-y-2">
@@ -464,6 +467,10 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
               {feedback && <div className="no-print rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm leading-7">
                 <div role="status" aria-live="polite">
                   <p className="font-bold text-[var(--text-main)]">{feedback.correctness === 'correct' ? 'إجابة صحيحة في هذا الفحص الذاتي' : feedback.correctness === 'incorrect' ? 'الإجابة تحتاج إلى مراجعة' : 'لم تُجب عن هذا السؤال'}</p>
+                  {feedback.selectedOptionId !== null && <p className="mt-1 text-[var(--text-muted)] [overflow-wrap:anywhere]">
+                    {recordedOption ? <>إجابتك في المحاولة المعروضة: <bdi dir="auto">{recordedOption.text}</bdi></>
+                      : 'في إجابة مسجّلة، بس نص خيارها مش متاح في هذا الفحص.'}
+                  </p>}
                   <p className="mt-1 text-[var(--text-muted)]" dir="auto">{question.explanation}</p>
                 </div>
                 {feedback.correctness !== 'correct' && (
@@ -530,6 +537,7 @@ export function TopicLearningActivities({ topic, content: authoredContent, reade
           <div ref={quizResultRef} role="status" aria-labelledby={`${quizResultId}-title`} aria-describedby={`${quizResultId}-counts`} tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus-ring)]">
             <p id={`${quizResultId}-title`} className="font-black text-amber-950 dark:text-amber-100">{displayedAttempt.previewOnly ? (content.quiz.scoringPolicy.approval.state === 'approved' ? 'نتيجة معاينة فحص ذاتي' : 'نتيجة معاينة مقترحة') : 'نتيجة الفحص الذاتي'}: {displayedAttempt.score} / {displayedAttempt.maxScore}</p>
             <p id={`${quizResultId}-counts`} className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">صحيح: {displayedAttempt.correctCount} · غير صحيح: {displayedAttempt.incorrectCount} · بلا إجابة: {displayedAttempt.unansweredCount}. هذه النتيجة لا تثبت صحة التطبيق أو إتقان المشروع.</p>
+            {displayedAttempt.attemptId !== submittedAttemptId && <p className="mt-1 text-sm leading-6 text-amber-900 dark:text-amber-200">هاي نتيجة محاولة سابقة. خيارات الإجابة فوق فاضية للمحاولة الجديدة؛ راجع الإجابات المسجّلة تحت كل سؤال.</p>}
           </div>
           {answersToReview.length > 0 && (
             <ul aria-label="الأسئلة اللي تحتاج مراجعة" className="mt-3 flex flex-wrap gap-2">

@@ -171,6 +171,8 @@ test.describe('objective quiz and practical self-assessment', () => {
     await expect(quiz.getByText(/صحيح: 1 · غير صحيح: 1 · بلا إجابة: 0/)).toBeVisible();
     await expect(evidenceQuestion.getByRole('status')).toContainText('إجابة صحيحة');
     await expect(journeyQuestion.getByRole('status')).toContainText('الإجابة تحتاج إلى مراجعة');
+    await expect(journeyQuestion.getByRole('status')).toContainText('إجابتك في المحاولة المعروضة: ثلاث شاشات جميلة بلا حجز مكتمل');
+    await expect(quiz.getByText(/هاي نتيجة محاولة سابقة/)).toHaveCount(0);
 
     await quiz.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
     await journeyQuestion.getByRole('radio', { name: /رحلة حجز واحدة من اختيار وقت إلى تأكيد واضح/ }).check();
@@ -195,6 +197,18 @@ test.describe('objective quiz and practical self-assessment', () => {
     const restoredQuiz = quizSection(page);
     await expect(restoredQuiz.getByText(/صحيح: 1 · غير صحيح: 0 · بلا إجابة: 1/)).toBeVisible();
     await expect(restoredQuiz.getByText(/آخر نتيجة محفوظة في هذا المتصفح/)).toBeVisible();
+    await expect(restoredQuiz.getByText(/هاي نتيجة محاولة سابقة.*خيارات الإجابة فوق فاضية/)).toBeVisible();
+    await expect(restoredQuiz.getByRole('radio', { checked: true })).toHaveCount(0);
+    const restoredJourney = restoredQuiz.getByRole('group', { name: /أي اقتراح يصف MVP/ });
+    await expect(restoredJourney.getByRole('status')).toContainText('إجابتك في المحاولة المعروضة: رحلة حجز واحدة من اختيار وقت إلى تأكيد واضح');
+    const restoredEvidence = restoredQuiz.getByRole('group', { name: /لم تتحدث بعد/ });
+    await expect(restoredEvidence.getByRole('status')).toContainText('لم تُجب عن هذا السؤال');
+    await expect(restoredEvidence.getByRole('status')).not.toContainText('إجابتك في المحاولة المعروضة');
+    const historyBeforeDraft = await page.evaluate(key => localStorage.getItem(key), quizStorageKey);
+    await restoredEvidence.getByRole('radio', { name: 'افتراض يحتاج تحققاً مع ذكر من يمكن سؤاله', exact: true }).check();
+    await expect(restoredQuiz.getByText(/هاي نتيجة محاولة سابقة/)).toHaveCount(0);
+    await expect(restoredJourney.getByRole('status')).toHaveCount(0);
+    expect(await page.evaluate(key => localStorage.getItem(key), quizStorageKey)).toBe(historyBeforeDraft);
     const restoredProblem = page.locator(activitySelector).getByRole('group', { name: 'صياغة المشكلة ودليلها' });
     const restoredScope = page.locator(activitySelector).getByRole('group', { name: 'اكتمال رحلة MVP وحدودها' });
     await expect(restoredProblem.getByLabel('اختيارك للتقييم الذاتي')).toHaveValue('ready-for-review');

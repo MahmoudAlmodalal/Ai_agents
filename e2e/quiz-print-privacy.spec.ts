@@ -33,7 +33,8 @@ test('printed lessons keep authored quiz material without learner results or ope
   await expect(sourceLink).toHaveAttribute('href', '/learn/project-idea-mvp');
   await expect(sourceLink.locator('bdi')).toHaveAttribute('dir', 'ltr');
   await expect(printSource).not.toContainText('private-print-fixture');
-  await expect(quiz.getByText(example, { exact: true })).toBeVisible();
+  await expect(question.locator('label').getByText(example, { exact: true })).toBeVisible();
+  await expect(question.getByText(/إجابتك في المحاولة المعروضة/)).toBeHidden();
   await expect(page.getByText('مخرجات المشروع لمراجعتها', { exact: true })).toBeVisible();
   await expect(latest).toBeHidden();
   await expect(history).toBeHidden();
