@@ -1249,3 +1249,40 @@ test('a successful emulated startup does not prove the native build ran', async 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`calendar grouping evidence has its own blank worksheet field and exact example link (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/17#clean-start-calendar-zone');
+      const example = page.getByRole('region', { name: 'نفس الواجب ظهر تحت يومين مختلفين. هل تغيّر موعده؟', exact: true });
+      const heading = example.getByRole('heading');
+      await expect(heading).toBeInViewport();
+      await expect(example.locator('bdi')).toHaveText(['2027-01-05T23:30:00Z', '2027-01-05 23:30 (UTC)', '2027-01-06 01:30 (UTC+02:00)']);
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق يوم العرض' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      const worksheet = page.locator('#clean-start-worksheet');
+      await expect(worksheet).toBeFocused();
+      const panel = worksheet.locator('..');
+      if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+      const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      const download = panel.getByRole('link', { name: 'تنزيل القالب: local-deployment.md' });
+      const template = await blank.inputValue();
+      expect(template).toMatch(/إذا اختلف يوم عرض الموعد: \[.*المنطقة الفعلية واليوم المتوقع والمشاهد بكل بيئة/);
+      expect(template).not.toContain('2027-01-05');
+      const href = (await download.getAttribute('href'))!;
+      expect(decodeURIComponent(href.split(',').slice(1).join(','))).toBe(template);
+      const back = panel.getByRole('link', { name: 'راجع مثال اختلاف يوم العرض' });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/17#clean-start-calendar-zone');
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

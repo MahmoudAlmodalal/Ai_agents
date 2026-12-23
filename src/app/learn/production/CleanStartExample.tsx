@@ -388,10 +388,11 @@ export function CleanStartExample() {
           <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق مصدر البيانات</a>
         </section>
         <section className={styles.traceTakeaways} aria-labelledby="clean-start-calendar-zone">
-          <h3 id="clean-start-calendar-zone">نفس الواجب ظهر تحت يومين مختلفين. هل تغيّر موعده؟</h3>
+          <h3 id="clean-start-calendar-zone" tabIndex={-1} className={styles.jumpTarget}>نفس الواجب ظهر تحت يومين مختلفين. هل تغيّر موعده؟</h3>
           <p><strong>مثال افتراضي:</strong> بعد تشغيل نفس نسخة التدريب على جهازين، قرأ الفريق نفس معرّف الواجب ونفس وقت التسليم من بيانات الاختبار: <bdi dir="ltr"><code>2027-01-05T23:30:00Z</code></bdi>. الجهاز الأول عرض <bdi dir="ltr"><code>2027-01-05 23:30 (UTC)</code></bdi>، والثاني عرض <bdi dir="ltr"><code>2027-01-06 01:30 (UTC+02:00)</code></bdi>. اللحظة نفسها؛ اليوم المعروض تغيّر بعد منتصف الليل.</p>
           <p>إذا الدليل متفق على تقويم المنطقة الزمنية للمقرر، افحص إعداد العرض الفعلي: القائمتان لازم تعرضا نفس يوم المقرر. إذا الاتفاق هو العرض حسب منطقة الجهاز، اختلاف اليوم متوقّع لهالمدخل. بدون قاعدة مكتوبة، سجّل الاختلاف واسأل أي تقويم مطلوب بدل تعديل الموعد المخزّن أو اعتبار الاختبار ناجحًا تلقائيًا.</p>
           <p>في فحص مستقل، ثبّت معرّف الواجب والموعد، وسجّل المنطقة الفعلية لكل تشغيل واليوم المتوقع والظاهر. قراءة الموعد بمعرّفه تثبت نتيجة القراءة في المثال، مش قاعدة تجميع الواجهة. ما شغّلنا تطبيقًا حقيقيًا أو غيّرنا منطقة أي جهاز هون.</p>
+          <a href={`#${CLEAN_START_WORKSHEET_ID}`} className={`${styles.secondary} no-print`}>افتح قالب توثيق يوم العرض</a>
         </section>
         <p><strong>وإذا السجل موجود بس مش ظاهر؟</strong> لو فحصت واجبًا اصطناعيًا بمعرّفه ولقيته في بيانات الاختبار، بس ما ظهر بالقائمة، سجّل «السجل موجود» و«العرض ما طابق المتوقع» بشكل منفصل، إذا كان لازم يظهر ضمن الفلتر المتفق عليه. افحص الصفحة والفلتر اللي شغّالين قبل ما تقول إن الحفظ فشل أو تعيد إضافة الواجب. إذا الفلتر مش معروف، سجّل إن سبب الفرق لسه مش متحقق.</p>
         <dl className={styles.concepts}>
@@ -473,6 +474,7 @@ export function CleanStartExample() {
         {' '}<a href="#clean-start-assisted" className={`${styles.secondary} mt-3`}>راجع مثال التشغيل بمساعدة</a>
         {' '}<a href="#clean-start-fixture-content" className={`${styles.secondary} mt-3`}>راجع مثال مطابقة بيانات البداية</a>
         {' '}<a href="#clean-start-effective-config" className={`${styles.secondary} mt-3`}>راجع مثال الإعداد الفعلي وقت التشغيل</a>
+        {' '}<a href="#clean-start-calendar-zone" className={`${styles.secondary} no-print mt-3`}>راجع مثال اختلاف يوم العرض</a>
       </details>
     </section>
   );
