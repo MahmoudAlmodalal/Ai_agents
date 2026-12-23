@@ -1333,13 +1333,17 @@ test.describe('production offline bundles', () => {
     await expect(group).toContainText('الملفان يعرّفان الرابط نفسه');
     const navigation = fresh.getByRole('region', { name: 'مثال: أي عداد يبقى بعد التنقل بين الصفحات؟' });
     const answer = navigation.locator('summary');
+    await fresh.setViewportSize({ width: 320, height: 844 });
+    const target = (await answer.boundingBox())!;
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.width).toBeGreaterThanOrEqual(44);
     await answer.press('Enter');
     await expect(answer).toBeFocused();
     await expect(navigation.locator('details ul')).toContainText('يبقى عداد التخطيط 1');
     await expect(navigation.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveAttribute('href', '/learn/nextjs-navigation-practice/one');
     await expect(navigation).toContainText('ما في قياس سرعة في المختبر');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
-    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
   test('the saved frontend plan distinguishes a green build from accepted task dependencies', async ({ page, context }) => {

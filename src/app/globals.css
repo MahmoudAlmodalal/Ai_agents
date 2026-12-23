@@ -681,6 +681,13 @@ body {
   border-color: #10b981;
   color: #ffffff;
 }
+/* The responsive root font can be below 16px (3rem/spacing utilities
+   are not guaranteed CSS pixel touch targets). Keep native disclosure
+   controls usable in readers and previews, including without JavaScript. */
+.topic-authored-html details > summary {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
 .topic-authored-html:not([data-code-copy-ready]) .copy-btn { display: none; }
 .topic-authored-html .copy-btn[aria-disabled="true"] { cursor: wait; opacity: 0.65; }
 .topic-authored-html .code-header {
