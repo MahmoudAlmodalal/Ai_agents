@@ -52,6 +52,11 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
     <aside
       className={`${styles.player} fixed inset-x-0 bottom-2.5 mx-auto z-[var(--z-audio)] w-[95%] sm:w-[92%] max-w-2xl bg-[var(--bg-surface)]/95 border border-[var(--border-color)] rounded-2xl shadow-2xl p-2 sm:px-4 sm:py-3 backdrop-blur-md flex flex-wrap items-center justify-between gap-1 sm:gap-2 motion-safe:transition-[bottom] no-print audio-player-bar`}
       aria-label="مشغل القراءة الصوتية الذكية"
+      onKeyDownCapture={(event) => {
+        // Holding Enter after a label/state change is not another activation.
+        if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
+            event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+      }}
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
         event.preventDefault();

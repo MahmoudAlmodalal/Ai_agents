@@ -630,3 +630,64 @@ test('the lesson introduction offers manual retry and a native text link when st
   expect(await jobsCount()).toBe(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('held Enter pauses or advances the catalog reader only once per deliberate press', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.addInitScript(() => {
+    const calls = { starts: 0, pauses: 0, resumes: 0 };
+    let speaking = false;
+    let paused = false;
+    Reflect.set(window, 'readHeldAudioCalls', () => ({ ...calls }));
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      get speaking() { return speaking; },
+      get paused() { return paused; },
+      speak(item: SpeechSynthesisUtterance) {
+        calls.starts++;
+        speaking = true;
+        item.dispatchEvent(new Event('start'));
+      },
+      cancel() { speaking = false; paused = false; },
+      pause() { calls.pauses++; paused = true; },
+      resume() { calls.resumes++; paused = false; },
+    } });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'القارئ الصوتي', exact: true }).press('Enter');
+  const player = page.getByRole('complementary', { name: 'مشغل القراءة الصوتية الذكية' });
+  const pause = player.getByRole('button', { name: 'إيقاف مؤقت', exact: true });
+  const resume = player.getByRole('button', { name: 'استئناف القراءة', exact: true });
+  const calls = () => page.evaluate(() => Reflect.get(window, 'readHeldAudioCalls')());
+  await pause.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(resume).toBeFocused();
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await expect(resume).toBeFocused();
+    expect(await calls()).toEqual({ starts: 1, pauses: 1, resumes: 0 });
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await resume.press('Enter');
+  await expect(pause).toBeFocused();
+  expect(await calls()).toEqual({ starts: 1, pauses: 1, resumes: 1 });
+
+  const next = player.getByRole('button', { name: 'الموضوع التالي', exact: true });
+  const text = player.getByRole('link', { name: /اقرأ نص هذا الدرس/ });
+  await next.focus();
+  await page.keyboard.down('Enter');
+  try {
+    await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me#reader-explanation');
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await expect(text).toHaveAttribute('href', '/learn/discovery-grill-me#reader-explanation');
+    await expect(next).toBeFocused();
+    expect(await calls()).toEqual({ starts: 2, pauses: 1, resumes: 1 });
+  } finally {
+    await page.keyboard.up('Enter');
+  }
+  await next.press('Enter');
+  await expect(text).toHaveAttribute('href', '/learn/prd-specification#reader-explanation');
+  expect(await calls()).toEqual({ starts: 3, pauses: 1, resumes: 1 });
+});
