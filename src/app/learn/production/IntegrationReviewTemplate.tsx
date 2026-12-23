@@ -46,6 +46,17 @@ export function IntegrationReviewTemplate() {
       <p>المواصفة هون بتسمح بحفظ الواجب بدون مرفق. في المثال، الخدمة أعطت الواجب معرّفًا وقراءة ثانية أكّدت وجوده، لكن رفع الملف التجريبي فشل وقائمة المرفقات كانت فاضية.</p>
       <p>اعرض النتيجتين: «انحفظ الواجب، لكن المرفق ما انضاف». اترك خيار إعادة رفع الملف للواجب نفسه بدل إعادة إنشاء الواجب. افحص بعدها إن الملف ظهر تحت نفس المعرّف وإنه ما انضاف واجب مكرر.</p>
       <p>إذا المرفق إلزامي في مشروعك، ما تعتبر الواجب جاهزًا للتسليم قبل ما يكتمل الشرط. هذا مثال لتصميم اختبار، مش نتيجة تشغيل.</p>
+      <section className={styles.traceTakeaways} aria-labelledby="integration-attachment-format">
+        <h4 id="integration-attachment-format" tabIndex={-1} className={styles.jumpTarget}>اسم المرفق PDF. هل المحتوى فعلًا PDF؟</h4>
+        <p><strong>مثال افتراضي مستقل:</strong> مواصفة واجبات التدريب تشترط مرفق <bdi dir="ltr">PDF</bdi> صالحًا للقراءة. جهّز ملفين اصطناعيين: مستند PDF قابل للفتح، وملف اختبار نصّي اسمه ينتهي بـ <bdi dir="ltr"><code>.pdf</code></bdi>. اختيار الملف من الواجهة أو قبول اسمه ما بيثبت إن محتواه من النوع المطلوب.</p>
+        <dl className={styles.concepts}>
+          <div><dt>المرفق الصحيح</dt><dd>المتوقّع: الخادم يقبل الملف حسب القاعدة، ويربطه بالواجب المطلوب بعد التأكيد. قراءة مستقلة من نفس الواجب لازم تتيح فتح محتواه الاصطناعي المتوقع.</dd></div>
+          <div><dt>الاسم صحيح والصيغة مختلفة</dt><dd>المتوقّع: فحص المحتوى عند الخادم يرفض المرفق بسبب الصيغة، وما ينضاف ربط له بالواجب. إذا فحص الواجهة الاسم وسمح بالاختيار، هذا مش نتيجة فحص الخادم.</dd></div>
+        </dl>
+        <p><strong>دليل كل خطوة:</strong> سجّل ردّ التحقق من الصيغة، ونتيجة ربط الملف وفتحه بعد التأكيد كل وحدة لحالها. افحص الحالة الصحيحة كمان حتى ما تعتبر رفض كل الملفات تطبيقًا ناجحًا للقاعدة. صلاحية الصيغة وحدها مش إثبات إن الملف آمن؛ مواصفات النوع والحجم وفحوص الأمان إلها شروط مستقلة.</p>
+        <p>الحالتان نتائج متوقعة لفحص لم يُنفّذ. ما رفعنا ملفات أو فتحنا مرفقًا في خدمة حقيقية.</p>
+        <a href="#integration-review-template" className={styles.secondary}>افتح قالب توثيق صيغة المرفق</a>
+      </section>
       <details className={styles.releaseAnswer}>
         <summary id="integration-attachment-content" className={styles.jumpTarget}>المرفق ظهر بنفس الاسم والحجم. هل هو الملف اللي اخترناه؟</summary>
         <p><strong>مثال افتراضي منفصل:</strong> الواجب التجريبي فيه مرفق قديم اسمه <bdi dir="ltr"><code>notes.txt</code></bdi> ومحتواه <bdi dir="ltr"><code>DRAFT-A</code></bdi>. الطالب اختار بديلًا بنفس الاسم والحجم، لكن محتواه <bdi dir="ltr"><code>FINAL-B</code></bdi>. بعد الاستبدال ظهر اسم واحد كما هو متوقّع، لكن تنزيل المرفق المرتبط بنفس الواجب رجّع <bdi dir="ltr"><code>DRAFT-A</code></bdi>.</p>
@@ -227,5 +238,6 @@ export function IntegrationReviewTemplate() {
     <a href={`#${SAVE_VALUE_WITHOUT_REQUEST_ID}`} className={`${styles.secondary} no-print`}>راجع مثال قيمة مطابقة وطلب غير مؤكّد</a>
     <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
     <a href="#integration-batch-item-status" className={`${styles.secondary} no-print mt-2`}>راجع مثال نتائج البنود داخل الدفعة</a>
+    <a href="#integration-attachment-format" className={`${styles.secondary} no-print mt-2`}>راجع مثال التحقق من صيغة المرفق</a>
   </details>;
 }

@@ -916,3 +916,43 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`attachment format practice (scripts ${javaScriptEnabled})`, () => {
+    test.use({ javaScriptEnabled });
+    test('file type acceptance, attachment link and readable content are separate expected checks', async ({ page }) => {
+      await page.goto('/learn/production/14#integration-review-worksheet');
+      const summary = page.locator('#integration-review-worksheet');
+      if (!(await summary.locator('..').evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      const panel = summary.locator('..');
+      const example = panel.getByRole('region', { name: 'اسم المرفق PDF. هل المحتوى فعلًا PDF؟', exact: true });
+      await expect(example).toContainText('قبول اسمه ما بيثبت إن محتواه من النوع المطلوب');
+      await expect(example.locator('dt')).toHaveCount(2);
+      await expect(example.locator('dd').nth(0)).toContainText('قراءة مستقلة من نفس الواجب');
+      await expect(example.locator('dd').nth(1)).toContainText('فحص المحتوى عند الخادم يرفض المرفق');
+      await expect(example).toContainText('ما تعتبر رفض كل الملفات تطبيقًا ناجحًا للقاعدة');
+      await expect(example).toContainText('صلاحية الصيغة وحدها مش إثبات إن الملف آمن');
+      await expect(example).toContainText('الحالتان نتائج متوقعة لفحص لم يُنفّذ');
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق صيغة المرفق' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-review-template');
+      const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(worksheet).toHaveValue(/إذا للملف صيغة مطلوبة: .*اسم الملف الاصطناعي وصيغته الفعلية.*حكم الواجهة والخادم.*دليل الربط والفتح أو لم يُفحص/);
+      await expect(worksheet).toHaveValue(/النتيجة الفعلية: لم يُشغّل/);
+      await expect(worksheet).not.toHaveValue(/ملف اختبار نصّي|رفض كل الملفات/);
+      const blank = await worksheet.inputValue();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: integration-review.md' }).press('Enter'),
+      ]);
+      expect(readFileSync(await download.path(), 'utf8')).toBe(blank);
+      const back = panel.getByRole('link', { name: 'راجع مثال التحقق من صيغة المرفق' });
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-attachment-format');
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    });
+  });
+}
