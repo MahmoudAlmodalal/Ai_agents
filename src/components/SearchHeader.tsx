@@ -25,6 +25,13 @@ const searchInput = 'h-[44px] min-w-0 flex-1 appearance-none border-0 bg-transpa
 const clearSearch = 'size-[44px] shrink-0 rounded-lg text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--border-color)] hover:text-[var(--text-main)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 const searchIcon = 'size-3.5 shrink-0 text-slate-400';
 
+// Composition Escape belongs to the text input method, not the catalog.
+function isCatalogEscape(event: React.KeyboardEvent<HTMLInputElement>) {
+  return event.key === 'Escape' && !event.defaultPrevented &&
+    !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229 &&
+    !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+}
+
 type SearchSelection = { start: number; end: number; direction: 'forward' | 'backward' | 'none' };
 
 function focusSearchInput(input: HTMLInputElement | null, selection?: SearchSelection) {
@@ -115,6 +122,8 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
   return (
     <header className="site-header-sub relative z-[var(--z-search)] bg-[var(--bg-surface)]/95 border-b border-[var(--border-color)] backdrop-blur-md transition-colors shadow-2xs">
       <p id="topic-search-query-help" className="sr-only">للبحث عن رقم محدد، اكتب مثلًا درس ٣١. ويمكنك البحث بالمصطلح أو العنوان كالمعتاد.</p>
+      {shortcutReady && <p id="catalog-search-desktop-escape" className="sr-only">بعد انتهاء إدخال النص، Escape يمسح عبارة البحث فقط.</p>}
+      <p id="catalog-search-mobile-escape" className="sr-only">بعد انتهاء إدخال النص، Escape يغلق خانة البحث بدون مسح العبارة.</p>
       <div className="header-inner max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
         {/* Main Header Bar: Exactly 52px on mobile, 60px on desktop */}
         <div className="h-[52px] sm:h-[60px] flex items-center justify-between gap-3">
@@ -143,13 +152,13 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 type="search"
                 dir="auto"
                 aria-label="ابحث في المواضيع"
-                aria-describedby="topic-search-query-help"
+                aria-describedby={shortcutReady ? "topic-search-query-help catalog-search-desktop-escape" : "topic-search-query-help"}
                 aria-keyshortcuts={shortcutReady ? "Alt+/" : undefined}
                 disabled={!shortcutReady}
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape' && searchQuery) {
+                  if (isCatalogEscape(event) && searchQuery) {
                     event.preventDefault();
-                    onSearchChange('');
+                    if (!event.repeat) onSearchChange('');
                   }
                 }}
                 value={searchQuery}
@@ -320,11 +329,11 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                   type="search"
                   dir="auto"
                   aria-label="ابحث في المواضيع"
-                  aria-describedby="topic-search-query-help"
+                  aria-describedby="topic-search-query-help catalog-search-mobile-escape"
                   onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
+                    if (isCatalogEscape(event)) {
                       event.preventDefault();
-                      toggleMobile();
+                      if (!event.repeat) toggleMobile();
                     }
                   }}
                   value={searchQuery}

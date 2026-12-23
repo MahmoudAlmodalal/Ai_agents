@@ -366,3 +366,53 @@ test('returning from a filtered topic restores the lookup and exact keyboard ope
   if (await button.isVisible()) await button.press('Enter');
   await expect(input).toHaveValue('discovery-grill-me');
 });
+
+for (const width of [320, 1280]) {
+  test(`catalog Escape leaves composition and modified shortcuts untouched at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/');
+    const mobile = width === 320;
+    const toggle = page.getByRole('button', { name: 'البحث', exact: true });
+    const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    if (mobile) {
+      await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+      await toggle.press('Enter');
+    } else {
+      await expect(input).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+    }
+    await expect(input).toHaveAccessibleDescription(mobile ? /Escape يغلق خانة البحث بدون مسح العبارة/ : /Escape يمسح عبارة البحث فقط/);
+    await input.fill('E.R.D.');
+    const target = page.locator('article.topic-card h3 a[href="/learn/relational-erd-design"]');
+    await expect(target).toBeVisible();
+    for (const keyOptions of [
+      { isComposing: true }, { keyCode: 229 }, { ctrlKey: true },
+      { altKey: true }, { metaKey: true }, { shiftKey: true },
+    ]) {
+      const allowed = await input.evaluate((field, options) => field.dispatchEvent(new KeyboardEvent('keydown', {
+        key: 'Escape', bubbles: true, cancelable: true, ...options,
+      })), keyOptions);
+      expect(allowed, JSON.stringify(keyOptions)).toBe(true);
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('E.R.D.');
+      await expect(target).toBeVisible();
+      if (mobile) await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    }
+    // A repeated plain key remains inert; the next deliberate press operates normally.
+    expect(await input.evaluate(field => field.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', repeat: true, bubbles: true, cancelable: true,
+    })))).toBe(false);
+    await expect(input).toHaveValue('E.R.D.');
+    await expect(input).toBeFocused();
+    await input.press('Escape');
+    if (mobile) {
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.press('Enter');
+      await expect(input).toHaveValue('E.R.D.');
+    } else {
+      await expect(input).toHaveValue('');
+      await expect(input).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  });
+}
