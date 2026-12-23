@@ -29,7 +29,7 @@ import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, type ReaderSecti
 import { readSavedLessonFragment, savedLessonFragment } from '@/src/lib/savedLessonFragment';
 import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
-import { COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
+import { CORE_TOPIC_NUMBER_INDEX_PATH, COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
@@ -159,6 +159,9 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const noMatchPanel = useRef<HTMLDivElement>(null);
   const noMatchNetworkNotice = useRef<HTMLParagraphElement>(null);
   const displacedNoMatchHref = useRef<string | null>(null);
+  const emptyActions = useRef<HTMLDivElement>(null);
+  const emptyNetworkNotice = useRef<HTMLParagraphElement>(null);
+  const displacedEmptyHref = useRef<string | null>(null);
   const clearButton = useRef<HTMLButtonElement>(null);
   const clearDialog = useRef<HTMLDialogElement>(null);
   const clearCancel = useRef<HTMLButtonElement>(null);
@@ -379,6 +382,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
         if (!online && noMatchPanel.current?.contains(active) && active.hasAttribute('data-saved-no-match-online')) {
           displacedNoMatchHref.current = active.getAttribute('href');
         }
+        if (!online && emptyActions.current?.contains(active)) displacedEmptyHref.current = active.getAttribute('href');
         const part = savedReadingParts.find(kind => active.hasAttribute(savedReadingAttribute(kind)));
         const shortcutSlug = part ? active.getAttribute(savedReadingAttribute(part)) : null;
         displacedLessonSlug.current = (online
@@ -439,6 +443,20 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           const destination = Array.from(noMatchPanel.current?.querySelectorAll<HTMLAnchorElement>('a[data-saved-no-match-online]') ?? [])
             .find(link => link.getAttribute('href') === noMatchHref);
           destination?.focus();
+        }
+      }
+    }
+    const emptyHref = displacedEmptyHref.current;
+    if (emptyHref) {
+      if (!isOnline) {
+        if (active === document.body || active === document.documentElement) {
+          (emptyNetworkNotice.current ?? savedHeading.current)?.focus();
+        } else displacedEmptyHref.current = null;
+      } else {
+        displacedEmptyHref.current = null;
+        if (active === emptyNetworkNotice.current) {
+          Array.from(emptyActions.current?.querySelectorAll('a') ?? [])
+            .find(link => link.getAttribute('href') === emptyHref)?.focus();
         }
       }
     }
@@ -940,18 +958,29 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                 </p>
               </>
             )}
-            <p className="mt-4 text-sm text-[var(--text-muted)]">إذا كنت بدون إنترنت، أعد الاتصال أولًا حتى تفتح درسًا جديدًا.</p>
+            <p ref={emptyNetworkNotice} tabIndex={-1} className="mt-4 rounded-md text-sm text-[var(--text-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              {isOnline ? 'إذا كنت بدون إنترنت، أعد الاتصال أولًا حتى تفتح درسًا جديدًا.' : 'أنت بدون اتصال. أعد الاتصال أولًا لاختيار درس جديد من الفهرس.'}
+            </p>
             {isOnline && (
               // Load a fresh lesson document so retained assets from this route
               // cannot be mistaken for assets of the lesson being saved.
+              <div ref={emptyActions} className="mt-5 flex flex-wrap items-center justify-center gap-3">
               <a
                 href={canSaveOffline ? "/learn/project-idea-mvp#" + READER_ANCHORS.saveTools : "/learn/project-idea-mvp"}
                 aria-describedby={canSaveOffline ? "saved-first-lesson-help" : undefined}
-                className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[var(--action-bg)] px-4 py-2.5 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span>ابدأ بالموضوع الأول</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </a>
+              <a href={CORE_TOPIC_NUMBER_INDEX_PATH} aria-describedby="saved-empty-catalog-help"
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                اختَر درسًا آخر من فهرس الأرقام
+              </a>
+              <p id="saved-empty-catalog-help" className="basis-full text-xs leading-6 text-[var(--text-muted)]">{canSaveOffline
+                ? 'إذا بدك درسًا محدّدًا، افتحه من الفهرس واضغط زر الحفظ داخل الدرس. فتح الفهرس أو الدرس ما بحفظه تلقائيًا.'
+                : 'الفهرس بيفتح الدروس للقراءة أثناء الاتصال فقط في هذا المتصفح.'}</p>
+              </div>
             )}
           </div>
         ) : matchedTopics.length === 0 ? (

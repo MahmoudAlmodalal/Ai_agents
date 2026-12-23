@@ -251,6 +251,7 @@ test('mobile home search opens a production lecture only when asked for a lectur
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
   const toggle = page.getByRole('button', { name: 'البحث', exact: true });
+  await expect(toggle).toBeEnabled();
   await toggle.press('Enter');
   const input = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
   await input.fill('درس ٢٠');

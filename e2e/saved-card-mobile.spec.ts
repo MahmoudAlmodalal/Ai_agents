@@ -510,3 +510,48 @@ test('an exact unsaved lesson number points to save tools only while online', as
   await search.press('Escape');
   await expect(page.locator(id)).toBeVisible();
 });
+
+test('an empty saved library offers another numbered lesson without auto-saving, with reconnect focus', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/saved');
+  const area = page.getByRole('region', { name: 'المحفوظات المحلية' });
+  await expect(area.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toBeVisible();
+  const choose = area.getByRole('link', { name: 'اختَر درسًا آخر من فهرس الأرقام', exact: true });
+  const first = area.getByRole('link', { name: 'ابدأ بالموضوع الأول', exact: true });
+  await expect(choose).toHaveAccessibleDescription(/فتح الفهرس أو الدرس ما بحفظه تلقائيًا/);
+  expect((await choose.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(choose).toHaveAttribute('href', '/learn#learn-topic-number-index');
+
+  await choose.focus();
+  await context.setOffline(true);
+  await expect(choose).toHaveCount(0);
+  await expect(first).toHaveCount(0);
+  const connection = area.getByText('أنت بدون اتصال. أعد الاتصال أولًا لاختيار درس جديد من الفهرس.', { exact: true });
+  await expect(connection).toBeFocused();
+  await expect(connection).toBeInViewport();
+  await context.setOffline(false);
+  await expect(choose).toBeFocused();
+
+  await context.setOffline(true);
+  await expect(connection).toBeFocused();
+  const guide = area.getByRole('link', { name: 'افتح دليل تجربة الدرس بدون نت', exact: true });
+  await guide.focus();
+  await context.setOffline(false);
+  await expect(guide).toBeFocused();
+  await choose.press('Enter');
+  await expect(page).toHaveURL('/learn#learn-topic-number-index');
+  const summary = page.locator('#learn-topic-number-index');
+  await expect(summary).toBeFocused();
+  const details = summary.locator('..');
+  if (!(await details.evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+  const selected = details.getByRole('link', { name: /^الموضوع 31\s*:/ });
+  await expect(selected).toHaveAttribute('href', '/learn/react-components-state');
+  await selected.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state');
+  const save = page.getByRole('button', { name: 'حفظ للمطالعة بدون إنترنت', exact: true });
+  await expect(save).toBeVisible();
+  await page.goto('/saved');
+  await expect(area.getByRole('heading', { name: 'لا توجد مواضيع محفوظة حالياً' })).toBeVisible();
+  await expect(area.getByRole('article')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
