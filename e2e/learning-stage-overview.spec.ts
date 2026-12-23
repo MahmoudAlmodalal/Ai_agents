@@ -448,6 +448,8 @@ for (const javaScriptEnabled of [true, false]) {
       const ranges = index.getByRole('list', { name: 'اقفز لنطاق الأرقام' }).getByRole('link');
       await expect(ranges).toHaveCount(6);
       await page.keyboard.press('Tab');
+      await expect(index.getByRole('link', { name: 'تصفّح المواضيع حسب المرحلة بدل الرقم' })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(ranges.first()).toBeFocused();
       const expectedRanges = ['01–10', '11–20', '21–30', '31–40', '41–50', '51–58'];
       for (const [i, range] of expectedRanges.entries()) {
@@ -595,6 +597,38 @@ for (const javaScriptEnabled of [true, false]) {
       await list.getByRole('link', { name: 'ارجع لبداية المرحلة' }).tap();
       await expect(page).toHaveURL('/learn#overview-stage-02');
       await expect(marker.filter({ visible: true })).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`switch between stage and number indexes without opening a lesson (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn#learn-stage-index');
+      const stageHeading = page.locator('#learn-stage-index');
+      const stages = page.getByRole('navigation', { name: 'اختصارات المراحل الست' });
+      await expect(stageHeading).toBeInViewport();
+      const toNumbers = page.getByRole('link', { name: 'انتقل لفهرس أرقام المواضيع', exact: true });
+      expect((await toNumbers.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toNumbers.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-topic-number-index');
+      const summary = page.locator('#learn-topic-number-index');
+      await expect(summary).toBeFocused();
+      const details = summary.locator('..');
+      if (await details.getAttribute('open') === null) await summary.press('Enter');
+      const toStages = details.getByRole('link', { name: 'تصفّح المواضيع حسب المرحلة بدل الرقم', exact: true });
+      expect((await toStages.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await toStages.press('Enter');
+      await expect(page).toHaveURL('/learn#learn-stage-index');
+      await expect(stageHeading).toBeFocused();
+      await expect(stageHeading).toBeInViewport();
+      await page.keyboard.press('Tab');
+      await expect(stages.getByRole('link').first()).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();

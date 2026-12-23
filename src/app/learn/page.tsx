@@ -134,6 +134,7 @@ export default function LearnOverviewPage() {
               <p className="px-1 text-sm leading-6 text-[var(--text-muted)]">اختَر رقم الموضوع الأساسي لفتح درسه مباشرة. أرقام محاضرات الإنتاج إلها فهرس منفصل.</p>
               <a href={`/learn/production#${PRODUCTION_LECTURE_INDEX_ID}`} aria-describedby="learn-numbered-lecture-scope" className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح فهرس محاضرات الإنتاج بدلًا منه</a>
               <p id="learn-numbered-lecture-scope" className="px-1 text-xs leading-6 text-[var(--text-muted)]">مثال: الموضوع ٢٠ عن جرد الشاشات، والمحاضرة ٢٠ عن يوم العرض. اختَر الفهرس حسب نوع الرقم.</p>
+              <a href="#learn-stage-index" className="mt-1 flex min-h-[44px] w-fit items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح المواضيع حسب المرحلة بدل الرقم</a>
               <h3 id="learn-numbered-ranges" tabIndex={-1} className="mt-3 scroll-mt-28 rounded-md px-1 text-xs font-bold leading-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">اقفز لنطاق الأرقام</h3>
               <p className="px-1 text-xs leading-6 text-[var(--text-muted)]">الاختصار بيوصّلك لأول رقم في النطاق هون، بدون ما يفتح الدرس.</p>
               <ul aria-labelledby="learn-numbered-ranges" className="mt-1 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
@@ -219,6 +220,7 @@ export default function LearnOverviewPage() {
           <nav aria-label="اختصارات المراحل الست" className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {stages.map((stage) => <a key={stage.overviewId} id={`learn-stage-shortcut-${stage.stageNumber}`} href={`#${stage.overviewId}`} className="inline-flex min-h-[44px] scroll-mt-28 items-center gap-1.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-bold hover:border-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"><bdi dir="ltr" className="font-mono text-[var(--primary)]">{stage.stageNumber}</bdi> {stage.shortTitle}</a>)}
           </nav>
+          <a href={`#${CORE_TOPIC_NUMBER_INDEX_ID}`} className="mb-5 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">انتقل لفهرس أرقام المواضيع</a>
           <div className="space-y-6">
             {stages.map((stage) => {
               const resource = stageWorkingResources[stage.stageNumber];
