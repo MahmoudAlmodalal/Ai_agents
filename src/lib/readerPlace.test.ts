@@ -71,6 +71,10 @@ test('only a curated lab in its own topic links to the matching directory card a
     const topic = getAllTopics().find(item => item.slug === lab.slug)!;
     const sections = readerPlacesForTopic(topic, true);
     const html = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
+    assert.ok(topic.outputs.includes(lab.projectOutput), lab.slug + ' must name an actual lesson output');
+    assert.ok(html.includes(lab.projectNext));
+    assert.ok(html.includes(lab.projectOutput));
+    assert.ok(html.includes('href="#reader-outputs"'));
     assert.ok(html.includes('href="/learn#' + localLabDirectoryLinkId(lab.slug) + '"'));
     assert.ok(html.includes('href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '"'));
     assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes('download="' + LOCAL_LAB_LOG_FILENAME + '"'));

@@ -52,11 +52,16 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
     const returnLink = '<a href="#' + readerExampleIndexEntryId(id) +
       '" class="' + action + '">ارجع لنفس المثال في فهرس الدرس</a>';
     const lab = LOCAL_LABS.find(item => item.slug === topicSlug && item.anchor === id);
+    const text = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const labLinks = lab ? '<div class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
       '<p class="text-sm leading-6 text-[var(--text-muted)]">بعد التنفيذ سجّل مخرجاتك الفعلية في قالب فارغ مستقل عن تقرير مشروعك الحقيقي.</p>' +
       '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) +
       '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر الفارغ</a>' +
-      '<a class="' + action + '" href="/learn#' + localLabDirectoryLinkId(lab.slug) + '">ارجع لنفس المختبر في الفهرس عند الاتصال</a></div>' : '';
+      '<a class="' + action + '" href="/learn#' + localLabDirectoryLinkId(lab.slug) + '">ارجع لنفس المختبر في الفهرس عند الاتصال</a>' +
+      '<div class="mt-2 border-t border-[var(--border-color)] pt-2"><p class="text-sm font-bold">خطوتك في مشروعك بعد التدريب</p>' +
+      '<p class="mt-1 text-sm leading-7">' + text(lab.projectNext) + '</p>' +
+      '<p class="mt-1 text-xs leading-6 text-[var(--text-muted)]">مخرج الدرس المرتبط: <bdi dir="auto"><code class="[overflow-wrap:anywhere]">' + text(lab.projectOutput) + '</code></bdi>. هذا مخرج بتجهّزه أنت؛ التجربة بالمختبر ليست دليل إنك نفّذته. إذا الفحص لم يُنفّذ، اكتبها كما هي.</p>' +
+      '<a class="' + action + '" href="#' + READER_ANCHORS.outputs + '">شوف مخرجات الدرس المرتبطة بالمختبر</a></div></div>' : '';
     return '<div class="no-print mt-2">' + returnLink + labLinks + '</div>';
   });
 }

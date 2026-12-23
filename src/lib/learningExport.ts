@@ -147,7 +147,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   if (lab) {
     const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}</nav>`);
+      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}</nav><aside aria-label="خطوتك في مشروعك بعد التدريب"><strong>خطوتك في مشروعك بعد التدريب</strong><p>${escapeHtmlText(lab.projectNext)}</p><p>مخرج الدرس المرتبط: <bdi dir="auto"><code>${escapeHtmlText(lab.projectOutput)}</code></bdi>. مخرج تجهّزه أنت؛ التجربة بالمختبر ليست دليل تنفيذ. إذا لم تُنفّذ الفحص سجّل ذلك.</p><nav class="archive-adjacent"><a href="./learning-summary.md">اقرأ مخرجات وخطوات الدرس من الملخص المرفق</a></nav></aside>`);
   }
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,

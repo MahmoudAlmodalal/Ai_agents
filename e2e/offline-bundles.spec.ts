@@ -1567,6 +1567,14 @@ test.describe('production offline bundles', () => {
     await expect(lab.locator('pre code')).toContainText('assert ids(composite_third) == [101]');
     await expect(lab).toContainText('لا تدّعي عرض لقطة ثابتة');
     await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
+    await lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#reader-outputs');
+    const outputs = fresh.getByRole('region', { name: 'المخرجات المطلوبة:' });
+    await expect(outputs).toBeFocused();
+    await expect(outputs).toContainText('docs/API_CONTRACTS.md');
+    await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#api-pagination-tie-local-lab');
+    await expect(fresh.locator('#api-pagination-tie-local-lab')).toBeFocused();
     const noBody = fresh.getByRole('region', { name: 'مثال: ردّ 204 نجح، بس ما في JSON' });
     await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
     await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');

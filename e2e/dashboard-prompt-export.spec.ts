@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
-import { LAB_RUNTIME_GROUPS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -391,7 +391,7 @@ test.describe('Learner dashboard and export', () => {
       expect(personalFiles.get(path)).toContain('href="../../../' + labLogPath + '"');
     }
     // Open the selectively extracted public files like a learner, without the app server.
-    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, hostPath, ...localLabs.map(([slug]) => `course/topics/${slug}/lesson.html`)])) {
+    for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, hostPath, ...localLabs.flatMap(([slug]) => [`course/topics/${slug}/lesson.html`, `course/topics/${slug}/learning-summary.md`])])) {
       const destination = testInfo.outputPath('opened-materials', file);
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, publicFiles.get(file)!, 'utf8');
@@ -443,6 +443,19 @@ test.describe('Learner dashboard and export', () => {
       await expect(heading).toBeFocused();
       const lab = heading.locator('..');
       await expect(lab.locator('pre code')).toContainText(snippet);
+      const metadata = LOCAL_LABS.find(item => item.slug === slug)!;
+      const project = lab.getByRole('complementary', { name: 'خطوتك في مشروعك بعد التدريب' });
+      await expect(project).toContainText(metadata.projectNext);
+      await expect(project).toContainText(metadata.projectOutput);
+      const summaryLink = project.getByRole('link', { name: 'اقرأ مخرجات وخطوات الدرس من الملخص المرفق' });
+      await expect(summaryLink).toHaveAttribute('href', './learning-summary.md');
+      if (slug === localLabs[0][0]) {
+        await summaryLink.press('Enter');
+        await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', `course/topics/${slug}/learning-summary.md`)).href);
+        await expect(reader.locator('body')).toContainText(metadata.projectOutput);
+        await reader.goBack();
+        await expect(reader).toHaveURL(new RegExp(`/course/topics/${slug}/lesson\\.html#${anchor}$`));
+      }
       const worksheet = lab.getByRole('link', { name: 'افتح سجل المختبر الفارغ المرفق' });
       await expect(worksheet).toHaveAttribute('href', '../../../' + labLogPath);
       expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);

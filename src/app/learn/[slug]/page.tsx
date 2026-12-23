@@ -30,6 +30,7 @@ import { readerPlacesForTopic, readerSectionsForTopic, withReaderHeadingTargets 
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { formatReadingTime } from '@/src/utils/searchUtils';
 import { getPromptLibraryRecord } from '@/src/lib/promptLibrary';
+import { includedLocalLabs } from '@/src/data/localLabs';
 import { getGlossaryForLesson } from '@/src/data/courseGlossary';
 import { coursePageMetadata } from '@/src/app/metadata';
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_STARTER_DRAFTS } from '@/src/data/projectStarterDrafts';
@@ -95,6 +96,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
     ? [...publicSections, [READER_ANCHORS.outputs, 'المخرجات المطلوبة'] as const]
     : publicSections;
   const exampleSections = publicSections.slice(sections.length);
+  const localLab = includedLocalLabs([topic])[0];
   const localExampleIds = new Set(exampleSections.map(([id]) => id));
   const lessonExamplePath = `/learn/${topic.slug}#`;
   const hasProjectNext = Boolean(topic.steps?.length && learningContent);
@@ -184,6 +186,7 @@ export default async function LearningTopicPage({ params }: { params: Promise<{ 
             {!!topic.steps?.length && (
               <a href={`#${READER_ANCHORS.steps}`} className={`no-print mt-2 ${projectActionClass}`}>افتح خطوات إعداد هالمخرجات</a>
             )}
+            {localLab && <a href={`#${localLab.anchor}`} className={`no-print mt-2 ms-1 ${projectActionClass}`}>ارجع للمختبر التدريبي في الشرح</a>}
           </section>
         )}
         <div id={READER_ANCHORS.saveTools} tabIndex={-1} className={jumpTarget} role="group" aria-label="قسم حفظ نسخة الدرس">

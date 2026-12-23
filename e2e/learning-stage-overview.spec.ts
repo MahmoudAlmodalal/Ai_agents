@@ -1,7 +1,7 @@
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { LAB_RUNTIME_GROUPS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 const targetGroups = [
   ['01', '01', '01–06'],
@@ -712,6 +712,19 @@ for (const javaScriptEnabled of [true, false]) {
         expect((await blank.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         // Opening the lesson never starts a download.
         expect(downloads).toBe(0);
+        const metadata = LOCAL_LABS.find(lab => href.endsWith('#' + lab.anchor))!;
+        await expect(exercise).toContainText(metadata.projectNext);
+        await expect(exercise).toContainText(metadata.projectOutput);
+        const toOutputs = exercise.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر', exact: true });
+        expect((await toOutputs.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await toOutputs.press('Enter');
+        await expect(page).toHaveURL(href.split('#')[0] + '#reader-outputs');
+        const outputs = page.getByRole('region', { name: 'المخرجات المطلوبة:' });
+        await expect(outputs).toBeFocused();
+        await expect(outputs).toContainText(metadata.projectOutput);
+        await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
+        await expect(page).toHaveURL(href);
+        await expect(target).toBeFocused();
         const toCard = exercise.getByRole('link', { name: 'ارجع لنفس المختبر في الفهرس عند الاتصال', exact: true });
         const cardId = 'learn-lab-' + href.split('/')[2].split('#')[0];
         await expect(toCard).toHaveAttribute('href', '/learn#' + cardId);
