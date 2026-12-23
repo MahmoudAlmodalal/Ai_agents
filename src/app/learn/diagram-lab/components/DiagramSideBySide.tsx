@@ -185,22 +185,22 @@ export const DiagramSideBySide: React.FC<DiagramSideBySideProps> = ({ items, ini
           aria-controls="select-diagram-b" onClick={() => focusComparisonPart(secondSelector.current)}>
           انتقل لاختيار مخطط ثانٍ مختلف
         </button>}
-        {activePreset?.id === 'state-vs-erd' && <Link href={STATE_ERD_GUIDE_PATH}
+        {activePreset?.id === 'state-vs-erd' && <a href={STATE_ERD_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين طلب الاستعارة في دليل المخططات
-        </Link>}
-        {activePreset?.id === 'activity-vs-sequence' && <Link href={ACTIVITY_SEQUENCE_GUIDE_PATH}
+        </a>}
+        {activePreset?.id === 'activity-vs-sequence' && <a href={ACTIVITY_SEQUENCE_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين تفرّع المسارات في دليل المخططات
-        </Link>}
-        {activePreset?.id === 'userflow-vs-sequence' && <Link href={USERFLOW_SEQUENCE_GUIDE_PATH}
+        </a>}
+        {activePreset?.id === 'userflow-vs-sequence' && <a href={USERFLOW_SEQUENCE_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين الصف قبل تأكيد الحفظ
-        </Link>}
-        {activePreset?.id === 'domain-vs-class' && <Link href={DOMAIN_CLASS_GUIDE_PATH}
+        </a>}
+        {activePreset?.id === 'domain-vs-class' && <a href={DOMAIN_CLASS_GUIDE_PATH}
           className="inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
           افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود
-        </Link>}
+        </a>}
       </div>
 
       {/* Selectors Bar */}

@@ -186,6 +186,7 @@ for (const javaScriptEnabled of [true, false]) {
       }
       await expect(page).toHaveURL('/diagrams#diagram-guide-domain-or-class');
       await expect(example.getByRole('heading')).toBeInViewport();
+      await expect(example.getByRole('heading')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
@@ -775,4 +776,31 @@ test('held Enter swaps the diagram order once and reports both positions without
   await expect(swap).toBeDisabled();
   await expect(contents).toHaveText(['Domain Model', 'Domain Model']);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('all interactive comparison links use document navigation to the exact guide heading', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const cases = [
+    ['compare-state-erd', 'افتح تمرين طلب الاستعارة في دليل المخططات', 'diagram-guide-state-or-erd'],
+    ['compare-activity-sequence', 'افتح تمرين تفرّع المسارات في دليل المخططات', 'diagram-guide-branch-example'],
+    ['compare-userflow-sequence', 'افتح تمرين الصف قبل تأكيد الحفظ', 'diagram-guide-unconfirmed-save'],
+    ['compare-domain-class', 'افتح تمرين الفرق بين مفاهيم المجال ومسؤوليات الكود', 'diagram-guide-domain-or-class'],
+  ] as const;
+  for (const [preset, name, id] of cases) {
+    await page.goto('/learn/diagram-lab#' + preset);
+    const panel = page.getByRole('tabpanel', { name: /المقارنة المزدوجة/ });
+    const link = panel.getByRole('link', { name, exact: true });
+    await expect(link).toBeVisible();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const [documentRequest] = await Promise.all([
+      page.waitForRequest(req => req.isNavigationRequest() && req.resourceType() === 'document' && new URL(req.url()).pathname === '/diagrams'),
+      link.press('Enter'),
+    ]);
+    expect(documentRequest.method()).toBe('GET');
+    await expect(page).toHaveURL('/diagrams#' + id);
+    const heading = page.locator('#' + id);
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
 });
