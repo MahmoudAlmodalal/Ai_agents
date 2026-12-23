@@ -416,7 +416,7 @@ test.describe('production offline bundles', () => {
     const plan = fresh.getByRole('list', { name: 'مراحل خطة الباك إند' });
     await expect(plan.getByRole('listitem')).toHaveCount(7);
     await expect(plan.getByRole('listitem').nth(3)).toContainText('عقود API مع الواجهة');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await fresh.setViewportSize({ width: 320, height: 800 });
     const mode = fresh.locator('#python-runtime-mode-proof').locator('..');
     await mode.locator('summary').press('Enter');
@@ -979,8 +979,12 @@ test.describe('production offline bundles', () => {
     await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
     await expect(fresh).toHaveURL(route + '#migration-unique-local-lab');
     await expect(fresh.locator('#migration-unique-local-lab')).toBeFocused();
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '7');
     expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const uri = fresh.locator('#postgres-uri-encoding-proof').locator('..');
+    await uri.locator('summary').press('Enter');
+    await expect(uri.locator('details')).toContainText('لا تطبع الرابط الكامل');
+    await expect(uri.locator('pre code')).toContainText('explicit URI: unchanged');
   });
 
   test('saving a lesson reuses immutable shell chunks but leaves an independent offline bundle', async ({ page, context }) => {

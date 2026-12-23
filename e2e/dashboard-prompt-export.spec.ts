@@ -2351,7 +2351,7 @@ test('extracted lessons have their own authored example index with native return
     const lesson = (slug: string) => pathToFileURL(`${root}/course/topics/${slug}/lesson.html`).href;
     const cases = [
       ['srs', ['srs-last-unit-example', 'srs-trace-evidence-title']],
-      ['postgresql-database-setup', ['postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
+      ['postgresql-database-setup', ['postgres-uri-encoding-proof', 'postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
       ['python-backend-foundation', ['python-type-hints-lab', 'python-runtime-mode-proof']],
       ['react-components-state', ['react-search-response-order', 'react-list-key-identity', 'react-first-html-example', 'react-shortcut-readiness']],
       ['tailwind-css-responsive', ['tailwind-token-value-title', 'direction-padding-demo', 'rtl-isolated-reference-demo', 'tailwind-clipped-control-proof', 'tailwind-focus-order-proof']],
@@ -2378,7 +2378,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example' || id === 'frontend-task-readiness-example' || id === 'ux-contrast-rounding-proof' || id === 'spec-change-impact-example' || id === 'frontend-empty-vs-failure' || id === 'python-type-hints-lab' || id === 'python-runtime-mode-proof' || id === 'postgres-uri-encoding-proof') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2390,6 +2390,12 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'postgresql-database-setup') {
+        const uri = reader.locator('#postgres-uri-encoding-proof').locator('..');
+        await uri.locator(':scope > details > summary').press('Enter');
+        await expect(uri.locator(':scope > details')).toContainText('لا تطبع الرابط الكامل');
+        await expect(uri.locator('pre code')).toContainText('explicit URI: unchanged');
       }
       if (slug === 'python-backend-foundation') {
         const example = reader.locator('#python-runtime-mode-proof').locator('..');

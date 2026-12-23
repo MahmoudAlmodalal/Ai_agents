@@ -51,7 +51,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     practicalSteps: [
       { id: 'venv', instruction: 'سجل إصدار Python وأنشئ venv محلية مستبعدة من Git.', expectedOutput: 'README يذكر النسخة والمسار؛ لا يدخل مجلد البيئة للمستودع.' },
       { id: 'dependencies', instruction: 'ثبت أقل التبعيات اللازمة واحفظ lockfile/إصدارات متوافقة.', expectedOutput: 'ملف تبعيات يعيد البيئة ونتيجة compileall أو فحص موثق.' },
-      { id: 'config', instruction: 'أنشئ إعداداً يفحص المتغيرات المطلوبة وقالباً بلا أسرار.', expectedOutput: '.env.example أسماء فقط و.gitignore يستبعد .env، ودليل رفض وضع غير معروف أو DEBUG غير صالح دون أسرار.' },
+      { id: 'config', instruction: 'أنشئ إعداداً يفحص المتغيرات المطلوبة وقالباً بلا أسرار.', expectedOutput: '.env.example أسماء فقط و.gitignore يستبعد .env، ودليل رفض وضع غير معروف أو DEBUG غير صالح، ومصدر اختيار URI دون أسرار.' },
     ],
     workedExample: { id: 'python-skeleton', title: 'خريطة تحضير محايدة للإطار', context: 'مشروع سيختار Django أو FastAPI لاحقاً؛ لا توجد ملفات إطار بعد.', result: 'backend/README.md (نسخة Python وتشغيل venv)؛ docs/BACKEND_RESPONSIBILITIES.md (مسؤوليات config/domain/tests مفاهيمياً)؛ .env.example بأسماء متغيرات فقط. أجّل entry point وملفات framework إلى ما بعد اختيار الإطار. هذا لا يثبت اتصال قاعدة بيانات.', caseStudy: 'learner-project' },
     questions: [
@@ -74,7 +74,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
       { id: 'exercise', heading: 'برومبت ومخرج التسليم', body: 'برومبت: «طابق تهيئة PostgreSQL مع ERD، وافصل حساب الإدارة عن التطبيق. استخدم أسماء متغيرات دون قيم، وسجل أمر SELECT 1 ونتيجته الفعلية أو Not Run. وثق استراتيجية migration بلا تطبيقها قبل اختيار ORM وبناء models. لا تنفذ إسقاطاً أو ترحيلاً إنتاجياً». سلّم سجل الاتصال إلى موضوع API.' },
     ],
     practicalSteps: [
-      { id: 'dev-db', instruction: 'وثق طريقة تشغيل قاعدة تطوير وإصدارها ومتطلبات الاتصال. إذا كانت مستضافة، افصل اختيار اتصال التشغيل عن الاتصال الموثّق للترحيل.', expectedOutput: 'docs/POSTGRES_SETUP.md يصف البيئة والمتغيرات بالاسم فقط.' },
+      { id: 'dev-db', instruction: 'وثق طريقة تشغيل قاعدة تطوير وإصدارها ومتطلبات الاتصال. إذا كانت مستضافة، افصل اختيار اتصال التشغيل عن الاتصال الموثّق للترحيل.', expectedOutput: 'docs/POSTGRES_SETUP.md يصف البيئة ومصدر الاتصال المختار والمتغيرات بالاسم فقط دون URI أو كلمات المرور.' },
       { id: 'least-privilege', instruction: 'حدد دور تطبيق بالامتيازات اللازمة واترك الإدارة منفصلة.', expectedOutput: 'جدول دور/امتيازات بلا كلمة مرور محفوظة في Git.' },
       { id: 'verify-schema', instruction: 'سجل حالة SELECT 1 في بيئة التطوير وطابق حدود التخطيط مع التنفيذ. هذا يفحص الاتصال فقط، ولا يثبت وجود المخطط أو مطابقته. لا تطبق migration هنا؛ أجّلها حتى اختيار Django/FastAPI وإعداد ORM في الموضوع 41 أو 42.', expectedOutput: 'نتيجة SELECT 1 الفعلية أو Not Run؛ migration=Deferred حتى اختيار الإطار/ORM ووجود models، لا migration=applied.' },
     ],
@@ -120,6 +120,6 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_13, QUESTION_IDS_GROUP_B_13, VIDEO_CANDIDATES_GROUP_B_13);
 
-LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 4;
-LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 6;
+LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 7;
 LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 5;

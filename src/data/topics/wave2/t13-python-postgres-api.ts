@@ -26,6 +26,40 @@ def read_runtime_mode(env: Mapping[str, str]) -&gt; tuple[str, bool]:
         raise ValueError("DEBUG must be disabled in production")
     return mode, debug`;
 
+// The same URI selection policy appears in the settings and the parser exercise.
+const databaseUriSelectorHtml = `import re
+from collections.abc import Mapping
+from urllib.parse import quote
+
+def select_database_uri(env: Mapping[str, str]) -&gt; tuple[str, str]:
+    if "DATABASE_URL" in env:
+        uri = env["DATABASE_URL"]
+        if not uri.strip():
+            raise ValueError("DATABASE_URL is empty")
+        return uri, "DATABASE_URL"
+
+    # Simple TCP hostname / IPv4 fixture: no multi-host or Unix socket.
+    host = env.get("DB_HOST", "localhost")
+    port_text = env.get("DB_PORT", "5432")
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
+        raise ValueError("Use a simple hostname or an explicit DATABASE_URL")
+    if not port_text.isascii() or not port_text.isdecimal() or len(port_text) &gt; 5:
+        raise ValueError("Invalid DB_PORT")
+    port = int(port_text)
+    if not 1 &lt;= port &lt;= 65535:
+        raise ValueError("Invalid DB_PORT")
+
+    user = env.get("DB_USER", "borrowhub_user")
+    password = env.get("DB_PASSWORD", "")
+    database = env.get("DB_NAME", "borrowhub_db")
+    if not user or not database:
+        raise ValueError("DB_USER and DB_NAME must be present")
+    uri = (
+        f"postgresql://{quote(user, safe='')}:{quote(password, safe='')}"
+        f"@{host}:{port}/{quote(database, safe='')}"
+    )
+    return uri, "DB_FIELDS"`;
+
 export const topic38PythonHtml = `
 <section id="topic-38-python" class="topic-section">
   <div class="step-badge-group">
@@ -328,7 +362,8 @@ DB_PORT=5432
 DB_NAME=borrowhub_db
 DB_USER=borrowhub_user
 DB_PASSWORD=your_secure_password_here
-DATABASE_URL=postgresql://borrowhub_user:your_secure_password_here@localhost:5432/borrowhub_db
+# Optional explicit URI (takes precedence over DB_* fields if enabled):
+# DATABASE_URL=postgresql://borrowhub_user:your_secure_password_here@localhost:5432/borrowhub_db
 
 # Security & Tokens
 ACCESS_TOKEN_EXPIRE_MINUTES=60
@@ -336,7 +371,7 @@ ALGORITHM=HS256</code></pre>
     </div>
 
     <p class="leading-8 text-[var(--text-muted)] mt-4">
-      ولقراءة هذه المتغيرات بطريقة آمنة برمجياً داخل كود Python دون أخطاء زمن التشغيل، نبني وحدة إعدادات موحدة <code>src/config/settings.py</code> تتحقق من المتغيرات وتحول الأنواع. في هذا المثال يجب تحديد وضع التشغيل صراحةً؛ لا يتحول خطأ إملائي في اسم البيئة إلى وضع تطوير، ولا يعمل DEBUG في الإنتاج. متغيرات العملية الموجودة مسبقًا لها الأولوية على ملف .env. هذا فحص أولي، وليس إعداد إنتاج مكتملًا أو إثبات اتصال قاعدة البيانات:
+      ولقراءة هذه المتغيرات بطريقة آمنة برمجياً داخل كود Python دون أخطاء زمن التشغيل، نبني وحدة إعدادات موحدة <code>src/config/settings.py</code> تتحقق من المتغيرات وتحول الأنواع. في هذا المثال يجب تحديد وضع التشغيل صراحةً؛ لا يتحول خطأ إملائي في اسم البيئة إلى وضع تطوير، ولا يعمل DEBUG في الإنتاج. متغيرات العملية الموجودة مسبقًا لها الأولوية على ملف .env. إذا حددت DATABASE_URL صريحًا، لا تعيد بناءه من DB_HOST وبقية الحقول. في حالة الحقول المنفصلة البسيطة نُرمّز عناصر URI كلًا على حدة. هذا فحص أولي، وليس إعداد إنتاج مكتملًا أو إثبات اتصال قاعدة البيانات:
     </p>
 
     <div class="code-container my-6" dir="ltr">
@@ -355,6 +390,8 @@ from dotenv import load_dotenv
 
 ${runtimeModeParserHtml}
 
+${databaseUriSelectorHtml}
+
 # تحديد المسار الجذري للمشروع وتحميل ملف .env
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 load_dotenv(dotenv_path=BASE_DIR / ".env", override=False)
@@ -371,25 +408,17 @@ class Settings:
     # مفتاح التشفير السري
     SECRET_KEY: str = os.getenv("SECRET_KEY", "")
     
-    # إعدادات قاعدة بيانات PostgreSQL
-    DB_HOST: str = os.getenv("DB_HOST", "localhost")
-    DB_PORT: int = int(os.getenv("DB_PORT", "5432"))
-    DB_NAME: str = os.getenv("DB_NAME", "borrowhub_db")
-    DB_USER: str = os.getenv("DB_USER", "borrowhub_user")
-    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "")
-    DATABASE_URL: str = os.getenv(
-        "DATABASE_URL",
-        f"postgresql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
-    )
+    # اختيار مصدر واحد: URI صريح أو حقول محلية بسيطة، دون طباعة السر
+    DATABASE_URL, DATABASE_URI_SOURCE = select_database_uri(os.environ)
 
     def validate(self) -> None:
         """فحص وجود الأسرار الإلزامية قبل بدء تشغيل الخادم"""
         if self.ENVIRONMENT == "production":
             if not self.SECRET_KEY.strip() or self.SECRET_KEY == "change-this-to-a-super-secret-random-key-at-least-32-chars":
                 raise ValueError("SECRET_KEY must be configured for production")
-            if not os.getenv("DATABASE_URL", "").strip():
+            if self.DATABASE_URI_SOURCE != "DATABASE_URL":
                 raise ValueError("Provide an explicit DATABASE_URL for production")
-        elif not self.DB_PASSWORD and not os.getenv("DATABASE_URL"):
+        elif self.DATABASE_URI_SOURCE == "DB_FIELDS" and not os.getenv("DB_PASSWORD"):
             print("Local database credentials are not configured; connection not checked.")
 
 
@@ -568,6 +597,83 @@ export const topic39PostgreSqlHtml = `
       <code>postgresql://[user]:[password]@[host]:[port]/[database]?sslmode=[mode]</code>
     </div>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-uri-encoding-proof">
+      <h4 id="postgres-uri-encoding-proof" class="text-lg font-black">تجربة: كلمة المرور فيها @ و /، لماذا يتغير معنى الرابط؟</h4>
+      <p class="mt-2 leading-7">بعض الرموز مثل <code dir="ltr">@ / ? # % +</code> تفصل أجزاء URI أو لها معنى خاص. إذا كانت ضمن قيمة خام لاسم مستخدم أو كلمة مرور أو اسم قاعدة، فإدخالها مباشرة في نص الرابط قد يغيّر ما يفهمه المحلل. <strong>الترميز Percent-encoding ليس تشفيرًا أمنيًا؛ الرابط بعد الترميز ما زال سرًا.</strong></p>
+      <p class="mt-2 leading-7">إذا أعطاك المزوّد <code dir="ltr">DATABASE_URL</code> جاهزًا، مرّره كما هو ولا ترمّز الرابط كاملًا أو تعيد ترميز أجزاءه. وإذا أعطاك حقولًا منفصلة خامًا، فاستخدم منشئ اتصال المشغّل أو ترميز كل جزء وحده. المثال نفسه في إعدادات الموضوع 38 يستعمل URI الصريح أولًا، وإلا يبني URI بسيطًا لعنوان TCP باسم مضيف أو IPv4؛ الاتصالات المتعددة أو IPv6 أو Unix socket تحتاج خيارًا موثقًا مستقلًا.</p>
+      <p class="mt-2 leading-7">انسخ المثال إلى <code dir="ltr">uri_parts_lab.py</code> وشغّله بـ <code dir="ltr">python uri_parts_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). القيم مصطنعة، لا يقرأ إعداداتك ولا يفتح شبكة؛ <code dir="ltr">urlsplit</code> و<code dir="ltr">unquote</code> يختبران حفظ الأجزاء في هذا المثال فقط، لا صلاحية عنوان اتصال PostgreSQL كاملًا.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · uri_parts_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة ترميز رابط القاعدة">نسخ الكود</button></div>
+        <pre class="code-content"><code>${databaseUriSelectorHtml}
+
+from urllib.parse import unquote, urlsplit
+
+# Synthetic fixture only; no real environment or database.
+fixture = {
+    "DB_USER": "demo@user",
+    "DB_PASSWORD": "fixture@x:/ ?#%+ café",
+    "DB_NAME": "demo/records",
+    "DB_HOST": "127.0.0.1",
+    "DB_PORT": "5432",
+}
+
+def matches_fixture(uri: str) -&gt; bool:
+    try:
+        p = urlsplit(uri)
+        return (
+            p.scheme == "postgresql"
+            and unquote(p.username or "") == fixture["DB_USER"]
+            and unquote(p.password or "") == fixture["DB_PASSWORD"]
+            and unquote(p.path[1:]) == fixture["DB_NAME"]
+            and p.hostname == fixture["DB_HOST"]
+            and p.port == int(fixture["DB_PORT"])
+            and not p.query and not p.fragment
+        )
+    except ValueError:
+        return False
+
+raw = (
+    f"postgresql://{fixture['DB_USER']}:{fixture['DB_PASSWORD']}"
+    f"@{fixture['DB_HOST']}:{fixture['DB_PORT']}/{fixture['DB_NAME']}"
+)
+assert not matches_fixture(raw)
+print("raw interpolation: mismatch")
+
+uri, source = select_database_uri(fixture)
+assert source == "DB_FIELDS" and matches_fixture(uri)
+print("encoded fields: exact match")
+
+supplied = uri + "?sslmode=verify-full"
+chosen, source = select_database_uri({
+    **fixture, "DATABASE_URL": supplied, "DB_PORT": "stale"
+})
+assert chosen == supplied and source == "DATABASE_URL"
+print("explicit URI: unchanged")
+
+for label, changes in [
+    ("empty explicit URI", {"DATABASE_URL": ""}),
+    ("invalid host", {"DB_HOST": "host/path"}),
+    ("invalid port", {"DB_PORT": "65536"}),
+]:
+    try:
+        select_database_uri({**fixture, **changes})
+    except ValueError:
+        print(label + ": rejected")
+    else:
+        raise AssertionError(label)</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة من المحلل</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li>الدمج الخام لا يعيد الأجزاء الأصلية؛ الترميز مرة واحدة لكل قيمة يعيدها مطابقة.</li>
+          <li>URI الصريح يبقى كما هو بما في ذلك <code dir="ltr">sslmode</code>؛ حتى لو كان DB_PORT المنفصل قديمًا. URI فارغ موجود ليس دعوة للرجوع إلى قاعدة افتراضية؛ ارفضه وسجّل خطأ الإعداد.</li>
+          <li>المضيف والمنفذ غير الصالحين في الحقول المنفصلة يرفضان. طباعة أحكام الاختبار فقط تكفي؛ لا تطبع الرابط الكامل أو كلمة المرور قبل الترميز أو بعده.</li>
+        </ul>
+      </details>
+      <p class="mt-3 text-sm leading-7">سجّل مصدر الاتصال الذي اختاره التطبيق (URI أم حقول)، ثم افحصه بمحلل المشغّل وتحقّق من الهدف فعليًا في بيئة اختبار قبل أي ترحيل. هذا المثال لا يتصل بـ PostgreSQL ولا يثبت حسابًا أو TLS. <a class="underline" href="#postgres-target-check">افتح فحص هوية القاعدة المستهدفة</a>. مراجع: <a class="underline" href="https://www.postgresql.org/docs/15/libpq-connect.html#LIBPQ-CONNSTRING">طرق بناء اتصال PostgreSQL</a> · <a class="underline" href="https://docs.python.org/3.12/library/urllib.parse.html#urllib.parse.quote">ترميز أجزاء URI في Python</a>.</p>
+      <!-- reader-example-return:postgres-uri-encoding-proof -->
+    </section>
+
     <section class="my-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="postgres-tls-mode">
       <h4 id="postgres-tls-mode" class="scroll-mt-28 text-lg font-black">تشفير الاتصال غير التحقّق من هوية الخادم</h4>
       <p class="mt-2 leading-8 text-[var(--text-muted)]">بيئة <bdi dir="ltr">dev</bdi> ممكن تتّصل بقاعدة مستضافة عن بُعد. لا تطفئ التشفير لمجرد إن اسم البيئة تطوير. الخيارات أدناه تخص <bdi dir="ltr">sslmode</bdi> مع <bdi dir="ltr">libpq</bdi> على اتصال TCP؛ اتبع توثيق مشغّل الاتصال والمزوّد لو كانت الإعدادات مختلفة.</p>
@@ -624,14 +730,12 @@ class DatabaseConfig:
 
     @classmethod
     def get_connection_summary(cls) -> dict:
-        """عرض ملخص الاتصال دون طباعة كلمة المرور السرية"""
+        """عرض مصدر الإعداد فقط؛ ليس إثباتًا لهوية اتصال فعلي"""
         return {
             "engine": "PostgreSQL",
-            "host": settings.DB_HOST,
-            "port": settings.DB_PORT,
-            "database": settings.DB_NAME,
-            "user": settings.DB_USER,
-            "pool_size": f"{cls.POOL_MIN_SIZE}-{cls.POOL_MAX_SIZE}"
+            "source": settings.DATABASE_URI_SOURCE,
+            "target": "Not checked",
+            "planned_pool_size": f"{cls.POOL_MIN_SIZE}-{cls.POOL_MAX_SIZE}"
         }
 </code></pre>
     </div>
@@ -1463,7 +1567,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic39PostgreSqlHtml),
     htmlContent: topic39PostgreSqlHtml,
@@ -1477,7 +1581,7 @@ export const t13Entries: TopicItem[] = [
     steps: [
       '1. أنشئ قاعدة بيانات فارغة ومستخدماً مخصصاً بصلاحيات محدودة على مستوى بيئة التطوير المحلية أو السحابية.',
       '2. كوّن سلسلة الاتصال بصيغة URI، واضبط TLS للاتصال البعيد حسب مواصفات مشغّل الاتصال والمزوّد، لا حسب اسم بيئة التطبيق.',
-      '3. احفظ مكونات الاتصال في ملف .env كمتغيرات مفردة (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT) أو في DATABASE_URL.',
+      '3. احفظ مكونات الاتصال في ملف .env كمتغيرات مفردة (DB_NAME, DB_USER, DB_PASSWORD, DB_HOST, DB_PORT) أو في DATABASE_URL صريح؛ لا تخلط المصدرين أو تطبع URI، واستخدم الترميز المناسب للقيم الخام.',
       '4. افصل فصلاً تاماً بين التخطيط الورقي للمخطط (المنجز في ERD) وبين تطبيقه؛ لا تنفّذ أوامر DDL اليدوية (CREATE TABLE) في بيئة الإنتاج.',
       '5. تعرّف على آلية الترحيل (Migrations) المعتمدة في "بديل الإطار الذي تختاره": ملفات ترحيل تسلسلية قابلة للتراجع والتطبيق الآلي.',
       '6. وثق مواصفة الاتصال وسياسة إدارة المخطط في docs/DATABASE_CONNECTION_SPEC.md ومطابقتها لجداول BorrowHub الخمسة.'
