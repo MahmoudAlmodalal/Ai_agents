@@ -168,3 +168,36 @@ test('an exact API name comes before definitions that only mention API', async (
   await expect(search).toHaveValue('عقد API');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('any filtered definition can return to the same editable query', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/glossary');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المصطلحات' });
+  const editLabel = 'ارجع لتعديل البحث';
+  await expect(page.getByRole('button', { name: editLabel })).toHaveCount(0);
+  for (const [query, anchor] of [['diagram', 'term-sequence-diagram'], ['API', 'term-api-contract']]) {
+    await search.fill(query);
+    const list = page.getByRole('navigation', { name: 'روابط نتائج بحث القاموس' });
+    if (!await list.isVisible()) {
+      await page.getByText('افتح فهرس نتائج البحث', { exact: true }).press('Enter');
+    }
+    const link = list.locator('a[href="#' + anchor + '"]');
+    await expect(list.getByRole('link').first()).not.toHaveAttribute('href', '#' + anchor);
+    await link.press('Enter');
+    const heading = page.locator('#' + anchor);
+    await expect(heading).toBeFocused();
+    const card = heading.locator('xpath=ancestor::*[self::article or self::aside][1]');
+    const edit = card.getByRole('button', { name: editLabel, exact: true });
+    expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await edit.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(search).toBeInViewport();
+    await expect(search).toHaveValue(query);
+    await expect(heading).toBeVisible();
+    await expect(page).toHaveURL('/glossary#' + anchor);
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(page.getByRole('button', { name: editLabel })).toHaveCount(0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

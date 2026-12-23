@@ -249,7 +249,7 @@ export default function GlossarySearch() {
               {item.example.label}
             </Link>}
             {ready && <CopyPageLink path={`/glossary#${item.anchor}`} label={`رابط تعريف ${item.term}`} buttonClass={copyDefinitionClass} />}
-            {firstMatchAnchor === item.anchor && renderEditSearch()}
+            {filtered && renderEditSearch()}
             {showIndex && <BackToNamesIndex anchor={item.anchor} filtered={filtered} />}
           </div>
         </article>
@@ -266,7 +266,7 @@ export default function GlossarySearch() {
             <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
               <Link href={item.href} data-glossary-result={item.anchor} className="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.cta}</Link>
               {ready && <CopyPageLink path={`/glossary#${item.anchor}`} label={`رابط تعريف ${item.label}`} buttonClass={copyDefinitionClass} />}
-              {firstMatchAnchor === item.anchor && renderEditSearch()}
+              {filtered && renderEditSearch()}
               {showIndex && <BackToNamesIndex anchor={item.anchor} filtered={filtered} />}
             </div>
           </aside>
