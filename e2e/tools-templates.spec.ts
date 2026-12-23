@@ -1844,6 +1844,7 @@ test('scriptless result lists do not offer a jump to a missing search field', as
       await expect(page.getByRole('heading', { name: title, exact: true })).toBeFocused();
     }
     await expect(page.getByRole('button', { name: /ارجع لحقل البحث المشترك/ })).toHaveCount(0);
+    await expect(page.locator('[data-tools-search-return]')).toHaveCount(0);
   } finally {
     await context.close();
   }
@@ -2516,5 +2517,61 @@ test('Escape returns from template matches to the query without activating or cl
   await expect(field).toHaveValue('');
   await expect(page).toHaveURL('/templates');
   expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('Escape returns from tool and agent result navigation without changing search or filters', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/tools');
+  const search = page.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+  const stage = page.getByRole('group', { name: 'تصفية الأدوات بحسب مرحلة الاستخدام' }).getByRole('button', { name: /^التصميم \(/ });
+  const cli = page.getByRole('group', { name: 'تصفية حسب نوع الوكيل' }).getByRole('button', { name: /^وكيل طرفية CLI/ });
+  await stage.press('Enter');
+  await cli.press('Enter');
+  const nav = page.getByRole('navigation', { name: 'انتقل لنتائج البحث' });
+  for (const [query, title, indexId, cardId, name] of [
+    ['Google Stitch', 'نتائج أدوات المسار', 'course-tool-card-index', 'course-tool-card-google-stitch', 'Google Stitch'],
+    ['OpenCode', 'نتائج دليل الوكلاء', 'agent-directory-card-index', 'agent-directory-card-opencode', 'OpenCode'],
+  ] as const) {
+    await search.fill(query);
+    const shortcut = nav.getByRole('link', { name: title, exact: true });
+    await expect(shortcut).toHaveAttribute('aria-keyshortcuts', 'Escape');
+    await shortcut.focus();
+    await page.keyboard.down('Escape');
+    try {
+      await expect(search).toBeFocused();
+      await page.keyboard.down('Escape');
+      await expect(search).toHaveValue(query);
+    } finally { await page.keyboard.up('Escape'); }
+    await shortcut.press('Enter');
+    const heading = page.getByRole('heading', { name: title, exact: true });
+    await expect(heading).toBeFocused();
+    const url = page.url();
+    const historyLength = await page.evaluate(() => history.length);
+    await heading.press('Escape');
+    await expect(search).toBeFocused();
+    const summary = page.locator('#' + indexId);
+    await summary.press('Enter');
+    const entry = page.locator('#tools-result-index-entry-' + cardId);
+    await expect(entry).toHaveAccessibleName(name);
+    await entry.press('Escape');
+    await expect(search).toBeFocused();
+    await expect(page).toHaveURL(url);
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    await entry.press('Enter');
+    const card = page.locator('#' + cardId);
+    await expect(card).toBeFocused();
+    await card.press('Escape');
+    await expect(search).toBeFocused();
+    await expect(search).toBeInViewport();
+    await expect(search).toHaveValue(query);
+    await expect(stage).toHaveAttribute('aria-pressed', 'true');
+    await expect(cli).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveURL('/tools#' + cardId);
+  }
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(stage).toHaveAttribute('aria-pressed', 'true');
+  await expect(cli).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

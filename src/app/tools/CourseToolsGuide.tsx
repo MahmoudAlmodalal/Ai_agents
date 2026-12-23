@@ -161,7 +161,7 @@ export default function CourseToolsGuide({
           ابحث في الأدوات ودليل الوكلاء
         </label>
         <p id="unified-tools-search-hint" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">
-          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا. <kbd dir="ltr">Enter</kbd> ينقلك لأول رابط نتائج بدون فتحه؛ استخدم <kbd dir="ltr">Tab</kbd> لاختيار القائمة الثانية. <kbd dir="ltr">Escape</kbd> يمسح عبارة البحث ويُبقي المرحلة والفئة المحددتين.
+          حقل بحث موحد يصفّي أدوات المسار ودليل الوكلاء التكميلي معًا. <kbd dir="ltr">Enter</kbd> ينقلك لأول رابط نتائج بدون فتحه؛ استخدم <kbd dir="ltr">Tab</kbd> لاختيار القائمة الثانية. <kbd dir="ltr">Escape</kbd> من روابط النتائج وعناوينها وفهارسها بيرجعك لخانة البحث بدون تغيير. من الخانة نفسها، ضغطة جديدة بتمسح عبارة البحث فقط وبتبقي المرحلة والفئة المحددتين.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
@@ -207,8 +207,8 @@ export default function CourseToolsGuide({
             if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
                 !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
           } : undefined}>
-          <a ref={toolsResultsJump} href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
-          <a href="#agent-directory-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</a>
+          <a data-tools-search-return={interactive ? "" : undefined} aria-keyshortcuts={interactive ? "Escape" : undefined} ref={toolsResultsJump} href="#course-tool-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</a>
+          <a data-tools-search-return={interactive ? "" : undefined} aria-keyshortcuts={interactive ? "Escape" : undefined} href="#agent-directory-results-heading" className="inline-flex min-h-[44px] items-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</a>
         </nav>
       )}
 
@@ -351,7 +351,7 @@ export default function CourseToolsGuide({
           {queryWords.length ? 'الأعداد حسب عبارة البحث الحالية. إذا العدد صفر، بتقدر تفتح قرار المرحلة حتى لو ما فيها أدوات مطابقة.' : 'الأعداد بتبيّن كل أدوات المسار في كل مرحلة.'}
         </p>}
 
-        <h2 ref={resultsHeading} id="course-tool-results-heading" tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
+        <h2 ref={resultsHeading} id="course-tool-results-heading" tabIndex={-1} data-tools-search-return={interactive ? "" : undefined} aria-keyshortcuts={interactive ? "Escape" : undefined} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج أدوات المسار</h2>
         <a href="#course-tools-stage-table" className="inline-flex min-h-[44px] w-fit items-center rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول قرار الأدوات</a>
         {interactive && <ToolsSearchReturn searchRef={searchRef} resultList="الأدوات" />}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
@@ -402,7 +402,7 @@ export default function CourseToolsGuide({
           data-course-tool-topic={`stage-decision:${decision.stage}`} onClickCapture={onTopicClick}>{decision.practice.label}</Link>
       </section>}
 
-      <ResultCardIndex id={toolCardIndexId} title="افتح فهرس البطاقات المعروضة"
+      <ResultCardIndex interactive={interactive} id={toolCardIndexId} title="افتح فهرس البطاقات المعروضة"
         label="روابط بطاقات الأدوات المعروضة"
         note="بتنتقل لبطاقة الأداة ضمن النتائج الحالية. الرابط ما بيفتح المصدر الخارجي ولا بيغيّر البحث."
         items={filteredTools.map(tool => ({ id: toolCardId(tool.name), name: tool.name }))} />
@@ -470,7 +470,7 @@ export default function CourseToolsGuide({
                     <span className="inline-block rounded-md bg-[var(--bg-card-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--text-muted)]">
                       {tool.stage}
                     </span>
-                    <h2 id={toolCardId(tool.name)} tabIndex={-1} className={`mt-1 text-xl font-black text-[var(--text-main)] ${resultCardFocusClass}`} dir="auto">
+                    <h2 id={toolCardId(tool.name)} tabIndex={-1} data-tools-search-return={interactive ? "" : undefined} aria-keyshortcuts={interactive ? "Escape" : undefined} className={`mt-1 text-xl font-black text-[var(--text-main)] ${resultCardFocusClass}`} dir="auto">
                       {tool.name}
                     </h2>
                   </div>
@@ -561,7 +561,7 @@ export default function CourseToolsGuide({
                       <span>افتح برومبت توثيق <bdi dir="ltr"><code>DESIGN.md</code></bdi></span>
                     </Link>
                   </div>}
-                  <a href={`#${resultCardIndexEntryId(toolCardId(tool.name))}`} className={resultCardLinkClass}>ارجع لنفس الأداة في الفهرس</a>
+                  <a data-tools-search-return={interactive ? "" : undefined} aria-keyshortcuts={interactive ? "Escape" : undefined} href={`#${resultCardIndexEntryId(toolCardId(tool.name))}`} className={resultCardLinkClass}>ارجع لنفس الأداة في الفهرس</a>
                 </div>
               </article>
             );

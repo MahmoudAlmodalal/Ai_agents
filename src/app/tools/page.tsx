@@ -157,7 +157,15 @@ export default function ToolsPage() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-body)] px-4 py-10 sm:px-6 lg:px-8" dir="rtl">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-6xl" onKeyDown={event => {
+        if (!ready || event.defaultPrevented || event.key !== 'Escape' || event.nativeEvent.isComposing ||
+            event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            !(event.target instanceof Element) || !event.target.closest('[data-tools-search-return]')) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        directorySearch.current?.focus({ preventScroll: true });
+        directorySearch.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }}>
         <Link href="/" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--primary)]">
           → الرئيسية
         </Link>
@@ -231,7 +239,7 @@ export default function ToolsPage() {
             <p id="agent-category-count-help" className="basis-full text-xs leading-6 text-[var(--text-muted)]">الأعداد بتبيّن كم وكيل بطابق بحثك في كل فئة. من غير بحث، بتعرض عدد بطاقات الفئة في الدليل.</p>
           </div>}
 
-          <h2 ref={agentResultsHeading} id="agent-directory-results-heading" tabIndex={-1} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
+          <h2 ref={agentResultsHeading} id="agent-directory-results-heading" tabIndex={-1} data-tools-search-return={ready ? "" : undefined} aria-keyshortcuts={ready ? "Escape" : undefined} className="mt-4 scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">نتائج دليل الوكلاء</h2>
           {ready && <div className="mt-2"><ToolsSearchReturn searchRef={directorySearch} resultList="الوكلاء" /></div>}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
             <span aria-live="polite">
@@ -252,7 +260,7 @@ export default function ToolsPage() {
             </span>
           </div>
 
-          <ResultCardIndex id={agentCardIndexId} title="افتح فهرس الوكلاء المعروضين"
+          <ResultCardIndex interactive={ready} id={agentCardIndexId} title="افتح فهرس الوكلاء المعروضين"
             label="روابط بطاقات الوكلاء المعروضة"
             note="بتنتقل لبطاقة الوكيل ضمن النتائج الحالية. الرابط ما بيفتح موقع الوكيل ولا بيغيّر البحث أو الفئة."
             items={shown.map(agent => ({ id: agentCardId(agent.slug), name: agent.nameEn }))} />
@@ -299,7 +307,7 @@ export default function ToolsPage() {
               {shown.map((a) => (
                 <article key={a.slug} className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 id={agentCardId(a.slug)} tabIndex={-1} className={`font-black text-[var(--text-main)] ${resultCardFocusClass}`}>
+                    <h2 id={agentCardId(a.slug)} tabIndex={-1} data-tools-search-return={ready ? "" : undefined} aria-keyshortcuts={ready ? "Escape" : undefined} className={`font-black text-[var(--text-main)] ${resultCardFocusClass}`}>
                       {a.nameAr} <span className="font-mono text-xs font-normal text-[var(--text-muted)]" dir="ltr">{a.nameEn}</span>
                     </h2>
                     <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -385,7 +393,7 @@ export default function ToolsPage() {
                   {!a.setupNotice && <a href={a.officialUrl} target="_blank" rel="noreferrer" className="mt-3 block text-xs font-bold text-emerald-600" dir="ltr">
                     {a.officialUrl} ← الموقع الرسمي
                   </a>}
-                  <a href={`#${resultCardIndexEntryId(agentCardId(a.slug))}`} className={`mt-2 ${resultCardLinkClass}`}>ارجع لنفس الوكيل في الفهرس</a>
+                  <a data-tools-search-return={ready ? "" : undefined} aria-keyshortcuts={ready ? "Escape" : undefined} href={`#${resultCardIndexEntryId(agentCardId(a.slug))}`} className={`mt-2 ${resultCardLinkClass}`}>ارجع لنفس الوكيل في الفهرس</a>
                 </article>
               ))}
             </div>
