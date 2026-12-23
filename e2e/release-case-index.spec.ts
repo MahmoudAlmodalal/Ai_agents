@@ -504,8 +504,8 @@ test('a matching export row count does not hide one missing and one unexpected r
     const example = summary.locator('..');
     await expect(summary).toBeFocused();
     if (await example.getAttribute('open') === null) await summary.press('Enter');
-    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: 'HW-13' })).toHaveCount(2);
-    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: 'HW-99' })).toHaveCount(2);
+    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: /^HW-13$/ })).toHaveCount(2);
+    await expect(example.locator('bdi[dir="ltr"]').filter({ hasText: /^HW-99$/ })).toHaveCount(2);
     await expect(example).toContainText('٣ صفوف متوقّعة و٣ فعليّة، سجل مفتوح ناقص وسجل مؤرشف زائد');
     await expect(example).toContainText('إعادة الفحص من الصفحة الثانية لم تُنفّذ');
     await expect(example).toContainText('محتوى الملف خالف الشرط');
@@ -1245,6 +1245,34 @@ test('a resumed migration can complete while duplicating one already-migrated ro
     const panel = sheet.locator('..');
     if (await panel.getAttribute('open') === null) await sheet.press('Enter');
     await expect(panel.getByRole('textbox', { name: 'قالب Markdown' })).not.toHaveValue(/HW-41|HW-42/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the release worksheet links to expected and observed export order without inventing a result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    const summary = page.getByText('افتح قالب دليل قرار الإصدار', { exact: true });
+    await summary.press('Enter');
+    const panel = summary.locator('..');
+    const link = panel.getByRole('link', { name: 'راجع مثال ترتيب صفوف التقرير', exact: true });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    await expect(page).toHaveURL('/learn/production/18#release-export-row-order');
+    const example = page.getByRole('region', { name: 'نفس الواجبات ظهرت. هل لازم الملف يحافظ على ترتيب الشاشة؟' });
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-13 → HW-11 → HW-12', 'HW-11 → HW-12 → HW-13']);
+    await expect(example).toContainText('فحص وجود الصفوف نجح، وفحص الترتيب فشل');
+    await expect(example).toContainText('اختلافه عن الشاشة مش فشل تلقائيًا');
+    await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب صفوف التقرير' }).press('Enter');
+    await expect(summary).toBeFocused();
+    const worksheet = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(worksheet).toHaveValue(/إذا كان ترتيب صفوف التصدير محلّ مراجعة:.*تسلسل المعرّفات كما نزل الملف/);
+    await expect(worksheet).not.toHaveValue(/HW-13|فحص الترتيب فشل/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();

@@ -308,6 +308,16 @@ export function ReleaseDecisionPractice() {
           <div><dt>اعمل فحص تقدر تعيده</dt><dd>حدّد المعرّفات المتوقّعة من بيانات اختبار معزولة قبل التنزيل، وتحقّق من اللي لازم يدخل واللي لازم يظل برّا. اطلب التقرير من الصفحة الثانية بنفس الفلتر وتحقّق من نفس المجموعة بدون تكرار. إعادة الفحص من الصفحة الثانية لم تُنفّذ في المثال.</dd></div>
           <div><dt>قرار الإصدار</dt><dd>إذا شمول كل النتائج المطابقة للفلتر شرط للإصدار، أوقفه: محتوى الملف خالف الشرط. لو عرفت العدد بس وما فتحت الصفوف، سجّل «محتوى الصفوف لم يُفحص»، مش «فشل» ولا «نجاح».</dd></div>
         </dl>
+        <section className={styles.traceTakeaways} aria-labelledby="release-export-row-order">
+          <h3 id="release-export-row-order" tabIndex={-1} className={styles.jumpTarget}>نفس الواجبات ظهرت. هل لازم الملف يحافظ على ترتيب الشاشة؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> الطالب اختار «الموعد الأقرب أولًا». شاشة الواجبات عرضت بالترتيب <bdi dir="ltr"><code>HW-13 → HW-11 → HW-12</code></bdi>. الملف احتوى نفس المعرّفات مرة واحدة لكل واجب، لكن بالترتيب <bdi dir="ltr"><code>HW-11 → HW-12 → HW-13</code></bdi>.</p>
+          <dl className={styles.concepts}>
+            <div><dt>إذا الملف لازم يتبع الفرز المختار</dt><dd>فحص وجود الصفوف نجح، وفحص الترتيب فشل. لا تعيد فرز الملف قبل تسجيل التسلسل اللي طلع فعليًا؛ هيك ممكن تخبّي الفرق عن المراجع.</dd></div>
+            <div><dt>إذا للملف ترتيب مستقل</dt><dd>لو مواصفته بتقول «حسب المعرّف تصاعديًا»، الترتيب المشاهَد صحيح في المثال. ولو ترتيب الملف مش موثّق، سجّل التسلسل نفسه واترك حكم الترتيب معلّقًا. اختلافه عن الشاشة مش فشل تلقائيًا.</dd></div>
+          </dl>
+          <p>في مشروعك، استخدم سجلات اختبار بتطلع بترتيبين مختلفين، وسجّل خيار الشاشة ومصدر ترتيب الملف المتوقع. افتح الملف كما نزل، وانقل ترتيب المعرّفات قبل أي فرز. ما نزّلنا تقريرًا فعليًا بالمثال.</p>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق ترتيب صفوف التقرير</a>
+        </section>
         <section className={styles.traceTakeaways} aria-labelledby={RELEASE_EXPORT_DAY_ID}>
           <h3 id={RELEASE_EXPORT_DAY_ID} tabIndex={-1} className={styles.jumpTarget}>التقرير لليوم نفسه، بس اليوم محسوب بأي توقيت؟</h3>
           <p><strong>مثال افتراضي منفصل:</strong> معيار التقرير هو الواجبات التي حُفظت يوم ١٢ يونيو بتوقيت ثابت <bdi dir="ltr">UTC+02:00</bdi>. نضمّ بداية اليوم ونستثني بداية اليوم التالي. لمقارنة سجلات الخدمة المكتوبة بتوقيت <bdi dir="ltr">UTC</bdi>، الفترة تبدأ عند <bdi dir="ltr">11 Jun 22:00 UTC</bdi> وتشمل هذه اللحظة، وتنتهي قبل <bdi dir="ltr">12 Jun 22:00 UTC</bdi>.</p>
@@ -680,6 +690,7 @@ export function ReleaseDecisionPractice() {
           <p>اختَر مثال حسب الشي اللي بدك تثبته في الملف الفعلي.</p>
           <div className={styles.actions}>
             <a href="#release-report-empty-filter" className={styles.secondary}>راجع مثال تقرير بلا نتائج</a>
+            <a href="#release-export-row-order" className={styles.secondary}>راجع مثال ترتيب صفوف التقرير</a>
             <a href="#release-pdf-page-boundary" className={styles.secondary}>راجع مثال اكتمال الصف بين صفحتين</a>
           </div>
         </nav>
