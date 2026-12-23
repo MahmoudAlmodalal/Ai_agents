@@ -808,8 +808,8 @@ test('canceling an unconfirmed attachment replacement keeps the original relatio
     const page = await context.newPage();
     await page.goto('/learn/production/14#integration-review-template');
     const worksheet = page.locator('#integration-review-template');
-    const panel = worksheet.locator('..');
-    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const panel = page.locator('#integration-review-worksheet').locator('..');
+    await expect(panel).toHaveAttribute('open', '');
     const summary = panel.locator('#integration-unlink-shared-attachment');
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const example = page.getByRole('region', { name: 'الملف البديل صار جاهزًا. شو بيضل بعد إلغاء التعديل؟', exact: true });
@@ -834,8 +834,8 @@ test('the save example validates a whitespace-only title after applying the expl
     const page = await context.newPage();
     await page.goto('/learn/production/14#integration-review-template');
     const sheet = page.locator('#integration-review-template');
-    const panel = sheet.locator('..');
-    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const panel = page.locator('#integration-review-worksheet').locator('..');
+    await expect(panel).toHaveAttribute('open', '');
     const example = page.getByRole('region', { name: 'العنوان فيه أحرف مسافة فقط. هل يُقبل كعنوان؟', exact: true });
     await expect(example.locator('bdi[dir="ltr"] code')).toHaveText('␠␠␠');
     await expect(example).toContainText('المتوقّع رفضه برسالة واضحة وعدم إنشاء سجل');
@@ -954,5 +954,62 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example.getByRole('heading')).toBeInViewport();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     });
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first integration report keeps the simulated request distinct from project evidence (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/14#save-preview-title');
+      const exercise = page.getByRole('region', { name: 'ظهر الصف فورًا. هل تأكّد الحفظ؟' });
+      if (javaScriptEnabled) {
+        await exercise.getByRole('button', { name: 'حاكِ ضغط زر الحفظ', exact: true }).press('Enter');
+        await exercise.getByRole('button', { name: 'حاكِ انقطاع الرد', exact: true }).press('Enter');
+        await exercise.getByRole('button', { name: 'حاكِ قراءة لقت واجب بنفس العنوان', exact: true }).press('Enter');
+        await expect(exercise.getByRole('group', { name: 'معرّفات المحاكاة' })).toContainText('REQ-B24');
+      }
+      const forward = exercise.getByRole('link', { name: 'شوف كيف تكتب أول تقرير رحلة حفظ', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-first-report');
+      const report = page.getByRole('region', { name: 'أول تقرير: الرد انقطع والقراءة أكّدت نفس الطلب' });
+      await expect(report.getByRole('heading')).toBeFocused();
+      await expect(report.getByRole('heading')).toBeInViewport();
+      await expect(report).toContainText('ردود وقراءات تمثيلية');
+      await expect(report).toContainText('REQ-A17');
+      await expect(report).toContainText('REQ-B24');
+      await expect(report).toContainText('نتيجة الحفظ غير مؤكدة');
+      await expect(report).toContainText('تأكيد في المحاكاة فقط');
+      await expect(report).toContainText('نتيجة تجربة المشروع: لم يُشغّل');
+      const apply = report.getByRole('link', { name: 'ابدأ تقرير مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      await expect(page).toHaveURL('/learn/production/14#integration-review-blank');
+      const blank = page.getByRole('region', { name: 'نص قالب مراجعة رحلة الحفظ الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const field = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const template = await field.inputValue();
+      expect(template).toBe(PRODUCTION_WORKSHEET_TEXT[14]);
+      expect(template).not.toContain('REQ-A17');
+      expect(template).toContain('النتيجة الفعلية: لم يُشغّل');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: integration-review.md', exact: true }).press('Enter')]);
+      expect(readFileSync((await download.path())!, 'utf8')).toBe(template);
+      await blank.getByRole('link', { name: 'ارجع لمثال أول تقرير رحلة حفظ', exact: true }).press('Enter');
+      await expect(report.getByRole('heading')).toBeFocused();
+      await report.getByRole('link', { name: 'ارجع لمحاكاة رحلة الحفظ', exact: true }).press('Enter');
+      await expect(exercise.getByRole('heading', { level: 2 })).toBeFocused();
+      if (javaScriptEnabled) await expect(exercise.getByRole('group', { name: 'معرّفات المحاكاة' })).toContainText('REQ-B24');
+      await exercise.getByRole('link', { name: 'تخطّ الأمثلة واقرأ نص قالب الحفظ الفارغ', exact: true }).press('Enter');
+      await expect(blank.getByRole('heading')).toBeFocused();
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
   });
 }

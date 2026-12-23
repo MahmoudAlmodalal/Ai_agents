@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { INTEGRATION_WORKSHEET_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_OTHER_CACHED_RECORD_INDEX_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, RECORD_VERSION_GLOSSARY_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_OTHER_CACHED_RECORD_INDEX_ID, SAVE_PREVIEW_ID, SAVE_RESPONSE_AFTER_EDIT_ID, SAVE_VALUE_WITHOUT_REQUEST_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { useEffect, useRef, useState } from 'react';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
 import styles from './production.module.css';
@@ -102,6 +102,8 @@ export function SavePreviewPractice() {
     <div className={`${styles.traceTakeaways} no-print mt-3`}>
       <p>المحاكاة بتدرّبك على قراءة الحالات، مش دليل إن مشروعك حفظ واجبًا. في القالب سجّل اللي شفته في اختبار مشروعك، أو اتركه «لم يُشغّل».</p>
       <a href={`#${INTEGRATION_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب الحفظ الفارغ بعد المحاكاة</a>
+      <a href={`#${INTEGRATION_FIRST_REPORT_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف تكتب أول تقرير رحلة حفظ</a>
+      <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} mt-2`}>تخطّ الأمثلة واقرأ نص قالب الحفظ الفارغ</a>
     </div>
     <div className={styles.traceTakeaways}>
       <p><strong>لو ما وصل أي رد:</strong> غياب التأكيد مش مثل الرفض الصريح. تطابق العنوان مش دليل: إذا طلع «واجب البرمجة» من طلب ثاني، اترك الحفظ غير مؤكّد. ثبّت السجل بس إذا طابقت النتيجة معرّف نفس الطلب. راجع <Link href="/learn/frontend-backend-integration#uncertain-write-title">مثال الحفظ مع انقطاع الاتصال</Link> قبل ما تعيد الإرسال.</p>

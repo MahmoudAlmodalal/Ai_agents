@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
+import { INTEGRATION_TEMPLATE_EXAMPLES_ID, INTEGRATION_WORKSHEET_ID, INTEGRATION_FIRST_REPORT_ID, INTEGRATION_BLANK_ID, SAVE_PREVIEW_ID, SAVE_OTHER_CACHED_RECORD_ID, SAVE_VALUE_WITHOUT_REQUEST_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -26,6 +26,25 @@ export function IntegrationReviewTemplate() {
     <summary id={INTEGRATION_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق رحلة الحفظ</summary>
     <OpenDetailsFragment prefix={INTEGRATION_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">integration-review.md</code>. اكتب هل الرد تمثيلي أو من خدمة الاختبار؛ محاكاة الدرس لا تثبت أن الحفظ اشتغل بمشروعك.</p>
+    <a href={`#${INTEGRATION_BLANK_ID}`} className={`${styles.secondary} no-print mt-2`}>انتقل مباشرة لنص قالب رحلة الحفظ الفارغ</a>
+    <details className={styles.releaseAnswer}>
+      <summary>القالب طويل؟ ابدأ بتقرير رحلة حفظ واحدة</summary>
+      <section className={styles.traceTakeaways} aria-labelledby={INTEGRATION_FIRST_REPORT_ID}>
+        <h3 id={INTEGRATION_FIRST_REPORT_ID} tabIndex={-1} className={styles.jumpTarget}>أول تقرير: الرد انقطع والقراءة أكّدت نفس الطلب</h3>
+        <p>رتّب واحدة من حالات محاكاة الحفظ اللي في المحاضرة. الخطوات أدناه مسار تدريبي مكتوب، لا تعمل اتصالًا بخادم أو قاعدة بيانات. لا تنقل نتائجه لخانة نتيجة مشروعك.</p>
+        <dl className="mt-2 space-y-2 text-sm leading-7">
+          <div><dt className="font-bold">النطاق والنسخة</dt><dd>محاكاة الدرس، ردود وقراءات تمثيلية. في مشروعك سجّل معرّف نسختك وبيئة الاختبار المعزولة ومصدر الرد الحقيقي أو التمثيلي، بدون بيانات شخصية.</dd></div>
+          <div><dt className="font-bold">المدخل والسلوك المتوقّع</dt><dd>واجب اصطناعي بعنوان «واجب البرمجة»، ومعرّف الطلب في المحاكاة <bdi dir="ltr"><code>REQ-A17</code></bdi>. المتوقّع ظهور صف مؤقّت قبل التأكيد، وعدم إنشاء طلب جديد تلقائيًا إذا انقطع الرد.</dd></div>
+          <div><dt className="font-bold">قبل الرد</dt><dd>في المسار التمثيلي، الصف بيظهر بانتظار التأكيد؛ ما في تأكيد حفظ بعد. في مشروعك دوّن ما ظهر والوقت بالنسبة للرد.</dd></div>
+          <div><dt className="font-bold">عند انقطاع الرد</dt><dd>نتيجة الحفظ غير مؤكدة؛ لا تأكيد ولا رفض. ما تعيد الإرسال لمجرد غياب الرد، وخلي المسودة متاحة للمراجعة.</dd></div>
+          <div><dt className="font-bold">القراءة اللاحقة</dt><dd>عنوان مطابق من <bdi dir="ltr"><code>REQ-B24</code></bdi> لا يكفي؛ ما زال طلبنا غير مؤكّد. في المسار اللي تُرجع فيه المحاكاة قراءة مرتبطة بـ<bdi dir="ltr"><code>REQ-A17</code></bdi>، تنتقل الحالة إلى تأكيد بالقراءة بلا إعادة إرسال. في الاختبار الفعلي اقرأ معرّف السجل وقيمه من مصدر مصرّح به واربط القراءة بالمحاولة نفسها.</dd></div>
+          <div><dt className="font-bold">الدليل والحدود</dt><dd>هذا تأكيد في المحاكاة فقط، مش إثبات تخزين. تحديث الصفحة، بقاء القيمة، وعدم التكرار في قاعدة بيانات مشروعك لم تُفحص. نتيجة تجربة المشروع: لم يُشغّل. اكتب الحقول الشرطية ذات العلاقة بالرحلة؛ لا تعتبر فحصًا مطلوبًا «لا ينطبق» لأنه ما انشغّل.</dd></div>
+        </dl>
+        <p className="mt-2">إذا رجعت القراءة الفعلية بدون سجل مطابق، أو تعذّرت القراءة، احفظ النتيجة «غير مؤكّدة» حسب الحالة. خانة التقرير ما بتأكد الحفظ، لازم دليل يربط الرد أو القراءة بالسجل المقصود.</p>
+        <a href={`#${INTEGRATION_BLANK_ID}`} className={styles.secondary}>ابدأ تقرير مشروعك في القالب الفارغ</a>
+        <a href={`#${SAVE_PREVIEW_ID}`} className={styles.secondary}>ارجع لمحاكاة رحلة الحفظ</a>
+      </section>
+    </details>
     <section className={styles.traceTakeaways} aria-labelledby="integration-first-observation">
       <h3 id="integration-first-observation">شو أكتب إذا شفت القيمة على الشاشة بس؟</h3>
       <p>اكتب اللي ظهر ومتى ظهر، مثل: «ظهر الأربعاء في القائمة بعد الضغط». إذا ما فحصت مصدر القيمة بعد تحديث الصفحة، سجّل «الحفظ لم يتأكد» بدل «انحفظ». وإذا رجّعت قراءة لاحقة نفس القيمة بدون ما تربطها بمحاولتك، سجّل القراءة ونتيجة المحاولة كل واحدة لحالها.</p>
@@ -236,7 +255,11 @@ export function IntegrationReviewTemplate() {
       <p>لا تعِد إرسال الحفظ بسبب القائمة الفاضية، ولا تغيّر صلاحيات حساب الطالب عشان تمرّر الفحص. هاي خطة تحقق؛ القراءة المستقلة لم تُنفّذ في المثال.</p>
     </details>
     <a href={`#${SAVE_VALUE_WITHOUT_REQUEST_ID}`} className={`${styles.secondary} no-print`}>راجع مثال قيمة مطابقة وطلب غير مؤكّد</a>
-    <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
+    <section className={styles.traceTakeaways} aria-labelledby={INTEGRATION_BLANK_ID}>
+      <h3 id={INTEGRATION_BLANK_ID} tabIndex={-1} className={styles.jumpTarget}>نص قالب مراجعة رحلة الحفظ الفارغ</h3>
+      <MarkdownTemplateCopy practiceHref="#lab-title" id="integration-review-template" template={PRODUCTION_WORKSHEET_TEXT[14]} filename="integration-review.md" />
+      <a href={`#${INTEGRATION_FIRST_REPORT_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لمثال أول تقرير رحلة حفظ</a>
+    </section>
     <a href="#integration-batch-item-status" className={`${styles.secondary} no-print mt-2`}>راجع مثال نتائج البنود داخل الدفعة</a>
     <a href="#integration-attachment-format" className={`${styles.secondary} no-print mt-2`}>راجع مثال التحقق من صيغة المرفق</a>
   </details>;
