@@ -1222,3 +1222,48 @@ test('finding the accessible field name does not establish that its visible labe
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`QA learners can skip the examples and reach the original blank Markdown (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => { downloads += 1; });
+      await page.goto('/learn/production/15#qa-evidence-worksheet');
+      const summary = page.locator('#qa-evidence-worksheet');
+      const worksheet = summary.locator('..');
+      // With scripts the deep link auto-opens after hydration; don't toggle it in that window.
+      if (javaScriptEnabled) await expect(worksheet).toHaveAttribute('open', '');
+      else if (await worksheet.getAttribute('open') === null) await summary.press('Enter');
+      const skip = worksheet.getByRole('link', { name: 'انتقل مباشرة لنص القالب الفارغ', exact: true });
+      expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await skip.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-blank');
+      const section = worksheet.getByRole('region', { name: 'نص قالب أدلة الاختبار الفارغ', exact: true });
+      const heading = section.getByRole('heading', { name: 'نص قالب أدلة الاختبار الفارغ' });
+      await expect(heading).toBeFocused();
+      await expect(heading).toBeInViewport();
+      await page.keyboard.press('Tab');
+      const source = section.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(source).toBeFocused();
+      await expect(source).toHaveValue(/الحالة: لم يُنفّذ/);
+      const download = section.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md' });
+      expect(decodeURIComponent((await download.getAttribute('href'))!.split(',').slice(1).join(','))).toBe(await source.inputValue());
+      const back = section.getByRole('link', { name: 'ارجع لمقدمة القالب وأمثلته', exact: true });
+      expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await back.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-worksheet');
+      await expect(summary).toBeFocused();
+      await expect(worksheet).toHaveAttribute('open', '');
+      await expect(worksheet.getByText('الواجب ظهر بالقائمة. هل القراءة أكّدت حفظه؟', { exact: true })).toBeVisible();
+      expect(downloads).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(skip).toBeHidden();
+      await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

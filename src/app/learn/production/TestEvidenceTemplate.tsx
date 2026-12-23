@@ -9,6 +9,7 @@ export function TestEvidenceTemplate() {
     <summary id={TEST_EVIDENCE_WORKSHEET_ID} className={styles.jumpTarget}>افتح قالب توثيق أدلة الاختبار</summary>
     <OpenDetailsFragment prefix={TEST_EVIDENCE_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">qa-evidence.md</code>. استعمل بطاقة لكل حالة حتى ما تنسب للردّ التمثيلي دليلًا عن قاعدة البيانات. الرفض المتوقّع ينجح كاختبار فقط إذا طابق النتيجة المطلوبة.</p>
+    <a href="#qa-evidence-blank" className={`${styles.secondary} no-print mt-2`}>انتقل مباشرة لنص القالب الفارغ</a>
     <details className={styles.releaseAnswer}>
       <summary>الواجب ظهر بالقائمة. هل القراءة أكّدت حفظه؟</summary>
       <p><strong>مثال افتراضي:</strong> بعد الضغط على «حفظ»، القائمة عرضت الواجب من نسخة مؤقتة في المتصفح. هذا دليل إن الصف ظهر، مش دليل إنه انكتب في قاعدة البيانات.</p>
@@ -30,7 +31,11 @@ export function TestEvidenceTemplate() {
     <p>إذا الحالة تسليم بين دورين، خصّص بطاقة لكل مسار. سجّل نفس رقم الطلب، ومين كان فاتح كل قائمة، وشو ظهر قبل الاستكمال وبعده. إذا ما فتحت قائمة المراجع، اكتب «استلام المراجع لم يُفحص» بدل ما تستنتجه من رسالة الطالب.</p>
     <a href="/diagrams#diagram-guide-handoff-criteria" className={`${styles.secondary} mt-2`}>ارجع لشرط قبول تسليم الطلب في دليل المخططات</a>
     <a href="#test-level-title" className={`${styles.secondary} no-print mt-2`}>ارجع لتمرين اختيار نوع الاختبار</a>
-    <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
+    <section aria-labelledby="qa-evidence-blank" className={styles.traceTakeaways}>
+      <h3 id="qa-evidence-blank" tabIndex={-1} className={styles.jumpTarget}>نص قالب أدلة الاختبار الفارغ</h3>
+      <MarkdownTemplateCopy practiceHref="#lab-title" id="qa-evidence-template" template={PRODUCTION_WORKSHEET_TEXT[15]} filename="qa-evidence.md" />
+      <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} no-print mt-2`}>ارجع لمقدمة القالب وأمثلته</a>
+    </section>
     <details className={styles.releaseAnswer}>
       <summary>غيّرت الفلتر وظهرت نتائج. هل نجحت إعادة المحاولة؟</summary>
       <p><strong>مثال افتراضي:</strong> تحميل «المؤرشف» تعذّر، ثم اخترت «النشط» وظهرت واجبات. سجّل «تحميل المؤرشف: تعذّر» و«تحميل النشط: نجح». الثاني طلب لفلتر مختلف، مش إعادة للمؤرشف.</p>
