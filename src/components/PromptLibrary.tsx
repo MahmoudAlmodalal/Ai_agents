@@ -454,9 +454,10 @@ export function PromptLibrary({ prompts }: { prompts: PromptLibraryRecord[] }) {
           {visibleSteps.length > 0 && (
             <section aria-labelledby="prompt-build-path">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id="prompt-build-path" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xl font-black text-[var(--text-main)]">مسار البرومبتات — ابدأ من الخطوة 1</h2>
+                <h2 id="prompt-build-path" tabIndex={-1} className="scroll-mt-28 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] text-xl font-black text-[var(--text-main)]">{visibleSteps.length < stepCount ? 'خطوات البناء المطابقة للتصفية' : 'مسار البرومبتات — ابدأ من الخطوة 1'}</h2>
                 <span className="text-xs text-[var(--text-muted)]">الخطوات المرقّمة: {visibleSteps.length} من {stepCount}</span>
               </div>
+              {visibleSteps.length < stepCount && <p className="mb-3 text-sm leading-6 text-[var(--text-muted)]">هاي جزء من المسار. كل خطوة احتفظت برقمها الأصلي؛ البحث أو التصفية ما بيغيّروا ترتيب التنفيذ.</p>}
               <details className="mb-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3">
                 <summary className="min-h-[44px] cursor-pointer rounded-md py-2 text-sm font-bold leading-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">بعرف رقم الخطوة في المسار</summary>
                 <p id="prompt-step-jump-help" className="text-xs leading-6 text-[var(--text-muted)]">بتشوف أرقام الخطوات الظاهرة حاليًا، مش أرقام البرومبت في المصدر. الاختصار بيوصّلك للبطاقة هون بدون ما يفتح نص البرومبت.</p>

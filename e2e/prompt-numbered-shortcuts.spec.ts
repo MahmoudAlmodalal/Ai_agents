@@ -7,7 +7,8 @@ for (const javaScriptEnabled of [true, false]) {
       const page = await context.newPage();
       await page.goto('/prompts#prompt-build-path');
       const heading = page.locator('#prompt-build-path');
-      const library = page.getByRole('region', { name: /مسار البرومبتات — ابدأ من الخطوة/ });
+      const library = page.locator('section[aria-labelledby="prompt-build-path"]');
+      await expect(library).toHaveAccessibleName('مسار البرومبتات — ابدأ من الخطوة 1');
       const summary = library.getByText('بعرف رقم الخطوة في المسار', { exact: true });
       await expect(heading).toBeFocused();
       await summary.press('Enter');
@@ -26,6 +27,9 @@ for (const javaScriptEnabled of [true, false]) {
       if (javaScriptEnabled) {
         const query = page.getByRole('searchbox', { name: 'ابحث في البرومبتات', exact: true });
         await query.fill('٢٦');
+        await expect(library).toHaveAccessibleName('خطوات البناء المطابقة للتصفية');
+        await expect(library).toContainText('كل خطوة احتفظت برقمها الأصلي');
+        await expect(library).not.toContainText('ابدأ من الخطوة 1');
         await expect(links).toHaveCount(1);
         await expect(links.first().locator('bdi')).toHaveText('26');
         const grid = page.getByRole('button', { name: 'شبكة', exact: true });
@@ -36,6 +40,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(page).toHaveURL('/prompts' + id);
         await expect(library.locator(id)).toBeFocused();
         await expect(query).toHaveValue('٢٦');
+        await expect(grid).toHaveAttribute('aria-pressed', 'true');
+        await query.fill('');
+        await expect(library).toHaveAccessibleName('مسار البرومبتات — ابدأ من الخطوة 1');
+        await expect(links).toHaveCount(34);
         await expect(grid).toHaveAttribute('aria-pressed', 'true');
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
