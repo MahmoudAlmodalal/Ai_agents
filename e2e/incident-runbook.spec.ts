@@ -19,6 +19,10 @@ test('new requests and a backlog are separate recovery checks without scripts', 
     const emptyQueue = answer.getByRole('region', { name: 'قائمة الانتظار صارت فاضية. هل كل التقارير وصلت؟' });
     await expect(emptyQueue).toContainText('٨ ملفات جاهزة، ٣ طلبات انتهت مهلتها بدون تقرير، وطلب واحد نتيجته غير معروفة');
     await expect(emptyQueue).toContainText('الشرط لسه ما تحقق');
+    const studentReadback = answer.getByRole('region', { name: 'التقرير جاهز، بس هل الطالب قدر يفتحه؟' });
+    await expect(studentReadback).toContainText('التجهيز: ٣ من ٣. فتح الطالب لتقريره: ١ نجح، ١ فشل، و١ لم يُفحص');
+    await expect(studentReadback).toContainText('خلّي شرط الإغلاق معلّقًا');
+    await expect(studentReadback).toContainText('المطابق لمعرّف طلبه');
     const worksheet = page.locator(anchor);
     await worksheet.press('Enter');
     const draft = worksheet.locator('..');
