@@ -12,10 +12,13 @@ test('lab zoom waits for the actual diagram and gives keyboard focus and feedbac
   const status = preview.getByRole('status', { name: 'مقياس المعاينة', exact: true });
   const svg = preview.locator('svg[id^="mermaid-"]');
   await expect(svg).toHaveCount(0);
+  const readiness = card.getByTestId('diagram-preview-readiness');
+  await expect(readiness).toContainText('المعاينة المحلية لسه مش جاهزة');
   await expect(controls).toHaveAccessibleDescription('التكبير متاح بعد ظهور المعاينة.');
   for (const button of [zoomIn, zoomOut, reset]) await expect(button).toBeDisabled();
   await controls.scrollIntoViewIfNeeded();
   await expect(svg).toBeVisible();
+  await expect(readiness).toContainText('معاينة محلية جاهزة لهذه الصيغة؛ مش دليل على صحة التصميم');
   await expect(controls).toHaveAccessibleDescription('التكبير بيغيّر عرض الرسم فقط، مش كود المصدر.');
   for (const button of [zoomIn, zoomOut, reset]) {
     await expect(button).toBeEnabled();
@@ -54,6 +57,8 @@ test.describe('lab preview without scripts', () => {
     const preview = card.getByRole('tabpanel', { name: /المعاينة البصرية/ });
     const controls = preview.getByRole('group', { name: 'أدوات تكبير المعاينة', exact: true });
     await expect(preview.getByText('المعاينة والتكبير يحتاجان JavaScript.', { exact: true })).toBeVisible();
+    await expect(card.getByTestId('diagram-preview-readiness')).toContainText('المعاينة المحلية لسه مش جاهزة');
+    await expect(card.getByText('Mermaid Live Rendered', { exact: true })).toHaveCount(0);
     for (const button of await controls.getByRole('button').all()) await expect(button).toBeDisabled();
     await expect(preview.getByRole('status', { name: 'مقياس المعاينة', exact: true })).toBeEmpty();
   });
@@ -105,4 +110,25 @@ test('all four SVG edges can be reached inside the lab viewport at maximum zoom'
   await reset.press('Enter');
   await expect(preview.getByRole('status', { name: 'مقياس المعاينة', exact: true })).toContainText('100%');
   expect((await edges()).maxX).toBe(0);
+});
+
+test('the readiness label follows the selected diagram format rather than a past render', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/diagram-lab#diagram-erd');
+  const card = page.locator('article#diagram-erd');
+  const readiness = card.getByTestId('diagram-preview-readiness');
+  const mermaid = card.getByRole('button', { name: 'Mermaid', exact: true });
+  const dbml = card.getByRole('button', { name: 'DBML', exact: true });
+  await expect(readiness).toContainText('معاينة هذه الصيغة تحتاج محرّرًا خارجيًا');
+  await mermaid.press('Enter');
+  await expect(mermaid).toHaveAttribute('aria-pressed', 'true');
+  const canvas = card.getByRole('region', { name: 'مساحة تمرير المخطط' });
+  await canvas.scrollIntoViewIfNeeded();
+  await expect(canvas.locator('svg[id^="mermaid-"]')).toBeVisible({ timeout: 20000 });
+  await expect(readiness).toContainText('معاينة محلية جاهزة لهذه الصيغة');
+  await dbml.press('Enter');
+  await expect(dbml).toHaveAttribute('aria-pressed', 'true');
+  await expect(readiness).toContainText('معاينة هذه الصيغة تحتاج محرّرًا خارجيًا');
+  await expect(readiness).not.toContainText('جاهزة لهذه الصيغة');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

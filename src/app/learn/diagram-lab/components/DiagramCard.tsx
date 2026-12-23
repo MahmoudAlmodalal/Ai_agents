@@ -152,10 +152,10 @@ export const DiagramCard: React.FC<DiagramCardProps> = ({ item, indexHref }) => 
 
       {/* 5. Live Interactive Renderer & Code Component */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--text-muted)]">
           <span>معاينة وتجربة المخطط ومصدره:</span>
           <span className="font-mono text-xs text-[var(--text-faint)]">
-            {item.supportsMermaidRender ? 'Mermaid Live Rendered' : `${item.family} Dedicated Editor`}
+            {item.alternativeSource ? 'مصدر بصيغتين' : item.supportsMermaidRender ? 'معاينة محلية عند توفّر المحرّك' : 'مصدر ومحرّر خارجي'}
           </span>
         </div>
         <DiagramRenderer item={item} />

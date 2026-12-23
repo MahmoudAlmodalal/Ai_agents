@@ -604,16 +604,16 @@ export const DiagramRenderer: React.FC<DiagramRendererProps> = ({ item }) => {
 
       {/* Footer Info Strip */}
       <div className="px-4 py-2.5 bg-[var(--bg-surface)] border-t border-[var(--border-color)] flex flex-wrap items-center justify-between text-xs text-[var(--text-muted)] font-medium gap-2">
-        <div className="flex items-center gap-2">
-          <span
-            className={`w-2 h-2 rounded-full ${
-              isCurrentMermaid ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'
-            }`}
+        <div className="flex min-w-0 items-center gap-2" data-testid="diagram-preview-readiness">
+          <span aria-hidden="true"
+            className={`w-2 h-2 shrink-0 rounded-full ${svgContent ? 'bg-emerald-500' : 'bg-amber-500'}`}
           />
-          <span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">
             {isCurrentMermaid
-              ? 'تصيير شعاعي محلي 100% داخل المتصفح (Mermaid.js SVG)'
-              : `محرك خارجي معتمد (${item.family}) — محرر ${activeEditor.name}`}
+              ? svgContent ? 'معاينة محلية جاهزة لهذه الصيغة؛ مش دليل على صحة التصميم.'
+                : renderError ? 'المعاينة المحلية تعذّرت؛ المصدر متاح.'
+                : 'المعاينة المحلية لسه مش جاهزة.'
+              : <>معاينة هذه الصيغة تحتاج محرّرًا خارجيًا: <bdi dir="ltr">{activeEditor.name}</bdi>.</>}
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs">

@@ -38,6 +38,7 @@ test('the lab opens the exact source if the preview engine cannot load', async (
   await page.route(url => /\/_next\/static\/chunks\/.*\.js$/.test(url.pathname), route => route.abort());
   await expect.poll(() => page.evaluate(id => Reflect.get(window, 'enterDiagramPreview')(id), id)).toBe(true);
   await expect(preview.getByText('تعذّرت معاينة مخطط Mermaid. كود المصدر ما تغيّر.', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(card.getByTestId('diagram-preview-readiness')).toHaveText('المعاينة المحلية تعذّرت؛ المصدر متاح.');
   await expect(preview.getByRole('button', { name: 'تكبير المخطط', exact: true })).toBeDisabled();
   const fallback = preview.getByRole('button', { name: 'افتح كود المصدر بدل المعاينة', exact: true });
   expect((await fallback.boundingBox())!.height).toBeGreaterThanOrEqual(44);
