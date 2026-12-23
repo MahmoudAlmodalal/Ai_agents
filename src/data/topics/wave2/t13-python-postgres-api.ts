@@ -1162,6 +1162,105 @@ export const topic40ApiArchitectureHtml = `
       </div>
     </div>
 
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="api-request-contract-proof">
+      <h4 id="api-request-contract-proof" class="text-lg font-black">تجربة: جسم JSON صالح، هل كل حقوله مسموحة للطالب؟</h4>
+      <p class="mt-2 leading-7">خلّينا نختبر عقدًا تدريبيًا مصغّرًا لمعاينة مسودة استعارة (ليس مسار BorrowHub الحقيقي ولا تنفيذًا للحجز). افترض أن مرحلة التوثيق أعطت الخادم معرّف طالب تمثيليًا. في هذه المعاينة يرسل العميل حقلين فقط: <code dir="ltr">equipmentId</code> و<code dir="ltr">purpose</code>، كلاهما نص غير فارغ. لا يختار العميل <code dir="ltr">userId</code> أو <code dir="ltr">status</code>؛ المعاينة تستمد المالك من السياق الموثّق والحالة من منطق الخادم.</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-3">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">400</bdi> · جسم مرفوض</strong><p class="mt-1 text-sm leading-7">JSON تالف، أو سياسة هذا العقد تمنع مفاتيح مكررة وأعدادًا غير JSON مثل NaN.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">422</bdi> · عقد الحقول</strong><p class="mt-1 text-sm leading-7">JSON قابل للقراءة، لكن الشكل أو الحقول أو القيم لا تحقق العقد.</p></div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3"><strong><bdi dir="ltr">200</bdi> · معاينة فقط</strong><p class="mt-1 text-sm leading-7">تم فحص المدخل وبناء مسودة محلية؛ لا سجل محفوظ أو طلب معتمد.</p></div>
+      </div>
+      <p class="mt-3 leading-7">انسخ الكود لملف جديد <code dir="ltr">request_contract_lab.py</code> وشغّله بـ <code dir="ltr">python request_contract_lab.py</code> (Python 3.11+ دون <code dir="ltr">-O</code>). يستخدم 12 حالة مصطنعة بلا أي HTTP أو ORM أو قاعدة بيانات أو بيانات شخصية، ويطبع أحكامًا فقط. العقد الافتراضي هنا اختار الرفض الصريح لأي حقل إضافي؛ لا تعمّم الرمز على كل إطار عمل.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python · request_contract_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ تجربة عقد جسم الطلب">نسخ الكود</button></div>
+        <pre class="code-content"><code>import json
+
+class JsonPolicyError(ValueError):
+    pass
+
+def unique_members(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise JsonPolicyError("Duplicate member")
+        result[key] = value
+    return result
+
+def reject_non_json_number(_value):
+    raise JsonPolicyError("Non-JSON number")
+
+def review_draft(raw: str, verified_actor_id: str):
+    # Authenticated actor is a synthetic upstream fixture, not request data.
+    try:
+        body = json.loads(
+            raw, object_pairs_hook=unique_members,
+            parse_constant=reject_non_json_number,
+        )
+    except json.JSONDecodeError:
+        return 400, "BAD_JSON", None
+    except JsonPolicyError:
+        return 400, "JSON_POLICY", None
+
+    allowed = {"equipmentId", "purpose"}
+    if type(body) is not dict:
+        return 422, "EXPECTED_OBJECT", None
+    if set(body) - allowed:
+        return 422, "UNKNOWN_FIELD", None
+    if allowed - set(body):
+        return 422, "MISSING_FIELD", None
+    if any(type(body[k]) is not str or not body[k].strip() for k in allowed):
+        return 422, "INVALID_FIELD", None
+
+    # Preview only: no ORM, database, or write.
+    draft = {
+        "equipmentId": body["equipmentId"].strip(),
+        "purpose": body["purpose"].strip(),
+        "userId": verified_actor_id,
+        "status": "pending",
+    }
+    return 200, "DRAFT_VALIDATED", draft
+
+actor = "student-fixture-01"
+valid = {"equipmentId": "BH-01", "purpose": "Training"}
+duplicate = '{"equipmentId":"BH-01","equipmentId":"BH-02","purpose":"Training"}'
+assert json.loads(duplicate)["equipmentId"] == "BH-02"
+print("default duplicate parser: last value")
+
+cases = [
+    ("valid", json.dumps(valid), 200, "DRAFT_VALIDATED"),
+    ("extra", json.dumps({**valid, "notes": "x"}), 422, "UNKNOWN_FIELD"),
+    ("owner", json.dumps({**valid, "userId": "student-fixture-02"}), 422, "UNKNOWN_FIELD"),
+    ("status", json.dumps({**valid, "status": "approved"}), 422, "UNKNOWN_FIELD"),
+    ("missing", '{"equipmentId":"BH-01"}', 422, "MISSING_FIELD"),
+    ("null", json.dumps({**valid, "purpose": None}), 422, "INVALID_FIELD"),
+    ("blank", json.dumps({**valid, "purpose": "  "}), 422, "INVALID_FIELD"),
+    ("wrong-type", json.dumps({**valid, "purpose": 1}), 422, "INVALID_FIELD"),
+    ("array", '[]', 422, "EXPECTED_OBJECT"),
+    ("malformed", '{"equipmentId":', 400, "BAD_JSON"),
+    ("duplicate", duplicate, 400, "JSON_POLICY"),
+    ("nan", '{"equipmentId":"BH-01","purpose":NaN}', 400, "JSON_POLICY"),
+]
+for label, raw, expected_status, expected_code in cases:
+    status, code, draft = review_draft(raw, actor)
+    assert (status, code) == (expected_status, expected_code), label
+    if status == 200:
+        assert draft == {**valid, "userId": actor, "status": "pending"}
+    else:
+        assert draft is None
+    print(label, status, code)</code></pre>
+      </div>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف الفارق بين الصيغة والعقد والصلاحية</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li>في Python الافتراضي، المفتاح المكرر يحتفظ بآخر قيمة؛ لا تعتمد على اتفاق جميع المحللات. عقدنا يرفض التكرار قبل تحويله إلى قاموس، ويحدد 400 لهذا الرفض.</li>
+          <li>القائمة، الحقل الغائب، <code dir="ltr">null</code> والنص الفارغ ليست نفس السبب. حتى حقل صحيح اسمه <code dir="ltr">status</code> لا يعني أن العميل مخوّل بإرساله. رفض الحقول غير المسموحة هنا 422.</li>
+          <li>نتيجة المعاينة الصحيحة لها مالك السياق التمثيلي وحالة pending وحدهما، وكل رفض ينتج <code dir="ltr">None</code> بدل مسودة. لا تمرر جسم الطلب ككل إلى النموذج، ولا تعتبر فحص الحقول بديلًا عن صلاحية المورد أو شروط الاستعارة.</li>
+        </ul>
+      </details>
+      <p class="mt-3 text-sm leading-7">في <code dir="ltr">docs/API_CONTRACTS.md</code> وثّق الحقول القابلة للكتابة والحقول التي يحسبها الخادم وسياسة الحقول الزائدة وأكواد الخطأ، ثم اختبر جسم الطلب الخام عبر إطار العمل بعد اختيار حد الحجم ونوع المحتوى وسياسة التوثيق. المثال اختبار منطق محلي فقط؛ لم يثبت HTTP أو تحقق الهوية أو منع تجاوز صلاحية مورد أو أي حفظ. <a href="https://www.rfc-editor.org/rfc/rfc8259.html#section-4" class="underline">RFC 8259: أسماء الحقول في JSON</a> · <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.21" class="underline">RFC 9110: معنى 422</a> · <a href="https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html" class="underline">OWASP: تحديد حقول الإدخال المسموحة</a>.</p>
+      <!-- reader-example-return:api-request-contract-proof -->
+    </section>
+
     <section class="callout note" aria-labelledby="api-no-content-example">
       <h4 id="api-no-content-example">مثال: ردّ 204 نجح، بس ما في JSON</h4>
       <p>نفترض مسارًا تدريبيًا لحفظ تفضيل عرض القائمة. العقد يحدد <code dir="ltr">204 No Content</code> إذا تأكد الحفظ دون ردّ ببيانات، أو <code dir="ltr">200</code> مع <code dir="ltr">{ "success": true }</code> في الحالة التي تُرجع تأكيدًا. المثال لا يغيّر مسارات BorrowHub أو عقودها.</p>
@@ -1482,15 +1581,15 @@ ${BACKEND_API_CONTRACT_STEPS}</code></pre>
       </div>
       <div class="p-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
         <span class="font-mono text-amber-600 font-bold" dir="ltr">404 Not Found</span>
-        <p class="text-xs text-[var(--text-muted)] mt-1">المورد المطلوب (المعدة أو الطلب برقم المعرف المحدد) غير موجود في النظام.</p>
+        <p class="text-xs text-[var(--text-muted)] mt-1">لم يُعثر على تمثيل المورد، أو أن سياسة الصلاحيات لا تكشف وجوده. لا تستنتج من 404 وحده أن السجل غير موجود في قاعدة البيانات.</p>
       </div>
       <div class="p-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
         <span class="font-mono text-purple-600 font-bold" dir="ltr">409 Conflict</span>
         <p class="text-xs text-[var(--text-muted)] mt-1">تعارض مع قواعد العمل وحالة المورد (مثل نفاذ كمية المعدة، أو تجاوز سقف الاستعارات النشطة).</p>
       </div>
       <div class="p-3 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)]">
-        <span class="font-mono text-blue-600 font-bold" dir="ltr">422 Unprocessable</span>
-        <p class="text-xs text-[var(--text-muted)] mt-1">فشل التحقق من صحة بنية البيانات المدخلة (مثل تاريخ بداية لاحق لتاريخ النهاية).</p>
+        <span class="font-mono text-blue-600 font-bold" dir="ltr">422 Unprocessable Content</span>
+        <p class="text-xs text-[var(--text-muted)] mt-1">نوع المحتوى مفهوم وصيغته قابلة للقراءة، لكن تعليماته لا تحقق العقد (مثل تاريخ بداية لاحق لتاريخ النهاية). الخطأ النحوي للجسم قد يكون 400 وفق العقد.</p>
       </div>
     </div>
   </div>
@@ -1619,7 +1718,7 @@ export const t13Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic40ApiArchitectureHtml),
     htmlContent: topic40ApiArchitectureHtml,

@@ -1760,8 +1760,13 @@ test.describe('production offline bundles', () => {
     await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
     await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');
     await expect(noBody.locator('pre')).toContainText("if (response.status === 204) return { kind: 'saved-no-body' };");
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '6');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const review = fresh.locator('#api-request-contract-proof').locator('..');
+    await review.locator('summary').press('Enter');
+    await expect(review.locator('details')).toContainText('كل رفض ينتج');
+    await expect(review.locator('pre code')).toContainText('assert draft is None');
+    await expect(review).toContainText('لم يثبت HTTP');
   });
 
   test('the UX blueprint reopens the field versus service error example offline', async ({ page, context }) => {

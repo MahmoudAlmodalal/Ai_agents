@@ -94,7 +94,7 @@ export const TOPIC_DRAFTS_GROUP_B_13: Record<string, TopicDraft> = {
     slug: 'backend-architecture-api-contracts',
     objectives: ['حوّل رحلة مستخدم إلى عقد API يحدد المورد والطلب والاستجابة والأخطاء.', 'افصل حدود HTTP عن قواعد العمل واربط كل قاعدة بمصدر متطلبات.'],
     sections: [
-      { id: 'inputs', heading: 'العقد يسبق route', body: 'المدخل PRD/SRS وERD ورحلة المستخدم، ومخرجا الموضوع 39 pg-setup وpg-check بحدود اتصال وتخطيط قاعدة التطوير وحالة SELECT 1 أو Not Run. استخدم هذه المعلومات لتحديد قيود التخزين ذات الصلة فقط؛ لا تفترض أن migration طُبقت. ثبت method/path/request/response/auth/errors. لا تنسخ قاعدة أو دور BorrowHub إلى مشروع الطالب ما لم تنص وثائقه عليه.' },
+      { id: 'inputs', heading: 'العقد يسبق route', body: 'المدخل PRD/SRS وERD ورحلة المستخدم، ومخرجا الموضوع 39 pg-setup وpg-check بحدود اتصال وتخطيط قاعدة التطوير وحالة SELECT 1 أو Not Run. استخدم هذه المعلومات لتحديد قيود التخزين ذات الصلة فقط؛ لا تفترض أن migration طُبقت. ثبت method/path/request/response/auth/errors، والحقول القابلة للكتابة مقابل الحقول التي يحسبها الخادم. لا تنسخ قاعدة أو دور BorrowHub إلى مشروع الطالب ما لم تنص وثائقه عليه.' },
       { id: 'example', heading: 'مثال توضيحي: عقد إنشاء مورد', body: 'في عقد توضيحي، POST /api/items يستقبل name وcategoryId؛ استخدم 201 مع id فقط إذا نص عليه عقد مشروعك، واجعل خطأ القيمة غير الصالحة مطابقاً للحالة والجسم المحددين فيه. قواعد pagination أو idempotency تدخل فقط إذا تطلبها المصدر.' },
       { id: 'exercise', heading: 'برومبت ومخرج', body: 'برومبت: «استخرج endpoints من هذه الرحلة، واذكر method/path/request/response/errors/auth ومصدر كل قاعدة. أظهر التعارضات كأسئلة ولا تختر إطاراً». العقد يغذي اختيار Django أو FastAPI.' },
     ],
@@ -122,4 +122,4 @@ export const LEARNING_CONTENT_GROUP_B_13: Record<string, TopicLearningContent> =
 
 LEARNING_CONTENT_GROUP_B_13['python-backend-foundation'].contentVersion = 5;
 LEARNING_CONTENT_GROUP_B_13['postgresql-database-setup'].contentVersion = 7;
-LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 5;
+LEARNING_CONTENT_GROUP_B_13['backend-architecture-api-contracts'].contentVersion = 6;
