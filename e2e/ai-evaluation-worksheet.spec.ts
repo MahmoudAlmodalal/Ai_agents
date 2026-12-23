@@ -51,6 +51,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(optionality).toContainText('ولا حالة بتسمح بالحفظ قبل موافقة الطالب');
       await expect(optionality).toContainText('هذا اختبار مقترح، لم يُشغّل');
       const units = answer.getByRole('region', { name: 'الرقم اختلف. هل المدة اختلفت؟' });
+      const limit = answer.getByRole('region', { name: 'المصدر قال «بحد أقصى ٣». هل المقصود «٣ بالضبط»؟' });
+      await expect(limit).toContainText('شريحتان مسموحتان، وثلاث مسموحة، وأربع مش مسموحة');
+      await expect(limit).toContainText('نجاح حالة الثلاث لحالها ما بكشف الفرق');
+      await expect(limit).toContainText('اترك القاعدة غير محسومة');
       await expect(units).toContainText('«راجع المثال لمدة نصف ساعة» صياغة مكافئة');
       await expect(units).toContainText('«راجع المثال لمدة ٣٠ ساعة» فخطأ');
       await expect(units).toContainText('فالرد طابق المعنى لكن العرض خالفه');
