@@ -85,6 +85,7 @@ test('the project map index jumps to real groups and returns by keyboard without
     await page.keyboard.press('Enter');
     await expect(index).toBeVisible();
     await expect(index.getByRole('searchbox')).toHaveCount(0);
+    await expect(index.locator('[aria-keyshortcuts]')).toHaveCount(0);
     const links = index.getByRole('link');
     await expect(links).toHaveCount(await groupTargets.count());
     for (const link of await links.all()) {
@@ -522,3 +523,48 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('holding Escape after returning from group matches does not clear the search', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/start#project-path');
+  await page.locator('#project-group-index').press('Enter');
+  const index = page.getByRole('navigation', { name: 'فهرس مجموعات خارطة المشروع' });
+  const query = index.getByRole('searchbox');
+  const originalUrl = page.url();
+  const historyLength = await page.evaluate(() => history.length);
+  async function escapeFrom(target: import('@playwright/test').Locator, expected: string) {
+    await expect(target).toHaveAttribute('aria-keyshortcuts', 'Escape');
+    await target.focus();
+    await page.keyboard.down('Escape');
+    try {
+      await expect(query).toBeFocused();
+      await expect(query).toHaveValue(expected);
+      await page.keyboard.down('Escape');
+      await expect(query).toHaveValue(expected);
+    } finally {
+      await page.keyboard.up('Escape');
+    }
+    await expect(query).toBeInViewport();
+    await expect(page).toHaveURL(originalUrl);
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+  }
+  await query.fill('۰۳۱');
+  const suggestion = index.getByRole('button', { name: /^ابحث بصيغة/ });
+  await query.press('Enter');
+  await expect(suggestion).toBeFocused();
+  await escapeFrom(suggestion, '۰۳۱');
+  await suggestion.press('Enter');
+  await expect(query).toHaveValue('درس ۰۳۱');
+  await expect(index.getByRole('link')).toHaveCount(2);
+  await escapeFrom(index.getByRole('link').first(), 'درس ۰۳۱');
+  await escapeFrom(index.getByRole('link', { name: /^اذهب لبطاقة درس 31:/ }), 'درس ۰۳۱');
+  const clear = index.getByRole('button', { name: 'مسح بحث المجموعات', exact: true });
+  await escapeFrom(clear, 'درس ۰۳۱');
+  await query.press('Escape');
+  await expect(query).toHaveValue('');
+  await expect(index.getByRole('link')).toHaveCount(19);
+  await query.fill('   ');
+  await query.press('Escape');
+  await expect(query).toHaveValue('');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -13,7 +13,7 @@ function focusInView(target: HTMLElement | null | undefined) {
 }
 
 function isPlainKey(event: KeyboardEvent) {
-  return !event.nativeEvent.isComposing && !event.altKey && !event.ctrlKey &&
+  return !event.defaultPrevented && !event.nativeEvent.isComposing && !event.altKey && !event.ctrlKey &&
     !event.metaKey && !event.shiftKey;
 }
 
@@ -37,12 +37,12 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
     focusInView(field.current);
   }
 
-  function handleResultKey(event: KeyboardEvent<HTMLAnchorElement>) {
+  function handleResultKey(event: KeyboardEvent<HTMLElement>) {
     if (!isPlainKey(event)) return;
     if (event.key === 'Enter' && event.repeat) event.preventDefault();
     if (event.key === 'Escape' && field.current) {
       event.preventDefault();
-      focusInView(field.current);
+      if (!event.repeat) focusInView(field.current);
     }
   }
 
@@ -53,11 +53,12 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
       <div className="mt-1 flex flex-wrap gap-2">
         <input id="project-group-query" type="search" dir="auto" ref={field} value={query}
           onChange={event => setQuery(event.currentTarget.value)} onKeyDown={event => {
-            if (!isPlainKey(event) || !query.trim()) return;
-            if (event.key === 'Escape') {
+            if (!isPlainKey(event)) return;
+            if (event.key === 'Escape' && query) {
               event.preventDefault();
-              clearQuery();
-            } else if (event.key === 'Enter') {
+              // The key may still be held after returning from a result or suggestion.
+              if (!event.repeat) clearQuery();
+            } else if (event.key === 'Enter' && query.trim()) {
               if (event.repeat) {
                 event.preventDefault();
                 return;
@@ -71,24 +72,16 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
           placeholder="مثال: المخططات أو درس ٣١"
           aria-describedby="project-group-query-hint" aria-keyshortcuts="Enter Escape"
           className={`min-h-[44px] min-w-0 flex-1 basis-40 rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 text-sm [&::-webkit-search-cancel-button]:appearance-none ${focus}`} />
-        {query && <button type="button" onClick={clearQuery}
+        {query && <button type="button" onClick={clearQuery} onKeyDown={handleResultKey} aria-keyshortcuts="Escape"
           className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>مسح بحث المجموعات</button>}
       </div>
-      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة أو للاقتراح بدون ما يفعّله. من النتيجة أو الاقتراح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث.</p>
+      <p id="project-group-query-hint" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">رقم وحده يعني مجموعة. اكتب «درس ٣١» لتجد مجموعته. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة أو للاقتراح بدون ما يفعّله. من النتيجة أو الاقتراح أو زر المسح، <bdi dir="ltr">Escape</bdi> بيرجعك لخانة البحث بدون مسح النص. من الخانة نفسها، ضغطة جديدة على <bdi dir="ltr">Escape</bdi> بتمسح العبارة.</p>
       <p role="status" className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
         {results.length ? `المعروض: ${results.length} من ${groups.length} مجموعة.`
           : lessonSuggestion ? 'ما لقينا مجموعة بهالرقم، بس في درس بنفس الرقم.'
           : 'ما لقينا مجموعة مطابقة. جرّب كلمة ثانية؛ تفاصيل المسار ما زالت كاملة أدناه.'}
       </p>
-      {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={event => {
-        if (!isPlainKey(event)) return;
-        // Holding Enter in the search box must not activate the newly focused suggestion.
-        if (event.key === 'Enter' && event.repeat) event.preventDefault();
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          focusInView(field.current);
-        }
-      }} onClick={() => {
+      {lessonSuggestion && <button ref={suggestion} type="button" onKeyDown={handleResultKey} aria-keyshortcuts="Escape" onClick={() => {
         setQuery(lessonSuggestion);
         focusInView(field.current);
       }} className={`mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focus}`}>
@@ -100,12 +93,12 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
         const lesson = exactLessonNumber === null ? undefined :
           group.lessons.find(item => normalizeTopicNumber(item.number) === exactLessonNumber);
         return <li key={group.anchor} className="min-w-0">
-          <a href={`#${group.anchor}`} onKeyDown={handleResultKey}
+          <a href={`#${group.anchor}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined}
             className={`flex min-h-[44px] ${lesson ? '' : 'h-full'} items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-sm font-semibold leading-6 text-[var(--text-main)] hover:underline ${focus}`}>
             <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-xs font-bold text-[var(--primary)]"><bdi dir="ltr">{group.number}</bdi></span>
             <BidiText text={group.title} className="min-w-0 break-words" />
           </a>
-          {lesson && <a href={`#${projectLessonAnchor(group.anchor, lesson.slug)}`} onKeyDown={handleResultKey}
+          {lesson && <a href={`#${projectLessonAnchor(group.anchor, lesson.slug)}`} onKeyDown={handleResultKey} aria-keyshortcuts={ready ? "Escape" : undefined}
             className={`mt-1 flex min-h-[44px] min-w-0 flex-wrap items-center gap-x-1 rounded-lg px-2 py-1 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 ${focus}`}>
             <span>اذهب لبطاقة درس <bdi dir="ltr">{lesson.number}</bdi>:</span>
             <BidiText text={lesson.title} className="min-w-0 break-words" />
