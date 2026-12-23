@@ -368,6 +368,12 @@ for (const javaScriptEnabled of [true, false]) {
         expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(back).toHaveAttribute('href', '#demo-index-link-' + fragment.slice(1));
         await expect(back).toHaveAccessibleDescription((await link.innerText()).trim());
+        if (fragment === '#demo-follow-up-experiment') {
+          const feedback = details.getByRole('region', { name: 'الطالب عرف وين الواجب بعد ما دلّيناه. هل النص الجديد كفى؟' });
+          await expect(feedback).toContainText('وجد الواجب بعد تلميح؛ الفهم من دون تلميح لم يُفحص');
+          await expect(feedback).toContainText('توقعه قبل الضغط وأول مكان بحث فيه');
+          await expect(feedback).toContainText('ما انعمل فحص مستخدمين حقيقي');
+        }
         await back.press('Enter');
         await expect(page).toHaveURL('/learn/production/20#demo-index-link-' + fragment.slice(1));
         await expect(link).toBeFocused();
