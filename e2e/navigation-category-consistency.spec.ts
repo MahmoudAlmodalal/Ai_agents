@@ -173,8 +173,8 @@ test.describe('Navigation and Category Consistency (#29/#30/#31)', () => {
     await expect(footer).toContainText('منتجات Full-Stack قابلة للإنتاج والتسليم');
     await expect(footer).not.toContainText('وبناء واجهات احترافية قابلة للإنتاج');
 
-    const learningPathLink = footer.getByRole('link', { name: 'مسار مواضيع التعلم' });
-    await expect(learningPathLink).toHaveAttribute('href', '/learn/project-idea-mvp');
+    const learningPathLink = footer.getByRole('link', { name: 'فهرس مواضيع التعلم (٥٨ موضوعًا)' });
+    await expect(learningPathLink).toHaveAttribute('href', '/learn#learn-stage-index');
   });
 
   test('Searching body-only term displays matching cards and aligns category filter chip counts', async ({ page }) => {

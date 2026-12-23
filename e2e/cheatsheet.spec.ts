@@ -55,7 +55,7 @@ test.describe('Cheatsheet Page E2E', () => {
     const main = page.getByRole('main');
     await expect(main).toHaveCount(1);
     await expect(main).toHaveId('main-content');
-    await expect(page.locator('a[href="#main-content"]')).toHaveAttribute('href', '#main-content');
+    await expect(page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي', exact: true })).toHaveAttribute('href', '#main-content');
 
     // Header & metadata
     await expect(page.locator('h1')).toContainText('Practical Prompts Cheatsheet');

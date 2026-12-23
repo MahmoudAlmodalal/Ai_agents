@@ -187,3 +187,37 @@ test('the list has a native stage index while hydration is delayed', async ({ pa
     release();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(`footer index and return (scripts ${javaScriptEnabled})`, () => {
+    test.use({ javaScriptEnabled, viewport: { width: 320, height: 800 }, reducedMotion: 'reduce' });
+    test('both course indexes and the return-to-content link work by keyboard', async ({ page }) => {
+      await page.goto('/about');
+      const footer = page.getByRole('contentinfo');
+      const links = footer.getByRole('link');
+      for (const link of await links.all()) {
+        const bounds = (await link.boundingBox())!;
+        expect(bounds.height).toBeGreaterThanOrEqual(44);
+        expect(bounds.width).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await footer.getByRole('link', { name: 'فهرس مواضيع التعلم (٥٨ موضوعًا)', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/learn#learn-stage-index');
+      await expect(page.locator('#learn-stage-index')).toBeFocused();
+      await expect(page.locator('#learn-stage-index')).toBeInViewport();
+      await footer.getByRole('link', { name: 'فهرس محاضرات الإنتاج (١٤–٢٠)', exact: true }).press('Enter');
+      await expect(page).toHaveURL('/learn/production#lectures');
+      await expect(page.locator('#lectures')).toBeFocused();
+      await expect(page.locator('#lectures')).toBeInViewport();
+      const top = footer.getByRole('link', { name: 'العودة لبداية المحتوى', exact: true });
+      await top.press('Enter');
+      await expect(page).toHaveURL('/learn/production#main-content');
+      const main = page.getByRole('main');
+      await expect(main).toBeFocused();
+      await expect(main.getByRole('heading', { level: 1 })).toBeInViewport();
+      await page.keyboard.press('Tab');
+      expect(await page.evaluate(() => Boolean(document.activeElement?.closest('#main-content')))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    });
+  });
+}

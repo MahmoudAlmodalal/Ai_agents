@@ -8,7 +8,7 @@ for (const route of ['/course-link-that-does-not-exist', '/learn/topic-that-was-
     await expect(page.getByRole('heading', { name: 'الصفحة غير موجودة', exact: true })).toBeVisible();
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('main')).toHaveId('main-content');
-    const skip = page.locator('a[href="#main-content"]');
+    const skip = page.getByRole('link', { name: 'تخطي إلى المحتوى الرئيسي', exact: true });
     await skip.focus();
     await skip.press('Enter');
     await expect(page.getByRole('main')).toBeFocused();

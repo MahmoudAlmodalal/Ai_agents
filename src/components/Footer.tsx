@@ -4,22 +4,19 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
+import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import {
   ShieldAlert,
   ArrowUp,
   BookOpen,
 } from 'lucide-react';
 
+const footerLinkClass = 'flex min-h-[44px] min-w-0 items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+
 export const Footer: React.FC = () => {
   const pathname = usePathname();
   // Speculative route scripts are not dependencies of the open lesson.
   const prefetchNavigation = !pathname?.startsWith('/learn/') ? undefined : false;
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
   return (
     <footer
       className="mt-auto border-t border-[var(--border-color)] bg-[#15231f] text-slate-300 transition-colors"
@@ -81,37 +78,39 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
               المسار التعليمي
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-1 text-xs">
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> الرئيسية
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> الرئيسية
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/start"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> ابدأ هنا (<bdi dir="ltr">Start Here</bdi>)
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> <span>ابدأ هنا (<bdi dir="ltr">Start Here</bdi>)</span>
                 </Link>
               </li>
               <li>
-                <Link prefetch={prefetchNavigation}
-                  href="/learn/project-idea-mvp"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
-                >
-                  <span className="text-slate-600">›</span> مسار مواضيع التعلم
-                </Link>
+                <a href="/learn#learn-stage-index" className={footerLinkClass}>
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> <span>فهرس مواضيع التعلم (٥٨ موضوعًا)</span>
+                </a>
+              </li>
+              <li>
+                <a href={PRODUCTION_LECTURE_INDEX_PATH} className={footerLinkClass}>
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> <span>فهرس محاضرات الإنتاج (١٤–٢٠)</span>
+                </a>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/borrowhub"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> ورشة مشروع <bdi dir="ltr">BorrowHub</bdi>
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> <span>ورشة مشروع <bdi dir="ltr">BorrowHub</bdi></span>
                 </Link>
               </li>
             </ul>
@@ -122,69 +121,69 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
               المختبرات والمكتبات
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-1 text-xs">
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/prompts"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> مكتبة البرومبتات الكاملة
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> مكتبة البرومبتات الكاملة
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/start#project-path"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> مسار مواضيع المشروع
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> خارطة تنفيذ المشروع
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/cheatsheet"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> <bdi dir="ltr">Cheatsheet</bdi> البرومبتات
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> <span><bdi dir="ltr">Cheatsheet</bdi> البرومبتات</span>
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/diagrams"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className={footerLinkClass}
                 >
-                  <span aria-hidden="true" className="text-slate-600">›</span> دليل اختيار المخططات
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> دليل اختيار المخططات
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/learn/diagram-lab"
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-md text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className={footerLinkClass}
                 >
-                  <span aria-hidden="true" className="text-slate-600">›</span> مختبر المخططات التفاعلي
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> مختبر المخططات التفاعلي
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/tools"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> وكلاء البرمجة (13 وكيلا)
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> وكلاء البرمجة (13 وكيلا)
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/models"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> مؤشر الموديلات حسب المهمة
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> مؤشر الموديلات حسب المهمة
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/templates"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> القوالب المرجعية ومسودات للنسخ
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> القوالب المرجعية ومسودات للنسخ
                 </Link>
               </li>
             </ul>
@@ -195,51 +194,49 @@ export const Footer: React.FC = () => {
             <h4 className="text-xs font-extrabold uppercase tracking-wider text-white border-r-2 border-[#c7f36b] pr-2">
               المراجع والمعلومات
             </h4>
-            <ul className="space-y-2 text-xs">
+            <ul className="space-y-1 text-xs">
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/glossary"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> القاموس التقني (35 مصطلح)
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> القاموس التقني (35 مصطلح)
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/faq"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> الأسئلة الشائعة (<bdi dir="ltr">FAQ</bdi>)
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> <span>الأسئلة الشائعة (<bdi dir="ltr">FAQ</bdi>)</span>
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/dashboard"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> لوحة التقدم المحلية
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> لوحة التقدم المحلية
                 </Link>
               </li>
               <li>
                 <Link prefetch={prefetchNavigation}
                   href="/about"
-                  className="text-slate-400 hover:text-white transition-colors flex items-center gap-2"
+                  className={footerLinkClass}
                 >
-                  <span className="text-slate-600">›</span> عن الدورة والأكاديمية
+                  <span aria-hidden="true" className="shrink-0 text-slate-600">›</span> عن الدورة والأكاديمية
                 </Link>
               </li>
             </ul>
 
             <div className="pt-2">
-              <button
-                type="button"
-                onClick={scrollToTop}
-                aria-label="العودة إلى أعلى الصفحة"
-                className="w-full py-2 px-3 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 hover:text-white text-xs font-bold text-slate-300 flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c7f36b]"
+              <a
+                href="#main-content"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-slate-300 transition-colors hover:bg-slate-700 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c7f36b]"
               >
-                <ArrowUp className="w-3.5 h-3.5 text-[#c7f36b]" />
-                <span>العودة للأعلى</span>
-              </button>
+                <ArrowUp aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#c7f36b]" />
+                <span>العودة لبداية المحتوى</span>
+              </a>
             </div>
           </div>
         </div>
