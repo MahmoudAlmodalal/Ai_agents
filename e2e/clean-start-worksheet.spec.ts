@@ -982,6 +982,11 @@ test('a fresh server can still serve a build from a different source revision', 
     await expect(example.locator('dd').nth(0)).toContainText(/الخادم الجديد بدأ.*النسخة «أ».*كود المجلد هو «ب»/);
     await expect(example.locator('dd').nth(1)).toContainText('تشغيل بناء «ب» وحفظ واجب عليه لم يُنفّذا');
     await expect(example).toContainText('النسخة المخدومة «غير مؤكّدة»');
+    const patch = example.getByRole('region', { name: 'رقم النسخة نفسه، بس بنينا بعد تعديل محلّي' });
+    await expect(patch).toContainText('بناء من النسخة المسجّلة مع تعديل محلي');
+    await expect(patch).toContainText('سجّل نطاق البناء «غير مؤكّد» بدل وصفه بالنظيف');
+    await expect(patch).toContainText('ابنِ نسخة نظيفة في مجلّد اختبار منفصل');
+    await expect(patch).toContainText('اترك تعديلك المحلي بمكانه');
     await example.getByRole('link', { name: 'افتح قالب توثيق البناء المخدوم', exact: true }).press('Enter');
     const sheet = page.locator('summary#clean-start-worksheet');
     await expect(sheet).toBeFocused();
