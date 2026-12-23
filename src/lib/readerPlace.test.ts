@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '../data/localLabs';
 import { getAllTopics } from './topicRegistry';
 import { readReaderPlace, readerPlaceKey, readerPlacesForTopic, withReaderHeadingTargets, type ReaderSection } from './readerPlace';
 
@@ -63,4 +64,15 @@ test('only opt-in slots for indexed examples produce reader returns', () => {
   assert.match(result, /href="#reader-example-index-link-example"/);
   assert.doesNotMatch(result, /href="#reader-example-index-link-unknown"/);
   assert.equal(withReaderHeadingTargets(html, []), html);
+});
+
+test('only a curated lab in its own topic links to the matching directory card and exact blank evidence file', () => {
+  for (const lab of LOCAL_LABS) {
+    const topic = getAllTopics().find(item => item.slug === lab.slug)!;
+    const sections = readerPlacesForTopic(topic, true);
+    const html = withReaderHeadingTargets(topic.htmlContent, sections, topic.slug);
+    assert.ok(html.includes('href="/learn#' + localLabDirectoryLinkId(lab.slug) + '"'));
+    assert.ok(html.includes('href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) + '" download="' + LOCAL_LAB_LOG_FILENAME + '"'));
+    assert.ok(!withReaderHeadingTargets(topic.htmlContent, sections, 'other-topic').includes('download="' + LOCAL_LAB_LOG_FILENAME + '"'));
+  }
 });

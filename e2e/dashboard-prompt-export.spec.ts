@@ -379,6 +379,8 @@ test.describe('Learner dashboard and export', () => {
       const path = `course/topics/${slug}/lesson.html`;
       expect(publicFiles.get(path)).toContain(`id="${anchor}"`);
       expect(personalFiles.get(path)).not.toContain('index.html#archive-lab-');
+      expect(publicFiles.get(path)).toContain('href="../../../' + labLogPath + '"');
+      expect(personalFiles.get(path)).toContain('href="../../../' + labLogPath + '"');
     }
     // Open the selectively extracted public files like a learner, without the app server.
     for (const file of new Set(['index.html', 'course/topics/project-idea-mvp/lesson.html', 'course/topics/discovery-grill-me/lesson.html', 'course/topics/frontend-backend-integration/lesson.html', 'course/topics/full-stack-journey-testing/lesson.html', 'resources/project-drafts/read.html', qaPath, productionPath, labLogPath, ...localLabs.map(([slug]) => `course/topics/${slug}/lesson.html`)])) {
@@ -409,6 +411,16 @@ test.describe('Learner dashboard and export', () => {
       await expect(heading).toBeFocused();
       const lab = heading.locator('..');
       await expect(lab.locator('pre code')).toContainText(snippet);
+      const worksheet = lab.getByRole('link', { name: 'افتح سجل المختبر الفارغ المرفق' });
+      await expect(worksheet).toHaveAttribute('href', '../../../' + labLogPath);
+      expect((await worksheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      if (slug === localLabs[0][0]) {
+        await worksheet.press('Enter');
+        await expect(reader).toHaveURL(pathToFileURL(testInfo.outputPath('opened-materials', labLogPath)).href);
+        await expect(reader.locator('body')).toContainText('حالة التنفيذ: لم يُنفّذ');
+        await reader.goBack();
+        await expect(reader).toHaveURL(new RegExp(`/course/topics/${slug}/lesson\\.html#${anchor}$`));
+      }
       await lab.getByRole('link', { name: 'ارجع لنفس المختبر في فهرس الحزمة' }).press('Enter');
       await expect(reader).toHaveURL(new RegExp(`index\\.html#archive-lab-${slug}$`));
       await expect(link).toBeFocused();

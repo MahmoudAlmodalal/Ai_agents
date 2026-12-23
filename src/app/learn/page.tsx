@@ -20,7 +20,7 @@ import { CORE_TOPIC_NUMBER_INDEX_ID, COURSE_MATERIALS_DOWNLOAD_PATH, LEARN_MATER
 import { referenceCardId } from '@/src/lib/templateStages';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
-import { LOCAL_LABS as localLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
+import { LOCAL_LABS as localLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '@/src/data/localLabs';
 
 export const metadata = coursePageMetadata(
   'مسار التعلم الشامل',
@@ -213,8 +213,8 @@ export default function LearnOverviewPage() {
               if (!topic) throw new Error(`Unknown local-lab topic: ${lab.slug}`);
               const scope = `learn-lab-scope-${topic.number}`;
               return <li key={lab.anchor} className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
-                <a href={`/learn/${topic.slug}#${lab.anchor}`} aria-describedby={scope}
-                  className="flex min-h-[44px] min-w-0 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <a id={localLabDirectoryLinkId(lab.slug)} href={`/learn/${topic.slug}#${lab.anchor}`} aria-describedby={scope}
+                  className="flex min-h-[44px] min-w-0 scroll-mt-28 items-baseline gap-2 rounded-lg px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
                   <span className="shrink-0"><span className="sr-only">الموضوع </span><bdi dir="ltr" className="font-mono">{topic.number}</bdi></span>
                   <span className="min-w-0 [overflow-wrap:anywhere]"><BidiText text={lab.name} /></span>
                 </a>
@@ -226,7 +226,7 @@ export default function LearnOverviewPage() {
               </li>;
             })}
           </ul>
-          <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">بعد التشغيل سجّل المخرجات اللي ظهرت عندك. نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي. استخدم زرّ رجوع المتصفح للرجوع للفهرس بعد قراءة المختبر.</p>
+          <p className="mt-3 text-xs leading-6 text-[var(--text-muted)]">بعد التشغيل سجّل المخرجات اللي ظهرت عندك. نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي. من نهاية كل مختبر بتقدر تنزّل القالب مباشرة أو ترجع لنفس بطاقته هون عند الاتصال.</p>
           <aside aria-labelledby="learn-local-lab-log-title" className="mt-4 rounded-xl border border-[var(--border-color)] p-3">
             <h3 id="learn-local-lab-log-title" className="text-sm font-bold text-[var(--text-main)]">سجّل دليل مختبر واحد</h3>
             <p id="learn-local-lab-log-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ملف تدريب فارغ للتوقعات والمخرجات الفعلية والحدود. نزّل نسخة لكل تجربة واحتفظ بالسابقة عند إعادة المحاولة. مش تقرير مشروعك الحقيقي ومش سجل محفوظ في الموقع.</p>

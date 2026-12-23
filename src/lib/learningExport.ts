@@ -142,9 +142,10 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
     new RegExp(`(<h[34]\\b[^>]*\\sid="${lab.anchor}"[^>]*)(>)`),
     (tag, opening, ending) => /\stabindex\s*=/.test(opening) ? tag : opening + ' tabindex="-1"' + ending,
   ) : topic.htmlContent;
-  if (lab && group) {
+  if (lab) {
+    const directoryReturn = group ? `<a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a>` : '';
     authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
-      `<nav class="archive-adjacent archive-group-return" aria-label="فهرس المختبرات المرفقة"><a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a></nav>`);
+      `<nav class="archive-adjacent archive-group-return" aria-label="سجل المختبر والفهرس"><a href="../../../${localLabLogResource.path}">افتح سجل المختبر الفارغ المرفق</a>${directoryReturn}</nav>`);
   }
   const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,

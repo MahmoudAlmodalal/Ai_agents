@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
+import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 const TOPIC = '/learn/user-flow-modeling';
 const TOPIC_SLUG = 'user-flow-modeling';
@@ -217,6 +218,13 @@ test.describe('production offline bundles', () => {
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('قفل المعدة وحدها لا يحميه');
     await expect(fresh.getByRole('region', { name: 'الشرح الكامل' })).toContainText('ارفض الإنتاج وأي هدف غير معلوم');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const localLab = fresh.locator('#services-transaction-rollback-lab').locator('..');
+    const log = localLab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
+    await expect(localLab.getByRole('link', { name: 'ارجع لنفس المختبر في الفهرس عند الاتصال' })).toHaveAttribute('href', '/learn#learn-lab-services-selectors');
+    const [file] = await Promise.all([fresh.waitForEvent('download'), log.press('Enter')]);
+    expect(file.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
+    expect(await readFile((await file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
+    await expect(fresh).toHaveURL(route);
   });
 
   test('a saved Docker lesson teaches the volume restart decision without a network', async ({ page, context }) => {

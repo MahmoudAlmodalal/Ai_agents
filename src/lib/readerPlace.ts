@@ -1,4 +1,5 @@
 import type { TopicItem } from '@/src/types/topic';
+import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '@/src/data/localLabs';
 import { stripHtml } from '@/src/utils/searchUtils';
 import { REACT_SEARCH_PRACTICE, READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 
@@ -39,7 +40,7 @@ export function readerPlacesForTopic(topic: TopicItem, hasLearningActivities: bo
 }
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
-export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[]) {
+export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string) {
   const targets = new Set(sections.map(([id]) => id));
   if (targets.size === 0) return html;
   const headings = html.replace(/<h[34]\b[^>]*\sid=(["'])([a-z][a-z0-9_-]*)\1[^>]*>/gi, (tag, _quote: string, id: string) =>
@@ -47,8 +48,16 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;
-    return '<div class="no-print mt-2"><a href="#' + readerExampleIndexEntryId(id) +
-      '" class="inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس المثال في فهرس الدرس</a></div>';
+    const action = 'inline-flex min-h-[44px] items-center rounded-md px-2 py-2 text-sm font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
+    const returnLink = '<a href="#' + readerExampleIndexEntryId(id) +
+      '" class="' + action + '">ارجع لنفس المثال في فهرس الدرس</a>';
+    const lab = LOCAL_LABS.find(item => item.slug === topicSlug && item.anchor === id);
+    const labLinks = lab ? '<div class="mt-2 rounded-lg border border-[var(--border-color)] p-2">' +
+      '<p class="text-sm leading-6 text-[var(--text-muted)]">بعد التنفيذ سجّل مخرجاتك الفعلية في قالب فارغ مستقل عن تقرير مشروعك الحقيقي.</p>' +
+      '<a class="' + action + '" href="data:text/plain;charset=utf-8,' + encodeURIComponent(LOCAL_LAB_LOG) +
+      '" download="' + LOCAL_LAB_LOG_FILENAME + '">نزّل سجل المختبر الفارغ</a>' +
+      '<a class="' + action + '" href="/learn#' + localLabDirectoryLinkId(lab.slug) + '">ارجع لنفس المختبر في الفهرس عند الاتصال</a></div>' : '';
+    return '<div class="no-print mt-2">' + returnLink + labLinks + '</div>';
   });
 }
 

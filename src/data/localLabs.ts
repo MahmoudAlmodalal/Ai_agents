@@ -21,6 +21,10 @@ export function includedLocalLabs(topics: readonly Pick<TopicItem, 'slug' | 'num
   });
 }
 
+export function localLabDirectoryLinkId(slug: string) {
+  return `learn-lab-${slug}`;
+}
+
 export const LOCAL_LAB_LOG_FILENAME = 'local-lab-evidence.md';
 
 export const LOCAL_LAB_LOG = `# سجل مختبر محلي — نسخة فارغة

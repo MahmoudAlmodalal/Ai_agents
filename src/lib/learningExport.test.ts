@@ -449,6 +449,7 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.match(LOCAL_LAB_LOG, /حالة التنفيذ: لم يُنفّذ/);
   assert.match(LOCAL_LAB_LOG, /المخرجات الفعلية: \[اتركها فارغة/);
   assert.ok(index.includes(`href="./${worksheetPath}"`));
+  assert.ok(pythonHtml.includes(`href="../../../${worksheetPath}"`));
   for (const lab of availability.includedLocalLabExamples) {
     assert.equal(lab.source, 'inside-included-lesson');
     assert.ok(materials.some(file => file.path === lab.path));
@@ -461,9 +462,11 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.deepEqual(partialAvailability.includedLocalLabExamples, []);
   assert.equal(partialAvailability.includedLocalLabWorksheet, null);
   assert.ok(!partial.some(file => file.path === worksheetPath));
+  assert.ok(!readTextFile(partial, 'course/topics/python-backend-foundation/lesson.html').includes(worksheetPath));
   const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
   assert.ok(!personal.some(file => file.path === 'index.html'));
   assert.doesNotMatch(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html'), /index\.html#archive-lab-/);
   assert.equal(JSON.parse(readTextFile(personal, 'resources/availability-manifest.json')).includedLocalLabExamples.length, 1);
   assert.equal(readTextFile(personal, worksheetPath), LOCAL_LAB_LOG);
+  assert.ok(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html').includes(`href="../../../${worksheetPath}"`));
 });

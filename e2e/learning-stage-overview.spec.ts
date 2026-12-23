@@ -679,9 +679,20 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(target.locator('..').locator('pre code')).toBeVisible();
         await expect(target).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
-        await page.goBack();
-        await expect(page).toHaveURL('/learn#learn-local-labs');
-        await expect(directory).toBeVisible();
+        const exercise = target.locator('..');
+        const blank = exercise.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
+        await expect(blank).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
+        expect((await blank.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        // Opening the lesson never starts a download.
+        expect(downloads).toBe(0);
+        const toCard = exercise.getByRole('link', { name: 'ارجع لنفس المختبر في الفهرس عند الاتصال', exact: true });
+        const cardId = 'learn-lab-' + href.split('/')[2].split('#')[0];
+        await expect(toCard).toHaveAttribute('href', '/learn#' + cardId);
+        expect((await toCard.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await toCard.press('Enter');
+        await expect(page).toHaveURL('/learn#' + cardId);
+        await expect(link).toBeFocused();
+        await expect(link).toBeInViewport();
       }
       await directory.getByRole('link', { name: 'ارجع لاختصار المختبرات' }).press('Enter');
       await expect(jump).toBeFocused();
@@ -718,6 +729,24 @@ test('the blank local lab evidence worksheet can be previewed and downloaded wit
     expect(readFileSync((await file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
     expect(downloads).toBe(1);
     await expect(page).toHaveURL('/learn#learn-local-labs');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a directly opened local lab offers the exact blank worksheet without scripts or a network after loading', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/python-backend-foundation#python-type-hints-lab');
+    const lab = page.locator('#python-type-hints-lab').locator('..');
+    await context.setOffline(true);
+    const blank = lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true });
+    const [file] = await Promise.all([page.waitForEvent('download'), blank.press('Enter')]);
+    expect(file.suggestedFilename()).toBe(LOCAL_LAB_LOG_FILENAME);
+    expect(readFileSync((await file.path())!, 'utf8')).toBe(LOCAL_LAB_LOG);
+    await expect(page).toHaveURL('/learn/python-backend-foundation#python-type-hints-lab');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
