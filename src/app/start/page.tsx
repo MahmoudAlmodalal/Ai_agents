@@ -528,6 +528,7 @@ export default function StartPage() {
                       );
                     })}
                   </ol>
+                  <a href="#project-group-index-results" aria-label={`ارجع لفهرس اختيار المجموعات من المجموعة ${group.number}`} className="no-print mt-3 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لفهرس اختيار المجموعات</a>
                 </article>
               );
             })}

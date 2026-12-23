@@ -460,3 +460,65 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`each project group returns to the open chooser, keeping the current search (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/start#project-group-10');
+      const index = page.getByRole('navigation', { name: 'فهرس مجموعات خارطة المشروع' });
+      const chooser = index.getByRole('heading', { name: 'اختَر مجموعة من الخارطة' });
+      const groupTargets = page.locator('#project-path article header h3[id]');
+      const backLinks = page.getByRole('link', { name: /^ارجع لفهرس اختيار المجموعات من المجموعة/ });
+      await expect(index).toBeHidden();
+      await expect(backLinks).toHaveCount(await groupTargets.count());
+      const names: string[] = [];
+      for (const link of await backLinks.all()) {
+        await expect(link).toHaveAttribute('href', '#project-group-index-results');
+        names.push((await link.getAttribute('aria-label'))!);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(new Set(names).size).toBe(await groupTargets.count());
+      const firstBack = page.locator('#project-group-10').locator('xpath=ancestor::article[1]').getByRole('link', { name: /^ارجع لفهرس/ });
+      await firstBack.press('Enter');
+      await expect(page).toHaveURL('/start#project-group-index-results');
+      await expect(index).toBeVisible();
+      await expect(chooser).toBeFocused();
+      await expect(chooser).toBeInViewport();
+
+      const search = index.getByRole('searchbox');
+      const links = index.getByRole('link');
+      if (javaScriptEnabled) {
+        await expect(search).toBeVisible();
+        await search.fill('درس ۰۳۱');
+        await expect(links).toHaveCount(2);
+      } else {
+        await expect(search).toHaveCount(0);
+        await expect(links).toHaveCount(await groupTargets.count());
+      }
+      const jump = links.first();
+      const anchor = (await jump.getAttribute('href'))!;
+      await jump.press('Enter');
+      const group = page.locator(anchor);
+      await expect(group).toBeFocused();
+      await group.locator('xpath=ancestor::article[1]').getByRole('link', { name: /^ارجع لفهرس/ }).press('Enter');
+      await expect(chooser).toBeFocused();
+      await expect(chooser).toBeInViewport();
+      await page.keyboard.press('Tab');
+      if (javaScriptEnabled) {
+        await expect(search).toBeFocused();
+        await expect(search).toHaveValue('درس ۰۳۱');
+        await expect(links).toHaveCount(2);
+      } else {
+        await expect(links.first()).toBeFocused();
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await page.emulateMedia({ media: 'print' });
+      await expect(firstBack).toBeHidden();
+      await expect(index).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}

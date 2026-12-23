@@ -47,6 +47,7 @@ export function ProjectGroupIndex({ groups }: { groups: readonly ProjectGroupLin
   }
 
   return <nav aria-label="فهرس مجموعات خارطة المشروع" className="border-t border-[var(--border-color)] p-3 sm:p-4">
+    <h3 id="project-group-index-results" tabIndex={-1} className={`mb-2 scroll-mt-28 rounded-md text-sm font-black text-[var(--text-main)] ${focus}`}>اختَر مجموعة من الخارطة</h3>
     {ready && <div role="search" aria-label="البحث في مجموعات المسار" className="mb-3">
       <label htmlFor="project-group-query" className="block text-sm font-bold text-[var(--text-main)]">ابحث عن مجموعة في المسار</label>
       <div className="mt-1 flex flex-wrap gap-2">
