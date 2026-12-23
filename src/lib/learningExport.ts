@@ -3,6 +3,7 @@ import { prepareStandaloneLessonMarkup, standaloneLessonCss } from '@/src/lib/st
 import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/projectStarterDrafts';
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
+import { includedLocalLabs } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -113,6 +114,10 @@ function archiveLessonRowId(slug: string) {
   return `archive-lesson-${encodeURIComponent(slug)}`;
 }
 
+function archiveLabRowId(slug: string) {
+  return `archive-lab-${encodeURIComponent(slug)}`;
+}
+
 function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicItem>, previous?: TopicItem, next?: TopicItem, group?: CourseArchiveGroup) {
   const adjacent = [
     previous && { item: previous, label: 'الدرس السابق' },
@@ -130,7 +135,17 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
       `<a href="./diagrams/${id}.mmd">افتح مصدر ${escapeHtmlText(label)} <bdi dir="ltr">(${id}.mmd)</bdi></a>`).join('')}</nav>
     </aside>` : '';
   const localDraftLink = (id: string) => `../../../${draftReaderPath}#${encodeURIComponent(id)}`;
-  const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(topic.htmlContent)
+  const lab = includedLocalLabs([topic])[0];
+  // A fragment in an extracted local file should land on a focusable heading.
+  let authoredMarkup = lab ? topic.htmlContent.replace(
+    new RegExp(`(<h[34]\\b[^>]*\\sid="${lab.anchor}"[^>]*)(>)`),
+    (tag, opening, ending) => /\stabindex\s*=/.test(opening) ? tag : opening + ' tabindex="-1"' + ending,
+  ) : topic.htmlContent;
+  if (lab && group) {
+    authoredMarkup = authoredMarkup.replace(`<!-- reader-example-return:${lab.anchor} -->`,
+      `<nav class="archive-adjacent archive-group-return" aria-label="فهرس المختبرات المرفقة"><a href="../../../index.html#${archiveLabRowId(topic.slug)}">ارجع لنفس المختبر في فهرس الحزمة</a></nav>`);
+  }
+  const content = routeArchivedLessonLinks(prepareStandaloneLessonMarkup(authoredMarkup)
     .replace(/(إذا كنت متصلًا، افتح )?(<a\b[^>]*\shref=")\/templates#(starter-[a-z-]+)("[^>]*>[\s\S]*?<\/a>)( عند الاتصال)?/gi,
       (original, lead, start, id, tail) => projectDraftResources.some(draft => draft.id === id)
         ? `${lead ? 'افتح ' : ''}${start}${localDraftLink(id)}${tail}`
@@ -532,6 +547,7 @@ function buildCourseMaterialContents(
     includedProjectDrafts: projectDraftResources.map(draft => ({
       title: draft.title, topicSlug: draft.topic, path: draft.archivePath, suggestedProjectPath: draft.path,
     })),
+    includedLocalLabExamples: includedLocalLabs(topics).map(lab => ({ topicSlug: lab.slug, title: lab.name, path: lab.path, anchor: lab.anchor, source: "inside-included-lesson" })),
     includedProductionWorksheets: productionWorksheetResources,
     includedPortfolioEvidenceIndex: portfolioEvidenceResource,
     referenceTemplates: templateAvailability,
@@ -548,6 +564,7 @@ function worksheetSummaryId(lesson: number) {
 
 function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean, prompts: readonly PromptLibraryRecord[]) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
+  const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
   const corePromptLinks = prompts.filter(prompt => prompt.sourceGroup === 'cheatsheet-core').map(prompt =>
     `<li><a class="back-link worksheet-file-link" href="./prompts/original/${encodeURIComponent(prompt.slug)}.txt"><bdi dir="ltr">Prompt ${escapeHtmlText(prompt.number)}</bdi> · ${escapeHtmlText(prompt.titleAr)}</a></li>`,
@@ -612,7 +629,7 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
 <body><main><h1>فهرس مواد المسار</h1>
 <p>فكّ ضغط الحزمة أولًا واترك المجلدات في أماكنها. هذه روابط لقراءة الدروس من الملفات المحلية. ما هو مرفق في الحزمة يفتح كملف محلي. إذا ظهر «على الموقع» داخل درس، افتح المسار المذكور من موقع المسار.</p>
 ${includePracticeSheet ? `<aside class="archive-group" aria-label="بداية اختيارية"><a class="back-link" href="${archivePracticeSheet.path}">${archivePracticeSheet.title}</a><p>تمرين قصير على دليل اختبار واحد، مع مساحة للكتابة على الورق.</p></aside>` : ''}
-<nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a></nav>
+<nav aria-label="أقسام الحزمة"><a href="#archive-resource-scope">شو بيفتح بدون نت؟</a> · <a href="#drafts">مسودات Markdown</a> · <a href="#production-worksheets">قوالب محاضرات الإنتاج</a>${labs.length ? ' · <a href="#archive-local-labs">مختبرات التشغيل المحلي</a>' : ''}${corePromptLinks.length ? ' · <a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a>' : ''} · <a href="#lessons">الدروس</a></nav>
 <aside class="archive-group" aria-labelledby="archive-resource-scope">
 <h2 id="archive-resource-scope" tabindex="-1">شو بيفتح بدون نت؟</h2>
 <ul>
@@ -656,6 +673,16 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
 <h2 id="original-core-prompts" tabindex="-1">البرومبتات الأصلية الأساسية</h2>
 <p>هاي نصوص البرومبتات من المكتبة كما وردت في المصدر، بدون تخصيصاتك أو تفاصيل مشروعك. افتح الملف من الفهرس ثم عدّل نسخة منه إذا احتجت.</p>
 <ul>${corePromptLinks.join('\n')}</ul>
+</section>` : ''}
+ ${labs.length ? `<section class="archive-group" aria-labelledby="archive-local-labs">
+<h2 id="archive-local-labs" tabindex="-1">مختبرات التشغيل المحلي (${labs.length})</h2>
+<p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة، وليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد. لازم تكون الأداة المطلوبة مثبّتة على جهازك. فتح الرابط لا يشغّل شيئًا ولا يثبت إنك اختبرت مشروعك.</p>
+<ul class="group-links">${labs.map(lab => `<li>
+<a id="${archiveLabRowId(lab.slug)}" href="./${lab.path}#${lab.anchor}" aria-describedby="archive-lab-scope-${lab.number}"><bdi dir="ltr">${lab.number}</bdi> · ${escapeHtmlText(lab.name)}</a>
+<div id="archive-lab-scope-${lab.number}"><p><strong>البيئة:</strong> <bdi dir="ltr">${escapeHtmlText(lab.runtime)}</bdi></p>
+<p><strong>شو تقيس:</strong> ${escapeHtmlText(lab.evidence)}</p>
+<p><strong>حدود الدليل:</strong> ${escapeHtmlText(lab.limit)}</p></div>
+</li>`).join('')}</ul>
 </section>` : ''}
 <section aria-labelledby="lessons"><h2 id="lessons" tabindex="-1">الدروس حسب مجموعات المسار</h2>
 <p>اضغط عنوان الدرس عشان تقرأ الشرح. «ملخص Markdown» يفتح ملفًا نصيًا فيه الهدف وخطوات التطبيق والمخرجات، مش الشرح الكامل أو سجلاتك.</p>
@@ -701,6 +728,7 @@ export function buildCourseMaterialsExportFiles(
         '- افتح مسودات Markdown من الفهرس أو في `resources/project-drafts/`. هي ملفات بداية فارغة من بيانات مشروعك، وليست القوالب المرجعية الأربعة عشر.',
         '- قوالب المحاضرات ١٤–٢٠ موجودة في الفهرس وفي `resources/production-worksheets/`، دون المحاضرات التفاعلية نفسها.',
         '- فهرس أدلة ملف الإنجاز الفارغ ملف منفصل في ' + portfolioEvidenceResource.path + '، ويمكن فتحه من الفهرس قرب القوالب السبعة.',
+        ...(availability.includedLocalLabExamples.length ? ['- فهرس مختبرات التشغيل المحلي يوصلك للكود داخل الدروس المرفقة. انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.'] : []),
         '- افتح البرومبتات الأصلية الأساسية من الفهرس عند توفرها، أو افتح كل النصوص المرفقة في `prompts/original/`، من غير تعديلات المتعلّم.',
         '- مخططات Mermaid الموجودة تحت `diagrams/` مصادر نصية، وليست صورًا. `resources/reference-guides/` يلخّص الحقول ولا يحتوي ملفات القوالب المرجعية الكاملة.',
         '- راجع `resources/availability-manifest.json` لمعرفة ما لم يُضمّن، مثل مقاطع الفيديو الخارجية. الروابط الخارجية تحتاج اتصالًا.',

@@ -353,7 +353,7 @@ test('local course index links each bundled lesson once and only shows non-empty
   assert.match(onlyLesson, /href="\.\.\/\.\.\/\.\.\/index\.html#group-01"/);
   for (const href of hrefs) {
     const html = readTextFile(all, href);
-    const fragment = html.match(/href="\.\.\/\.\.\/\.\.\/index\.html#([^"]+)"/)?.[1];
+    const fragment = html.match(/href="\.\.\/\.\.\/\.\.\/index\.html#(group-[0-9]+|other-topics)"/)?.[1];
     assert.ok(fragment, `missing return for ${href}`);
     const section = index.split(`aria-labelledby="${fragment}">`)[1]?.split('</section>')[0];
     assert.ok(section?.includes(`href="${href}"`), `${href} returns to the wrong group`);
@@ -425,4 +425,34 @@ test('the public five-minute exercise ships only with its exact local lesson and
     assert.equal(partial.some(file => file.path === 'first-five-minutes.html'), false);
     assert.doesNotMatch(readTextFile(partial, 'index.html'), /first-five-minutes\.html/);
   }
+});
+
+test('local lab indexes only reference included authored lesson targets, not standalone executable files', () => {
+  const all = getAllTopics();
+  const git = all.find(item => item.slug === 'github-docs-collaboration')!;
+  const python = all.find(item => item.slug === 'python-backend-foundation')!;
+  const materials = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [git, python], [], [], []);
+  const index = readTextFile(materials, 'index.html');
+  assert.match(index, /مختبرات التشغيل المحلي \(2\)/);
+  assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
+  assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);
+  const pythonHtml = readTextFile(materials, 'course/topics/python-backend-foundation/lesson.html');
+  assert.match(pythonHtml, /<h4[^>]*id="python-type-hints-lab"[^>]*tabindex="-1"/);
+  assert.match(pythonHtml, /href="\.\.\/\.\.\/\.\.\/index\.html#archive-lab-python-backend-foundation"/);
+  assert.ok(!materials.some(file => /\.(sh|py|mjs)$/.test(file.path)));
+  const availability = JSON.parse(readTextFile(materials, 'resources/availability-manifest.json'));
+  assert.deepEqual(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug), [git.slug, python.slug]);
+  for (const lab of availability.includedLocalLabExamples) {
+    assert.equal(lab.source, 'inside-included-lesson');
+    assert.ok(materials.some(file => file.path === lab.path));
+  }
+  const partial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [
+    { ...python, htmlContent: python.htmlContent.replace('id="python-type-hints-lab"', 'id="removed-lab-target"') },
+  ], [], [], []);
+  assert.doesNotMatch(readTextFile(partial, 'index.html'), /archive-local-labs/);
+  assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedLocalLabExamples, []);
+  const personal = buildLearningExportFiles(snapshot(), [python], [], [], []);
+  assert.ok(!personal.some(file => file.path === 'index.html'));
+  assert.doesNotMatch(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html'), /index\.html#archive-lab-/);
+  assert.equal(JSON.parse(readTextFile(personal, 'resources/availability-manifest.json')).includedLocalLabExamples.length, 1);
 });

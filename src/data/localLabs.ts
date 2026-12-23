@@ -1,0 +1,20 @@
+import type { TopicItem } from "@/src/types/topic";
+
+// A curated subset of exercises with complete copyable, locally runnable source.
+export const LOCAL_LABS = [
+  { slug: 'github-docs-collaboration', anchor: 'github-local-remote-lab', name: 'Git: الفرق بين Commit وPush', runtime: 'Bash · Git 2.32+', evidence: 'قارن معرّف التعديل المحلي ومعرّف المستودع التدريبي قبل الدفع وبعده.', limit: 'مستودع مؤقت على نفس الجهاز؛ لا يرفع إلى GitHub.' },
+  { slug: 'python-backend-foundation', anchor: 'python-type-hints-lab', name: 'Python: التلميح النوعي وفحص المدخل', runtime: 'Python 3.11+', evidence: 'قارن تلميح النوع وحده بفحص سبع قيم JSON وفق قاعدة الحقل.', limit: 'ملف تدريبي فقط، دون حزم أو قاعدة بيانات.' },
+  { slug: 'services-selectors', anchor: 'services-transaction-rollback-lab', name: 'Rollback: حفظ عمليتين معًا', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'اقرأ الكمية وسجلات الحركة قبل الفشل وبعد التراجع وبعد النجاح.', limit: 'قاعدة في الذاكرة؛ لا يثبت قفل الصفوف أو التزامن.' },
+  { slug: 'frontend-backend-integration', anchor: 'fetch-status-local-lab', name: 'HTTP: وصول الرد وحالته وتحليل JSON', runtime: 'Node.js 22+', evidence: 'قارن ردود 200 و404 و502 وإلغاء طلب قبل إرساله.', limit: 'خادم محلي مؤقت على 127.0.0.1؛ لا يثبت API المشروع أو جلسة المتصفح.' },
+  { slug: 'database-performance-engineering', anchor: 'db-query-count-lab', name: 'N+1: عدّ الاستعلامات مع JOIN', runtime: 'Python 3.11 / 3.12 · SQLite', evidence: 'قِس عدد الاستعلامات وقارن الصفوف وترتيبها على 5 و20 معدّة.', limit: 'قاعدة في الذاكرة؛ عدّ القراءة لا يثبت سرعة الشاشة.' },
+] as const;
+
+export function includedLocalLabs(topics: readonly Pick<TopicItem, 'slug' | 'number' | 'htmlContent'>[]) {
+  // The archive can contain a subset of lessons. Only list actual authored targets.
+  return LOCAL_LABS.flatMap(lab => {
+    const topic = topics.find(item => item.slug === lab.slug);
+    return topic?.htmlContent.includes(`id="${lab.anchor}"`)
+      ? [{ ...lab, number: topic.number, path: `course/topics/${lab.slug}/lesson.html` }]
+      : [];
+  });
+}
