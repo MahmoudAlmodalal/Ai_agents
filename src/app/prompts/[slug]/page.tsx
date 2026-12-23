@@ -45,6 +45,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const prompt = getPromptLibraryRecord(slug);
   if (!prompt) notFound();
+  const cardHref = `/prompts#${promptCatalogCardId(prompt.slug)}`;
   const isFirstInterview = prompt.slug === 'prompt-01-grill-me-product-discovery';
   const index = PROMPT_LIBRARY.findIndex((item) => item.slug === prompt.slug);
   const buildIndex = PROMPT_BUILD_STEPS.findIndex((item) => item.slug === prompt.slug);
@@ -77,7 +78,7 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
           <a href="#prompt-text-tools" className={jumpLinkClass}>انتقل إلى نص البرومبت</a>
           <a href="#prompt-use-details" className={jumpLinkClass}>راجع المدخلات والمخرجات</a>
           {prompt.topicRefs.length > 0 && <PromptRelatedJump href={`/prompts/${prompt.slug}#prompt-related-topics`} className={jumpLinkClass} />}
-          <a href={`/prompts#${promptCatalogCardId(prompt.slug)}`} className={jumpLinkClass}
+          <a href={cardHref} className={jumpLinkClass}
             aria-describedby="prompt-catalog-position-help">شوف مكان هذا البرومبت في المكتبة</a>
         </nav>
         <p id="prompt-catalog-position-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">رابط مكان البرومبت بيفتح المكتبة كاملة بدون فلاتر.</p>
@@ -195,7 +196,10 @@ export default async function PromptDetailPage({ params }: { params: Promise<{ s
         <strong className="mt-1 block text-sm text-[var(--text-main)]">{next.titleAr}</strong>
       </Link>}
       <footer className="no-print mt-6 border-t border-[var(--border-color)] pt-4">
-        <Link href={'/prompts#' + PROMPT_CATALOG_ID} prefetch={false} className={jumpLinkClass}>ارجع لقائمة البرومبتات</Link>
+        <nav aria-label="الرجوع لمكتبة البرومبتات" className="flex flex-wrap gap-2">
+          <a href={cardHref} className={jumpLinkClass} aria-describedby="prompt-catalog-position-help">ارجع لنفس بطاقة البرومبت</a>
+          <Link href={'/prompts#' + PROMPT_CATALOG_ID} prefetch={false} className={jumpLinkClass}>ارجع لقائمة البرومبتات</Link>
+        </nav>
       </footer>
     </div>
   );

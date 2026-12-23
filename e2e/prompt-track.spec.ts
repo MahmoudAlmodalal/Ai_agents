@@ -611,3 +611,34 @@ test('the first interview prompt teaches one follow-up without filling the decis
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the prompt footer distinguishes exact card return from opening the full index (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      for (const slug of ['prompt-03-prd-review', 'stage-example-prd-planning']) {
+        const pagePath = '/prompts/' + slug;
+        await page.goto(pagePath);
+        const footer = page.getByRole('navigation', { name: 'الرجوع لمكتبة البرومبتات', exact: true });
+        const exact = footer.getByRole('link', { name: 'ارجع لنفس بطاقة البرومبت', exact: true });
+        const index = footer.getByRole('link', { name: 'ارجع لقائمة البرومبتات', exact: true });
+        expect((await exact.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await expect(exact).toHaveAccessibleDescription(/المكتبة كاملة بدون فلاتر/);
+        await expect(index).toHaveAttribute('href', '/prompts#prompt-catalog');
+        await page.emulateMedia({ media: 'print' });
+        await expect(footer).toBeHidden();
+        await page.emulateMedia({ media: 'screen' });
+        await exact.press('Enter');
+        await expect(page).toHaveURL('/prompts#catalog-card-' + slug);
+        const card = page.locator('#catalog-card-' + slug);
+        await expect(card).toBeInViewport();
+        await expect(card).toBeFocused();
+        await expect(card).toHaveAttribute('href', pagePath);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
