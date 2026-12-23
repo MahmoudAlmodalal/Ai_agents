@@ -1346,6 +1346,32 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
+  test('the saved Spec Kit lesson preserves the revision-change evidence boundary', async ({ page, context }) => {
+    const slug = 'spec-kit-workflow';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(3);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 320, height: 800 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const example = fresh.locator('#spec-change-impact-example').locator('..');
+    const answer = example.locator(':scope > details');
+    await expect(answer).not.toHaveAttribute('open', '');
+    await answer.locator('summary').press('Enter');
+    await expect(answer).toContainText('V2 لم يُشغّل بعد');
+    await expect(example.locator('pre code')).toContainText('Status: Not Run');
+    await expect(example.locator('pre code')).not.toContainText('BH-01');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    expect(await fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  });
+
   test('the saved UX audit distinguishes rounded contrast from the actual threshold', async ({ page, context }) => {
     const slug = 'ui-ux-pro-max-review';
     const route = `/learn/${slug}`;
@@ -1563,7 +1589,7 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(example.locator('details p')).toBeVisible();
     await expect(example.locator('details p')).toContainText('تقرير الاتساق لا يُغني عن اختبار السلوك');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

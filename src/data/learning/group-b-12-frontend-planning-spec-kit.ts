@@ -109,7 +109,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
     practicalSteps: [
       { id: 'spec', instruction: 'اكتب سلوك الميزة والمستخدم والحالات المتوقعة والاستثناءات من المصادر.', expectedOutput: 'spec.md يصف success/error/empty ويربط القواعد بوثيقة.' },
       { id: 'clarify', instruction: 'سجل أسئلة الأداة ومن يجيب عنها ولا تحول الافتراض إلى قاعدة صامتة.', expectedOutput: 'قائمة clarification لا تحتوي أسئلة حرجة مخفية داخل الخطة.' },
-      { id: 'plan', instruction: 'راجع الخطة وقسمها لمهام صغيرة مع ملفات واختبار قبول.', expectedOutput: 'plan/tasks تربط كل مهمة بشرط من spec؛ لا تشمل تنفيذ الكود.' },
+      { id: 'plan', instruction: 'راجع الخطة وقسمها لمهام صغيرة مع ملفات واختبار قبول.', expectedOutput: 'plan/tasks تربط كل مهمة بشرط من النسخة المعتمدة من spec؛ بعد تغيير معتمد حدّد أثره على المهام والاختبارات ولا تنسب دليل النسخة السابقة للجديدة.' },
     ],
     workedExample: { id: 'local-draft-spec', title: 'مواصفة حفظ مسودة', context: 'عودة المتعلم للمسودة في المتصفح نفسه.', result: 'المواصفة تحدد الحقول والحفظ والاستعادة وفشل storage. سؤال مزامنة الأجهزة يبقى مفتوحاً؛ لا يضاف Backend دون قرار.', caseStudy: 'learner-project' },
     questions: [
@@ -157,4 +157,4 @@ LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersio
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 4;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 2;
-LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 2;
+LEARNING_CONTENT_GROUP_B_12['spec-kit-workflow'].contentVersion = 3;

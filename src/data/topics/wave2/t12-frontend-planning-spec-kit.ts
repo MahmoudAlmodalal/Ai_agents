@@ -801,7 +801,7 @@ specify init --here --integration agy
             <td><code>/speckit-specify</code></td>
             <td>تخصيص الميزة</td>
             <td>تحديد أهداف وسلوكيات وحالات ميزة واحدة فقط، مع عزل أي عمل خارج النطاق</td>
-            <td><code>specs/001-equipment/spec.md</code></td>
+            <td><code>specs/001-equipment-browsing/spec.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-clarify</code></td>
@@ -813,13 +813,13 @@ specify init --here --integration agy
             <td><code>/speckit-plan</code></td>
             <td>التخطيط الفني للميزة</td>
             <td>تخطيط المسارات، وهياكل المكونات، وعقود البيانات التمثيلية للميزة</td>
-            <td><code>specs/001-equipment/plan.md</code></td>
+            <td><code>specs/001-equipment-browsing/plan.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-tasks</code></td>
             <td>تفكيك المهام</td>
             <td>تقسيم الميزة إلى مهام ذرية صغيرة مرتبة حسب الاعتماديات ومعايير القبول</td>
-            <td><code>specs/001-equipment/tasks.md</code></td>
+            <td><code>specs/001-equipment-browsing/tasks.md</code></td>
           </tr>
           <tr>
             <td><code>/speckit-analyze</code></td>
@@ -855,6 +855,53 @@ specify init --here --integration agy
         <p class="text-sm leading-7">جرّب حالة فشل التحميل، شغّل الزر بالكيبورد، وتحقق أن الواجهة تحاول التحميل مرة ثانية. تقرير الاتساق لا يُغني عن اختبار السلوك. وإذا استخدمت بيانات تمثيلية، سجّل أن الفحص واجهة فقط.</p>
       </details>
       <p class="mt-3 text-xs leading-6"><a href="https://github.github.io/spec-kit/reference/agentic-sdd.html" class="underline">مرجع مراحل Spec Kit الرسمي</a> · <a href="https://github.github.com/spec-kit/integrations/agy.html" class="underline">طريقة الاستدعاء مع Antigravity</a>. الشرطة في الأوامر المعروضة تناسب تركيب Antigravity الموثق؛ تحقق من الصيغة المدعومة في وكيلك.</p>
+    </section>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="spec-change-impact-example">
+      <h4 id="spec-change-impact-example" class="text-lg font-black">مثال: تغيّر شرط بعد اعتماد الخطة، هل نكمل المهام القديمة؟</h4>
+      <p class="mt-2 leading-7">في سيناريو تدريبي مستقل، نخطط لبحث كتالوج BorrowHub على <code dir="ltr">/equipment</code>. الشرط التالي افتراضي لطريقة مسح فلتر التصنيف، وليس قرارًا جديدًا في PRD الحقيقي. افترض أن وثائق الميزة كانت متسقة في النسخة V1، والآن اقترح المراجع تغييرًا محددًا.</p>
+      <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7">
+          <h5 class="font-bold">المواصفة V1 · المعتمدة سابقًا</h5>
+          <p>مسح التصنيف يمسح التصنيف وكلمة البحث معًا. معيار القبول التدريبي <bdi dir="ltr">AC-01</bdi> يتوقع عودة كل المعدات.</p>
+        </div>
+        <div class="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 leading-7">
+          <h5 class="font-bold">المقترح V2 · تغيير واحد</h5>
+          <p>مسح التصنيف يمسح التصنيف فقط، ويبقي كلمة البحث المكتوبة. يتغير المتوقع لنفس <bdi dir="ltr">AC-01</bdi> بعد اعتماد التغيير.</p>
+        </div>
+      </div>
+      <p class="mt-3 leading-7">استخدم نفس البيانات التمثيلية في المقارنتين: <bdi dir="ltr">BH-01</bdi> كاميرا في تصنيف التصوير، <bdi dir="ltr">BH-02</bdi> كاميرا في تصنيف التدريب، <bdi dir="ltr">BH-03</bdi> حامل في تصنيف التصوير. ابدأ بكلمة «كاميرا» وتصنيف «التصوير». افترض أن سجل فحص V1 يبين ظهور المعدات الثلاث بعد مسح التصنيف. هل تكفي هذه النتيجة إذا وافق مالك الميزة على V2؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف أثر التغيير على المواصفة والخطة والاختبار</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li><strong>قبل الموافقة:</strong> V2 مقترح فقط. لا تغيّر سلوك الميزة ولا تحذف اختبار V1. سجل سؤال القرار وحدد من يعتمد التغيير.</li>
+          <li><strong>بعد موافقة المالك المفترضة:</strong> حدّث <code dir="ltr">spec.md</code> ومعيار <bdi dir="ltr">AC-01</bdi> واربطهما بمرجع القرار؛ إذا بقيت <code dir="ltr">plan.md</code> و<code dir="ltr">tasks.md</code> على V1 فالخطة ليست جاهزة للتنفيذ.</li>
+          <li><strong>راجع الأثر:</strong> حدّث وصف معالج مسح التصنيف في <code dir="ltr">plan.md</code> ومهمة <bdi dir="ltr">T-03</bdi> في <code dir="ltr">tasks.md</code> واختبار قبولها <bdi dir="ltr">TEST-01</bdi>. أعد تحليل الاتساق واعتماد النطاق قبل تنفيذ تلك المهمة. لا تعِد إنشاء كل المهام ولا تغيّر بيانات المشروع بلا سبب.</li>
+          <li><strong>دليل V2 المطلوب:</strong> بعد نفس الخطوات، المتوقع بقاء «كاميرا» وإزالة التصنيف وظهور <bdi dir="ltr">BH-01</bdi> و<bdi dir="ltr">BH-02</bdi> فقط، لا <bdi dir="ltr">BH-03</bdi>. نتيجة V1 تبقى دليلًا تاريخيًا للنسخة السابقة وليست دليل نجاح V2.</li>
+          <li>رابط تفاصيل المعدة لم يتغير في هذا المثال؛ راجع اعتماديته وحدد فحص الرجوع اللازم بدل اعتبار جميع الاختبارات قد نجحت للنسخة الجديدة. في هذا السيناريو <strong>V2 لم يُشغّل بعد</strong>، ولا يوجد ربط خادم أو قاعدة بيانات.</li>
+        </ul>
+      </details>
+      <p class="mt-3 leading-7">جرّب نفس المراجعة على ميزة مشروعك. انسخ السجل الفارغ التالي إلى وثائقها، مثل <code dir="ltr">docs/SPEC_CHANGE_REVIEW.md</code> (اسم مقترح وليس ملفًا يولّده Spec Kit تلقائيًا). لا تملأه بنتائج المثال؛ اكتب الأدلة الحقيقية بعد كل خطوة.</p>
+      <div class="code-container my-4" dir="ltr">
+        <div class="code-header"><span class="code-lang">SPEC_CHANGE_REVIEW.md</span><button class="copy-btn" type="button" aria-label="نسخ سجل مراجعة تغيير المواصفة">نسخ القالب</button></div>
+        <pre class="code-content"><code># Feature change review
+- Feature / change ID:
+- Proposal and reason:
+- Approval status / decision reference:
+- Previous spec revision / new spec revision:
+- Changed acceptance criterion (old / new):
+- Affected plan sections:
+- Affected task IDs / dependencies:
+- Historical evidence / revision:
+- New test input / expected result:
+- Regression checks and unaffected scope:
+- Consistency review / approval:
+- Observed result / tested build:
+- Status: Not Run
+- Remaining questions:</code></pre>
+      </div>
+      <p class="mt-2 text-sm leading-7">النسخة المنشورة من سجل الاختبار هي دليل ما شُغّل على نسخة محددة. لا يعتبر نسخ القالب أو تكرار أمر Analyze إثباتًا لسلوك الواجهة. <a href="/learn/frontend-architecture-planning#frontend-task-readiness-example" class="underline">راجع مثال جاهزية المهام في الموضوع 34</a> ثم <a href="/learn/frontend-incremental-implementation" class="underline">انتقل إلى التنفيذ التدريجي (37)</a>.</p>
+      <!-- reader-example-return:spec-change-impact-example -->
     </section>
 
     <!-- Visual Diagram: Spec Kit Lifecycle Flow -->
@@ -1412,7 +1459,7 @@ export const t12Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic36SpecKitHtml),
     htmlContent: topic36SpecKitHtml,
@@ -1448,7 +1495,7 @@ export const t12Entries: TopicItem[] = [
       'صياغة دستور الفرونت إند في .specify/memory/constitution.md وفق قيود TypeScript ونظام التصميم.',
       'تشغيل خطوات Spec Kit منفصلة خطوة بخطوة وعدم دمج أوامر Slash في أمر طرفية واحد.',
       'تطبيق مرحلة Clarify لمنع التخمين وحسم الأسئلة المفتوحة بالمصادر المعتمدة.',
-      'إجراء مرحلة Analyze لفحص اتساق المواصفة مع الخطة والمهام قبل بدء الكود.'
+      'إجراء مرحلة Analyze لفحص اتساق المواصفة مع الخطة والمهام قبل بدء الكود، وإعادة المراجعة إذا اعتُمد تغيير لاحق.'
     ],
     publicationStatus: 'unified-complete',
     sequencePosition: 36,
