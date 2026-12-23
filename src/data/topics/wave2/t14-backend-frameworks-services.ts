@@ -734,7 +734,7 @@ class IsOwnerOrAdminOnly(permissions.BasePermission):
 </code></pre>
     </div>
 
-    <p class="leading-7 text-[var(--text-muted)]">حارس JWT التالي مثال للتحقق من توقيع الرمز ووجود وقت انتهائه وبيانات هويته، وليس نظام دخول وتجديد مكتملًا. أدخل JWT_SECRET_KEY من بيئة الخادم، واضبط issuer وaudience بحسب عقدك، وتحقق من حساب المستخدم وحالة اعتماده قبل تنفيذ العملية؛ استمد الدور والصلاحيات الحالية من سجل الحساب الموثوق، لا من claim قديم في الرمز وحده. أضف إصدار الرموز وإبطالها وتجديدها واختبارات الرمز المنتهي والحساب المعطل؛ وجود الحارس وحده لا يثبت اكتمال المصادقة.</p>
+    <p class="leading-7 text-[var(--text-muted)]">حارس JWT التالي هيكل إرشادي غير مستقل للتحقق من الرمز، وليس نظام دخول وتجديد مكتملًا. أدخل JWT_SECRET_KEY وJWT_ISSUER وJWT_AUDIENCE من بيئة الخادم وفق عقدك. الدالة find_current_account مثال لواجهة مستودع حسابات مشروعك (عليك تنفيذها وربطها بقاعدة موثوقة): ترجع الحساب الحالي أو None. استمد الدور والصلاحيات الحالية من سجل الحساب بعد التحقق من نشاطه وشروط الاعتماد الخاصة بمشروعك، لا من claim قديم في الرمز وحده. أضف إصدار الرموز وإبطالها وتجديدها واختبارات الرمز المنتهي والحساب المعطل؛ وجود الحارس وحده لا يثبت اكتمال المصادقة.</p>
     <!-- Code Block: FastAPI OAuth2 & Dependencies -->
     <div class="code-container my-6" dir="ltr">
       <div class="code-header">
@@ -745,10 +745,13 @@ class IsOwnerOrAdminOnly(permissions.BasePermission):
 from fastapi.security import OAuth2PasswordBearer
 import jwt
 import os
+from app.users.repository import find_current_account  # project adapter
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
 SECRET_KEY = os.environ["JWT_SECRET_KEY"]  # inject server-side; no fallback secret
 ALGORITHM = "HS256"
+ISSUER = os.environ["JWT_ISSUER"]
+AUDIENCE = os.environ["JWT_AUDIENCE"]
 
 async def get_current_user(token: str = Depends(oauth2_scheme)):
     credentials_exception = HTTPException(
@@ -757,14 +760,21 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp", "sub", "role"]})
-        user_id: str = payload.get("sub")
-        role: str = payload.get("role")
-        if user_id is None or role is None:
+        payload = jwt.decode(
+            token, SECRET_KEY, algorithms=[ALGORITHM],
+            issuer=ISSUER, audience=AUDIENCE,
+            options={"require": ["exp", "sub", "iss", "aud"]},
+        )
+        user_id = payload.get("sub")
+        if not isinstance(user_id, str) or not user_id:
             raise credentials_exception
-        return {"id": user_id, "role": role}
     except jwt.InvalidTokenError:
         raise credentials_exception
+
+    account = await find_current_account(user_id)
+    if account is None or account.get("active") is not True:
+        raise credentials_exception
+    return {"id": user_id, "role": account.get("role")}
 
 def require_roles(allowed_roles: list[str]):
     """حارس الصلاحيات استناداً للأدوار (RBAC Guard)"""
@@ -823,6 +833,68 @@ def require_roles(allowed_roles: list[str]):
       </table>
     </div>
   </div>
+
+  <section class="callout note my-6" aria-labelledby="auth-current-role-local-lab">
+    <h4 id="auth-current-role-local-lab" class="text-lg font-black">جرّب الصلاحية الحالية وملكية الطلب، مش مجرد الدور القديم</h4>
+    <p class="mt-2 leading-7">افترض سياسة قراءة تدريبية مستوحاة من BorrowHub: الطالب النشط يقرأ طلبه وحده، والموظف النشط يقرأ الطلبات في هذه العينة. لا نفرض هذه السياسة على مشروعك. هويتنا هنا مدخل اصطناعي يمثّل نتيجة تحقّق سابق؛ لا نقرأ JWT أو ننشئ جلسة.</p>
+    <p class="mt-2 leading-7"><strong>توقّع قبل التشغيل:</strong> حساب A كان يحمل دور الموظف في ادّعاء قديم، لكنه حاليًا طالب. هل يقرأ طلب B؟ ماذا لو صاحب الحساب نفسه غير نشط؟ قارن مع حساب S الذي أصبح موظفًا في السجل الحالي.</p>
+    <p class="mt-2 leading-7">انسخ المقطع لملف تدريبي جديد <bdi dir="ltr"><code>auth_policy_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python auth_policy_lab.py</code></bdi> (Python 3.11 أو أحدث، دون <code dir="ltr">-O</code>). القواميس داخل الملف بيانات وهمية؛ لا يتصل بأي خادم ولا يقرأ بياناتك أو رمزًا حقيقيًا.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">Python · auth_policy_lab.py · synthetic policy</span>
+        <button class="copy-btn" type="button" aria-label="نسخ مختبر صلاحية الحساب الحالية">نسخ</button>
+      </div>
+      <pre class="code-content"><code># Fictional accounts and requests; the "identity" input is a test fixture.
+accounts = {
+    "A": {"role": "student", "active": True},
+    "B": {"role": "student", "active": True},
+    "S": {"role": "staff", "active": True},
+    "D": {"role": "staff", "active": False},
+}
+requests = {"R-A": "A", "R-B": "B"}
+
+
+def read_request(verified_identity, request_id):
+    account = accounts.get(verified_identity)
+    if account is None or not account["active"]:
+        return "denied", None
+    owner = requests.get(request_id)
+    if owner is None:
+        return "denied", None
+    if account["role"] == "staff":
+        return "allowed", request_id
+    if account["role"] == "student" and owner == verified_identity:
+        return "allowed", request_id
+    return "denied", None
+
+
+cases = [
+    ("anonymous", None, None, "R-A", ("denied", None)),
+    ("unknown-account", "X", "staff", "R-A", ("denied", None)),
+    ("owner", "A", "student", "R-A", ("allowed", "R-A")),
+    ("other-owner", "A", "student", "R-B", ("denied", None)),
+    ("old-staff-claim", "A", "staff", "R-B", ("denied", None)),
+    ("current-staff", "S", "student", "R-B", ("allowed", "R-B")),
+    ("disabled-staff", "D", "staff", "R-B", ("denied", None)),
+    ("missing-request", "A", "student", "R-X", ("denied", None)),
+]
+
+for name, identity, old_claim, request_id, expected in cases:
+    # old_claim is recorded for comparison, not used to grant access.
+    actual = read_request(identity, request_id)
+    print(name, "claim:", old_claim, "result:", actual)
+    assert actual == expected</code></pre>
+    </div>
+    <ol class="grid gap-2 sm:grid-cols-3 my-3 text-sm leading-7">
+      <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">١. المالك وغيره</strong> المالك A يستلم R-A فقط؛ طلب R-B لحساب آخر لا يرجع سجلًا حتى لو ادّعاء A القديم يقول staff.</li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٢. الدور الحالي</strong> S موظف نشط حسب سجل الحساب في العينة، فيرجع R-B ولو كان الادّعاء القديم student. حساب D المعطّل لا يرجع شيئًا.</li>
+      <li class="rounded-xl border border-[var(--border-color)] p-3"><strong class="block">٣. لا بيانات عند الرفض</strong> الهوية الغائبة أو الحساب المجهول أو الطلب المفقود كلّها ترجع <bdi dir="ltr"><code>('denied', None)</code></bdi> في هذا النموذج، بلا سجل.</li>
+    </ol>
+    <p class="mt-2 leading-7"><strong>حدّ الدليل:</strong> هذا فحص دالة سياسة فقط، مش اختبار JWT أو جلسة أو صلاحية endpoint حقيقي. لا نحسم هل رد HTTP يكون 401 أو 403 أو 404؛ حدد ذلك من عقدك وسياسة عدم كشف الموارد. نجاح الدالة لا يعني أن كل المسارات تستدعيها أو أن تغيير الدور يصل في الوقت المناسب.</p>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> اكتب المعرّف المسموح أو عدم إرجاع سجل من كل حالة بعد تشغيلك؛ في اختبار مشروعك المعزول استخدم حسابين وموظفًا تدريبيين، غيّر دور الحساب من مسار إداري مأذون، وافحص قراءة المورد فعليًا حسب سياسة الجلسة. لا تطبع رمزًا أو بيانات مستخدمين.</p>
+    <a href="/learn/production/15" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">تابع لمحاضرة 15: تسجيل أدلة الاختبار</a>
+    <!-- reader-example-return:auth-current-role-local-lab -->
+  </section>
 
   <!-- 5. Case Study Boundary Note -->
   <div class="callout info my-6">
@@ -1425,7 +1497,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 2,
+    codeSnippetCount: 3,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic43AuthPermissionsHtml),
     htmlContent: topic43AuthPermissionsHtml,

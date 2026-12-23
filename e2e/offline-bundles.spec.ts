@@ -910,7 +910,22 @@ test.describe('production offline bundles', () => {
     await expect(details.locator('summary')).toBeFocused();
     await expect(details).toContainText('يفحص الخادم التوقيع');
     await expect(details).toContainText('حتى رمز صالح لا يسمح تلقائيًا بفتح طلب زميل');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '2');
+    const lab = fresh.locator('#auth-current-role-local-lab').locator('..');
+    const code = lab.locator('pre code');
+    await expect(code).toContainText('old-staff-claim');
+    await expect(code).toContainText('disabled-staff');
+    await expect(code).toContainText('actual = read_request(identity, request_id)');
+    await expect(lab).toContainText('هذا فحص دالة سياسة فقط');
+    await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
+    await lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#reader-outputs');
+    const outputs = fresh.getByRole('region', { name: 'المخرجات المطلوبة:' });
+    await expect(outputs).toContainText('tests/test_auth_permissions.py');
+    await outputs.getByRole('link', { name: 'ارجع للمختبر التدريبي في الشرح' }).press('Enter');
+    await expect(fresh).toHaveURL(route + '#auth-current-role-local-lab');
+    await expect(fresh.locator('#auth-current-role-local-lab')).toBeFocused();
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
   test('a saved PostgreSQL lesson still explains how to confirm the database target without applying migrations', async ({ page, context }) => {

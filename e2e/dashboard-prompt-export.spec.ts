@@ -425,6 +425,7 @@ test.describe('Learner dashboard and export', () => {
       ['typescript-types', 'ts-json-list-local-lab', 'JSON.parse(raw)'],
       ['python-backend-foundation', 'python-type-hints-lab', 'def validate_quantity'],
       ['backend-architecture-api-contracts', 'api-pagination-tie-local-lab', 'Composite second'],
+      ['auth-permissions', 'auth-current-role-local-lab', 'actual = read_request(identity, request_id)'],
       ['services-selectors', 'services-transaction-rollback-lab', 'sqlite3.connect'],
       ['frontend-backend-integration', 'fetch-status-local-lab', 'server.listen(0, "127.0.0.1")'],
       ['database-performance-engineering', 'db-query-count-lab', 'db.set_trace_callback'],
@@ -463,7 +464,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (14)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (15)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -474,7 +475,7 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([9, 3, 2][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([10, 3, 2][index]);
       const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
       await expect(commands).toBeHidden();
       await group.locator('summary').press('Enter');

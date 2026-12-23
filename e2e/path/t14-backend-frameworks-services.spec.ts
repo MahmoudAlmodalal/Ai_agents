@@ -228,6 +228,13 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     await expect(content).toContainText('IsOwnerOrAdminOnly');
     await expect(content).toContainText('require_roles');
     await expect(content).toContainText('OAuth2PasswordBearer');
+    await expect(content).toContainText('account = await find_current_account(user_id)');
+    await expect(content).toContainText('role": account.get("role")');
+    await expect(content).not.toContainText('payload.get("role")');
+    const local = content.locator('#auth-current-role-local-lab').locator('..');
+    await expect(local.locator('pre code')).toContainText('old-staff-claim');
+    await expect(local).toContainText('مش اختبار JWT أو جلسة أو صلاحية endpoint حقيقي');
+
 
     // Acceptance criteria 3: Grounded in requirements matrix (PRD & SRS)
     await expect(content).toContainText('ربط الصلاحيات بمصفوفة متطلبات المشروع (PRD & SRS)');
