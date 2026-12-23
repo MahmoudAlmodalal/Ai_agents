@@ -112,8 +112,8 @@ test('role boundaries and the student journey link to different diagram inputs w
       await card.getByRole('link', { name: /^مثال اختيار المخطط:/ }).press('Enter');
       await expect(heading).toBeFocused();
     }
-    await example.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' }).press('Enter');
-    await expect(index.getByRole('heading')).toBeFocused();
+    await example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات' }).press('Enter');
+    await expect(page.locator('#diagram-index-entry-diagram-guide-role-or-flow')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
@@ -493,8 +493,8 @@ test('the equipment example separates a requested type from an assigned physical
       await page.goBack();
       await expect(page).toHaveURL('/diagrams#diagram-guide-type-or-unit');
     }
-    await example.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات', exact: true }).press('Enter');
-    await expect(nav.getByRole('heading')).toBeFocused();
+    await example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات', exact: true }).press('Enter');
+    await expect(page.locator('#diagram-index-entry-diagram-guide-type-or-unit')).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
@@ -556,11 +556,11 @@ test('the guide separates a history relationship from the active-request cap wit
     await expect(example.getByText('٣ طلبات في السجل، منها ٢ نشطان', { exact: true }).locator('..')).toContainText('ما يوصل للمراجعة');
     await expect(example).toContainText('إذا تعريف «نشط» لسه مش موثّق');
     await expect(example).toContainText('مش دليل إن التطبيق يطبّق القاعدة');
-    const back = example.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' });
+    const back = example.getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات' });
     const practice = example.getByRole('link', { name: 'جرّب حالة الطلب النشط الثالث' });
     for (const link of [entry, back, practice]) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await back.press('Enter');
-    await expect(index.getByRole('heading')).toBeFocused();
+    await expect(page.locator('#diagram-index-entry-diagram-guide-active-versus-total')).toBeFocused();
     await entry.press('Enter');
     await practice.press('Enter');
     await expect(page).toHaveURL('/borrowhub#borrowhub-case-active-limit');

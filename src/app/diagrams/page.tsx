@@ -26,8 +26,11 @@ const diagramExampleLinks = [
 ] as const;
 const exampleLinkClass = 'inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]';
 
-function BackToDiagramExamples() {
-  return <a href={`#${exampleIndexId}`} className={`mt-2 ${exampleLinkClass}`}>ارجع لفهرس أمثلة المخططات</a>;
+const exampleIndexEntry = (id: typeof diagramExampleLinks[number][0]) => `diagram-index-entry-${id}`;
+
+function BackToDiagramExamples({ target }: { target: typeof diagramExampleLinks[number][0] }) {
+  const entry = exampleIndexEntry(target);
+  return <a href={`#${entry}`} aria-describedby={entry} className={`mt-2 ${exampleLinkClass}`}>ارجع لنفس المثال في فهرس المخططات</a>;
 }
 
 export default function DiagramsPage() {
@@ -92,7 +95,7 @@ export default function DiagramsPage() {
         <nav aria-labelledby={exampleIndexId} className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
           <h2 id={exampleIndexId} tabIndex={-1} className="scroll-mt-28 rounded-md text-lg font-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">أمثلة اختيار المخطط</h2>
           <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-            {diagramExampleLinks.map(([id, label]) => <li key={id}><a href={`#${id}`} className={exampleLinkClass}>{label}</a></li>)}
+            {diagramExampleLinks.map(([id, label]) => <li key={id}><a id={exampleIndexEntry(id)} href={`#${id}`} className={`scroll-mt-28 ${exampleLinkClass}`}>{label}</a></li>)}
           </ul>
         </nav>
 
@@ -114,7 +117,7 @@ export default function DiagramsPage() {
             <a href="#diagram-guide-activity" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح مدخلات مخطط النشاط</a>
             <Link href={ACTIVITY_SEQUENCE_COMPARISON_PATH} className={`mt-1 ${exampleLinkClass}`}>افتح مقارنة Activity وSequence في المختبر</Link>
           </details>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-branch-example" />
         </section>
 
         <section aria-labelledby="diagram-guide-parallel-review" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
@@ -130,7 +133,7 @@ export default function DiagramsPage() {
             <a href="#diagram-guide-activity" className={exampleLinkClass}>راجع مدخلات مخطط النشاط</a>
             <a href="/learn/production/15#qa-evidence-worksheet" className={exampleLinkClass}>افتح قالب تسجيل نتيجة الفحصين</a>
           </div>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-parallel-review" />
         </section>
 
         <section aria-labelledby="diagram-guide-state-or-erd" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
@@ -167,9 +170,9 @@ export default function DiagramsPage() {
               <p className="mt-1">هاي نتيجتان مشروطتان، مش قرار إن الطلب انتهى أو لسه بانتظار الاستلام. سمِّ الحدث المعتمد أولًا، وبعدين افحص قبل الحدّ وعنده وبعده.</p>
             </div>
             <a href="/borrowhub#borrowhub-case-pickup-start-unknown" className="mt-1 inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح تمرين التحقق من بداية مهلة الاستلام</a>
-            <BackToDiagramExamples />
+            <BackToDiagramExamples target="diagram-guide-undocumented-clock" />
           </details>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-state-or-erd" />
         </section>
 
         <section aria-labelledby="diagram-guide-active-versus-total" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
@@ -185,7 +188,7 @@ export default function DiagramsPage() {
             <a href="#diagram-guide-erd" className={exampleLinkClass}>راجع مدخلات علاقة الجداول</a>
             <a href="/borrowhub#borrowhub-case-active-limit" className={exampleLinkClass}>جرّب حالة الطلب النشط الثالث</a>
           </div>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-active-versus-total" />
         </section>
 
         <section aria-labelledby="diagram-guide-role-or-flow" className="mt-4 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)] sm:p-6">
@@ -214,7 +217,7 @@ export default function DiagramsPage() {
               <p><strong>في <bdi dir="ltr">User Flow</bdi>:</strong> ارسم المسارين: يظهر تأكيد الإلغاء للطلب الأول، ويظهر سبب عدم السماح للطلب الموافق عليه. الرسم يوضح شو المفروض يصير؛ ما بيثبت إن التطبيق نفّذه.</p>
             </div>
           </details>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-role-or-flow" />
         </section>
 
         <section aria-labelledby="diagram-guide-two-roles" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)] sm:p-5">
@@ -234,7 +237,7 @@ export default function DiagramsPage() {
             <a href="#diagram-guide-use-case" className={exampleLinkClass}>راجع مدخلات مخطط حالات الاستخدام</a>
             <a href="/templates#starter-decisions-log" className={exampleLinkClass}>افتح سجل قرار مراجعة الطلب الشخصي</a>
           </div>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-two-roles" />
         </section>
 
         <section aria-labelledby="diagram-guide-domain-or-class" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
@@ -267,7 +270,7 @@ export default function DiagramsPage() {
             </dl>
             <p className="mt-2">في نموذج المجال، «طلب الاستعارة» لسه مفهوم واحد. اختلاف الحقول بين الإدخال والسجل والعرض ما بيعني إن عندك ثلاثة طلبات أو ثلاثة جداول. ارسم الأشكال اللازمة لمشروعك حسب مسؤولياتها، مش لأن المثال استخدم ثلاثة.</p>
           </details>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-domain-or-class" />
         </section>
 
         <section aria-labelledby="diagram-guide-type-or-unit" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 sm:p-5">
@@ -286,7 +289,7 @@ export default function DiagramsPage() {
             </div>
           </dl>
           <p className="mt-3"><strong>شو تفحص؟</strong> في بيانات معزولة، عيّن <bdi dir="ltr"><code>CAM-02</code></bdi> ثم اقرأ سجل التسليم نفسه؛ لازم يذكر رقمها، مش بس نوع الكاميرا أو اسمها. إذا غيّرت الاسم الظاهر بعد التسليم، لازم يضل المعرّف يشير لنفس القطعة. الرسم يجهّز هالفحص، وما بثبت إن التطبيق نفّذه.</p>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-type-or-unit" />
         </section>
 
         <section aria-labelledby="diagram-guide-unconfirmed-save" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 text-sm leading-7 text-[var(--text-muted)] sm:p-5">
@@ -307,7 +310,7 @@ export default function DiagramsPage() {
           <p className="mt-3">في فحص مشروعك، اربط قراءة مستقلة بمعرّف المحاولة قبل ما تسجّل إن الحفظ تأكّد. إذا ما قدرت تربطها، اكتب «غير مؤكّد». ما نفّذنا عملية حفظ في المثال.</p>
           <Link href={USERFLOW_SEQUENCE_COMPARISON_PATH} className={`mt-2 ${exampleLinkClass}`}>قارن تدفق المستخدم والتسلسل في المختبر</Link>
           <a href={`/learn/production/14#${SAVE_PREVIEW_ID}`} className={`mt-2 ${exampleLinkClass}`}>طبّق الفرق في مثال تأكيد الحفظ</a>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-unconfirmed-save" />
         </section>
 
         <section aria-labelledby="diagram-guide-screen-or-record" className="mt-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 text-sm leading-7 sm:p-5">
@@ -330,7 +333,7 @@ export default function DiagramsPage() {
             <p className="mt-3"><strong>إذا بدك تفحص مشروعك:</strong> استخدم طلبًا اصطناعيًا، خلّي قراءة الصفحة تفشل ثم أعدها. تأكّد إن واجهة الخطأ ما عرضت رفضًا أو حالة حالية غير مؤكّدة، وإن الإعادة فتحت نفس المعرّف. إذا ما جرّبت الإعادة، سجّل «لم تُنفّذ». هاد مخطط للفحص، مش نتيجة تشغيل.</p>
             <a href="/learn/diagram-lab#diagram-choice-worksheet" className={exampleLinkClass}>اكتب سؤالك في ورقة اختيار المخطط</a>
           </details>
-          <BackToDiagramExamples />
+          <BackToDiagramExamples target="diagram-guide-screen-or-record" />
         </section>
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">

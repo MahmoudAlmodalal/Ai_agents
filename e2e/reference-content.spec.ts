@@ -851,7 +851,7 @@ test('diagram worked examples are keyboard destinations on a narrow screen witho
     await page.goto('/diagrams');
     const index = page.getByRole('navigation', { name: 'أمثلة اختيار المخطط' });
     const links = index.getByRole('link');
-    await expect(links).toHaveCount(10);
+    await expect(links).toHaveCount(11);
     await expect(index.getByRole('link', { name: 'خطأ تحميل الشاشة ولا تغيير حالة الطلب؟' })).toHaveAttribute('href', '#diagram-guide-screen-or-record');
     for (const link of await links.all()) {
       const hash = (await link.getAttribute('href'))!;
@@ -863,14 +863,19 @@ test('diagram worked examples are keyboard destinations on a narrow screen witho
       if (hash.endsWith('undocumented-clock')) {
         await destination.press('Enter');
         const panel = destination.locator('..');
-        const back = panel.getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' });
+        const back = panel.getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات' });
         await expect(back).toBeVisible();
+        await expect(back).toHaveAccessibleDescription(await link.innerText());
         await back.press('Enter');
         await expect(panel).toHaveAttribute('open', '');
       } else {
-        await destination.locator('..').getByRole('link', { name: 'ارجع لفهرس أمثلة المخططات' }).last().press('Enter');
+        const back = destination.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس المخططات' }).last();
+        await expect(back).toHaveAccessibleDescription(await link.innerText());
+        await back.press('Enter');
       }
-      await expect(index.getByRole('heading')).toBeFocused();
+      await expect(page).toHaveURL('/diagrams#diagram-index-entry-' + hash.slice(1));
+      await expect(link).toBeFocused();
+      await expect(link).toBeInViewport();
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
