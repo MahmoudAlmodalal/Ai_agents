@@ -1245,6 +1245,8 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(heading).toBeFocused();
       await expect(heading).toBeInViewport();
       await page.keyboard.press('Tab');
+      await expect(section.getByText('اقرأ القالب كاملًا على الصفحة', { exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       const source = section.getByRole('textbox', { name: 'قالب Markdown' });
       await expect(source).toBeFocused();
       await expect(source).toHaveValue(/الحالة: لم يُنفّذ/);
@@ -1262,6 +1264,49 @@ for (const javaScriptEnabled of [true, false]) {
       await page.emulateMedia({ media: 'print' });
       await expect(skip).toBeHidden();
       await expect(back).toBeHidden();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`first QA card links a unit-test plan to the unchanged blank worksheet (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/15#test-level-title');
+      const exercise = page.getByRole('region', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' });
+      const forward = exercise.getByRole('link', { name: 'شوف كيف تكتب بطاقة حالة قاعدة الاسم', exact: true });
+      expect((await forward.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await forward.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-first-card-plan');
+      const card = page.getByRole('region', { name: 'أول بطاقة: من قاعدة صغيرة إلى خطة فحص' });
+      await expect(card.getByRole('heading')).toBeFocused();
+      await expect(card.getByRole('heading')).toBeInViewport();
+      await expect(card).toContainText('QA-UNIT-TITLE-01');
+      await expect(card).toContainText('معرّف سجل من قاعدة البيانات «لا ينطبق»');
+      await expect(card).toContainText('لم يُنفّذ. لا تكتب «نجح»');
+      await expect(card).toContainText('عدم كتابة سجل عند الخادم لم يُفحصا');
+      await expect(card).toContainText('ما شغّلنا الدالّة في المثال');
+      const apply = card.getByRole('link', { name: 'ابدأ بطاقة مشروعك في القالب الفارغ', exact: true });
+      expect((await apply.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await apply.press('Enter');
+      await expect(page).toHaveURL('/learn/production/15#qa-evidence-blank');
+      const blank = page.getByRole('region', { name: 'نص قالب أدلة الاختبار الفارغ' });
+      await expect(blank.getByRole('heading')).toBeFocused();
+      const source = blank.getByRole('textbox', { name: 'قالب Markdown' });
+      const before = await source.inputValue();
+      expect(before).not.toContain('QA-UNIT-TITLE-01');
+      expect(before).toContain('الحالة: لم يُنفّذ');
+      expect(downloads).toBe(0);
+      const [download] = await Promise.all([page.waitForEvent('download'), blank.getByRole('link', { name: 'تنزيل القالب: qa-evidence.md', exact: true }).press('Enter')]);
+      expect(await readFile(await download.path(), 'utf8')).toBe(before);
+      await card.getByRole('link', { name: 'ارجع لاختيار مستوى الاختبار', exact: true }).press('Enter');
+      await expect(exercise.getByRole('heading', { name: 'أي اختبار يعطيك الدليل اللي بدك إياه؟' })).toBeFocused();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     } finally {
       await context.close();
     }

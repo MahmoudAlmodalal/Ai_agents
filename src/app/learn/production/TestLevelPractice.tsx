@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_CASE_INDEX_ID as qaExampleIndex, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
+import { QA_CASE_INDEX_ID as qaExampleIndex, QA_FIRST_CARD_ID, QA_ASSERTION_EXAMPLE_ID, QA_ASSERTION_GLOSSARY_ID, QA_BLOCKED_SETUP_EXAMPLE_ID, QA_STUB_EXAMPLE_ID, QA_STUB_GLOSSARY_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID, QA_LOCALE_SWITCH_ID, RELEASE_EXPORT_DAY_PATH } from '@/src/lib/productionAnchors';
 import { CollapseDraftExamples } from './CollapseDraftExamples';
 import styles from './production.module.css';
 
@@ -164,6 +164,7 @@ export function TestLevelPractice() {
       <div className={`${styles.traceTakeaways} no-print mt-3`}>
         <p>بعد ما تختار نوع الاختبار، وثّق تجربة مشروعك في القالب. إجابتك على التمرين ما بتنحسب نتيجة اختبار.</p>
         <a href={`#${TEST_EVIDENCE_WORKSHEET_ID}`} className={`${styles.secondary} mt-2`}>افتح قالب توثيق الاختبار بعد التمرين</a>
+        <a href={`#${QA_FIRST_CARD_ID}`} className={`${styles.secondary} mt-2`}>شوف كيف تكتب بطاقة حالة قاعدة الاسم</a>
       </div>
       <nav className={styles.lessonContents} aria-labelledby={qaExampleIndex}>
         <h3 id={qaExampleIndex} tabIndex={-1} className={styles.jumpTarget}>أمثلة أدلة الاختبار</h3>

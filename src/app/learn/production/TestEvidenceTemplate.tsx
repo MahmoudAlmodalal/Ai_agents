@@ -1,6 +1,6 @@
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { OpenDetailsFragment } from '@/src/components/OpenDetailsFragment';
-import { QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
+import { QA_FIRST_CARD_ID, QA_SORT_LATE_RESULT_ID, QA_SORT_STABILITY_ID, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { MarkdownTemplateCopy } from './MarkdownTemplateCopy';
 import styles from './production.module.css';
 
@@ -10,6 +10,26 @@ export function TestEvidenceTemplate() {
     <OpenDetailsFragment prefix={TEST_EVIDENCE_WORKSHEET_ID} />
     <p>انسخه إلى <code dir="ltr">qa-evidence.md</code>. استعمل بطاقة لكل حالة حتى ما تنسب للردّ التمثيلي دليلًا عن قاعدة البيانات. الرفض المتوقّع ينجح كاختبار فقط إذا طابق النتيجة المطلوبة.</p>
     <a href="#qa-evidence-blank" className={`${styles.secondary} no-print mt-2`}>انتقل مباشرة لنص القالب الفارغ</a>
+    <details className={styles.releaseAnswer}>
+      <summary>القالب طويل؟ ابدأ ببطاقة حالة وحدة</summary>
+      <section className={styles.traceTakeaways} aria-labelledby={QA_FIRST_CARD_ID}>
+        <h3 id={QA_FIRST_CARD_ID} tabIndex={-1} className={styles.jumpTarget}>أول بطاقة: من قاعدة صغيرة إلى خطة فحص</h3>
+        <p>ارجع لحالة «قاعدة الاسم» من التمرين. مش مطلوب تعبّي كل سطر شرطي في القالب لكل حالة؛ اكتب الأساس، وأضف الحقول اللي إلها علاقة بالادعاء اللي بدك تختبره.</p>
+        <dl className="mt-2 space-y-2 text-sm leading-7">
+          <div><dt className="font-bold">معرّف الحالة والادّعاء</dt><dd><bdi dir="ltr"><code>QA-UNIT-TITLE-01</code></bdi> · الدالّة ترفض عنوان واجب مكوّن من مسافات فقط.</dd></div>
+          <div><dt className="font-bold">الإصدار والبيئة</dt><dd>اكتب معرّف نسختك وأداة الاختبار وتاريخ التشغيل الفعلي. في هاي الخطة التدريبية ما عنا تشغيل مسجّل.</dd></div>
+          <div><dt className="font-bold">المستوى والأجزاء المتصلة</dt><dd>اختبار وحدة للدالّة وحدها؛ ما في متصفح أو خدمة أو قاعدة بيانات. هون معرّف سجل من قاعدة البيانات «لا ينطبق» على هذه الحالة.</dd></div>
+          <div><dt className="font-bold">المدخل والخطوة</dt><dd>مرّر للدالّة نصًا من ثلاث مسافات عادية. لا تغيّر المدخل بعد ما تشوف الرد.</dd></div>
+          <div><dt className="font-bold">المتوقّع من القاعدة قبل التشغيل</dt><dd>ترجع الدالّة «الاسم مطلوب». هاي نتيجة متوقّعة، مش نتيجة مرصودة.</dd></div>
+          <div><dt className="font-bold">المشاهَد وحالة الاختبار</dt><dd>لم يُنفّذ. لا تكتب «نجح» لمجرّد إنك عارف الجواب المتوقَّع.</dd></div>
+          <div><dt className="font-bold">الدليل وحدوده</dt><dd>رابط تقرير التشغيل لم يتوفر بعد. ظهور رسالة الرفض للمستخدم وعدم كتابة سجل عند الخادم لم يُفحصا، وهما فحصان منفصلان إذا كانوا ضمن شروط مشروعك.</dd></div>
+        </dl>
+        <p className="mt-2"><strong>بعد التشغيل:</strong> إذا رجعت الدالّة فعلًا «الاسم مطلوب»، سجّل القيمة المشاهَدة ومرجع التقرير و«نجح» لهذه الحالة فقط. إذا اختلفت القيمة سجّل الفرق. ما شغّلنا الدالّة في المثال.</p>
+        <p><strong>قاعدة سريعة:</strong> «لا ينطبق» لحقل مش جزء من الحالة أصلًا؛ «لم يُفحص» لشرط مطلوب أو نتيجة تحتاج دليلًا ولسه ما اختبرناها. لا تستعمل الأولى حتى تخفي فحصًا ناقصًا.</p>
+        <a href="#qa-evidence-blank" className={styles.secondary}>ابدأ بطاقة مشروعك في القالب الفارغ</a>
+        <a href="#test-level-title" className={styles.secondary}>ارجع لاختيار مستوى الاختبار</a>
+      </section>
+    </details>
     <details className={styles.releaseAnswer}>
       <summary>الواجب ظهر بالقائمة. هل القراءة أكّدت حفظه؟</summary>
       <p><strong>مثال افتراضي:</strong> بعد الضغط على «حفظ»، القائمة عرضت الواجب من نسخة مؤقتة في المتصفح. هذا دليل إن الصف ظهر، مش دليل إنه انكتب في قاعدة البيانات.</p>
