@@ -58,7 +58,7 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
 
     // Practical steps and checklist
     await expect(page.locator('text=خطوات التطبيق على مشروعك')).toBeVisible();
-    await expect(page.locator('text=قائمة تحقق التطبيق')).toBeVisible();
+    await expect(page.getByText('قائمة تحقق التطبيق', { exact: true })).toBeVisible();
 
     // Learning activities: sections, objectives, practical steps, worked examples, video candidate
     const activities = page.locator('.learning-activities');
@@ -77,11 +77,11 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     await expect(activities).toContainText('Codex for Beginners');
 
     // Navigation bounds: Prev -> Topic 23 (interactive-prototype), Next -> Topic 25 (google-ai-studio)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.getByRole('link', { name: /^الموضوع السابق رقم 23/ });
     await expect(prevLink).toBeVisible();
     await expect(prevLink).toHaveAttribute('href', '/learn/interactive-prototype');
 
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.getByRole('link', { name: /^الموضوع التالي رقم 25/ });
     await expect(nextLink).toBeVisible();
     await expect(nextLink).toHaveAttribute('href', '/learn/google-ai-studio');
   });
@@ -529,4 +529,28 @@ test.describe('Sequential Project Path - Ticket 09: Frontend Execution Tools (AI
     }
   });
 
+});
+
+test('the agent Git review lab preserves staged work and exposes unexpected unstaged and untracked changes', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/ai-coding-agent#agent-staged-review-local-lab');
+  const heading = page.locator('#agent-staged-review-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('ما في نموذج AI حقيقي هنا');
+  await expect(lab).toContainText('اللقطة المجهّزة نفسها');
+  await expect(lab).toContainText('لا يظهر في أسماء الملفات المتتبعة');
+  await expect(lab).toContainText('لا تعِد الملف كاملًا إلى HEAD');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('git diff --cached --no-ext-diff --no-color');
+  expect(source).toContain('git ls-files --others --exclude-standard');
+  expect(source).toContain('MM card.txt');
+  expect(source).toContain('?? notes.txt');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر مراجعة تغييرات الوكيل' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

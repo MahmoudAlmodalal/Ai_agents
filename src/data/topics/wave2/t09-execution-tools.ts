@@ -155,6 +155,89 @@ export const topic24CodingAgentHtml = `
     <p class="mt-3 leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">طبّقها على مشروعك:</strong> قبل بداية المهمة سجّل حالة الملفات والفروقات الحالية (المجهّزة وغير المجهّزة)، وانتبه للملفات الجديدة غير المتتبّعة. بعد المهمة قارن السطور، واكتب: «كان موجودًا قبل المهمة»، «تغيير مطلوب»، أو «تغيير يحتاج مراجعة». إذا ما عندك لقطة سابقة، لا تخمّن مين عمل التغيير ولا تحذفه بالجملة.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="agent-staged-review-local-lab">
+    <h4 id="agent-staged-review-local-lab" class="text-lg font-black">مختبر مراجعة الوكيل: الفرق المجهّز والجديد والملف الذي لا يظهر في diff</h4>
+    <p class="mt-2 leading-7">حوّل التمرين السابق لتجربة Git فعلية في مجلد تدريبي جديد. نفترض أنك جهّزت تعديل نص الزر قبل المهمة. نمثّل شغل الوكيل يدويًا فقط: غيّر المسافة المطلوبة إلى 8، وأزال إطار التركيز دون طلب، وأضاف ملف ملاحظات جديد. ما في نموذج AI حقيقي هنا؛ لازم نكتشف حدود التغيير من الحالة والسطور نفسها.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل اللقطة بعد المهمة تحتوي تعديلك الأصلي في منطقة التجهيز؟ وهل <code dir="ltr">git diff HEAD --name-only</code> لحاله بيظهر الملف الجديد غير المتتبّع؟</p>
+    <p class="mt-2 leading-7">شغّل المقطع كاملًا باستخدام Bash وGit 2.32 أو أحدث. ينشئ مجلدًا تدريبيًا مؤقتًا ويضبط هوية اصطناعية محلية، ويكتب ملفات نصية جديدة فقط. لا تفصل أوامر الكتابة عن إنشاء المجلد، ولا تستخدم مستودع مشروعك. لا اتصال خارجي أو دفع أو دمج أو حذف ملفات موجودة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Bash · Git · simulated agent review</span><button class="copy-btn" type="button" aria-label="نسخ مختبر مراجعة تغييرات الوكيل">نسخ</button></div>
+      <pre class="code-content"><code>(
+set -eu
+lab=$(mktemp -d)
+echo "Training folder: $lab"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_COMMON_DIR
+unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_CONFIG_GLOBAL=/dev/null
+git init --template= --initial-branch=training "$lab"
+cd "$lab"
+git config --local user.name "Training Learner"
+git config --local user.email "learner@example.invalid"
+git config --local core.autocrlf false
+
+cat &gt;card.txt &lt;&lt;'CARD'
+label=Borrow
+padding=16
+focus=visible
+CARD
+git add card.txt
+git commit -m "Training baseline"
+
+# The human prepares an existing change.
+cat &gt;card.txt &lt;&lt;'CARD'
+label=Request loan
+padding=16
+focus=visible
+CARD
+git add card.txt
+before=$(git diff --cached --no-ext-diff --no-color)
+test "$(git status --porcelain=v1)" = "M  card.txt"
+echo "Before simulated agent"
+git status --short
+git diff --cached --no-ext-diff --no-color
+
+# Simulated agent: requested plus unexpected changes.
+cat &gt;card.txt &lt;&lt;'CARD'
+label=Request loan
+padding=8
+focus=none
+CARD
+echo "Unexpected training note" &gt; notes.txt
+
+echo "After simulated agent"
+git status --short --untracked-files=all
+git diff --no-ext-diff --no-color
+git diff --cached --no-ext-diff --no-color
+echo "Tracked changes relative to HEAD"
+git diff --name-only HEAD
+echo "Untracked files"
+git ls-files --others --exclude-standard
+echo "Staged card"
+git show :card.txt
+
+test "$before" = "$(git diff --cached --no-ext-diff --no-color)"
+test "$(git diff --name-only HEAD)" = "card.txt"
+test "$(git ls-files --others --exclude-standard)" = "notes.txt"
+expected=$(cat &lt;&lt;'STATUS'
+MM card.txt
+?? notes.txt
+STATUS
+)
+test "$(git status --porcelain=v1 --untracked-files=all)" = "$expected"
+echo "Staged human change preserved; review unexpected unstaged changes"
+)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">قبل المحاكاة</strong> <bdi dir="ltr"><code>M  card.txt</code></bdi>؛ التغيير المجهّز نص الزر فقط. بعد المحاكاة اللقطة المجهّزة نفسها.</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">بعد المحاكاة</strong> <bdi dir="ltr"><code>MM card.txt</code></bdi>؛ المسافة والإطار تغيّرا خارج التجهيز. <bdi dir="ltr"><code>?? notes.txt</code></bdi> جديد، لا يظهر في أسماء الملفات المتتبعة المتغيّرة مقارنة بـ HEAD.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> هاي النتائج متوقعة. اقرأ الفروقات الفعلية: احتفظ بتعديل النص، راجع المسافة، واطلب مراجعة إزالة التركيز والملف غير المطلوب. لا تعِد الملف كاملًا إلى HEAD ولا تضف الملفات كلها عشان يختفي المؤشر. المكان الذي طُبع بالبداية خاص بالتجربة؛ اتركه كما هو بعد القراءة.</p>
+    <p class="mt-2 leading-7">نجاح الشروط في المختبر يثبت حالة Git والنصوص التدريبية فقط. لا يثبت أن AI نفّذ التغيير أو أن المسافة تظهر صح بالمتصفح أو إطار التركيز يعمل. إذا لم تشغّل المثال، اكتب «لم يُنفّذ». راجع الفروقات قبل أي اعتماد في مشروعك، ثم افحص الواجهة فعليًا.</p>
+    <a href="#agent-dirty-diff-exercise" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع للتمرين عن تغييراتك السابقة وتغييرات الوكيل</a>
+    <!-- reader-example-return:agent-staged-review-local-lab -->
+  </section>
+
   <!-- 4. Secrets & Environment Variables (.env Security) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. إدارة الأسرار والمتغيرات البيئية وتأمين .gitignore</h3>

@@ -651,13 +651,14 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (11)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (12)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
       const labs = [
         ['/learn/github-docs-collaboration#github-local-remote-lab', '06', 'Git 2.32+', 'لا يرفع إلى GitHub'],
         ['/learn/relational-erd-design#erd-foreign-key-local-lab', '14', 'SQLite', 'لا يثبت ترحيل PostgreSQL أو قيود المشروع'],
+        ['/learn/ai-coding-agent#agent-staged-review-local-lab', '24', 'Git 2.32+', 'لا يثبت تشغيل AI أو واجهة أو نشرًا'],
         ['/learn/typescript-types#ts-json-list-local-lab', '30', 'Node.js 22+', 'لا يثبت API أو عرض React أو فحص TypeScript'],
         ['/learn/python-backend-foundation#python-type-hints-lab', '38', 'Python 3.11+', 'دون حزم أو قاعدة بيانات'],
         ['/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab', '40', 'SQLite', 'لا يثبت API أو صلاحياته أو تجميد البيانات'],
@@ -674,7 +675,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [7, 2, 2][index];
+        const count = [7, 3, 2][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);

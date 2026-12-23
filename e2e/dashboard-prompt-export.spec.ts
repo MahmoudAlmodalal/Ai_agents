@@ -364,6 +364,7 @@ test.describe('Learner dashboard and export', () => {
     const localLabs = [
       ['github-docs-collaboration', 'github-local-remote-lab', 'git init --bare'],
       ['relational-erd-design', 'erd-foreign-key-local-lab', 'trial(True)'],
+      ['ai-coding-agent', 'agent-staged-review-local-lab', 'git ls-files --others --exclude-standard'],
       ['typescript-types', 'ts-json-list-local-lab', 'JSON.parse(raw)'],
       ['python-backend-foundation', 'python-type-hints-lab', 'def validate_quantity'],
       ['backend-architecture-api-contracts', 'api-pagination-tie-local-lab', 'Composite second'],
@@ -401,7 +402,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (11)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (12)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -412,7 +413,7 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([7, 2, 2][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([7, 3, 2][index]);
       const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
       await expect(commands).toBeHidden();
       await group.locator('summary').press('Enter');

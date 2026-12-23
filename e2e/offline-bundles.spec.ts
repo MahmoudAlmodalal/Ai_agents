@@ -883,6 +883,10 @@ test.describe('production offline bundles', () => {
     await expect(solution).toHaveAttribute('open', '');
     await expect(solution).toContainText('لا ترجع الملف كاملًا');
     await expect(solution).toContainText('Not Run');
+    const lab = fresh.locator('#agent-staged-review-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('git ls-files --others --exclude-standard');
+    await expect(lab).toContainText('ما في نموذج AI حقيقي هنا');
+    await expect(lab.getByRole('link', { name: 'شوف مخرجات الدرس المرتبطة بالمختبر' })).toHaveAttribute('href', '#reader-outputs');
     const checkpoint = fresh.getByRole('region', { name: 'قبل ما تكمّل: شو ضاع من ملخص الجلسة؟' });
     await expect(checkpoint).toContainText('اقتراح غير معتمد');
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
