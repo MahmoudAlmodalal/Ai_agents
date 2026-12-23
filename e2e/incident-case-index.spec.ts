@@ -764,6 +764,10 @@ test('the final request latency is not the learner wait across linked attempts',
     await expect(summary).toBeFocused();
     if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
     const example = page.getByRole('region', { name: 'آخر طلب ردّ بسرعة. قديش انتظر الطالب من أول ضغطة؟', exact: true });
+    const unit = page.getByRole('region', { name: 'الزمن صار ١٫٢ بدل ١٢٠٠. هل الحفظ صار أسرع؟', exact: true });
+    await expect(unit).toContainText('١٢٠٠ مللي ثانية، والثاني كتب ١٫٢ ثانية');
+    await expect(unit).toContainText('شرط الزمن لم يتحقّق في القراءتين');
+    await expect(unit).toContainText('المقارنة غير مؤكّدة');
     await expect(example).toContainText('٥ ثوانٍ من أول ضغطة لظهور التأكيد');
     await expect(example).toContainText('فشل شرط الزمن رغم ظهور رسالة نجاح بالنهاية');
     await expect(example).toContainText('ما تجمع المدد بالتخمين');
