@@ -205,6 +205,11 @@ test('test order evidence separates blocked setup from an observed product failu
     await expect(parallel).toContainText('فشل شرط العنوان في التشغيل المتزامن');
     await expect(parallel).toContainText('نجاح الفحصين بالتتابع ما بيغطيها');
     await expect(parallel).toContainText('الإعادة المقترحة لم تُنفّذ');
+    const sharedTotal = example.getByRole('region', { name: 'كل اختبار إله سجل خاص. ليش عدّاد القائمة تغيّر باثنين؟' });
+    await expect(sharedTotal).toContainText('قراءة السجلين طابقت');
+    await expect(sharedTotal).toContainText('ما عزلت العدّاد العام');
+    await expect(sharedTotal).toContainText('لا تحذف شرط العدّاد إذا كان جزءًا من المطلوب');
+    await expect(sharedTotal).toContainText('الإعادة المقترحة لم تُنفّذ');
     await example.getByRole('link', { name: 'افتح قالب توثيق ترتيب الاختبارات' }).press('Enter');
     const worksheet = page.locator('#qa-evidence-worksheet');
     const panel = worksheet.locator('..');
