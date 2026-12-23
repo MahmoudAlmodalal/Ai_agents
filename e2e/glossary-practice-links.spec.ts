@@ -83,6 +83,16 @@ test('glossary no-result suggestions run a real search and Escape returns to all
   } finally {
     await page.keyboard.up('Enter');
   }
+  await page.keyboard.down('Escape');
+  try {
+    await expect(search).toBeFocused();
+    await expect(search).toBeInViewport();
+    await page.keyboard.down('Escape');
+    await expect(search).toHaveValue('مصطلح غير موجود ذذذ');
+  } finally {
+    await page.keyboard.up('Escape');
+  }
+  await expect(suggestions).toBeVisible();
   await first.press('Enter');
   await expect(search).toHaveValue('PK/FK');
   await expect(search).toBeFocused();
