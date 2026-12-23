@@ -2467,3 +2467,54 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('Escape returns from template matches to the query without activating or clearing it', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/templates');
+  const finder = page.getByRole('search', { name: 'بحث القوالب المرجعية' });
+  const field = finder.getByRole('searchbox');
+  const undo = finder.getByRole('button', { name: 'استرجع بحثك قبل الاقتراح' });
+  const original = 'عبارة تجريبية بلا نتيجة ZZZ';
+  let downloads = 0;
+  page.on('download', () => downloads++);
+
+  await field.fill(original);
+  await finder.getByRole('button', { name: 'قالب محاضرة: runbook.md', exact: true }).press('Enter');
+  await field.press('Enter');
+  const worksheet = finder.getByRole('link', { name: /افتح قالب المحاضرة.*runbook\.md/ });
+  await expect(worksheet).toBeFocused();
+  await page.keyboard.down('Escape');
+  try {
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('runbook.md');
+    await page.keyboard.down('Escape'); // Same physical key: do not clear the restored field.
+    await expect(field).toHaveValue('runbook.md');
+    await expect(undo).toBeVisible();
+    await expect(worksheet).toBeVisible();
+  } finally {
+    await page.keyboard.up('Escape');
+  }
+  await undo.press('Enter');
+  await expect(field).toHaveValue(original);
+
+  await field.fill('DESIGN.md');
+  const exact = finder.getByRole('list', { name: 'نتائج بحث القوالب' }).getByRole('link', { name: /DESIGN\.md/ });
+  const related = finder.getByRole('link', { name: /افتح مسودة أدلة التصميم/ });
+  await field.press('Enter');
+  await expect(exact).toBeFocused();
+  await exact.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('DESIGN.md');
+  await related.press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport();
+  await expect(field).toHaveValue('DESIGN.md');
+  await finder.getByRole('button', { name: 'ارجع لتعديل البحث', exact: true }).press('Escape');
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('DESIGN.md');
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await expect(page).toHaveURL('/templates');
+  expect(downloads).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

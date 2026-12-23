@@ -122,10 +122,10 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
     onKeyDown={event => {
       if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           !(event.target instanceof Element)) return;
-      if (event.key === 'Enter' && event.repeat && event.target.closest('a[href], [data-template-suggestion]')) {
+      if (event.key === 'Enter' && event.repeat && event.target.closest('a[href], [data-template-suggestion], [data-template-edit]')) {
         // Moving focus from the input is not consent to activate the new target.
         event.preventDefault();
-      } else if (event.key === 'Escape' && event.target.closest('[data-template-suggestion]')) {
+      } else if (event.key === 'Escape' && event.target.closest('a[href], [data-template-suggestion], [data-template-edit]')) {
         event.preventDefault();
         if (!event.repeat) {
           field.current?.focus({ preventScroll: true });
@@ -159,7 +159,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
       <button type="button" onClick={() => setQueryAndFocus(queryBeforeSuggestion)}
         className={`min-h-[44px] rounded-lg px-2 text-start text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>استرجع بحثك قبل الاقتراح</button>
     </p>}
-    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من الاقتراح بيرجعك لخانة البحث بدون مسح النص، ومن خانة البحث يمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
+    <p id="reference-template-keys" className="mt-2 text-xs leading-6 text-[var(--text-muted)]"><bdi dir="ltr">Enter</bdi> ينقلك لرابط الملف المطابق أو لأول نتيجة. إذا ما في نتيجة، بينقلك لأول اقتراح بدون ما يطبّقه. <bdi dir="ltr">Escape</bdi> من النتيجة أو الاقتراح أو زر تعديل البحث بيرجّعك لخانة البحث بدون مسح النص. ضغطة جديدة من خانة البحث بتمسح النص. ممكن تلصق اسمًا مقتبسًا مثل «<bdi dir="ltr">runbook.md</bdi>»، حتى مع الفاصلة بعده، أو تكتب الاسم بدون <bdi dir="ltr">.md</bdi>.</p>
     <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
       {query.trim() ? (fileMatch?.status ?? (designDraft ? 'مطابقة DESIGN.md هون بطاقة مرجعية، مش ملف جاهز للتنزيل.' : results.length ? `${results.length} مرجع مطابق` : 'ما لقينا مرجع مطابق ضمن البطاقات. إذا بدك ملف قابل للتنزيل، شوف الأقسام تحت البحث.')) : ''}
     </p>
@@ -205,7 +205,7 @@ export function ReferenceTemplateFinder({ projectDrafts }: { projectDrafts: read
         <span>افتح مسودة أدلة التصميم:</span> <bdi dir="ltr" className="min-w-0 [overflow-wrap:anywhere]">{designDraft.path}</bdi>
       </a>
     </aside>}
-    {(fileMatch || results.length > 0) && query.trim() && <button type="button"
+    {(fileMatch || results.length > 0) && query.trim() && <button type="button" data-template-edit
       onClick={() => {
         field.current?.focus({ preventScroll: true });
         field.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
