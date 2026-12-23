@@ -361,7 +361,7 @@ export default function TemplatesPage() {
 
       <section id={PRODUCTION_WORKSHEET_DIRECTORY_ID} aria-labelledby="production-worksheets-title" tabIndex={-1} className={`my-6 scroll-mt-28 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6 ${focusRing}`}>
         <h2 id="production-worksheets-title" className="text-xl font-black">قوالب مسار الإنتاج داخل المحاضرات</h2>
-        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. نزّل ملف Markdown فارغ مباشرة من البطاقة، أو افتح القالب داخل المحاضرة لتقرأه وتنسخه. إذا بدك تعرف شو تكتب فيه، شوف أمثلة المحاضرة.</p>
+        <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">اختَر الإجراء اللي بدك توثّقه. نزّل ملف Markdown فارغ مباشرة من البطاقة، أو افتح القالب داخل المحاضرة لتقرأه وتنسخه. إذا القالب طويل ومش عارف من وين تبدأ، اختَر «مثال تعبئة القالب» لحالة تدريبية قصيرة. «أمثلة المحاضرة» بتودّيك للشرح التطبيقي المفصّل.</p>
         <nav aria-labelledby="production-worksheet-jumps" className="no-print mt-3">
           <h3 id="production-worksheet-jumps" className="text-sm font-bold">انتقل لبطاقة القالب حسب رقم المحاضرة</h3>
           <p className="mt-1 text-xs leading-6 text-[var(--text-muted)]">الاختصار يوصّلك للبطاقة هون، وما بيفتح المحاضرة ولا بينزّل الملف.</p>
@@ -384,6 +384,10 @@ export default function TemplatesPage() {
             </a>
             <a href={productionWorksheetPath(item.lesson, item.examplesId)} className={`flex min-h-[44px] items-center gap-1 border-t border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 hover:bg-[var(--bg-surface)] ${focusRing}`}>
               {item.lesson === 14 ? 'مثال محاضرة' : 'أمثلة محاضرة'} <bdi dir="ltr">{item.lesson}</bdi>
+            </a>
+            <a href={productionWorksheetPath(item.lesson, item.firstCardId)}
+              className={`flex min-h-[44px] items-center gap-1 border-t border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline underline-offset-4 hover:bg-[var(--bg-surface)] ${focusRing}`}>
+              مثال تعبئة القالب · محاضرة <bdi dir="ltr">{item.lesson}</bdi>
             </a>
             <a
               href={`data:text/plain;charset=utf-8,${encodeURIComponent(PRODUCTION_WORKSHEET_TEXT[item.lesson])}`}

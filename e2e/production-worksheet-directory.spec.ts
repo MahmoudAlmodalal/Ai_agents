@@ -296,7 +296,7 @@ for (const javaScriptEnabled of [true, false]) {
         const card = directory.getByRole('listitem').filter({ has: page.getByRole('link', { name: new RegExp(title) }) });
         const template = card.getByRole('link', { name: new RegExp(title) });
         const example = card.getByRole('link', { name: `${lecture === 14 ? 'مثال' : 'أمثلة'} محاضرة ${lecture}`, exact: true });
-        await expect(card.getByRole('link')).toHaveCount(3);
+        await expect(card.getByRole('link')).toHaveCount(4);
         await expect(template).toHaveAttribute('href', `/learn/production/${lecture}#${worksheet}`);
         await expect(template.locator('code')).toHaveText(filename);
         expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -407,6 +407,8 @@ test('all blank directory worksheets download from the loaded page with scripts 
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await example.focus();
       await page.keyboard.press('Tab');
+      await expect(card.getByRole('link', { name: `مثال تعبئة القالب · محاضرة ${lecture}`, exact: true })).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(link).toBeFocused();
       const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
       expect(download.suggestedFilename()).toBe(filename);
@@ -516,7 +518,7 @@ test('lecture number shortcuts reach the exact worksheet card without opening or
       await expect(card).toBeFocused();
       await expect(card).toBeInViewport();
       await page.keyboard.press('Tab');
-      await expect(card.locator('..').getByRole('link', { name: /مثال|أمثلة/ })).toBeFocused();
+      await expect(card.locator('..').getByRole('link', { name: `${lecture === 14 ? 'مثال' : 'أمثلة'} محاضرة ${lecture}`, exact: true })).toBeFocused();
     }
     expect(downloads).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -597,3 +599,55 @@ test('the blank template finder shows real file examples before the first search
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`every production worksheet card reaches its short first example and returns (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/templates#production-worksheets');
+      const destinations = [
+        ['integration-first-report', 'integration-review-blank'],
+        ['qa-first-card-plan', 'qa-evidence-blank'],
+        ['ai-first-review-card', 'ai-evaluation-blank'],
+        ['clean-start-first-report', 'clean-start-blank'],
+        ['release-first-decision-card', 'release-checklist-blank'],
+        ['incident-first-report', 'incident-runbook-blank'],
+        ['demo-first-case-study', 'demo-case-study-blank'],
+      ] as const;
+      for (const [offset, [, filename, lecture, worksheetId]] of cards.entries()) {
+        const directory = page.getByRole('region', { name: 'قوالب مسار الإنتاج داخل المحاضرات' });
+        const cardId = 'production-worksheet-card-' + lecture;
+        const cardLink = directory.locator('#' + cardId);
+        const card = cardLink.locator('..');
+        const [firstId, blankId] = destinations[offset];
+        const example = card.getByRole('link', { name: `مثال تعبئة القالب · محاضرة ${lecture}`, exact: true });
+        const download = card.getByRole('link', { name: `نزّل القالب الفارغ: ${filename}`, exact: true });
+        await expect(cardLink).toHaveAttribute('href', `/learn/production/${lecture}#${worksheetId}`);
+        await expect(example).toHaveAttribute('href', `/learn/production/${lecture}#${firstId}`);
+        await expect(example).not.toHaveAttribute('download');
+        await expect(download).toHaveAttribute('download', filename);
+        expect((await example.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await example.press('Enter');
+        await expect(page).toHaveURL(`/learn/production/${lecture}#${firstId}`);
+        const heading = page.locator('#' + firstId);
+        await expect(heading).toBeFocused();
+        await expect(heading).toBeInViewport();
+        const report = heading.locator('..');
+        await report.locator(`a[href="#${blankId}"]`).press('Enter');
+        await expect(page.locator('#' + blankId)).toBeFocused();
+        const blank = page.locator('#' + blankId).locator('..');
+        await expect(blank.getByRole('textbox', { name: 'قالب Markdown' })).toHaveValue(PRODUCTION_WORKSHEET_TEXT[lecture]);
+        await blank.getByRole('link', { name: 'ارجع لبطاقة القالب في الفهرس', exact: true }).press('Enter');
+        await expect(page).toHaveURL('/templates#' + cardId);
+        await expect(cardLink).toBeFocused();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      }
+      expect(downloads).toBe(0);
+    } finally {
+      await context.close();
+    }
+  });
+}
