@@ -37,7 +37,7 @@ function ScenarioDraft({ scenario, interactive, initiallyOpen = false }: { scena
   const id = `${scenario.id}-${interactive ? 'interactive' : 'reading'}-draft`;
   const filename = `borrowhub-${scenario.id}-acceptance.md`;
   return <details data-acceptance-draft="" suppressHydrationWarning open={initiallyOpen || undefined} className="mt-2 rounded-xl border border-[var(--border-color)] px-3">
-    <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>افتح مسودة اختبار القبول</summary>
+    <summary aria-label={`افتح مسودة اختبار القبول: ${scenario.title}`} className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>افتح مسودة اختبار القبول</summary>
     <p className="text-sm leading-7 text-[var(--text-muted)]">عدّلها لمشروعك، واترك النتيجة الفعلية فارغة إلى أن تنفّذ الاختبار.</p>
     <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اسم ملف التنزيل: <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{filename}</bdi></p>
     <label htmlFor={id} className="mt-2 block text-xs font-bold">نص مسودة اختبار القبول<span className="sr-only">: {scenario.title}</span></label>
@@ -81,7 +81,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
     <span className="text-xs font-bold text-[var(--primary)]">حالة {position}</span>
     <h3 id={borrowHubCaseId(scenario.id)} tabIndex={-1} className={`mt-1 scroll-mt-28 text-lg font-black ${focusRing}`}>{scenario.title}</h3>
     <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">{scenario.setup}</p>
-    {ready && <button type="button" aria-pressed={reading} onKeyDown={(event) => {
+    {ready && <button type="button" aria-label={`وضع القراءة: ${scenario.title}`} aria-pressed={reading} onKeyDown={(event) => {
       // Reading mode should change once per deliberate press, not once per repeat.
       if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing &&
           !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) event.preventDefault();
@@ -99,7 +99,7 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
     {reading && <>
       <p className="mt-3 text-sm font-bold">{scenario.question}</p>
       <details ref={readingAnswer} suppressHydrationWarning open={lastReading.current.answer || undefined} className="mt-2">
-        <summary className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>اقرأ الحل واختبار القبول</summary>
+        <summary aria-label={`اقرأ الحل واختبار القبول: ${scenario.title}`} className={`min-h-[44px] cursor-pointer py-2 text-sm font-bold text-[var(--primary)] ${focusRing}`}>اقرأ الحل واختبار القبول</summary>
         <p className="text-sm leading-7"><strong>{expected?.label}</strong> {expected?.explanation}</p>
         <ScenarioAcceptanceEvidence scenario={scenario} />
         <ScenarioDraft scenario={scenario} interactive={false} initiallyOpen={lastReading.current.draft} />
@@ -118,10 +118,10 @@ function ScenarioCard({ scenario, position, ready }: { scenario: BorrowHubScenar
         </div>
       </fieldset>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" disabled={!selected} onClick={() => setChecked(true)} className={`inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}>
+        <button type="button" aria-label={`راجع اختياري: ${scenario.title}`} disabled={!selected} onClick={() => setChecked(true)} className={`inline-flex min-h-[44px] items-center rounded-xl bg-[var(--action-bg)] px-4 py-2 text-sm font-bold text-[var(--action-text)] hover:bg-[var(--action-bg-hover)] disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}>
           راجع اختياري
         </button>
-        {selected && <button type="button" aria-describedby={borrowHubCaseId(scenario.id)} onClick={() => {
+        {selected && <button type="button" aria-label={`امسح اختياري في هاي الحالة: ${scenario.title}`} aria-describedby={borrowHubCaseId(scenario.id)} onClick={() => {
           setSelected('');
           setChecked(false);
           firstChoice.current?.focus({ preventScroll: true });

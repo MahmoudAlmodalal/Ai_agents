@@ -164,7 +164,7 @@ test('a BorrowHub solution opened before scripts arrive stays open with its keyb
     await expect(card.getByRole('textbox')).toHaveValue(/لم يُنفّذ/);
 
     release();
-    const toggle = card.getByRole('button', { name: 'وضع القراءة', exact: true });
+    const toggle = card.getByRole('button', { name: 'وضع القراءة: عند حدّ مدة الاستعارة', exact: true });
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     await expect(solution.locator('..')).toHaveAttribute('open', '');
     await expect(draft).toBeFocused();
@@ -464,3 +464,45 @@ test('two open reading-mode drafts expose different files and accessible control
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`case-specific controls identify their own question without changing visible labels (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/borrowhub#borrowhub-scenario-lab');
+      const lab = page.getByRole('region', { name: 'مختبر BorrowHub: من قاعدة إلى اختبار' });
+      for (const scenario of ACCEPTANCE_SCENARIOS.slice(0, 2)) {
+        const card = lab.getByRole('article', { name: scenario.title, exact: true });
+        const answer = card.getByText('اقرأ الحل واختبار القبول', { exact: true });
+        if (javaScriptEnabled) {
+          const review = lab.getByRole('button', { name: `راجع اختياري: ${scenario.title}`, exact: true });
+          const toggle = lab.getByRole('button', { name: `وضع القراءة: ${scenario.title}`, exact: true });
+          await expect(review).toBeDisabled();
+          await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+          const choice = card.getByRole('radio').first();
+          await choice.press('Space');
+          await expect(choice).toBeChecked();
+          await review.press('Enter');
+          await expect(review).toBeFocused();
+          expect((await review.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          const reset = lab.getByRole('button', { name: `امسح اختياري في هاي الحالة: ${scenario.title}`, exact: true });
+          await expect(reset).toBeVisible();
+          await toggle.press('Enter');
+          await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+        }
+        await expect(answer).toHaveAccessibleName(`اقرأ الحل واختبار القبول: ${scenario.title}`);
+        expect((await answer.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await answer.press('Enter');
+        await expect(answer).toBeFocused();
+        const draft = card.getByText('افتح مسودة اختبار القبول', { exact: true });
+        await expect(draft).toHaveAccessibleName(`افتح مسودة اختبار القبول: ${scenario.title}`);
+        await draft.press('Enter');
+        await expect(card.getByRole('textbox')).toHaveValue(/الحالة: لم يُنفّذ/);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
