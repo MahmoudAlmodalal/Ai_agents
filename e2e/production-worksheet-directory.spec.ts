@@ -450,6 +450,18 @@ test('no-match template search suggests three real files without downloading or 
     await expect(firstSuggestion).toBeFocused();
     await expect(firstSuggestion).toBeInViewport();
     await expect(field).toHaveValue('unlisted-template.md');
+    await page.keyboard.down('Escape');
+    try {
+      await expect(field).toBeFocused();
+      await page.keyboard.down('Escape');
+      await expect(field).toHaveValue('unlisted-template.md');
+    } finally {
+      await page.keyboard.up('Escape');
+    }
+    await expect(field).toBeInViewport();
+    await field.press('Escape');
+    await expect(field).toHaveValue('');
+    await field.fill('unlisted-template.md');
     await firstSuggestion.press('Enter');
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('جرد الشاشات');
@@ -460,6 +472,9 @@ test('no-match template search suggests three real files without downloading or 
     const choice = files.getByRole('button', { name: `${kind}: ${filename}`, exact: true });
     await expect(choice.locator('bdi')).toHaveAttribute('dir', 'ltr');
     expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await choice.press('Escape');
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('unlisted-template.md');
     await choice.press('Enter');
     await expect(page).toHaveURL('/templates');
     await expect(field).toBeFocused();
