@@ -784,7 +784,7 @@ test('the model directory labels Gemini 2.5 Pro historical without recommending 
   const legacy = page.getByRole('row').filter({ hasText: 'Gemini 2.5 Pro' });
   await expect(legacy).toContainText('إصدار قديم');
   await expect(legacy).toContainText('غير متاح للاختيار في Google AI Studio');
-  await expect(legacy.getByRole('link')).toHaveAttribute('href', 'https://aistudio.google.com/docs/deprecations');
+  await expect(legacy.getByRole('link', { name: /مرجع المزوّد/ })).toHaveAttribute('href', 'https://aistudio.google.com/docs/deprecations');
 });
 
 test('the model directory guides by task and keeps retired Claude models out of recommendations', async ({ page }) => {
@@ -799,7 +799,7 @@ test('the model directory guides by task and keeps retired Claude models out of 
     const legacy = page.getByRole('row').filter({ hasText: model });
     await expect(legacy).toContainText('إصدار قديم');
     await expect(legacy).toContainText(date);
-    await expect(legacy.getByRole('link')).toHaveAttribute('href', 'https://platform.claude.com/docs/en/about-claude/model-deprecations');
+    await expect(legacy.getByRole('link', { name: /مرجع المزوّد/ })).toHaveAttribute('href', 'https://platform.claude.com/docs/en/about-claude/model-deprecations');
   }
   const qwen = page.getByRole('article').filter({ has: page.getByRole('heading', { name: /Qwen3 Max/ }) });
   await expect(qwen).toContainText('مثال على موديل Qwen مستضاف');
@@ -2422,3 +2422,48 @@ test('reference template actions identify their card, including two open manual 
   await expect(sequence).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`the stage decision table jumps to cards without changing selection (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/tools#course-tools-stage-table');
+      const guide = page.getByRole('region', { name: 'دليل أدوات المسار' });
+      const table = guide.getByRole('region', { name: 'جدول الأدوات القابل للتمرير' });
+      const search = guide.getByRole('searchbox', { name: 'ابحث في الأدوات ودليل الوكلاء' });
+      const chosen = table.getByRole('button', { name: 'اكتشاف المتطلبات', exact: true });
+      const cards = guide.locator('article');
+      if (javaScriptEnabled) {
+        await expect(search).toBeVisible();
+        await search.fill('PRD');
+        await chosen.press('Enter');
+        await expect(chosen).toHaveAttribute('aria-pressed', 'true');
+      }
+      const before = await cards.count();
+      const jump = guide.getByRole('link', { name: javaScriptEnabled ? 'انتقل لبطاقات الأدوات حسب اختيارك' : 'انتقل لكل بطاقات الأدوات', exact: true });
+      if (!javaScriptEnabled) {
+        expect(before).toBe(16);
+        await expect(jump).toHaveAccessibleDescription(/التصفية تحتاج JavaScript/);
+      } else {
+        await expect(jump).toHaveAccessibleDescription(/من غير ما يغيّر مرحلة الاستخدام أو عبارة البحث/);
+      }
+      expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await jump.press('Enter');
+      await expect(page).toHaveURL('/tools#course-tool-results-heading');
+      await expect(page.locator('#course-tool-results-heading')).toBeFocused();
+      await expect(page.locator('#course-tool-results-heading')).toBeInViewport();
+      await expect(cards).toHaveCount(before);
+      const back = guide.getByRole('link', { name: 'ارجع لجدول قرار الأدوات', exact: true });
+      await back.press('Enter');
+      await expect(page.locator('#course-tools-stage-table')).toBeFocused();
+      if (javaScriptEnabled) {
+        await expect(search).toHaveValue('PRD');
+        await expect(chosen).toHaveAttribute('aria-pressed', 'true');
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}

@@ -301,6 +301,10 @@ export default function CourseToolsGuide({
             </tbody>
           </table>
         </div>
+        <a href="#course-tool-results-heading" aria-describedby="course-tools-table-results-help" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+          {interactive ? 'انتقل لبطاقات الأدوات حسب اختيارك' : 'انتقل لكل بطاقات الأدوات'}
+        </a>
+        <p id="course-tools-table-results-help" className="text-xs leading-6 text-[var(--text-muted)]">{interactive ? 'بينقلك للنتائج الحالية من غير ما يغيّر مرحلة الاستخدام أو عبارة البحث.' : 'التصفية تحتاج JavaScript، لكن كل البطاقات متاحة للقراءة.'}</p>
       </section>
 
       {/* شرائح المراحل والعدّاد */}
