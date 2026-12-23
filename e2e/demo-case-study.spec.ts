@@ -1603,3 +1603,31 @@ test('a clean replacement recording does not make an old caption file shareable'
     await context.close();
   }
 });
+
+test('the demo distinguishes less hands-on work from a longer time to a correct result', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/20#demo-timing-comparison');
+    const summary = page.locator('#demo-timing-comparison');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'قلّ وقت الشغل بإيدك. هل وصلت النتيجة أسرع؟', exact: true });
+    await expect(example).toContainText('قلّ العمل المباشر في هذه المحاولة بمقدار ٢٨ ثانية');
+    await expect(example).toContainText('٤٥ بدل ٤٠ ثانية؛ النتيجة وصلت بعد ٥ ثوانٍ إضافية');
+    await expect(example).toContainText('لا تفترض إن وقت الانتظار صار وقتًا مُستفادًا منه');
+    const link = example.getByRole('link', { name: 'افتح قالب فصل العمل المباشر عن الانتظار' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const target = (await link.getAttribute('href'))!;
+    await link.press('Enter');
+    const worksheet = page.locator(target);
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا اختلف العمل المباشر عن زمن الرحلة: .*زمن الوصول إلى نتيجة صحيحة بكل مسار/);
+    await expect(blank).not.toHaveValue(/٢٨ ثانية|٤٥ بدل ٤٠/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
