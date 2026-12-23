@@ -1,3 +1,4 @@
+import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
@@ -752,3 +753,56 @@ test('a directly opened local lab offers the exact blank worksheet without scrip
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`evidence auction reveals only the chosen answer and downloads the host card on request (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      let downloads = 0;
+      page.on('download', () => downloads++);
+      await page.goto('/learn#learn-local-labs');
+      await page.getByRole('link', { name: 'جرّب مزاد الدليل: ثلاث جولات مراجعة' }).press('Enter');
+      await expect(page).toHaveURL('/learn#learn-lab-evidence-auction');
+      const auction = page.getByRole('region', { name: 'مزاد الدليل', exact: true });
+      await expect(auction.getByRole('heading', { level: 2 })).toBeFocused();
+      await auction.getByText('كيف نلعب أو نراجع لحالنا؟', { exact: true }).press('Enter');
+      await expect(auction).toContainText('بدون مال أو رهانات');
+      await expect(auction).toContainText('لا أسماء ولا تسليم ولا علامة على الجاهزية');
+      const articles = auction.getByRole('article');
+      await expect(articles).toHaveCount(3);
+      for (const [index, round] of LAB_EVIDENCE_ROUNDS.entries()) {
+        const article = articles.nth(index);
+        await expect(article).toHaveAccessibleName(round.title);
+        const toggle = article.locator('summary');
+        const answer = article.locator('details > div');
+        await expect(answer).toBeHidden();
+        expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await toggle.press('Enter');
+        await expect(toggle).toBeFocused();
+        await expect(answer).toBeVisible();
+        await expect(answer.getByRole('link')).toHaveAttribute('href', `/learn/${round.slug}#${round.anchor}`);
+        await expect(answer).toContainText('نقطة الملاحظة:');
+        await expect(answer).toContainText('نقطة الحدّ:');
+        for (let other = 0; other < 3; other++) {
+          if (other !== index) await expect(articles.nth(other).locator('details > div')).toBeHidden();
+        }
+        await toggle.press('Enter');
+        await expect(answer).toBeHidden();
+      }
+      expect(downloads).toBe(0);
+      const link = auction.getByRole('link', { name: 'نزّل بطاقة المدرب (تشمل مفتاح الإجابة)', exact: true });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const [file] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
+      expect(file.suggestedFilename()).toBe(LAB_EVIDENCE_ACTIVITY_FILENAME);
+      expect(readFileSync((await file.path())!, 'utf8')).toBe(LAB_EVIDENCE_HOST_TEXT);
+      expect(downloads).toBe(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await auction.getByRole('link', { name: 'ارجع لفهرس المختبرات' }).press('Enter');
+      await expect(page).toHaveURL('/learn#learn-local-labs');
+      await expect(page.locator('#learn-local-labs')).toBeFocused();
+    } finally {
+      await context.close();
+    }
+  });
+}

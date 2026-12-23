@@ -1,3 +1,4 @@
+import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../data/labEvidenceActivity';
 import { formatPortfolioEvidenceSheet } from '../data/productionTrack';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -469,4 +470,28 @@ test('local lab indexes only reference included authored lesson targets, not sta
   assert.equal(JSON.parse(readTextFile(personal, 'resources/availability-manifest.json')).includedLocalLabExamples.length, 1);
   assert.equal(readTextFile(personal, worksheetPath), LOCAL_LAB_LOG);
   assert.ok(readTextFile(personal, 'course/topics/python-backend-foundation/lesson.html').includes(`href="../../../${worksheetPath}"`));
+});
+
+test('the evidence-auction host card is included only when all three source examples are present', () => {
+  const all = getAllTopics();
+  const topics = LAB_EVIDENCE_ROUNDS.map(round => all.find(item => item.slug === round.slug)!);
+  const path = 'resources/local-labs/' + LAB_EVIDENCE_ACTIVITY_FILENAME;
+  const material = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics, [], [], []);
+  const personal = buildLearningExportFiles(snapshot(), topics, [], [], []);
+  for (const files of [material, personal]) {
+    assert.equal(readTextFile(files, path), LAB_EVIDENCE_HOST_TEXT);
+    assert.deepEqual(JSON.parse(readTextFile(files, 'resources/availability-manifest.json')).includedLabEvidenceHostCard,
+      { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path });
+  }
+  assert.ok(readTextFile(material, 'index.html').includes(`href="./${path}"`));
+  const partial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics.slice(1), [], [], []);
+  assert.ok(!partial.some(file => file.path === path));
+  assert.equal(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedLabEvidenceHostCard, null);
+  assert.ok(!readTextFile(partial, 'index.html').includes(path));
+  for (const round of LAB_EVIDENCE_ROUNDS) {
+    const topic = all.find(item => item.slug === round.slug)!;
+    assert.equal(String(topic.number), round.number);
+    assert.ok(topic.htmlContent.includes(`id="${round.anchor}"`));
+  }
+  assert.ok(LAB_EVIDENCE_HOST_TEXT.indexOf('## مفتاح المدرب') > LAB_EVIDENCE_HOST_TEXT.indexOf(LAB_EVIDENCE_ROUNDS[2].question));
 });
