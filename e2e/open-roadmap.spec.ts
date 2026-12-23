@@ -29,6 +29,41 @@ test('the full reader links to its exact roadmap group rather than the start of 
   }
 });
 
+test('readers can land on the exact lesson card without scripts, not reopen the lesson', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    for (const [slug, group] of [
+      ['project-idea-mvp', '01'],
+      ['react-components-state', '11'],
+      ['project-portfolio-entry', '19'],
+    ]) {
+      await page.goto(`/learn/${slug}`);
+      const map = page.getByRole('region', { name: 'موقع الدرس في خارطة المشروع' });
+      const entry = map.getByRole('link', { name: 'اذهب لبطاقة هذا الدرس في الخارطة', exact: true });
+      const anchor = `project-group-${group}-lesson-${slug}`;
+      await expect(entry).toHaveAttribute('href', `/start#${anchor}`);
+      await expect(entry).toHaveAccessibleDescription(/يحتاج اتصالًا بالإنترنت/);
+      expect((await entry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await entry.press('Enter');
+      await expect(page).toHaveURL(`/start#${anchor}`);
+      const cardLink = page.locator(`#${anchor}`);
+      await expect(cardLink).toHaveCount(1);
+      await expect(cardLink).toBeFocused();
+      await expect(cardLink).toBeInViewport();
+      await expect(cardLink).toHaveAttribute('href', `/learn/${slug}`);
+      await expect.poll(() => cardLink.evaluate(el => el.getBoundingClientRect().top >=
+        (document.querySelector('.site-header-main')?.getBoundingClientRect().bottom ?? 0)
+      )).toBe(true);
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await cardLink.press('Enter');
+      await expect(page).toHaveURL(`/learn/${slug}`);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('the project map index jumps to real groups and returns by keyboard without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
