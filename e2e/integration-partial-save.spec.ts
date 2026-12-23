@@ -852,3 +852,31 @@ test('the save example validates a whitespace-only title after applying the expl
     await context.close();
   }
 });
+
+
+test('receipt of a save cancellation request is not evidence of final cancellation', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/14#integration-cancellation-accepted');
+    const example = page.getByRole('region', { name: 'وصل طلب الإلغاء. هل الحفظ انلغى فعلًا؟', exact: true });
+    await expect(example.getByRole('heading')).toBeFocused();
+    await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['REQ-41', 'HW-41']);
+    await expect(example).toContainText('الإلغاء قيد المعالجة');
+    await expect(example).toContainText('الإلغاء لم يُطبّق لأن الحفظ سبق واكتمل');
+    await expect(example).toContainText('فشل الإلغاء ونجاح الحفظ كنتيجتين منفصلتين');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق نتيجة طلب الإلغاء' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const worksheet = page.locator('#integration-review-template');
+    await expect(worksheet).toBeFocused();
+    const panel = worksheet.locator('..');
+    if (await panel.getAttribute('open') === null) await worksheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا استلمت الخدمة طلب إلغاء الحفظ: .*ردّ الاستلام.*نتيجة الإلغاء النهائية أو غير مؤكّدة/);
+    await expect(blank).not.toHaveValue(/REQ-41|HW-41/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
