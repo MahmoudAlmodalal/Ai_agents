@@ -957,6 +957,14 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             >
               امسح البحث واعرض القائمة
             </button>
+            <button type="button"
+              onClick={() => {
+                searchInput.current?.focus({ preventScroll: true });
+                searchInput.current?.scrollIntoView({ block: 'center', behavior: 'instant' });
+              }}
+              className="ms-2 mt-3 min-h-[44px] rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+              عدّل البحث بدون مسحه
+            </button>
             {exactUnsavedCatalogLesson && (
               <div className="mt-3 rounded-xl border border-[var(--border-color)] p-3 text-start text-sm leading-7">
                 <p>في فهرس الدورة: درس <bdi dir="ltr">{exactUnsavedCatalogLesson[1].number}</bdi>، <bdi dir="auto" className="font-bold">{exactUnsavedCatalogLesson[1].title}</bdi>. ما إله نسخة محفوظة في هذا المتصفح.</p>
