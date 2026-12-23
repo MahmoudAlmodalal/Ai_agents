@@ -451,6 +451,18 @@ export function ReleaseDecisionPractice() {
           <div><dt>لو جرّبنا ودخلنا بحساب طالب؟</dt><dd>إذا الطالب المصرّح بإضافة واجب لقائمته استلم <bdi dir="ltr">403</bdi> وما انحفظ الواجب، الفحص فشل لهذا الدور. ما تخلط بين رفض متوقّع في اختبار صلاحيات ورفض عملية مسموحة حسب المتطلب.</dd></div>
           <div><dt>القرار</dt><dd>خلّي قرار الإصدار معلّق إذا رحلة الطالب ما انجرّبت. إذا انجرّبت وفشلت، أوقف النشر وراجع قاعدة الصلاحيات؛ لا تعطِ الطالب دور المشرف عشان يمرّ الاختبار. سجّل الدور المتوقع والنتيجة الفعلية لكل حساب اختبار.</dd></div>
         </dl>
+        <section className={styles.traceTakeaways} aria-labelledby="release-account-report-scope">
+          <h3 id="release-account-report-scope" tabIndex={-1} className={styles.jumpTarget}>الطالب شايف واجبه فقط. هل تقريره كمان محصور بحسابه؟</h3>
+          <p><strong>مثال افتراضي مستقل:</strong> في بيئة اختبار معزولة حسابان اصطناعيان بنفس دور الطالب. شرط المثال إن كل حساب يشوف ويصدّر واجباته وحدها. طالب «أ» عنده <bdi dir="ltr"><code>HW-A</code></bdi> وطالب «ب» عنده <bdi dir="ltr"><code>HW-B</code></bdi>، وكل قائمة على الشاشة عرضت سجل حسابها الصحيح.</p>
+          <dl className={styles.concepts}>
+            <div><dt>فحص القائمة</dt><dd>طابق التوقّع لكل حساب في المثال.</dd></div>
+            <div><dt>فحص ملف التصدير</dt><dd>طالب «ب» أنشأ تقريرًا من الواجهة المسموح له فيها. الملف الذي فتحه فيه صفّ واحد، لكن معرّفه <bdi dir="ltr"><code>HW-A</code></bdi> بدل <bdi dir="ltr"><code>HW-B</code></bdi>. العدد صحيح، لكن نطاق البيانات في التصدير خالف الشرط. تقرير طالب «أ» لم يُفحص.</dd></div>
+            <div><dt>قرار الإصدار</dt><dd>أوقف إصدار هذا المسار إلى أن تُراجع قاعدة عزل بيانات الحساب في التصدير. نجاح القائمة لا يكفي، حتى لو نجح الحفظ لنفس الدور في فحص منفصل. ما نستنتج من الملف إن الطالب يقدر يعدّل واجبًا ثانيًا؛ هذا فحص مستقل لم يُنفّذ.</dd></div>
+          </dl>
+          <p>في اختبار مشروعك، جهّز بيانات اصطناعية مميزة لكل حساب اختبار مصرح به. حدّد مجموعة المعرّفات المتوقعة لكل حساب قبل التشغيل، ثم قارن القائمة والملف لكل واحد مع مجموعته. لا تستخدم سجلات طلاب حقيقيين أو توسّع صلاحية الحساب لتجاوز الفحص. هاي حالة تعليمية، ما شغّلنا خدمة تصدير أو قرأنا بيانات حسابات حقيقية.</p>
+          <a href={`#${RELEASE_WORKSHEET_ID}`} className={styles.secondary}>افتح قالب توثيق نطاق بيانات الحساب</a>
+          <a href="/learn/auth-permissions" className={`${styles.secondary} ms-2`}>راجع درس المصادقة والصلاحيات</a>
+        </section>
         <ReleaseExampleReturn caseId="release-student-role" />
       </details>
       <details className={styles.releaseAnswer}>
@@ -699,6 +711,7 @@ export function ReleaseDecisionPractice() {
           <a href="#release-reviewer-preview-access" className={styles.secondary}>راجع مثال وصول المراجع للمعاينة</a>
           <a href={`#${RELEASE_FLAG_EXAMPLE_ID}`} className={styles.secondary}>راجع مثال الدور وإعداد التفعيل</a>
           <a href="#release-cohort-expansion" className={styles.secondary}>راجع مثال قرار توسيع التجربة</a>
+          <a href="#release-account-report-scope" className={styles.secondary}>راجع مثال نطاق بيانات الحساب في التصدير</a>
         </div>
       </details>
     </section>

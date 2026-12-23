@@ -1278,3 +1278,47 @@ test('the release worksheet links to expected and observed export order without 
     await context.close();
   }
 });
+
+for (const javaScriptEnabled of [true, false]) {
+  test(`correct account lists do not establish export data isolation (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled, viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      await page.goto('/learn/production/18#release-student-role');
+      const summary = page.locator('#release-student-role');
+      if (!(await summary.locator('..').evaluate(node => (node as HTMLDetailsElement).open))) await summary.press('Enter');
+      const example = summary.locator('..').getByRole('region', { name: 'الطالب شايف واجبه فقط. هل تقريره كمان محصور بحسابه؟' });
+      await expect(example.locator('bdi[dir="ltr"]')).toHaveText(['HW-A', 'HW-B', 'HW-A', 'HW-B']);
+      await expect(example).toContainText('طابق التوقّع لكل حساب');
+      await expect(example).toContainText('نطاق البيانات في التصدير خالف الشرط');
+      await expect(example).toContainText('تقرير طالب «أ» لم يُفحص');
+      await expect(example).toContainText('أوقف إصدار هذا المسار');
+      await expect(example).toContainText('ما نستنتج من الملف إن الطالب يقدر يعدّل واجبًا ثانيًا');
+      const link = example.getByRole('link', { name: 'افتح قالب توثيق نطاق بيانات الحساب' });
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await link.press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-decision-worksheet');
+      const worksheet = page.locator('#release-decision-worksheet');
+      const panel = worksheet.locator('..');
+      if (!(await panel.evaluate(node => (node as HTMLDetailsElement).open))) await worksheet.press('Enter');
+      const field = panel.getByRole('textbox', { name: 'قالب Markdown' });
+      await expect(field).toHaveValue(/إذا كان الوصول محدودًا بملكية الحساب: .*مجموعة معرّفات كل حساب قبل الفحص.*ما ظهر في القائمة والملف لكل واحد وما لم يُفحص/);
+      await expect(field).not.toHaveValue(/HW-A|HW-B|نطاق البيانات في التصدير خالف الشرط/);
+      const blank = await field.inputValue();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('link', { name: 'تنزيل القالب: release-checklist.md' }).press('Enter'),
+      ]);
+      const chunks: Uint8Array[] = [];
+      for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+      expect(Buffer.concat(chunks).toString('utf8')).toBe(blank);
+      await panel.getByRole('link', { name: 'راجع مثال نطاق بيانات الحساب في التصدير' }).press('Enter');
+      await expect(page).toHaveURL('/learn/production/18#release-account-report-scope');
+      await expect(example.getByRole('heading')).toBeFocused();
+      await expect(example.getByRole('heading')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    } finally {
+      await context.close();
+    }
+  });
+}
