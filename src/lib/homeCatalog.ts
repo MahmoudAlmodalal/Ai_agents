@@ -1,5 +1,5 @@
 import type { TopicItem } from '@/src/types/topic';
-import { stripHtml } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, stripHtml } from '@/src/utils/searchUtils';
 
 export const HOME_TOPIC_SEARCH_ID = 'catalog-topic-search';
 
@@ -21,5 +21,26 @@ export function toHomeCatalogTopic(topic: TopicItem): HomeCatalogTopic {
     id, number, slug, title, subtitle, category, categoryName, stageTag, summary, goal, outputs,
     tags, contentTypes, diagramCount, promptCount, codeSnippetCount, checklistCount,
     readingTimeMinutes, checklist, publicationStatus, searchBody: stripHtml(topic.htmlContent),
+  };
+}
+
+
+/** Allocate no normalized body index until the first textual query.
+ * The mounted catalog's immutable authored topics keep that index across clears,
+ * number lookups, and filter changes; a new topic list gets its own index.
+ */
+export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[]) {
+  let index: Map<string, ReturnType<typeof buildTopicSearchFields>> | undefined;
+  return () => {
+    if (!index) {
+      index = new Map(topics.map(topic => [
+        topic.id,
+        buildTopicSearchFields([
+          topic.title, topic.subtitle, topic.slug, topic.stageTag, topic.summary,
+          topic.tags.join(' '), topic.searchBody,
+        ]),
+      ]));
+    }
+    return index;
   };
 }

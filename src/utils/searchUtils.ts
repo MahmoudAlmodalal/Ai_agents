@@ -19,11 +19,15 @@ export function normalizeArabic(text: string): string {
     .trim();
 }
 
-export function normalizeTechnicalSearch(value: string) {
-  return normalizeArabic(value)
+function technicalFromNormalized(value: string) {
+  return value
     .replace(/\b(?:[a-z]\.)+[a-z]\b\.?/g, acronym => acronym.replace(/\./g, ''))
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
+}
+
+export function normalizeTechnicalSearch(value: string) {
+  return technicalFromNormalized(normalizeArabic(value));
 }
 
 export function normalizeTopicNumber(value: string) {
@@ -48,14 +52,22 @@ export function parseProductionLectureNumber(query: string): string | null {
 }
 
 export function buildTopicSearchFields(fields: readonly string[]) {
-  return fields.map(field => ({ raw: normalizeArabic(field), technical: normalizeTechnicalSearch(field) }));
+  return fields.map(field => {
+    const raw = normalizeArabic(field);
+    return { raw, technical: technicalFromNormalized(raw) };
+  });
+}
+
+/** A query is normalized once, even when matching many lessons. */
+export function compileTopicMatcher(query: string) {
+  const raw = normalizeArabic(query);
+  const technical = technicalFromNormalized(raw);
+  return (fields: ReturnType<typeof buildTopicSearchFields>) => !raw ||
+    fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
 }
 
 export function topicMatches(query: string, fields: ReturnType<typeof buildTopicSearchFields>) {
-  const raw = normalizeArabic(query);
-  if (!raw) return true;
-  const technical = normalizeTechnicalSearch(query);
-  return fields.some(field => field.raw.includes(raw) || Boolean(technical && field.technical.includes(technical)));
+  return compileTopicMatcher(query)(fields);
 }
 
 const filenameWrappers = [

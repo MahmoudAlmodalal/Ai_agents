@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
-import type { HomeCatalogTopic } from '@/src/lib/homeCatalog';
+import { createHomeSearchIndex, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
 
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
@@ -16,7 +16,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches, topicMatches } from '@/src/utils/searchUtils.ts';
+import { compileTopicMatcher, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -320,17 +320,10 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
   const hasTextSearch = hasSearchQuery && requestedLesson === null && !requestedProductionLecture;
-  // Prepare search fields only when the learner searches, not on the initial home page.
-  const searchableTopics = React.useMemo(() => {
-    if (!hasTextSearch) return null;
-    return new Map(TOPICS.map(topic => [
-      topic.id,
-      buildTopicSearchFields([
-        topic.title, topic.subtitle, topic.slug, topic.stageTag, topic.summary,
-        topic.tags.join(' '), topic.searchBody,
-      ]),
-    ]));
-  }, [hasTextSearch, TOPICS]);
+  // Prepare search fields only when the learner first searches, and keep the
+  // same local index for subsequent searches, even after clearing the input.
+  const getSearchIndex = React.useMemo(() => createHomeSearchIndex(TOPICS), [TOPICS]);
+  const searchableTopics = hasTextSearch ? getSearchIndex() : null;
 
   const markdownFilename = hasTextSearch ? normalizePastedFilename(searchQuery) : null;
   const matchingOutputs = React.useMemo(() => {
@@ -345,11 +338,12 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   }, [TOPICS, markdownFilename]);
 
   const searchMatches = React.useMemo(() => {
+    const matchesQuery = compileTopicMatcher(searchQuery);
     const matches = TOPICS.filter((topic) => {
       if (requestedProductionLecture) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
       const searchFields = searchableTopics?.get(topic.id);
-      return matchingOutputs.has(topic.id) || !searchFields || topicMatches(searchQuery, searchFields);
+      return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
     });
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;

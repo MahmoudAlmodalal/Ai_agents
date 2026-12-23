@@ -1058,6 +1058,17 @@ test.describe('production offline bundles', () => {
     const numbered = fresh.locator('#topics article.topic-card h3 a');
     await expect(numbered).toHaveCount(1);
     await expect(numbered).toHaveAttribute('href', '/learn/react-components-state');
+    // Leave text-search mode, then reopen it without network or HTTP cache.
+    const input = fresh.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+    await input.fill('');
+    await expect(fresh.locator('#topics article.topic-card h3 a').first()).toHaveAttribute('href', '/learn/project-idea-mvp');
+    await input.fill('QA-07');
+    await expect(numbered).toHaveCount(1);
+    await expect(numbered).toHaveAttribute('href', '/learn/integrated-project-qa');
+    await input.fill('');
+    await input.fill('TOKEN_UNDECIDED');
+    await expect(numbered).toHaveCount(1);
+    await expect(numbered).toHaveAttribute('href', '/learn/agent-skills');
   });
 
   test('the saved AI Studio lesson separates JSON syntax from missing category references', async ({ page, context }) => {

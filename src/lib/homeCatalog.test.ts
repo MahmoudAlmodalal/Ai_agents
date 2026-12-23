@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from './topicRegistry';
-import { toHomeCatalogTopic } from './homeCatalog';
-import { buildTopicSearchFields, stripHtml, topicMatches } from '@/src/utils/searchUtils';
+import { createHomeSearchIndex, toHomeCatalogTopic } from './homeCatalog';
+import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches } from '@/src/utils/searchUtils';
 
 test('the home projection keeps exact searchable and reading-aloud text without carrying authored HTML', () => {
   const topics = getAllTopics();
@@ -23,5 +23,43 @@ test('the home projection keeps exact searchable and reading-aloud text without 
         topic.title, topic.subtitle, topic.slug, topic.stageTag, topic.summary, topic.tags.join(' '), body(topic),
       ]))).map(topic => topic.slug);
     assert.deepEqual(matches(topic => toHomeCatalogTopic(topic).searchBody), matches(topic => stripHtml(topic.htmlContent)));
+  }
+});
+
+test('the home search index is lazy, reused across clears, and belongs only to its topic list', () => {
+  const original = toHomeCatalogTopic(getAllTopics()[0]);
+  let bodyReads = 0;
+  const item = { ...original, get searchBody() { bodyReads += 1; return 'isolated body marker'; } };
+  const getIndex = createHomeSearchIndex([item]);
+  assert.equal(bodyReads, 0);
+  const first = getIndex();
+  assert.equal(bodyReads, 1);
+  assert.equal(compileTopicMatcher('body marker')(first.get(item.id)!), true);
+  assert.equal(getIndex(), first);
+  assert.equal(bodyReads, 1);
+
+  const replacement = createHomeSearchIndex([{ ...original, searchBody: 'another edition' }])();
+  assert.notEqual(first, replacement);
+  assert.equal(compileTopicMatcher('body marker')(replacement.get(item.id)!), false);
+  assert.equal(compileTopicMatcher('another edition')(replacement.get(item.id)!), true);
+});
+
+test('the compiled local index preserves original raw and technical matches for the entire catalog', () => {
+  const topics = getAllTopics().map(toHomeCatalogTopic);
+  const index = createHomeSearchIndex(topics)();
+  // The earlier comparison normalized each field and each query separately.
+  const legacyTechnical = (value: string) => normalizeArabic(value)
+    .replace(/\b(?:[a-z]\.)+[a-z]\b\.?/g, acronym => acronym.replace(/\./g, ''))
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  for (const query of ['TOKEN_UNDECIDED', 'QA-07', 'E.R.D.', 'مشكلة تخمة المهارات', '«docs/SRS.MD»،',
+    'use-case-diagram', 'لا يوجد شيء مطلقا', 'rollback', 'MCP', 'API', '  ', '--', 'أَسئلة']) {
+    const raw = normalizeArabic(query);
+    const tech = legacyTechnical(query);
+    const expected = topics.filter(topic => !raw || [
+      topic.title, topic.subtitle, topic.slug, topic.stageTag, topic.summary, topic.tags.join(' '), topic.searchBody,
+    ].some(field => normalizeArabic(field).includes(raw) || Boolean(tech && legacyTechnical(field).includes(tech))))
+      .map(topic => topic.slug);
+    const matches = compileTopicMatcher(query);
+    assert.deepEqual(topics.filter(topic => matches(index.get(topic.id)!)).map(topic => topic.slug), expected);
   }
 });
