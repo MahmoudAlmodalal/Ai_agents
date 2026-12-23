@@ -313,7 +313,7 @@ export default function ModelsPage() {
     <section aria-labelledby="model-comparison-title" className="mt-6 min-w-0 rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4 sm:p-6">
       <h2 id="model-comparison-title" tabIndex={-1} className="scroll-mt-28 rounded-md text-xl font-black text-[var(--text-main)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جدول المقارنة الكامل ({MODELS.length} موديلات)</h2>
       <p id="model-comparison-scope" className="mt-2 text-sm leading-7 text-[var(--text-muted)]">هذا جدول مرجعي، مش قياس مستقل ولا قائمة بالتوفّر لحسابك اليوم. قبل اختيار إصدار أو الدفع، افحص صفحته الرسمية وجرّبه على مهمّتك.</p>
-      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">مرّر الجدول يمينًا أو يسارًا لقراءة الأعمدة. اسم الموديل بيضل ظاهر جنب النتائج. بالكيبورد، ركّز الجدول وحرّكه بالأسهم. الضغط على اسم الموديل بيفتح مرجع المزوّد بتبويب جديد.</p>
+      <p id="model-comparison-help" className="mb-3 mt-2 text-xs leading-6 text-[var(--text-muted)]">مرّر الجدول يمينًا أو يسارًا لقراءة الأعمدة. اسم الموديل بيضل ظاهر جنب النتائج. بالكيبورد، ركّز الجدول وحرّكه بالأسهم. الضغط على اسم الموديل بيفتح مرجع المزوّد بتبويب جديد. رابط «افتح البطاقة» بيعرض نفس القيم عموديًا في هاي الصفحة.</p>
       <div role="region" tabIndex={0} aria-label="جدول الموديلات قابل للتمرير" aria-describedby="model-comparison-scope model-comparison-help" className="max-w-full overflow-x-auto rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
       <table aria-labelledby="model-comparison-title" className="w-full min-w-[760px] text-xs leading-6">
         <thead><tr className="border-b border-[var(--border-color)] text-[var(--text-muted)]">
@@ -327,6 +327,8 @@ export default function ModelsPage() {
             </a>
             <span className="block font-mono text-[10px] font-normal text-[var(--text-muted)]" dir="ltr">{m.model}</span>
             {m.retired && <span className="block text-xs font-bold text-[var(--text-muted)]">إصدار قديم</span>}
+            <a id={`model-row-card-${m.slug}`} href={`#model-card-heading-${m.slug}`} aria-label={`افتح بطاقة ${m.modelAr}`}
+              className="inline-flex min-h-[44px] scroll-mt-28 items-center rounded px-1 text-xs font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--focus-ring)]">افتح البطاقة</a>
           </th>
           <td className="p-2 text-[var(--text-muted)]" dir="ltr">{m.vendor}</td>
           <td className="p-2 text-[var(--text-muted)]">{m.contextAr}</td>
@@ -345,7 +347,7 @@ export default function ModelsPage() {
       <p className="mt-2 text-sm leading-7 text-[var(--text-muted)]">في كل بطاقة نفس القيم المرجعية اللي بالجدول. افتح التفاصيل لقراءة الحقول عموديًا. القيم مش قياس جديد ولا تأكيد إن الإصدار أو السعر متاح لحسابك.</p>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {MODELS.map(m => <article key={m.slug} aria-labelledby={`model-card-${m.slug}`} className="min-w-0 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5">
-          <h3 className="font-black text-[var(--text-main)] [overflow-wrap:anywhere]">
+          <h3 id={`model-card-heading-${m.slug}`} tabIndex={-1} className="scroll-mt-28 rounded font-black text-[var(--text-main)] [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
             <bdi id={`model-card-${m.slug}`} dir="auto">{m.modelAr}</bdi>
             <span className="mt-1 block text-xs font-normal text-[var(--text-muted)]"><bdi dir="ltr" className="font-mono">{m.model}</bdi></span>
           </h3>
@@ -372,6 +374,8 @@ export default function ModelsPage() {
           </details>
           <a href={m.officialUrl} target="_blank" rel="noreferrer" aria-label={`مرجع المزوّد: ${m.modelAr} (يفتح في تبويب جديد)`}
             className="mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">مرجع المزوّد <span aria-hidden="true" className="ms-1">↗</span></a>
+          <a href={`#model-row-card-${m.slug}`} aria-label={`ارجع لصف ${m.modelAr} بالجدول`}
+            className="ms-2 mt-2 inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لنفس الصف</a>
         </article>)}
       </div>
       <a href="#model-comparison-title" className="mt-3 inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">ارجع لجدول المقارنة بين الموديلات</a>

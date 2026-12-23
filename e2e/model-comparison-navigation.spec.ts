@@ -24,7 +24,7 @@ for (const javaScriptEnabled of [true, false]) {
       const left = await comparison.evaluate(el => el.scrollLeft);
       await page.keyboard.press('ArrowLeft');
       await expect.poll(() => comparison.evaluate(el => el.scrollLeft)).not.toBe(left);
-      const providerLinks = comparison.getByRole('link');
+      const providerLinks = comparison.getByRole('link', { name: /مرجع المزوّد، يفتح في تبويب جديد/ });
       await expect(providerLinks).toHaveCount(MODELS.length);
       await page.keyboard.press('Tab');
       await expect(providerLinks.first()).toBeFocused();
@@ -37,6 +37,19 @@ for (const javaScriptEnabled of [true, false]) {
         expect(size.height).toBeGreaterThanOrEqual(44);
         expect(size.width).toBeGreaterThanOrEqual(44);
         if (model.retired) await expect(provider.locator('xpath=..').getByText('إصدار قديم', { exact: true })).toBeVisible();
+        const cardJump = comparison.getByRole('link', { name: `افتح بطاقة ${model.modelAr}`, exact: true });
+        expect((await cardJump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await cardJump.press('Enter');
+        await expect(page).toHaveURL(`/models#model-card-heading-${model.slug}`);
+        const card = page.getByRole('article', { name: model.modelAr, exact: true });
+        await expect(card.getByRole('heading')).toBeFocused();
+        await expect(card.getByRole('heading')).toBeInViewport();
+        const returnToRow = card.getByRole('link', { name: `ارجع لصف ${model.modelAr} بالجدول`, exact: true });
+        expect((await returnToRow.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await returnToRow.press('Enter');
+        await expect(page).toHaveURL(`/models#model-row-card-${model.slug}`);
+        await expect(cardJump).toBeFocused();
+        await expect(cardJump).toBeInViewport();
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 
