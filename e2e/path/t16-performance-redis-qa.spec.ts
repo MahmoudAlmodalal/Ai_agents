@@ -67,7 +67,7 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     await expect(article).toContainText('TTL والإبطال');
     await expect(article).toContainText('docs/REDIS_DECISION.md');
 
-    const codeBlock = article.locator('#topic-48-redis .code-container');
+    const codeBlock = article.locator('#topic-48-redis .code-container').filter({ hasText: 'قالب قرار قابل للنسخ' });
     await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     const copyButton = codeBlock.getByRole('button', { name: 'نسخ قالب قرار Redis' });
     await copyButton.click();
@@ -191,3 +191,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('cache-aside lab compares a fixed expiry with successful invalidation and no actual Redis dependency', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/redis-optional-infrastructure#cache-aside-clock-local-lab');
+  const heading = page.locator('#cache-aside-clock-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('عند 60 بالضبط الاسم الجديد');
+  await expect(lab).toContainText('الإصابة لا تمدّد TTL هنا');
+  await expect(lab).toContainText('مش فشل شبكة مرصود');
+  await expect(lab).toContainText('العدّ لا يقيس زمن الأداء');
+  const code = lab.locator('pre code');
+  const source = (await code.textContent())!;
+  expect(source).toContain('now < entry[1]');
+  expect(source).toContain('assert at60 == ("Camera and lenses", "miss", 2)');
+  expect(source).toContain('assert after_clear == ("Camera and lenses", "miss", 3)');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر المخبأ بساعة تدريبية' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

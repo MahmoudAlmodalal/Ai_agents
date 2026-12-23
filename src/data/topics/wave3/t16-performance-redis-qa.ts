@@ -206,6 +206,71 @@ export const topic48RedisHtml = `
     <p class="leading-7 text-[var(--text-muted)]"><strong class="text-[var(--text-main)]">جرّب الحالتين:</strong> في بيئة اختبار، تحقّق من الاسم الذي تعرضه الصفحة عند نجاح الإبطال وعند فشله. افحص أيضًا قراءة متزامنة قد تعيد تخزين الاسم القديم بعد الحذف. مدة الصلاحية تحدّ من عمر النسخة منذ تخزينها، ولا تضمن أن كل قراءة تعكس آخر تعديل. إذا تعذّر الاتصال بالمخبأ في هذا السيناريو، اقرأ من المصدر بمهلة وحدود حمل مناسبة؛ لا تتعامل مع بيانات الصلاحيات أو قرار الحجز كاسم فئة يمكن أن يتأخر.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="cache-aside-clock-local-lab">
+    <h4 id="cache-aside-clock-local-lab" class="text-lg font-black">مختبر cache-aside: قراءة قبل انتهاء الصلاحية وعند الحدّ</h4>
+    <p class="mt-2 leading-7">بدل انتظار دقيقة أو تشغيل Redis، خلّينا نمثّل مصدر اسم فئة عامة ومخبأ بقاموسين في الذاكرة. نمرّر وقتًا تدريبيًا بالثواني ونقارن حالتين منفصلتين: إبطال المفتاح بعد حفظ الاسم عند الثانية 20، وتجاوز الإبطال عمدًا. لا نغيّر ساعة الجهاز أو نستخدم بيانات حقيقية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كانت مدة الصلاحية 60 ثانية من آخر ملء، هل القراءة عند الثانية 59 تجد النسخة القديمة عند تجاهل الإبطال؟ وماذا يحدث بالضبط عند الثانية 60؟ وهل الإصابة عند 59 تمدّد الصلاحية في هذا التصميم؟</p>
+    <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>cache_clock_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python cache_clock_lab.py</code></bdi> (Python 3.11 أو أحدث، بدون <code dir="ltr">-O</code>). الكود لا يتصل بقاعدة أو شبكة ولا يحتاج حزمًا إضافية. اقرأ المخرجات؛ العمود الأخير عدد قراءات المصدر حتى تلك اللحظة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · cache_clock_lab.py · simulated clock</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المخبأ بساعة تدريبية">نسخ</button></div>
+      <pre class="code-content"><code>def trial(invalidate):
+    source = {"category": "Camera"}
+    cache = {}
+    source_reads = 0
+    ttl = 60
+
+    def read(now):
+        nonlocal source_reads
+        entry = cache.get("category")
+        if entry is not None and now &lt; entry[1]:
+            return entry[0], "hit", source_reads
+        source_reads += 1
+        value = source["category"]
+        cache["category"] = (value, now + ttl)
+        return value, "miss", source_reads
+
+    first = read(0)
+    # At t=20, update the source first.
+    source["category"] = "Camera and lenses"
+    if invalidate:
+        cache.pop("category", None)
+
+    at25 = read(25)
+    at59 = read(59)
+    at60 = read(60)
+    print("Invalidation:", invalidate)
+    for now, result in [(0, first), (25, at25),
+                        (59, at59), (60, at60)]:
+        print(now, *result)
+
+    assert first == ("Camera", "miss", 1)
+    if invalidate:
+        assert at25 == ("Camera and lenses", "miss", 2)
+        assert at59 == at60 == ("Camera and lenses", "hit", 2)
+    else:
+        assert at25 == at59 == ("Camera", "hit", 1)
+        assert at60 == ("Camera and lenses", "miss", 2)
+
+    # Clear only the training cache, not the source.
+    cache.clear()
+    assert source["category"] == "Camera and lenses"
+    after_clear = read(61)
+    assert after_clear == ("Camera and lenses", "miss", 3)
+    print(61, *after_clear)
+
+trial(True)
+trial(False)</code></pre>
+    </div>
+    <div class="grid gap-2 sm:grid-cols-2 mt-3 text-sm leading-7">
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">الإبطال بعد الحفظ</strong> عند 25 نحصل على الاسم الجديد (miss) وتنتهي صلاحيته عند 85. عند 59 و60 الاسم الجديد (hit).</div>
+      <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">تجاوز الإبطال</strong> عند 25 و59 الاسم القديم (hit)، وعند 60 بالضبط الاسم الجديد (miss). الإصابة لا تمدّد TTL هنا.</div>
+    </div>
+    <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> هادي النتائج المتوقعة من الساعة التدريبية. في الحالتين، مسح المخبأ التدريبي بعد قراءة الثانية 60 يبقي المصدر الجديد؛ قراءة 61 تجلبه وتزيد عدّ القراءات إلى 3. قارن القيم وحالة hit/miss والعدّ مع تشغيلك الفعلي؛ إذا ما شغّلت المثال اكتب «لم يُنفّذ».</p>
+    <p class="mt-2 leading-7">تجاوز الإبطال في الكود مش فشل شبكة مرصود. ما اختبرنا Redis الحقيقي أو التزامن أو الإبطال المتأخر أو تحمّل ضغط القراءة بعد فقد المخبأ. العدّ لا يقيس زمن الأداء، والحدّ 60 قرار تدريبي مش ضمان حداثة لكل تصميم. لو حاجتك قراءة فورية للصلاحيات أو معاملة حجز، لا تعتمد على هاد النموذج كسياسة اتساق.</p>
+    <a href="#redis-stale-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لتسلسل الاسم القديم والإبطال</a>
+    <!-- reader-example-return:cache-aside-clock-local-lab -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>إن اخترت مهمة خلفية: وثّق سلوك التسليم</h3>
     <p>حدّد ما يجب أن يحدث داخل طلب المستخدم وما يمكن تأجيله، ومعرّف المهمة وحالاتها، وسياسة إعادة المحاولة، والتعامل مع التكرار (idempotency)، ومراقبة الأعمال العالقة والفشل. لا تعرض للمستخدم نجاح إرسال أو تنفيذ قبل أن يضمن عقد المنتج معنى «تم القبول» و«اكتمل التنفيذ». لا تضع العمل المطلوب لصحة المعاملة بعد الاستجابة لمجرد تقصير زمنها.</p>

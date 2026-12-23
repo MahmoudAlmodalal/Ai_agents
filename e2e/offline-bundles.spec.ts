@@ -1836,6 +1836,10 @@ test.describe('production offline bundles', () => {
     await expect(example.getByRole('listitem')).toHaveCount(3);
     await expect(example).toContainText('قد ترجع الزيارة «معدات التصوير» رغم نجاح الحفظ');
     await expect(example).toContainText('لا تضمن أن كل قراءة تعكس آخر تعديل');
+    const lab = fresh.locator('#cache-aside-clock-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('assert at60 == ("Camera and lenses", "miss", 2)');
+    await expect(lab).toContainText('ما اختبرنا Redis الحقيقي أو التزامن');
+    await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
     await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
