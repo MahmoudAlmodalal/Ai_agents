@@ -337,3 +337,42 @@ test('narrowing an open desktop navigation menu closes it and focuses the mobile
   await expect(desktop).toHaveAttribute('aria-expanded', 'false');
   await expect(menu).toBeHidden();
 });
+
+for (const width of [320, 1280]) {
+  test(`course navigation marks the most specific location once at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [path, current, kind] of [
+      ['/learn/production/18', '/learn/production', 'location'],
+      ['/learn/diagram-lab', '/learn/diagram-lab', 'page'],
+      ['/learn/react-components-state', '/learn', 'location'],
+      ['/start#project-path', '/start', 'page'],
+    ]) {
+      await page.goto(path);
+      const trigger = page.getByRole('button', { name: width === 320 ? 'فتح قائمة التنقل الرئيسية' : 'عرض المزيد من أقسام Ai_agents' });
+      await expect(trigger).toBeEnabled();
+      await trigger.press('Enter');
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      const menu = width === 320 ? page.locator('#mobile-nav-drawer') : page.getByRole('banner');
+      const active = menu.locator('a[aria-current]:visible');
+      await expect(active).toHaveCount(1);
+      await expect(active).toHaveAttribute('href', current);
+      await expect(active).toHaveAttribute('aria-current', kind);
+    }
+  });
+}
+
+test('the scriptless course navigation marks the production section for nested lessons', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/18');
+    await page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true }).press('Enter');
+    const links = page.getByRole('navigation', { name: 'أقسام الموقع دون JavaScript' });
+    await expect(links.locator('a[aria-current]')).toHaveCount(1);
+    await expect(links.locator('a[aria-current="location"]')).toHaveAttribute('href', '/learn/production');
+    await expect(links.locator('a[href="/learn"]')).not.toHaveAttribute('aria-current', /./);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});

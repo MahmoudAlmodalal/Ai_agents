@@ -91,17 +91,15 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
   const primaryItems = navItems.filter((item) => item.isPrimary);
   const secondaryItems = navItems.filter((item) => !item.isPrimary);
 
-  // Check active route
-  const isRouteActive = useCallback(
-    (href: string) => {
-      if (href === '/') {
-        return pathname === '/';
-      }
-      return pathname === href || pathname.startsWith(`${href}/`);
-    },
-    [pathname]
-  );
-
+  // Pick the most specific navigation branch. Fragment links are shortcuts
+  // inside an existing page, not another current page in the menu.
+  const currentHref = navItems.reduce<string | undefined>((best, { href }) => {
+    const matches = !href.includes('#') && (pathname === href ||
+      (href !== '/' && pathname?.startsWith(`${href}/`)));
+    return matches && (!best || best.length < href.length) ? href : best;
+  }, undefined);
+  const isRouteActive = (href: string) => href === currentHref;
+  const currentKind = pathname === currentHref ? 'page' : 'location';
   const isMoreActive = secondaryItems.some((item) => isRouteActive(item.href));
 
   // Initialize theme from localStorage or system preference
@@ -311,7 +309,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                   <Link prefetch={prefetchNavigation}
                     key={item.href}
                     href={item.href}
-                    aria-current={active ? 'page' : undefined}
+                    aria-current={active ? currentKind : undefined}
                     className={`relative min-h-[44px] px-2.5 xl:px-3 py-1.5 rounded-lg text-xs xl:text-sm font-bold transition-all flex items-center gap-1.5 select-none whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                       active
                         ? 'bg-[var(--primary-light)] text-[var(--primary)]'
@@ -369,7 +367,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       <Link prefetch={prefetchNavigation}
                         key={item.href}
                         href={item.href}
-                        aria-current={active ? 'page' : undefined}
+                        aria-current={active ? currentKind : undefined}
                         className={`flex min-h-[44px] items-start gap-3 p-2.5 rounded-xl transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                           active
                             ? 'bg-[var(--primary-light)] text-[var(--primary)]'
@@ -459,7 +457,10 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
           <nav aria-label="أقسام الموقع دون JavaScript" className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
             {['/start', '/learn', '/learn/production', '/prompts', '/diagrams', '/learn/diagram-lab', '/tools', '/templates', '/glossary', '/faq'].map(href => {
               const item = navItems.find(entry => entry.href === href);
-              return item ? <Link prefetch={prefetchNavigation} key={href} href={href} className="inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">{item.title}</Link> : null;
+              if (!item) return null;
+              const active = isRouteActive(href);
+              return <Link prefetch={prefetchNavigation} key={href} href={href} aria-current={active ? currentKind : undefined}
+                className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${active ? 'rounded-md bg-[var(--primary-light)] px-1' : ''}`}>{item.title}</Link>;
             })}
           </nav>
         </details>
@@ -531,7 +532,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
-                      aria-current={active ? 'page' : undefined}
+                      aria-current={active ? currentKind : undefined}
                       className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
@@ -570,7 +571,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
-                      aria-current={active ? 'page' : undefined}
+                      aria-current={active ? currentKind : undefined}
                       className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
@@ -609,7 +610,7 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
                       key={item.href}
                       href={item.href}
                       onClick={() => followDrawerLink(item.href)}
-                      aria-current={active ? 'page' : undefined}
+                      aria-current={active ? currentKind : undefined}
                       className={`flex min-h-[44px] items-center justify-between p-2.5 rounded-xl text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                         active
                           ? 'bg-[var(--action-bg)] text-[var(--action-text)] shadow-xs'
