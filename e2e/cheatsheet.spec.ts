@@ -478,9 +478,18 @@ test('cheatsheet no-match suggestions run real searches and keep already opened 
       await page.keyboard.up('Enter');
       await expect(search).toHaveValue('zzz-غير-موجود');
       await expect(visible).toHaveCount(0);
-      await page.keyboard.press('Escape');
-      await expect(search).toBeFocused();
-      await expect(search).toHaveValue('zzz-غير-موجود');
+      await page.keyboard.down('Escape');
+      try {
+        await expect(search).toBeFocused();
+        await expect(search).toBeInViewport();
+        await page.keyboard.down('Escape');
+        await expect(search).toHaveValue('zzz-غير-موجود');
+      } finally {
+        await page.keyboard.up('Escape');
+      }
+      await search.press('Escape');
+      await expect(search).toHaveValue('');
+      await search.fill('zzz-غير-موجود');
       await search.press('Enter');
       await expect(suggestion).toBeFocused();
       await page.keyboard.press('Enter');

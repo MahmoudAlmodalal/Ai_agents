@@ -96,7 +96,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
                 if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !query) return;
                 if (event.key === 'Escape') {
                   event.preventDefault();
-                  clear();
+                  if (!event.repeat) clear();
                 } else if (event.key === 'Enter' && query.trim()) {
                   const destination = directory.current?.querySelector<HTMLElement>('[data-cheatsheet-result]:not([hidden]) summary')
                     ?? firstSuggestion.current;
@@ -110,7 +110,7 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
             />
             {query && <button type="button" onClick={clear} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
           </div>
-          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره.</p>
+          <p id={`${id}-hint`} className="mt-2 text-xs leading-6 text-[var(--text-muted)]">اكتب اسم الدرس، أو رقمه مثل «درس ٣١»، أو اسم ملف المخرج أو المسودة أو البرومبت المرتبط. <kbd dir="ltr">Enter</kbd> ينقلك لأول بطاقة مطابقة بدون فتحها، أو لأول اقتراح إذا ما في نتائج. الاقتراح ما بيتطبّق لحد ما تختاره. <kbd dir="ltr">Escape</kbd> من الاقتراح بيرجعك للبحث بدون مسح النص، ومن الخانة بيمسحه.</p>
           <p role="status" className="text-xs leading-6 text-[var(--text-muted)]">
             {hits.size === 0 ? 'ما لقينا درس مطابق.' : `المعروض: ${hits.size} من ${entries.length} درسًا`}
           </p>
@@ -121,7 +121,9 @@ export function CheatsheetTopicFilter({ entries }: { entries: readonly Entry[] }
             if (event.key === 'Escape') {
               event.preventDefault();
               event.stopPropagation();
-              input.current?.focus();
+              if (event.repeat) return;
+              input.current?.focus({ preventScroll: true });
+              input.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
             }
           }}>
             <h3 id={`${id}-examples`} className="text-sm font-bold">جرّب البحث برقم أو ملف أو اسم برومبت</h3>
