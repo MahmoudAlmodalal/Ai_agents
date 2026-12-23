@@ -26,10 +26,12 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
   const [showCue, setShowCue] = useState(false);
   const [clock, setClock] = useState<Clock>(idleClock);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [pauseNow, setPauseNow] = useState(0);
   const actionButton = useRef<HTMLButtonElement>(null);
   const resetButton = useRef<HTMLButtonElement>(null);
   const cancelResetButton = useRef<HTMLButtonElement>(null);
   const running = clock.status === 'running';
+  const paused = clock.status === 'paused';
   const done = clock.status === 'done';
   const phase = DEMO_PHASE_END_SECONDS.findIndex(end => clock.elapsed < end * 1000);
   const currentPhase = phases[phase];
@@ -43,11 +45,13 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
     if (confirmReset) cancelResetButton.current?.focus();
   }, [confirmReset]);
   useEffect(() => {
-    if (!running) return;
+    if (!running && !paused) return;
     const tick = () => {
       const now = performance.now();
-      setClock(current => updateClock(current, now));
+      if (paused) setPauseNow(now);
+      else setClock(current => updateClock(current, now));
     };
+    if (paused) tick();
     const syncAfterVisibilityChange = () => {
       if (document.visibilityState === 'visible') tick();
     };
@@ -59,7 +63,7 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
       window.removeEventListener('focus', tick);
       document.removeEventListener('visibilitychange', syncAfterVisibilityChange);
     };
-  }, [running]);
+  }, [running, paused]);
 
   function toggle() {
     setConfirmReset(false);
@@ -123,6 +127,12 @@ export function DemoRehearsalTimer({ phases }: { phases: readonly Phase[] }) {
         {clock.status === 'paused' && <div className="w-full">
           <dt className="inline">وقت التدريب المنقضي (بدون التوقّف): </dt>
           <dd className="inline font-bold"><bdi dir="ltr" className="font-mono tabular-nums">{formatDemoSeconds(Math.floor(clock.elapsed / 1000))}</bdi></dd>
+        </div>}
+        {clock.status === 'paused' && <div className="w-full" aria-live="off">
+          <dt className="inline">مجموع وقت التوقّف حتى هسّا: </dt>
+          <dd className="inline"><bdi dir="ltr" className="font-mono tabular-nums">{formatDemoSeconds(Math.floor((clock.pausedMs + Math.max(0, pauseNow - clock.pauseStartedAt)) / 1000))}</bdi>
+            <span className="block text-xs">هذا الوقت خارج عدّ الثلاث دقائق، ويشمل التوقفات السابقة والحالية.</span>
+          </dd>
         </div>}
       </dl>
       <p role="status" className="font-bold">

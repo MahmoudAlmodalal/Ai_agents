@@ -1353,11 +1353,14 @@ test('a paused rehearsal shows elapsed active time without adding the pause', as
   const region = page.getByRole('region', { name: 'مؤقّت التدريب على العرض' });
   const elapsed = region.getByText('وقت التدريب المنقضي (بدون التوقّف):', { exact: true }).locator('..').locator('dd');
   const remaining = region.getByRole('timer').locator('dd');
+  const pauseTime = region.getByText('مجموع وقت التوقّف حتى هسّا:', { exact: true }).locator('..');
+  const pauseValue = pauseTime.locator('bdi');
   const seconds = (value: string) => {
     const [minutes, extra] = value.split(':').map(Number);
     return minutes * 60 + extra;
   };
   await expect(elapsed).toHaveCount(0);
+  await expect(pauseTime).toHaveCount(0);
   await region.getByRole('button', { name: 'ابدأ التدريب' }).press('Enter');
   await page.clock.fastForward(11_000);
   await region.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
@@ -1366,19 +1369,30 @@ test('a paused rehearsal shows elapsed active time without adding the pause', as
   expect(seconds(first) + seconds(await remaining.innerText())).toBe(180);
   await page.clock.fastForward(28_000);
   await expect(elapsed).toHaveText(first);
+  await expect(pauseTime).toHaveAttribute('aria-live', 'off');
+  await expect(pauseTime).toContainText('يشمل التوقفات السابقة والحالية');
+  await expect(pauseValue).toHaveText(/^0:2[8-9]$|^0:30$/);
+  const firstStopped = seconds(await pauseValue.innerText());
   await region.getByRole('button', { name: 'كمّل التدريب' }).press('Enter');
   await expect(elapsed).toHaveCount(0);
+  await expect(pauseTime).toHaveCount(0);
   await page.clock.fastForward(7_000);
   await region.getByRole('button', { name: 'وقّف مؤقتًا' }).press('Enter');
   const second = await elapsed.innerText();
   expect(seconds(second) - seconds(first)).toBeGreaterThanOrEqual(7);
   expect(seconds(second) - seconds(first)).toBeLessThan(12);
   expect(seconds(second) + seconds(await remaining.innerText())).toBe(180);
+  await page.clock.fastForward(5_000);
+  await expect(elapsed).toHaveText(second);
+  const secondStopped = seconds(await pauseValue.innerText());
+  expect(secondStopped - firstStopped).toBeGreaterThanOrEqual(5);
+  expect(secondStopped - firstStopped).toBeLessThan(9);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await region.getByRole('button', { name: 'صفّر المؤقّت' }).press('Enter');
   await region.getByRole('button', { name: 'أكّد التصفير' }).press('Enter');
   await expect(elapsed).toHaveCount(0);
   await expect(remaining).toHaveText('3:00');
+  await expect(pauseTime).toHaveCount(0);
 });
 
 test('matching the demo record ID does not prove its older saved value', async ({ browser, baseURL }) => {
