@@ -97,3 +97,44 @@ test('two authored examples do not race to replace the clipboard', async ({ page
   expect(await page.evaluate(() => Reflect.get(window, 'authoredWrites'))).toEqual([firstText, secondText]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('copy fallback stays above a long local lab and is reachable before scrolling its code', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => { throw new Error('Blocked'); } },
+    });
+  });
+  await page.goto('/learn/postgresql-database-setup#migration-unique-local-lab');
+  const copy = page.getByRole('button', { name: 'نسخ مختبر ترحيل القيد الفريد', exact: true });
+  const block = copy.locator('xpath=ancestor::div[contains(@class,"code-container")][1]');
+  const pre = block.locator('pre');
+  const original = await pre.locator('code').textContent();
+  const toggle = block.getByRole('button', { name: /^لفّ السطور:/ });
+  await expect(toggle).toBeVisible();
+  expect((await pre.boundingBox())!.height).toBeGreaterThan(800);
+  await copy.scrollIntoViewIfNeeded();
+  await copy.press('Enter');
+  await expect(copy).toBeFocused();
+  const panel = block.locator('.manual-code-copy');
+  const select = panel.getByRole('button', { name: 'تحديد الكود للنسخ' });
+  await expect(panel).toBeVisible();
+  expect((await panel.boundingBox())!.y + (await panel.boundingBox())!.height)
+    .toBeLessThanOrEqual((await pre.boundingBox())!.y + 1);
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(select).toBeFocused();
+  await expect(select).toBeInViewport();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(original);
+  await page.keyboard.press('Tab');
+  const close = panel.getByRole('button', { name: 'إغلاق مساعدة نسخ الكود' });
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(copy).toBeFocused();
+  await expect(copy).toBeInViewport();
+  await expect(panel).toHaveCount(0);
+  expect(await pre.locator('code').textContent()).toBe(original);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

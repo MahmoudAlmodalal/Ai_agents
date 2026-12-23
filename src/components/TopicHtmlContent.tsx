@@ -11,7 +11,7 @@ function revealManualCodeCopy(block: HTMLElement) {
   if (block.querySelector('.manual-code-copy')) return;
   const doc = block.ownerDocument;
   const panel = doc.createElement('div');
-  panel.className = 'manual-code-copy no-print flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)]';
+  panel.className = 'manual-code-copy no-print flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-right text-sm text-[var(--text-main)]';
   panel.dir = 'rtl';
 
   const note = doc.createElement('span');
@@ -28,7 +28,13 @@ function revealManualCodeCopy(block: HTMLElement) {
   actions.className = 'flex min-w-0 flex-wrap gap-2';
   actions.append(select, close);
   panel.append(note, actions);
-  block.append(panel);
+  // Keep manual selection adjacent to its opener, before even a very long
+  // source block. Do not move focus on a late clipboard rejection.
+  const header = block.querySelector(':scope > .code-header');
+  const source = block.querySelector('pre');
+  if (header) header.after(panel);
+  else if (source) source.before(panel);
+  else block.append(panel);
 }
 
 function selectCodeText(code: HTMLElement) {
@@ -131,7 +137,7 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
     copyAttempts.current.delete(copy);
     copy.focus({ preventScroll: true });
     panel.remove();
-    // The fallback can be below a long example; return to a visible opener.
+    // Focus can have scrolled on a narrow viewport; restore a visible opener.
     copy.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
 
@@ -195,7 +201,7 @@ export function TopicHtmlContent({ html, topic }: { html: string; topic: Pick<To
       if (button.dataset.originalCopyLabel !== undefined) button.textContent = button.dataset.originalCopyLabel;
       button.classList.remove('copied');
       revealManualCodeCopy(block);
-      showToast('تعذّر النسخ التلقائي. خيار تحديد الكود موجود أسفل المثال.', 'error');
+      showToast('تعذّر النسخ التلقائي. خيار تحديد الكود موجود قبل الكود مباشرةً.', 'error');
     } finally {
       clipboardInFlight.current = false;
       for (const control of buttons) control.removeAttribute('aria-disabled');

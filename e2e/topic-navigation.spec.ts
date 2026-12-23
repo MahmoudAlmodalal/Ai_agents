@@ -402,7 +402,7 @@ test.describe('Topic Navigation Journey', () => {
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();
     await page.evaluate(() => window.dispatchEvent(new Event('test-deny-clipboard')));
-    await expect(page.getByText('تعذّر النسخ التلقائي. خيار تحديد الكود موجود أسفل المثال.')).toHaveCount(0);
+    await expect(page.getByText('تعذّر النسخ التلقائي. خيار تحديد الكود موجود قبل الكود مباشرةً.')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'تحديد الكود للنسخ' })).toHaveCount(0);
   });
 
