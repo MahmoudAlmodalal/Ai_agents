@@ -2354,6 +2354,7 @@ test('extracted lessons have their own authored example index with native return
       ['postgresql-database-setup', ['postgres-tls-mode', 'postgres-provider-choice', 'postgres-target-check', 'migration-unique-local-lab']],
       ['react-components-state', ['react-search-response-order', 'react-list-key-identity', 'react-first-html-example', 'react-shortcut-readiness']],
       ['tailwind-css-responsive', ['tailwind-token-value-title', 'direction-padding-demo', 'rtl-isolated-reference-demo', 'tailwind-clipped-control-proof', 'tailwind-focus-order-proof']],
+      ['nextjs-app-router', ['next-route-group-url', 'next-equipment-route-outcomes', 'next-navigation-state-example']],
     ] as const;
     for (const [slug, ids] of cases) {
       const file = lesson(slug);
@@ -2372,7 +2373,7 @@ test('extracted lessons have their own authored example index with native return
         const heading = reader.locator('#' + id);
         await expect(heading).toBeFocused();
         await expect(heading).toBeInViewport();
-        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof') {
+        if (slug === 'srs' || id === 'migration-unique-local-lab' || id === 'react-list-key-identity' || id === 'tailwind-focus-order-proof' || id === 'next-navigation-state-example') {
           const back = heading.locator('..').getByRole('link', { name: 'ارجع لنفس المثال في فهرس هذا الملف', exact: true });
           expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
           await back.press('Enter');
@@ -2384,6 +2385,13 @@ test('extracted lessons have their own authored example index with native return
           await expect(reader).toHaveURL(file + '#archive-example-index');
           await expect(index.getByRole('heading')).toBeFocused();
         }
+      }
+      if (slug === 'nextjs-app-router') {
+        const example = reader.locator('#next-navigation-state-example').locator('..');
+        await expect(example.locator('.archive-online-reference')).toContainText('/learn/nextjs-navigation-practice/one');
+        await expect(example.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveCount(0);
+        await example.locator('summary').press('Enter');
+        await expect(example.locator('details ul')).toContainText('عداد التخطيط 1');
       }
       if (slug === 'tailwind-css-responsive') {
         const exercise = reader.locator('#tailwind-focus-order-proof').locator('..');

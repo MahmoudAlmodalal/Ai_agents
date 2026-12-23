@@ -1331,7 +1331,14 @@ test.describe('production offline bundles', () => {
     const group = fresh.getByRole('region', { name: 'مثال: اسم المجلد مش دايمًا جزء من الرابط' });
     await group.getByText('شوف الرابط وكيف تكتشف التعارض', { exact: true }).press('Enter');
     await expect(group).toContainText('الملفان يعرّفان الرابط نفسه');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', version!);
+    const navigation = fresh.getByRole('region', { name: 'مثال: أي عداد يبقى بعد التنقل بين الصفحات؟' });
+    const answer = navigation.locator('summary');
+    await answer.press('Enter');
+    await expect(answer).toBeFocused();
+    await expect(navigation.locator('details ul')).toContainText('يبقى عداد التخطيط 1');
+    await expect(navigation.getByRole('link', { name: 'افتح مختبر التنقل الفعلي (يحتاج اتصالًا)' })).toHaveAttribute('href', '/learn/nextjs-navigation-practice/one');
+    await expect(navigation).toContainText('ما في قياس سرعة في المختبر');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 

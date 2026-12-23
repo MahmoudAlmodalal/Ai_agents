@@ -1180,13 +1180,29 @@ export const topic33NextjsHtml = `
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. التنقل الفوري من جانب العميل باستخدام <code>next/link</code></h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      في تطبيقات Next.js، لا نستخدم وسوم <code>&lt;a href="..."&gt;</code> التقليدية للتنقل الداخلي؛ لأنها تعيد تحميل الصفحة بالكامل من الصفر وتلغي حالة التطبيق. بدلاً من ذلك، نستخدم مكون <code>Link</code> من حزمة <code>next/link</code> الذي يقوم بما يلي:
+      في تطبيقات Next.js، نفضّل مكوّن <code>Link</code> من حزمة <code>next/link</code> للتنقل الداخلي بين صفحات التطبيق. الرابط <code>&lt;a href="..."&gt;</code> العادي لمسار صفحة أخرى يمكن أن يبدأ تحميل مستند جديد. لكنه ما زال مناسبًا للانتقال داخل نفس المستند إلى عنوان <code dir="ltr">#section</code>، أو ملف قابل للتنزيل، أو موقع خارجي.
     </p>
     <ul class="list-disc list-inside space-y-2 text-sm sm:text-base leading-7 text-[var(--text-muted)] pr-4">
-      <li><strong>التنقل الفوري (Instant Client Navigation):</strong> تبديل محتوى الشاشة دون إعادة تحميل المتصفح.</li>
-      <li><strong>التحميل المسبق التلقائي (Prefetching):</strong> يقوم Next.js تلقائياً بتحميل كود ومسار الصفحة التالية في الخلفية عندما يظهر الرابط في شاشة المستخدم.</li>
-      <li><strong>الحفاظ على حالة الواجهة:</strong> بقاء عناصر التخطيط المشترك (مثل شريط البحث أو الفلاتر الجانبية) ثابتة دون اهتزاز.</li>
+      <li><strong>التنقل من جانب العميل (Client Navigation):</strong> عند جاهزية JavaScript، يمكن تبديل الصفحة بداخل التطبيق دون تحميل مستند كامل من جديد؛ السرعة الفعلية تعتمد على حالة المسار والبيانات.</li>
+      <li><strong>التحميل المسبق (Prefetching):</strong> في Next.js 15 App Router يعمل التحميل المسبق تلقائيًا في بناء الإنتاج وفق نوع المسار وإعداد الرابط؛ ليس كل رابط يحمّل كل البيانات. يمكن تعطيله بـ <code dir="ltr">prefetch={false}</code>.</li>
+      <li><strong>الحالة المشتركة:</strong> عند التنقل بين صفحتين ضمن نفس التخطيط، قد يبقى المكوّن المشترك مركّبًا ويحافظ على حالته. حالة صفحة خرجت من شجرة المكونات ليست ضمانًا للحفظ أو لاستعادة مسودة بعد إعادة تحميل التطبيق.</li>
     </ul>
+
+    <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="next-navigation-state-example">
+      <h4 id="next-navigation-state-example" class="text-lg font-black">مثال: أي عداد يبقى بعد التنقل بين الصفحات؟</h4>
+      <p class="mt-2 leading-7">في مختبر من صفحتين، وضعنا عداد React داخل التخطيط المشترك وعدادًا آخر داخل كل صفحة. بدأ الاثنان من صفر. زِد كل واحد إلى 1 بالصفحة الأولى، ثم انتقل إلى الثانية باستخدام <code>Link</code>. ماذا تتوقع لكل عداد؟ وماذا لو عدت للأولى برابط HTML عادي؟</p>
+      <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+        <summary class="min-h-11 cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف المتوقع</summary>
+        <ul class="list-disc ps-6 space-y-2 leading-7">
+          <li>في هذه الصفحتين المتجاورتين من Next.js 15، نتوقع أن يبقى عداد التخطيط 1، ويبدأ عداد الصفحة الثانية من صفر.</li>
+          <li>عند الرجوع برابط HTML عادي دون اعتراض التنقل، نتوقع تحميل مستند جديد وبدء العدادين من صفر. لا يخزّن هذا المثال الأرقام في المتصفح أو الخادم.</li>
+        </ul>
+      </details>
+      <p class="mt-2 text-sm leading-7">ما في قياس سرعة في المختبر؛ الهدف إثبات الفرق بين إعادة استخدام التخطيط وحفظ بيانات فعلية. إذا مشروعك يحتاج حفظ مسودة بعد الخروج أو إعادة الفتح، حدد سياسة حفظ آمنة ومستقلة ثم اختبرها. لا تعمم نتيجة العداد على مسارات مختلفة أو زر الرجوع.</p>
+      <a href="/learn/nextjs-navigation-practice/one" class="mt-2 inline-flex min-h-11 items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">افتح مختبر التنقل الفعلي (يحتاج اتصالًا)</a>
+      <p class="mt-2 text-sm leading-7">مراجع الإصدار 15: <a href="https://nextjs.org/docs/15/app/api-reference/components/link" class="underline">Link وإعداد التحميل المسبق</a>، <a href="https://nextjs.org/docs/15/app/guides/prefetching" class="underline">إعادة استخدام التخطيط عند التنقل</a>.</p>
+      <!-- reader-example-return:next-navigation-state-example -->
+    </section>
 
     <!-- Code Block: Next.js Layout Sample -->
     <div class="code-container my-6" dir="ltr">
