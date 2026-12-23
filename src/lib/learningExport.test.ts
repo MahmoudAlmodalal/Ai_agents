@@ -436,6 +436,9 @@ test('local lab indexes only reference included authored lesson targets, not sta
   const materials = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', [git, python], [], [], []);
   const index = readTextFile(materials, 'index.html');
   assert.match(index, /مختبرات التشغيل المحلي \(2\)/);
+  assert.match(index, /id="archive-lab-runtime-python"/);
+  assert.match(index, /id="archive-lab-runtime-bash"/);
+  assert.doesNotMatch(index, /archive-lab-runtime-node/);
   assert.match(index, /ليس[ت]? ملفات تنفيذ مستقلة/);
   assert.match(index, /href="\.\/course\/topics\/github-docs-collaboration\/lesson\.html#github-local-remote-lab"/);
   const pythonHtml = readTextFile(materials, 'course/topics/python-backend-foundation/lesson.html');

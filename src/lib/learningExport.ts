@@ -4,7 +4,7 @@ import { AUTHORED_PROJECT_DRAFTS, PROJECT_TEST_RESULTS_DRAFT } from '@/src/data/
 import { formatPortfolioEvidenceSheet, PORTFOLIO_SHEET_FILENAME } from '@/src/data/productionTrack';
 import { PRODUCTION_WORKSHEET_TEXT } from '@/src/data/productionWorksheets';
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, hasLabEvidenceRounds } from '@/src/data/labEvidenceActivity';
-import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '@/src/data/localLabs';
+import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
@@ -574,6 +574,7 @@ function worksheetSummaryId(lesson: number) {
 function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: boolean, prompts: readonly PromptLibraryRecord[]) {
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
+  const runtimeGroups = localLabRuntimeGroups(labs);
   const groupLinks = groups.map(group => `<li><a href="#${escapeHtmlAttribute(group.id)}">${label(group)}</a></li>`).join('\n');
   const corePromptLinks = prompts.filter(prompt => prompt.sourceGroup === 'cheatsheet-core').map(prompt =>
     `<li><a class="back-link worksheet-file-link" href="./prompts/original/${encodeURIComponent(prompt.slug)}.txt"><bdi dir="ltr">Prompt ${escapeHtmlText(prompt.number)}</bdi> · ${escapeHtmlText(prompt.titleAr)}</a></li>`,
@@ -686,12 +687,20 @@ ${corePromptLinks.length ? `<section class="archive-group" aria-labelledby="orig
  ${labs.length ? `<section class="archive-group" aria-labelledby="archive-local-labs">
 <h2 id="archive-local-labs" tabindex="-1">مختبرات التشغيل المحلي (${labs.length})</h2>
 <p>هاي أمثلة بكود كامل موجود داخل شروحات الدروس المرفقة، وليست ملفات تنفيذ مستقلة. افتح الرابط واقرأ تعليمات المختبر وحدّد الكود للنسخ إلى ملف تدريبي جديد. لازم تكون الأداة المطلوبة مثبّتة على جهازك. فتح الرابط لا يشغّل شيئًا ولا يثبت إنك اختبرت مشروعك.</p>
-<ul class="group-links">${labs.map(lab => `<li>
+<nav aria-label="اختَر بيئة المختبر">${runtimeGroups.map(group => `<a class="back-link" href="#archive-lab-runtime-${group.id}"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</a>`).join('')}</nav>
+<p>الفهرس لا يفحص الجهاز. أوامر الإصدارات للقراءة فقط، شغّل المناسب وقارن بالمتطلبات. إذا تعذّر التشغيل اقرأ الشرح وسجّل «لم يُنفّذ».</p>
+${runtimeGroups.map(group => `<section aria-labelledby="archive-lab-runtime-${group.id}">
+<h3 id="archive-lab-runtime-${group.id}" tabindex="-1"><bdi dir="ltr">${group.label}</bdi> (${group.members.length})</h3>
+<p>${escapeHtmlText(group.note)}</p>
+<details><summary>كيف أتأكّد من أدوات <bdi dir="ltr">${group.label}</bdi>؟</summary><pre dir="ltr" tabindex="0" aria-label="أوامر التحقق من ${group.label}">${escapeHtmlText(group.commands.join('\n'))}</pre></details>
+<ul class="group-links">${group.members.map(lab => `<li>
 <a id="${archiveLabRowId(lab.slug)}" href="./${lab.path}#${lab.anchor}" aria-describedby="archive-lab-scope-${lab.number}"><bdi dir="ltr">${lab.number}</bdi> · ${escapeHtmlText(lab.name)}</a>
 <div id="archive-lab-scope-${lab.number}"><p><strong>البيئة:</strong> <bdi dir="ltr">${escapeHtmlText(lab.runtime)}</bdi></p>
 <p><strong>شو تقيس:</strong> ${escapeHtmlText(lab.evidence)}</p>
 <p><strong>حدود الدليل:</strong> ${escapeHtmlText(lab.limit)}</p></div>
 </li>`).join('')}</ul>
+<a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
+</section>`).join('')}
 <aside aria-labelledby="archive-lab-log-title">
 <h3 id="archive-lab-log-title">سجّل دليل مختبر واحد</h3>
 <p>قالب تدريبي فارغ؛ انسخ الملف لكل تشغيل وسجّل توقعاتك والمخرجات الفعلية والحدود. ليس تقرير مشروعك أو سجلًا شخصيًا من المتصفح.</p>

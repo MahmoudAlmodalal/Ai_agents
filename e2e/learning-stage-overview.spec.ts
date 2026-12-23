@@ -1,7 +1,7 @@
 import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ROUNDS } from '../src/data/labEvidenceActivity';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 const targetGroups = [
   ['01', '01', '01–06'],
@@ -667,8 +667,31 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/project-operations-runbook#operations-restore-local-lab', '55', 'SQLite', 'لا يثبت تعافي التطبيق أو زمن الإنتاج'],
       ] as const;
       await expect(directory.getByRole('listitem')).toHaveCount(labs.length);
+      const picker = directory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
       await page.keyboard.press('Tab');
-      await expect(directory.getByRole('listitem').first().getByRole('link')).toBeFocused();
+      await expect(picker.getByRole('link').first()).toBeFocused();
+      for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
+        const choice = picker.getByRole('link').nth(index);
+        const count = [6, 2, 1][index];
+        const id = 'learn-lab-runtime-' + runtime.id;
+        await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
+        expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await choice.press('Enter');
+        await expect(page).toHaveURL('/learn#' + id);
+        const heading = page.locator('#' + id);
+        await expect(heading).toBeFocused();
+        const group = heading.locator('..');
+        await expect(group.getByRole('listitem')).toHaveCount(count);
+        const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
+        await expect(commands).toBeHidden();
+        await page.keyboard.press('Tab');
+        await expect(group.locator('summary')).toBeFocused();
+        await group.locator('summary').press('Enter');
+        await expect(commands).toBeVisible();
+        expect(await commands.textContent()).toBe(runtime.commands.join('\n'));
+        await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
+        await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
+      }
       for (const [href, number, runtime, limit] of labs) {
         const link = directory.locator(`a[href="${href}"]`);
         await expect(link).toHaveAccessibleName(new RegExp(number));

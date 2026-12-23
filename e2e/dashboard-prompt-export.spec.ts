@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { test, expect, type Page } from '@playwright/test';
 import { PRODUCTION_WORKSHEET_TEXT } from '../src/data/productionWorksheets';
 import { PRODUCTION_WORKSHEETS } from '../src/lib/productionAnchors';
-import { LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
+import { LAB_RUNTIME_GROUPS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME } from '../src/data/localLabs';
 
 test('the seven production worksheets, portfolio index and four original prompts open from the extracted archive offline', async ({ page, browser }, testInfo) => {
   await page.goto('/dashboard');
@@ -402,6 +402,23 @@ test.describe('Learner dashboard and export', () => {
     const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (9)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
+    const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
+    for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
+      const choice = runtimeNav.getByRole('link').nth(index);
+      expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await choice.press('Enter');
+      const title = reader.locator('#archive-lab-runtime-' + runtime.id);
+      await expect(title).toBeFocused();
+      const group = title.locator('..');
+      await expect(group.getByRole('listitem')).toHaveCount([6, 2, 1][index]);
+      const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
+      await expect(commands).toBeHidden();
+      await group.locator('summary').press('Enter');
+      await expect(commands).toBeVisible();
+      expect(await commands.textContent()).toBe(runtime.commands.join('\n'));
+      await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
+      await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
+    }
     const labLog = labDirectory.getByRole('complementary', { name: 'سجّل دليل مختبر واحد' });
     await expect(labLog.getByRole('link', { name: `افتح سجل المختبر المرفق: ${LOCAL_LAB_LOG_FILENAME}` })).toHaveAttribute('href', './' + labLogPath);
     await expect(labLog.locator('pre')).toBeHidden();
