@@ -786,3 +786,32 @@ test('the final request latency is not the learner wait across linked attempts',
     await context.close();
   }
 });
+
+
+test('relative improvement does not replace the current rate in the recovery gate', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, viewport: { width: 320, height: 800 } });
+  try {
+    const page = await context.newPage();
+    await page.goto('/learn/production/19#incident-example-volume');
+    const summary = page.locator('#incident-example-volume');
+    if (await summary.locator('..').getAttribute('open') === null) await summary.press('Enter');
+    const example = page.getByRole('region', { name: 'من ٨٪ إلى ٦٪: نزلت نقطتين ولا ٢٥٪؟' });
+    await expect(example).toContainText('نزول نقطتين مئويتين');
+    await expect(example).toContainText('انخفاض ٢٥٪ مقارنةً بالقراءة الأولى');
+    await expect(example).toContainText('الشرط لم يتحقّق: القراءة الحالية ٦٪');
+    await expect(example).toContainText('إذا نسبة البداية صفر، التغير النسبي بالطريقة هاي غير قابل للحساب');
+    const link = example.getByRole('link', { name: 'افتح قالب توثيق فرق النسبة' });
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await link.press('Enter');
+    const sheet = page.locator('#incident-runbook-worksheet');
+    await expect(sheet).toBeFocused();
+    const panel = sheet.locator('..');
+    if (await panel.getAttribute('open') === null) await sheet.press('Enter');
+    const blank = panel.getByRole('textbox', { name: 'قالب Markdown' });
+    await expect(blank).toHaveValue(/إذا أبلغت عن تغير نسبة الفشل: .*الفرق بالنقاط المئوية أو التغير نسبةً للبداية/);
+    await expect(blank).not.toHaveValue(/انخفاض ٢٥٪|القراءة الحالية ٦٪/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally {
+    await context.close();
+  }
+});
