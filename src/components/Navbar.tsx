@@ -454,14 +454,22 @@ export const Navbar: React.FC<{ faqQuestionCount: number }> = ({ faqQuestionCoun
       <noscript>
         <details className="no-print mx-auto w-full max-w-7xl border-b border-[var(--border-color)] bg-[var(--bg-surface)] px-4 py-1">
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-[var(--primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الأقسام بدون JavaScript</summary>
-          <nav aria-label="أقسام الموقع دون JavaScript" className="mb-2 flex flex-wrap gap-x-4 gap-y-1">
-            {['/start', '/learn', '/learn/production', '/prompts', '/diagrams', '/learn/diagram-lab', '/tools', '/templates', '/glossary', '/faq'].map(href => {
-              const item = navItems.find(entry => entry.href === href);
-              if (!item) return null;
-              const active = isRouteActive(href);
-              return <Link prefetch={prefetchNavigation} key={href} href={href} aria-current={active ? currentKind : undefined}
-                className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${active ? 'rounded-md bg-[var(--primary-light)] px-1' : ''}`}>{item.title}</Link>;
-            })}
+          <nav aria-label="أقسام الموقع دون JavaScript" className="my-2 grid gap-3 sm:grid-cols-2">
+            {[
+              { label: 'مسار الدورة', items: primaryItems },
+              { label: 'الورش والمراجع', items: secondaryItems },
+            ].map(group => <div key={group.label} className="min-w-0">
+              <p className="text-sm font-bold text-[var(--text-main)]">{group.label}</p>
+              <ul aria-label={group.label} className="mt-1 flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+                {group.items.map(item => {
+                  const active = isRouteActive(item.href);
+                  return <li key={item.href} className="min-w-0">
+                    <a href={item.href} aria-current={active ? currentKind : undefined}
+                      className={`inline-flex min-h-[44px] items-center text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${active ? 'rounded-md bg-[var(--primary-light)] px-1' : ''}`}>{item.title}</a>
+                  </li>;
+                })}
+              </ul>
+            </div>)}
           </nav>
         </details>
       </noscript>

@@ -277,6 +277,21 @@ test('native sections below the header can be opened when scripting is disabled'
     const tools = destinations.getByRole('link', { name: 'الأدوات والتثبيت', exact: true });
     await expect(tools).toBeVisible();
     expect((await tools.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const reading = destinations.getByRole('list', { name: 'مسار الدورة', exact: true });
+    const references = destinations.getByRole('list', { name: 'الورش والمراجع', exact: true });
+    await expect(reading.getByRole('link', { name: 'خارطة تنفيذ المشروع', exact: true })).toHaveAttribute('href', '/start#project-path');
+    for (const [name, href] of [
+      ['ورشة BorrowHub', '/borrowhub'],
+      ['المحتوى المحفوظ', '/saved'],
+      ['لوحة التقدم', '/dashboard'],
+      ['مؤشر الموديلات', '/models'],
+      ['المتطلبات', '/learn/discovery-grill-me'],
+    ]) {
+      const link = references.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', href);
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(destinations.locator('a[aria-current="page"]')).toHaveAttribute('href', '/');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     await tools.press('Enter');
     await expect(page).toHaveURL('/tools');
@@ -371,6 +386,12 @@ test('the scriptless course navigation marks the production section for nested l
     await expect(links.locator('a[aria-current]')).toHaveCount(1);
     await expect(links.locator('a[aria-current="location"]')).toHaveAttribute('href', '/learn/production');
     await expect(links.locator('a[href="/learn"]')).not.toHaveAttribute('aria-current', /./);
+    const discovery = links.getByRole('link', { name: 'المتطلبات', exact: true });
+    await discovery.press('Enter');
+    await expect(page).toHaveURL('/learn/discovery-grill-me');
+    await page.getByText('تصفّح الأقسام بدون JavaScript', { exact: true }).press('Enter');
+    await expect(links.locator('a[aria-current]')).toHaveCount(1);
+    await expect(discovery).toHaveAttribute('aria-current', 'page');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally {
     await context.close();
