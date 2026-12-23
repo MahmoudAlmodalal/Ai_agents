@@ -342,3 +342,27 @@ for (const javaScriptEnabled of [true, false]) {
     }
   });
 }
+
+test('pagination lab compares repeated and skipped IDs against a composite cursor', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab');
+  const heading = page.locator('#api-pagination-tie-local-lab');
+  await expect(heading).toBeFocused();
+  const lab = heading.locator('..');
+  await expect(lab).toContainText('تكررت 104 بعد الإدخال');
+  await expect(lab).toContainText('تخطّى 103 رغم أنها لم تُعرض');
+  await expect(lab).toContainText('إعادة القراءة من البداية تعرضها');
+  await expect(lab).toContainText('لا تدّعي عرض لقطة ثابتة');
+  await expect(lab).toContainText('لم نختبر API أو صلاحيات المستخدم');
+  const source = (await lab.locator('pre code').textContent())!;
+  expect(source).toContain('created_tick < ? OR (created_tick = ? AND id < ?)');
+  expect(source).toContain('assert ids(composite_second) == [103, 102]');
+  expect(source).toContain('assert ids(refreshed) == [106, 105]');
+  const copy = lab.getByRole('button', { name: 'نسخ مختبر المؤشر المركب للصفحات' });
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await copy.press('Enter');
+  await expect(copy).toContainText('✓ تم النسخ!');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(source);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

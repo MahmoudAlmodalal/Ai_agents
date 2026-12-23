@@ -1563,6 +1563,10 @@ test.describe('production offline bundles', () => {
     await expect(example.locator('pre')).toContainText('WHERE id < 104');
     await expect(example).toContainText('لا يغيّر عقد page');
     await expect(example).toContainText('المؤشر لا يجمّد البيانات');
+    const lab = fresh.locator('#api-pagination-tie-local-lab').locator('..');
+    await expect(lab.locator('pre code')).toContainText('assert ids(composite_third) == [101]');
+    await expect(lab).toContainText('لا تدّعي عرض لقطة ثابتة');
+    await expect(lab.getByRole('link', { name: 'نزّل سجل المختبر الفارغ', exact: true })).toHaveAttribute('download', LOCAL_LAB_LOG_FILENAME);
     const noBody = fresh.getByRole('region', { name: 'مثال: ردّ 204 نجح، بس ما في JSON' });
     await expect(noBody).toContainText('فشل تحليل نص فارغ لا يعني أن الحفظ فشل');
     await expect(noBody).toContainText('هذه تجربة تفسير الرد، لا اختبار حفظ حقيقي');

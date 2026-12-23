@@ -651,7 +651,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (9)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (10)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -659,6 +659,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/github-docs-collaboration#github-local-remote-lab', '06', 'Git 2.32+', 'لا يرفع إلى GitHub'],
         ['/learn/relational-erd-design#erd-foreign-key-local-lab', '14', 'SQLite', 'لا يثبت ترحيل PostgreSQL أو قيود المشروع'],
         ['/learn/python-backend-foundation#python-type-hints-lab', '38', 'Python 3.11+', 'دون حزم أو قاعدة بيانات'],
+        ['/learn/backend-architecture-api-contracts#api-pagination-tie-local-lab', '40', 'SQLite', 'لا يثبت API أو صلاحياته أو تجميد البيانات'],
         ['/learn/services-selectors#services-transaction-rollback-lab', '44', 'SQLite', 'لا يثبت قفل الصفوف أو التزامن'],
         ['/learn/frontend-backend-integration#fetch-status-local-lab', '45', 'Node.js 22+', 'لا يثبت API المشروع أو جلسة المتصفح'],
         ['/learn/database-performance-engineering#db-query-count-lab', '47', 'SQLite', 'عدّ القراءة لا يثبت سرعة الشاشة'],
@@ -672,7 +673,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [6, 2, 1][index];
+        const count = [7, 2, 1][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);

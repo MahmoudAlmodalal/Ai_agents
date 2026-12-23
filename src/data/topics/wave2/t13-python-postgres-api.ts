@@ -969,6 +969,82 @@ SELECT id FROM equipment WHERE id &lt; 104 ORDER BY id DESC LIMIT 2;</code></pre
       <a href="https://www.postgresql.org/docs/current/queries-limit.html" target="_blank" rel="noopener noreferrer">مرجع PostgreSQL للترتيب مع LIMIT وOFFSET</a>
     </section>
 
+    <section class="callout note" aria-labelledby="api-pagination-tie-local-lab">
+      <h4 id="api-pagination-tie-local-lab" class="text-lg font-black">مختبر الصفحات: لو عنصران إلهم نفس قيمة الترتيب</h4>
+      <p class="mt-2 leading-7">خلّينا نجرّب مشكلة الصفحتين باستعلامات فعلية على صفوف تدريبية داخل SQLite بالذاكرة. بدل الترتيب بالرقم وحده، نستخدم وقتًا تدريبيًا عدديًا <code dir="ltr">created_tick</code> من الأكبر للأصغر، ثم المعرّف عند التعادل. المعرّفان 104 و103 إلهم نفس الوقت 40. حجم الصفحة عنصران؛ لا يوجد API أو حسابات حقيقية في المختبر.</p>
+      <p class="mt-2 leading-7"><strong>توقّع:</strong> الصفحة الأولى ترجع 105 و104. بعدها نضيف 106 بوقت 60 قبلهم. شو بتعمل الإزاحة؟ وإذا استأنفنا بشرط الوقت الأصغر من 40 بدون المعرّف، هل ضاعت 103؟</p>
+      <p class="mt-2 leading-7">انسخ المقطع إلى ملف تدريبي جديد <bdi dir="ltr"><code>pagination_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python pagination_lab.py</code></bdi> (Python 3.11 أو 3.12، بدون <code dir="ltr">-O</code>). البيانات مش من مشروعك، والكود لا يتصل بقاعدة موجودة.</p>
+      <div class="code-container my-3" dir="ltr">
+        <div class="code-header"><span class="code-lang">Python / SQLite · pagination_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر المؤشر المركب للصفحات">نسخ</button></div>
+        <pre class="code-content"><code>import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect(":memory:")) as db:
+    db.execute("CREATE TABLE equipment (id INTEGER PRIMARY KEY, created_tick INTEGER NOT NULL)")
+    db.executemany("INSERT INTO equipment VALUES (?, ?)", [
+        (105, 50), (104, 40), (103, 40), (102, 30), (101, 20)
+    ])
+    db.commit()
+
+    order = " ORDER BY created_tick DESC, id DESC LIMIT 2"
+
+    def page(offset=0):
+        return db.execute(
+            "SELECT id, created_tick FROM equipment" + order + " OFFSET ?",
+            (offset,)
+        ).fetchall()
+
+    def after(last):
+        item_id, tick = last
+        return db.execute(
+            "SELECT id, created_tick FROM equipment "
+            "WHERE created_tick &lt; ? OR (created_tick = ? AND id &lt; ?)"
+            + order, (tick, tick, item_id)
+        ).fetchall()
+
+    def ids(rows):
+        return [row[0] for row in rows]
+
+    first = page()
+    last = first[-1]
+    db.execute("INSERT INTO equipment VALUES (?, ?)", (106, 60))
+    db.commit()
+
+    offset_second = page(2)
+    tick_only = db.execute(
+        "SELECT id, created_tick FROM equipment WHERE created_tick &lt; ?"
+        + order, (last[1],)
+    ).fetchall()
+    composite_second = after(last)
+    composite_third = after(composite_second[-1])
+    refreshed = page()
+
+    assert ids(first) == [105, 104]
+    assert ids(offset_second) == [104, 103]
+    assert ids(tick_only) == [102, 101]
+    assert ids(composite_second) == [103, 102]
+    assert ids(composite_third) == [101]
+    assert ids(first + composite_second + composite_third) == [105, 104, 103, 102, 101]
+    assert ids(refreshed) == [106, 105]
+
+    for label, rows in [
+        ("First", first), ("Offset second", offset_second),
+        ("Tick only", tick_only), ("Composite second", composite_second),
+        ("Composite third", composite_third), ("Refreshed", refreshed)
+    ]:
+        print(label, ids(rows))</code></pre>
+      </div>
+      <div class="grid gap-2 sm:grid-cols-3 mt-3 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">OFFSET 2</strong><bdi dir="ltr"><code>104, 103</code></bdi> تكررت 104 بعد الإدخال.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">الوقت وحده</strong><bdi dir="ltr"><code>102, 101</code></bdi> تخطّى 103 رغم أنها لم تُعرض.</div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong class="block">الوقت والمعرّف</strong><bdi dir="ltr"><code>103, 102</code></bdi> ثم <bdi dir="ltr"><code>101</code></bdi>؛ يحافظ على جميع العناصر الخمسة الأصلية في هذه الحالة وحدها.</div>
+      </div>
+      <p class="mt-2 leading-7"><strong>سجّل دليلك:</strong> احتفظ بالمعرّفات المعروضة فعلًا بكل صفحة، مش العدد وحده. النتائج أعلاه متوقعة؛ لو ما شغّلت الكود اكتب «لم يُنفّذ». الـ106 الجديدة قبل المؤشر لا تظهر في الصفحات اللاحقة لهذه الجولة؛ إعادة القراءة من البداية تعرضها. لا تدّعي عرض لقطة ثابتة من كل البيانات: التعديلات والحذف وتغيّر الفلاتر والترتيب قد تغيّر النتائج.</p>
+      <p class="mt-2 leading-7">في عقدك الحقيقي، اكتب حقلي الترتيب واتجاههما، وشروط صلاحية المؤشر لنفس الفلتر، ومتى تعيد القراءة من البداية. المؤشر المركب هون زوج قيم داخل Python، مش تصميم رمز آمن لواجهة HTTP. لم نختبر API أو صلاحيات المستخدم أو فهرسًا أو أداء PostgreSQL أو التزامن الحقيقي.</p>
+      <a href="#api-pagination-insert-example" class="inline-flex min-h-[44px] items-center rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4">ارجع لمثال الإزاحة بعد إضافة عنصر</a>
+      <!-- reader-example-return:api-pagination-tie-local-lab -->
+    </section>
+
     <!-- Deep API Contracts, camelCase & Prompt 3 Section -->
     <div class="p-5 my-6 rounded-2xl border-2 border-[var(--accent)] bg-[var(--bg-card)]">
       <div class="flex items-center gap-2 mb-2 text-[var(--accent)] font-bold text-base">
