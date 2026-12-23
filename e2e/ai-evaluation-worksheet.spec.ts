@@ -325,6 +325,11 @@ test('improved results from a two-change comparison do not identify the cause', 
     await expect(revisedCase).toContainText('طابق معرّف الحالة ونسخة نصها');
     await expect(revisedCase).toContainText('لا توجد مقارنة على المدخل نفسه');
     await expect(revisedCase).toContainText('الإعادة لم تُنفّذ');
+    const rubric = example.getByRole('region', { name: 'نفس الردود، بس غيّرنا شرط النجاح. هل النموذج تحسّن؟' });
+    await expect(rubric).toContainText('٣ من ٤ طابقت');
+    await expect(rubric).toContainText('٤ من ٤ طابقت، بدون توليد أي ردّ جديد');
+    await expect(rubric).toContainText('نجاح فحص العنوان وحده ما بيسقط الشرط');
+    await expect(rubric).toContainText('نفس نسخة المعيار المعتمد على المجموعتين');
     await example.getByRole('link', { name: 'افتح قالب توثيق شو تغيّر بين الجولتين' }).press('Enter');
     const worksheet = page.locator('#ai-evaluation-worksheet');
     await expect(worksheet).toBeFocused();
