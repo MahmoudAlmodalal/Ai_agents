@@ -495,6 +495,85 @@ export const topic49QaHtml = `
     <p>افحص التنقل بلوحة المفاتيح وترتيب التركيز ووضوح مؤشره وتسميات عناصر التحكم ورسائل الأخطاء والتباين والتكبير. راجع أسماء الأزرار والحقول بقارئ شاشة عند توفره. يمكن للفحص الآلي كشف بعض المشكلات، لكنه لا يثبت وحده الامتثال إلى WCAG؛ وثّق معيار الفحص والإصدار والأدوات والحالات التي بقيت غير متحققة.</p>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="qa-row-action-name-proof">
+    <h4 id="qa-row-action-name-proof" class="text-lg font-black">مختبر QA: زرين باسم تفاصيل، كيف نعرف تفاصيل أي معدّة؟</h4>
+    <p class="mt-2 leading-7">في قائمة افتراضية تظهر كاميرتان بنفس الاسم ومعرّفين مختلفين: <bdi dir="ltr"><code>CAM-01</code></bdi> و<bdi dir="ltr"><code>CAM-02</code></bdi>. كل صف فيه زر «تفاصيل». الزران يعملان بصريًا، لكن لو استعرضنا الأزرار حسب أسمائها في شجرة الوصول، ممكن نلاقي اسم «تفاصيل» مرتين بدون تحديد المعدّة. وجود سياق بجانب الزر يساعد بعض طرق التنقل، لكنه لا يضمن دخوله في الاسم المحسوب للزر.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أضفنا مرجعًا للنص الظاهر داخل الزر واسم المعدّة مع معرّفها عبر <bdi dir="ltr"><code>aria-labelledby</code></bdi>، هل تظل كلمة «تفاصيل» ضمن الاسم؟ وهل اختيار CAM-02 يعرض CAM-02 فعلًا؟</p>
+    <p class="mt-2 leading-7">احفظ المقطع كاملًا في ملف تدريبي جديد <bdi dir="ltr"><code>qa_button_names.html</code></bdi> وافتحه بمتصفحك محليًا. ستجد نسختين للمقارنة، والنسخة «قبل» معيبة عمدًا من حيث وضوح الاسم خارج سياق القائمة. افحص الأسماء المحسوبة في أدوات الوصول بالمتصفح ثم جرّب <bdi dir="ltr"><code>Tab</code></bdi> و<bdi dir="ltr"><code>Enter</code></bdi>. JavaScript في الملف يحدّث نص النتيجة فقط، ولا يرسل طلبًا أو يحفظ بيانات أو يتصل بخادم.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · qa_button_names.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر أسماء الأزرار">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;QA naming lab&lt;/title&gt;
+&lt;style&gt;
+  body { font: 1rem system-ui; margin: 12px; }
+  li { margin-block: 8px; }
+  button { min-width: 44px; min-height: 44px; font: inherit; }
+  button:focus-visible { outline: 3px solid #1d4ed8; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;main&gt;
+  &lt;section aria-labelledby="before-title"&gt;
+    &lt;h2 id="before-title"&gt;قبل الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;كاميرا &lt;bdi&gt;CAM-01&lt;/bdi&gt;
+        &lt;button type="button" data-target="CAM-01"&gt;تفاصيل&lt;/button&gt;
+      &lt;/li&gt;
+      &lt;li&gt;كاميرا &lt;bdi&gt;CAM-02&lt;/bdi&gt;
+        &lt;button type="button" data-target="CAM-02"&gt;تفاصيل&lt;/button&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p role="status" dir="ltr"&gt;—&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;section aria-labelledby="after-title"&gt;
+    &lt;h2 id="after-title"&gt;بعد الإصلاح&lt;/h2&gt;
+    &lt;ul&gt;
+      &lt;li&gt;
+        &lt;span id="cam-1"&gt;كاميرا &lt;bdi&gt;CAM-01&lt;/bdi&gt;&lt;/span&gt;
+        &lt;button type="button" data-target="CAM-01"
+                aria-labelledby="action-1 cam-1"&gt;
+          &lt;span id="action-1"&gt;تفاصيل&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/li&gt;
+      &lt;li&gt;
+        &lt;span id="cam-2"&gt;كاميرا &lt;bdi&gt;CAM-02&lt;/bdi&gt;&lt;/span&gt;
+        &lt;button type="button" data-target="CAM-02"
+                aria-labelledby="action-2 cam-2"&gt;
+          &lt;span id="action-2"&gt;تفاصيل&lt;/span&gt;
+        &lt;/button&gt;
+      &lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p role="status" dir="ltr"&gt;—&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+  document.querySelectorAll("button[data-target]").forEach(button =&gt; {
+    button.addEventListener("click", () =&gt; {
+      const status = button.closest("section").querySelector('[role="status"]');
+      status.textContent = button.dataset.target;
+    });
+  });
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن نتيجة فحص الاسم مع نتيجة تشغيل الإجراء</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل الإصلاح</strong><p>الاسمان المحسوبان: «تفاصيل» و«تفاصيل». في الفحص العام بالاسم يوجد تطابقان؛ اختيار الأول حسب ترتيبه لا يثبت أننا حدّدنا المعدّة المطلوبة.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد الإصلاح</strong><p>الاسمان المتوقعان «تفاصيل كاميرا CAM-01» و«تفاصيل كاميرا CAM-02». كل اسم يحمل النص الظاهر نفسه ثم سياق المعدّة. بعد الوصول للزر الثاني بالكيبورد، يجب أن يظهر CAM-02 في منطقة النتيجة، لا CAM-01.</p></div>
+      </div>
+      <p class="mt-2 leading-7">سجّل الاسم المحسوب لكل زر ثم النتيجة الفعلية للإجراء. مجرد وصول تركيز الكيبورد للزر لا يثبت اختيار المعدّة الصحيحة، ومجرد اسم مختلف لا يثبت عمل الإجراء.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> إذا أمكن جعل النص الظاهر نفسه أدق فذلك أفضل للجميع. عند الإبقاء على نص مختصر، أضف سياقًا حقيقيًا مرتبطًا بالصف وحافظ على نص الزر الظاهر ضمن اسمه. اختبر التكرار والأسماء والنتيجة مع تغيير بيانات الصف وترتيبه. في هذا المثال يمكن اختبار الاسم والنتيجة بنطاق HTML محلي؛ لا تُستنتج من نجاحه شهادة WCAG أو عمل قارئ شاشة محدد أو حفظ في قاعدة بيانات. <a href="https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA16.html" class="underline">مرجع ربط الاسم بنص الصفحة</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html" class="underline">مرجع النص الظاهر ضمن الاسم</a> · <a href="https://playwright.dev/docs/locators" class="underline">فحص Playwright بالاسم والدور</a>.</p>
+    <!-- reader-example-return:qa-row-action-name-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3>5. أعد اختبار التكامل على بيانات حقيقية للمشروع</h3>
     <p>نفّذ الرحلات الأساسية من الواجهة إلى API ثم قاعدة البيانات، بما فيها تسجيل الدخول والصلاحيات والنجاح والرفض وحالات الخطأ وإعادة المحاولة. تحقق من أن الحفظ والاسترجاع يعكسان الحالة الصحيحة ولا يعتمد المسار على بيانات تمثيلية فقط. إذا كانت البيئة المتكاملة غير متاحة، سجّل حالات التكامل Not Run بدل استنتاج نجاحها من اختبار الواجهة وحده.</p>
@@ -648,7 +727,7 @@ export const t16Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist'],
     diagramCount: 0,
     promptCount: 0,
-    codeSnippetCount: 1,
+    codeSnippetCount: 2,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic49QaHtml),
     htmlContent: topic49QaHtml,

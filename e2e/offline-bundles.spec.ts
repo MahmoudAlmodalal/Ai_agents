@@ -2081,8 +2081,13 @@ test.describe('production offline bundles', () => {
     await expect(terms).toContainText('الحالة المستبعَدة بفلتر ممكن ما تظهر في القائمة أصلًا');
     await expect(terms).toContainText('رابط «في القاموس» يفتح صفحة ثانية ويحتاج اتصالًا');
     await expect(terms.getByRole('link', { name: 'Skipped في القاموس', exact: true })).toHaveAttribute('href', '/glossary#term-skipped');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    const names = fresh.locator('#qa-row-action-name-proof').locator('..');
+    await names.locator('summary').press('Enter');
+    await expect(names.locator('details')).toContainText('في الفحص العام بالاسم يوجد تطابقان');
+    await expect(names.locator('pre code')).toContainText('aria-labelledby="action-2 cam-2"');
   });
 
   test('the Redis stale-cache timeline remains readable on a saved lesson without a connection', async ({ page, context }) => {

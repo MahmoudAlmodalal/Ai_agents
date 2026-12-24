@@ -100,7 +100,7 @@ test.describe('Sequential Project Path - Ticket 16: Performance, Redis, and QA',
     await expect(article).toContainText('أعد اختبار التكامل');
     await expect(article).toContainText('docs/FINAL_QA_REPORT.md');
 
-    const codeBlock = article.locator('#topic-49-qa .code-container');
+    const codeBlock = article.locator('#topic-49-qa .code-container').filter({ hasText: 'قالب سجل QA · Markdown' });
     await expect(codeBlock).toHaveAttribute('dir', 'ltr');
     const copyButton = codeBlock.getByRole('button', { name: 'نسخ قالب سجل QA' });
     await copyButton.click();
@@ -154,7 +154,7 @@ test('a green QA run does not pass a named case that the filter excluded', async
   await expect(answer).toBeVisible();
   await expect(answer).toContainText('QA-07: Not Run');
   await expect(example.locator('details')).toContainText('معرّفها موجود بين النتائج المنفّذة');
-  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+  await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 });
 
