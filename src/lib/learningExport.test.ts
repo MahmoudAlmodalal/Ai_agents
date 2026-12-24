@@ -1,3 +1,4 @@
+import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from './labEvidencePrintSheet';
 import { STANDALONE_FRAMEWORK_LABS, standaloneFrameworkLab, standaloneFrameworkLabArchivePath } from '@/src/data/standaloneFrameworkLabs';
 import { STANDALONE_BASH_LABS, standaloneBashLab, standaloneBashLabArchivePath } from '@/src/data/standaloneBashLabs';
 import { STANDALONE_NODE_LABS, standaloneNodeLab, standaloneNodeLabArchivePath } from '@/src/data/standaloneNodeLabs';
@@ -684,6 +685,7 @@ test('both evidence-auction handouts are included only when all three source exa
   const topics = LAB_EVIDENCE_ROUNDS.map(round => all.find(item => item.slug === round.slug)!);
   const path = 'resources/local-labs/' + LAB_EVIDENCE_ACTIVITY_FILENAME;
   const studentPath = 'resources/local-labs/' + LAB_EVIDENCE_STUDENT_FILENAME;
+  const printPath = 'resources/local-labs/' + LAB_EVIDENCE_PRINT_FILENAME;
   const material = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics, [], [], []);
   const personal = buildLearningExportFiles(snapshot(), topics, [], [], []);
   for (const files of [material, personal]) {
@@ -692,22 +694,32 @@ test('both evidence-auction handouts are included only when all three source exa
     assert.deepEqual(manifest.includedLabEvidenceHostCard, { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path });
     assert.deepEqual(manifest.includedLabEvidenceStudentWorksheet, { filename: LAB_EVIDENCE_STUDENT_FILENAME, path: studentPath });
     assert.equal(readTextFile(files, studentPath), LAB_EVIDENCE_STUDENT_TEXT);
+    assert.deepEqual(manifest.includedLabEvidencePrintWorksheet, { filename: LAB_EVIDENCE_PRINT_FILENAME, path: printPath });
+    assert.equal(readTextFile(files, printPath), renderLabEvidencePrintSheet());
+    assert.ok(readTextFile(files, 'README.md').includes(printPath));
     assert.ok(readTextFile(files, 'README.md').includes(studentPath));
     assert.match(readTextFile(files, 'README.md'), /الحزمة الكاملة تضمّ الملفين/);
   }
   assert.ok(readTextFile(material, 'index.html').includes(`href="./${path}"`));
   assert.ok(readTextFile(material, 'index.html').includes(`href="./${studentPath}"`));
+  assert.ok(readTextFile(material, 'index.html').includes(`href="./${printPath}"`));
   const partialMaterial = buildCourseMaterialsExportFiles('2026-12-23T00:00:00Z', topics.slice(1), [], [], []);
   const partialPersonal = buildLearningExportFiles(snapshot(), topics.slice(1), [], [], []);
   for (const partial of [partialMaterial, partialPersonal]) {
-    assert.ok(!partial.some(file => file.path === path || file.path === studentPath));
+    assert.ok(!partial.some(file => file.path === path || file.path === studentPath || file.path === printPath));
     const availability = JSON.parse(readTextFile(partial, 'resources/availability-manifest.json'));
     assert.equal(availability.includedLabEvidenceHostCard, null);
     assert.equal(availability.includedLabEvidenceStudentWorksheet, null);
+    assert.equal(availability.includedLabEvidencePrintWorksheet, null);
     assert.ok(!readTextFile(partial, 'README.md').includes(studentPath));
   }
   assert.ok(!readTextFile(partialMaterial, 'index.html').includes(path));
   assert.ok(!readTextFile(partialMaterial, 'index.html').includes(studentPath));
+  assert.ok(!readTextFile(partialMaterial, 'index.html').includes(printPath));
+  const printHtml = renderLabEvidencePrintSheet();
+  assert.equal(printHtml.split('class="round"').length - 1, 3);
+  assert.doesNotMatch(printHtml, /<script\b|<form\b|https?:\/\//i);
+  assert.match(printHtml, /@page \{ size: A4;/);
   for (const round of LAB_EVIDENCE_ROUNDS) {
     const topic = all.find(item => item.slug === round.slug)!;
     assert.equal(String(topic.number), round.number);
@@ -716,6 +728,8 @@ test('both evidence-auction handouts are included only when all three source exa
     assert.ok(LAB_EVIDENCE_STUDENT_TEXT.includes(round.question));
     assert.ok(!LAB_EVIDENCE_STUDENT_TEXT.includes(round.observation));
     assert.ok(!LAB_EVIDENCE_STUDENT_TEXT.includes(round.limitation));
+    assert.ok(!printHtml.includes(round.observation));
+    assert.ok(!printHtml.includes(round.limitation));
   }
   assert.ok(!LAB_EVIDENCE_STUDENT_TEXT.includes('## مفتاح المدرب'));
   for (const field of ['المعلومة المحددة من الحالة التي أستند إليها', 'ادّعائي المدعوم', 'الفحص الإضافي المطلوب قبل ادّعاء أقوى']) {

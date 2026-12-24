@@ -1,3 +1,4 @@
+import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from '@/src/lib/labEvidencePrintSheet';
 import { BidiText } from './BidiText';
 import {
   LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_ACTIVITY_ID, LAB_EVIDENCE_EXIT,
@@ -25,6 +26,9 @@ export function LabEvidenceAuction() {
       <p id="lab-evidence-student-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">ثلاث حالات وأسئلة وحقول فارغة للملاحظة والادّعاء والحدّ والفحص القادم. بدون مفتاح الإجابة أو سجلاتك؛ احتفظ بإجابتك في الملف أو على الورق. إذا بدك تبعت النشاط للطلاب، شارك هذه الورقة وحدها، مش بطاقة المدرب.</p>
       <a href={`data:text/plain;charset=utf-8,${encodeURIComponent(LAB_EVIDENCE_STUDENT_TEXT)}`} download={LAB_EVIDENCE_STUDENT_FILENAME}
         aria-describedby="lab-evidence-student-help" className={actionClass}>نزّل ورقة الطالب (بدون الإجابات)</a>
+      <p id="lab-evidence-print-help" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">للتدريب على الورق، نزّل نسخة HTML مستقلة، افتحها بالمتصفح واطبع على A4 (صفحة لكل جولة). الملف بدون إجابات، ولا يحتاج اتصالًا بعد تنزيله.</p>
+      <a href={`data:text/html;charset=utf-8,${encodeURIComponent(renderLabEvidencePrintSheet())}`} download={LAB_EVIDENCE_PRINT_FILENAME}
+        aria-describedby="lab-evidence-print-help" className={actionClass}>نزّل ورقة الطالب للطباعة (HTML)</a>
     </aside>
     <div className="grid gap-3 lg:grid-cols-3">
       {LAB_EVIDENCE_ROUNDS.map((round, index) => <article key={round.slug} aria-labelledby={`evidence-round-${index + 1}`} className="min-w-0 space-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">

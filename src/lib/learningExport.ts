@@ -10,6 +10,7 @@ import { LAB_EVIDENCE_ACTIVITY_FILENAME, LAB_EVIDENCE_HOST_TEXT, LAB_EVIDENCE_ST
 import { includedLocalLabs, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabRuntimeGroups, localLabStartingQuestions, localLabQuestionGroups, localLabsByTopicNumber, localLabStarterOptions } from '@/src/data/localLabs';
 import { PRODUCTION_WORKSHEETS, TEST_EVIDENCE_WORKSHEET_ID } from '@/src/lib/productionAnchors';
 import { archivePracticeSheet, renderArchivePracticeSheet } from '@/src/lib/archivePracticeSheet';
+import { LAB_EVIDENCE_PRINT_FILENAME, renderLabEvidencePrintSheet } from '@/src/lib/labEvidencePrintSheet';
 import type { PracticalAssessmentRecord, QuizAttemptRecord, TopicLearningContent } from '@/src/types/learning';
 import type { TopicItem } from '@/src/types/topic';
 import type { PromptCustomizationRecord, PromptCustomizationStorageStatus } from '@/src/lib/promptCustomization';
@@ -86,9 +87,11 @@ const agentTaskReadmeLines = [
 ];
 const labEvidenceHostResource = { filename: LAB_EVIDENCE_ACTIVITY_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_ACTIVITY_FILENAME}` };
 const labEvidenceStudentResource = { filename: LAB_EVIDENCE_STUDENT_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_STUDENT_FILENAME}` };
+const labEvidencePrintResource = { filename: LAB_EVIDENCE_PRINT_FILENAME, path: `resources/local-labs/${LAB_EVIDENCE_PRINT_FILENAME}` };
 const labEvidenceArchiveReadmeLines = [
   '- نشاط مزاد الدليل: ورقة الطالب بأسئلة وحقول فارغة بدون مفتاح الإجابة في ' + labEvidenceStudentResource.path + '. وزّع هذا الملف وحده إذا أردت تمرينًا قبل كشف الإجابات.',
-  '- بطاقة المدرب لمزاد الدليل منفصلة وتشمل مفتاح الإجابة في ' + labEvidenceHostResource.path + '. الحزمة الكاملة تضمّ الملفين.',
+  '- نسخة الطباعة للطالب في ' + labEvidencePrintResource.path + '؛ افتح HTML واختر طباعة A4، صفحة لكل جولة دون الإجابات.',
+  '- بطاقة المدرب لمزاد الدليل منفصلة وتشمل مفتاح الإجابة في ' + labEvidenceHostResource.path + '. الحزمة الكاملة تضمّ الملفين، ونسخة الطباعة أيضًا.',
 ];
 const localLabLogResource = { filename: LOCAL_LAB_LOG_FILENAME, path: `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}` };
 const portfolioEvidenceResource = {
@@ -565,6 +568,7 @@ function buildCourseMaterialContents(
   if (hasLabEvidenceRounds(labs)) {
     files.push({ path: labEvidenceHostResource.path, contents: LAB_EVIDENCE_HOST_TEXT });
     files.push({ path: labEvidenceStudentResource.path, contents: LAB_EVIDENCE_STUDENT_TEXT });
+    files.push({ path: labEvidencePrintResource.path, contents: renderLabEvidencePrintSheet() });
   }
   if (hasAgentTaskReviewLabs(labs)) {
     files.push({ path: agentTaskReviewResource.path, contents: AGENT_TASK_REVIEW_TEXT });
@@ -709,6 +713,7 @@ function buildCourseMaterialContents(
     includedLocalLabWorksheet: labs.length ? localLabLogResource : null,
     includedLabEvidenceHostCard: hasLabEvidenceRounds(labs) ? labEvidenceHostResource : null,
     includedLabEvidenceStudentWorksheet: hasLabEvidenceRounds(labs) ? labEvidenceStudentResource : null,
+    includedLabEvidencePrintWorksheet: hasLabEvidenceRounds(labs) ? labEvidencePrintResource : null,
     includedAgentTaskReview: hasAgentTaskReviewLabs(labs) ? agentTaskReviewResource : null,
     includedAgentTaskStudentWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskStudentResource : null,
     includedAgentTaskProjectWorksheet: hasAgentTaskReviewLabs(labs) ? agentTaskProjectResource : null,
@@ -1038,7 +1043,9 @@ ${hasLabEvidenceRounds(labs) ? `<aside aria-labelledby="archive-lab-auction">
 <h3 id="archive-lab-auction">مزاد الدليل — ورقة الطالب وبطاقة المدرب</h3>
 <p>ثلاث حالات للمراجعة. ورقة الطالب فيها الأسئلة وحقول فارغة بدون مفتاح الإجابة؛ إذا بدك توزع النشاط للطلاب، شارك هذا الملف وحده، لا الحزمة كلها.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(labEvidenceStudentResource.path)}">افتح ورقة الطالب (بدون الإجابات)</a>
-<p>بطاقة المدرب منفصلة وتشمل مفتاح الإجابة بعد الأسئلة. لا يتضمن أي من الملفين علامات أو نتائج تشغيل شخصية.</p>
+<p>نسخة الطباعة HTML مستقلة أيضًا وبدون الإجابات؛ افتحها بالمتصفح واطبع على A4، صفحة لكل جولة.</p>
+<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(labEvidencePrintResource.path)}">افتح ورقة الطالب للطباعة (HTML)</a>
+<p>بطاقة المدرب منفصلة وتشمل مفتاح الإجابة بعد الأسئلة. لا تتضمن هذه الملفات علامات أو نتائج تشغيل شخصية.</p>
 <a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(labEvidenceHostResource.path)}">افتح بطاقة المدرب (تشمل مفتاح الإجابة)</a>
 </aside>` : ''}
 ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-review">
