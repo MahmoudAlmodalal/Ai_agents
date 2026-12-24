@@ -39,7 +39,7 @@ test('execute rendered handoff Git lab using independent temporary clones', asyn
   await page.goto(route + '#' + id);
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
   const run = spawnSync('python3', ['-I','-c',source!], {
-    env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 15000,
+    env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 15000,
   });
   expect(run.status, run.stderr).toBe(0);
   const lines = run.stdout.trim().split('\n');

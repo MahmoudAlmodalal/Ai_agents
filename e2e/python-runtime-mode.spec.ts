@@ -27,7 +27,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(loader).toContainText('override=False');
       await expect(loader).toContainText('Provide an explicit DATABASE_URL for production');
       const executed = spawnSync('python3', ['-I', '-c', code!], {
-        encoding: 'utf8', env: { PATH: process.env.PATH! }, timeout: 5000,
+        encoding: 'utf8', env: { NODE_ENV: 'test', PATH: process.env.PATH! }, timeout: 5000,
       });
       expect(executed.status, executed.stderr).toBe(0);
       expect(executed.stdout.trim().split('\n')).toEqual(outputs);

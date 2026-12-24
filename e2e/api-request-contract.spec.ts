@@ -22,7 +22,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example.getByRole('heading')).toBeFocused();
       const code = await example.locator('pre code').textContent();
       expect(code).not.toBeNull();
-      const run = spawnSync('python3', ['-I', '-c', code!], { env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000 });
+      const run = spawnSync('python3', ['-I', '-c', code!], { env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000 });
       expect(run.status, run.stderr).toBe(0);
       expect(run.stdout.trim().split('\n')).toEqual(output);
       const details = example.locator('details');

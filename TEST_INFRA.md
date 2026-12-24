@@ -4,6 +4,24 @@ The current behavioral suite is Playwright under `e2e/`. The original four-tier 
 
 ## Commands
 
+For a repeatable pre-delivery gate from the repository root, install dependencies
+with `npm ci` and ensure Node.js, npm and Python 3 (`python3`) are available:
+
+```sh
+npm run verify:production
+```
+
+This runs TypeScript checking, unit tests, a fresh production build, then
+`npm run check:build`. A failed stage stops the command. Stop any server using
+the checkout first; the build replaces its generated output. The command is
+local and can also be used by a CI job, but does not configure CI, deploy the
+site, or run Chromium. Use the separate browser steps below. When an unchanged
+production build already exists, run `npm run check:build` to inspect that
+output without rebuilding. It does not verify that the output matches new
+source edits.
+
+Individual stages and browser commands:
+
 ```sh
 npm run lint
 npm run test:unit
@@ -20,7 +38,7 @@ npm run test:unit -- --test-name-pattern="quiz"
 
 Use Playwright separately for learner journeys and production-style offline behavior. A unit pass does not replace those checks.
 
-After `npm run build`, run `python3 scripts/check_built_fragments.py` to catch internal jump links that point to an ID missing from the destination HTML. This checks destinations present in the build, not external links, redirects without an HTML destination, or browser behavior on click.
+After `npm run build`, `npm run check:build` includes `python3 scripts/check_built_fragments.py` to catch internal jump links that point to an ID missing from the destination HTML. This checks destinations present in the build, not external links, redirects without an HTML destination, or browser behavior on click.
 
 For a focused production check, build first, then let Playwright start that exact build on an unused port:
 
@@ -89,11 +107,31 @@ node scripts/measure-reader-build.cjs /path/to/baseline /path/to/candidate
 ```
 
 Omit the directories to measure the current checkout. This lists the unique
-initial JavaScript references in the emitted HTML for the catalog homepage, a
-lesson with a diagram, one without, the saved page, and the dashboard. The table reports raw JS bytes, separately
+initial JavaScript references in the emitted HTML for seven routes: the catalog
+homepage, three representative core readers, the diagram lab, saved page, and dashboard. The table reports raw JS bytes, separately
 gzip-compressed JS estimates, and the gzip size of the initial HTML (including
 serialized page data). It does not measure time-to-interactive, the browser
 cache, or later downloads such as the quick-preview reader, the Mermaid renderer, or the
 dashboard ZIP builder.
 Use the production browser tests to check quizzes, local storage, saved diagram
 sources, and ZIP downloads after the ready dashboard disconnects.
+
+
+For an automated regression check of **the current built output**:
+
+```sh
+npm run check:build
+```
+
+The payload portion has three narrow guards: known local-lab catalog prose
+must not appear in the initial JS of the guarded core readers, saved page or
+dashboard; the motion runtime marker must not appear in initial home JS;
+known production-lesson prose must not appear in initial JS of the seven
+measured routes. The guards deliberately inspect the referenced JS, not
+deferred files or the authored text in the selected page's HTML. They are
+regression signals for known module-loading mistakes, not an exhaustive
+bundle audit or a target for loading time. The emitted table lets reviewers
+compare sizes on the same toolchain, including any increase in HTML.
+The fragment check is separate; it reports only local fragments for which
+the destination HTML exists. Missing chunks or missing guarded HTML fail
+the build-output check rather than produce a false pass.

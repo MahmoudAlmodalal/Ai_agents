@@ -40,7 +40,7 @@ test('execute rendered deploy identity model using only its loopback HTTP server
   await page.goto(route + '#' + id);
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
   const run = spawnSync(process.execPath, ['--input-type=module'], {
-    input: source!, env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 20000,
+    input: source!, env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 20000,
   });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split('\n')).toEqual([

@@ -18,7 +18,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect(source).toContain('PRAGMA query_only = ON');
       expect(source).toContain('sqlite3.connect(":memory:", check_same_thread=False)');
       const parse = spawnSync('python3', ['-I','-c','import ast,sys; ast.parse(sys.stdin.read())'], {
-        input: source!, env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000,
+        input: source!, env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000,
       });
       expect(parse.status, parse.stderr).toBe(0);
       const summary = lab.locator('summary');
@@ -45,7 +45,7 @@ test('execute rendered FastAPI schema readiness lab with actual local SQLite', a
   await page.goto(route + '#' + id);
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
   const run = spawnSync('python3', ['-I', '-c', source!], {
-    env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 15000,
+    env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 15000,
   });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split('\n')).toEqual([

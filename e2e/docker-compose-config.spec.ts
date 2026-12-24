@@ -21,7 +21,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect(source).toContain('env_file: [container.env]');
       expect(source).toContain('"config", *flags');
       const parse = spawnSync('python3', ['-I','-c','import ast,sys; ast.parse(sys.stdin.read())'], {
-        input: source!, env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000,
+        input: source!, env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000,
       });
       expect(parse.status, parse.stderr).toBe(0);
       const summary = lab.locator('summary');
@@ -54,7 +54,7 @@ test('execute rendered Compose configuration-only lab with a real standalone CLI
   const home = mkdtempSync(join(tmpdir(), 'compose-test-home-'));
   try {
     const result = spawnSync('python3', ['-I', '-c', source!, process.env.AI_COMPOSE_TEST_BIN!], {
-      env: { PATH: process.env.PATH!, HOME: home }, encoding: 'utf8', timeout: 30000,
+      env: { NODE_ENV: 'test', PATH: process.env.PATH!, HOME: home }, encoding: 'utf8', timeout: 30000,
     });
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout.trim().split('\n')).toEqual([

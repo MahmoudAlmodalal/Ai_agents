@@ -14,7 +14,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(example.getByRole('heading')).toBeFocused();
       const source = await example.locator('pre code').textContent();
       expect(source).toContain('"NAME": ":memory:"');
-      const parse = spawnSync('python3', ['-I', '-c', 'import ast,sys; ast.parse(sys.stdin.read())'], { input: source!, env: {PATH: process.env.PATH!}, encoding: 'utf8', timeout: 5000 });
+      const parse = spawnSync('python3', ['-I', '-c', 'import ast,sys; ast.parse(sys.stdin.read())'], { input: source!, env: { NODE_ENV: 'test', PATH: process.env.PATH!}, encoding: 'utf8', timeout: 5000 });
       expect(parse.status, parse.stderr).toBe(0);
       const summary = example.locator('summary');
       expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -37,7 +37,7 @@ test('execute rendered on_commit example with an isolated Django 5.2 runtime', a
   test.skip(!process.env.AI_DJANGO_TEST_PATH, 'Supply a separate Django 5.2 package directory to run this optional integration check.');
   await page.goto(route + '#' + id);
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
-  const run = spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + source], { env: {PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH!}, encoding: 'utf8', timeout: 10000 });
+  const run = spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + source], { env: { NODE_ENV: 'test', PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH!}, encoding: 'utf8', timeout: 10000 });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split('\n')).toEqual(['commit: row and callback','rollback: neither new row nor callback','savepoint: outer only','callback failure: committed row remains']);
 });

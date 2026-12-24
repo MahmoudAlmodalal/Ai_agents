@@ -38,7 +38,7 @@ test('execute the rendered HTTP replay lab against its own loopback server', asy
   await page.goto(route + '#' + id);
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
   const result = spawnSync(process.execPath, ['--input-type=module'], {
-    input: source!, env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 20000,
+    input: source!, env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 20000,
   });
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout.trim().split('\n')).toEqual([

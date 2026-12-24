@@ -15,7 +15,7 @@ for (const javaScriptEnabled of [true, false]) {
       const code = await example.locator('pre code').textContent();
       expect(code).toContain('"total": len(scoped)');
       expect(code).toContain('app.dependency_overrides.clear()');
-      const parsed = spawnSync('python3', ['-I', '-c', 'import ast,sys; ast.parse(sys.stdin.read())'], {input: code!, env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000});
+      const parsed = spawnSync('python3', ['-I', '-c', 'import ast,sys; ast.parse(sys.stdin.read())'], {input: code!, env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000});
       expect(parsed.status, parsed.stderr).toBe(0);
       await expect(example).toContainText('لا يوجد JWT أو قاعدة بيانات أو حفظ');
       const summary = example.locator('summary');
@@ -37,7 +37,7 @@ test('execute the rendered scoped authorization fixture using FastAPI TestClient
   test.skip(process.env.AI_FASTAPI_TEST !== '1', 'Requires an installed FastAPI and httpx test runtime.');
   await page.goto(route + '#' + id);
   const code = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
-  const run = spawnSync('python3', ['-I', '-c', code!], { env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 15000 });
+  const run = spawnSync('python3', ['-I', '-c', code!], { env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 15000 });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split('\n')).toEqual(['anonymous: 401','A two scoped pages; own 200; other and missing 404','B two scoped pages; own 200; other and missing 404','C: empty scope, total 0','non-student route: 403','override removed: 401']);
 });

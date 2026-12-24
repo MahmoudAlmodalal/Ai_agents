@@ -384,10 +384,11 @@ for (const width of [320, 1280]) {
     await input.fill('E.R.D.');
     const target = page.locator('article.topic-card h3 a[href="/learn/relational-erd-design"]');
     await expect(target).toBeVisible();
-    for (const keyOptions of [
+    const optionsToCheck: Pick<KeyboardEventInit, 'isComposing' | 'keyCode' | 'ctrlKey' | 'altKey' | 'metaKey' | 'shiftKey'>[] = [
       { isComposing: true }, { keyCode: 229 }, { ctrlKey: true },
       { altKey: true }, { metaKey: true }, { shiftKey: true },
-    ]) {
+    ];
+    for (const keyOptions of optionsToCheck) {
       const allowed = await input.evaluate((field, options) => field.dispatchEvent(new KeyboardEvent('keydown', {
         key: 'Escape', bubbles: true, cancelable: true, ...options,
       })), keyOptions);

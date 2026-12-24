@@ -9,6 +9,8 @@
     "lint": "tsc --noEmit",
     "test:unit": "node scripts/runUnitTests.mjs",
     "test:e2e": "playwright test",
+    "check:build": "node scripts/measure-reader-build.cjs --check-no-lab-catalog --check-home-no-motion --check-no-production-catalog && python3 scripts/check_built_fragments.py",
+    "verify:production": "npm run lint && npm run test:unit && npm run build && npm run check:build",
     "build:topic-identities": "node --import tsx scripts/topicIdentitySnapshot.ts",
     "build:guide": "tsx scripts/build_topics_guide.ts",
     "clean": "rm -rf .next dist"

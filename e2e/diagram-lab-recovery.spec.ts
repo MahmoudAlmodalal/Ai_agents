@@ -18,7 +18,12 @@ test('the lab opens the exact source if the preview engine cannot load', async (
       const target = document.getElementById(id);
       const callback = target && callbacks.get(target);
       if (!target || !callback) return false;
-      callback([{ isIntersecting: true, target }] as IntersectionObserverEntry[], {} as IntersectionObserver);
+      const rect = target.getBoundingClientRect();
+      callback([{
+        isIntersecting: true, target, boundingClientRect: rect,
+        intersectionRect: rect, intersectionRatio: 1, rootBounds: null,
+        time: performance.now(),
+      }], {} as IntersectionObserver);
       return true;
     });
   });

@@ -62,8 +62,8 @@ test('build exact authored Next client twice and read the browser value after ea
   const dependencies = Object.fromEntries(['next','react','react-dom'].map(name => [
     name, JSON.parse(readFileSync(join(modules, name, 'package.json'), 'utf8')).version,
   ]));
-  const environment = (value: string) => ({
-    PATH: process.env.PATH!, HOME: root, NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_LAB_TARGET: value,
+  const environment = (value: string): NodeJS.ProcessEnv => ({
+    PATH: process.env.PATH!, HOME: root, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_LAB_TARGET: value,
   });
   try {
     mkdirSync(join(root, 'app'));

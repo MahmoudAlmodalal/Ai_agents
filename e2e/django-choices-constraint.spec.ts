@@ -16,7 +16,7 @@ for (const javaScriptEnabled of [true, false]) {
       const source = await example.locator('pre code').textContent();
       expect(source).not.toBeNull();
       const compile = spawnSync('python3', ['-I', '-c', 'import ast, sys; ast.parse(sys.stdin.read())'], {
-        input: source!, env: { PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000,
+        input: source!, env: { NODE_ENV: 'test', PATH: process.env.PATH! }, encoding: 'utf8', timeout: 5000,
       });
       expect(compile.status, compile.stderr).toBe(0);
       expect(source).toContain('"NAME": ":memory:"');
@@ -51,7 +51,7 @@ test('run the exact Django choices lab against an isolated installed Django 5.2 
   const source = await page.getByRole('region', { name: title, exact: true }).locator('pre code').textContent();
   expect(source).not.toBeNull();
   const run = spawnSync('python3', ['-s', '-c', 'import django; assert django.VERSION[:2] == (5, 2)\n' + source], {
-    env: { PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH! }, encoding: 'utf8', timeout: 10000,
+    env: { NODE_ENV: 'test', PATH: process.env.PATH!, PYTHONPATH: process.env.AI_DJANGO_TEST_PATH! }, encoding: 'utf8', timeout: 10000,
   });
   expect(run.status, run.stderr).toBe(0);
   expect(run.stdout.trim().split('\n')).toEqual([
