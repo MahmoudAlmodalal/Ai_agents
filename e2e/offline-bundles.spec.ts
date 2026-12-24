@@ -519,7 +519,12 @@ test.describe('production offline bundles', () => {
     const benchmark = fresh.getByRole('region', { name: 'مثال محلول: قياس تقني لا يثبت أثرًا على المستخدم' });
     await expect(benchmark).toContainText('ليس نتيجة قياس حقيقية');
     await expect(benchmark).toContainText('لم أقس سرعة النظام في الإنتاج');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    const metric = fresh.locator('#portfolio-latency-correctness-proof').locator('..');
+    await metric.locator('summary').press('Enter');
+    await expect(metric.locator('details')).toContainText('24/30 حالة صحيحة');
+    await expect(metric.locator('pre code')).toContainText('status == 200 and item == expected_item');
+
   });
 
   test('the saved handoff lesson distinguishes a file on your machine from a file in the delivered commit', async ({ page, context }) => {

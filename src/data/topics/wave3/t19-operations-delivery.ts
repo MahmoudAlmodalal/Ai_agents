@@ -507,6 +507,64 @@ const portfolioHtml = `
     <p class="leading-8 mt-3"><strong>صياغة تدعمها هذه التجربة:</strong> «خفض التعديل وسيط زمن استجابة قائمة المعدات المتاحة بنسبة ٤٠٪ في اختبار محلي. لم أقس سرعة النظام في الإنتاج أو أثر التعديل على المستخدمين».</p>
     <p class="leading-8 mt-3"><strong>ما تحفظه مع البطاقة:</strong> تاريخ التشغيل ومعرّفا النسختين، وطريقة الاختبار والبيانات التجريبية والنتائج الخام. شارك رابط الدليل فقط إذا كان حقيقيًا ومسموحًا. إذا لم تُجرِ قياسًا، اكتب «عدّلت الاستعلام وتحققت أن النتائج لم تتغير؛ لم أقس أثر التعديل على زمن الاستجابة» إن كنت قد تحققت فعلًا.</p>
   </div>
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="portfolio-latency-correctness-proof">
+    <h4 id="portfolio-latency-correctness-proof" class="text-lg font-black">مختبر Portfolio: الوسيط انخفض، بس الإجابات الصحيحة قلّت</h4>
+    <p class="mt-2 leading-7">في المثال السابق اشترطنا تطابق النتائج. خلّينا نكسر الشرط عمدًا ببيانات تدريبية: 30 طلبًا للعنصر EQ-01 قبل التعديل و30 بعده. قبل التعديل كل الردود صحيحة. بعده، 24 رجعت العنصر المطلوب، 3 رجعت 503، و3 رجعت 200 لكن بمعرّف خاطئ EQ-99. لو حسبنا سرعة الردود الصحيحة وحدها، الرقم ممكن يبدو ممتازًا رغم تراجع صحة النتائج.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> هل 27 استجابة بحالة 200 تعني 27 نتيجة صحيحة؟ وإذا الوسيط 200 ثم 120، هل نقدر نكتب تحسين أداء عام بنسبة 40٪ بدون ذكر ما حدث للطلبات الستة؟</p>
+    <p class="mt-2 leading-7">انسخ إلى ملف <bdi dir="ltr"><code>portfolio_metric_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python portfolio_metric_lab.py</code></bdi> (Python 3.11+ دون <code dir="ltr">-O</code>). نحسب على قوائم سجلات اصطناعية، ما في إرسال HTTP أو قياس وقت فعلي. نحفظ جميع المحاولات ونحسب الوسيط على النتائج المطابقة فقط، ونصرّح بحجم العينة الذي استُبعد من هذا الوسيط.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · portfolio_metric_lab.py · synthetic metrics</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حساب أثر الفشل على القياس">نسخ</button></div>
+      <pre class="code-content"><code>from statistics import median
+
+# Synthetic log rows: request ID, HTTP status, returned item, ms.
+# These are training inputs, NOT measured timings.
+expected_item = "EQ-01"
+baseline_times = [180, 190, 200, 210, 220] * 6
+after_times = [100, 110, 120, 120, 130, 140] * 4
+before = [(i, 200, expected_item, ms)
+          for i, ms in enumerate(baseline_times, 1)]
+after = [(i, 200, expected_item, ms)
+         for i, ms in enumerate(after_times, 1)]
+after += [(i, 503, None, 50) for i in range(25, 28)]
+after += [(i, 200, "EQ-99", 40) for i in range(28, 31)]
+
+def summarize(label, records):
+    ids = [row[0] for row in records]
+    assert ids == list(range(1, 31))
+    valid_ms = [ms for _, status, item, ms in records
+                if status == 200 and item == expected_item]
+    http_ok = sum(status == 200 for _, status, _, _ in records)
+    wrong_body = http_ok - len(valid_ms)
+    http_errors = len(records) - http_ok
+    invalid = wrong_body + http_errors
+    p50 = median(valid_ms) if valid_ms else None
+    print(f"{label}: {len(records)} attempts | HTTP 200={http_ok}")
+    print(f"correct={len(valid_ms)} | wrong body={wrong_body} | HTTP errors={http_errors}")
+    median_label = "unavailable" if p50 is None else f"{p50:.0f} ms"
+    print(f"valid-only median={median_label} | invalid={invalid / len(records):.0%}")
+    return (len(valid_ms), wrong_body, http_errors, p50)
+
+base = summarize("before", before)
+new = summarize("after", after)
+assert base == (30, 0, 0, 200)
+assert new == (24, 3, 3, 120)
+reduction = (base[3] - new[3]) / base[3] * 100
+print(f"valid-only median decrease: {reduction:.0f}%")
+assert reduction == 40
+assert new[0] &lt; base[0]
+print("Different correctness: do not claim overall improvement")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">قارن الوسيط والعينة الصحيحة قبل كتابة الادعاء</summary>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-sm leading-7">
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>قبل</strong><p>30/30 حالة صحيحة، وسيط الصحيحة 200ms، ولا حالة خطأ.</p></div>
+        <div class="rounded-lg border border-[var(--border-color)] p-3"><strong>بعد</strong><p>24/30 حالة صحيحة (80٪)، ثلاث نتائج بمحتوى خاطئ وثلاثة أخطاء HTTP. وسيط الصحيحة فقط 120ms.</p></div>
+      </div>
+      <p class="mt-2 leading-7">الانخفاض الحسابي 40٪ لوسيط الإجابات الصحيحة فقط، وفي نفس الوقت 6 من 30 حالة غير صحيحة (20٪). ما بصير نعتمد التغيير كتحسين عام؛ شرط صحة النتائج تراجع. إذا أردت صياغة المثال بأمان: «في بيانات التدريب انخفض وسيط الإجابات المطابقة، لكن نسبة النتائج الصحيحة هبطت إلى 80٪؛ نحتاج إصلاحها وإعادة القياس». لا تنشر هذه الأرقام كمقياس مشروعك.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> قبل مقارنة نسختين، اتفق على تعريف النجاح بالرمز والمحتوى والسلوك، وثبّت نفس شروط الطلب ومصدر البيانات. احتفظ بكل المحاولات ونتائجها، واذكر حجم عينة الوسيط ومعدل الفشل وما استُبعد ولماذا. عند غياب النتائج الصحيحة اكتب أن وسيطها غير متاح، لا صفر. لا تعتبر زمن رد سريع بخطأ تحسينًا، ولا تعمم نتائج الاختبار المحلي على إنتاج أو مستخدمين لم تفحصهم.</p>
+    <!-- reader-example-return:portfolio-latency-correctness-proof -->
+  </section>
   <div class="code-container my-6" dir="ltr"><div class="code-header"><span class="code-lang">Markdown · بطاقة Portfolio</span><button class="copy-btn" type="button" aria-label="نسخ قالب Portfolio">نسخ القالب</button></div><pre class="code-content"><code># [Project name]
 ## Problem and intended users
 [What the project addresses; avoid unsupported claims]
@@ -518,6 +576,7 @@ const portfolioHtml = `
 - Demo/repository: [verified link or “not published”]
 - Checks: [actual result, date, or Not Run]
 - Measured outcome: [metric, baseline, result, sample, method, version/date, and evidence; or “not measured”]
+- Valid results / total attempts, errors and exclusions: [measured counts or Not Run]
 - Scope: [local, staging, or production; what this result does not establish]
 ## Decisions and limitations
 [One trade-off, known gaps, next step]</code></pre></div>
@@ -602,7 +661,7 @@ export const t19Entries: TopicItem[] = [
     category: 'reference', categoryName: 'العرض وPortfolio', stageTag: 'المرحلة النهائية · ملف مهني قابل للمشاركة',
     summary: 'اكتب بطاقة Portfolio تشرح سياق المشروع ومساهمتك الفردية والتعاون ومساعدة الأدوات والنتائج المثبتة. اربط الأرقام بطريقة القياس ومصدرها وتاريخها، وميز النسخة المنشورة عن النموذج الأولي وغير المختبر.',
     tags: ['Portfolio', 'Contribution', 'Evidence', 'Impact', 'Limitations', 'AI Assistance'],
-    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 1, checklistCount: 6,
+    contentTypes: ['checklist', 'code'], diagramCount: 0, promptCount: 0, codeSnippetCount: 2, checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(portfolioHtml), htmlContent: portfolioHtml,
     goal: 'إعداد docs/PORTFOLIO_ENTRY.md أو بطاقة شخصية تشرح المشروع ومساهمة الطالب وقراراته ونتائجه وحدوده مع دليل لكل رابط أو ادعاء قابل للقياس.',
     prerequisites: ['README وحزمة تسليم محدثة وروابط مشاركة مسموحة (الموضوع 56).', 'نص العرض والقيود والنتائج المراجعة (الموضوع 57).', 'سجل واقعي لمساهمات الفرد والفريق والأدوات ونتائج قياس متاحة.'],
