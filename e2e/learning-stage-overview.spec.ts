@@ -652,7 +652,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (16)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (20)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -669,10 +669,14 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/auth-permissions#auth-current-role-local-lab', '43', 'Python 3.11+', 'لا يثبت JWT أو جلسة أو صلاحية endpoint حقيقي'],
         ['/learn/services-selectors#services-transaction-rollback-lab', '44', 'SQLite', 'لا يثبت قفل الصفوف أو التزامن'],
         ['/learn/frontend-backend-integration#fetch-status-local-lab', '45', 'Node.js 22+', 'لا يثبت API المشروع أو جلسة المتصفح'],
+        ['/learn/full-stack-journey-testing#test-rejection-snapshot-proof', '46', 'SQLite', 'لا يثبت HTTP أو صلاحيات المشروع'],
         ['/learn/database-performance-engineering#db-query-count-lab', '47', 'SQLite', 'عدّ القراءة لا يثبت سرعة الشاشة'],
         ['/learn/redis-optional-infrastructure#cache-aside-clock-local-lab', '48', 'Python 3.11+', 'لا يختبر Redis أو الشبكة أو التزامن'],
         ['/learn/linux-server-operations#linux-umask-local-lab', '51', 'GNU stat', 'لا يثبت وصول حساب الخدمة'],
+        ['/learn/netlify-frontend-deployment#netlify-deploy-identity-proof', '53', 'Node.js 22+', 'لا يثبت بناء أو نشر Netlify'],
         ['/learn/project-operations-runbook#operations-restore-local-lab', '55', 'SQLite', 'لا يثبت تعافي التطبيق أو زمن الإنتاج'],
+        ['/learn/project-handoff-package#handoff-clean-clone-proof', '56', 'Git 2.32+', 'لا يثبت رفع GitHub أو صلاحياته'],
+        ['/learn/project-portfolio-entry#portfolio-latency-correctness-proof', '58', 'Python 3.11+', 'لا يثبت قياس HTTP أو سرعة النظام'],
       ] as const;
       await expect(directory.getByRole('listitem')).toHaveCount(labs.length);
       const picker = directory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -680,7 +684,7 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [11, 3, 2][index];
+        const count = [14, 3, 3][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -759,7 +763,7 @@ for (const javaScriptEnabled of [true, false]) {
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (16)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (20)' });
       const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (8)', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
       await expect(nav).toBeHidden();

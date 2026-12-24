@@ -429,10 +429,14 @@ test.describe('Learner dashboard and export', () => {
       ['auth-permissions', 'auth-current-role-local-lab', 'actual = read_request(identity, request_id)'],
       ['services-selectors', 'services-transaction-rollback-lab', 'sqlite3.connect'],
       ['frontend-backend-integration', 'fetch-status-local-lab', 'server.listen(0, "127.0.0.1")'],
+      ['full-stack-journey-testing', 'test-rejection-snapshot-proof', 'assert snapshot(db) == before'],
       ['database-performance-engineering', 'db-query-count-lab', 'db.set_trace_callback'],
       ['redis-optional-infrastructure', 'cache-aside-clock-local-lab', 'trial(False)'],
       ['linux-server-operations', 'linux-umask-local-lab', 'umask 027'],
+      ['netlify-frontend-deployment', 'netlify-deploy-identity-proof', 'server.listen(0, "127.0.0.1")'],
       ['project-operations-runbook', 'operations-restore-local-lab', 'backup.backup(restored)'],
+      ['project-handoff-package', 'handoff-clean-clone-proof', 'assert not report_link(review1).exists()'],
+      ['project-portfolio-entry', 'portfolio-latency-correctness-proof', 'assert new == (24, 3, 3, 120)'],
     ] as const;
     expect(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug)).toEqual(localLabs.map(lab => lab[0]));
     const labLogPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;
@@ -465,7 +469,7 @@ test.describe('Learner dashboard and export', () => {
     const reader = await archiveContext.newPage();
     await reader.goto(pathToFileURL(testInfo.outputPath('opened-materials', 'index.html')).href);
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (16)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (20)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -476,7 +480,7 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([11, 3, 2][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([14, 3, 3][index]);
       const commands = group.getByLabel('أوامر التحقق من ' + runtime.label);
       await expect(commands).toBeHidden();
       await group.locator('summary').press('Enter');
