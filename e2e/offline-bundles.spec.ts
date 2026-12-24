@@ -1540,13 +1540,17 @@ test.describe('production offline bundles', () => {
     await expect(answer.locator('summary')).toBeFocused();
     await expect(answer).toContainText('مش إثباتًا لظهور مؤشر التركيز');
     await expect(example.getByRole('link', { name: /مرجع W3C/ })).toHaveAttribute('href', 'https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     const evidence = fresh.getByRole('region', { name: 'معك لقطة للزر، شو بتقدر تثبت منها؟' });
     const summary = evidence.locator('summary');
     await summary.press('Enter');
     await expect(summary).toBeFocused();
     await expect(evidence.getByText('قيمة التوكن:')).toBeVisible();
     await expect(evidence).toContainText('UNKNOWN');
+    await fresh.locator('#reader-example-index').press('Enter');
+    await fresh.getByRole('link', { name: 'مختبر محلي: قِس تباين الزر في حالته الفعلية', exact: true }).press('Enter');
+    await expect(fresh.locator('#design-contrast-local-lab')).toBeFocused();
+    await expect(fresh.locator('[aria-labelledby="design-contrast-local-lab"] pre code')).toContainText('ratio >= LIMIT');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   });
 

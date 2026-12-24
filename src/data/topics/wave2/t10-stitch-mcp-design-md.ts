@@ -810,6 +810,119 @@ tokens:
     <p class="mt-3 leading-7">طبّقها في <code dir="ltr">docs/DESIGN_TOKENS.md</code>: سجّل الشاشة، والحالة، ولون النص والخلفية، والنسبة والحكم. <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">مرجع W3C لحساب التباين وحدّه (يتطلب اتصالًا)</a>.</p>
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="design-contrast-local-lab">
+    <h4 id="design-contrast-local-lab" class="text-lg font-black">مختبر محلي: قِس تباين الزر في حالته الفعلية</h4>
+    <p class="mt-2 leading-7">حوّل المثال السابق إلى صفحة تدريبية مستقلة. المصدر A هو قيم المثال فقط، لا هوية مشروع معتمدة. B اقتراح ألوان يحتاج مراجعة. النص في الحالتين 16px بوزن عادي، لذلك نستخدم حد 4.5:1 الوارد في <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener noreferrer" class="font-bold underline">شرح W3C للمعيار 1.4.3</a>. نحسب النسبة من ألوان CSS المحسوبة لا من اسم التوكن أو صورة الزر.</p>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">شغّل الملف، لا تحتاج خادمًا</h5>
+      <p class="leading-7">انسخ الكود كاملًا إلى ملف <bdi dir="ltr"><code>design_contrast_lab.html</code></bdi> جديد وافتحه في متصفح حديث مع JavaScript. لا تحتاج Node.js أو إنترنت. الأزرار لا ترسل أي طلب. مع تعطيل JavaScript تبقى العينات للتصفح لكن القياس يُعرض «لم يُقَس».</p>
+    </div>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header">
+        <span class="code-lang">HTML + CSS + JavaScript · design_contrast_lab.html</span>
+        <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.innerText='✓ تم النسخ!';setTimeout(()=>{this.innerText='نسخ';},2000);})" aria-label="نسخ مختبر قياس التباين">نسخ</button>
+      </div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;تباين النص في حالات الزر&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 16px/1.6 system-ui, sans-serif; color: #172033;
+    background: #fff; margin: 16px; }
+  main { max-width: 720px; margin: auto; }
+  section { border: 1px solid #aab4c3; border-radius: 12px;
+    padding: 16px; margin-block: 12px; }
+  button { font: 400 16px system-ui, sans-serif; min-height: 44px;
+    width: 100%; border: 0; border-radius: 8px; color: #fff; cursor: pointer; }
+  .original { background: #059669; }
+  .original:hover { background: #047857; }
+  .proposal { background: #047857; }
+  .proposal:hover { background: #065f46; }
+  .complex { background: linear-gradient(90deg, #047857, #059669); }
+  button:focus-visible { outline: 3px solid #172033; outline-offset: 4px; }
+  output { display: block; margin-block-start: 12px; overflow-wrap: anywhere; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;تباين النص في حالات الزر&lt;/h1&gt;
+  &lt;p&gt;مرّر المؤشر، ثم أبعده واستعمل Tab. الأزرار تدريبية لا ترسل طلبًا.&lt;/p&gt;
+  &lt;section&gt;
+    &lt;h2&gt;أ: القيم الأصلية&lt;/h2&gt;
+    &lt;button id="original" class="original" type="button"&gt;اطلب إعارة (أ)&lt;/button&gt;
+    &lt;output id="original-result" for="original"&gt;لم يُقَس — يحتاج JavaScript.&lt;/output&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ب: اقتراح للتقييم فقط&lt;/h2&gt;
+    &lt;button id="proposal" class="proposal" type="button"&gt;اطلب إعارة (ب)&lt;/button&gt;
+    &lt;output id="proposal-result" for="proposal"&gt;لم يُقَس — يحتاج JavaScript.&lt;/output&gt;
+  &lt;/section&gt;
+  &lt;section&gt;
+    &lt;h2&gt;ج: خلفية متدرجة&lt;/h2&gt;
+    &lt;button id="complex" class="complex" type="button"&gt;اطلب إعارة (ج)&lt;/button&gt;
+    &lt;output id="complex-result" for="complex"&gt;لم يُقَس — يحتاج JavaScript.&lt;/output&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const LIMIT = 4.5;
+function opaqueRgb(value) {
+  const match = /^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/.exec(value);
+  return match ? match.slice(1).map(Number) : null;
+}
+function luminance(rgb) {
+  const linear = rgb.map(byte =&gt; {
+    const n = byte / 255;
+    return n &lt;= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+  });
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
+function measure(button) {
+  const css = getComputedStyle(button);
+  const fg = opaqueRgb(css.color);
+  const bg = opaqueRgb(css.backgroundColor);
+  const states = [];
+  if (button.matches(":hover")) states.push("hover");
+  if (button.matches(":focus-visible")) states.push("focus-visible");
+  if (!states.length) states.push("default");
+  const state = states.join(" + ");
+  const outline = css.outlineStyle !== "none" &amp;&amp; parseFloat(css.outlineWidth) &gt; 0
+    ? "outline موجود في CSS" : "لا outline مقاس";
+  const out = document.getElementById(button.id + "-result");
+  if (!fg || !bg || css.backgroundImage !== "none" || css.opacity !== "1") {
+    out.textContent = state + " | UNKNOWN: خلفية غير مدعومة في هذا الفحص | " + outline;
+    return;
+  }
+  const l1 = luminance(fg), l2 = luminance(bg);
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  const result = ratio &gt;= LIMIT ? "يحقق حد النص هنا" : "تحت حد النص";
+  out.textContent = state + " | " + css.color + " / " + css.backgroundColor
+    + " | " + ratio.toFixed(2) + ":1 | " + result + " | " + outline;
+}
+const buttons = [...document.querySelectorAll("button")];
+function measureAll() { buttons.forEach(measure); }
+for (const button of buttons) {
+  for (const event of ["pointerenter", "pointerleave", "focus", "blur", "keydown", "pointerdown"]) {
+    button.addEventListener(event, () =&gt; requestAnimationFrame(measureAll));
+  }
+}
+measureAll();
+&lt;/script&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-3 my-4">
+      <h5 class="font-black mb-2">ماذا تتوقع أن تقيس؟</h5>
+      <ol class="list-decimal ps-5 space-y-2 leading-7">
+        <li>أبعد المؤشر عن A: النسبة نحو 3.77، ثم مرّره فوق الزر فعليًا: نحو 5.48. نجاح hover لا يصلح الحالة العادية.</li>
+        <li>أبعد المؤشر ثم اضغط Tab حتى يصل التركيز إلى A أو B. راقب الحالة focus-visible وألوان النص والخلفية المقاسة، وافحص ظهور الإطار بعينك. وجود outline في CSS ليس دليلًا على عدم حجبه أو اجتياز معيار التركيز، ولا تغيّر حكم تباين النص بسببه.</li>
+        <li>قارن B في الحالات نفسها؛ الاقتراح يحقق حد النص في هذا المثال، لكنه يحتاج قرار اعتماد. إذا اجتمع hover مع focus-visible يسجل الاختبار الحالتين.</li>
+        <li>C خلفية متدرجة: هذا الفاحص محدود بألوان sRGB المعتمة المسطحة ويعيد UNKNOWN، لا صفرًا أو نجاحًا. يلزم فحص مواضع النص والخلفيات المتعددة بأداة مناسبة منفصلة.</li>
+      </ol>
+      <p class="mt-2 leading-7">جرّب استبدال لون B العادي بلون A أو إزالة outline في نسخة التدريب. قارن النتيجة المحسوبة ومؤشر التركيز؛ أعد النسخة الأصلية. المقارنة بالحد تتم قبل تقريب النسبة للعرض.</p>
+    </div>
+    <p class="mt-2 leading-7">في <bdi dir="ltr"><code>docs/DESIGN_TOKENS.md</code></bdi> سجّل الشاشة والمكوّن ونسخة المرجع ومصدر التوكن والحالة وحجم النص والزوج الفعلي والنسبة والحكم والحدود. أي اقتراح لون يبقى غير معتمد حتى مراجعته. هذا مختبر تباين نص لعينات محددة، وليس فحصًا شاملًا لـWCAG أو اختبار مشروع الطالب الحقيقي أو إثباتًا لتشغيل Stitch.</p>
+    <!-- reader-example-return:design-contrast-local-lab -->
+  </section>
+
   <!-- 6. Educational Verification Review -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">6. مراجعة المطابقة البصرية وتوثيق الجودة قبل بدء الكود</h3>
