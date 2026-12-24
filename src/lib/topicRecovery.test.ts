@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from '@/src/lib/topicRegistry';
-import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
+import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics } from './topicRecovery';
 
 const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
 const slugs = (q: string) => matchRecoveryTopics(q, topics).map(({ slug }) => slug);
@@ -101,4 +101,23 @@ test('the current failed path suggests only exact public course addresses', () =
   for (const path of ['', '/learn/react-components', '/learn/react-components-state/old', '/learn/production/99', '/prompts/unknown', '/learn/topic-04', '/unrelated']) {
     assert.equal(match(path), null);
   }
+});
+
+
+test('explicit lab recovery uses only a known indexed topic target and separates missing cases', () => {
+  const sample = [
+    { slug: 'vercel-frontend-deployment', title: 'Next.js', number: '52', localLabAnchor: 'next-public-build-proof' },
+    { slug: 'tailwind-css-responsive', title: 'Tailwind', number: '32' },
+  ];
+  for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
+    assert.equal(matchLocalLabRecovery(query, sample)?.href, '/learn/vercel-frontend-deployment#next-public-build-proof');
+    assert.deepEqual(matchRecoveryTopics(query, sample), []);
+  }
+  assert.deepEqual(matchLocalLabRecovery('مختبر ٣٢', sample), { number: '32', topic: sample[1], href: null });
+  assert.deepEqual(matchLocalLabRecovery('مختبر ٩٩', sample), { number: '99', topic: null, href: null });
+  assert.equal(matchLocalLabRecovery('درس ٥٢', sample), null);
+  assert.equal(matchLocalLabRecovery('محاضرة ٢٠', sample), null);
+  assert.equal(matchLocalLabRecovery('Lab 52 Next.js', sample), null);
+  assert.equal(matchLocalLabRecovery('Lab 52', [...sample, { ...sample[0], slug: 'duplicate' }])?.href, null);
+  assert.equal(matchLocalLabRecovery('Lab 52', [{ ...sample[0], localLabAnchor: 'bad#other' }])?.href, null);
 });

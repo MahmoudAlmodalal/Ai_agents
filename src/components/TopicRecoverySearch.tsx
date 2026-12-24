@@ -6,7 +6,7 @@ import { Search } from 'lucide-react';
 import { createLocalNavigationReturn, internalSameTabLink, restoreResultFocus } from '@/src/lib/localNavigationReturn';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
-import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
+import { matchCurrentRecoveryPath, matchLegacyLessonGroup, matchLegacyLessonRecovery, matchLocalLabRecovery, matchProductionRecoveryLecture, matchPromptRecovery, matchRecoveryTopics, type RecoveryTopic, type RecoveryPrompt, type RecoveryAliases, type RecoveryGroups } from '@/src/lib/topicRecovery';
 
 const MAX_SHOWN = 5;
 const recoveryReturn = createLocalNavigationReturn<{ query: string; href: string; expanded: boolean }>();
@@ -65,22 +65,27 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
   const promptLookup = matchPromptRecovery(query, prompts);
   const lectureLookup = promptLookup ? null : matchProductionRecoveryLecture(query);
   const lecture = lectureLookup?.lecture;
-  const legacyLesson = !promptLookup && !lectureLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
-  const legacyGroup = !promptLookup && !lectureLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
-  const results = promptLookup || lectureLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
-  const showExamples = ready && Boolean(query.trim()) && !promptLookup && !lectureLookup && !legacyGroup && results.length === 0;
+  const labLookup = !promptLookup && !lectureLookup ? matchLocalLabRecovery(query, topics) : null;
+  const legacyLesson = !promptLookup && !lectureLookup && !labLookup ? matchLegacyLessonRecovery(query, aliases, topics) : null;
+  const legacyGroup = !promptLookup && !lectureLookup && !labLookup && !legacyLesson ? matchLegacyLessonGroup(query, groups, topics) : null;
+  const results = promptLookup || lectureLookup || labLookup ? [] : legacyLesson ? [legacyLesson] : legacyGroup?.matches ?? matchRecoveryTopics(query, topics);
+  const showExamples = ready && Boolean(query.trim()) && !promptLookup && !lectureLookup && !labLookup && !legacyGroup && results.length === 0;
   const canExpand = !legacyGroup && results.length > MAX_SHOWN;
   const shownResults = legacyGroup || expanded ? results : results.slice(0, MAX_SHOWN);
   const status = promptLookup
     ? (promptLookup.prompt ? 'لقينا البرومبت في المكتبة. الرابط بيفتح نسخته المنشورة هون.' : 'لم نجد برومبت منشورًا بهذا الرابط. افتح مكتبة البرومبتات وابحث بالعنوان.')
     : lectureLookup
     ? (lecture ? 'لقينا المحاضرة في مسار الإنتاج. ترقيمها منفصل عن المواضيع الأساسية.' : 'لم نجد محاضرة إنتاج بهذا الرقم. فهرس المحاضرات المنشورة فيه المحاضرات ١٤–٢٠.')
+    : labLookup
+    ? (labLookup.href ? 'لقينا مختبر التشغيل المحلي للموضوع الأساسي. الرابط يفتح الشرح والكود، ما بيشغّل المختبر.'
+      : labLookup.topic ? 'هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس. تقدر تقرأ الدرس أو تختار مختبرًا من الفهرس.'
+        : 'لا يوجد موضوع بهذا الرقم في المسار الأساسي. افتح فهرس المختبرات المتاحة.')
     : legacyLesson
     ? 'لقينا الدرس المنشور المقابل للرابط القديم. الرابط بيفتح الدرس من بدايته، بدون الجزء القديم من الرابط.'
     : legacyGroup
     ? 'هالرابط القديم كان يجمع أكثر من درس. اختَر من الدروس المنشورة أدناه؛ ما اخترنا واحدًا عنك.'
     : !query.trim()
-    ? 'ابحث بعنوان الدرس أو رقمه، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
+    ? 'ابحث بعنوان الدرس أو رقمه، أو اكتب مختبر ٥٢، أو الصق رابط الدرس أو المحاضرة أو البرومبت.'
     : canExpand
       ? expanded
         ? `نعرض كل الدروس المطابقة: ${results.length}.`
@@ -132,7 +137,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
             // A held Escape that just returned from a result must not clear the query.
             if (!event.repeat) clearQuery();
           }}
-          placeholder="درس ٣١ أو محاضرة ٢٠"
+          placeholder="درس ٣١، مختبر ٥٢، محاضرة ٢٠"
           className={`min-h-[44px] min-w-0 flex-1 basis-36 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-main)] [&::-webkit-search-cancel-button]:appearance-none ${focusRing}`} />
         {query && <button type="button" onClick={clearQuery} className={`min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>مسح البحث</button>}
       </div>
@@ -140,9 +145,9 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       <p role="status" aria-live="polite" className="mt-2 text-xs leading-6 text-[var(--text-muted)]">{status}</p>
     </form>
     {showExamples && <div className="mt-3">
-      <p id="recovery-try-examples" className="text-xs leading-6 text-[var(--text-muted)]">أو جرّب مثالًا يوضّح الفرق بين رقم الدرس ورقم محاضرة الإنتاج. المثال يغيّر نص البحث فقط، وما بيفتح صفحة.</p>
+      <p id="recovery-try-examples" className="text-xs leading-6 text-[var(--text-muted)]">أو جرّب مثالًا يوضّح الفرق بين رقم الدرس أو مختبره ورقم محاضرة الإنتاج. المثال يغيّر نص البحث فقط، وما بيفتح صفحة.</p>
       <ul aria-labelledby="recovery-try-examples" className="mt-1 flex flex-wrap gap-2">
-        {['درس ٢٠', 'محاضرة ٢٠'].map(example => <li key={example}>
+        {['درس ٢٠', 'محاضرة ٢٠', 'مختبر ٥٢'].map(example => <li key={example}>
           <button type="button" data-recovery-result-control onClick={() => replaceQuery(example)}
             className={`min-h-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-3 text-sm font-bold text-[var(--primary)] ${focusRing}`}>
             جرّب «{example}»
@@ -158,6 +163,17 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
     {lectureLookup && <Link ref={firstResult} data-recovery-result onClick={rememberResult} href={lecture?.href ?? PRODUCTION_LECTURE_INDEX_PATH} className={`mt-3 flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
       <span className="min-w-0 break-words">{lecture ? <>محاضرة <bdi dir="ltr">{lecture.number}</bdi> · {lecture.title}</> : 'افتح فهرس محاضرات الإنتاج'}</span>
     </Link>}
+    {labLookup && <div className="mt-3 space-y-2">
+      <Link ref={firstResult} data-recovery-result onClick={rememberResult}
+        href={labLookup.href ?? (labLookup.topic ? `/learn/${labLookup.topic.slug}` : '/learn#learn-local-labs')}
+        prefetch={false}
+        className={`flex min-h-[44px] min-w-0 items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3 text-sm font-bold text-[var(--primary)] hover:underline ${focusRing}`}>
+        <span className="min-w-0 break-words">{labLookup.href && labLookup.topic ? <>مختبر الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</>
+          : labLookup.topic ? <>اقرأ الموضوع <bdi dir="ltr">{labLookup.topic.number}</bdi> · {labLookup.topic.title}</> : 'افتح فهرس المختبرات المتاحة'}</span>
+      </Link>
+      {labLookup.topic && !labLookup.href && <Link data-recovery-result onClick={rememberResult} href="/learn#learn-local-labs" prefetch={false}
+        className={`inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 ${focusRing}`}>افتح فهرس المختبرات المتاحة</Link>}
+    </div>}
     {legacyGroup && <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">
       العنوان القديم: <bdi dir="auto" className="font-bold">{legacyGroup.title}</bdi>
     </p>}
@@ -187,6 +203,7 @@ export function TopicRecoverySearch({ topics, prompts, aliases, groups }: { topi
       <ul className="mt-1 flex flex-wrap gap-x-3" aria-label="فهارس استعادة روابط الدورة">
         {[
           { href: '/learn#learn-stage-index', title: 'كل الدروس حسب المرحلة' },
+          { href: '/learn#learn-local-labs', title: 'فهرس المختبرات المحلية' },
           { href: PRODUCTION_LECTURE_INDEX_PATH, title: 'فهرس محاضرات الإنتاج' },
           { href: `/prompts#${PROMPT_CATALOG_ID}`, title: 'فهرس البرومبتات' },
         ].map(({ href, title }) => <li key={href} className="min-w-0">

@@ -1,8 +1,20 @@
-import { normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 import { PRODUCTION_LESSONS, productionLessonPath } from '@/src/data/productionTrack';
 
-export type RecoveryTopic = { slug: string; title: string; number: string };
+export type RecoveryTopic = { slug: string; title: string; number: string; localLabAnchor?: string };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
+
+/** Only explicit lab-number wording, with a trusted indexed anchor from SSR. */
+export function matchLocalLabRecovery(input: string, topics: readonly RecoveryTopic[]) {
+  const number = parseLocalLabNumberQuery(input);
+  if (number === null) return null;
+  const matches = topics.filter(topic => normalizeTopicNumber(topic.number) === number);
+  const topic = matches.length === 1 ? matches[0] : null;
+  const anchor = topic?.localLabAnchor;
+  const href = topic && anchor && /^[a-z][a-z0-9_-]*$/.test(anchor) ? `/learn/${topic.slug}#${anchor}` : null;
+  return { number, topic, href };
+}
+
 
 export function matchPromptRecovery(input: string, prompts: readonly RecoveryPrompt[]) {
   const segment = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?\/prompts\/([a-z0-9%-]+)\/?(?:[?#][^\s]*)?$/i)?.[1];
@@ -68,6 +80,7 @@ export function matchLegacyLessonRecovery(input: string, aliases: RecoveryAliase
 
 export function matchRecoveryTopics(input: string, topics: readonly RecoveryTopic[]): RecoveryTopic[] {
   const trimmed = input.trim();
+  if (parseLocalLabNumberQuery(trimmed) !== null) return []; // separate explicit lab lookup
   const explicitNumber = parseTopicNumberQuery(trimmed);
   if (explicitNumber !== null) {
     return topics.filter(topic => normalizeTopicNumber(topic.number) === explicitNumber);

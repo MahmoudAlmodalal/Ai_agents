@@ -106,7 +106,7 @@ test.describe('without JavaScript', () => {
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveCount(0);
     const routes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
-    await expect(routes.getByRole('link')).toHaveCount(3);
+    await expect(routes.getByRole('link')).toHaveCount(4);
     for (const link of await routes.getByRole('link').all()) {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
@@ -347,7 +347,7 @@ test('recovery keeps the same index links when search loads and when no match ap
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('missing-course-example-xyzzy');
   await expect(page.getByRole('status').filter({ hasText: 'لم نجد درسًا مطابقًا' })).toBeVisible();
-  await expect(indexes.getByRole('link')).toHaveCount(3);
+  await expect(indexes.getByRole('link')).toHaveCount(4);
   expect((await stage.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await stage.press('Enter');
@@ -472,13 +472,15 @@ test('no-match examples teach the difference between a core lesson and a product
   for (const example of [
     { input: 'درس ٢٠', href: '/learn/screen-inventory' },
     { input: 'محاضرة ٢٠', href: '/learn/production/20' },
+    { input: 'مختبر ٥٢', href: '/learn/vercel-frontend-deployment#next-public-build-proof' },
   ]) {
     await search.fill('no-course-match-xyz');
     await search.press('Enter');
     await expect(search).toBeFocused();
     await page.keyboard.press('Tab'); // Clear search.
     await page.keyboard.press('Tab'); // First example.
-    if (example.input === 'محاضرة ٢٠') await page.keyboard.press('Tab');
+    if (example.input === 'محاضرة ٢٠' || example.input === 'مختبر ٥٢') await page.keyboard.press('Tab');
+    if (example.input === 'مختبر ٥٢') await page.keyboard.press('Tab');
     const button = page.getByRole('button', { name: 'جرّب «' + example.input + '»' });
     await expect(button).toBeFocused();
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -536,6 +538,7 @@ for (const javaScriptEnabled of [true, false]) {
 for (const [query, href] of [
   ['درس ٣١', '/learn/react-components-state'],
   ['محاضرة ٢٠', '/learn/production/20'],
+  ['مختبر ٥٢', '/learn/vercel-frontend-deployment#next-public-build-proof'],
   ['/prompts/prompt-03-prd-review', '/prompts/prompt-03-prd-review'],
 ] as const) {
   test(`holding Enter after recovery focus never opens a result: ${query}`, async ({ page }) => {
@@ -607,4 +610,73 @@ test('holding Enter on the recovery expansion only changes the number of shown r
   await expect(search).toHaveValue('project');
   await expect(page).toHaveURL(missing);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+
+test('lab recovery resolves only a verified topic lab and restores the exact typed request', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  const missing = '/learn/typo-for-lab';
+  expect((await page.goto(missing))?.status()).toBe(404);
+  const search = page.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' });
+  const results = page.locator('a[data-recovery-result]');
+  for (const query of ['مختبر ٥٢', 'Lab #52', 'مختبر رقم ۰۵۲']) {
+    await search.fill(query);
+    await expect(page.getByRole('status')).toContainText('لقينا مختبر التشغيل المحلي للموضوع الأساسي');
+    await expect(results).toHaveCount(1);
+    await expect(results).toHaveAttribute('href', '/learn/vercel-frontend-deployment#next-public-build-proof');
+    await search.press('Enter');
+    await expect(results).toBeFocused();
+    expect((await results.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page).toHaveURL(missing);
+    await results.press('Escape');
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(query);
+  }
+  await search.press('Enter');
+  await results.press('Enter');
+  await expect(page).toHaveURL('/learn/vercel-frontend-deployment#next-public-build-proof');
+  await expect(page.locator('#next-public-build-proof')).toBeFocused();
+  await expect(page.locator('#next-public-build-proof')).toBeInViewport();
+  expect(await page.evaluate(() => localStorage.getItem('ai-agents-reader-place-v1:vercel-frontend-deployment'))).toBeNull();
+  await page.goBack();
+  await expect(page).toHaveURL(missing);
+  await expect(results).toBeFocused();
+  await expect(search).toHaveValue('مختبر رقم ۰۵۲');
+  await results.press('Escape');
+  await search.fill('مختبر ٣٢');
+  await expect(page.getByRole('status')).toContainText('هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس');
+  await expect(results).toHaveCount(2);
+  await search.press('Enter');
+  await expect(results.first()).toBeFocused();
+  await expect(results.first()).toHaveAttribute('href', '/learn/tailwind-css-responsive');
+  await expect(results.last()).toHaveAttribute('href', '/learn#learn-local-labs');
+  await results.first().press('Escape');
+  await search.fill('مختبر ٩٩');
+  await expect(page.getByRole('status')).toContainText('لا يوجد موضوع بهذا الرقم في المسار الأساسي');
+  await expect(results).toHaveCount(1);
+  await expect(results).toHaveAttribute('href', '/learn#learn-local-labs');
+  await expect(page).toHaveURL(missing);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const separate = await context.newPage();
+  try {
+    await separate.goto(missing);
+    await expect(separate.getByRole('searchbox', { name: 'اسم الدرس أو رقمه' })).toHaveValue('');
+  } finally { await separate.close(); }
+});
+
+test('recovery lab index works without scripts from a wrong address', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 780 }, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    expect((await page.goto('/learn/typo-for-local-lab'))?.status()).toBe(404);
+    const indexes = page.getByRole('list', { name: 'فهارس استعادة روابط الدورة' });
+    const labIndex = indexes.getByRole('link', { name: 'فهرس المختبرات المحلية' });
+    await expect(labIndex).toHaveAttribute('href', '/learn#learn-local-labs');
+    expect((await labIndex.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await labIndex.press('Enter');
+    await expect(page).toHaveURL('/learn#learn-local-labs');
+    await expect(page.locator('#learn-local-labs')).toBeFocused();
+    await expect(page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  } finally { await context.close(); }
 });

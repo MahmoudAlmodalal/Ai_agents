@@ -6,6 +6,7 @@ import { PROMPT_LIBRARY } from '@/src/lib/promptLibrary';
 import { PROMPT_CATALOG_ID } from '@/src/lib/promptLibrarySections';
 import { PRODUCTION_LECTURE_INDEX_PATH } from '@/src/lib/productionAnchors';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
+import { includedLocalLabs } from '@/src/data/localLabs';
 
 export const metadata = { title: 'الصفحة غير موجودة', description: 'استرجع رابط درس من الفهرس أو ارجع إلى مكتبة البرومبتات أو خارطة المشروع.' };
 
@@ -18,7 +19,12 @@ const recoveryLinks = [
 ] as const;
 
 export default function NotFound() {
-  const topics = getAllTopics().map(({ slug, title, number }) => ({ slug, title, number }));
+  const courseTopics = getAllTopics();
+  const labAnchors = new Map<string, string>(includedLocalLabs(courseTopics).map(lab => [lab.slug, lab.anchor]));
+  const topics = courseTopics.map(({ slug, title, number }) => {
+    const localLabAnchor = labAnchors.get(slug);
+    return localLabAnchor ? { slug, title, number, localLabAnchor } : { slug, title, number };
+  });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {
     const lesson = destination.match(/^\/learn\/([a-z0-9-]+)$/)?.[1];
@@ -38,7 +44,7 @@ export default function NotFound() {
       <header className="rounded-3xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-5 sm:p-8">
         <span className="inline-flex items-center gap-2 rounded-full bg-[var(--bg-card-subtle)] px-3 py-1 text-xs font-bold text-[var(--primary)]"><bdi dir="ltr" className="font-mono">404</bdi> رابط غير موجود</span>
         <h1 className="mt-4 text-3xl font-black text-[var(--text-main)] sm:text-4xl">الصفحة غير موجودة</h1>
-        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>
+        <p className="mt-3 text-sm leading-7 text-[var(--text-muted)]">ممكن يكون الرابط قديم أو فيه حرف ناقص. إذا كنت تبحث عن درس، اكتب اسمه أو رقمه، أو اكتب رقم موضوع المختبر. إذا كان الرابط لبرومبت، الصقه في البحث أو افتح مكتبته من الروابط أدناه.</p>
       </header>
       <div className="mt-4"><TopicRecoverySearch topics={topics} prompts={prompts} aliases={aliases} groups={groups} /></div>
       <nav aria-label="روابط تساعدك تكمل" className="mt-4">
