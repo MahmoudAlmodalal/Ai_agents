@@ -178,8 +178,8 @@ export const topic10Html = `
   </div>
 
   <!-- 4. Copyable Live Example -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. مثال حي قياسي قابل للنسخ والتجربة المباشرة</h3>
+  <div class="content-block mt-8" aria-labelledby="plantuml-intro-source">
+    <h3 id="plantuml-intro-source" class="text-xl font-black text-[var(--text-main)] mb-3">4. مثال حي قياسي قابل للنسخ والتجربة المباشرة</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       يمكنك نسخ الكود التالي ولصقه مباشرة في <a href="https://www.planttext.com/" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline">PlantText</a> لمعاينته فورياً والتحقق من آلية عمل الأداة:
     </p>
@@ -196,7 +196,7 @@ export const topic10Html = `
 
   <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="plantuml-role-review-example">
     <h4 id="plantuml-role-review-example" class="text-lg font-black">تجربة مراجعة: السهم يحدد الدور المقصود، مش الصلاحية الفعلية</h4>
-    <p class="mt-2 leading-7">نزّل العينة النصية أو انسخها إلى ملف تدريبي مستقل. اقرأ ثلاثة أسطر: <bdi dir="ltr">Student --&gt; UC_Request</bdi>، <bdi dir="ltr">Staff --&gt; UC_Approve</bdi>، و<bdi dir="ltr">UC_Request ..&gt; UC_Verify</bdi>. الطالب يقدّم الطلب، المسؤول يراجع ويعتمد، وفحص الأهلية سلوك ضمن التقديم لا فعل اعتماد بيد الطالب.</p>
+    <p class="mt-2 leading-7"><a href="#plantuml-intro-source" class="inline-flex min-h-[44px] items-center px-1 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع لمصدر العينة النصية</a> ونزّلها أو انسخها إلى ملف تدريبي مستقل. اقرأ ثلاثة أسطر: <bdi dir="ltr">Student --&gt; UC_Request</bdi>، <bdi dir="ltr">Staff --&gt; UC_Approve</bdi>، و<bdi dir="ltr">UC_Request ..&gt; UC_Verify</bdi>. الطالب يقدّم الطلب، المسؤول يراجع ويعتمد، وفحص الأهلية سلوك ضمن التقديم لا فعل اعتماد بيد الطالب.</p>
     <p class="mt-2 leading-7">في نسخة تدريبية، لو بدّلت Staff إلى Student على سهم الاعتماد، قد يقبل المصيّر التعديل من ناحية الصياغة. لكنه يخالف الدور في المثال. راجع السهم مع جدول الأدوار في PRD، واكتب من ينفّذ القرار، لا ترتيب الاستدعاءات التقنية. مخطط حالات الاستخدام لا يثبت منع الطالب فعليًا من استدعاء نقطة اعتماد في الخادم.</p>
     <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
       <h5 class="font-bold">إذا عندك PlantUML مثبت محليًا مسبقًا</h5>
@@ -408,8 +408,8 @@ for name, kind, condition, events, complete, expected in cases:
   </section>
 
   <!-- 4. Complete BorrowHub PlantUML Code -->
-  <div class="content-block mt-8">
-    <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. كود PlantUML المعتمد لمشروع BorrowHub</h3>
+  <div class="content-block mt-8" aria-labelledby="borrowhub-use-case-source">
+    <h3 id="borrowhub-use-case-source" class="text-xl font-black text-[var(--text-main)] mb-3">4. كود PlantUML المعتمد لمشروع BorrowHub</h3>
     <p class="leading-8 text-[var(--text-muted)]">
       فيما يلي كود PlantUML القياسي الكامل لمخطط حالات استخدام BorrowHub. يمكنك نسخه وتجربته فورياً عبر زر النسخ:
     </p>

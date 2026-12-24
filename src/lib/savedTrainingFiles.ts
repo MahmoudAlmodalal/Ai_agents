@@ -1,11 +1,11 @@
 import { normalizePastedFilename } from '@/src/utils/searchUtils';
 
-export type SavedTrainingFile = { filename: string; anchor: string };
+export type SavedTrainingFile = { filename: string; anchor: string; kind?: 'diagram' };
 
 /** Search names only, never interpret a file path or URL as a destination. */
 export function savedTrainingFilename(input: string) {
   const name = normalizePastedFilename(input);
-  return name && /^[a-z0-9_-]+\.(?:py|mjs|cjs|html|sh|zip)$/.test(name) ? name : null;
+  return name && /^[a-z0-9_-]+\.(?:py|mjs|cjs|html|sh|zip|mmd|puml)$/.test(name) ? name : null;
 }
 
 /**
@@ -22,15 +22,20 @@ export function savedTrainingFilesFromHtml(html: string): SavedTrainingFile[] {
     if (!savedTrainingFilename(filename)) continue;
     const label = link.getAttribute('aria-label');
     const href = link.getAttribute('href') ?? '';
+    let diagram = false;
     if (label === 'تنزيل ملف المختبر: ' + filename) {
       if (!href.startsWith('data:application/octet-stream;charset=utf-8,')) continue;
     } else if (label === 'تنزيل حزمة مصادر المختبر: ' + filename) {
       if (!href.startsWith('data:application/zip;base64,')) continue;
+    } else if ((filename.endsWith('.mmd') && ['A', 'B', 'C'].some(id => label === `تنزيل مصدر المثال ${id}: ${filename}`))
+      || (filename.endsWith('.puml') && label === 'تنزيل مصدر PlantUML: ' + filename)) {
+      if (!href.startsWith('data:text/plain;charset=utf-8,')) continue;
+      diagram = true;
     } else continue;
-    const section = link.closest('section[aria-labelledby]');
+    const section = link.closest(diagram ? '[aria-labelledby]' : 'section[aria-labelledby]');
     const anchor = section?.getAttribute('aria-labelledby') ?? '';
-    if (!/^[a-z][a-z0-9_-]*$/.test(anchor) || !section?.querySelector('h4#' + anchor)) continue;
-    if (!files.some(file => file.filename === filename && file.anchor === anchor)) files.push({ filename, anchor });
+    if (!/^[a-z][a-z0-9_-]*$/.test(anchor) || !section?.querySelector('h4#' + anchor + (diagram ? ', h3#' + anchor : ''))) continue;
+    if (!files.some(file => file.filename === filename && file.anchor === anchor)) files.push({ filename, anchor, ...(diagram ? { kind: 'diagram' as const } : {}) });
   }
   // Ambiguous filenames are not safe exact shortcuts.
   return files.filter(file => files.filter(other => other.filename.toLowerCase() === file.filename.toLowerCase()).length === 1);

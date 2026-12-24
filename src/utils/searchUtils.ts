@@ -108,6 +108,16 @@ export function matchLabDownloadFilename<T extends { labDownloadFilename?: strin
   return matches.length === 1 ? matches[0] : null;
 }
 
+/** A diagram source is separate from a runnable programming lab. */
+export function matchDiagramDownloadFilename<T extends { diagramDownloadFiles?: readonly { filename: string; anchor: string }[] }>(input: string, topics: readonly T[]) {
+  const name = normalizePastedFilename(input);
+  if (!name || !/^[a-z0-9_-]+\.(?:mmd|puml)$/.test(name)) return null;
+  const matches = topics.flatMap(topic => (topic.diagramDownloadFiles ?? [])
+    .filter(file => file.filename.toLowerCase() === name && /^[a-z][a-z0-9_-]*$/.test(file.anchor))
+    .map(file => ({ topic, file })));
+  return matches.length === 1 ? matches[0] : null;
+}
+
 /** Match a Markdown file explicitly named as an output, not an incidental mention in the lesson. */
 export function matchingMarkdownOutput(name: string, outputs: readonly string[]) {
   if (!name.endsWith('.md')) return undefined;

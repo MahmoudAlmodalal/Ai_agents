@@ -1180,7 +1180,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
                     aria-describedby={savedLessonVersionLabelId(item.slug)}
                     className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">افتح مختبر الملف المحفوظ: <bdi dir="ltr">{trainingFile.filename}</bdi></span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{trainingFile.kind === 'diagram' ? 'افتح مصدر المخطط المحفوظ:' : 'افتح مختبر الملف المحفوظ:'} <bdi dir="ltr">{trainingFile.filename}</bdi></span>
                   </a>}
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 

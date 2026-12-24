@@ -5,7 +5,7 @@ import { createHomeSearchIndex, matchCatalogMetadataShortcut, toHomeCatalogTopic
 import { buildHomeSearchIndex } from './homeSearchBodies';
 import { homeCatalogTopicsWithLabs } from './homeCatalogServer';
 import { includedLocalLabs } from '@/src/data/localLabs';
-import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress, matchLabDownloadFilename } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress, matchLabDownloadFilename, matchDiagramDownloadFilename } from '@/src/utils/searchUtils';
 
 test('the home projection keeps the exact speech excerpt without full search text or authored HTML', () => {
   const topics = getAllTopics();
@@ -82,7 +82,7 @@ test('home lab shortcuts include only existing authored anchors and no full dire
   for (const topic of projected) {
     const source = topics.find(item => item.slug === topic.slug)!;
     const plain = toHomeCatalogTopic(source);
-    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, ...rest } = topic;
+    const { localLabAnchor, diagramSourceAnchor, labDownloadFilename, diagramDownloadFiles, ...rest } = topic;
     assert.deepEqual(rest, plain);
     if (localLabAnchor) {
       assert.ok(source.htmlContent.includes(`id="${localLabAnchor}"`));
@@ -90,6 +90,7 @@ test('home lab shortcuts include only existing authored anchors and no full dire
       assert.equal(matchLabDownloadFilename(labDownloadFilename, projected)?.slug, topic.slug);
     } else assert.equal(labDownloadFilename, undefined);
     if (diagramSourceAnchor) assert.ok(source.htmlContent.includes(`id="${diagramSourceAnchor}"`));
+    for (const file of diagramDownloadFiles ?? []) assert.equal(matchDiagramDownloadFilename(file.filename, projected)?.file.anchor, file.anchor);
   }
   assert.deepEqual(projected.filter(topic => topic.diagramSourceAnchor).map(({ slug, diagramSourceAnchor }) => [slug, diagramSourceAnchor]), [
     ['mermaid-syntax', 'mermaid-meaning-review-example'],
@@ -148,4 +149,16 @@ test('a reviewed filename resolves uniquely without any full-text index or arbit
   const compose = topics.find(topic => topic.slug === 'docker-container-workflow')!;
   assert.equal(matchLabDownloadFilename('compose_config_lab.py', [compose, { ...compose, slug: 'duplicate' }]), null);
   assert.equal(matchLabDownloadFilename('compose_config_lab.py', [{ ...compose, localLabAnchor: 'bad#anchor' }]), null);
+});
+
+test('the five exact diagram source downloads target their actual sources separately from local labs', () => {
+  const topics = homeCatalogTopicsWithLabs(getAllTopics());
+  assert.equal(topics.flatMap(topic => topic.diagramDownloadFiles ?? []).length, 5);
+  assert.equal(matchDiagramDownloadFilename('«WRONG-MEANING.MMD»،', topics)?.topic.slug, 'mermaid-syntax');
+  assert.equal(matchDiagramDownloadFilename('plantuml-intro.puml', topics)?.file.anchor, 'plantuml-intro-source');
+  assert.equal(matchDiagramDownloadFilename('borrowhub-use-case.puml', topics)?.file.anchor, 'borrowhub-use-case-source');
+  assert.equal(matchLabDownloadFilename('borrowhub-use-case.puml', topics), null);
+  assert.equal(matchDiagramDownloadFilename('/tmp/broken.mmd', topics), null);
+  const source = getAllTopics().find(topic => topic.slug === 'plantuml')!;
+  assert.equal(homeCatalogTopicsWithLabs([{ ...source, htmlContent: source.htmlContent.replace('download="plantuml-intro.puml"', 'download="missing.puml"') }])[0].diagramDownloadFiles, undefined);
 });

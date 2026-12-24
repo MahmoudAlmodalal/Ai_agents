@@ -14,6 +14,7 @@ interface TopicCardProps {
   searchQuery: string;
   matchingOutput?: string;
   matchingLabFilename?: string;
+  matchingDiagramFile?: { filename: string; anchor: string };
   onOpenTopic: (topicId: string, section?: 'diagram', opener?: HTMLElement) => void;
   onListenTopic: (opener: HTMLButtonElement) => void;
   isCurrentlySpeaking: boolean;
@@ -26,6 +27,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
   searchQuery,
   matchingOutput,
   matchingLabFilename,
+  matchingDiagramFile,
   onOpenTopic,
   onListenTopic,
   isCurrentlySpeaking,
@@ -250,16 +252,16 @@ export const TopicCard: React.FC<TopicCardProps> = ({
           <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span className="min-w-0 [overflow-wrap:anywhere]">افتح مختبر التشغيل المحلي{matchingLabFilename && <><br /><bdi dir="ltr" className="font-mono">{matchingLabFilename}</bdi></>}</span>
         </Link>}
-        {topic.diagramSourceAnchor && <Link
-          href={`/learn/${topic.slug}#${topic.diagramSourceAnchor}`}
+        {(topic.diagramSourceAnchor || matchingDiagramFile) && <Link
+          href={`/learn/${topic.slug}#${matchingDiagramFile?.anchor ?? topic.diagramSourceAnchor}`}
           prefetch={false}
           data-catalog-result={`${topic.slug}:diagram-source`}
-          aria-label={`افتح تمرين مصدر المخطط للموضوع ${topic.number}`}
+          aria-label={`افتح تمرين مصدر المخطط للموضوع ${topic.number}${matchingDiagramFile ? `: ${matchingDiagramFile.filename}` : ''}`}
           aria-describedby={`${titleId} catalog-diagram-source-scope`}
           className="flex w-full min-h-[44px] min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] px-3 py-2 text-xs font-bold leading-6 text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
         >
           <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>افتح تمرين مصدر المخطط</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">افتح تمرين مصدر المخطط{matchingDiagramFile && <><br /><bdi dir="ltr">{matchingDiagramFile.filename}</bdi></>}</span>
         </Link>}
         <button
           onClick={(event) => onOpenTopic(topic.id, undefined, event.currentTarget)}

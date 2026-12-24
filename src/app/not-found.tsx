@@ -9,6 +9,7 @@ import { labDownloadFilenames } from '@/src/lib/homeCatalogServer';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 import { productionLectureIndex } from '@/src/data/productionTrack';
 import { includedLocalLabs } from '@/src/data/localLabs';
+import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 
 export const metadata = { title: 'الصفحة غير موجودة', description: 'استرجع رابط درس من الفهرس أو ارجع إلى مكتبة البرومبتات أو خارطة المشروع.' };
@@ -26,11 +27,13 @@ export default function NotFound() {
   const labAnchors = new Map<string, string>(includedLocalLabs(courseTopics).map(lab => [lab.slug, lab.anchor]));
   const filenames = labDownloadFilenames(courseTopics);
   const sourceAnchors = new Map<string, string>(includedDiagramSourceExercises(courseTopics).map(exercise => [exercise.slug, exercise.anchor]));
-  const topics = courseTopics.map(({ slug, title, number }) => {
+  const topics = courseTopics.map(topic => {
+    const { slug, title, number } = topic;
     const localLabAnchor = labAnchors.get(slug);
     const diagramSourceAnchor = sourceAnchors.get(slug);
     const labDownloadFilename = filenames.get(slug);
-    return { slug, title, number, ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
+    const diagramFiles = diagramDownloadFiles(topic);
+    return { slug, title, number, ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(localLabAnchor ? { localLabAnchor } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
   });
   const legacyRoutes = { ...TOPIC_SLUG_ALIASES, ...LEGACY_TOPIC_ID_MAP };
   for (const [slug, destination] of Object.entries(LEGACY_ROUTE_DESTINATIONS)) {

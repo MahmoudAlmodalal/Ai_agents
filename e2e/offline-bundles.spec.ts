@@ -2294,7 +2294,7 @@ test.describe('production offline bundles', () => {
     await fresh.setViewportSize({ width: 320, height: 800 });
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     const lab = fresh.getByRole('region', { name: 'مختبر محلي: الإلزامي والمشروط حتى عند الرفض' });
     await expect(lab.locator('pre code')).toContainText('incomplete-trace');
     await expect(lab.locator('pre code')).toContainText('condition-unknown');
@@ -2320,7 +2320,7 @@ test.describe('production offline bundles', () => {
     await fresh.setViewportSize({ width: 320, height: 800 });
     await disableHttpCache(context, fresh);
     expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     const code = fresh.getByRole('region', { name: 'الشرح الكامل' }).locator('pre code').filter({ hasText: '@startuml' }).first();
     const link = fresh.getByRole('link', { name: 'تنزيل مصدر PlantUML: plantuml-intro.puml', exact: true });
     const [download] = await Promise.all([fresh.waitForEvent('download', { timeout: 10000 }), link.press('Enter')]);
@@ -4570,4 +4570,52 @@ test('saved filename search uses links from the verified local HTML, not the new
   await expect(search).toHaveValue('«NEXT-LAYOUT-LAB-SOURCES.ZIP»،');
   await expect(shortcut).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('saved diagram filename search uses actual source links and downloads text without a renderer', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  for (const slug of ['mermaid-syntax', 'plantuml', 'use-case-diagram']) {
+    await page.goto('/learn/' + slug);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+  }
+  await page.goto('/saved');
+  const finder = page.getByRole('search', { name: 'المحفوظات' });
+  const search = finder.getByRole('searchbox');
+  const cards = page.getByRole('region', { name: 'المحفوظات المحلية' }).getByRole('article');
+  await expect(cards).toHaveCount(3);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  await disableHttpCache(context, page);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  for (const [filename, slug, anchor, label] of [
+    ['broken.mmd', 'mermaid-syntax', 'mermaid-meaning-review-example', 'تنزيل مصدر المثال A: broken.mmd'],
+    ['wrong-meaning.mmd', 'mermaid-syntax', 'mermaid-meaning-review-example', 'تنزيل مصدر المثال B: wrong-meaning.mmd'],
+    ['expected-meaning.mmd', 'mermaid-syntax', 'mermaid-meaning-review-example', 'تنزيل مصدر المثال C: expected-meaning.mmd'],
+    ['plantuml-intro.puml', 'plantuml', 'plantuml-intro-source', 'تنزيل مصدر PlantUML: plantuml-intro.puml'],
+    ['borrowhub-use-case.puml', 'use-case-diagram', 'borrowhub-use-case-source', 'تنزيل مصدر PlantUML: borrowhub-use-case.puml'],
+  ] as const) {
+    await search.fill(filename);
+    await expect(cards).toHaveCount(1);
+    const shortcut = page.getByRole('link', { name: 'افتح مصدر المخطط المحفوظ: ' + filename, exact: true });
+    await expect(shortcut).toHaveAttribute('href', '/learn/' + slug + '#' + anchor);
+    expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await search.press('Enter');
+    await expect(shortcut).toBeFocused();
+    const [response] = await Promise.all([
+      page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === '/learn/' + slug),
+      shortcut.press('Enter'),
+    ]);
+    expect(response.fromServiceWorker()).toBe(true);
+    await expect(page.locator('#' + anchor)).toBeFocused();
+    const source = page.getByRole('link', { name: label, exact: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), source.press('Enter')]);
+    expect(download.suggestedFilename()).toBe(filename);
+    const content = await readFile(await download.path(), 'utf8');
+    expect(content.startsWith(filename.endsWith('.puml') ? '@startuml' : 'flowchart TD')).toBe(true);
+    await page.goBack();
+    await expect(search).toHaveValue(filename);
+    await expect(shortcut).toBeFocused();
+  }
 });

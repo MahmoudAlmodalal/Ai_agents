@@ -1,13 +1,15 @@
-import { matchLabDownloadFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
+import { matchDiagramDownloadFilename, matchLabDownloadFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery } from '@/src/utils/searchUtils';
 
-export type RecoveryTopic = { slug: string; title: string; number: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string };
+export type RecoveryTopic = { slug: string; title: string; number: string; localLabAnchor?: string; diagramSourceAnchor?: string; labDownloadFilename?: string; diagramDownloadFiles?: readonly { filename: string; anchor: string }[] };
 export type RecoveryPrompt = Pick<RecoveryTopic, 'slug' | 'title'>;
 export type RecoveryLecture = { number: string; title: string; href: string };
 
 /** Exact filename or explicit lab-number wording, with a trusted indexed anchor from SSR. */
-export function matchLocalLabRecovery(input: string, topics: readonly RecoveryTopic[]): { number: string; topic: RecoveryTopic | null; href: string | null; kind?: 'diagram-source' | 'lab-file' } | null {
+export function matchLocalLabRecovery(input: string, topics: readonly RecoveryTopic[]): { number: string; topic: RecoveryTopic | null; href: string | null; kind?: 'diagram-source' | 'lab-file' | 'diagram-file'; filename?: string } | null {
   const filenameTopic = matchLabDownloadFilename(input, topics);
   if (filenameTopic) return { number: filenameTopic.number, topic: filenameTopic, href: `/learn/${filenameTopic.slug}#${filenameTopic.localLabAnchor}`, kind: 'lab-file' as const };
+  const diagram = matchDiagramDownloadFilename(input, topics);
+  if (diagram) return { number: diagram.topic.number, topic: diagram.topic, href: `/learn/${diagram.topic.slug}#${diagram.file.anchor}`, kind: 'diagram-file', filename: diagram.file.filename };
   const number = parseLocalLabNumberQuery(input);
   if (number === null) return null;
   const matches = topics.filter(topic => normalizeTopicNumber(topic.number) === number);

@@ -206,3 +206,10 @@ test('recovery opens the exact known lab source filename, never its pasted path'
   assert.equal(matchLocalLabRecovery('next-layout-lab-sources.zip', [topic])?.kind, 'lab-file');
   assert.equal(matchLocalLabRecovery('/tmp/next-layout-lab-sources.zip', [topic]), null);
 });
+
+test('recovery distinguishes diagram source filenames from the same lesson’s programming lab', () => {
+  const topic = { slug: 'use-case-diagram', title: 'Use Case', number: '11', localLabAnchor: 'use-case-relations-local-lab', diagramDownloadFiles: [{ filename: 'borrowhub-use-case.puml', anchor: 'borrowhub-use-case-source' }] };
+  assert.equal(matchLocalLabRecovery('borrowhub-use-case.puml', [topic])?.href, '/learn/use-case-diagram#borrowhub-use-case-source');
+  assert.equal(matchLocalLabRecovery('borrowhub-use-case.puml', [topic])?.kind, 'diagram-file');
+  assert.equal(matchLocalLabRecovery('Lab 11', [topic])?.href, '/learn/use-case-diagram#use-case-relations-local-lab');
+});

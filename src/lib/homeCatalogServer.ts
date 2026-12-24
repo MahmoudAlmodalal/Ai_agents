@@ -4,6 +4,7 @@ import type { TopicItem } from '@/src/types/topic';
 import { standaloneLabAvailability } from '@/src/data/standaloneLabAvailability';
 import { buildLabSourcePack } from '@/src/data/buildLabSourcePacks';
 import { includedLocalLabs } from '@/src/data/localLabs';
+import { diagramDownloadFiles } from '@/src/data/diagramDownloadLookup';
 import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
 import { toHomeCatalogTopic, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 
@@ -26,6 +27,7 @@ export function homeCatalogTopicsWithLabs(topics: readonly TopicItem[]): HomeCat
     const localLabAnchor = anchors.get(topic.slug);
     const diagramSourceAnchor = sourceAnchors.get(topic.slug);
     const labDownloadFilename = filenames.get(topic.slug);
-    return { ...projected, ...(localLabAnchor ? { localLabAnchor } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}) };
+    const diagramFiles = diagramDownloadFiles(topic);
+    return { ...projected, ...(localLabAnchor ? { localLabAnchor } : {}), ...(labDownloadFilename ? { labDownloadFilename } : {}), ...(diagramSourceAnchor ? { diagramSourceAnchor } : {}), ...(diagramFiles.length ? { diagramDownloadFiles: diagramFiles } : {}) };
   });
 }
