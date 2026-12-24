@@ -4,7 +4,7 @@ import React from 'react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
-import { type HomeCatalogTopic } from '@/src/lib/homeCatalog';
+import { matchCatalogMetadataShortcut, type HomeCatalogTopic } from '@/src/lib/homeCatalog';
 import type { HISTORICAL_TOPICS } from '@/src/lib/topicRegistry';
 
 const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
@@ -15,7 +15,7 @@ const CONTENT_TYPE_LABELS: Record<ContentType, string> = {
   checklist: 'قوائم فحص',
   glossary: 'مصطلحات',
 };
-import { compileTopicMatcher, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
+import { compileTopicMatcher, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, normalizeTopicNumber, parseProductionLectureNumber, parseLocalLabNumberQuery, parseTopicNumberQuery, parseCatalogLessonAddress, prioritizeExactTopicMatches } from '@/src/utils/searchUtils.ts';
 import { SearchHeader } from '@/src/components/SearchHeader.tsx';
 import { FilterToolbar } from '@/src/components/FilterToolbar.tsx';
 import { TopicCard } from '@/src/components/TopicCard.tsx';
@@ -115,6 +115,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   React.useEffect(() => setCatalogReady(true), []);
   const topicGrid = React.useRef<HTMLDivElement>(null);
   const emptyCatalogResults = React.useRef<HTMLDivElement>(null);
+  const fullSearchFallback = React.useRef<HTMLElement>(null);
   const lectureResult = React.useRef<HTMLAnchorElement>(null);
   const moveTopicGridFocus = React.useRef(false);
   const favoriteRemovalFocus = React.useRef<{ opener: HTMLButtonElement; index: number } | null>(null);
@@ -318,6 +319,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const verifiedBookmarksCount = storageStatus === 'available' ? bookmarks.length : null;
   const hasSearchQuery = searchQuery.trim().length > 0;
   const requestedLesson = parseTopicNumberQuery(searchQuery);
+  const requestedAddress = parseCatalogLessonAddress(searchQuery);
   const requestedLabNumber = parseLocalLabNumberQuery(searchQuery);
   const requestedLabTopic = requestedLabNumber === null ? undefined
     : TOPICS.find(topic => normalizeTopicNumber(topic.number) === requestedLabNumber);
@@ -326,7 +328,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   const requestedProductionLecture = productionLectures.find(item => item.number === lectureNumber);
   const productionLecture = showFavoritesOnly ? undefined : requestedProductionLecture;
   const outsideFavoritesLecture = showFavoritesOnly ? requestedProductionLecture : undefined;
-  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && !requestedProductionLecture;
+  const hasTextSearch = hasSearchQuery && requestedLesson === null && requestedLabNumber === null && requestedAddress === null && !requestedProductionLecture;
   // Load full authored search text only for textual queries. Number/lecture/lab
   // lookups and reading aloud remain available without this deferred chunk.
   const [fullSearch, setFullSearch] = React.useState<FullSearchState>({ status: 'idle' });
@@ -347,6 +349,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     return () => { active = false; };
   }, [hasTextSearch, searchAttempt, TOPICS]);
   const searchIncomplete = hasTextSearch && (fullSearch.status !== 'ready' || loadedIndex.current?.topics !== TOPICS);
+  const metadataShortcut = searchIncomplete && fullSearch.status === 'error' ? matchCatalogMetadataShortcut(searchQuery, TOPICS) : null;
   const searchableTopics = hasTextSearch && !searchIncomplete && fullSearch.status === 'ready' ? fullSearch.index : null;
 
   const markdownFilename = hasTextSearch ? normalizePastedFilename(searchQuery) : null;
@@ -366,6 +369,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const matches = TOPICS.filter((topic) => {
       if (requestedProductionLecture || searchIncomplete) return false;
       if (requestedLesson !== null) return normalizeTopicNumber(topic.number) === requestedLesson;
+      if (requestedAddress !== null) return topic.slug === requestedAddress;
       if (requestedLabNumber !== null) return Boolean(topic.localLabAnchor) && normalizeTopicNumber(topic.number) === requestedLabNumber;
       const searchFields = searchableTopics?.get(topic.id);
       return matchingOutputs.has(topic.id) || !searchFields || matchesQuery(searchFields);
@@ -373,7 +377,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
     const ranked = hasTextSearch ? prioritizeExactTopicMatches(searchQuery, matches) : matches;
     if (!matchingOutputs.size) return ranked;
     return [...ranked.filter(topic => matchingOutputs.has(topic.id)), ...ranked.filter(topic => !matchingOutputs.has(topic.id))];
-  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedLabNumber, requestedProductionLecture, matchingOutputs, TOPICS]);
+  }, [hasTextSearch, searchIncomplete, searchQuery, searchableTopics, requestedLesson, requestedAddress, requestedLabNumber, requestedProductionLecture, matchingOutputs, TOPICS]);
 
   const searchScopedTopics = React.useMemo(() => showFavoritesOnly
     ? searchMatches.filter(topic => bookmarks.includes(topic.slug) || bookmarks.includes(topic.id))
@@ -395,7 +399,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, [candidateTopics, selectedCategory]);
 
   // Show a targeted recovery even when incidental matches still fill the grid.
-  const exactQuery = hasTextSearch ? normalizeTechnicalSearch(searchQuery) : '';
+  const exactQuery = hasTextSearch ? normalizeTechnicalSearch(searchQuery) : requestedAddress ? normalizeTechnicalSearch(requestedAddress) : '';
   const exactCandidates = showFavoritesOnly && storageStatus !== 'available' ? searchScopedTopics : searchMatches;
   const exactTopic = exactQuery ? exactCandidates.find(topic =>
     normalizeTechnicalSearch(topic.title) === exactQuery || normalizeTechnicalSearch(topic.slug) === exactQuery) : undefined;
@@ -500,10 +504,10 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
   }, []);
 
   React.useEffect(() => {
-    if (!returnTarget || searchIncomplete || (showFavoritesOnly && storageStatus === 'loading')) return;
+    if (!returnTarget || (searchIncomplete && fullSearch.status !== 'error') || (showFavoritesOnly && storageStatus === 'loading')) return;
     const frame = window.requestAnimationFrame(() => {
       const grid = topicGrid.current;
-      const links = [grid, emptyCatalogResults.current].flatMap(region =>
+      const links = [grid, emptyCatalogResults.current, fullSearchFallback.current].flatMap(region =>
         Array.from(region?.querySelectorAll<HTMLElement>('[data-catalog-result]') ?? []));
       const lectureLink = lectureResult.current;
       const target = lectureLink && lectureLink.dataset.catalogResult === returnTarget
@@ -513,12 +517,12 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
       const fallback = showFavoritesOnly
         ? grid?.querySelector<HTMLElement>('h3 a[href]') ?? document.getElementById('catalog-empty-results-title')
         : null;
-      const destination = target ?? fallback;
+      const destination = target ?? fallback ?? document.getElementById('active-filter-bar');
       if (destination) restoreResultFocus(destination);
       setReturnTarget(null);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus, searchIncomplete]);
+  }, [returnTarget, visibleTopics, requestedProductionLecture, showFavoritesOnly, storageStatus, searchIncomplete, fullSearch.status]);
 
   function rememberCatalogResult(event: React.MouseEvent<HTMLElement>) {
     rememberCatalogTarget(internalSameTabLink(event)?.dataset.catalogResult);
@@ -1077,7 +1081,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
               )}
               {searchQuery.trim().length > 0 && (
                 <span className="min-w-0 break-all rounded-lg border border-[var(--border-color)] bg-[var(--bg-surface)] px-2.5 py-1 font-semibold text-[var(--text-main)]">
-                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabNumber !== null ? 'بحث برقم المختبر' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
+                  {requestedProductionLecture ? 'بحث برقم محاضرة الإنتاج' : requestedLabNumber !== null ? 'بحث برقم المختبر' : requestedAddress !== null ? 'بحث برابط درس' : requestedLesson === null ? 'بحث' : 'بحث برقم الدرس'}: &quot;{searchQuery}&quot;
                 </span>
               )}
               {showFavoritesOnly && (
@@ -1137,13 +1141,26 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
           </aside>
         )}
         {searchIncomplete ? (
-          <section aria-labelledby="catalog-full-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
+          <section ref={fullSearchFallback} onClickCapture={rememberCatalogResult} aria-labelledby="catalog-full-search-title" className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-4">
             <h3 id="catalog-full-search-title" role="status" className="font-black text-[var(--text-main)]">
               {fullSearch.status === 'error' ? 'تعذّر تحميل نصوص البحث الكامل' : 'جارٍ تجهيز نصوص البحث الكامل…'}
             </h3>
             <p className="mt-1 text-sm leading-7 text-[var(--text-muted)]">
               {fullSearch.status === 'error' ? 'ما قدرنا نفحص كل نصوص الدروس. هذا لا يعني أن نتائج البحث صفر.' : 'سنبحث في نصوص الدروس كاملة على هذا الجهاز. عبارة البحث والفلاتر ستبقى كما هي.'}
             </p>
+            {metadataShortcut && <div className="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-3">
+              <p className="text-sm leading-7 text-[var(--text-main)]">
+                {metadataShortcut.output ? <>لقينا اسم الملف <bdi className="[overflow-wrap:anywhere]" dir="ltr">{metadataShortcut.output}</bdi> ضمن مخرجات درس واحد في الفهرس.</> : 'لقينا اسمًا أو معرّفًا مطابقًا لدرس واحد في الفهرس.'}
+              </p>
+              <p id="catalog-shortcut-scope" className="mt-1 text-xs leading-6 text-[var(--text-muted)]">هذا اختصار من الفهرس العام، مش نتيجة بحث كامل. ممكن يكون خارج الفلاتر أو المفضلة الحالية؛ فتحه لا يغيّرها ولا ينزّل ملفًا.</p>
+              <Link id="catalog-exact-metadata-shortcut" prefetch={false}
+                href={`/learn/${metadataShortcut.topic.slug}${metadataShortcut.output ? '#' + READER_ANCHORS.outputs : ''}`}
+                data-catalog-result={`${metadataShortcut.topic.slug}:${metadataShortcut.output ? 'outputs' : 'title'}`}
+                aria-describedby="catalog-shortcut-scope"
+                className="mt-1 inline-flex min-h-[44px] max-w-full items-center rounded-lg px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{metadataShortcut.output ? 'شوف مخرجات درس: ' : 'اقرأ الدرس: '}<bdi dir="auto">{metadataShortcut.topic.title}</bdi></span>
+              </Link>
+            </div>}
             {fullSearch.status === 'error' && <button type="button" onClick={() => {
               document.getElementById('active-filter-bar')?.focus({ preventScroll: true });
               setFullSearch({ status: 'loading' });
@@ -1151,7 +1168,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             }} className="mt-2 min-h-[44px] rounded-lg border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">جرّب تحميل البحث مرة ثانية</button>}
             {fullSearch.status === 'error' && <div className="flex flex-wrap gap-2">
               {editCatalogSearch()}
-              <a href="/learn#learn-stage-index" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
+              <a href="/learn#learn-stage-index" data-catalog-result="empty:stages" className="mt-2 inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">تصفّح الدروس حسب المرحلة</a>
             </div>}
           </section>
         ) : labNumberUnavailable ? (

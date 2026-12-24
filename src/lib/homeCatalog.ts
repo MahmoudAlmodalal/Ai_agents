@@ -1,5 +1,5 @@
 import type { TopicItem } from '@/src/types/topic';
-import { buildTopicSearchFields, stripHtml } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, matchingMarkdownOutput, normalizePastedFilename, normalizeTechnicalSearch, stripHtml } from '@/src/utils/searchUtils';
 
 export const HOME_TOPIC_SEARCH_ID = 'catalog-topic-search';
 
@@ -48,4 +48,20 @@ export function createHomeSearchIndex(topics: readonly HomeCatalogTopic[], bodyF
     }
     return index;
   };
+}
+
+
+/** A unique exact item from the initial public metadata, not a full-text search.
+ * If more than one lesson can match, keep the choice unresolved.
+ */
+export function matchCatalogMetadataShortcut(input: string, topics: readonly HomeCatalogTopic[]) {
+  const normalized = normalizeTechnicalSearch(input);
+  if (!normalized) return null;
+  const filename = normalizePastedFilename(input);
+  const matches = topics.flatMap(topic => {
+    const exact = normalizeTechnicalSearch(topic.title) === normalized || normalizeTechnicalSearch(topic.slug) === normalized;
+    const output = filename ? matchingMarkdownOutput(filename, topic.outputs) : undefined;
+    return exact || output ? [{ topic, output }] : [];
+  });
+  return matches.length === 1 ? matches[0] : null;
 }

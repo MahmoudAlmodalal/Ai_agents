@@ -58,3 +58,112 @@ test('cold full-text search reports loading and failure without a false zero, th
     release();
   }
 });
+
+test('exact metadata shortcuts and canonical pasted paths remain usable when the full index will not load', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  let blocked = true;
+  let requests = 0;
+  const externalRequests: string[] = [];
+  page.on('request', request => {
+    if (request.url().includes('example.invalid')) externalRequests.push(request.url());
+  });
+  await page.route('**/_next/static/chunks/**/*.js', async route => {
+    const response = await route.fetch();
+    if (response.ok() && (await response.text()).includes('Missing authored search body:')) {
+      requests += 1;
+      if (blocked) return route.abort();
+    }
+    await route.fulfill({ response });
+  });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const toggle = page.locator('.site-header-sub button[aria-label="البحث"]');
+  await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await toggle.press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  const privateLink = 'https://example.invalid/learn/%72eact-components-state/?token=private#draft';
+  await search.fill(privateLink);
+  await expect(page.locator('#topics article.topic-card h3 a')).toHaveAttribute('href', '/learn/react-components-state');
+  expect(requests).toBe(0);
+  await page.getByRole('button', { name: 'نسخ رابط نتائج البحث' }).press('Enter');
+  await expect(page.getByText('تم نسخ رابط النتائج.', { exact: true })).toBeVisible();
+  const shared = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URLSearchParams(new URL(shared).hash.slice(1)).get('topic-search')).toBe('/learn/react-components-state');
+  expect(shared).not.toMatch(/example\.invalid|token|private|draft/);
+  expect(externalRequests).toEqual([]);
+  await expect(search).toHaveValue(privateLink);
+  await search.fill('/learn/nonexistent-course-topic');
+  await expect(page.getByText('لم نعثر على نتائج مطابقة', { exact: true })).toBeVisible();
+  expect(requests).toBe(0);
+  // A unique metadata item can be opened while search remains unverified.
+  await search.fill('react-components-state');
+  const shortcut = page.locator('#catalog-exact-metadata-shortcut');
+  await expect(shortcut).toHaveAttribute('href', '/learn/react-components-state');
+  await expect(shortcut).toHaveAccessibleDescription(/مش نتيجة بحث كامل/);
+  await expect(page.locator('#active-filter-bar')).toContainText('عدد النتائج غير مؤكّد');
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state');
+  await page.goBack();
+  await expect(shortcut).toBeFocused();
+  // Reopen the search if mobile state was restored closed.
+  if (!(await search.isVisible())) await toggle.press('Enter');
+  await expect(search).toHaveValue('react-components-state');
+  await search.fill('TOKEN_UNDECIDED');
+  await expect(shortcut).toHaveCount(0);
+  await expect(page.getByText('تعذّر تحميل نصوص البحث الكامل', { exact: true })).toBeVisible();
+  await search.fill('docs/SRS.md');
+  await expect(shortcut).toHaveAttribute('href', '/learn/srs#reader-outputs');
+  await expect(shortcut).not.toHaveAttribute('download');
+  await expect(shortcut).toHaveAccessibleDescription(/ولا ينزّل ملفًا/);
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL('/learn/srs#reader-outputs');
+  await expect(page.locator('#reader-outputs')).toBeFocused();
+  blocked = false;
+  await page.goBack();
+  const exactOutput = page.locator('[data-catalog-result="srs:outputs"]');
+  await expect(exactOutput).toHaveAttribute('href', '/learn/srs#reader-outputs');
+  await expect(exactOutput).toBeFocused();
+  await expect(page.getByText('تعذّر تحميل نصوص البحث الكامل', { exact: true })).toHaveCount(0);
+  expect(externalRequests).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('a metadata shortcut outside favorites keeps the current filters and the saved records', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem('engineering_guide_bookmarks') === null) {
+      localStorage.setItem('engineering_guide_bookmarks', JSON.stringify(['project-idea-mvp']));
+    }
+  });
+  await page.route('**/_next/static/chunks/**/*.js', async route => {
+    const response = await route.fetch();
+    if (response.ok() && (await response.text()).includes('Missing authored search body:')) return route.abort();
+    await route.fulfill({ response });
+  });
+  await page.goto('/');
+  const favorites = page.getByRole('button', { name: 'عرض المفضلة', exact: true });
+  await expect(favorites).toHaveAccessibleDescription('عدد المفضلة: 1');
+  await favorites.press('Enter');
+  const diagrams = page.getByRole('group', { name: 'تصفية حسب نوع المحتوى' }).getByRole('button', { name: 'مخططات', exact: true });
+  await diagrams.press('Enter');
+  const toggle = page.locator('.site-header-sub button[aria-label="البحث"]');
+  await toggle.press('Enter');
+  const search = page.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await search.fill('react-components-state');
+  const shortcut = page.locator('#catalog-exact-metadata-shortcut');
+  await expect(shortcut).toHaveAttribute('href', '/learn/react-components-state');
+  await expect(shortcut).toHaveAccessibleDescription(/خارج الفلاتر أو المفضلة/);
+  await expect(page.locator('#active-filter-bar')).toContainText('عدد النتائج غير مؤكّد');
+  await expect(page.getByRole('button', { name: 'نسخ رابط نتائج البحث' })).toHaveCount(0);
+  await shortcut.press('Enter');
+  await expect(page).toHaveURL('/learn/react-components-state');
+  await page.goBack();
+  await expect(shortcut).toBeFocused();
+  await expect(diagrams).toHaveAttribute('aria-pressed', 'true');
+  await expect(favorites).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('engineering_guide_bookmarks'))).toBe('["project-idea-mvp"]');
+  if (!(await search.isVisible())) await toggle.press('Enter');
+  await expect(search).toHaveValue('react-components-state');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

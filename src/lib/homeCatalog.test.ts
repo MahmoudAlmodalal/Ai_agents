@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAllTopics } from './topicRegistry';
-import { createHomeSearchIndex, toHomeCatalogTopic } from './homeCatalog';
+import { createHomeSearchIndex, matchCatalogMetadataShortcut, toHomeCatalogTopic } from './homeCatalog';
 import { buildHomeSearchIndex } from './homeSearchBodies';
 import { homeCatalogTopicsWithLabs } from './homeCatalogServer';
 import { includedLocalLabs } from '@/src/data/localLabs';
-import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches } from '@/src/utils/searchUtils';
+import { buildTopicSearchFields, compileTopicMatcher, normalizeArabic, stripHtml, topicMatches, parseCatalogLessonAddress } from '@/src/utils/searchUtils';
 
 test('the home projection keeps the exact speech excerpt without full search text or authored HTML', () => {
   const topics = getAllTopics();
@@ -95,4 +95,32 @@ test('home lab shortcuts include only existing authored anchors and no full dire
 test('deferred full search refuses to claim complete results when a topic is missing', () => {
   const item = toHomeCatalogTopic(getAllTopics()[0]);
   assert.throws(() => buildHomeSearchIndex([{ ...item, slug: 'not-published' }]), /Missing authored search body/);
+});
+
+
+test('metadata rescue returns only unique exact title, slug or authored output matches', () => {
+  const topics = getAllTopics().map(toHomeCatalogTopic);
+  const project = topics.find(topic => topic.slug === 'project-idea-mvp')!;
+  assert.equal(matchCatalogMetadataShortcut(project.title, topics)?.topic.slug, project.slug);
+  assert.equal(matchCatalogMetadataShortcut(project.slug, topics)?.topic.slug, project.slug);
+  const output = matchCatalogMetadataShortcut('«docs/SRS.MD»،', topics);
+  assert.equal(output?.topic.slug, 'srs');
+  assert.equal(output?.output, 'docs/SRS.md');
+  for (const query of ['TOKEN_UNDECIDED', 'SRS.md.old', 'SRS.md in text', 'project', '??']) {
+    assert.equal(matchCatalogMetadataShortcut(query, topics), null);
+  }
+  assert.equal(matchCatalogMetadataShortcut(project.title, [project, { ...project, slug: 'other-topic' }]), null);
+  assert.equal(matchCatalogMetadataShortcut('docs/SRS.md', [topics.find(topic => topic.slug === 'srs')!,
+    { ...project, outputs: ['docs/SRS.md'] }]), null);
+});
+
+test('pasted canonical lesson paths decode only the slug and never forward arbitrary URL parts', () => {
+  for (const input of ['/learn/react-components-state', 'https://example.invalid/learn/%72EACT-components-state/?token=private#draft']) {
+    assert.equal(parseCatalogLessonAddress(input), 'react-components-state');
+  }
+  for (const input of ['javascript:/learn/react-components-state', '/learn/react-components-state%2Fother',
+    'https://example.invalid?path=/learn/react-components-state', '/learn/react-components-state/other',
+    '/learn/%00', '/learn/%ZZ', '/learn/production/20', '/learn/%2e%2e', 'react-components-state']) {
+    assert.equal(parseCatalogLessonAddress(input), null);
+  }
 });

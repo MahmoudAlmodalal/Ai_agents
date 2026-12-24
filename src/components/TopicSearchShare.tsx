@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link2 } from 'lucide-react';
+import { parseCatalogLessonAddress } from '@/src/utils/searchUtils';
 import { TOPIC_SHARE_QUERY_LIMIT, topicSearchFragment, type SharedTopicSearch } from '@/src/lib/topicSearchLink';
 
 export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
   const fragment = topicSearchFragment(state);
+  const pastedAddress = parseCatalogLessonAddress(state.query);
   // A filter revision keeps an older completion stale even if the user
   // goes from A to B and back to A while the clipboard is still pending.
   const revision = useMemo(() => ({ fragment }), [fragment]);
@@ -79,7 +81,7 @@ export function TopicSearchShare({ state }: { state: SharedTopicSearch }) {
         <Link2 className="h-4 w-4" aria-hidden="true" /> نسخ رابط نتائج البحث
       </button>
       <p id="share-topic-search-hint" className="w-full text-xs leading-5 text-[var(--text-muted)]">
-        {fragment ? 'الرابط يحتوي كلمات البحث والفلاتر الظاهرة فقط، ولا يتضمن مفضلاتك أو سجلات تعلّمك.' : `قصّر البحث إلى ${TOPIC_SHARE_QUERY_LIMIT} حرفًا أو أقل لإنشاء رابط.`}
+        {fragment ? (pastedAddress ? 'رابط البحث يضم مسار الدرس المحلي والفلاتر فقط، بدون عنوان الموقع السابق أو تفاصيل الرابط الملصق.' : 'الرابط يحتوي كلمات البحث والفلاتر الظاهرة فقط، ولا يتضمن مفضلاتك أو سجلات تعلّمك.') : `قصّر البحث إلى ${TOPIC_SHARE_QUERY_LIMIT} حرفًا أو أقل لإنشاء رابط.`}
       </p>
       <p role="status" aria-live="polite" className={result || pending ? 'w-full text-xs font-bold text-[var(--text-main)]' : 'sr-only'}>
         {pending ? 'جارٍ نسخ الرابط…' : result?.copied ? 'تم نسخ رابط النتائج.' : result

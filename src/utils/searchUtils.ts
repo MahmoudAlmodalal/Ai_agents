@@ -112,6 +112,20 @@ export function matchingMarkdownOutput(name: string, outputs: readonly string[])
   return undefined;
 }
 
+/** A pasted public lesson address is lookup text, never a navigation destination.
+ * Decode only the single slug segment, discarding host, query, and fragment.
+ */
+export function parseCatalogLessonAddress(input: string): string | null {
+  const segment = input.trim().match(/^(?:https?:\/\/[^/\s?#\\]+)?\/learn\/([a-z0-9%-]+)\/?(?:[?#][^\s]*)?$/i)?.[1];
+  if (!segment) return null;
+  try {
+    const slug = decodeURIComponent(segment).toLowerCase();
+    return /^[a-z0-9-]+$/.test(slug) ? slug : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Prefer explicit topic identities without hiding or reranking other matches. */
 export function prioritizeExactTopicMatches<T extends { title: string; slug: string }>(
   query: string,

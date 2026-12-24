@@ -1,4 +1,5 @@
 import { CATEGORY_METADATA } from '@/src/data/topicCategories';
+import { parseCatalogLessonAddress } from '@/src/utils/searchUtils';
 import type { ContentType, TopicCategory } from '@/src/types/topic';
 
 const SEARCH_PREFIX = '#topic-search=';
@@ -8,6 +9,8 @@ const types = new Set<string>(['all', 'diagram', 'prompt', 'code', 'checklist', 
 export type SharedTopicSearch = { query: string; category: TopicCategory; contentType: ContentType };
 
 function publicQuery(value: string) {
+  const lesson = parseCatalogLessonAddress(value);
+  if (lesson) return '/learn/' + lesson;
   return value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim();
 }
 
