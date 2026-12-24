@@ -39,7 +39,7 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
   if (pack && targets.has(pack.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + pack.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const link = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
-      '<p class="text-sm leading-7 text-[var(--text-muted)]">حزمة المصادر تضم أربعة ملفات JSX وتعليمات فقط. ليست مشروع Next.js جاهزًا للتشغيل؛ تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة. لا تستبدل ملفات مشروعك.</p>' +
+      '<p class="text-sm leading-7 text-[var(--text-muted)]">حزمة المصادر تضم ' + pack.sources.length + ' من ملفات JSX وتعليمات فقط. ليست مشروع Next.js جاهزًا للتشغيل؛ تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة. لا تستبدل ملفات مشروعك.</p>' +
       '<a class="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" href="' +
       buildLabSourcePackDataUrl(pack) + '" download="' + pack.filename + '" aria-label="تنزيل حزمة مصادر المختبر: ' + pack.filename + '">نزّل حزمة المصادر <bdi dir="ltr">' + pack.filename + '</bdi></a></div>';
     headings = headings.replace(heading, (_, original: string) => original + link);

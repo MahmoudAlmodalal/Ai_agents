@@ -105,7 +105,7 @@ async function freeLoopbackPort(): Promise<number> {
   return port;
 }
 
-test('the exact copied React page runs in an isolated prepared Next training project', async ({ page, browser }) => {
+test('the exact downloaded React page runs in an isolated prepared Next training project', async ({ page, browser }) => {
   test.skip(process.env.AI_NEXT_BUILD_LAB !== '1', 'Opt in to an isolated Next production build.');
   test.setTimeout(150000);
   await page.goto(route + '#react-list-key-identity');
@@ -119,12 +119,15 @@ test('the exact copied React page runs in an isolated prepared Next training pro
   ]));
   const env: NodeJS.ProcessEnv = { PATH: process.env.PATH!, HOME: root, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1' };
   try {
-    mkdirSync(join(root, 'app'));
+    const downloadLink = page.getByRole('link', { name: 'تنزيل حزمة مصادر المختبر: react-row-keys-sources.zip', exact: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await download.path(), root], { encoding: 'utf8' });
+    expect(extracted.status, extracted.stderr).toBe(0);
     symlinkSync(modules, join(root, 'node_modules'), 'dir');
     writeFileSync(join(root, 'package.json'), JSON.stringify({ private: true, dependencies }));
     writeFileSync(join(root, 'next.config.mjs'), 'export default { experimental: { cpus: 2 } };\n');
     writeFileSync(join(root, 'app', 'layout.jsx'), 'export default function Layout({children}) { return <html lang="ar" dir="rtl"><body>{children}</body></html> }\n');
-    writeFileSync(join(root, 'app', 'page.jsx'), source!);
+    expect(readFileSync(join(root, 'app', 'page.jsx'), 'utf8')).toBe(source);
     const build = spawnSync(process.execPath, [next, 'build'], { cwd: root, env, encoding: 'utf8', timeout: 75000 });
     expect(build.status, build.stdout + '\n' + build.stderr).toBe(0);
     const port = await freeLoopbackPort();

@@ -51,7 +51,7 @@ async function freeLoopbackPort(): Promise<number> {
   return port;
 }
 
-test('build exact authored Next client twice and read the browser value after each start', async ({ page, browser }) => {
+test('build exact downloaded Next client twice and read the browser value after each start', async ({ page, browser }) => {
   test.skip(process.env.AI_NEXT_BUILD_LAB !== '1', 'Opt in to two isolated Next production builds.');
   test.setTimeout(210000);
   await page.goto(route + '#' + id);
@@ -66,12 +66,15 @@ test('build exact authored Next client twice and read the browser value after ea
     PATH: process.env.PATH!, HOME: root, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1', NEXT_PUBLIC_LAB_TARGET: value,
   });
   try {
-    mkdirSync(join(root, 'app'));
+    const downloadLink = page.getByRole('link', { name: 'تنزيل حزمة مصادر المختبر: next-public-build-sources.zip', exact: true });
+    const [download] = await Promise.all([page.waitForEvent('download'), downloadLink.press('Enter')]);
+    const extracted = spawnSync('python3', ['-m', 'zipfile', '-e', await download.path(), root], { encoding: 'utf8' });
+    expect(extracted.status, extracted.stderr).toBe(0);
     symlinkSync(modules, join(root, 'node_modules'), 'dir');
     writeFileSync(join(root, 'package.json'), JSON.stringify({ private: true, dependencies }));
     writeFileSync(join(root, 'next.config.mjs'), 'export default { experimental: { cpus: 2 } };\n');
     writeFileSync(join(root, 'app', 'layout.jsx'), 'export default function Layout({children}) { return <html lang="ar" dir="rtl"><body>{children}</body></html> }\n');
-    writeFileSync(join(root, 'app', 'page.jsx'), source!);
+    expect(readFileSync(join(root, 'app', 'page.jsx'), 'utf8')).toBe(source);
     let previousBuildId: string | undefined;
     for (const value of ['preview-v1', 'preview-v2']) {
       const build = spawnSync(process.execPath, [next, 'build'], {

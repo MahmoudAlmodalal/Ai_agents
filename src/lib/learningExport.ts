@@ -204,7 +204,7 @@ function standaloneLesson(topic: TopicItem, included: ReadonlyMap<string, TopicI
   const pack = buildLabSourcePack(topic.slug, topic.htmlContent);
   if (pack && exampleIds.has(pack.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + pack.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
-    const links = '<aside aria-label="مصادر مشروع التنقل المرفقة"><p>هذه أربعة ملفات JSX وتعليمات؛ ليست مشروعًا جاهزًا للتشغيل. تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة.</p>' +
+    const links = '<aside aria-label="مصادر مشروع التدريب المرفقة"><p>هذه ' + pack.sources.length + ' من ملفات JSX وتعليمات؛ ليست مشروعًا جاهزًا للتشغيل. تحتاج مشروع تدريب جديدًا وRoot Layout واعتماديات مثبتة.</p>' +
       buildLabSourcePackFiles(pack).map(file => '<a data-archive-source="true" class="back-link worksheet-file-link" href="./build-sources/' + escapeHtmlAttribute(file.path) + '" aria-label="افتح مصدر المختبر المرفق: ' + escapeHtmlAttribute(file.path) + '"><bdi dir="ltr">' + escapeHtmlText(file.path) + '</bdi></a>').join(' ') + '</aside>';
     authoredMarkup = authoredMarkup.replace(heading, (_, original: string) => original + links);
   }
@@ -974,7 +974,7 @@ ${frameworkFiles.has(lab.slug) ? (() => {
 })() : ''}
 ${sourcePacks.has(lab.slug) ? (() => {
   const pack = sourcePacks.get(lab.slug)!;
-  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(buildLabSourcePackArchiveRoot(pack))}/README.md" aria-label="افتح تعليمات حزمة مصادر المختبر">افتح تعليمات حزمة المصادر</a><p>أربعة ملفات JSX مرفقة في build-sources؛ تحتاج مشروع Next.js تدريبيًا مجهزًا، وليست مشروعًا يعمل وحده.</p>`;
+  return `<a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(buildLabSourcePackArchiveRoot(pack))}/README.md" aria-label="افتح تعليمات حزمة مصادر المختبر: ${escapeHtmlAttribute(pack.filename)}">افتح تعليمات حزمة المصادر <bdi dir="ltr">${escapeHtmlText(pack.filename)}</bdi></a><p>${pack.sources.length} من ملفات JSX مرفقة في build-sources؛ تحتاج مشروع Next.js تدريبيًا مجهزًا، وليست مشروعًا يعمل وحده.</p>`;
 })() : ''}
 </li>`).join('')}</ul>
 <a class="back-link" href="#archive-local-labs">ارجع لاختيار البيئة</a>
@@ -1058,7 +1058,7 @@ export function buildCourseMaterialsExportFiles(
           availability.includedStandaloneFrameworkLabs.length ? `توجد ${availability.includedStandaloneFrameworkLabs.length} ملفات Python لإطارات العمل التدريبية في مجلدات labs؛ انسخها إلى مجلد تدريب وشغّلها يدويًا حسب تعليمات الدرس؛ تحتاج الاعتماديات الموضحة في الدرس ولا ترفق المكتبات.` : '',
           'انسخ كود المختبرات الأخرى إلى ملفات تدريبية جديدة.',
         ].filter(Boolean).join(' ') : 'انسخ الكود إلى ملف تدريبي جديد بعد قراءة التعليمات؛ لا توجد ملفات تنفيذ مستقلة.') + ' قالب تسجيل التجربة الفارغ متاح في ' + localLabLogResource.path + '.'] : []),
-        ...(availability.includedBuildLabSourcePacks.length ? ['- حزمة مصادر مختبر التنقل: أربعة ملفات JSX وتعليمات في مجلد build-sources داخل الدرس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
+        ...(availability.includedBuildLabSourcePacks.length ? ['- حزم مصادر مختبرات البناء: ملفات JSX وتعليمات في مجلد build-sources داخل كل درس؛ تحتاج مشروع Next.js تدريبيًا مهيأ، ولا تشمل الاعتماديات أو Root Layout.'] : []),
         ...(localLabStarterOptions(includedLocalLabs(topics)).length ? ['- افتح خيار «ابدأ بمختبر صغير حسب الأداة المتوفرة» في الفهرس؛ اختَر تجربة واحدة وسجّل المتوقع والمرصود أو لم يُنفّذ. لا تعتبر التدريب فحصًا لمشروعك.'] : []),
         ...(availability.includedLabEvidenceHostCard ? ['- نشاط مزاد الدليل: بطاقة المدرب بأسئلة ومفتاح إجابة في ' + labEvidenceHostResource.path + '.'] : []),
         ...(availability.includedAgentTaskReview ? ['- مراجعة مهمة وكيل واحدة: حالة تدريبية وأسئلة ومفتاح مراجعة في ' + agentTaskReviewResource.path + '.'] : []),
