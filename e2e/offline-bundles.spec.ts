@@ -1773,7 +1773,8 @@ test.describe('production offline bundles', () => {
     }
     await expect(example.locator('details')).toHaveCount(3);
     await expect(example).toContainText('فحص بيانات تمثيلية لا يثبت ربط API الحقيقي');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('#frontend-catalog-local-lab').locator('..').locator('pre code')).toContainText('Catalog state lab');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     const lab = fresh.getByRole('region', { name: 'جرّب حالات تحميل الكتالوج وإعادة المحاولة' });
     await lab.getByRole('searchbox', { name: 'كلمة البحث' }).fill('كاميرا');

@@ -1331,18 +1331,155 @@ export const MOCK_EQUIPMENT: Equipment[] = [
     <p>في كتالوج BorrowHub التدريبي، الشاشة فاضية في الحالات الثلاث. قبل ما تفتح الإجابة، قرّر شو الرسالة المناسبة، وشو الإجراء اللي بتعطيه للطالب.</p>
     <ol class="list-decimal space-y-3 ps-5">
       <li><strong>فتح الكتالوج دون أي فلتر:</strong> الرد ناجح وفيه قائمة <code dir="ltr">[]</code>.
-        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الأولى</summary><p class="pb-3">«ما في معدات معروضة حاليًا». الرسالة تصف الكتالوج لهذا المستخدم، مش قاعدة البيانات كلها. لا تعرض زر مسح فلتر مش موجود.</p></details>
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الأولى</summary><p class="pb-3">«ما في معدات معروضة حاليًا». الرسالة تصف الكتالوج لهذا المستخدم، مش قاعدة البيانات كلها. لا تعرض زر مسح فلتر مش موجود.</p></details>
       </li>
       <li><strong>بحث عن «كاميرا»:</strong> الرد ناجح وفيه قائمة <code dir="ltr">[]</code> للبحث الحالي.
-        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثانية</summary><p class="pb-3">«ما في نتائج تطابق بحثك». اترك كلمة البحث والفلاتر ظاهرة واعرض «مسح الفلاتر» حتى يرجع للكتالوج. عدم التطابق لا يعني أن الكتالوج فاضي.</p></details>
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثانية</summary><p class="pb-3">«ما في نتائج تطابق بحثك». اترك كلمة البحث والفلاتر ظاهرة واعرض «مسح الفلاتر» حتى يرجع للكتالوج. عدم التطابق لا يعني أن الكتالوج فاضي.</p></details>
       </li>
       <li><strong>بحث عن «كاميرا» والخدمة لم تُجب:</strong> الطلب فشل قبل وصول قائمة صالحة.
-        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-11 cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثالثة</summary><p class="pb-3">«ما قدرنا نحمّل النتائج». اعرض إعادة المحاولة على نفس البحث والفلاتر. لا تحوّل فشل الطلب إلى قائمة فارغة؛ حتى لو الشاشة ما فيها عناصر، ما عندك دليل أن نتائج البحث صفر.</p></details>
+        <details class="mt-1 rounded-lg border border-[var(--border-color)] px-3"><summary class="min-h-[44px] cursor-pointer rounded-lg py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">راجع الحالة الثالثة</summary><p class="pb-3">«ما قدرنا نحمّل النتائج». اعرض إعادة المحاولة على نفس البحث والفلاتر. لا تحوّل فشل الطلب إلى قائمة فارغة؛ حتى لو الشاشة ما فيها عناصر، ما عندك دليل أن نتائج البحث صفر.</p></details>
       </li>
     </ol>
     <p><strong>دليل التطبيق:</strong> سجّل لكل حالة الاستجابة الممثّلة، النص الظاهر، والإجراء الذي يمكن للطالب استخدامه في <code dir="ltr">docs/FRONTEND_SLICE_REVIEW.md</code>. في حالة الفشل، تأكد أن «إعادة المحاولة» تحتفظ بالبحث السابق. فحص بيانات تمثيلية لا يثبت ربط API الحقيقي.</p>
     <a href="/learn/frontend-incremental-implementation#frontend-catalog-practice" class="inline-flex min-h-[44px] items-center rounded-md px-2 font-bold underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الحالات التمثيلية في الموقع</a>
     <!-- reader-example-return:frontend-empty-vs-failure -->
+  </section>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="frontend-catalog-local-lab">
+    <h4 id="frontend-catalog-local-lab" class="text-lg font-black">مختبر محلي: خمس حالات للكتالوج من ملف HTML مستقل</h4>
+    <p class="mt-2 leading-7">بعد تمرين الموقع، انسخ الملف الكامل <bdi dir="ltr"><code>catalog_states_lab.html</code></bdi> في مجلّد تدريب مستقل وافتحه بمتصفح مع JavaScript. لا تحتاج مشروع React أو Node.js أو شبكة. زرا الرد الناجح والفاشل يمثلان مصدرًا موثوقًا اصطناعيًا للتدريب فقط؛ لا يرسلان طلبًا. ما في قاعدة بيانات أو تخزين دائم، وقراءة الملف وحدها مش تشغيل.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML / JavaScript · catalog_states_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر حالات الكتالوج">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;Catalog state lab&lt;/title&gt;
+  &lt;style&gt;
+    body { font: 1rem system-ui; margin: 12px auto; max-width: 36rem; padding: 0 12px; }
+    fieldset { min-width: 0; margin: 0 0 12px; }
+    label { display: block; margin: 8px 0; }
+    button, input, select { min-height: 44px; min-width: 44px; max-width: 100%; font: inherit; box-sizing: border-box; }
+    button { margin: 4px; }
+    :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    [hidden] { display: none !important; }
+    #request { overflow-wrap: anywhere; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;مختبر حالات الكتالوج&lt;/h1&gt;
+  &lt;p&gt;بيانات تمثيلية في الذاكرة فقط؛ لا خادم ولا طلبات HTTP.&lt;/p&gt;
+  &lt;p id="script-note"&gt;التفاعل يحتاج JavaScript؛ التجربة لم تُشغّل.&lt;/p&gt;
+  &lt;fieldset id="inputs" disabled&gt;
+    &lt;legend&gt;مدخلات التجربة القادمة&lt;/legend&gt;
+    &lt;label for="query"&gt;كلمة البحث&lt;/label&gt;
+    &lt;input id="query" type="search"&gt;
+    &lt;label for="fixture"&gt;بيانات التدريب&lt;/label&gt;
+    &lt;select id="fixture"&gt;
+      &lt;option value="present"&gt;معدتان تمثيليتان&lt;/option&gt;
+      &lt;option value="empty"&gt;قائمة فارغة&lt;/option&gt;
+    &lt;/select&gt;
+    &lt;button id="start" type="button"&gt;ابدأ طلبًا جديدًا&lt;/button&gt;
+  &lt;/fieldset&gt;
+  &lt;button id="succeed" type="button" hidden&gt;رد ناجح تمثيلي&lt;/button&gt;
+  &lt;button id="fail" type="button" hidden&gt;رد فاشل تمثيلي&lt;/button&gt;
+  &lt;h2 id="result" tabindex="-1"&gt;نتيجة الطلب&lt;/h2&gt;
+  &lt;p id="request" dir="auto"&gt;&lt;/p&gt;
+  &lt;p id="state" role="status"&gt;لم تبدأ التجربة.&lt;/p&gt;
+  &lt;ul id="rows" aria-label="المعدات المطابقة" hidden&gt;&lt;/ul&gt;
+  &lt;button id="retry" type="button" hidden&gt;أعد نفس الطلب&lt;/button&gt;
+  &lt;button id="clear" type="button" hidden&gt;امسح البحث وابدأ طلبًا جديدًا&lt;/button&gt;
+
+  &lt;script&gt;
+    const byId = id =&gt; document.getElementById(id);
+    const items = [
+      { id: "BH-01", name: "كاميرا" },
+      { id: "BH-02", name: "ميكروفون" }
+    ];
+    let snapshot = null;
+    let attempt = 0;
+    let state = "idle";
+    const query = byId("query");
+    const fixture = byId("fixture");
+
+    function render(message, rows = []) {
+      byId("state").textContent = message;
+      byId("rows").replaceChildren();
+      for (const item of rows) {
+        const li = document.createElement("li");
+        li.textContent = item.name + " — " + item.id;
+        byId("rows").append(li);
+      }
+      byId("rows").hidden = rows.length === 0;
+      byId("inputs").disabled = state === "loading";
+      byId("succeed").hidden = state !== "loading";
+      byId("fail").hidden = state !== "loading";
+      byId("retry").hidden = state !== "error";
+      byId("clear").hidden = state !== "no-match";
+    }
+    function begin(request) {
+      snapshot = { ...request };
+      attempt += 1;
+      state = "loading";
+      byId("request").textContent = "محاولة " + attempt +
+        " | البحث: " + (snapshot.query || "بدون بحث") +
+        " | البيانات: " + snapshot.fixture;
+      render("جارٍ التحميل؛ لم تصل قائمة صالحة بعد.");
+      byId("result").focus();
+    }
+    function draft() {
+      return { query: query.value.trim(), fixture: fixture.value };
+    }
+    function edited() {
+      if (state === "loading") return;
+      state = "idle";
+      byId("request").textContent = "";
+      render("مدخلات جديدة؛ لسه ما بدأ طلب لها.");
+    }
+    byId("start").onclick = () =&gt; begin(draft());
+    query.oninput = edited;
+    fixture.onchange = edited;
+    byId("retry").onclick = () =&gt; {
+      if (state === "error") begin(snapshot);
+    };
+    byId("clear").onclick = () =&gt; {
+      if (state !== "no-match") return;
+      query.value = "";
+      begin(draft());
+    };
+    byId("fail").onclick = () =&gt; {
+      if (state !== "loading") return;
+      state = "error";
+      render("فشل التحميل؛ عدد النتائج غير معروف.");
+      byId("result").focus();
+    };
+    byId("succeed").onclick = () =&gt; {
+      if (state !== "loading") return;
+      const data = snapshot.fixture === "empty" ? [] : items;
+      const matches = data.filter(item =&gt; item.name.includes(snapshot.query));
+      state = matches.length ? "success" : snapshot.query ? "no-match" : "empty";
+      const message = state === "success" ? "نجاح: " + matches.length + " نتيجة" :
+        state === "no-match" ? "لا نتائج تطابق البحث." : "القائمة المعروضة فارغة.";
+      render(message, matches);
+      byId("result").focus();
+    };
+    render("لم تبدأ التجربة.");
+    byId("script-note").hidden = true;
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>قبل التشغيل توقّع:</strong></p>
+    <ol class="list-decimal ps-5 space-y-1 leading-7">
+      <li>اختَر القائمة الفارغة بدون بحث، ابدأ ثم أرسل ردًا ناجحًا. تظهر «القائمة المعروضة فارغة»، ولا يظهر مسح البحث أو إعادة المحاولة.</li>
+      <li>اختَر المعدتين وابحث عن «كاميرا». بعد بدء الطلب لا تظهر صفوف قبل الرد؛ النجاح يظهر <bdi dir="ltr">BH-01</bdi> فقط.</li>
+      <li>ابدأ نفس الطلب ثم أرسل فشلًا. تختفي الصفوف السابقة، وعدد النتائج غير معروف. إعادة المحاولة تحفظ البحث ومصدر البيانات وترفع رقم المحاولة؛ بعد رد ناجح تظهر <bdi dir="ltr">BH-01</bdi> مجددًا.</li>
+      <li>ابحث عن «غير موجود» وأرسل نجاحًا. تظهر رسالة عدم التطابق مع كلمة البحث، ومسح البحث يبدأ طلبًا جديدًا. بعد الرد الناجح تظهر المعدتان.</li>
+      <li>بعد فشل آخر غيّر كلمة البحث؛ يختفي زر إعادة المحاولة لطلب قديم. المدخل الجديد يحتاج بداية جديدة. تحديث الصفحة يمسح حالة التدريب فقط.</li>
+    </ol>
+    <p class="mt-2 leading-7">افحص النص والإجراء ومعرّف الصف فعليًا، حتى بالكيبورد وعلى عرض ضيق، وسجّل النتائج في سجل مختبرك. انتبه: هذا تصميم مبسّط يتحكم في وصول الرد يدويًا؛ لا يحاكي سباق الردود أو مهلة الشبكة، ولا يثبت بناء React أو ربط API. سجّل فحص مشروعك في <bdi dir="ltr"><code>docs/FRONTEND_EXECUTION_LOG.md</code></bdi> بصورة منفصلة؛ لو لم تشغّله اكتب «لم يُنفّذ».</p>
+    <!-- reader-example-return:frontend-catalog-local-lab -->
   </section>
 
   <!-- 4. The Strict Execution Loop -->

@@ -153,7 +153,7 @@ export const TOPIC_DRAFTS_GROUP_B_12: Record<string, TopicDraft> = {
 export const LEARNING_CONTENT_GROUP_B_12: Record<string, TopicLearningContent> =
   buildGroupB(TOPIC_DRAFTS_GROUP_B_12, QUESTION_IDS_GROUP_B_12, VIDEO_CANDIDATES_GROUP_B_12);
 
-LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_12['frontend-incremental-implementation'].contentVersion = 4;
 LEARNING_CONTENT_GROUP_B_12['frontend-architecture-planning'].contentVersion = 5;
 
 LEARNING_CONTENT_GROUP_B_12['ui-ux-pro-max-review'].contentVersion = 2;
