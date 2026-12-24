@@ -3,12 +3,23 @@
 import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLinkId } from '@/src/data/localLabs';
 import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
+import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
 
 /** Wire authored headings and opt-in return slots to the full reader index before hydration. */
 export function withReaderHeadingTargets(html: string, sections: readonly ReaderSection[], topicSlug?: string) {
   const targets = new Set(sections.map(([id]) => id));
   if (targets.size === 0) return html;
-  const headings = focusReaderHeadings(html, sections);
+  let headings = focusReaderHeadings(html, sections);
+  const file = standaloneBrowserLab(topicSlug, html);
+  if (file && targets.has(file.anchor)) {
+    const heading = new RegExp('(<h4\\b[^>]*\\sid="' + file.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
+    const download = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
+      '<p class="text-sm leading-7 text-[var(--text-muted)]">ملف تدريب HTML مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ افتحه يدويًا في المتصفح بعد قراءة التعليمات، ولا تستبدل ملفات مشروعك به.</p>' +
+      '<a class="inline-flex min-h-[44px] max-w-full items-center gap-2 rounded-md px-2 text-sm font-bold text-[var(--primary)] underline underline-offset-4 [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]" href="' +
+      file.dataUrl + '" download="' + file.filename + '" aria-label="تنزيل ملف المختبر: ' + file.filename + '">نزّل ملف التدريب <bdi dir="ltr">' +
+      file.filename + '</bdi></a></div>';
+    headings = headings.replace(heading, (_, original: string) => original + download);
+  }
   // Preview uses the original HTML: comments stay invisible when the index isn't present.
   return headings.replace(/<!-- reader-example-return:([a-z][a-z0-9_-]*) -->/g, (slot, id: string) => {
     if (!targets.has(id)) return slot;
