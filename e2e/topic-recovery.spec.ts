@@ -775,6 +775,18 @@ test('lab recovery resolves only a verified topic lab and restores the exact typ
   await expect(results).toBeFocused();
   await expect(search).toHaveValue('مختبر ٠٥');
   await results.press('Escape');
+  await search.fill('مختبر ٠٨');
+  await expect(results).toHaveCount(1);
+  await expect(results).toHaveAttribute('href', '/learn/user-flow-modeling#user-flow-coverage-local-lab');
+  await search.press('Enter');
+  await expect(results).toBeFocused();
+  await results.press('Enter');
+  await expect(page).toHaveURL('/learn/user-flow-modeling#user-flow-coverage-local-lab');
+  await expect(page.locator('#user-flow-coverage-local-lab')).toBeFocused();
+  await page.goBack();
+  await expect(results).toBeFocused();
+  await expect(search).toHaveValue('مختبر ٠٨');
+  await results.press('Escape');
   await search.fill('مختبر ٠٧');
   await expect(page.getByRole('status')).toContainText('هذا الموضوع موجود، لكن لا يوجد له مختبر مفهرس');
   await expect(results).toHaveCount(2);
@@ -808,7 +820,7 @@ test('recovery lab index works without scripts from a wrong address', async ({ b
     await labIndex.press('Enter');
     await expect(page).toHaveURL('/learn#learn-local-labs');
     await expect(page.locator('#learn-local-labs')).toBeFocused();
-    await expect(page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (39)' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (40)' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   } finally { await context.close(); }
 });
