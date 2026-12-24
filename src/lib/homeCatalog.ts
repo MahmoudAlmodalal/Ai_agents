@@ -5,20 +5,24 @@ export const HOME_TOPIC_SEARCH_ID = 'catalog-topic-search';
 
 export type HomeCatalogTopic = Pick<TopicItem,
   'id' | 'number' | 'slug' | 'title' | 'subtitle' | 'category' | 'categoryName' |
-  'stageTag' | 'summary' | 'goal' | 'outputs' | 'tags' | 'contentTypes' | 'diagramCount' | 'promptCount' |
+  'stageTag' | 'summary' | 'outputs' | 'tags' | 'contentTypes' | 'diagramCount' | 'promptCount' |
   'codeSnippetCount' | 'checklistCount' | 'readingTimeMinutes' | 'checklist' |
   'publicationStatus'
 > & { searchBody: string };
 
-/** Exact plain-text body for existing offline search and reading aloud, not lesson markup. */
+/** Exact plain-text body for existing offline search and reading aloud, not lesson markup.
+ * Checklist text is required to match the existing semantic identities in the
+ * progress summary. The first topic’s goal alone is passed to the hero; other
+ * goals are already available from the deferred preview/full lesson.
+ */
 export function toHomeCatalogTopic(topic: TopicItem): HomeCatalogTopic {
   const {
-    id, number, slug, title, subtitle, category, categoryName, stageTag, summary, goal, outputs,
+    id, number, slug, title, subtitle, category, categoryName, stageTag, summary, outputs,
     tags, contentTypes, diagramCount, promptCount, codeSnippetCount, checklistCount,
     readingTimeMinutes, checklist, publicationStatus,
   } = topic;
   return {
-    id, number, slug, title, subtitle, category, categoryName, stageTag, summary, goal, outputs,
+    id, number, slug, title, subtitle, category, categoryName, stageTag, summary, outputs,
     tags, contentTypes, diagramCount, promptCount, codeSnippetCount, checklistCount,
     readingTimeMinutes, checklist, publicationStatus, searchBody: stripHtml(topic.htmlContent),
   };

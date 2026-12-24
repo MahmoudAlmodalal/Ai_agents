@@ -118,3 +118,29 @@ test('an error after a delayed preview load does not interrupt search or hijack 
     fail();
   }
 });
+
+
+test('home payload omits other lesson goals but the exact preview and checklist retain them', async ({ page, request }) => {
+  const response = await request.get('/');
+  expect(response.ok()).toBeTruthy();
+  const html = await response.text();
+  const checklistItem = 'توضح البطاقة حالة المشروع ولا تساوي النموذج الأولي بالنشر الكامل.';
+  const portfolioGoal = 'إعداد docs/PORTFOLIO_ENTRY.md أو بطاقة شخصية تشرح المشروع ومساهمة الطالب وقراراته ونتائجه وحدوده مع دليل لكل رابط أو ادعاء قابل للقياس.';
+  expect(html).not.toContain(portfolioGoal);
+  // Progress counts still need the exact checklist item identities.
+  expect(html).toContain(checklistItem);
+  await page.goto('/');
+  await expect(page.locator('.home-lesson-goal')).toContainText('كتابة docs/PROJECT_CONTEXT.md لمشروعك');
+  const search = page.locator('.site-header-sub').getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await expect(search).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await search.fill('#58');
+  const card = page.locator('article.topic-card').filter({ has: page.locator('h3 a[href="/learn/project-portfolio-entry"]') });
+  await expect(card).toHaveCount(1);
+  const preview = card.getByRole('button', { name: 'معاينة سريعة', exact: false });
+  await preview.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText(portfolioGoal, { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('group', { name: 'قائمة تحقق التطبيق' })).toContainText(checklistItem);
+  await dialog.getByRole('button', { name: 'إغلاق', exact: true }).press('Enter');
+  await expect(preview).toBeFocused();
+});

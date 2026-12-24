@@ -1224,6 +1224,17 @@ test.describe('production offline bundles', () => {
     await input.fill('TOKEN_UNDECIDED');
     await expect(numbered).toHaveCount(1);
     await expect(numbered).toHaveAttribute('href', '/learn/agent-skills');
+    // The omitted goal is still available in the cached lazy full preview.
+    await input.fill('#58');
+    await expect(numbered).toHaveAttribute('href', '/learn/project-portfolio-entry');
+    const portfolio = fresh.locator('article.topic-card').filter({ has: fresh.locator('h3 a[href="/learn/project-portfolio-entry"]') });
+    const portfolioPreview = portfolio.getByRole('button', { name: 'معاينة سريعة', exact: true });
+    await portfolioPreview.press('Enter');
+    const portfolioDialog = fresh.getByRole('dialog');
+    await expect(portfolioDialog.getByText('إعداد docs/PORTFOLIO_ENTRY.md أو بطاقة شخصية تشرح المشروع ومساهمة الطالب وقراراته ونتائجه وحدوده مع دليل لكل رابط أو ادعاء قابل للقياس.', { exact: true })).toBeVisible();
+    await expect(portfolioDialog.getByRole('group', { name: 'قائمة تحقق التطبيق' })).toContainText('توضح البطاقة حالة المشروع ولا تساوي النموذج الأولي بالنشر الكامل.');
+    await portfolioDialog.getByRole('button', { name: 'إغلاق', exact: true }).press('Enter');
+    await expect(portfolioPreview).toBeFocused();
   });
 
   test('the saved AI Studio lesson separates JSON syntax from missing category references', async ({ page, context }) => {

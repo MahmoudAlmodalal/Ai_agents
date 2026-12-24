@@ -88,8 +88,9 @@ function clearSharedTopicSearch() {
   window.history.replaceState(window.history.state, '', pathname + search);
 }
 
-export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, historicalTopics, productionLectures }: {
+export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGroupCount, historicalTopics, productionLectures }: {
   topics: HomeCatalogTopic[];
+  firstTopicGoal: string;
   proposedGroupCount: number;
   historicalTopics: typeof HISTORICAL_TOPICS;
   productionLectures: readonly { number: string; title: string; href: string }[];
@@ -783,7 +784,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
               </div>
               <h2>{renderWithTechTerms(firstTopic.title)}</h2>
               <p className="home-lesson-subtitle">{renderWithTechTerms(firstTopic.subtitle)}</p>
-              <p className="home-lesson-goal">{renderWithTechTerms(firstTopic.goal)}</p>
+              <p className="home-lesson-goal">{renderWithTechTerms(firstTopicGoal)}</p>
               {firstTopic.outputs[0] && (
                 <div className="home-lesson-output">
                   <small>مخرجك الأول</small>
