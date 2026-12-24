@@ -102,7 +102,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             onClick={onToggleFavoritesOnly}
             className={`min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)] px-3 text-xs font-bold rounded-xl transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
               showFavoritesOnly
-                ? 'bg-rose-500 text-white shadow-2xs'
+                ? 'bg-rose-700 text-white shadow-2xs'
                 : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 hover:bg-rose-100 dark:hover:bg-rose-900/40'
             }`}
           >
@@ -110,7 +110,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
             <span>المفضلة</span>
             <span aria-hidden="true"
               className={`text-[10px] px-1 rounded-md font-mono ${
-                showFavoritesOnly ? 'bg-white/20 text-white' : 'bg-rose-200/50 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
+                showFavoritesOnly ? 'bg-black/15 text-white' : 'bg-rose-200/50 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
               }`}
             >
               {bookmarksCount ?? '؟'}
@@ -143,7 +143,7 @@ export const FilterToolbar: React.FC<FilterToolbarProps> = ({
                 <span>{cat.label}</span>
                 <span
                   className={`text-[10px] px-1 rounded-md font-mono ${
-                    active ? 'bg-white/20 text-white' : 'text-[var(--text-faint)]'
+                    active ? 'bg-black/15 text-white' : 'text-[var(--text-faint)]'
                   }`}
                 >
                   {count}

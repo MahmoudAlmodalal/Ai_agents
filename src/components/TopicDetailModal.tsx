@@ -373,7 +373,7 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
               aria-label="إغلاق"
             >
               <X className="w-4 h-4" />
-              <kbd className="hidden sm:inline text-[10px] font-mono text-[var(--text-faint)] bg-[var(--border-color)]/60 px-1 py-0.2 rounded">
+              <kbd className="hidden sm:inline text-[10px] font-mono text-[var(--text-muted)] bg-[var(--border-color)]/60 px-1 py-0.2 rounded">
                 Esc
               </kbd>
             </button>

@@ -1386,7 +1386,7 @@ export default function HomeCatalog({ topics: TOPICS, firstTopicGoal, proposedGr
             Ai_agents — الدليل الهندسي لبناء وبرمجة المشاريع ونمذجة الأنظمة بالذكاء الاصطناعي · فكّر بوضوح. ابنِ بثقة. © {new Date().getFullYear()}
           </p>
           <div className="flex items-center gap-2 text-[10px] text-[var(--text-faint)]">
-            <span>إغلاق المعاينة: <kbd className="font-mono bg-[var(--border-color)] px-1 rounded">Esc</kbd></span>
+            <span>إغلاق المعاينة: <kbd className="font-mono text-[var(--text-muted)] bg-[var(--border-color)] px-1 rounded">Esc</kbd></span>
           </div>
         </div>
       </footer>

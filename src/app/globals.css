@@ -20,7 +20,8 @@
 
   --text-main: #17231f;
   --text-muted: #52635b;
-  --text-faint: #85938b;
+  /* Secondary readable text: keep small labels distinct without making them low-contrast. */
+  --text-faint: #5d6b63;
 
   /* Ai_agents visual identity candidate: ink, indigo, and a lime signal. */
   --primary: #5547d8;
@@ -100,7 +101,7 @@
 
   --text-main: #edf4ec;
   --text-muted: #bac8bd;
-  --text-faint: #86968b;
+  --text-faint: #98a69b;
 
   --primary: #aaa1ff;
   --primary-hover: #c6c0ff;

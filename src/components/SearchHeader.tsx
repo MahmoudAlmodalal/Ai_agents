@@ -232,7 +232,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               onClick={onToggleFavoritesOnly}
               className={`min-h-[44px] min-w-[44px] justify-center px-2 sm:px-2.5 rounded-lg border text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
                 showFavoritesOnly
-                  ? 'bg-rose-500 text-white border-rose-500 shadow-2xs'
+                  ? 'bg-rose-700 text-white border-rose-700 shadow-2xs'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-main)] border-[var(--border-color)] hover:border-rose-300 hover:text-rose-600'
               }`}
               title="عرض المواضيع المفضلة"
@@ -250,7 +250,7 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
               <span className="hidden sm:inline text-xs">المفضلة</span>
               <span aria-hidden="true"
                 className={`text-[10px] font-mono px-1 rounded-full ${
-                  showFavoritesOnly ? 'bg-white/30 text-white' : 'bg-[var(--border-color)] text-[var(--text-muted)]'
+                  showFavoritesOnly ? 'bg-black/15 text-white' : 'bg-[var(--border-color)] text-[var(--text-muted)]'
                 }`}
               >
                 {bookmarksCount ?? '؟'}
