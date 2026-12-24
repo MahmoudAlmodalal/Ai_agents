@@ -1,3 +1,4 @@
+import { BORROWHUB_SCREEN_ROUTES as screenRoute } from '@/src/data/borrowHubScreenRoutes';
 import { TopicItem } from '@/src/types/topic.ts';
 import { calculateReadingTime } from '@/src/utils/searchUtils.ts';
 
@@ -394,6 +395,67 @@ export const topic22DesignSystemHtml = `
     </div>
   </div>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="design-token-local-lab">
+    <h4 id="design-token-local-lab" class="text-lg font-black">مختبر محلي: لون واحد، معنيان مختلفان</h4>
+    <p class="mt-2 leading-7">تخيّل أن زر فتح التفاصيل وشارة «متاح» في عينة تصميم لهما نفس اللون الأزرق. هل يجب ربطهما بنفس الرمز؟ ليس بمجرد تطابق اللون. نسمّي الرمز الدلالي بحسب وظيفته: لون الإجراء الأساسي ولون حالة التوفر قراران منفصلان في هذا المثال. عندما يتغير لون الإجراء، لا يلزم أن تتغير الشارة معه.</p>
+    <p class="mt-2 leading-7">جرّب الملف على متصفحك: انسخ الكود إلى <bdi dir="ltr"><code>design_tokens_lab.html</code></bdi> وافتحه محليًا حتى بدون JavaScript. الألوان أمثلة تدريبية وليست هوية BorrowHub المعتمدة. نستخدم عينة A وعينة B لعرض أثر قرار واحد، ورابطًا فعليًا إلى شرح داخل الملف بدل زر حجز وهمي. هذا توضيح مرئي للرموز وليس كود واجهة المشروع في هذه المرحلة.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">HTML + CSS · design_tokens_lab.html</span><button class="copy-btn" type="button" aria-label="نسخ مختبر الرموز الدلالية">نسخ</button></div>
+      <pre class="code-content"><code>&lt;!doctype html&gt;
+&lt;html lang="ar" dir="rtl"&gt;
+&lt;meta charset="utf-8"&gt;
+&lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+&lt;title&gt;مختبر الرموز الدلالية&lt;/title&gt;
+&lt;style&gt;
+  * { box-sizing: border-box; }
+  body { font: 1rem/1.6 system-ui, sans-serif; margin: 1rem; color: #172033; background: #f5f7fb; }
+  main { max-width: 44rem; margin: auto; }
+  .example {
+    --action-primary: #17427c;
+    --status-available: #17427c;
+    padding: 1rem; margin-block: 1rem;
+    background: white; border: 1px solid #a5afbf; border-radius: 12px;
+  }
+  .revision { --action-primary: #5b238d; }
+  .action, .literal, .badge {
+    padding: .5rem .75rem; border-radius: 8px; color: white;
+  }
+  .action { background: var(--action-primary); }
+  .literal { background: #17427c; }
+  .badge { background: var(--status-available); display: inline-block; }
+  .action, .literal { display: flex; align-items: center; min-height: 44px; margin-block: .5rem; }
+  .unknown { border: 1px solid currentColor; padding: .5rem; }
+  :focus-visible { outline: 3px solid #a34a00; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;main&gt;
+  &lt;h1&gt;الرمز الدلالي قبل قيمة اللون&lt;/h1&gt;
+  &lt;p&gt;لون الإجراء وحالة التوفر متساويان في العينة الأولى فقط. الأسماء تعبّر عن المعنى، لا اللون.&lt;/p&gt;
+  &lt;section id="base" class="example" aria-labelledby="base-title"&gt;
+    &lt;h2 id="base-title"&gt;العينة A · مرجع تدريبي&lt;/h2&gt;
+    &lt;a class="action" href="#explanation"&gt;عرض التفاصيل&lt;/a&gt;
+    &lt;span class="badge"&gt;متاح · حالة تدريبية&lt;/span&gt;
+  &lt;/section&gt;
+  &lt;section id="changed" class="example revision" aria-labelledby="changed-title"&gt;
+    &lt;h2 id="changed-title"&gt;العينة B · تعديل لون الإجراء&lt;/h2&gt;
+    &lt;a class="action" href="#explanation"&gt;عرض التفاصيل&lt;/a&gt;
+    &lt;span class="badge"&gt;متاح · حالة تدريبية&lt;/span&gt;
+    &lt;p&gt;مقارنة خاطئة: رابط بلون ثابت من المرجع القديم.&lt;/p&gt;
+    &lt;a class="literal" href="#explanation"&gt;عرض التفاصيل · لون ثابت&lt;/a&gt;
+    &lt;p class="unknown"&gt;لون حالة الفحص غير محسوم (UNKNOWN). لا نعرض لونًا مقترحًا باعتباره معتمدًا.&lt;/p&gt;
+  &lt;/section&gt;
+  &lt;section id="explanation" aria-labelledby="explanation-title"&gt;
+    &lt;h2 id="explanation-title"&gt;نهاية الرابط التدريبي&lt;/h2&gt;
+    &lt;p&gt;هذا رابط داخل الملف نفسه للتوضيح، وليس صفحة معدات أو رحلة حجز حقيقية.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/main&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> في B تتغيّر خلفية رابط التفاصيل المبني على <code dir="ltr">--action-primary</code> إلى البنفسجي، بينما تبقى شارة التوفر على رمزها المستقل. الرابط ذو القيمة الثابتة لا يلتقط التغيير. حالة الفحص مجهولة اللون؛ نصها واضح ولا نختار قيمة نيابة عن صاحب التصميم.</p>
+    <p class="mt-2 leading-7">في نسخة التدريب غيّر <code dir="ltr">.badge</code> ليأخذ <code dir="ltr">var(--action-primary)</code> بدل رمز التوفر؛ لاحظ تغيير لون الشارة رغم أن معناها لم يتغيّر. ثم أعده واجعل الرابط ذا اللون الثابت يستخدم رمز الإجراء بدل القيمة المكررة. راجع اللون المحسوب في أدوات المتصفح، ولا تكتفِ بتشابه الصورة. افحص مسار Tab والوجهة المحلية، ولا تدّعِ اجتياز معايير التباين أو سلوك قارئ الشاشة من هذه التجربة وحدها.</p>
+    <p class="mt-2 leading-7">في قواعد تصميم مشروعك اكتب اسم الرمز، معناه، قيمته ومصدرها وحالة اعتمادها، ثم اربطه بكل مكوّن يحتاج المعنى نفسه. إذا تساوت قيمتان حاليًا لا توحّدهما لمجرد التشابه؛ قرار الفصل يعتمد على وظيفتيهما وإمكانية تغيير إحداهما باستقلال. القيمة غير المرصودة تبقى UNKNOWN.</p>
+    <!-- reader-example-return:design-token-local-lab -->
+  </section>
+
   <!-- 2. Stitch Design System Prompt (PROMPT 17) -->
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">2. برومبت استخراج نظام التصميم (PROMPT 17)</h3>
@@ -472,7 +534,7 @@ Do not generate frontend code.</code></pre>
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. تطبيق عملي: تفكيك برومبتات شاشات BorrowHub</h3>
     <p class="leading-8 text-[var(--text-muted)]">
-      في ملف <code>docs/STITCH_SCREEN_PROMPTS.md</code> لمشروع BorrowHub (كدراسة حالة تطبيقية استرشادية واختيارية؛ تطبق نفس الهيكلية المنفصلة على شاشات مشروعك الخاص دون التقيد ببيانات هذا المثال)، تم ترتيب برومبتات الشاشات وفق تسلسل مسار تدفق المستخدم (User Flow Order):
+      في ملف <code>docs/STITCH_SCREEN_PROMPTS.md</code> لمشروع BorrowHub (كدراسة حالة تطبيقية استرشادية واختيارية؛ تطبق نفس الهيكلية المنفصلة على شاشات مشروعك الخاص دون التقيد ببيانات هذا المثال)، نحافظ على معرّفات شاشات الجرد الست ومساراتها كما هي؛ نموذج الطلب داخل SCR-03 وتأكيد التسليم داخل SCR-05 إجراءان لا شاشتان جديدتان. الترتيب يبدأ بالمسارات العامة ثم الطالب ثم المشرف، دون أن نفرض المرور بكل الشاشات في رحلة واحدة:
     </p>
 
     <div class="table-container my-4">
@@ -480,7 +542,7 @@ Do not generate frontend code.</code></pre>
         <thead>
           <tr>
             <th>معرف الشاشة</th>
-            <th>اسم الشاشة</th>
+            <th>اسم الشاشة ومسارها</th>
             <th>الدور والمستخدم</th>
             <th>الحالات الحرجة المطلوب تمثيلها في البرومبت</th>
             <th>التسلسل في التدفق</th>
@@ -489,31 +551,45 @@ Do not generate frontend code.</code></pre>
         <tbody>
           <tr>
             <td><code>SCR-01</code></td>
-            <td>تصفح المعدات (Browse Equipment)</td>
-            <td>طالب جامعي معتمد</td>
-            <td>الحالة الممتلئة، نتيجة بحث فارغة، وفلترة حسب المعمل</td>
-            <td>نقطة الدخول الرئيسية (Entry Point)</td>
+            <td>الرئيسية والتعريف<br/><code>${screenRoute['SCR-01']}</code></td>
+            <td>الجميع</td>
+            <td>المحتوى التعريفي وإجراء التسجيل</td>
+            <td>نقطة الدخول العامة</td>
           </tr>
           <tr>
             <td><code>SCR-02</code></td>
-            <td>تفاصيل المعدة (Equipment Detail)</td>
-            <td>طالب جامعي معتمد</td>
-            <td>المواصفات الفنية، رصيد الوحدات، وزر الإجراء الأساسي</td>
-            <td>الانتقال المباشر بعد اختيار المعدة</td>
+            <td>تصفح المعدات (Browse Equipment)<br/><code>${screenRoute['SCR-02']}</code></td>
+            <td>الزائر، الطالب، المشرف</td>
+            <td>الحالة الممتلئة، نتيجة بحث فارغة، والتصفية</td>
+            <td>الكتالوج ثم التفاصيل</td>
           </tr>
           <tr>
             <td><code>SCR-03</code></td>
-            <td>نافذة طلب الاستعارة (Borrow Modal)</td>
-            <td>طالب جامعي معتمد</td>
-            <td>فحص الحد الأقصى (جهازين)، تحديد تاريخ الإرجاع، وحالة الخطأ</td>
-            <td>إجراء الحجز التفاعلي</td>
+            <td>تفاصيل المعدة ونموذج الطلب<br/><code>${screenRoute['SCR-03']}</code></td>
+            <td>طالب معتمد</td>
+            <td>المواصفات والرصيد والحد الأقصى، والخطأ وإرسال الطلب للمراجعة</td>
+            <td>فتح التفاصيل وإجراء الطلب داخل الشاشة</td>
           </tr>
           <tr>
             <td><code>SCR-04</code></td>
-            <td>لوحة اعتماد الطلبات (Staff Dashboard)</td>
-            <td>مسؤول المعمل / المستودع</td>
-            <td>قوائم الانتظار، أزرار الاعتماد والتسليم، وتوثيق فحص التلف</td>
-            <td>مسار إدارة العمليات والمخزون</td>
+            <td>لوحة إعارات الطالب<br/><code>${screenRoute['SCR-04']}</code></td>
+            <td>طالب مسجل</td>
+            <td>حالة الطلب وتواريخ الإرجاع والفراغ</td>
+            <td>متابعة الطلبات</td>
+          </tr>
+          <tr>
+            <td><code>SCR-05</code></td>
+            <td>لوحة مراجعة وتسليم المشرف<br/><code>${screenRoute['SCR-05']}</code></td>
+            <td>مشرف المستودع</td>
+            <td>قبول أو رفض الطلب وتأكيد التسليم الفعلي ضمن المهلة</td>
+            <td>مسار مراجعة وتسليم</td>
+          </tr>
+          <tr>
+            <td><code>SCR-06</code></td>
+            <td>فحص الاسترجاع وتوثيق الأضرار<br/><code>${screenRoute['SCR-06']}</code></td>
+            <td>مشرف المستودع</td>
+            <td>الفحص وتسجيل التلف؛ إلزام الصور قرار مفتوح</td>
+            <td>مسار الإرجاع والفحص</td>
           </tr>
         </tbody>
       </table>

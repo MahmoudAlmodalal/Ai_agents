@@ -917,6 +917,32 @@ test.describe('production offline bundles', () => {
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
+  test('the saved design system lesson preserves six screen IDs and the local semantic token example', async ({ page, context }) => {
+    const slug = 'design-system-rules';
+    const route = '/learn/' + slug;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    const bundle = await activeBundle(page, slug);
+    expect(bundle?.manifest.complete).toBe(true);
+    expect(bundle?.payload.contentVersion).toBe(3);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await fresh.setViewportSize({ width: 390, height: 844 });
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: لون واحد، معنيان مختلفان' });
+    await expect(lab.locator('pre code')).toContainText('var(--status-available)');
+    await expect(lab).toContainText('القيمة غير المرصودة تبقى UNKNOWN');
+    const table = fresh.getByRole('table').filter({ hasText: 'معرف الشاشة' });
+    await expect(table.locator('tbody tr')).toHaveCount(6);
+    await expect(table.locator('tbody tr').nth(2)).toContainText('/equipment/[id]');
+    await expect(table.locator('tbody tr').nth(5)).toContainText('/staff/inspections');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+
   test('the saved reference screen lesson keeps the scoped local review without claiming a Stitch run', async ({ page, context }) => {
     const slug = 'stitch-reference-screen';
     const route = '/learn/' + slug;

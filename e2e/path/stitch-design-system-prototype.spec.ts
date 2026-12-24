@@ -115,9 +115,9 @@ test.describe('Sequential Project Path - Ticket 08: Google Stitch, Design System
     await expect(content).toContainText('منع كتابة أو توليد الكود في هذه المرحلة');
 
     // Navigation links (Prev -> 21, Next -> 23)
-    const prevLink = page.getByRole('link', { name: /الموضوع السابق/ });
+    const prevLink = page.locator('#reader-neighbors').getByRole('link', { name: /الموضوع السابق/ });
     await expect(prevLink).toHaveAttribute('href', '/learn/stitch-reference-screen');
-    const nextLink = page.getByRole('link', { name: /الموضوع التالي/ });
+    const nextLink = page.locator('#reader-next-neighbor');
     await expect(nextLink).toHaveAttribute('href', '/learn/interactive-prototype');
   });
 
