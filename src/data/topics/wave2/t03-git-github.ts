@@ -134,6 +134,73 @@ git status --short --ignored -- .env.local .env.production</code></pre>
             <p class="mt-2 leading-7">إذا وجدت ملفًا حساسًا متتبَّعًا، أوقف الحفظ أو الرفع إلى أن تعالجه. إذا سُجّل مفتاح حقيقي أو انكشف، أبطله أو دوّره أولًا عبر مزوّد الخدمة؛ حذف الملف أو تجاهله لا يمحو النسخ السابقة. لا تطبع المفتاح أو تنقله إلى محادثة.</p>
           </details>
           <p class="mt-3 text-sm leading-7"><a href="https://git-scm.com/docs/gitignore" target="_blank" rel="noopener noreferrer" class="font-bold underline">قواعد التجاهل في توثيق Git</a> · <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" target="_blank" rel="noopener noreferrer" class="font-bold underline">معالجة البيانات الحساسة في GitHub</a>.</p>
+          <p class="mt-3"><a href="#git-ignore-history-local-lab" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">جرّب الفرق في مستودع محلي جديد</a></p>
+        </section>
+
+        <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="git-ignore-history-local-lab">
+          <h4 id="git-ignore-history-local-lab" class="text-lg font-black">مختبر محلي: التجاهل والتتبع والتاريخ ثلاث حالات مختلفة</h4>
+          <p class="mt-2 leading-7">جرّب في مستودع مؤقت جديد فقط: ملف <bdi dir="ltr">.env.production</bdi> فيه نص وهمي عادي، ونسجّله أولًا عمدًا، ثم نضيف قاعدة التجاهل وملفًا جديدًا <bdi dir="ltr">.env.local</bdi> وقالبًا عامًا <bdi dir="ltr">.env.example</bdi>. قبل التشغيل توقّع أي اسم يظهر في الفهرس وأي اسم يبقى في النسخة القديمة.</p>
+          <p class="mt-2 leading-7">يحتاج Bash وGit 2.32+. شغّل المقطع كاملًا: ينشئ <code dir="ltr">mktemp -d</code> مجلدًا خاصًا، ويعزل إعدادات Git وبيئة العملية، ولا يدخل مجلد مشروعك أو يقرأ ملفاته أو يرفع أي شيء. لا تشغّل الأوامر منفردة في مشروع حقيقي. محتويات الملفات في التجربة كلمات وهمية فقط، ولا تُطبع قيمها. المجلد يبقى للفحص بعد التشغيل.</p>
+          <div class="code-container my-3" dir="ltr">
+            <div class="code-header"><span class="code-lang">BASH · git_ignore_history_lab.sh · مستودع تدريبي فقط</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تجاهل ملفات Git وتاريخها">نسخ</button></div>
+            <pre class="code-content"><code>(
+set -eu
+lab=$(mktemp -d)
+printf 'Training folder: %s\\n' "$lab"
+mkdir "$lab/home" "$lab/empty"
+env -i PATH="$PATH" HOME="$lab/home" \\
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \\
+  bash -s -- "$lab" &lt;&lt;'LAB'
+set -eu
+cd "$1"
+git init -q --initial-branch=training --template=empty work
+cd work
+git config --local user.name "Training Learner"
+git config --local user.email "learner@example.invalid"
+
+# All contents are synthetic words, never real secrets.
+echo "synthetic old placeholder" &gt; .env.production
+git add -- .env.production
+git commit -qm "Training snapshot A"
+old=$(git rev-parse HEAD)
+
+printf '%s\\n' '.env.*' '!.env.example' &gt; .gitignore
+echo "synthetic local placeholder" &gt; .env.local
+echo "synthetic template" &gt; .env.example
+test "$(git ls-files -- .env.production)" = ".env.production"
+test "$(git ls-files -- .env.local)" = ""
+test "$(git status --short --ignored -- .env.local)" = "!! .env.local"
+test "$(git check-ignore --no-index -- .env.production)" = ".env.production"
+echo "A: old file tracked; new file ignored"
+
+# Only in this freshly created training repo:
+git rm -q --cached -- .env.production
+test -f .env.production
+test "$(git ls-files -- .env.production)" = ""
+test "$(git status --short --ignored -- .env.local)" = "!! .env.local"
+echo "B: old file now untracked; working file still present"
+
+git add -- .gitignore .env.example
+test "$(git ls-files -- .env.local .env.production)" = ""
+test "$(git ls-files -- .env.example)" = ".env.example"
+git diff --cached --name-status
+git commit -qm "Training snapshot B"
+test "$(git ls-tree --name-only "$old" -- .env.production)" = ".env.production"
+test "$(git ls-tree --name-only HEAD -- .env.production)" = ""
+test "$(git remote)" = ""
+echo "C: old snapshot still contains the filename"
+echo "No remote; no real project or credentials checked"
+LAB
+)</code></pre>
+          </div>
+          <ol class="mt-3 list-decimal space-y-2 ps-5 text-sm leading-7">
+            <li><strong>A:</strong> ملف جديد متجاهَل، والقديم متتبّع حتى لو طابقت قاعدة التجاهل اسمه. <code dir="ltr">check-ignore --no-index</code> يفحص مطابقة القاعدة، وليس حالة التتبع.</li>
+            <li><strong>B:</strong> في المختبر فقط، إزالة اسم الملف من الفهرس باستخدام <code dir="ltr">git rm --cached</code> تبقي الملف نفسه على القرص. راجع أسماء الملفات المرحلية؛ سترى حذفًا من الفهرس وإضافة القاعدة والقالب.</li>
+            <li><strong>C:</strong> آخر نسخة لا تحتوي الاسم القديم، لكن معرّف النسخة A ما زال يشير إليه. نتحقق بالأسماء لا بطباعة محتويات ملف البيئة. هذا لا يمحو التاريخ.</li>
+          </ol>
+          <p class="mt-2 leading-7">إذا انكشف سر حقيقي، تدوير المفتاح أو إبطاله أولًا ثم معالجة التاريخ والصلاحيات مع مسؤول المستودع؛ لا تعتمد على هذا المختبر لتنظيف تاريخ مشروعك ولا تطبع قيمة المفتاح. في مشروعك راجع <code dir="ltr">git ls-files</code> و<code dir="ltr">git diff --cached --name-status</code> للملفات المقصودة، وتحقق محليًا من أن قالب الإعداد لا يحتوي بيانات حساسة قبل الحفظ. اكتب أسماء الملفات وحالة التتبع والدليل فقط، وليس قيمها. نجاح التدريب لا يعني أن مشروعك خالٍ من الأسرار.</p>
+          <p class="mt-2"><a href="#git-ignore-tracked-title" class="inline-flex min-h-[44px] items-center rounded-md px-1 font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2">ارجع إلى شرح الملفات المتجاهلة والمتتبّعة</a></p>
+          <!-- reader-example-return:git-ignore-history-local-lab -->
         </section>
 
         <h3>4. إضافة الوثائق وتسجيل أول نقطة حفظ (First Commit)</h3>

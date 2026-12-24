@@ -2181,7 +2181,11 @@ test.describe('production offline bundles', () => {
     await expect(summary).toBeFocused();
     await expect(ignore).toContainText('Git يتتبّع الملف');
     await expect(ignore).toContainText('أبطله أو دوّره أولًا');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
+    const lab = fresh.getByRole('region', { name: 'مختبر محلي: التجاهل والتتبع والتاريخ ثلاث حالات مختلفة' });
+    await expect(lab.locator('pre code')).toContainText('git rm -q --cached -- .env.production');
+    await expect(lab.locator('pre code')).toContainText('git ls-tree --name-only "$old"');
+    await expect(lab).toContainText('هذا لا يمحو التاريخ');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
