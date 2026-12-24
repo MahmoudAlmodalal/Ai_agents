@@ -794,6 +794,40 @@ test('diagram source exercise directory only lists included exact lesson anchors
   assert.doesNotMatch(partial, /plantuml-role-review-example|plantuml-intro\.puml/);
   const withoutAnchor = readTextFile(make([{ ...mermaid, htmlContent: mermaid.htmlContent.replace('id="mermaid-meaning-review-example"', 'id="removed-example"') }]), 'index.html');
   assert.doesNotMatch(withoutAnchor, /archive-diagram-sources/);
+  const missingMermaidLink = readTextFile(make([{ ...mermaid, htmlContent: mermaid.htmlContent.replace('download="broken.mmd"', 'data-unavailable="broken.mmd"') }]), 'index.html');
+  assert.match(missingMermaidLink, /تمارين مصادر المخططات \(1\)/);
+  assert.doesNotMatch(missingMermaidLink, /href="\.\/course\/topics\/mermaid-syntax\/examples\/broken\.mmd"/);
+  assert.match(missingMermaidLink, /expected-meaning\.mmd/);
+});
+
+test('the related Use Case source is discoverable even in a partial materials archive without inflating either exercise count', () => {
+  const topics = getAllTopics();
+  const useCase = topics.find(topic => topic.slug === 'use-case-diagram')!;
+  const source = PLANTUML_TRAINING_SOURCES.find(item => item.topicSlug === useCase.slug)!;
+  const path = plantUmlSourceArchivePath(source);
+  const make = (included: typeof topics) => buildCourseMaterialsExportFiles(snapshot().generatedAt, included, [], [], []);
+  const onlyRelated = make([useCase]);
+  const index = readTextFile(onlyRelated, 'index.html');
+  assert.match(index, /id="archive-diagram-sources"[^>]*>مصادر مخططات من دروس أخرى/);
+  assert.match(index, /مصدر إضافي · ليس تمرينًا مستقلًا جديدًا/);
+  assert.match(index, /href="\.\/course\/topics\/use-case-diagram\/lesson\.html#borrowhub-use-case-source"/);
+  assert.ok(index.includes(`href="./${path}"`));
+  assert.equal(readTextFile(onlyRelated, path), source.source);
+  assert.match(index, /مختبرات التشغيل المحلي \(1\)/);
+  assert.doesNotMatch(index, /تمارين مصادر المخططات \(/);
+  const full = readTextFile(make(topics), 'index.html');
+  assert.match(full, /تمارين مصادر المخططات \(2\)/);
+  assert.match(full, /مختبرات التشغيل المحلي \(56\)/);
+  assert.ok(full.includes(`href="./${path}"`));
+  for (const htmlContent of [
+    useCase.htmlContent.replace('id="borrowhub-use-case-source"', 'id="removed-example"'),
+    useCase.htmlContent.replace('download="borrowhub-use-case.puml"', 'data-unavailable="borrowhub-use-case.puml"'),
+  ]) {
+    const absentLink = readTextFile(make([{ ...useCase, htmlContent }]), 'index.html');
+    assert.doesNotMatch(absentLink, /archive-diagram-sources/);
+    assert.doesNotMatch(absentLink, /borrowhub-use-case\.puml/);
+    assert.match(absentLink, /مختبرات التشغيل المحلي \(1\)/);
+  }
 });
 
 test('both archives include only exact validated standalone browser HTML files and matching local links', () => {

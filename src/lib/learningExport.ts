@@ -21,7 +21,7 @@ import { createStoredZip, type ZipArchiveFile } from '@/src/lib/zipArchive';
 import { DIAGRAM_PERSPECTIVES, getTopicMermaidDiagram } from '@/src/utils/diagramEngine';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningDataUrl } from '@/src/data/mermaidMeaningExamples';
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl } from '@/src/data/plantumlTrainingSources';
-import { includedDiagramSourceExercises } from '@/src/data/diagramSourceExercises';
+import { includedDiagramSourceExercises, includedRelatedDiagramSources } from '@/src/data/diagramSourceExercises';
 import { standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
 import { standaloneComposeLab, standaloneComposeLabArchivePath, COMPOSE_LAB_SETUP } from '@/src/data/standaloneComposeLab';
 import { buildLabSourcePack, buildLabSourcePackFiles, buildLabSourcePackArchiveRoot } from '@/src/data/buildLabSourcePacks';
@@ -737,6 +737,8 @@ function courseArchiveIndex(groups: CourseArchiveGroup[], includePracticeSheet: 
   const label = (group: typeof groups[number]) => `${group.number ? `<bdi>${escapeHtmlText(group.number)}</bdi> · ` : ''}${escapeHtmlText(group.title)}`;
   const labs = includedLocalLabs(groups.flatMap(group => group.topics));
   const diagramSources = includedDiagramSourceExercises(groups.flatMap(group => group.topics));
+  const relatedDiagramSources = includedRelatedDiagramSources(groups.flatMap(group => group.topics));
+  const diagramDirectoryCards = [...diagramSources, ...relatedDiagramSources];
   const standaloneFiles = new Map<string, NonNullable<ReturnType<typeof standaloneBrowserLab>>>(groups.flatMap(group => group.topics).flatMap(topic => {
     const file = standaloneBrowserLab(topic.slug, topic.htmlContent);
     return file ? [[file.slug, file] as const] : [];
@@ -867,7 +869,7 @@ ${starterLabs.length ? '<aside class="archive-group" aria-label="أول مختب
 <li><a href="#drafts">مسودات <bdi dir="ltr">Markdown</bdi></a></li>
 <li><a href="#production-worksheets">قوالب محاضرات الإنتاج</a></li>
 ${labs.length ? '<li><a href="#archive-local-labs">مختبرات التشغيل المحلي</a></li>' : ''}
-${diagramSources.length ? '<li><a href="#archive-diagram-sources">تمارين مصادر المخططات</a></li>' : ''}
+${diagramDirectoryCards.length ? `<li><a href="#archive-diagram-sources">${diagramSources.length ? 'تمارين مصادر المخططات' : 'مصادر مخططات من دروس أخرى'}</a></li>` : ''}
 ${corePromptLinks.length ? '<li><a href="#original-core-prompts">البرومبتات الأصلية الأساسية</a></li>' : ''}
 <li><a href="#lessons">الدروس</a></li>
 ${numberIndex ? '<li><a href="#archive-number-index">أرقام المواضيع</a></li>' : ''}
@@ -1021,10 +1023,10 @@ ${hasAgentTaskReviewLabs(labs) ? `<aside aria-labelledby="archive-agent-task-rev
 </aside>` : ''}
 ${returnToSections}
 </section>` : ''}
-${diagramSources.length ? `<section class="archive-group" aria-labelledby="archive-diagram-sources">
-<h2 id="archive-diagram-sources" tabindex="-1">تمارين مصادر المخططات (${diagramSources.length})</h2>
-<p>المصادر النصية المرفقة مستقلة عن المختبرات البرمجية. افتح الشرح أو المصدر بعد فك الضغط. لا يضم هذا القسم محرك تصيير؛ إذا تعذر التصيير سجّل «لم يُنفّذ» وافحص النص. نجاح الرسم لا يثبت تنفيذ المشروع.</p>
-<ul class="group-links">${diagramSources.map(exercise => `<li><a class="back-link" href="./${escapeHtmlAttribute(exercise.path)}#${escapeHtmlAttribute(exercise.anchor)}" aria-describedby="archive-diagram-scope-${escapeHtmlAttribute(exercise.number)}"><bdi dir="ltr">${escapeHtmlText(exercise.number)}</bdi> · ${escapeHtmlText(exercise.name)}</a>
+${diagramDirectoryCards.length ? `<section class="archive-group" aria-labelledby="archive-diagram-sources">
+<h2 id="archive-diagram-sources" tabindex="-1">${diagramSources.length ? `تمارين مصادر المخططات (${diagramSources.length})` : 'مصادر مخططات من دروس أخرى'}</h2>
+<p>التمارين المستقلة منفصلة عن المختبرات البرمجية. ${relatedDiagramSources.length ? 'المصادر الإضافية مرتبطة بدروس أخرى ولا تضيف مختبرًا برمجيًا جديدًا. ' : ''}افتح الشرح أو المصدر بعد فك الضغط. لا يضم هذا القسم محرك تصيير؛ إذا تعذر التصيير سجّل «لم يُنفّذ» وافحص النص. نجاح الرسم لا يثبت تنفيذ المشروع.</p>
+<ul class="group-links">${diagramDirectoryCards.map(exercise => `<li>${relatedDiagramSources.includes(exercise) ? '<p><strong>مصدر إضافي · ليس تمرينًا مستقلًا جديدًا</strong></p>' : ''}<a class="back-link" href="./${escapeHtmlAttribute(exercise.path)}#${escapeHtmlAttribute(exercise.anchor)}" aria-describedby="archive-diagram-scope-${escapeHtmlAttribute(exercise.number)}"><bdi dir="ltr">${escapeHtmlText(exercise.number)}</bdi> · ${escapeHtmlText(exercise.name)}</a>
 <div id="archive-diagram-scope-${escapeHtmlAttribute(exercise.number)}"><p>الصيغة: <bdi dir="ltr">${escapeHtmlText(exercise.runtime)}</bdi></p><p>${escapeHtmlText(exercise.evidence)}</p><p>${escapeHtmlText(exercise.limit)}</p></div>
 <ul>${exercise.files.map(file => `<li><a class="back-link worksheet-file-link" href="./${escapeHtmlAttribute(file.path)}">افتح المصدر: <bdi dir="ltr">${escapeHtmlText(file.filename)}</bdi></a></li>`).join('')}</ul></li>`).join('')}</ul>
 ${returnToSections}

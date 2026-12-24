@@ -1,4 +1,5 @@
 import type { TopicItem } from '@/src/types/topic';
+import { diagramDownloadFiles } from './diagramDownloadLookup';
 import { MERMAID_MEANING_TOPIC, MERMAID_MEANING_EXAMPLES, mermaidMeaningArchivePath, mermaidMeaningDataUrl } from './mermaidMeaningExamples';
 import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath, plantUmlSourceDataUrl } from './plantumlTrainingSources';
 
@@ -29,11 +30,45 @@ export const DIAGRAM_SOURCE_EXERCISES = [
   },
 ] as const;
 
-export function includedDiagramSourceExercises(topics: readonly Pick<TopicItem, 'slug' | 'number' | 'htmlContent'>[]) {
-  return DIAGRAM_SOURCE_EXERCISES.flatMap(exercise => {
-    const topic = topics.find(item => item.slug === exercise.slug);
-    return topic?.htmlContent.includes(`id="${exercise.anchor}"`) && exercise.files.length
-      ? [{ ...exercise, number: topic.number, path: `course/topics/${exercise.slug}/lesson.html` }]
-      : [];
+type DirectoryTopic = Pick<TopicItem, 'slug' | 'number' | 'htmlContent'>;
+type DirectoryCard = {
+  slug: string;
+  anchor: string;
+  name: string;
+  runtime: string;
+  evidence: string;
+  limit: string;
+  files: readonly { filename: string; path: string; dataUrl: string }[];
+};
+
+function includedSourceCards(topics: readonly DirectoryTopic[], cards: readonly DirectoryCard[]) {
+  return cards.flatMap(card => {
+    const topic = topics.find(item => item.slug === card.slug);
+    if (!topic || topic.htmlContent.split(`id="${card.anchor}"`).length !== 2) return [];
+    const exactNames = new Set(diagramDownloadFiles(topic).map(file => file.filename));
+    const files = card.files.filter(file => exactNames.has(file.filename));
+    return files.length ? [{ ...card, files, number: topic.number, path: `course/topics/${card.slug}/lesson.html` }] : [];
   });
+}
+
+export function includedDiagramSourceExercises(topics: readonly DirectoryTopic[]) {
+  return includedSourceCards(topics, DIAGRAM_SOURCE_EXERCISES);
+}
+
+// Topic 11 already has a programming lab. Its text source is useful in the
+// diagram directory, but must not be counted as a third diagram-only topic.
+const RELATED_DIAGRAM_SOURCES = [{
+  slug: 'use-case-diagram',
+  anchor: 'borrowhub-use-case-source',
+  name: 'Use Case: مصدر مخطط BorrowHub',
+  runtime: 'PlantUML · .puml',
+  evidence: 'راجع حدود النظام وأدوار الطالب والمسؤول والمراقبة، وعلاقتي include وextend في المصدر التدريبي.',
+  limit: 'مصدر نصي، وليس مختبر Python أو إثبات صلاحيات النظام أو تنفيذ قواعد الإعارة.',
+  files: PLANTUML_TRAINING_SOURCES.filter(example => example.topicSlug === 'use-case-diagram').map(example => ({
+    filename: example.filename, path: plantUmlSourceArchivePath(example), dataUrl: plantUmlSourceDataUrl(example),
+  })),
+}] as const;
+
+export function includedRelatedDiagramSources(topics: readonly DirectoryTopic[]) {
+  return includedSourceCards(topics, RELATED_DIAGRAM_SOURCES);
 }

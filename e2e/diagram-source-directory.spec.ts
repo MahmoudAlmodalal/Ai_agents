@@ -7,11 +7,12 @@ import { PLANTUML_TRAINING_SOURCES, plantUmlSourceArchivePath } from '../src/dat
 
 const sources = [
   ...MERMAID_MEANING_EXAMPLES.map(example => ({ filename: example.filename, source: example.source, path: mermaidMeaningArchivePath(example) })),
-  { ...PLANTUML_TRAINING_SOURCES[0], path: plantUmlSourceArchivePath(PLANTUML_TRAINING_SOURCES[0]) },
+  ...PLANTUML_TRAINING_SOURCES.map(example => ({ ...example, path: plantUmlSourceArchivePath(example) })),
 ];
 const lessonTargets = [
   '/learn/mermaid-syntax#mermaid-meaning-review-example',
   '/learn/plantuml#plantuml-role-review-example',
+  '/learn/use-case-diagram#borrowhub-use-case-source',
 ];
 
 for (const javaScriptEnabled of [true, false]) {
@@ -28,6 +29,10 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(region.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(region).toContainText('لا يوجد محرك تصيير مرفق');
       await expect(region.getByRole('link').filter({ hasText: /Mermaid:|PlantUML:/ })).toHaveCount(2);
+      await expect(region.getByText('مصدر إضافي · ليس تمرينًا مستقلًا جديدًا', { exact: true })).toHaveCount(1);
+      await expect(region.getByText('مصدر نصي، وليس مختبر Python أو إثبات صلاحيات النظام أو تنفيذ قواعد الإعارة.', { exact: true })).toBeVisible();
+      await expect(page.locator('#learn-local-labs')).toContainText('(56)');
+      await expect(region.locator('a[download]')).toHaveCount(5);
       for (const href of lessonTargets) {
         const link = region.locator(`a[href="${href}"]`);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -39,7 +44,7 @@ for (const javaScriptEnabled of [true, false]) {
       }
       expect(downloads).toBe(0);
       for (const source of sources) {
-        const link = region.getByRole('link', { name: 'تنزيل مصدر التمرين: ' + source.filename, exact: true });
+        const link = region.getByRole('link', { name: (source.filename === 'borrowhub-use-case.puml' ? 'تنزيل المصدر المرتبط: ' : 'تنزيل مصدر التمرين: ') + source.filename, exact: true });
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
         await expect(link.locator('bdi')).toHaveAttribute('dir', 'ltr');
         const [download] = await Promise.all([page.waitForEvent('download'), link.press('Enter')]);
@@ -70,6 +75,9 @@ test('the extracted diagram source directory opens actual local source files and
     await reader.getByRole('navigation', { name: 'أقسام الحزمة' }).getByRole('link', { name: 'تمارين مصادر المخططات' }).press('Enter');
     const region = reader.getByRole('region', { name: 'تمارين مصادر المخططات (2)' });
     await expect(region.getByRole('heading')).toBeFocused();
+    await expect(region.getByText('مصدر إضافي · ليس تمرينًا مستقلًا جديدًا', { exact: true })).toHaveCount(1);
+    await expect(region.getByRole('link', { name: /^افتح المصدر: / })).toHaveCount(5);
+    await expect(reader.locator('#archive-local-labs')).toContainText('(56)');
     for (const source of sources) {
       const link = region.getByRole('link', { name: 'افتح المصدر: ' + source.filename });
       await expect(link).toHaveAttribute('href', './' + source.path);
