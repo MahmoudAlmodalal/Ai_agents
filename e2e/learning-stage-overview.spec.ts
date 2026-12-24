@@ -652,7 +652,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect((await jump.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await jump.press('Enter');
       await expect(page).toHaveURL('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (29)' });
       await expect(directory.getByRole('heading', { level: 2 })).toBeFocused();
       await expect(directory).toContainText('ما بتشغّل أو تنزّل إشي تلقائيًا');
       await expect(directory).toContainText('نجاح كود التدريب لا يعني أنك اختبرت مشروعك الحقيقي');
@@ -663,6 +663,7 @@ for (const javaScriptEnabled of [true, false]) {
         ['/learn/agent-skills#skill-version-evidence-local-lab', '26', 'Python 3.11+', 'لا يثبت اكتشاف مهارة أو قراءة وكيل فعلي'],
         ['/learn/mcp-protocol#mcp-tool-result-local-lab', '27', 'Python 3.11+', 'لا يثبت اتصال MCP أو صلاحياته أو قراءة خادم فعلي'],
         ['/learn/typescript-types#ts-json-list-local-lab', '30', 'Node.js 22+', 'لا يثبت API أو عرض React أو فحص TypeScript'],
+        ['/learn/react-components-state#react-list-key-identity', '31', 'React 19', 'لا يثبت API أو حفظًا أو سلوك مكونات مشروعك'],
         ['/learn/ui-ux-pro-max-review#ux-contrast-rounding-proof', '35', 'Node.js 22+', 'لا يثبت وصولية الصفحة'],
         ['/learn/python-backend-foundation#python-type-hints-lab', '38', 'Python 3.11+', 'دون حزم أو قاعدة بيانات'],
         ['/learn/postgresql-database-setup#migration-unique-local-lab', '39', 'SQLite', 'لا يثبت ترحيل PostgreSQL أو Django أو Alembic أو التزامن'],
@@ -689,10 +690,14 @@ for (const javaScriptEnabled of [true, false]) {
       await expect(directory.getByRole('listitem')).toHaveCount(labs.length);
       const picker = directory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
       await page.keyboard.press('Tab');
+      const starterLink = directory.getByRole('link', { name: 'أول تجربة؟ اختَر مختبرًا صغيرًا حسب الأداة اللي عندك' });
+      await expect(starterLink).toBeFocused();
+      await expect(starterLink).toHaveAttribute('href', '/start#start-local-lab');
+      await page.keyboard.press('Tab');
       await expect(picker.getByRole('link').first()).toBeFocused();
       for (const [index, runtime] of LAB_RUNTIME_GROUPS.entries()) {
         const choice = picker.getByRole('link').nth(index);
-        const count = [14, 3, 3, 4, 2, 2][index];
+        const count = [14, 3, 3, 4, 3, 2][index];
         const id = 'learn-lab-runtime-' + runtime.id;
         await expect(choice).toHaveAccessibleName(new RegExp(runtime.label.replace('.', '\\.')));
         expect((await choice.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -702,6 +707,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(heading).toBeFocused();
         const group = heading.locator('..');
         await expect(group.getByRole('listitem')).toHaveCount(count);
+        if (runtime.id === 'build') {
+          await expect(group).toContainText('لمفاتيح React يكفي أمر dev');
+          await expect(group).toContainText('لا تحتاج تثبيت Compose من أجل مختبر React');
+        }
         if (runtime.id === 'framework') {
           await expect(group).toContainText('ولا تحتاج تثبيتهما معًا');
           await expect(group).toContainText('بيئة Python افتراضية مستقلة');
@@ -736,6 +745,10 @@ for (const javaScriptEnabled of [true, false]) {
         await expect(target).toBeFocused();
         const code = target.locator('..').locator('pre code');
         await expect(code.first()).toBeVisible();
+        if (href.includes('#react-list-key-identity')) {
+          await expect(code).toHaveCount(2);
+          await expect(code.nth(1)).toContainText('export default function Page()');
+        }
         if (href.includes('#next-public-build-proof')) {
           await expect(code).toHaveCount(2);
           await expect(code.nth(1)).toContainText('NEXT_PUBLIC_LAB_TARGET=preview-v1 npm run build');
@@ -808,16 +821,16 @@ for (const javaScriptEnabled of [true, false]) {
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' });
-      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (18)', { exact: true });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (29)' });
+      const toggle = directory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (19)', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
       await expect(nav).toBeHidden();
       await expect(toggle).toHaveCSS('cursor', 'pointer');
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(18);
+      await expect(nav.getByRole('link')).toHaveCount(19);
       for (const [index, group] of LOCAL_LAB_QUESTION_GROUPS.entries()) {
-        const count = [3, 3, 6, 6][index];
+        const count = [3, 4, 6, 6][index];
         const region = nav.getByRole('region', { name: group.label + ' (' + count + ')' });
         await expect(region.getByRole('link')).toHaveCount(count);
         const expected = LOCAL_LAB_STARTING_QUESTIONS.filter(item => item.group === group.id).map(item => '#learn-lab-' + item.slug);
@@ -854,23 +867,23 @@ for (const javaScriptEnabled of [true, false]) {
 }
 
 for (const javaScriptEnabled of [true, false]) {
-  test(`numbered lab shortcuts reveal and focus all 28 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
+  test(`numbered lab shortcuts reveal and focus all 29 cards (scripts ${javaScriptEnabled})`, async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 800 }, javaScriptEnabled });
     try {
       const page = await context.newPage();
       let downloads = 0;
       page.on('download', () => downloads++);
       await page.goto('/learn#learn-local-labs');
-      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (28)' });
-      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (28) مختبر', { exact: true });
+      const directory = page.getByRole('region', { name: 'مختبرات برمجية للتشغيل المحلي (29)' });
+      const toggle = directory.getByText('بتعرف رقم الموضوع؟ اختَر من (29) مختبر', { exact: true });
       const nav = directory.getByRole('navigation', { name: 'اختَر المختبر حسب رقم الموضوع', includeHidden: true });
       await expect(nav).toBeHidden();
       expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       await toggle.press('Enter');
       await expect(toggle).toBeFocused();
-      await expect(nav.getByRole('link')).toHaveCount(28);
+      await expect(nav.getByRole('link')).toHaveCount(29);
       await expect(toggle.locator('..')).toContainText('وليست أرقام محاضرات الإنتاج');
-      const numbers = ['06','14','24','26','27','30','35','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58'];
+      const numbers = ['06','14','24','26','27','30','31','35','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58'];
       expect(await nav.locator('a > span:first-child bdi').allTextContents()).toEqual(numbers);
       for (const [index, lab] of LOCAL_LABS.entries()) {
         const shortcut = nav.getByRole('link').nth(index);
