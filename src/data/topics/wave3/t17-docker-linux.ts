@@ -72,12 +72,12 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
         <span>توجيه الوكيل: توليد Docker Compose و .env.example للبيئة المحلية والمُدارة</span>
       </div>
       <p class="text-sm leading-7 text-[var(--text-main)] mb-3">
-        يحتاج فريق التطوير ووكلاء الذكاء الاصطناعي لبيئة تشغيل متطابقة لا تعتمد على ما هو مثبت على نظام التشغيل. نحقق ذلك بتوجيه الوكيل لإعداد بيئة Docker متكاملة مع Supabase وحماية الأسرار:
+        إذا اختار الفريق Docker، صمّم إعدادًا قابلًا لإعادة التشغيل وفق الخدمات المطلوبة فعلًا. قاعدة PostgreSQL مُدارة أو محلية خياران بحسب المتطلبات، وRedis يبقى مشروطًا بقرار الموضوع 48:
       </p>
 
       <ul class="list-disc list-inside space-y-1.5 text-xs sm:text-sm text-[var(--text-muted)] leading-6 mb-3 pr-2">
-        <li><strong>حاوية PostgreSQL و Redis محلية:</strong> تشغيل الخدمات بضغطة زر عبر <code>docker compose up -d</code> لتوحيد بيئة الاختبارات.</li>
-        <li><strong>التوافق مع Supabase السحابي:</strong> كتابة كود الربط بحيث يقبل الاتصال بالحاوية المحلية أو قاعدة بيانات Supabase المدارة عبر متغير <code>DATABASE_URL</code> ومكتبة <code>dj-database-url</code>.</li>
+        <li><strong>خدمات محلية عند الحاجة:</strong> اقترح Compose لقاعدة تطوير معزولة إذا تطلّب المشروع ذلك؛ لا تضف Redis إلا إذا برّرته القياسات أو المهام الموثقة.</li>
+        <li><strong>هدف قاعدة البيانات:</strong> إن اخترت Django مع PostgreSQL، وثّق إعداد <code>DATABASE_URL</code> وفق أداة الربط المختارة، وميّز الهدف المحلي عن المُدار مثل Supabase. لا توصل اختبارات الكتابة بقاعدة الإنتاج.</li>
         <li><strong>حماية الأسرار و .gitignore:</strong> إبقاء <code>.env.example</code> كقالب نظيف وموثق داخل المستودع، وحظر رفع ملف <code>.env</code> الحقيقي أو مساحات العمل المؤقتة (<code>.worktrees/</code>).</li>
       </ul>
 
@@ -88,12 +88,12 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></p
           <button class="copy-btn" type="button" onclick="navigator.clipboard.writeText(this.closest('.code-container').querySelector('code').innerText).then(()=>{this.classList.add('copied');this.innerText='✓ تم النسخ!';setTimeout(()=>{this.classList.remove('copied');this.innerText='نسخ البرومبت';},2000);})" aria-label="نسخ البرومبت">نسخ البرومبت</button>
         </div>
         <pre class="code-content"><code>أنت DevOps Engineer لمشروع [اسم_مشروعك] المبني بـ Django و PostgreSQL:
-1. أنشئ ملف docker-compose.yml لتشغيل خادم PostgreSQL محلي ومخزن Redis لتوحيد بيئة عمل المطورين والوكلاء.
-2. أنشئ قالب .env.example نظيف وموثق يوضح متغيرات التشغيل الآمنة، وكيفية الاتصال بقاعدة بيانات Supabase المدارة سحابياً عبر متغير DATABASE_URL ومكتبة dj-database-url، مع إعدادات JWT ومفاتيح التطبيق دون وضع أي أسرار حقيقية.
-3. أنشئ ملف .gitignore صارم يحظر تماماً رفع .env، ملفات sqlite، مخلفات pycache، ومجلدات مساحات العمل المؤقتة (.worktrees/).</code></pre>
+1. راجع قرار Docker وإعداد قاعدة الاختبار. اقترح compose.yaml لخدمات التطوير اللازمة فقط؛ لا تضف Redis إلا إذا اعتمدنا قرار الموضوع 48. لا تنفّذ تشغيلًا أو تغييرًا على قاعدة فعلية.
+2. اقترح .env.example بأسماء مفاتيح وإعدادات تدريبية فقط، ووضّح هدف قاعدة الاختبار المحلية أو المُدارة وآلية المصادقة المعتمدة. لا تضع أي أسرار حقيقية أو تفترض Supabase أو JWT إذا لم يخترهما المشروع.
+3. اقترح .gitignore و.dockerignore، وافحص نطاق سياق البناء والملفات المطلوبة. لا تعدّل ملفات أو تطبع أسرارًا أو تشغّل Compose قبل مراجعة المسودة.</code></pre>
       </div>
       <p class="text-xs text-[var(--text-muted)]">
-        💡 <strong>نصيحة للطالب:</strong> انسخ ملف <code>.env.example</code> إلى <code>.env</code> واملأ الرابط الحقيقي لـ Supabase ومفاتيحك محلياً فقط ولا ترفعه لـ GitHub أبداً.
+        💡 <strong>نصيحة للطالب:</strong> استخدم قالب <code>.env.example</code> لإنشاء إعداد تطوير محلي مستثنى من Git عند الحاجة؛ تحقق أن الهدف معزول، ولا تنقل أسرار الإنتاج أو ترفع ملف البيئة الحقيقي.
       </p>
     </div>
     <div class="code-container my-5" dir="ltr">
@@ -141,6 +141,92 @@ docker run --rm -p 127.0.0.1:3000:3000 learner-web:dev</code></pre>
       <p class="mt-2 text-sm leading-7"><a href="https://docs.docker.com/reference/cli/docker/compose/down/" class="underline">مرجع Docker: ماذا يزيل Compose؟</a> · <a href="https://docs.docker.com/engine/storage/volumes/" class="underline">كيف تبقى البيانات بعد حذف الحاوية؟</a></p>
     </section>
   </div>
+
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="docker-compose-config-proof">
+    <h4 id="docker-compose-config-proof" class="text-lg font-black">مختبر Compose: متغير استبدال القالب مش بالضرورة متغير داخل الحاوية</h4>
+    <p class="mt-2 leading-7">في Compose عندنا مصدران مختلفان: ملف <bdi dir="ltr"><code>--env-file</code></bdi> يزوّد قيم استبدال المتغيرات في تعريف الخدمات؛ أما <bdi dir="ltr"><code>env_file:</code></bdi> داخل الخدمة فيحدد متغيرات بيئة الحاوية. في المثال اخترنا منفذ المضيف من LAB_PORT، وقيمة LAB_MODE من داخل الخدمة تتغلب على القيمة الموجودة في ملف بيئة الحاوية.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا كان LAB_PORT في ملف الاستبدال 8081 وفي بيئة أمر Compose نفسه 8181، أي منفذ يظهر في النموذج؟ وهل LAB_INTERPOLATION_ONLY موجود تلقائيًا داخل الحاوية؟</p>
+    <p class="mt-2 leading-7">هذا مختبر إعداد فقط. تحتاج Python 3.11+ وDocker Compose مثبتًا على Linux/macOS/WSL. انسخ الملف باسم <bdi dir="ltr"><code>compose_config_lab.py</code></bdi> وشغّل <bdi dir="ltr"><code>python compose_config_lab.py</code></bdi> دون <code dir="ltr">-O</code>. إذا لديك CLI مستقل رسمي مثبت بالفعل، يمكن تمرير مساره كوسيط واحد. الملفات الأربعة تدريبية داخل مجلد مؤقت خاص بالمختبر، والصورة باسم نطاق غير صالح للاستخدام الحقيقي. ننفّذ <code dir="ltr">config</code> فقط، لا build ولا pull ولا up ولا حاجة لتشغيل محرك الحاويات.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python · compose_config_lab.py · config only</span><button class="copy-btn" type="button" aria-label="نسخ مختبر تحقق Compose">نسخ</button></div>
+      <pre class="code-content"><code>import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+# Normally Docker Compose plugin. An already installed
+# trusted standalone Compose CLI path is optional.
+cli = ["docker", "compose"] if len(sys.argv) == 1 else [sys.argv[1]]
+
+with TemporaryDirectory(prefix="compose-config-lab-") as folder:
+    root = Path(folder)
+    (root / "compose.yaml").write_text("""services:
+  app:
+    image: example.invalid/learner:demo
+    env_file: [container.env]
+    environment:
+      LAB_MODE: service
+    ports:
+      - "127.0.0.1:\${LAB_PORT:?set LAB_PORT}:8000"
+""", encoding="utf-8")
+    (root / "compose-input.env").write_text(
+        "LAB_PORT=8081\\nLAB_INTERPOLATION_ONLY=fixture\\n",
+        encoding="utf-8",
+    )
+    (root / "container.env").write_text(
+        "LAB_MODE=from-file\\nLAB_RUNTIME_ONLY=fixture\\n",
+        encoding="utf-8",
+    )
+    (root / "missing.env").write_text(
+        "LAB_INTERPOLATION_ONLY=fixture\\n", encoding="utf-8"
+    )
+    # Linux / macOS / WSL: keep CLI discovery, not live env values.
+    env = {"PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", folder)}
+
+    def config(env_file, *flags, override=None):
+        active = {**env, **(override or {})}
+        return subprocess.run(
+            [*cli, "-p", "course-config-lab", "--env-file", env_file,
+             "-f", "compose.yaml", "config", *flags],
+            cwd=root, env=active, capture_output=True,
+            text=True, timeout=15,
+        )
+
+    def model(label, expected_port, override=None):
+        result = config("compose-input.env", "--format", "json", override=override)
+        result.check_returncode()
+        app = json.loads(result.stdout)["services"]["app"]
+        port = app["ports"][0]
+        assert port["host_ip"] == "127.0.0.1"
+        assert str(port["published"]) == expected_port and port["target"] == 8000
+        assert app["environment"] == {
+            "LAB_MODE": "service", "LAB_RUNTIME_ONLY": "fixture"
+        }
+        print(label + ": " + expected_port)
+        print("container env:", json.dumps(app["environment"], sort_keys=True))
+
+    config("compose-input.env", "--quiet").check_returncode()
+    model("file port", "8081")
+    model("shell port", "8181", {"LAB_PORT": "8181"})
+    missing = config("missing.env", "--quiet")
+    assert missing.returncode != 0 and "LAB_PORT" in missing.stderr
+    print("missing required port: rejected")</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ نتيجة النموذج قبل أي تشغيل</summary>
+      <ol class="mt-2 list-decimal list-inside space-y-2 text-sm leading-7">
+        <li>القالب مع ملف الاستبدال وحده: المضيف 8081، المنفذ داخل الحاوية 8000.</li>
+        <li>مع LAB_PORT في بيئة الأمر: المضيف 8181 بدل 8081، والمنفذ الداخلي ثابت.</li>
+        <li>بيئة الخدمة المحلولة تحتوي LAB_MODE=service من <code>environment</code> وLAB_RUNTIME_ONLY من <code>env_file</code>؛ LAB_INTERPOLATION_ONLY غير محقون تلقائيًا.</li>
+        <li>إذا غاب LAB_PORT المطلوب، يفشل التحقق من القالب قبل التشغيل بدل افتراض منفذ.</li>
+      </ol>
+      <p class="mt-2 leading-7">هذه نتائج متوقعة قبل التنفيذ. سجّل إصدار Compose ومخرجات التجربة الفعلية، أو اكتب «لم يُنفّذ» إذا الأداة غير متاحة. نجاح <code dir="ltr">config --quiet</code> يعني قبول نموذج الإعداد، لا أن منفذ المضيف متاح أو أن الصورة موجودة أو أن التطبيق اتصل بقاعدة البيانات.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>تنبيه:</strong> شغّل <code dir="ltr">config</code> على تعريفات موثوقة راجعت الملفات التي تشير إليها. الإخراج الكامل قد يكشف متغيرات وأسرارًا؛ نطبعه جزئيًا فقط لأن المدخلات هنا اصطناعية. في مشروعك استخدم <code dir="ltr">config --quiet</code> للتحقق دون طباعة النموذج، ولا ترفع إخراج إعداد حقيقي إلى تقرير أو Git قبل تنقيحه. <a href="https://docs.docker.com/reference/cli/docker/compose/config/" class="underline">مرجع config</a> · <a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/" class="underline">مرجع استبدال المتغيرات</a> · <a href="https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/" class="underline">مرجع أولوية بيئة الخدمة</a>.</p>
+    <!-- reader-example-return:docker-compose-config-proof -->
+  </section>
 
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">4. Next.js والبدائل</h3>
@@ -358,7 +444,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 5,
+    codeSnippetCount: 6,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic50DockerHtml),
     htmlContent: topic50DockerHtml,

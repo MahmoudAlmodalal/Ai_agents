@@ -247,11 +247,16 @@ test.describe('production offline bundles', () => {
     await disableHttpCache(context, fresh);
     const response = await fresh.goto(`${route}#docker-volume-restart`);
     expect(response?.fromServiceWorker()).toBe(true);
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     const example = fresh.locator('#docker-volume-restart');
     await example.getByText('راجع قرار إعادة التشغيل', { exact: true }).press('Enter');
     await expect(example.getByText('لا، حذف وحدة التخزين يمسح البيانات الموجودة فيها.', { exact: true })).toBeVisible();
     await expect(example).toContainText('مع الإبقاء على نفس وحدة التخزين');
+    const compose = fresh.locator('#docker-compose-config-proof').locator('..');
+    await compose.locator('summary').press('Enter');
+    await expect(compose.locator('details')).toContainText('المضيف 8181 بدل 8081');
+    await expect(compose.locator('pre code')).toContainText('LAB_PORT:?set LAB_PORT');
+
   });
 
   test('opens the full-stack proof practice without an internet connection', async ({ page, context }) => {
@@ -615,7 +620,7 @@ test.describe('production offline bundles', () => {
     await expect(question).toBeFocused();
     await expect(example.locator('details p').first()).toBeVisible();
     await expect(example).toContainText('New runtime: Not Run');
-    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '5');
     await expect.poll(() => fresh.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   });
 
