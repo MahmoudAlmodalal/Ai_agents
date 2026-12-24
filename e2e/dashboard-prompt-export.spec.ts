@@ -432,6 +432,7 @@ test.describe('Learner dashboard and export', () => {
       ['state-diagram', 'state-transition-local-lab', 'unknown-guard'],
       ['relational-erd-design', 'erd-foreign-key-local-lab', 'trial(True)'],
       ['sequence-diagram-modeling', 'sequence-message-local-lab', 'wrong-request'],
+      ['class-diagram-design', 'class-operation-local-lab', 'mapping-unresolved'],
       ['ai-coding-agent', 'agent-staged-review-local-lab', 'git ls-files --others --exclude-standard'],
       ['agent-skills', 'skill-version-evidence-local-lab', 'fingerprint(captured_bytes)'],
       ['mcp-protocol', 'mcp-tool-result-local-lab', 'unknown-outcome'],
@@ -720,7 +721,7 @@ test.describe('Learner dashboard and export', () => {
     expect(await reader.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     await reader.setViewportSize({ width: 360, height: 800 });
     await reader.getByRole('link', { name: 'مختبرات التشغيل المحلي', exact: true }).press('Enter');
-    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (45)', exact: true });
+    const labDirectory = reader.getByRole('region', { name: 'مختبرات التشغيل المحلي (46)', exact: true });
     await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(labDirectory).toContainText('ليست ملفات تنفيذ مستقلة');
     const runtimeNav = labDirectory.getByRole('navigation', { name: 'اختَر بيئة المختبر' });
@@ -731,7 +732,7 @@ test.describe('Learner dashboard and export', () => {
       const title = reader.locator('#archive-lab-runtime-' + runtime.id);
       await expect(title).toBeFocused();
       const group = title.locator('..');
-      await expect(group.getByRole('listitem')).toHaveCount([26, 3, 4, 4, 4, 4][index]);
+      await expect(group.getByRole('listitem')).toHaveCount([27, 3, 4, 4, 4, 4][index]);
       if (runtime.id === 'build') {
         await expect(group).toContainText('لمفاتيح React والتنقل بين صفحات Next.js يكفي أمر dev');
         await expect(group).toContainText('لا تحتاج تثبيت Compose من أجل مختبر React');
@@ -758,14 +759,14 @@ test.describe('Learner dashboard and export', () => {
       await group.getByRole('link', { name: 'ارجع لاختيار البيئة' }).press('Enter');
       await expect(labDirectory.getByRole('heading', { level: 2 })).toBeFocused();
     }
-    const labProblemToggle = labDirectory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (35)', { exact: true });
+    const labProblemToggle = labDirectory.getByText('عندك مشكلة محددة؟ اختَر سؤالًا من (36)', { exact: true });
     const problemNav = labDirectory.getByRole('navigation', { name: 'اختَر المختبر من المشكلة', includeHidden: true });
     await expect(problemNav).toBeHidden();
     await labProblemToggle.press('Enter');
     await expect(labProblemToggle).toBeFocused();
-    await expect(problemNav.getByRole('link')).toHaveCount(35);
+    await expect(problemNav.getByRole('link')).toHaveCount(36);
     for (const [index, group] of LOCAL_LAB_QUESTION_GROUPS.entries()) {
-      const count = [13, 10, 6, 6][index];
+      const count = [14, 10, 6, 6][index];
       const region = problemNav.getByRole('region', { name: group.label + ' (' + count + ')' });
       await expect(region.getByRole('link')).toHaveCount(count);
       const expected = LOCAL_LAB_STARTING_QUESTIONS.filter(item => item.group === group.id).map(item => '#archive-lab-' + item.slug);
@@ -787,14 +788,14 @@ test.describe('Learner dashboard and export', () => {
     await expect(problemNav).toBeHidden();
     await labDirectory.getByRole('link', { name: 'ارجع لاختيار البيئة' }).first().press('Enter');
     await expect(reader).toHaveURL(/index\.html#archive-local-labs$/);
-    const numberToggle = labDirectory.getByText('بتعرف رقم الموضوع؟ اختَر من (45) مختبر', { exact: true });
+    const numberToggle = labDirectory.getByText('بتعرف رقم الموضوع؟ اختَر من (46) مختبر', { exact: true });
     const numberNav = labDirectory.getByRole('navigation', { name: 'اختَر المختبر حسب رقم الموضوع', includeHidden: true });
     await expect(numberNav).toBeHidden();
     expect((await numberToggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await numberToggle.press('Enter');
     await expect(numberToggle).toBeFocused();
-    await expect(numberNav.getByRole('link')).toHaveCount(45);
-    expect(await numberNav.locator('a bdi').allTextContents()).toEqual(['01','02','03','04','05','06','08','09','11','12','13','14','16','24','26','27','30','31','32','33','34','35','36','37','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58']);
+    await expect(numberNav.getByRole('link')).toHaveCount(46);
+    expect(await numberNav.locator('a bdi').allTextContents()).toEqual(['01','02','03','04','05','06','08','09','11','12','13','14','16','17','24','26','27','30','31','32','33','34','35','36','37','38','39','40','41','42','43','44','45','46','47','48','49','50','51','52','53','54','55','56','57','58']);
     for (const [index, [slug, anchor]] of localLabs.entries()) {
       const shortcut = numberNav.getByRole('link').nth(index);
       const hash = 'archive-lab-' + slug;
