@@ -101,4 +101,4 @@ for (const content of Object.values(LEARNING_CONTENT_GROUP_B_17)) content.conten
 
 LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 5;
 
-LEARNING_CONTENT_GROUP_B_17['linux-server-operations'].contentVersion = 3;
+LEARNING_CONTENT_GROUP_B_17['linux-server-operations'].contentVersion = 4;

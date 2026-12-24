@@ -48,7 +48,7 @@ for (const javaScriptEnabled of [true, false]) {
       expect(downloads).toBe(STANDALONE_BROWSER_LABS.length);
       expect(errors).toEqual([]);
       expect(network).toEqual([]);
-      await page.goto('/learn/git-project-docs#git-ignore-history-local-lab');
+      await page.goto('/learn/django-backend#django-choices-constraint-proof');
       await expect(page.getByRole('link', { name: /تنزيل ملف المختبر:/ })).toHaveCount(0);
     } finally { await context.close(); await runContext?.close(); }
   });

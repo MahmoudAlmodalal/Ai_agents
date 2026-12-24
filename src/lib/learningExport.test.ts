@@ -1,3 +1,4 @@
+import { STANDALONE_BASH_LABS, standaloneBashLab, standaloneBashLabArchivePath } from '@/src/data/standaloneBashLabs';
 import { STANDALONE_NODE_LABS, standaloneNodeLab, standaloneNodeLabArchivePath } from '@/src/data/standaloneNodeLabs';
 import { STANDALONE_PYTHON_LABS, standalonePythonLab, standalonePythonLabArchivePath } from '@/src/data/standalonePythonLabs';
 import { STANDALONE_BROWSER_LABS, standaloneBrowserLab, standaloneBrowserLabArchivePath } from '@/src/data/standaloneBrowserLabs';
@@ -645,7 +646,7 @@ test('local lab indexes reference included lesson targets and only reviewed stan
   assert.match(pythonHtml, /id="archive-local-lab-scope"/);
   assert.match(pythonHtml, /<h4[^>]*id="python-type-hints-lab"[^>]*tabindex="-1"/);
   assert.match(pythonHtml, /href="\.\.\/\.\.\/\.\.\/index\.html#archive-lab-python-backend-foundation"/);
-  assert.deepEqual(materials.filter(file => /\.(sh|py|mjs)$/.test(file.path)).map(file => file.path), ['course/topics/python-backend-foundation/labs/quantity_lab.py']);
+  assert.deepEqual(materials.filter(file => /\.(sh|py|mjs)$/.test(file.path)).map(file => file.path), ['course/topics/python-backend-foundation/labs/quantity_lab.py', 'course/topics/github-docs-collaboration/labs/git_local_lab.sh']);
   const availability = JSON.parse(readTextFile(materials, 'resources/availability-manifest.json'));
   assert.deepEqual(availability.includedLocalLabExamples.map((lab: { topicSlug: string }) => lab.topicSlug), [git.slug, python.slug]);
   const worksheetPath = `resources/local-labs/${LOCAL_LAB_LOG_FILENAME}`;
@@ -897,4 +898,41 @@ test('both archives package reviewed Node files separately from HTML and other c
   assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedStandaloneNodeLabs, []);
   assert.ok(!partial.some(item => item.path === standaloneNodeLabArchivePath(file)));
   assert.doesNotMatch(readTextFile(partial, 'index.html'), /افتح مصدر Node.js المرفق/);
+});
+
+test('both archives package reviewed Bash files separately from HTML and other copied labs', () => {
+  const topics = getAllTopics().filter(topic => STANDALONE_BASH_LABS.some(lab => lab.slug === topic.slug));
+  const publicFiles = buildCourseMaterialsExportFiles(snapshot().generatedAt, topics, [], [], []);
+  const personalFiles = buildLearningExportFiles(snapshot(), topics, [], [], []);
+  const entries = topics.map(topic => standaloneBashLab(topic.slug, topic.htmlContent)!);
+  const expected = entries.map(file => ({
+    topicSlug: file.slug, anchor: file.anchor, filename: file.filename,
+    path: standaloneBashLabArchivePath(file), source: 'exact-authored-lesson-code', runtime: 'bash', setup: file.setup, execution: 'manual-terminal',
+  }));
+  for (const files of [publicFiles, personalFiles]) {
+    const manifest = JSON.parse(readTextFile(files, 'resources/availability-manifest.json'));
+    assert.deepEqual(manifest.includedStandaloneBashLabs, expected);
+    assert.deepEqual(manifest.includedStandaloneBrowserLabs, []);
+    assert.deepEqual(manifest.includedStandalonePythonLabs, []);
+    assert.deepEqual(manifest.includedStandaloneNodeLabs, []);
+    assert.equal(manifest.includedLocalLabExamples.length, entries.length);
+    for (const file of entries) {
+      assert.equal(readTextFile(files, standaloneBashLabArchivePath(file)), file.source);
+      const reader = readTextFile(files, `course/topics/${file.slug}/lesson.html`);
+      assert.ok(reader.includes(`href="./labs/${file.filename}"`));
+      assert.match(reader, /فتح المصدر لا ينفّذه/);
+      assert.doesNotMatch(reader, /<script\b/);
+    }
+  }
+  const index = readTextFile(publicFiles, 'index.html');
+  assert.match(index, /يتوفر أيضًا 4 ملف Bash تدريبي مستقل/);
+  for (const file of entries) assert.ok(index.includes(`href="./${standaloneBashLabArchivePath(file)}"`));
+  const one = topics[0];
+  const file = entries[0];
+  const partial = buildCourseMaterialsExportFiles(snapshot().generatedAt, [
+    { ...one, htmlContent: one.htmlContent.replace(`id="${file.anchor}"`, 'id="missing"') },
+  ], [], [], []);
+  assert.deepEqual(JSON.parse(readTextFile(partial, 'resources/availability-manifest.json')).includedStandaloneBashLabs, []);
+  assert.ok(!partial.some(item => item.path === standaloneBashLabArchivePath(file)));
+  assert.doesNotMatch(readTextFile(partial, 'index.html'), /افتح مصدر Bash المرفق/);
 });

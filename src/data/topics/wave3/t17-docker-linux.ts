@@ -344,7 +344,7 @@ sudo chmod 0640 /etc/project-api/app.env</code></pre>
     <h4 id="linux-umask-local-lab" class="text-lg font-black">جرّب umask: وضع الملف الجديد مش نفس إذن الوصول الفعلي</h4>
     <p class="mt-2 leading-7">قبل تعديل ملف إعدادات حقيقي، جرّب كيف تؤثر <code dir="ltr">umask</code> على الصلاحيات الافتراضية عند إنشاء الملفات والمجلدات. نستخدم مجلدًا مؤقتًا جديدًا من <code dir="ltr">mktemp -d</code> ونضع نصًا تدريبيًا غير سرّي. ما رح نستخدم <code dir="ltr">sudo</code> أو نغيّر ملكية أو صلاحيات ملف موجود.</p>
     <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا طلب البرنامج وضع الملف المعتاد <code dir="ltr">0666</code> ووضع المجلد <code dir="ltr">0777</code>، شو ينتج مع <code dir="ltr">077</code> ومع <code dir="ltr">027</code>؟ هل تغيير القناع يغيّر وضع الملف السابق تلقائيًا؟</p>
-    <p class="mt-2 leading-7">شغّل المقطع كاملًا في Bash على Linux مع أمر <code dir="ltr">stat</code> من GNU coreutils (مثل WSL أو بيئة Linux تدريبية). الأقواس الخارجية تشغّله في عملية فرعية حتى يرجع قناع طرفيتك الأصلية كما كان. الأوامر تغيّر القناع داخل التدريب وتُنشئ ملفات جديدة فقط.</p>
+    <p class="mt-2 leading-7">احفظ المقطع الكامل في ملف تدريبي <bdi dir="ltr"><code>linux_umask_lab.sh</code></bdi> وشغّله بـ <bdi dir="ltr"><code>bash linux_umask_lab.sh</code></bdi> في Bash على Linux مع أمر <code dir="ltr">stat</code> من GNU coreutils (مثل WSL أو بيئة Linux تدريبية). الأقواس الخارجية تشغّله في عملية فرعية حتى يرجع قناع طرفيتك الأصلية كما كان. الأوامر تغيّر القناع داخل التدريب وتُنشئ ملفات جديدة فقط.</p>
     <div class="code-container my-3" dir="ltr">
       <div class="code-header">
         <span class="code-lang">Bash / Linux · مختبر ملفات جديدة</span>

@@ -4,6 +4,7 @@ import { LOCAL_LABS, LOCAL_LAB_LOG, LOCAL_LAB_LOG_FILENAME, localLabDirectoryLin
 import { focusReaderHeadings, type ReaderSection } from '@/src/lib/readerPlace';
 import { READER_ANCHORS, readerExampleIndexEntryId } from '@/src/lib/readerAnchors';
 import { standaloneBrowserLab } from '@/src/data/standaloneBrowserLabs';
+import { standaloneBashLab, standaloneBashLabSetup } from '@/src/data/standaloneBashLabs';
 import { standaloneNodeLab, standaloneNodeLabSetup } from '@/src/data/standaloneNodeLabs';
 import { standalonePythonLab, standalonePythonLabSetup } from '@/src/data/standalonePythonLabs';
 
@@ -14,12 +15,14 @@ export function withReaderHeadingTargets(html: string, sections: readonly Reader
   let headings = focusReaderHeadings(html, sections);
   const python = standalonePythonLab(topicSlug, html);
   const node = standaloneNodeLab(topicSlug, html);
-  const file = standaloneBrowserLab(topicSlug, html) ?? python ?? node;
+  const bash = standaloneBashLab(topicSlug, html);
+  const file = standaloneBrowserLab(topicSlug, html) ?? python ?? node ?? bash;
   if (file && targets.has(file.anchor)) {
     const heading = new RegExp('(<h4\\b[^>]*\\sid="' + file.anchor + '"[^>]*>[\\s\\S]*?<\\/h4>)');
     const instructions = python
       ? 'ملف Python تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك (لا تستخدم مجلد مشروعك). ' + standalonePythonLabSetup(python.slug)
       : node ? 'ملف Node.js تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود واحفظه في مجلد تدريب منفصل، ثم نفّذ أمر التشغيل المكتوب في الشرح بنفسك. ' + standaloneNodeLabSetup(node.setup)
+      : bash ? 'ملف Bash تدريبي مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ اقرأ الكود كاملًا وشغّله يدويًا من مجلد تدريب منفصل بالطريقة الموجودة في الشرح. ' + standaloneBashLabSetup(bash.setup)
       : 'ملف تدريب HTML مستقل مطابق للكود أدناه. التنزيل لا يشغّله؛ افتحه يدويًا في المتصفح بعد قراءة التعليمات، ولا تستبدل ملفات مشروعك به.';
     const download = '<div class="no-print my-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">' +
       '<p class="text-sm leading-7 text-[var(--text-muted)]">' + instructions + '</p>' +
