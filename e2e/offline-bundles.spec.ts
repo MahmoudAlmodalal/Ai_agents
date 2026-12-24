@@ -4490,3 +4490,84 @@ test('a known newer saved lesson cannot be updated from the older open reader', 
   await expect(answer.locator('..')).toContainText('زر التحديث بيتعطّل من الصفحة الأقدم حتى لو أنت متصل');
   expect(await activeBundle(page)).toEqual(fixture);
 });
+
+test('saved filename search uses links from the verified local HTML, not the newer catalog', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 320, height: 800 });
+  const packSlug = 'nextjs-app-router';
+  const composeSlug = 'docker-container-workflow';
+  for (const slug of [packSlug, composeSlug]) {
+    await page.goto('/learn/' + slug);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+  }
+  const before = await activeBundle(page, composeSlug);
+  expect(before?.manifest.complete).toBe(true);
+  const oldVersion = before!.payload.contentVersion - 1;
+  expect(oldVersion).toBeGreaterThan(0);
+  // Synthetic older cache fixture: same coherent bundle and authored course,
+  // but no native download link. Do not mutate live content or learner data.
+  await page.evaluate(async ({ cacheName, bundleId, oldVersion, slug }) => {
+    const cache = await caches.open(cacheName);
+    const htmlUrl = new URL('/learn/' + slug, location.origin).href;
+    const payloadUrl = new URL('/__ai_agents_offline_v2__/bundle/' + encodeURIComponent(bundleId) + '/payload.json', location.origin).href;
+    const html = await cache.match(htmlUrl);
+    const response = await cache.match(payloadUrl);
+    if (!html || !response) throw Error('Missing saved fixture');
+    const text = await html.text();
+    const removed = text.replace(/<a\b[^>]*\bdownload="compose_config_lab\.py"[^>]*>[\s\S]*?<\/a>/, '');
+    if (removed === text) throw Error('Expected native link in original fixture');
+    const older = removed.replace(/data-offline-content-version="[0-9]+"/, `data-offline-content-version="${oldVersion}"`);
+    const payload = await response.json();
+    payload.contentVersion = oldVersion;
+    payload.metadata.contentVersion = oldVersion;
+    payload.metadata.version = String(oldVersion);
+    payload.learningContent.contentVersion = oldVersion;
+    await cache.put(htmlUrl, new Response(older, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }));
+    await cache.put(payloadUrl, new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json' } }));
+  }, { cacheName: before!.pointer.cacheName, bundleId: before!.pointer.bundleId, oldVersion, slug: composeSlug });
+  await page.goto('/saved');
+  const finder = page.getByRole('search', { name: 'المحفوظات' });
+  const search = finder.getByRole('searchbox');
+  const cards = page.getByRole('region', { name: 'المحفوظات المحلية' }).getByRole('article');
+  await expect(cards).toHaveCount(2);
+  await search.fill('next-layout-lab-sources.zip');
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first()).toContainText('ملف مطابق في هذه النسخة');
+  await expect(cards.first()).toContainText('القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة');
+  await expect(page.getByRole('link', { name: /افتح مختبر الملف المحفوظ:/ })).toHaveCount(0);
+  await search.press('Escape');
+  await disableHttpCache(context, page);
+  await context.addInitScript(() => Object.defineProperty(navigator, 'onLine', { configurable: true, value: false }));
+  await context.setOffline(true);
+  expect((await page.reload())?.fromServiceWorker()).toBe(true);
+  await expect(cards).toHaveCount(2);
+  await search.fill('compose_config_lab.py');
+  await expect(cards).toHaveCount(0);
+  await expect(page.getByText(/قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف/)).toBeVisible();
+  await search.fill(composeSlug);
+  await expect(cards).toHaveCount(1);
+  await expect(cards.first().locator('h2')).toHaveId('saved-lesson-' + composeSlug);
+  await search.fill('«NEXT-LAYOUT-LAB-SOURCES.ZIP»،');
+  await expect(cards).toHaveCount(1);
+  const shortcut = page.getByRole('link', { name: 'افتح مختبر الملف المحفوظ: next-layout-lab-sources.zip', exact: true });
+  await expect(shortcut).toHaveAttribute('href', '/learn/nextjs-app-router#next-navigation-state-example');
+  expect((await shortcut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await search.press('Enter');
+  await expect(shortcut).toBeFocused();
+  let downloads = 0;
+  page.on('download', () => downloads++);
+  const [response] = await Promise.all([page.waitForResponse(response => response.request().isNavigationRequest() && new URL(response.url()).pathname === '/learn/nextjs-app-router'), shortcut.press('Enter')]);
+  expect(response.fromServiceWorker()).toBe(true);
+  await expect(page).toHaveURL('/learn/nextjs-app-router#next-navigation-state-example');
+  await expect(page.locator('#next-navigation-state-example')).toBeFocused();
+  expect(downloads).toBe(0);
+  const source = page.getByRole('link', { name: 'تنزيل حزمة مصادر المختبر: next-layout-lab-sources.zip', exact: true });
+  const [download] = await Promise.all([page.waitForEvent('download'), source.press('Enter')]);
+  expect(download.suggestedFilename()).toBe('next-layout-lab-sources.zip');
+  expect((await readFile(await download.path())).subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 3, 4]));
+  await page.goBack();
+  await expect(search).toHaveValue('«NEXT-LAYOUT-LAB-SOURCES.ZIP»،');
+  await expect(shortcut).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});

@@ -31,6 +31,7 @@ import { useToast } from '@/src/components/Toast';
 import { READER_ANCHORS } from '@/src/lib/readerAnchors';
 import { CORE_TOPIC_NUMBER_INDEX_PATH, COURSE_MATERIALS_DOWNLOAD_ID } from '@/src/lib/productionAnchors';
 import { SavedLessonVersion, savedLessonVersionLabelId } from './SavedLessonVersion';
+import { savedTrainingFilename, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { buildTopicSearchFields, normalizeTopicNumber, parseTopicNumberQuery, topicMatches } from '@/src/utils/searchUtils';
 
 function ignoreRepeatedDialogEnter(event: React.KeyboardEvent<HTMLElement>) {
@@ -140,7 +141,7 @@ function SavedReaderPlace({ item, isOnline, current, onOpen }: {
   </a>;
 }
 
-const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric', 'site'] as const;
+const savedReadingParts = ['explanation', 'diagram', 'steps', 'quiz', 'rubric', 'site', 'lab'] as const;
 type SavedReadingPart = (typeof savedReadingParts)[number];
 const savedReadingAttribute = (part: SavedReadingPart) => part === 'site'
   ? 'data-saved-online-reader-slug'
@@ -181,6 +182,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
   const [clearing, setClearing] = useState(false);
   const [clearFailed, setClearFailed] = useState(false);
   const [savedTopics, setSavedTopics] = useState<SavedTopicMetadata[]>([]);
+  const [trainingFiles, setTrainingFiles] = useState<Record<string, SavedTrainingFile[]>>({});
   const [readStatus, setReadStatus] = useState<SavedTopicsReadResult['status']>('ready');
   const [unverifiedSlugs, setUnverifiedSlugs] = useState<string[]>([]);
   const readId = useRef(0);
@@ -205,10 +207,12 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     ? currentPlaces[linkedLesson] : undefined;
   const searchTerm = query.trim();
   const queryNumber = parseTopicNumberQuery(searchTerm) ?? normalizeTopicNumber(searchTerm);
+  const queryFilename = savedTrainingFilename(searchTerm);
+  const matchingTrainingFile = (slug: string) => queryFilename && Object.hasOwn(trainingFiles, slug) ? trainingFiles[slug]?.find(file => file.filename.toLowerCase() === queryFilename) : undefined;
   const filteredTopics = searchTerm ? savedTopics.filter((item) =>
     queryNumber !== null
       ? normalizeTopicNumber(item.number) === queryNumber
-      : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
+      : queryFilename ? Boolean(matchingTrainingFile(item.slug)) : topicMatches(searchTerm, buildTopicSearchFields([item.title, item.slug]))
   ) : savedTopics;
   const numberForOrder = (item: SavedTopicMetadata) => Number(normalizeTopicNumber(item.number) ?? Number.MAX_SAFE_INTEGER);
   const matchedTopics = order === 'course'
@@ -332,7 +336,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     const id = ++readId.current;
     setLocalCheckStarted(true);
     if (!background) setLoading(true);
-    const { topics: list, status, unverifiedSlugs: unverified } = await readSavedTopicsOffline({ repairCopies: !background });
+    const { topics: list, status, unverifiedSlugs: unverified, trainingFiles: files } = await readSavedTopicsOffline({ repairCopies: !background, includeTrainingFiles: true });
     if (id !== readId.current) return;
     const searchRetryWillDisappear = retryTrigger?.hasAttribute('data-saved-search-retry') && list.length === 0;
     if (retryTrigger && (status === 'ready' || searchRetryWillDisappear) && document.activeElement === retryTrigger) {
@@ -341,6 +345,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
     setReadStatus(status);
     setUnverifiedSlugs(unverified);
     setSavedTopics(list);
+    setTrainingFiles(files ?? {});
     setLoading(false);
 
     const candidates: typeof rollbackCandidates = {};
@@ -805,7 +810,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           const target = event.target;
           // Search Enter only moves focus. A held key must not click its destination.
           if (target === searchInput.current || target === searchRetry.current || target === noMatchReset.current
-            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read]'))) {
+            || (target instanceof HTMLElement && target.closest('a[data-saved-lesson-read], a[data-saved-offline-lab-slug]'))) {
             event.preventDefault();
           }
         }}>
@@ -866,16 +871,17 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                       const firstReadable = readableMatches[0];
                       const card = firstReadable && document.getElementById(savedLessonFragment(firstReadable.slug))?.closest('article');
                       const read = card?.querySelector<HTMLAnchorElement>('a[data-saved-lesson-read]');
+                      const fileShortcut = queryFilename && !isOnline ? card?.querySelector<HTMLAnchorElement>('a[data-saved-offline-lab-slug]') : null;
                       // A partial scan is not a verified no-match. Offer the
                       // existing read-only recheck first, but don't activate it.
-                      const destination = read ?? searchRetry.current ?? noMatchReset.current;
+                      const destination = fileShortcut ?? read ?? searchRetry.current ?? noMatchReset.current;
                       if (!destination) return;
                       event.preventDefault();
                       destination.focus({ preventScroll: true });
                       destination.scrollIntoView({ block: 'center', behavior: 'instant' });
                     }
                   }}
-                  placeholder="العنوان، اسم الرابط، أو «درس ٣١»"
+                  placeholder="العنوان، رقم الدرس، اسم ملف التدريب"
                   className="min-h-[44px] min-w-0 flex-1 bg-transparent text-sm text-[var(--text-main)] outline-none"
                 />
               </div>
@@ -899,7 +905,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
               <p id="saved-lesson-order-help" className="basis-full text-xs leading-5 text-[var(--text-muted)]">«الأحدث حفظًا» حسب وقت حفظ النسخة، مش وقت آخر قراءة أو رقم إصدارها. الوقت بتوقيت هذا الجهاز. الترتيب للعرض بس وما بيغيّر النسخ.</p>
             </div>
             <p id="saved-lesson-search-help" className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-              <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
+              ابحث باسم ملف التدريب الكامل الموجود في النسخة المحفوظة. الأسماء من روابط التنزيل في هذه النسخ، مش من فهرس الموقع. <bdi dir="ltr">Enter</bdi> بينقلك لأول نتيجة جاهزة. إذا ما في نتيجة جاهزة، بينقلك لإعادة الفحص أو مسح البحث بدون ما يشغّل الزر. اضغط مرة جديدة عشان تفتح النتيجة أو تشغّل الزر. و<bdi dir="ltr">Escape</bdi> بمسح البحث فقط. إذا فتحت درسًا أو أدوات حفظه أو فهرس الدورة من البحث، زر الرجوع في نفس التبويب بيرجعك لنفس البحث والترتيب إذا المتصفح حفظهم. وإذا فتحت «قراءة الدرس»، بترجع لنفس الزر إذا لسه موجود.
             </p>
             <p role="status" className="mt-2 text-sm text-[var(--text-muted)]">
               {!loading && <>
@@ -990,6 +996,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
             </h2>
             {readStatus !== 'ready' && <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">القائمة لسه مش مكتملة. عدم ظهور تطابق هون ما بيحسم إن الدرس مش محفوظ. أعد الفحص بنفس عبارة البحث قبل ما تغيّرها.</p>}
             <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">البحث هون في نسخ هذا المتصفح، مش في فهرس الدورة. مسح البحث ما بحذف أي نسخة.</p>
+            {queryFilename && <p className="mt-2 text-xs leading-6 text-[var(--text-muted)]">بحث اسم الملف يفحص روابط التنزيل في النسخ المتحقق منها. قد يكون الدرس محفوظًا بإصدار ما فيه هذا الملف؛ ابحث بعنوان الدرس إذا أردت قراءته.</p>}
             <button
               ref={noMatchReset}
               type="button"
@@ -1033,6 +1040,7 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
           <div className="grid gap-4">
             {matchedTopics.map((item) => {
               const verified = !unverifiedSlugs.includes(item.slug);
+              const trainingFile = matchingTrainingFile(item.slug);
               const current = currentPlaces[item.slug];
               const hasSavedSection = (anchor: string) => !isOnline && verified && Boolean(item.bundleId)
                 && current?.version === item.contentVersion && current.sections.some(([id]) => id === anchor);
@@ -1081,6 +1089,10 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <SavedCopyTime timestamp={item.savedAt} verified={verified} />
                     {verified && !!item.sizeBytes && <span>بيانات الدرس التقريبية: ~{Math.round(item.sizeBytes / 1024)} ك.ب</span>}
                   </div>
+                  {verified && trainingFile && <p className="mt-2 rounded-lg border border-[var(--border-color)] p-2 text-xs leading-6 text-[var(--text-main)]">
+                    ملف مطابق في هذه النسخة: <bdi dir="ltr" className="[overflow-wrap:anywhere] font-mono">{trainingFile.filename}</bdi>.
+                    {isOnline && <span className="block text-[var(--text-muted)]">للوصول لنفس النسخة المحفوظة بالضبط، افتحها بدون اتصال. القراءة أثناء الاتصال قد تعرض نسخة الموقع المختلفة.</span>}
+                  </p>}
                   {verified ? <>
                     <SavedLessonVersion saved={item.contentVersion} catalog={currentPlaces[item.slug]?.version} online={isOnline} slug={item.slug} onOpen={rememberSearchBeforeReading} />
                     <a id={savedVersionHelpLinkId(item.slug)} href={`#${SAVED_VERSION_GUIDE_ID}`} onClick={event => openVersionGuide(event, item.slug)}
@@ -1164,6 +1176,12 @@ export function SavedTopicsExperience({ currentPlaces }: { currentPlaces: Curren
                     <span>قراءة الدرس</span><span className="sr-only">: {item.title}</span>
                   </a>
 
+                  {!isOnline && trainingFile && <a href={`/learn/${item.slug}#${trainingFile.anchor}`}
+                    data-saved-offline-lab-slug={item.slug} onClick={rememberSearchBeforeReading}
+                    aria-describedby={savedLessonVersionLabelId(item.slug)}
+                    className="inline-flex min-h-[44px] max-w-full items-center rounded-xl border border-[var(--border-color)] px-3 text-sm font-bold text-[var(--primary)] underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">افتح مختبر الملف المحفوظ: <bdi dir="ltr">{trainingFile.filename}</bdi></span>
+                  </a>}
                   <SavedReaderPlace key={item.bundleId ?? item.contentVersion} item={item} isOnline={isOnline} current={currentPlaces[item.slug]} onOpen={rememberSearchBeforeReading} />
 
                   {offlineQuizWithoutShortcut && (

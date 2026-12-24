@@ -2,6 +2,7 @@ import type { TopicItem } from '@/src/types/topic';
 import { DIAGRAM_PERSPECTIVES, type DiagramPerspective, type DiagramSources } from '@/src/utils/diagramPerspectives';
 import type { TopicLearningContent } from '@/src/types/learning';
 import { resolveCanonicalSlug } from '@/src/lib/topicIdentity';
+import { savedTrainingFilesFromHtml, type SavedTrainingFile } from '@/src/lib/savedTrainingFiles';
 import { offlineSaveFailure, type OfflineSaveRecovery } from '@/src/lib/offlineSaveFailure';
 
 export type TopicOfflineStatus = 'unsaved' | 'saving' | 'saved' | 'updating' | 'failed' | 'unsupported' | 'unverified';
@@ -725,6 +726,7 @@ function loadedPageAssets(): string[] {
 async function legacyTopicBundleCheck(slug: string): Promise<{
   status: 'valid' | 'missing' | 'corrupt' | 'error';
   metadata?: SavedTopicMetadata;
+  html?: string;
 }> {
   if (typeof window === 'undefined' || !('caches' in window)) {
     return { status: 'error' };
@@ -777,7 +779,7 @@ async function legacyTopicBundleCheck(slug: string): Promise<{
         if (!visited.has(dependency)) queue.push(dependency);
       }
     }
-    return { status: 'valid', metadata };
+    return { status: 'valid', metadata, html };
   } catch {
     return { status: 'error' };
   }
@@ -1021,15 +1023,22 @@ export interface SavedTopicsReadResult {
   status: 'ready' | 'partial' | 'unavailable';
   topics: SavedTopicMetadata[];
   unverifiedSlugs: string[];
+  trainingFiles?: Record<string, SavedTrainingFile[]>;
 }
 
 /** Report when the local index could not be read or not every entry could be checked. */
-export async function readSavedTopicsOffline({ repairCopies = true }: { repairCopies?: boolean } = {}): Promise<SavedTopicsReadResult> {
+export async function readSavedTopicsOffline({ repairCopies = true, includeTrainingFiles = false }: { repairCopies?: boolean; includeTrainingFiles?: boolean } = {}): Promise<SavedTopicsReadResult> {
   const unavailable: SavedTopicsReadResult = { status: 'unavailable', topics: [], unverifiedSlugs: [] };
   if (typeof window === 'undefined' || !('caches' in window)) return unavailable;
   const saved = new Map<string, SavedTopicMetadata>();
+  const trainingFiles: Record<string, SavedTrainingFile[]> = Object.create(null);
   const unverified = new Set<string>();
   let incomplete = false;
+  function recordTrainingFiles(slug: string, html: string | undefined) {
+    if (!includeTrainingFiles) return;
+    try { if (html === undefined) incomplete = true; else trainingFiles[slug] = savedTrainingFilesFromHtml(html); }
+    catch { incomplete = true; }
+  }
   try {
     const index = await window.caches.open(OFFLINE_CACHE_NAMES.TOPICS);
     const oldManifest = readOfflineManifest();
@@ -1046,6 +1055,7 @@ export async function readSavedTopicsOffline({ repairCopies = true }: { repairCo
       const result = await verifyBundleSafe(pointer.cacheName, pointer.slug, pointer.bundleId);
       if (result.status === 'valid') {
         saved.set(pointer.slug, result.bundle.payload.metadata);
+        recordTrainingFiles(pointer.slug, result.bundle.html);
       } else if (result.status === 'missing' || result.status === 'corrupt') {
         // A background reread from another tab must not repair shared copies.
         if (repairCopies) {
@@ -1072,6 +1082,7 @@ export async function readSavedTopicsOffline({ repairCopies = true }: { repairCo
         const legacy = await legacyTopicBundleCheck(slug);
         if (legacy.status === 'valid') {
           saved.set(slug, metadata);
+          recordTrainingFiles(slug, legacy.html);
         } else if (repairCopies && (legacy.status === 'missing' || legacy.status === 'corrupt')) {
           delete oldManifest[slug];
           manifestChanged = true;
@@ -1099,6 +1110,7 @@ export async function readSavedTopicsOffline({ repairCopies = true }: { repairCo
     status: incomplete ? 'partial' : 'ready',
     topics: Array.from(saved.values()).sort((a, b) => b.savedAt - a.savedAt),
     unverifiedSlugs: Array.from(unverified),
+    ...(includeTrainingFiles ? { trainingFiles } : {}),
   };
 }
 
