@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { Headphones, Volume2, X, BarChart3, ExternalLink, ArrowLeft } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
@@ -619,4 +619,10 @@ export const TopicDetailModal: React.FC<TopicDetailModalProps> = ({
 };
 
 // Keep authored markup in the lazy preview, not in the catalog bundle.
+// Keep the presence controller in the lazily loaded preview module. It stays
+// mounted after the preview closes so the existing exit/focus cleanup runs.
+export function TopicPreviewPresence({ detail }: { detail: TopicDetailModalProps | null }) {
+  return <AnimatePresence>{detail && <TopicDetailModal {...detail} />}</AnimatePresence>;
+}
+
 export { getTopicBySlug as getPreviewTopic } from '@/src/lib/topicRegistry';

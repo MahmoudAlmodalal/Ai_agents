@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Search, Headphones, Sun, Moon, Printer, Heart, BookOpen } from 'lucide-react';
 import { HOME_TOPIC_SEARCH_ID } from '@/src/lib/homeCatalog';
 
@@ -281,25 +280,15 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
 
             {/* Theme Toggle */}
             {onToggleTheme && (
-              <motion.button
+              <button
+                type="button"
                 onClick={onToggleTheme}
-                whileTap={{ scale: 0.9 }}
-                className="size-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] transition-colors flex items-center justify-center text-sm cursor-pointer overflow-hidden"
+                className="size-[44px] rounded-lg border border-[var(--border-color)] bg-[var(--bg-card-subtle)] text-[var(--text-main)] hover:bg-[var(--border-color)] motion-safe:transition-[background-color,color,transform] motion-safe:active:scale-90 flex items-center justify-center text-sm cursor-pointer overflow-hidden"
                 title="تبديل النمط النهاري / الليلي"
                 aria-label="تبديل النمط"
               >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={isDark ? 'sun' : 'moon'}
-                    initial={{ rotate: -90, opacity: 0, scale: 0.5 }}
-                    animate={{ rotate: 0, opacity: 1, scale: 1 }}
-                    exit={{ rotate: 90, opacity: 0, scale: 0.5 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-500" />}
-                  </motion.div>
-                </AnimatePresence>
-              </motion.button>
+                {isDark ? <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" /> : <Moon className="w-4 h-4 text-indigo-500" aria-hidden="true" />}
+              </button>
             )}
           </div>
         </div>
@@ -310,16 +299,8 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
         </noscript>
 
         {/* Collapsible Mobile Search Bar (Only shown on mobile when toggled or search has text) */}
-        <AnimatePresence>
         {isMobileSearchOpen && (
-          <motion.div
-            id="mobile-topic-search"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="mobile-search md:hidden overflow-hidden"
-          >
+          <div id="mobile-topic-search" className="mobile-search catalog-mobile-search-enter md:hidden">
             <form role="search" aria-label="بحث المواضيع" onSubmit={event => submit(event, true)} className="pb-2.5 pt-1 border-t border-[var(--border-color)]/60">
               <div className={searchShell}>
                 <Search className={searchIcon} aria-hidden="true" />
@@ -363,9 +344,8 @@ export const SearchHeader: React.FC<SearchHeaderProps> = ({
                 </Link>
               </div>
             </form>
-          </motion.div>
+          </div>
         )}
-        </AnimatePresence>
       </div>
     </header>
   );

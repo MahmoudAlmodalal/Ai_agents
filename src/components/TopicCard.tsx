@@ -1,6 +1,5 @@
 import React, { useId } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
 import { Clock, BarChart3, MessageSquare, Code2, CheckSquare, Headphones, Volume2, Printer } from 'lucide-react';
 import { TopicItem } from '@/src/types/topic.ts';
 import { normalizeArabic, formatReadingTime } from '@/src/utils/searchUtils.ts';
@@ -69,9 +68,9 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                 if (event.key === 'Enter' && event.repeat && !event.nativeEvent.isComposing) event.preventDefault();
               }}
               type="button"
-              className={`size-[44px] shrink-0 rounded-lg border transition-colors cursor-pointer flex items-center justify-center relative z-10 ${
+              className={`size-[44px] shrink-0 rounded-lg border motion-safe:transition-[color,background-color,border-color,transform] cursor-pointer flex items-center justify-center relative z-10 ${
                 isBookmarked
-                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 shadow-2xs scale-105'
+                  ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 shadow-2xs motion-safe:scale-105'
                   : 'bg-[var(--bg-card-subtle)] text-[var(--text-muted)] border-[var(--border-color)] hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50/50'
               }`}
               title={isBookmarked ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
@@ -79,11 +78,9 @@ export const TopicCard: React.FC<TopicCardProps> = ({
               aria-pressed={isBookmarked}
               aria-describedby={`${titleId} catalog-bookmark-scope`}
             >
-              <motion.svg
+              <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
-                animate={isBookmarked ? { scale: [1, 1.3, 1] } : { scale: 1 }}
-                transition={{ type: "spring", stiffness: 500, damping: 15 }}
                 className={`w-4 h-4 ${
                   isBookmarked ? 'fill-current text-rose-500' : 'fill-none stroke-current stroke-2'
                 }`}
@@ -93,7 +90,7 @@ export const TopicCard: React.FC<TopicCardProps> = ({
                   strokeLinejoin="round"
                   d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"
                 />
-              </motion.svg>
+              </svg>
             </button>
 
             {/* Quick listen button */}

@@ -27,6 +27,7 @@ function measure(root, route) {
   let javascript = 0;
   let javascriptGzip = 0;
   const catalogMarkers = new Set();
+  let motionFiles = 0;
   for (const url of urls) {
     const file = resolve(next, decodeURIComponent(url.slice('/_next/'.length)));
     const where = relative(chunks, file);
@@ -36,6 +37,7 @@ function measure(root, route) {
     const script = readFileSync(file);
     javascript += script.byteLength;
     javascriptGzip += gzipSync(script).byteLength;
+    if (script.includes(Buffer.from("MotionValue"))) motionFiles += 1;
     for (const marker of LAB_CATALOG_MARKERS) {
       if (script.includes(Buffer.from(marker, 'utf8'))) catalogMarkers.add(marker);
     }
@@ -47,12 +49,14 @@ function measure(root, route) {
     'JS gzip estimate': javascriptGzip,
     'HTML gzip estimate': gzipSync(html).byteLength,
     'lab catalog markers in JS': catalogMarkers.size,
+    'MotionValue in JS files': motionFiles,
   };
 }
 
 const args = process.argv.slice(2);
 const check = args.includes('--check-no-lab-catalog');
-const roots = args.filter(arg => arg !== '--check-no-lab-catalog');
+const checkHomeMotion = args.includes('--check-home-no-motion');
+const roots = args.filter(arg => !['--check-no-lab-catalog', '--check-home-no-motion'].includes(arg));
 try {
   for (const root of roots.length ? roots : ['.']) {
     console.log('Production build: ' + resolve(root));
@@ -60,6 +64,9 @@ try {
     console.table(measurements);
     if (check && measurements.some(row => GUARDED_ROUTES.has(row.route.slice(1)) && row['lab catalog markers in JS'] > 0)) {
       throw new Error('Initial JavaScript contains local lab catalog prose on a guarded route.');
+    }
+    if (checkHomeMotion && measurements.some(row => row.route === '/' && row['MotionValue in JS files'] > 0)) {
+      throw new Error('Initial home JavaScript includes the motion runtime marker; keep preview animation in the deferred module.');
     }
   }
 } catch (error) {

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { AnimatePresence } from 'motion/react';
 import { Search, HeartCrack, ArrowLeft, BookOpen, Eye, Route, Compass, Layers, Sparkles, GraduationCap } from 'lucide-react';
 import { CATEGORY_METADATA, countTopicCategories } from '@/src/data/topicCategories';
 import type { TopicCategory, ContentType } from '@/src/types/topic';
@@ -133,7 +132,7 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
   const loadedPreview = React.useRef<PreviewModule | null>(null);
   const previewRequest = React.useRef(0);
   const [preview, setPreview] = React.useState<PreviewModule | null>(null);
-  const Preview = preview?.TopicDetailModal;
+  const Preview = preview?.TopicPreviewPresence;
   const [previewFeedback, setPreviewFeedback] = React.useState<PreviewFeedback | null>(null);
 
   React.useEffect(() => () => { previewRequest.current += 1; }, []);
@@ -1295,27 +1294,25 @@ export default function HomeCatalog({ topics: TOPICS, proposedGroupCount, histor
       </div>
 
       {/* 5. Deep Detail Reader Modal */}
-      <AnimatePresence>
-      {activeTopic && Preview && (
-        <Preview
-          topic={activeTopic}
-          onClose={() => setActiveTopicId(null)}
-          onNavigateTopic={handleNavigateTopic}
-          nextTopic={activeIndex >= 0 ? TOPICS[activeIndex + 1] : undefined}
-          previousTopic={activeIndex > 0 ? TOPICS[activeIndex - 1] : undefined}
-          totalTopics={TOPICS.length}
-          catalogIsFiltered={isFiltered}
-          openDiagramInitially={previewDiagramRequested}
-          opener={previewOpener.current}
-          getFallbackReturnTarget={getPreviewFallback}
-          onOpenFullLesson={() => rememberCatalogTarget(previewOpener.current?.dataset.catalogResult)}
-          onListen={(t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); }}
-          isCurrentlySpeaking={ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id}
-          isBookmarked={bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id)}
-          onToggleBookmark={handlePreviewBookmark}
-        />
+      {Preview && (
+        <Preview detail={activeTopic ? {
+          topic: activeTopic,
+          onClose: () => setActiveTopicId(null),
+          onNavigateTopic: handleNavigateTopic,
+          nextTopic: activeIndex >= 0 ? TOPICS[activeIndex + 1] : undefined,
+          previousTopic: activeIndex > 0 ? TOPICS[activeIndex - 1] : undefined,
+          totalTopics: TOPICS.length,
+          catalogIsFiltered: isFiltered,
+          openDiagramInitially: previewDiagramRequested,
+          opener: previewOpener.current,
+          getFallbackReturnTarget: getPreviewFallback,
+          onOpenFullLesson: () => rememberCatalogTarget(previewOpener.current?.dataset.catalogResult),
+          onListen: (t, opener) => { const catalogTopic = findTopic(t.slug); if (catalogTopic) playTTSForTopic(catalogTopic, ttsRate, opener); },
+          isCurrentlySpeaking: ttsStatus === 'playing' && ttsCurrentTopic?.id === activeTopic.id,
+          isBookmarked: bookmarks.includes(activeTopic.slug) || bookmarks.includes(activeTopic.id),
+          onToggleBookmark: handlePreviewBookmark,
+        } : null} />
       )}
-      </AnimatePresence>
 
       {/* 6. Floating Audio Narration Bar */}
       {isTTSActive && (

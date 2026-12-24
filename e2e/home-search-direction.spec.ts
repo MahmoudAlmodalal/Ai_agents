@@ -301,3 +301,27 @@ test('resizing with focus outside the search does not open it or move focus', as
   await expect(desktop).toHaveValue('user-flow');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+
+test('mobile search closes immediately and retains its query without an animation under reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const header = page.locator('.site-header-sub');
+  const toggle = header.getByRole('button', { name: 'البحث', exact: true });
+  await expect(toggle).toHaveAttribute('aria-keyshortcuts', 'Alt+/');
+  await toggle.press('Enter');
+  const panel = page.locator('#mobile-topic-search');
+  const input = panel.getByRole('searchbox', { name: 'ابحث في المواضيع' });
+  await expect(input).toBeFocused();
+  await expect(panel).toHaveCSS('animation-name', 'none');
+  await input.fill('user-flow');
+  await input.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  await toggle.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('user-flow');
+  await expect(page.locator('article.topic-card h3 a[href="/learn/user-flow-modeling"]')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
