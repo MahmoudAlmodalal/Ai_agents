@@ -259,6 +259,26 @@ test.describe('production offline bundles', () => {
 
   });
 
+  test('the saved Linux lesson distinguishes file opening from directory listing offline', async ({ page, context }) => {
+    const slug = 'linux-server-operations';
+    const route = `/learn/${slug}`;
+    await page.goto(route);
+    await waitForController(page);
+    await saveCurrentTopic(page);
+    expect((await activeBundle(page, slug))?.manifest.complete).toBe(true);
+    await page.close();
+    await context.setOffline(true);
+    const fresh = await context.newPage();
+    await disableHttpCache(context, fresh);
+    expect((await fresh.goto(route))?.fromServiceWorker()).toBe(true);
+    await expect(fresh.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    const lab = fresh.locator('#linux-parent-traversal-proof').locator('..');
+    await lab.locator('summary').press('Enter');
+    await expect(lab.locator('details')).toContainText('100: list=denied, open=ok');
+    await expect(lab.locator('pre code')).toContainText('parent.chmod(0o700)');
+    await expect(lab).toContainText('لا تفترض أن نجاح حسابك يثبت نجاحها');
+  });
+
   test('opens the full-stack proof practice without an internet connection', async ({ page, context }) => {
     const slug = 'full-stack-journey-testing';
     const route = `/learn/${slug}`;

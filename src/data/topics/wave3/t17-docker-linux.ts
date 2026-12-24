@@ -387,6 +387,83 @@ echo "Expected creation modes matched"
     <!-- reader-example-return:linux-umask-local-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="linux-parent-traversal-proof">
+    <h4 id="linux-parent-traversal-proof" class="text-lg font-black">مختبر Linux: الملف قابل للقراءة، بس المجلد الأب يمنع الوصول</h4>
+    <p class="mt-2 leading-7">بعد ما فهمت قناع الإنشاء، جرّب فتح الملف نفسه بدل الاكتفاء بوضعه. نستخدم ملفًا تدريبيًا ملك نفس الحساب بصلاحية 600. المجلد الأب يتغيّر بين 700 و400 و100. بتّ <code dir="ltr">r</code> للمجلد يتيح قراءة أسماء مدخلاته، وبتّ <code dir="ltr">x</code> للمجلد يعني البحث والعبور للوصول إلى اسم معروف. هذا مختلف عن إذن قراءة محتوى الملف نفسه.</p>
+    <p class="mt-2 leading-7"><strong>توقّع:</strong> إذا أزلنا x عن المجلد، هل ظهور اسم sample.txt في القائمة يكفي لفتحه؟ وإذا تركنا x دون r، هل يمكن فتح ملف معروف الاسم رغم منع استعراض القائمة؟</p>
+    <p class="mt-2 leading-7">انسخ الكود إلى ملف جديد <bdi dir="ltr"><code>path_permission_lab.py</code></bdi> وشغّله بـ <bdi dir="ltr"><code>python path_permission_lab.py</code></bdi> على Linux (Python 3.11+، بدون <code dir="ltr">-O</code>) بحساب عادي غير root، وليس باستخدام sudo. المقطع يغيّر أذونات ملف ومجلد أنشأهما بنفسه داخل TemporaryDirectory فقط ويعيد وضع المجلد قبل تنظيف التدريب. لا يقرأ أو يعدّل ملف إعداد مشروعك أو ملفات النظام.</p>
+    <div class="code-container my-3" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Linux · path_permission_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر عبور المجلد">نسخ</button></div>
+      <pre class="code-content"><code>import os
+import stat
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+if sys.platform != "linux" or os.geteuid() == 0:
+    raise SystemExit("Use an ordinary non-root Linux account.")
+
+with TemporaryDirectory(prefix="path-proof-") as folder:
+    parent = Path(folder) / "training"
+    parent.mkdir(mode=0o700)
+    sample = parent / "sample.txt"
+    sample.write_text("training sample", encoding="utf-8")
+    sample.chmod(0o600)
+
+    def file_mode():
+        return stat.S_IMODE(sample.stat().st_mode)
+
+    def list_names():
+        try:
+            names = os.listdir(parent)
+        except PermissionError:
+            return "denied"
+        assert names == ["sample.txt"]
+        return "ok"
+
+    def read_known_file():
+        try:
+            text = sample.read_text(encoding="utf-8")
+        except PermissionError:
+            return "denied"
+        assert text == "training sample"
+        return "ok"
+
+    before = file_mode()
+    print("file before:", format(before, "03o"))
+    try:
+        for mode, expected in [
+            (0o700, ("ok", "ok")),
+            (0o400, ("ok", "denied")),
+            (0o100, ("denied", "ok")),
+        ]:
+            # Only the new training directory is changed.
+            parent.chmod(mode)
+            actual = (list_names(), read_known_file())
+            print(f"{mode:03o}: list={actual[0]}, open={actual[1]}")
+            assert actual == expected, (mode, actual)
+    finally:
+        # Restore the training directory before temporary cleanup.
+        parent.chmod(0o700)
+
+    after = file_mode()
+    assert before == after == 0o600
+    assert sample.read_text(encoding="utf-8") == "training sample"
+    print("file after:", format(after, "03o"))</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-11 cursor-pointer py-2 font-bold">اقرأ الفرق بين استعراض الأسماء وفتح الملف</summary>
+      <ul class="mt-2 space-y-2 text-sm leading-7">
+        <li><bdi dir="ltr"><code>700: list=ok, open=ok</code></bdi> — المالك يستطيع استعراض الأسماء وفتح الملف المعروف.</li>
+        <li><bdi dir="ltr"><code>400: list=ok, open=denied</code></bdi> — يمكن قراءة الاسم، ولكن المجلد يمنع عبور المسار، فيفشل الفتح رغم وضع الملف 600.</li>
+        <li><bdi dir="ltr"><code>100: list=denied, open=ok</code></bdi> — ممنوع استعراض الأسماء، لكن الاسم المعروف للملف المملوك قابل للفتح.</li>
+      </ul>
+      <p class="mt-2 leading-7">نتوقع وضع 600 للملف قبل الفحص وبعده؛ نعيد وضع المجلد أولًا حتى نستطيع فحص الملف. لا تعني قراءة الأسماء مع 400 إمكانية قراءة metadata لكل مدخل. ولا تعني 100 حماية محتوى ملف معروف الاسم. إذا ظهرت قيم مختلفة، سجّلها ولا توسّع الإذن أو تشغّل root للحصول على المتوقع.</p>
+    </details>
+    <p class="mt-3 leading-7"><strong>طبّق على مشروعك:</strong> عند ظهور Permission denied، تأكد من هوية عملية الخدمة وافحص كل جزء من المسار مثل <code dir="ltr">namei -l</code> قبل تغيير أي إذن. اختبر فتحًا جديدًا لملف تدريب تحت هوية الخدمة المأذونة، لا تفترض أن نجاح حسابك يثبت نجاحها. المختبر يستخدم حسابًا عاديًا مالكًا للملف ونظام Linux يدعم صلاحيات POSIX؛ لا يفحص ACL أو الصلاحيات الخاصة أو ملفات سبق فتحها أو سياسة مضيف الإنتاج. <a href="https://man7.org/linux/man-pages/man7/path_resolution.7.html" class="underline">مرجع Linux لعبور المسار</a> · <a href="https://man7.org/linux/man-pages/man2/open.2.html" class="underline">مرجع أخطاء فتح الملف</a>.</p>
+    <!-- reader-example-return:linux-parent-traversal-proof -->
+  </section>
+
   <div class="content-block mt-8">
     <h3 class="text-xl font-black text-[var(--text-main)] mb-3">3. إعدادات التطبيق والأسرار</h3>
     <p class="leading-8 text-[var(--text-muted)]">مفتاح Django وبيانات PostgreSQL وJWT أسرار تخص البيئة، وليست جزءًا من Git أو Docker image أو سجل الأوامر. في التطوير استخدم ملفًا محليًا مستثنى من Git وملف <code>.env.example</code> لقيم وصفية. في الاستضافة خزّن القيم في مدير أسرار المنصة بصلاحية أقل حساب يحتاجها التطبيق. لا تطبع السر في السجلات ولا ترسله إلى Issue. صلاحية الملف تحد من قراءته على القرص لكنها لا تخفيه عن العملية التي تقرأه أو مدير النظام، ولا تحمي النسخ الاحتياطية والسجلات تلقائيًا.</p>
@@ -491,7 +568,7 @@ export const t17Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt'],
     diagramCount: 0,
     promptCount: 1,
-    codeSnippetCount: 4,
+    codeSnippetCount: 5,
     checklistCount: 7,
     readingTimeMinutes: calculateReadingTime(topic51LinuxHtml),
     htmlContent: topic51LinuxHtml,

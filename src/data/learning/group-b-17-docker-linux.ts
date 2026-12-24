@@ -100,3 +100,5 @@ export const LEARNING_CONTENT_GROUP_B_17: Record<string, TopicLearningContent> =
 for (const content of Object.values(LEARNING_CONTENT_GROUP_B_17)) content.contentVersion = 2;
 
 LEARNING_CONTENT_GROUP_B_17['docker-container-workflow'].contentVersion = 5;
+
+LEARNING_CONTENT_GROUP_B_17['linux-server-operations'].contentVersion = 3;
