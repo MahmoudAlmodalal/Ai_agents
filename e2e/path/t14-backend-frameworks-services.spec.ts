@@ -122,7 +122,7 @@ test.describe('Sequential Project Path - Ticket 14: Backend Frameworks, Auth & P
     await expect(services).toContainText('لنفس الطالب على وحدتين مختلفتين');
     await expect(services.getByRole('link', { name: 'بناء خادم Django' })).toHaveAttribute('href', '/learn/django-backend');
     await expect(services.locator('a[href^="file:"]')).toHaveCount(0);
-    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '3');
+    await expect(page.locator('.learning-activities')).toHaveAttribute('data-offline-content-version', '4');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 

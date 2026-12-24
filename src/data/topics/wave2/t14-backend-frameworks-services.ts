@@ -1372,6 +1372,102 @@ with closing(sqlite3.connect(":memory:")) as db:
     <!-- reader-example-return:services-transaction-rollback-lab -->
   </section>
 
+  <section class="my-6 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card-subtle)] p-4 sm:p-5" aria-labelledby="services-on-commit-proof">
+    <h4 id="services-on-commit-proof" class="text-lg font-black">مختبر Django: متى نطلق التنبيه بعد الحفظ؟</h4>
+    <p class="mt-2 leading-7">افترض أن الحفظ يحتاج إرسال تنبيه بعد نجاح المعاملة. إذا أرسلناه قبل نجاحها ثم تراجعت الكتابة، لن تتراجع الرسالة التي خرجت بالفعل. <code dir="ltr">transaction.on_commit()</code> يؤجل استدعاء الدالة حتى نجاح المعاملة الخارجية، لكنه لا يضمن وصول التنبيه ولا يعكس حفظًا نجح إذا فشلت الدالة بعده.</p>
+    <p class="mt-2 leading-7">جرّب أربع حالات داخل ملف جديد <code dir="ltr">commit_callback_lab.py</code> في بيئة تدريبية منفصلة فيها Django 5.2، باستخدام <code dir="ltr">python commit_callback_lab.py</code> دون <code dir="ltr">-O</code>. SQLite في الذاكرة فقط، لا تستخدم shell مشروعك. التنبيه عنصر في قائمة Python، لا بريد أو شبكة أو خدمة فعلية. فشل الجزء الداخلي الاختياري هنا مستقل؛ لا تفصل كتابات حجز يجب أن تكون ذرية معًا.</p>
+    <div class="code-container my-4" dir="ltr">
+      <div class="code-header"><span class="code-lang">Python / Django 5.2 · commit_callback_lab.py</span><button class="copy-btn" type="button" aria-label="نسخ مختبر on_commit">نسخ الكود</button></div>
+      <pre class="code-content"><code>import django
+from django.conf import settings
+settings.configure(INSTALLED_APPS=[], DATABASES={"default": {
+    "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"
+}}, DEFAULT_AUTO_FIELD="django.db.models.AutoField")
+django.setup()
+
+from django.db import models, connection, transaction, IntegrityError
+
+class Entry(models.Model):
+    label = models.CharField(max_length=40, unique=True)
+    class Meta:
+        app_label = "training"
+
+assert connection.vendor == "sqlite"
+assert connection.settings_dict["NAME"] == ":memory:"
+with connection.schema_editor() as schema:
+    schema.create_model(Entry)
+
+events = []  # simulated notifications only; no external side effect
+def rows():
+    return list(Entry.objects.order_by("id").values_list("label", flat=True))
+
+# Nested success: callback waits for the outer commit.
+with transaction.atomic():
+    Entry.objects.create(label="saved")
+    with transaction.atomic():
+        transaction.on_commit(lambda: events.append("saved"))
+    assert events == []
+assert rows() == ["saved"] and events == ["saved"]
+print("commit: row and callback")
+
+# Full failure: a unique constraint rejects the second write.
+try:
+    with transaction.atomic():
+        Entry.objects.create(label="rolled-back")
+        transaction.on_commit(lambda: events.append("rolled-back"))
+        Entry.objects.create(label="saved")
+except IntegrityError:
+    pass
+else:
+    raise AssertionError("Expected integrity error")
+assert rows() == ["saved"] and events == ["saved"]
+print("rollback: neither new row nor callback")
+
+# Optional, independent inner work fails; catch outside its savepoint.
+with transaction.atomic():
+    Entry.objects.create(label="outer")
+    transaction.on_commit(lambda: events.append("outer"))
+    try:
+        with transaction.atomic():
+            Entry.objects.create(label="optional")
+            transaction.on_commit(lambda: events.append("optional"))
+            Entry.objects.create(label="saved")
+    except IntegrityError:
+        pass
+    assert rows() == ["saved", "outer"] and events == ["saved"]
+assert rows() == ["saved", "outer"] and events == ["saved", "outer"]
+print("savepoint: outer only")
+
+# Callback failure occurs AFTER the row has committed.
+def simulated_delivery_failure():
+    events.append("delivery-attempt")
+    raise RuntimeError("synthetic delivery failure")
+
+try:
+    with transaction.atomic():
+        Entry.objects.create(label="committed-before-failure")
+        transaction.on_commit(simulated_delivery_failure)
+except RuntimeError:
+    pass
+else:
+    raise AssertionError("Expected callback failure")
+assert rows() == ["saved", "outer", "committed-before-failure"]
+assert events == ["saved", "outer", "delivery-attempt"]
+print("callback failure: committed row remains")
+connection.close()</code></pre>
+    </div>
+    <details class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-surface)] p-3">
+      <summary class="min-h-[44px] cursor-pointer py-2 font-bold focus-visible:outline-2 focus-visible:outline-offset-2">اكشف النتائج المتوقعة بعد كل حالة</summary>
+      <ul class="list-disc ps-6 space-y-2 leading-7">
+        <li>نجاح المعاملة الخارجية: الصف محفوظ والتنبيه التمثيلي أضيف بعدها، لا عند خروج المعاملة الداخلية فقط.</li>
+        <li>فشل القيد في المعاملة: لا صف جديد ولا تنبيه. فشل جزء اختياري داخل savepoint: تراجع هذا الجزء فقط، والتقطنا الخطأ خارج حدّه؛ الصف الخارجي وتنبيهه يثبتان عند نجاح المعاملة الخارجية.</li>
+        <li>فشل callback بعد الالتزام: الصف الثالث محفوظ بالفعل. لا تعاود تنفيذ عملية الحفظ بسبب فشل التنبيه؛ افصل حالة التنبيه وأعد محاولته وفق سياسة آمنة. on_commit ليس طابورًا دائمًا ولا ضمان إرسال؛ إذا كانت الرسالة حرجة فناقش سجل خروج دائمًا (Outbox) ضمن تصميمك.</li>
+      </ul>
+    </details>
+    <p class="mt-3 text-sm leading-7">في مشروعك سجّل نتيجة الكتابة واستدعاء التنبيه كلًا على حدة، وجرّب فشل القيد وفشل التنبيه في بيئة معزولة دون رسائل حقيقية. لا تدّعِ ترحيل PostgreSQL أو إرسالًا مضمونًا من مختبر الذاكرة. <a href="https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit" class="underline">مرجع Django: on_commit ونقاط الحفظ</a>.</p>
+    <!-- reader-example-return:services-on-commit-proof -->
+  </section>
+
   <!-- SVG Clean Architecture Diagram: Services vs Selectors -->
   <div class="diagram-box my-8 bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-subtle)]">
     <div class="text-sm font-bold text-[var(--text-main)] mb-2 flex items-center justify-between">
@@ -1828,7 +1924,7 @@ export const t14Entries: TopicItem[] = [
     contentTypes: ['code', 'checklist', 'prompt', 'diagram'],
     diagramCount: 1,
     promptCount: 2,
-    codeSnippetCount: 3,
+    codeSnippetCount: 4,
     checklistCount: 6,
     readingTimeMinutes: calculateReadingTime(topic44ServicesSelectorsHtml),
     htmlContent: topic44ServicesSelectorsHtml,
